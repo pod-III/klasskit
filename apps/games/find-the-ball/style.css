@@ -228,3 +228,56 @@
         /* --- PANELS --- */
         .hidden-panel-mobile { transform: translateY(100%); }
         .hidden-panel-desktop { margin-left: -24rem; }
+
+        /* --- DARK MODE OVERRIDES --- */
+        .dark body {
+            background-color: #020617;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: #f8fafc;
+        }
+        .dark .game-console {
+            background: #0f172a;
+            border-color: #475569;
+            box-shadow: 12px 12px 0px #000000;
+        }
+        .dark :where(.btn-chunky) {
+            border-color: #64748b;
+            box-shadow: 0 4px 0 #000000;
+        }
+        .dark .btn-chunky:active:not(:disabled),
+        .dark .btn-chunky:disabled {
+            box-shadow: 0 0 0 #000000 !important;
+        }
+        .dark .btn-stepper {
+            background: #1e293b;
+            border-color: #64748b;
+            color: #f8fafc;
+            box-shadow: 0 3px 0 #000000;
+        }
+        .dark .btn-stepper:disabled {
+            background: #0f172a;
+        }
+        .dark input[type=range]::-webkit-slider-runnable-track {
+            background: #334155;
+            border-color: #64748b;
+        }
+        .dark input[type=range]::-webkit-slider-thumb {
+            background: #1e293b;
+            border-color: #94a3b8;
+            box-shadow: 1px 1px 0px #000000;
+        }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        .dark .cup-label {
+            background: #0f172a;
+            border-color: #64748b;
+            color: #f8fafc;
+            box-shadow: 0 4px 0 #000000;
+        }
+        .dark .border-dark {
+            border-color: #64748b;
+        }

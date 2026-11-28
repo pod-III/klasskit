@@ -1,3 +1,8 @@
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme_find-the-ball', isDark ? 'dark' : 'light');
+        }
+
         // ==================== BROADCAST CHANNEL (Student View) ====================
         const BROADCAST_CHANNEL = 'find-the-ball-sync';
         const IS_PLAYER_WINDOW = new URLSearchParams(location.search).has('player');
@@ -174,7 +179,7 @@
                 // Loading overlay
                 const loadingEl = document.createElement('div');
                 loadingEl.id = 'player-loading';
-                loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-white/95 border-2 border-dark rounded-full shadow-hard backdrop-blur-sm';
+                loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-white/95 dark:bg-slate-900/95 border-2 border-dark dark:border-slate-500 rounded-full shadow-hard backdrop-blur-sm';
                 loadingEl.innerHTML = `
                     <svg class="w-4 h-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg>
                     <span class="font-heading font-bold text-xs text-slate-500 uppercase tracking-widest">Connecting to teacher...</span>`;
@@ -297,9 +302,9 @@
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.id = `cup-select-${i}`;
-                button.className = 'p-1 bg-white rounded-xl border-2 border-dark shadow-hard-sm hover:-translate-y-0.5 hover:shadow-hard active:translate-y-0 transition-all duration-200 group overflow-hidden';
+                button.className = 'p-1 bg-white dark:bg-slate-800 rounded-xl border-2 border-dark shadow-hard-sm hover:-translate-y-0.5 hover:shadow-hard active:translate-y-0 transition-all duration-200 group overflow-hidden';
                 button.innerHTML = `
-                    <div class="w-full aspect-[4/5] bg-slate-50 rounded-lg flex items-center justify-center relative">
+                    <div class="w-full aspect-[4/5] bg-slate-50 dark:bg-slate-900 rounded-lg flex items-center justify-center relative">
                         <img src="./cups/cup-${i}.webp" class="w-3/4 h-3/4 object-contain transition-transform group-hover:scale-110 duration-300" alt="Design ${i}" draggable="false">
                         <div class="absolute inset-0 bg-blue/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
                     </div>
@@ -338,9 +343,9 @@
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.id = `bg-select-${i}`;
-                button.className = 'p-1 bg-white rounded-xl border-2 border-dark shadow-hard-sm hover:-translate-y-0.5 hover:shadow-hard active:translate-y-0 transition-all duration-200 group overflow-hidden';
+                button.className = 'p-1 bg-white dark:bg-slate-800 rounded-xl border-2 border-dark shadow-hard-sm hover:-translate-y-0.5 hover:shadow-hard active:translate-y-0 transition-all duration-200 group overflow-hidden';
                 button.innerHTML = `
-                    <div class="w-full aspect-[16/10] bg-slate-50 rounded-lg relative overflow-hidden">
+                    <div class="w-full aspect-[16/10] bg-slate-50 dark:bg-slate-900 rounded-lg relative overflow-hidden">
                         <img src="./bg/bg-${i}.webp" class="w-full h-full object-cover transition-transform group-hover:scale-110 duration-300" alt="Theme ${i}" draggable="false">
                         <div class="absolute inset-0 bg-blue/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
                     </div>
@@ -515,7 +520,7 @@
             dot.className = "w-2 h-2 rounded-full transition-colors";
 
             if (state === 'ready') {
-                badge.classList.add('bg-slate-100', 'border-slate-200', 'text-slate-500');
+                badge.classList.add('bg-slate-100', 'dark:bg-slate-800', 'border-slate-200', 'dark:border-slate-600', 'text-slate-500', 'dark:text-slate-200');
                 dot.classList.add('bg-slate-400');
                 text.innerText = "READY";
             } else if (state === 'shuffling') {
@@ -554,6 +559,7 @@
             const startBtn = document.getElementById('start-btn');
             startBtn.innerHTML = '<i data-lucide="loader-2" class="w-6 h-6 animate-spin"></i><span>PREPARING...</span>';
             startBtn.classList.replace('bg-green', 'bg-slate-200');
+            startBtn.classList.add('dark:bg-slate-700', 'dark:text-slate-300');
             startBtn.classList.replace('text-dark', 'text-slate-400');
             startBtn.classList.remove('animate-pulse-slow');
             
@@ -603,6 +609,7 @@
             // Button to Reset State
             startBtn.innerHTML = '<i data-lucide="rotate-ccw" class="w-6 h-6"></i><span>RESET</span>';
             startBtn.classList.replace('bg-slate-200', 'bg-pink');
+            startBtn.classList.remove('dark:bg-slate-700', 'dark:text-slate-300');
             startBtn.classList.replace('text-slate-400', 'text-white');
             startBtn.onclick = resetGame; 
             startBtn.disabled = false;

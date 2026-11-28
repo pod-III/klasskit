@@ -658,9 +658,11 @@ const QuizBlock = (function() {
 
     // --- Core Init ---
     async function init() {
-        // Restore theme preference immediately
-        if (localStorage.getItem(STORAGE_KEY_THEME) === 'dark') {
-            document.documentElement.classList.add('dark');
+        // Restore legacy theme preference if theme_quiz-block is unset
+        if (!localStorage.getItem('theme_quiz-block') && localStorage.getItem(STORAGE_KEY_THEME)) {
+            const legacy = localStorage.getItem(STORAGE_KEY_THEME);
+            localStorage.setItem('theme_quiz-block', legacy);
+            if (window.KlassKitTheme) window.KlassKitTheme.applyMode(legacy === 'dark');
         }
 
         if (IS_PLAYER_WINDOW) {
@@ -1476,7 +1478,7 @@ const QuizBlock = (function() {
         }
 
         const btnCancel = document.createElement('button');
-        btnCancel.className = "btn-neo px-5 py-2 rounded-xl font-bold border-2 border-brand-dark bg-slate-200 text-brand-dark font-heading";
+        btnCancel.className = "btn-neo px-5 py-2 rounded-xl font-bold border-2 border-brand-dark bg-slate-200 dark:bg-slate-700 text-brand-dark dark:text-white font-heading";
         btnCancel.textContent = type === 'alert' ? "Close" : "Cancel";
         btnCancel.onclick = () => els.modals.system.classList.add('hidden');
 
@@ -1533,7 +1535,7 @@ const QuizBlock = (function() {
             div.innerHTML = `<span class="font-heading font-bold uppercase text-center leading-[1.1] drop-shadow-md tracking-wide line-clamp-2" style="font-size: clamp(0.8rem, 1.6vw, 1.2rem);">${escapeHtml(cat)}</span>`;
 
             if (isEditMode) {
-                div.innerHTML += `<div class="absolute -top-1.5 -right-1.5 bg-white text-brand-dark border-2 border-brand-dark rounded-full p-1 shadow-neo-sm"><i data-lucide="edit-2" class="w-3 h-3"></i></div>`;
+                div.innerHTML += `<div class="absolute -top-1.5 -right-1.5 bg-white dark:bg-slate-800 text-brand-dark dark:text-white border-2 border-brand-dark rounded-full p-1 shadow-neo-sm"><i data-lucide="edit-2" class="w-3 h-3"></i></div>`;
                 div.onclick = () => {
                     showSystemModal({
                         type: 'prompt',
@@ -2011,7 +2013,7 @@ const QuizBlock = (function() {
             dot.style.transform = 'translateX(100%)';
             els.status.textContent = "DESIGN MODE ACTIVE";
             els.status.className = "text-[10px] font-bold text-brand-pink uppercase tracking-widest animate-pulse";
-            btn.classList.add('bg-slate-100');
+            btn.classList.add('bg-slate-100', 'dark:bg-slate-600');
             if (els.designToolbar) els.designToolbar.classList.remove('hidden');
         } else {
             document.body.classList.remove('edit-active');
@@ -2019,7 +2021,7 @@ const QuizBlock = (function() {
             dot.style.transform = 'translateX(0)';
             els.status.textContent = "Ready to Play";
             els.status.className = "text-[10px] font-bold text-brand-green uppercase tracking-widest";
-            btn.classList.remove('bg-slate-100');
+            btn.classList.remove('bg-slate-100', 'dark:bg-slate-600');
             if (els.designToolbar) els.designToolbar.classList.add('hidden');
         }
     }
@@ -2053,7 +2055,9 @@ const QuizBlock = (function() {
 
     function toggleTheme() {
         const isDark = document.documentElement.classList.toggle('dark');
-        localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light');
+        const val = isDark ? 'dark' : 'light';
+        localStorage.setItem('theme_quiz-block', val);
+        localStorage.setItem(STORAGE_KEY_THEME, val);
         broadcastState({ immediate: true });
     }
 

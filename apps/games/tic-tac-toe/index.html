@@ -9,6 +9,7 @@
     <title>Tic-Tac-Toe</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+    <script src="../../../js/theme-init.js" data-theme-key="theme_tic-tac-toe"></script>
     
     <!-- External Libraries -->
     <script src="https://unpkg.com/lucide@1.16.0"></script>
@@ -119,6 +120,46 @@
         .custom-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; border: 2px solid #f8fafc; }
+
+        /* Dark Mode Overrides */
+        .dark .game-console {
+            background: #0f172a;
+            border-color: #475569;
+            box-shadow: 14px 14px 0px #000000;
+        }
+        .dark :where(.btn-chunky) {
+            border-color: #64748b;
+            box-shadow: 0 4px 0 #000000;
+        }
+        .dark .btn-chunky:active:not(:disabled) {
+            box-shadow: 0 0 0 #000000 !important;
+        }
+        .dark .btn-chunky.selected {
+            border-color: #94a3b8;
+            box-shadow: 0 2px 0 #000000;
+        }
+        .dark .cell {
+            background-color: #1e293b;
+            border-color: #64748b;
+            box-shadow: 4px 4px 0px 0px #000000;
+        }
+        .dark .cell:active {
+            box-shadow: 2px 2px 0px 0px #000000;
+        }
+        .dark .cell.taken:active {
+            box-shadow: 4px 4px 0px 0px #000000;
+        }
+        .dark .cell.winner {
+            background-color: #00E676;
+            border-color: #14532d;
+        }
+        .dark .border-dark {
+            border-color: #64748b;
+        }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-color: #0f172a;
+        }
     </style>
     <link rel="stylesheet" href="../../../css/base.css" />
     <link rel="stylesheet" href="../../../css/components.css" />
@@ -131,23 +172,23 @@
     <div class="game-console w-full h-full relative flex-col md:flex-row">
         
         <!-- SIDEBAR: CONTROLS -->
-        <aside id="controls" class="w-full md:w-96 bg-white border-b-4 md:border-b-0 md:border-r-4 border-dark flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[45%] md:h-full relative shrink-0">
+        <aside id="controls" class="w-full md:w-96 bg-white dark:bg-slate-900 border-b-4 md:border-b-0 md:border-r-4 border-dark dark:border-slate-600 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[45%] md:h-full relative shrink-0">
             
             <!-- Header -->
-            <div class="p-5 border-b-4 border-dark bg-yellow-50 flex justify-between items-center shrink-0">
+            <div class="p-5 border-b-4 border-dark dark:border-slate-600 bg-yellow-50 dark:bg-slate-800 flex justify-between items-center shrink-0">
                 <div>
-                    <h1 class="text-2xl font-heading text-dark tracking-wide leading-none">
+                    <h1 class="text-2xl font-heading text-dark dark:text-white tracking-wide leading-none">
                         Tic-Tac-Toe
                     </h1>
                     <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">KlassKit</p>
                 </div>
-                <button onclick="toggleControlPanel(true)" class="md:hidden p-2 bg-pink/20 text-pink border-2 border-dark rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
+                <button onclick="toggleControlPanel(true)" class="md:hidden p-2 bg-pink/20 text-pink border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
             <!-- Controls Body -->
-            <div class="flex-1 p-5 overflow-y-auto custom-scrollbar space-y-6 bg-white relative">
+            <div class="flex-1 p-5 overflow-y-auto custom-scrollbar space-y-6 bg-white dark:bg-slate-900 relative">
                 
                 <!-- Grid Size Selector -->
                 <div class="space-y-2">
@@ -155,9 +196,9 @@
                         <i data-lucide="layout-grid" class="w-3 h-3"></i> Grid Size
                     </label>
                     <div class="grid grid-cols-3 gap-2">
-                        <button onclick="Game.setPendingSize(3)" id="btn-size-3" class="btn-chunky bg-slate-100 border-2 border-slate-300 text-slate-500 py-3 rounded-xl hover:bg-blue/10 text-sm">3x3</button>
-                        <button onclick="Game.setPendingSize(5)" id="btn-size-5" class="btn-chunky bg-slate-100 border-2 border-slate-300 text-slate-500 py-3 rounded-xl hover:bg-blue/10 text-sm">5x5</button>
-                        <button onclick="Game.setPendingSize(7)" id="btn-size-7" class="btn-chunky bg-slate-100 border-2 border-slate-300 text-slate-500 py-3 rounded-xl hover:bg-blue/10 text-sm">7x7</button>
+                        <button onclick="Game.setPendingSize(3)" id="btn-size-3" class="btn-chunky bg-slate-100 dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-300 py-3 rounded-xl hover:bg-blue/10 text-sm">3x3</button>
+                        <button onclick="Game.setPendingSize(5)" id="btn-size-5" class="btn-chunky bg-slate-100 dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-300 py-3 rounded-xl hover:bg-blue/10 text-sm">5x5</button>
+                        <button onclick="Game.setPendingSize(7)" id="btn-size-7" class="btn-chunky bg-slate-100 dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-300 py-3 rounded-xl hover:bg-blue/10 text-sm">7x7</button>
                     </div>
                     <p id="win-desc" class="text-[10px] text-slate-400 italic text-center">Get 3 in a row to win</p>
                 </div>
@@ -169,12 +210,12 @@
                     </label>
                     <div class="flex gap-2">
                         <button onclick="Game.setPendingPlayer('X')" id="btn-player-x" class="btn-chunky flex-1 py-3 rounded-xl bg-blue text-white border-dark text-sm">X</button>
-                        <button onclick="Game.setPendingPlayer('O')" id="btn-player-o" class="btn-chunky flex-1 py-3 rounded-xl bg-slate-100 text-slate-400 border-slate-300 text-sm">O</button>
+                        <button onclick="Game.setPendingPlayer('O')" id="btn-player-o" class="btn-chunky flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-300 border-slate-300 dark:border-slate-600 text-sm">O</button>
                     </div>
                 </div>
 
                 <!-- Action Button -->
-                <div class="pt-4 border-t-2 border-dashed border-slate-200">
+                <div class="pt-4 border-t-2 border-dashed border-slate-200 dark:border-slate-700">
                     <button onclick="Game.applySettings()" 
                         class="w-full btn-chunky bg-green text-dark py-4 rounded-xl text-xl tracking-wide flex items-center justify-center gap-2 hover:brightness-105">
                         <i data-lucide="rotate-ccw" class="w-5 h-5 fill-current"></i> NEW GAME
@@ -182,13 +223,13 @@
                 </div>
 
                 <!-- Scoreboard Mini (This is where the mini scoreboard used to be in the older version) -->
-                <div class="bg-slate-50 p-3 rounded-xl border-2 border-slate-200 hidden">
+                <div class="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 hidden">
                     <div class="flex justify-between text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">
                         <span>Session Score</span>
                     </div>
                     <div class="flex justify-between items-center font-heading text-xl">
                         <div class="text-blue">X: <span id="score-x">0</span></div>
-                        <div class="text-slate-300">|</div>
+                        <div class="text-slate-300 dark:text-slate-600">|</div>
                         <div class="text-pink">O: <span id="score-o">0</span></div>
                     </div>
                 </div>
@@ -196,7 +237,7 @@
             </div>
             
             <!-- Footer Status -->
-            <div class="p-3 border-t-4 border-dark bg-slate-100 text-center shrink-0">
+            <div class="p-3 border-t-4 border-dark dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-center shrink-0">
                  <div id="status-text" class="font-heading text-slate-400 text-lg">
                     TURN: <span class="text-blue">PLAYER X</span>
                 </div>
@@ -204,28 +245,32 @@
         </aside>
 
         <!-- MAIN DISPLAY AREA -->
-        <main class="flex-1 relative h-[55%] md:h-full bg-slate-50 overflow-hidden group flex flex-col">
+        <main class="flex-1 relative h-[55%] md:h-full bg-slate-50 dark:bg-slate-950 overflow-hidden group flex flex-col">
             
             <!-- Subtle Grid Background -->
-            <div class="absolute inset-0 opacity-10 pointer-events-none" 
-                 style="background-image: radial-gradient(#1e293b 2px, transparent 1px); background-size: 24px 24px;">
+            <div class="absolute inset-0 opacity-10 dark:opacity-20 pointer-events-none" 
+                 style="background-image: radial-gradient(#64748b 2px, transparent 1px); background-size: 24px 24px;">
             </div>
 
             <!-- "Webcam" dot -->
-            <div class="absolute top-4 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-slate-200 border-2 border-slate-300 z-10 hidden md:block"></div>
+            <div class="absolute top-4 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-slate-200 dark:bg-slate-700 border-2 border-slate-300 dark:border-slate-600 z-10 hidden md:block"></div>
 
             <!-- Floating Controls Toggle (Top Left) -->
-            <div class="absolute top-4 left-4 z-20">
-                <button onclick="toggleControlPanel(false)" class="p-2 bg-white border-2 border-dark rounded-lg shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-400 hover:text-dark">
+            <div class="absolute top-4 left-4 z-20 flex items-center gap-2">
+                <button onclick="toggleControlPanel(false)" class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-400 hover:text-dark dark:hover:text-white">
                     <i data-lucide="settings-2" class="w-5 h-5"></i>
+                </button>
+                <button onclick="toggleTheme()" title="Toggle Dark Mode" class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-500 dark:text-amber-300 hover:text-dark dark:hover:text-amber-200">
+                    <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
                 </button>
             </div>
             
             <!-- Score Display in Top Right Corner -->
             <div class="absolute top-4 right-4 z-20 flex flex-col items-end">
-                <div class="bg-white border-2 border-dark px-4 py-2 rounded-xl shadow-hard-sm flex gap-4 font-heading text-xl">
+                <div class="bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 px-4 py-2 rounded-xl shadow-hard-sm flex gap-4 font-heading text-xl">
                     <span class="text-blue">X: <span id="score-x-top">0</span></span>
-                    <span class="text-slate-300">|</span>
+                    <span class="text-slate-300 dark:text-slate-600">|</span>
                     <span class="text-pink">O: <span id="score-o-top">0</span></span>
                 </div>
             </div>
@@ -504,7 +549,7 @@
                     if(size === Game.pendingSize) {
                         btn.className = "btn-chunky bg-green text-dark border-dark py-3 rounded-xl text-sm selected";
                     } else {
-                        btn.className = "btn-chunky bg-slate-100 border-slate-300 text-slate-500 py-3 rounded-xl hover:bg-green/10 text-sm";
+                        btn.className = "btn-chunky bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-300 py-3 rounded-xl hover:bg-green/10 text-sm";
                     }
                 });
 
@@ -518,13 +563,18 @@
                 
                 if(Game.pendingPlayer === 'X') {
                     pX.className = "btn-chunky flex-1 py-3 rounded-xl bg-blue text-white border-dark text-sm selected";
-                    pO.className = "btn-chunky flex-1 py-3 rounded-xl bg-slate-100 text-slate-400 border-slate-300 text-sm";
+                    pO.className = "btn-chunky flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-300 border-slate-300 dark:border-slate-600 text-sm";
                 } else {
                     pO.className = "btn-chunky flex-1 py-3 rounded-xl bg-pink text-white border-dark text-sm selected";
-                    pX.className = "btn-chunky flex-1 py-3 rounded-xl bg-slate-100 text-slate-400 border-slate-300 text-sm";
+                    pX.className = "btn-chunky flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-300 border-slate-300 dark:border-slate-600 text-sm";
                 }
             }
         };
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme_tic-tac-toe', isDark ? 'dark' : 'light');
+        }
 
         // Helper
         function sizeToWin(n) {

@@ -10,6 +10,7 @@
     <title>Quiz Block</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+    <script src="../../../js/theme-init.js" data-theme-key="theme_quiz-block"></script>
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,7 +27,7 @@
     <script src="script.js" defer></script>
   <script defer src="/js/analytics.js"></script>
 </head>
-<body class="text-brand-dark h-screen overflow-hidden flex flex-col font-sans transition-colors duration-300">
+<body class="text-brand-dark dark:text-slate-100 h-screen overflow-hidden flex flex-col font-sans transition-colors duration-300">
 
     <!-- Toast Notification (Centered at top so it never covers header buttons) -->
     <div id="toast-notification" class="fixed top-3 left-1/2 -translate-x-1/2 z-[110] hidden pointer-events-none">
@@ -50,8 +51,9 @@
                     <button onclick="QuizBlock.openBulkImport('landing')" class="btn-chunky px-3 py-1.5 bg-brand-pink text-white rounded-xl border-2 border-brand-dark font-heading font-bold text-xs flex items-center gap-1.5" title="Bulk Import Board from Plain Text">
                         <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Bulk Import
                     </button>
-                    <button onclick="QuizBlock.toggleTheme()" class="btn-chunky p-1.5 bg-brand-dark text-white rounded-xl border-2 border-brand-dark" title="Toggle Dark Mode">
-                        <i data-lucide="moon" class="w-4 h-4"></i>
+                    <button onclick="QuizBlock.toggleTheme()" class="btn-chunky p-1.5 bg-brand-dark dark:bg-slate-700 text-white rounded-xl border-2 border-brand-dark dark:border-slate-500" title="Toggle Dark Mode">
+                        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-brand-yellow"></i>
                     </button>
                 </div>
             </div>
@@ -204,8 +206,9 @@
                 <i data-lucide="bookmark" class="w-4 h-4"></i>
                 <span class="hidden sm:inline" id="btn-save-custom-label">Save Game</span>
             </button>
-            <button onclick="QuizBlock.toggleTheme()" class="btn-chunky p-1.5 sm:p-2 bg-brand-dark text-white rounded-lg border-2 border-brand-dark" title="Toggle Dark Mode">
-                <i data-lucide="moon" class="w-4 h-4"></i>
+            <button onclick="QuizBlock.toggleTheme()" class="btn-chunky p-1.5 sm:p-2 bg-brand-dark dark:bg-slate-700 text-white rounded-lg border-2 border-brand-dark dark:border-slate-500" title="Toggle Dark Mode">
+                <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-brand-yellow"></i>
             </button>
             <button onclick="QuizBlock.showLandingPage()" class="btn-chunky p-1.5 sm:p-2 bg-brand-pink text-white rounded-lg border-2 border-brand-dark" title="Exit to Menu">
                 <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -419,7 +422,7 @@
                     </div>
 
                     <div class="flex gap-2 flex-1 sm:flex-initial justify-end">
-                        <button type="button" onclick="QuizBlock.closeEditModal()" class="btn-neo px-4 py-2.5 bg-slate-200 text-brand-dark font-bold rounded-xl border-2 border-brand-dark font-heading text-sm">Cancel</button>
+                        <button type="button" onclick="QuizBlock.closeEditModal()" class="btn-neo px-4 py-2.5 bg-slate-200 dark:bg-slate-700 text-brand-dark dark:text-white font-bold rounded-xl border-2 border-brand-dark dark:border-slate-500 font-heading text-sm">Cancel</button>
                         <button type="button" onclick="QuizBlock.saveEdit()" class="btn-neo px-6 py-2.5 bg-brand-green text-white font-bold rounded-xl border-2 border-brand-dark shadow-neo-sm font-heading text-base flex items-center gap-1.5">
                             <i data-lucide="check" class="w-4 h-4"></i> Save
                         </button>

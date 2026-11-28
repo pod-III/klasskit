@@ -10,6 +10,7 @@
     <title>Stop the Bus</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+    <script src="../../../js/theme-init.js" data-theme-key="theme_stop-the-bus"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -105,6 +106,18 @@
         .dark input[type=range]::-webkit-slider-thumb {
             border-color: #f8fafc;
         }
+
+        .dark .border-brand-dark {
+            border-color: #64748b;
+        }
+
+        .dark .btn-neo:hover:not(:disabled) {
+            box-shadow: 6px 6px 0px 0px #000000;
+        }
+
+        .dark .btn-neo:active:not(:disabled) {
+            box-shadow: 0px 0px 0px 0px #000000;
+        }
     </style>
     <link rel="stylesheet" href="../../../css/base.css" />
     <link rel="stylesheet" href="../../../css/components.css" />
@@ -112,7 +125,7 @@
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="text-brand-dark min-h-screen flex flex-col p-4 transition-colors duration-300">
+<body class="text-brand-dark dark:text-slate-100 min-h-screen flex flex-col p-4 transition-colors duration-300">
 
     <header class="w-full max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
         <div
@@ -140,9 +153,10 @@
                 title="Reset Letter History & Scores">
                 <i data-lucide="trash-2" class="w-5 h-5"></i> <span class="hidden sm:inline">Reset</span>
             </button>
-            <button onclick="Game.toggleTheme()"
-                class="btn-neo bg-brand-dark text-white border-2 border-brand-dark rounded-xl px-4 py-2">
-                <i data-lucide="moon" class="w-5 h-5"></i>
+            <button onclick="Game.toggleTheme()" title="Toggle Dark Mode"
+                class="btn-neo bg-brand-dark dark:bg-slate-700 text-white border-2 border-brand-dark rounded-xl px-4 py-2">
+                <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+                <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-brand-yellow"></i>
             </button>
         </div>
     </header>
@@ -168,9 +182,9 @@
 
                 <div class="relative py-4">
                     <div id="letter-container"
-                        class="w-48 h-48 bg-brand-chalk border-[6px] border-brand-dark rounded-full flex items-center justify-center shadow-neo-inset transition-all duration-200">
+                        class="w-48 h-48 bg-brand-chalk dark:bg-slate-900 border-[6px] border-brand-dark rounded-full flex items-center justify-center shadow-neo-inset transition-all duration-200">
                         <span id="letter-char"
-                            class="font-heading text-[8rem] font-bold text-brand-dark leading-none pb-4 select-none drop-shadow-sm">?</span>
+                            class="font-heading text-[8rem] font-bold text-brand-dark dark:text-white leading-none pb-4 select-none drop-shadow-sm">?</span>
                     </div>
                 </div>
 
@@ -250,7 +264,7 @@
                 </div>
             </div>
 
-            <div class="bg-brand-dark rounded-3xl p-2 shadow-neo">
+            <div class="bg-brand-dark dark:bg-slate-950 dark:border-2 dark:border-slate-700 rounded-3xl p-2 shadow-neo">
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-2" id="scoreboard-container">
                 </div>
             </div>
@@ -606,7 +620,7 @@
 
             function toggleTheme() {
                 const isDark = document.documentElement.classList.toggle('dark');
-                // Save theme to common state for sync
+                localStorage.setItem('theme_stop-the-bus', isDark ? 'dark' : 'light');
                 save();
             }
 

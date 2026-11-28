@@ -9,6 +9,7 @@
     <title>Magic Cups</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+    <script src="../../../js/theme-init.js" data-theme-key="theme_find-the-ball"></script>
     
     <!-- External Libraries -->
     <script src="https://unpkg.com/lucide@1.16.0"></script>
@@ -29,15 +30,15 @@
 <body class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-6 overflow-hidden">
 
     <!-- MAIN CONSOLE -->
-    <div class="game-console w-full h-full relative flex-col md:flex-row bg-white">
+    <div class="game-console w-full h-full relative flex-col md:flex-row bg-white dark:bg-slate-900">
         
         <!-- SIDEBAR (Setup) -->
-        <aside id="controls" class="w-full md:w-96 bg-white border-b-4 md:border-b-0 md:border-r-4 border-dark flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative">
+        <aside id="controls" class="w-full md:w-96 bg-white dark:bg-slate-900 border-b-4 md:border-b-0 md:border-r-4 border-dark dark:border-slate-600 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative">
             
             <!-- Header -->
-            <div class="p-5 border-b-4 border-dark bg-yellow-50/50 flex justify-between items-center sticky top-0 z-10 backdrop-blur-sm">
+            <div class="p-5 border-b-4 border-dark dark:border-slate-600 bg-yellow-50/50 dark:bg-slate-800/80 flex justify-between items-center sticky top-0 z-10 backdrop-blur-sm">
                 <div>
-                    <h1 class="text-2xl font-heading text-dark tracking-wide leading-none">
+                    <h1 class="text-2xl font-heading text-dark dark:text-white tracking-wide leading-none">
                         MAGIC<span class="text-pink">CUPS</span>
                     </h1>
                     <div class="flex items-center gap-2 mt-1">
@@ -45,7 +46,7 @@
                         <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">KlassKit</p>
                     </div>
                 </div>
-                <button onclick="toggleControlPanel(true)" class="md:hidden p-2 bg-white text-pink border-2 border-dark rounded-xl shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
+                <button onclick="toggleControlPanel(true)" class="md:hidden p-2 bg-white dark:bg-slate-800 text-pink border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -60,7 +61,7 @@
             </div>
 
             <!-- Scrollable Content -->
-            <div class="flex-1 p-6 overflow-y-auto custom-scrollbar space-y-8 bg-white pb-24">
+            <div class="flex-1 p-6 overflow-y-auto custom-scrollbar space-y-8 bg-white dark:bg-slate-900 pb-24">
                 
                 <!-- DESIGN PICKER -->
                 <div class="space-y-3">
@@ -103,28 +104,28 @@
                     </div>
 
                     <!-- Cup Stepper -->
-                    <div class="bg-slate-50 p-4 rounded-2xl border-2 border-dark shadow-sm flex items-center justify-between group hover:border-blue transition-colors">
+                    <div class="bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl border-2 border-dark dark:border-slate-600 shadow-sm flex items-center justify-between group hover:border-blue transition-colors">
                         <div class="flex flex-col">
-                            <span class="font-bold text-dark text-sm">Total Cups</span>
+                            <span class="font-bold text-dark dark:text-white text-sm">Total Cups</span>
                             <span class="text-[10px] text-slate-400 font-bold uppercase">On Stage</span>
                         </div>
-                        <div class="flex items-center gap-3 bg-white p-1 rounded-xl border border-slate-200">
-                            <button onclick="changeCups(-1)" id="btn-cup-minus" class="btn-stepper hover:bg-slate-50"><i data-lucide="minus" class="w-4 h-4"></i></button>
+                        <div class="flex items-center gap-3 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-600">
+                            <button onclick="changeCups(-1)" id="btn-cup-minus" class="btn-stepper hover:bg-slate-50 dark:hover:bg-slate-700"><i data-lucide="minus" class="w-4 h-4"></i></button>
                             <span id="cup-count-display" class="font-heading text-blue text-2xl w-8 text-center">3</span>
-                            <button onclick="changeCups(1)" id="btn-cup-plus" class="btn-stepper hover:bg-slate-50"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                            <button onclick="changeCups(1)" id="btn-cup-plus" class="btn-stepper hover:bg-slate-50 dark:hover:bg-slate-700"><i data-lucide="plus" class="w-4 h-4"></i></button>
                         </div>
                     </div>
 
                     <!-- Ball Stepper -->
-                    <div class="bg-slate-50 p-4 rounded-2xl border-2 border-dark shadow-sm flex items-center justify-between group hover:border-orange transition-colors">
+                    <div class="bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl border-2 border-dark dark:border-slate-600 shadow-sm flex items-center justify-between group hover:border-orange transition-colors">
                         <div class="flex flex-col">
-                            <span class="font-bold text-dark text-sm">Hidden Balls</span>
+                            <span class="font-bold text-dark dark:text-white text-sm">Hidden Balls</span>
                             <span class="text-[10px] text-slate-400 font-bold uppercase">To Find</span>
                         </div>
-                        <div class="flex items-center gap-3 bg-white p-1 rounded-xl border border-slate-200">
-                            <button onclick="changeBalls(-1)" id="btn-ball-minus" class="btn-stepper hover:bg-slate-50"><i data-lucide="minus" class="w-4 h-4"></i></button>
+                        <div class="flex items-center gap-3 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-600">
+                            <button onclick="changeBalls(-1)" id="btn-ball-minus" class="btn-stepper hover:bg-slate-50 dark:hover:bg-slate-700"><i data-lucide="minus" class="w-4 h-4"></i></button>
                             <span id="ball-count-display" class="font-heading text-orange text-2xl w-8 text-center">1</span>
-                            <button onclick="changeBalls(1)" id="btn-ball-plus" class="btn-stepper hover:bg-slate-50"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                            <button onclick="changeBalls(1)" id="btn-ball-plus" class="btn-stepper hover:bg-slate-50 dark:hover:bg-slate-700"><i data-lucide="plus" class="w-4 h-4"></i></button>
                         </div>
                     </div>
                 </div>
@@ -137,14 +138,18 @@
             
             <!-- Floating Quick Tools -->
             <div id="quick-tools" class="absolute top-4 left-4 z-30 flex items-center gap-2">
-                <button onclick="toggleControlPanel(false)" class="p-3 bg-white border-2 border-dark rounded-xl shadow-hard-sm hover:-translate-y-1 hover:shadow-hard transition-all text-slate-500 hover:text-dark group">
+                <button onclick="toggleControlPanel(false)" class="p-3 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-1 hover:shadow-hard transition-all text-slate-500 dark:text-slate-300 hover:text-dark dark:hover:text-white group">
                     <i data-lucide="settings-2" class="w-6 h-6 group-hover:rotate-45 transition-transform duration-500"></i>
                 </button>
-                <button onclick="cycleCupDesign()" class="p-3 bg-white border-2 border-dark rounded-xl shadow-hard-sm hover:-translate-y-1 hover:shadow-hard transition-all text-slate-500 hover:text-dark group" title="Next Cup Design">
+                <button onclick="cycleCupDesign()" class="p-3 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-1 hover:shadow-hard transition-all text-slate-500 dark:text-slate-300 hover:text-dark dark:hover:text-white group" title="Next Cup Design">
                     <i data-lucide="wine" class="w-5 h-5 group-hover:rotate-12 transition-transform duration-300"></i>
                 </button>
-                <button onclick="cycleBackground()" class="p-3 bg-white border-2 border-dark rounded-xl shadow-hard-sm hover:-translate-y-1 hover:shadow-hard transition-all text-slate-500 hover:text-dark group" title="Next Background">
+                <button onclick="cycleBackground()" class="p-3 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-1 hover:shadow-hard transition-all text-slate-500 dark:text-slate-300 hover:text-dark dark:hover:text-white group" title="Next Background">
                     <i data-lucide="image" class="w-5 h-5 group-hover:scale-110 transition-transform duration-300"></i>
+                </button>
+                <button onclick="toggleTheme()" class="p-3 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-1 hover:shadow-hard transition-all text-slate-500 dark:text-amber-300 hover:text-dark dark:hover:text-amber-200" title="Toggle Dark Mode">
+                    <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
                 </button>
             </div>
 
@@ -155,12 +160,12 @@
             
             <!-- COMMAND CENTER (Bottom Bar) -->
             <div id="command-center" class="absolute bottom-6 left-0 right-0 px-4 md:px-0 flex justify-center z-40 pointer-events-none">
-                <div class="w-full max-w-lg bg-white/90 backdrop-blur-xl border-4 border-dark rounded-3xl p-2 md:p-3 shadow-hard-lg pointer-events-auto flex flex-col gap-2 transition-transform duration-300">
+                <div class="w-full max-w-lg bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-3xl p-2 md:p-3 shadow-hard-lg pointer-events-auto flex flex-col gap-2 transition-transform duration-300">
                     
                     <!-- Top Row: Status & Speed -->
                     <div class="flex items-center justify-between px-2 gap-4">
                         <!-- Status Pill -->
-                        <div id="status-badge" class="px-4 py-1.5 rounded-full bg-slate-100 border-2 border-slate-200 text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-sm">
+                        <div id="status-badge" class="px-4 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-600 text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-sm dark:text-slate-200">
                             <span class="w-2 h-2 rounded-full bg-slate-400 transition-colors" id="status-dot"></span>
                             <span id="status-text">READY</span>
                         </div>
@@ -189,10 +194,10 @@
     </div>
 
   <!-- Student Toolbar (shown only in student window) -->
-  <div id="player-toolbar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-white/95 border-2 border-dark rounded-2xl shadow-hard backdrop-blur-sm">
+  <div id="player-toolbar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-white/95 dark:bg-slate-900/95 border-2 border-dark dark:border-slate-500 rounded-2xl shadow-hard backdrop-blur-sm">
       <span class="font-heading font-bold text-xs uppercase tracking-widest text-slate-400">Student View</span>
-      <div class="w-px h-5 bg-slate-300"></div>
-      <span id="student-round-display" class="font-mono text-sm font-bold text-dark">READY</span>
+      <div class="w-px h-5 bg-slate-300 dark:bg-slate-700"></div>
+      <span id="student-round-display" class="font-mono text-sm font-bold text-dark dark:text-slate-200">READY</span>
   </div>
 
   <script src="./script.js"></script>

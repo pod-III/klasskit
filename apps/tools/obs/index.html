@@ -7,6 +7,7 @@
     <title>KlassKit Observation Form</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+    <script src="../../../js/theme-init.js" data-theme-key="theme_obs"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,10 +33,26 @@
         }
 
         .dark body {
-            background-color: #0f172a;
+            background-color: #020617;
             background-image:
-                linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+                linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+        }
+
+        .dark .border-dark {
+            border-color: #64748b;
+        }
+
+        .dark .divide-dark > :not([hidden]) ~ :not([hidden]) {
+            border-color: #475569;
+        }
+
+        .dark .shadow-hard {
+            box-shadow: 6px 6px 0px #000000;
+        }
+
+        .dark .shadow-hard-sm {
+            box-shadow: 3px 3px 0px #000000;
         }
 
         textarea {
@@ -323,9 +340,9 @@
         <button id="resetBtn" class="bg-kkpink text-dark px-4 py-2 rounded-xl border-3 border-dark shadow-hard hover:translate-y-1 hover:shadow-hard-sm transition-all font-fredoka font-bold flex items-center gap-2">
             <i data-lucide="trash-2" class="w-5 h-5"></i> <span class="hidden md:inline">Clear</span>
         </button>
-        <button onclick="document.documentElement.classList.toggle('dark')" class="bg-dark text-white dark:bg-slate-700 dark:text-white p-2 rounded-xl border-3 border-dark shadow-hard hover:translate-y-1 hover:shadow-hard-sm transition-all">
+        <button onclick="toggleTheme()" title="Toggle Dark Mode" class="bg-dark text-white dark:bg-slate-700 dark:text-white p-2 rounded-xl border-3 border-dark shadow-hard hover:translate-y-1 hover:shadow-hard-sm transition-all">
             <i data-lucide="moon" class="w-6 h-6 dark:hidden"></i>
-            <i data-lucide="sun" class="w-6 h-6 hidden dark:block"></i>
+            <i data-lucide="sun" class="w-6 h-6 hidden dark:block text-amber-300"></i>
         </button>
     </div>
 
@@ -369,7 +386,7 @@
                 class="md:col-span-4 bg-kkorange/20 border-3 border-dark rounded-xl p-4 space-y-3 shadow-hard-sm print:bg-transparent print:border-none print:shadow-none print:p-0 print:space-y-2">
                 <div class="print:flex print:gap-2 print:items-center">
                     <label class="font-fredoka font-bold text-sm block print:w-20 print:text-base">DATE:</label>
-                    <input type="datetime-local" id="date_time" class="w-full bg-white dark:bg-slate-800 border-2 border-dark rounded-lg p-2 mt-1 print:bg-transparent print:border-none print:mt-0 print:p-0 print:w-full">
+                    <input type="datetime-local" id="date_time" class="w-full bg-white dark:bg-slate-800 dark:[color-scheme:dark] border-2 border-dark rounded-lg p-2 mt-1 print:bg-transparent print:border-none print:mt-0 print:p-0 print:w-full">
                 </div>
                 <div class="print:flex print:gap-2 print:items-center">
                     <label class="font-fredoka font-bold text-sm block print:w-20 print:text-base">CLASS:</label>
@@ -381,7 +398,7 @@
         <div class="mb-10 print:mb-6">
             <div class="flex items-center justify-between mb-2">
                 <div class="flex items-center gap-2">
-                    <div class="bg-dark w-3 h-3 rounded-full print:hidden"></div>
+                    <div class="bg-dark dark:bg-slate-400 w-3 h-3 rounded-full print:hidden"></div>
                     <h3 class="font-fredoka text-xl font-bold print:text-lg">Lesson Flow</h3>
                 </div>
             </div>
@@ -389,7 +406,7 @@
             <div
                 class="border-3 border-dark rounded-xl overflow-hidden shadow-hard-sm print:border-none print:shadow-none print:rounded-none">
                 <table class="w-full text-left" id="observationTable">
-                    <thead class="bg-dark text-white print:bg-gray-200 print:text-black">
+                    <thead class="bg-dark dark:bg-slate-950 text-white print:bg-gray-200 print:text-black">
                         <tr>
                             <th class="p-3 font-fredoka border-r-2 border-slate-600 text-center print:border-black" style="width:110px">
                                 Time</th>
@@ -408,7 +425,7 @@
                 <button onclick="addRow()" class="flex-1 bg-kkgreen/20 border-dashed border-3 border-dark text-dark dark:text-white font-fredoka font-bold py-3 rounded-xl hover:bg-kkgreen/40 transition-all flex justify-center items-center gap-2">
                     <i data-lucide="plus-circle" class="w-5 h-5"></i> Add Row
                 </button>
-                <div class="bg-dark text-white font-fredoka font-bold px-5 py-3 rounded-xl border-3 border-dark shadow-hard-sm flex items-center gap-2 text-sm whitespace-nowrap">
+                <div class="bg-dark dark:bg-slate-950 text-white font-fredoka font-bold px-5 py-3 rounded-xl border-3 border-dark shadow-hard-sm flex items-center gap-2 text-sm whitespace-nowrap">
                     <i data-lucide="clock" class="w-4 h-4"></i>
                     Total: <span id="totalMinutes">0</span> min
                 </div>
@@ -418,7 +435,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 print:gap-4 print:mb-4">
             <div class="relative group">
                 <div
-                    class="absolute inset-0 bg-dark rounded-2xl translate-x-2 translate-y-2 group-hover:translate-x-1 group-hover:translate-y-1 transition-transform no-print">
+                    class="absolute inset-0 bg-dark dark:bg-black rounded-2xl translate-x-2 translate-y-2 group-hover:translate-x-1 group-hover:translate-y-1 transition-transform no-print">
                 </div>
                 <div
                     class="relative bg-white dark:bg-slate-800 border-3 border-dark rounded-2xl p-5 h-full flex flex-col print:border-black print:rounded-lg">
@@ -436,7 +453,7 @@
 
             <div class="relative group">
                 <div
-                    class="absolute inset-0 bg-dark rounded-2xl translate-x-2 translate-y-2 group-hover:translate-x-1 group-hover:translate-y-1 transition-transform no-print">
+                    class="absolute inset-0 bg-dark dark:bg-black rounded-2xl translate-x-2 translate-y-2 group-hover:translate-x-1 group-hover:translate-y-1 transition-transform no-print">
                 </div>
                 <div
                     class="relative bg-white dark:bg-slate-800 border-3 border-dark rounded-2xl p-5 h-full flex flex-col print:border-black print:rounded-lg">
@@ -454,7 +471,7 @@
 
             <div class="relative group">
                 <div
-                    class="absolute inset-0 bg-dark rounded-2xl translate-x-2 translate-y-2 group-hover:translate-x-1 group-hover:translate-y-1 transition-transform no-print">
+                    class="absolute inset-0 bg-dark dark:bg-black rounded-2xl translate-x-2 translate-y-2 group-hover:translate-x-1 group-hover:translate-y-1 transition-transform no-print">
                 </div>
                 <div
                     class="relative bg-white dark:bg-slate-800 border-3 border-dark rounded-2xl p-5 h-full flex flex-col print:border-black print:rounded-lg">
@@ -493,6 +510,11 @@
 
     <script>
         // --- 1. SETUP & UTILS ---
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme_obs', isDark ? 'dark' : 'light');
+        }
+
         lucide.createIcons();
         const statusSpan = document.getElementById('saveStatus');
 

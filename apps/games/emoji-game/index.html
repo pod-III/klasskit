@@ -10,14 +10,7 @@
     <title>Guess the Emoji</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
-    <script>
-        (function () {
-            const st = localStorage.getItem('theme_emoji-game');
-            if (st === 'dark' || (!st && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark');
-            }
-        })();
-    </script>
+    <script src="../../../js/theme-init.js" data-theme-key="theme_emoji-game"></script>
 
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="../../../components/input-modal.js"></script>
@@ -880,6 +873,12 @@ Dog | 🐶🦴🎾
                 // Sync sound + theme UI
                 AudioController.syncUI();
                 this.syncPickerTheme();
+
+                // Keep emoji-picker synced if Hub / another tab toggles dark mode
+                new MutationObserver(() => this.syncPickerTheme()).observe(document.documentElement, {
+                    attributes: true,
+                    attributeFilter: ['class']
+                });
 
                 // Initialize Icons
                 lucide.createIcons();

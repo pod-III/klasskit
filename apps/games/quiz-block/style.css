@@ -125,7 +125,19 @@ body {
 .setup-btn-timer.active,
 .setup-btn-points.active {
     transform: translateY(-2px);
-    box-shadow: 0 5px 0 #1e293b;
+    box-shadow: 0 5px 0 var(--shadow-color, #1e293b);
+}
+
+.dark .border-brand-dark {
+    border-color: #64748b;
+}
+
+.dark .setup-btn-cols.active,
+.dark .setup-btn-rows.active,
+.dark .setup-btn-teams.active,
+.dark .setup-btn-timer.active,
+.dark .setup-btn-points.active {
+    box-shadow: 0 5px 0 #000000;
 }
 
 /* Line clamping helper for tile previews */

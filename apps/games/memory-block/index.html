@@ -11,6 +11,7 @@
     <title>Memory Block</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+    <script src="../../../js/theme-init.js" data-theme-key="theme_memory-block"></script>
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
     <link
         href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Nunito:wght@400;700;800&display=swap"
@@ -208,6 +209,27 @@
         .toggle-checkbox:checked+.toggle-label {
             background-color: #00E676;
         }
+
+        .dark .neo-border {
+            border-color: #64748b;
+        }
+
+        .dark .neo-shadow {
+            box-shadow: 6px 6px 0px 0px #000000;
+        }
+
+        .dark .neo-shadow-sm {
+            box-shadow: 3px 3px 0px 0px #000000;
+        }
+
+        .dark .neo-btn:active,
+        .dark .active-pad {
+            box-shadow: 0px 0px 0px 0px #000000 !important;
+        }
+
+        .dark [class*="pad-"] {
+            border-color: #475569;
+        }
     </style>
     <link rel="stylesheet" href="../../../css/base.css" />
     <link rel="stylesheet" href="../../../css/components.css" />
@@ -218,20 +240,20 @@
 <body class="min-h-screen flex items-center justify-center p-4">
 
     <div id="game-container"
-        class="game-card bg-white neo-border rounded-[2.5rem] p-6 sm:p-10 neo-shadow relative z-10 hidden">
+        class="game-card bg-white dark:bg-slate-900 neo-border rounded-[2.5rem] p-6 sm:p-10 neo-shadow relative z-10 hidden">
 
         <div class="flex justify-between items-start mb-6">
             <div>
-                <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 leading-none mb-1">Memory Block</h1>
-                <h2 class="text-xl sm:text-2xl font-bold text-slate-500 leading-none mb-1" id="level-title">Level 1</h2>
+                <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white leading-none mb-1">Memory Block</h1>
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-500 dark:text-slate-400 leading-none mb-1" id="level-title">Level 1</h2>
                 <div class="flex items-center gap-2">
-                    <div id="turn-indicator" class="w-3 h-3 rounded-full bg-red-500 border-2 border-slate-900"></div>
-                    <p class="text-slate-500 font-bold uppercase tracking-wider text-xs" id="turn-text">Wait</p>
+                    <div id="turn-indicator" class="w-3 h-3 rounded-full bg-red-500 border-2 border-slate-900 dark:border-slate-500"></div>
+                    <p class="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-xs" id="turn-text">Wait</p>
                 </div>
             </div>
 
             <div
-                class="bg-slate-900 text-white px-5 py-3 rounded-xl border-2 border-slate-900 neo-shadow-sm flex flex-col items-center min-w-[80px]">
+                class="bg-slate-900 dark:bg-slate-800 text-white px-5 py-3 rounded-xl border-2 border-slate-900 dark:border-slate-500 neo-shadow-sm flex flex-col items-center min-w-[80px]">
                 <span class="text-[10px] font-bold uppercase opacity-80 tracking-widest">Score</span>
                 <span id="score" class="font-display font-bold text-3xl leading-none mt-1">0</span>
             </div>
@@ -241,14 +263,20 @@
         </div>
 
         <div class="flex items-center gap-3">
-            <div class="flex-1 flex items-center justify-center gap-2 text-center text-slate-700 font-bold py-3 bg-slate-100 rounded-xl border-2 border-slate-900 min-h-[56px]"
+            <div class="flex-1 flex items-center justify-center gap-2 text-center text-slate-700 dark:text-slate-200 font-bold py-3 bg-slate-100 dark:bg-slate-800 rounded-xl border-2 border-slate-900 dark:border-slate-500 min-h-[56px]"
                 id="status-bar">
                 <span id="status-text">Watch the pattern...</span>
             </div>
+            <button onclick="toggleTheme()"
+                class="p-3 bg-white dark:bg-slate-800 border-2 border-slate-900 dark:border-slate-500 rounded-xl neo-shadow-sm hover:-translate-y-1 transition-transform neo-btn"
+                aria-label="Toggle Dark Mode" title="Toggle Dark Mode">
+                <i data-lucide="moon" class="w-6 h-6 text-slate-900 dark:hidden"></i>
+                <i data-lucide="sun" class="w-6 h-6 hidden dark:block text-amber-300"></i>
+            </button>
             <button onclick="openSetup()"
-                class="p-3 bg-white border-2 border-slate-900 rounded-xl neo-shadow-sm hover:-translate-y-1 transition-transform neo-btn"
+                class="p-3 bg-white dark:bg-slate-800 border-2 border-slate-900 dark:border-slate-500 rounded-xl neo-shadow-sm hover:-translate-y-1 transition-transform neo-btn"
                 aria-label="Settings">
-                <i data-lucide="settings-2" class="w-6 h-6 text-slate-900"></i>
+                <i data-lucide="settings-2" class="w-6 h-6 text-slate-900 dark:text-white"></i>
             </button>
         </div>
 
@@ -260,25 +288,30 @@
     <div id="modal-overlay"
         class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity duration-300">
         <div
-            class="bg-white border-[3px] border-slate-900 rounded-[2.5rem] p-8 neo-shadow max-w-sm w-full text-center transform transition-all scale-100">
-            <div class="inline-flex p-5 bg-blue-100 rounded-full border-2 border-slate-900 mb-6 relative">
-                <i data-lucide="brain-circuit" class="w-12 h-12 text-slate-900 relative z-10"></i>
-                <div class="absolute inset-0 bg-blue-200 rounded-full blur opacity-50"></div>
+            class="bg-white dark:bg-slate-900 border-[3px] border-slate-900 dark:border-slate-500 rounded-[2.5rem] p-8 neo-shadow max-w-sm w-full text-center transform transition-all scale-100 relative">
+            <button onclick="toggleTheme()" title="Toggle Dark Mode" aria-label="Toggle Dark Mode"
+                class="absolute top-5 right-5 p-2.5 bg-slate-100 dark:bg-slate-800 border-2 border-slate-900 dark:border-slate-500 rounded-xl neo-shadow-sm hover:-translate-y-0.5 transition-transform">
+                <i data-lucide="moon" class="w-4 h-4 text-slate-900 dark:hidden"></i>
+                <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-300"></i>
+            </button>
+            <div class="inline-flex p-5 bg-blue-100 dark:bg-blue-900/40 rounded-full border-2 border-slate-900 dark:border-slate-500 mb-6 relative">
+                <i data-lucide="brain-circuit" class="w-12 h-12 text-slate-900 dark:text-blue-300 relative z-10"></i>
+                <div class="absolute inset-0 bg-blue-200 dark:bg-blue-500/20 rounded-full blur opacity-50"></div>
             </div>
 
-            <h2 id="modal-title" class="text-3xl font-display font-bold text-slate-900 mb-2">Memory Master</h2>
-            <p id="modal-desc" class="text-slate-600 font-medium mb-6 leading-relaxed">Challenge your memory! Follow the
+            <h2 id="modal-title" class="text-3xl font-display font-bold text-slate-900 dark:text-white mb-2">Memory Master</h2>
+            <p id="modal-desc" class="text-slate-600 dark:text-slate-300 font-medium mb-6 leading-relaxed">Challenge your memory! Follow the
                 pattern.</p>
 
-            <div class="bg-slate-50 border-2 border-slate-200 rounded-xl p-3 mb-6">
-                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Difficulty</p>
+            <div class="bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-600 rounded-xl p-3 mb-6">
+                <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Difficulty</p>
                 <div class="flex gap-2">
                     <button id="mode-2x2" onclick="setMode(2)"
-                        class="flex-1 py-2 rounded-lg font-bold text-sm border-2 border-slate-900 bg-[#2979FF] text-white shadow-[2px_2px_0px_0px_rgba(30,41,59,1)] transition-transform active:translate-y-1 active:shadow-none">
+                        class="flex-1 py-2 rounded-lg font-bold text-sm border-2 border-slate-900 dark:border-slate-400 bg-[#2979FF] text-white shadow-[2px_2px_0px_0px_rgba(30,41,59,1)] dark:shadow-[2px_2px_0px_0px_#000000] transition-transform active:translate-y-1 active:shadow-none">
                         2x2 (Easy)
                     </button>
                     <button id="mode-3x3" onclick="setMode(3)"
-                        class="flex-1 py-2 rounded-lg font-bold text-sm border-2 border-slate-200 bg-white text-slate-500 hover:border-slate-400 transition-colors">
+                        class="flex-1 py-2 rounded-lg font-bold text-sm border-2 border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-300 hover:border-slate-400 transition-colors">
                         3x3 (Hard)
                     </button>
                 </div>
@@ -290,7 +323,7 @@
                     <i data-lucide="play" class="w-6 h-6 fill-slate-900"></i> START GAME
                 </button>
                 <button onclick="openSetup()"
-                    class="w-full bg-slate-50 hover:bg-slate-100 text-slate-700 neo-border rounded-2xl py-3 font-display font-bold text-lg neo-shadow-sm neo-btn flex items-center justify-center gap-2">
+                    class="w-full bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 neo-border rounded-2xl py-3 font-display font-bold text-lg neo-shadow-sm neo-btn flex items-center justify-center gap-2">
                     <i data-lucide="pencil" class="w-5 h-5"></i> CUSTOMIZE BLOCKS
                 </button>
             </div>
@@ -300,23 +333,23 @@
     <div id="setup-modal"
         class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-[60] hidden transition-opacity duration-300">
         <div
-            class="bg-white border-[3px] border-slate-900 rounded-[2.5rem] p-6 sm:p-8 neo-shadow max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto flex flex-col">
-            <div class="flex justify-between items-center mb-6 border-b-2 border-slate-100 pb-4">
+            class="bg-white dark:bg-slate-900 border-[3px] border-slate-900 dark:border-slate-500 rounded-[2.5rem] p-6 sm:p-8 neo-shadow max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto flex flex-col">
+            <div class="flex justify-between items-center mb-6 border-b-2 border-slate-100 dark:border-slate-700 pb-4">
                 <div>
-                    <h2 class="text-2xl font-display font-bold text-slate-900">Classroom Setup</h2>
-                    <p class="text-sm text-slate-500 font-bold">Editing for: <span id="setup-mode-text"
-                            class="text-blue-600">2x2 Grid</span></p>
+                    <h2 class="text-2xl font-display font-bold text-slate-900 dark:text-white">Classroom Setup</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 font-bold">Editing for: <span id="setup-mode-text"
+                            class="text-blue-600 dark:text-blue-400">2x2 Grid</span></p>
                 </div>
-                <button onclick="hideSetup()" class="p-2 rounded-xl hover:bg-slate-100 transition-colors"><i
+                <button onclick="hideSetup()" class="p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"><i
                         data-lucide="x" class="w-6 h-6"></i></button>
             </div>
 
             <div id="setup-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8 overflow-y-auto pr-2 max-h-[60vh]">
             </div>
 
-            <div class="flex flex-col sm:flex-row gap-3 mt-auto pt-4 border-t-2 border-slate-100">
+            <div class="flex flex-col sm:flex-row gap-3 mt-auto pt-4 border-t-2 border-slate-100 dark:border-slate-700">
                 <button onclick="clearData()"
-                    class="px-6 py-4 bg-red-100 text-red-600 border-2 border-red-200 hover:border-red-600 rounded-2xl font-bold text-sm transition-colors flex items-center justify-center gap-2">
+                    class="px-6 py-4 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-300 border-2 border-red-200 dark:border-red-700 hover:border-red-600 rounded-2xl font-bold text-sm transition-colors flex items-center justify-center gap-2">
                     <i data-lucide="trash-2" class="w-4 h-4"></i> Reset
                 </button>
                 <button onclick="saveSetup()" id="save-btn"
@@ -664,6 +697,11 @@
         }
 
         // --- Mode Switching ---
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme_memory-block', isDark ? 'dark' : 'light');
+        }
+
         function setMode(size) {
             gridSize = size;
             currentColors = GRIDS[size];
@@ -671,8 +709,8 @@
             // Update Toggle UI
             const btn2 = document.getElementById('mode-2x2');
             const btn3 = document.getElementById('mode-3x3');
-            const activeClass = "border-slate-900 bg-[#2979FF] text-white shadow-[2px_2px_0px_0px_rgba(30,41,59,1)]";
-            const inactiveClass = "border-slate-200 bg-white text-slate-500 hover:border-slate-400";
+            const activeClass = "border-slate-900 dark:border-slate-400 bg-[#2979FF] text-white shadow-[2px_2px_0px_0px_rgba(30,41,59,1)] dark:shadow-[2px_2px_0px_0px_#000000]";
+            const inactiveClass = "border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-300 hover:border-slate-400";
 
             if (size === 2) {
                 btn2.className = `flex-1 py-2 rounded-lg font-bold text-sm border-2 transition-all ${activeClass}`;
@@ -812,24 +850,24 @@
 
                 // Card HTML
                 const div = document.createElement('div');
-                div.className = `p-4 rounded-2xl border-2 border-slate-900 bg-slate-50 relative group flex flex-col items-center`;
+                div.className = `p-4 rounded-2xl border-2 border-slate-900 dark:border-slate-500 bg-slate-50 dark:bg-slate-800 relative group flex flex-col items-center`;
                 // Add slight tint based on color
                 div.style.backgroundColor = config.hex + '15'; // 15 = low opacity hex
 
                 div.innerHTML = `
                     <div class="flex items-center gap-2 mb-3 w-full">
-                        <div class="w-4 h-4 rounded-full border border-slate-900" style="background-color: ${config.hex}"></div>
-                        <span class="font-bold text-slate-900">${config.label} Block</span>
+                        <div class="w-4 h-4 rounded-full border border-slate-900 dark:border-slate-400" style="background-color: ${config.hex}"></div>
+                        <span class="font-bold text-slate-900 dark:text-white">${config.label} Block</span>
                     </div>
                     
-                    <div id="preview-${key}" class="w-full aspect-square rounded-xl border-2 border-dashed border-slate-300 mb-3 overflow-hidden flex items-center justify-center bg-white/50">
-                        ${data.img ? `<img src="" data-src="${data.img}" class="w-full h-full object-cover">` : `<i data-lucide="image" class="w-8 h-8 text-slate-300"></i>`}
+                    <div id="preview-${key}" class="w-full aspect-square rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600 mb-3 overflow-hidden flex items-center justify-center bg-white/50 dark:bg-slate-900/60">
+                        ${data.img ? `<img src="" data-src="${data.img}" class="w-full h-full object-cover">` : `<i data-lucide="image" class="w-8 h-8 text-slate-300 dark:text-slate-600"></i>`}
                     </div>
 
-                    <input type="text" id="input-text-${key}" value="${data.text}" placeholder="e.g. Word" class="w-full border-2 border-slate-200 focus:border-slate-900 rounded-xl p-2 mb-3 text-sm font-bold text-slate-700 focus:outline-none transition-colors bg-white">
+                    <input type="text" id="input-text-${key}" value="${data.text}" placeholder="e.g. Word" class="w-full border-2 border-slate-200 dark:border-slate-600 focus:border-slate-900 dark:focus:border-slate-400 rounded-xl p-2 mb-3 text-sm font-bold text-slate-700 dark:text-white focus:outline-none transition-colors bg-white dark:bg-slate-900">
                     
                     <div class="file-input-wrapper w-full">
-                        <button class="w-full bg-white border-2 border-slate-200 hover:border-slate-900 text-slate-600 rounded-xl py-2 text-xs font-bold flex items-center justify-center gap-2 transition-colors">
+                        <button class="w-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-600 hover:border-slate-900 dark:hover:border-slate-400 text-slate-600 dark:text-slate-300 rounded-xl py-2 text-xs font-bold flex items-center justify-center gap-2 transition-colors">
                             <i data-lucide="image-plus" class="w-4 h-4"></i> <span id="label-${key}">${data.img ? 'Change Image' : 'Upload Image'}</span>
                         </button>
                         <input type="file" id="input-img-${key}" accept="image/*" onchange="updateFileLabel('${key}')">
@@ -943,18 +981,18 @@
         function setTurn(isPlayer) {
             canClick = isPlayer;
             if (isPlayer) {
-                turnIndicator.className = "w-3 h-3 rounded-full bg-[#00E676] border-2 border-slate-900 animate-pulse";
+                turnIndicator.className = "w-3 h-3 rounded-full bg-[#00E676] border-2 border-slate-900 dark:border-slate-500 animate-pulse";
                 turnText.innerText = "YOUR TURN";
                 turnText.className = "text-[#00E676] font-bold uppercase tracking-wider text-xs";
                 statusText.innerText = "Repeat the pattern!";
-                statusBar.className = "flex-1 flex items-center justify-center gap-2 text-center text-slate-900 font-bold py-3 bg-white rounded-xl border-2 border-slate-900 min-h-[56px] neo-shadow-sm";
+                statusBar.className = "flex-1 flex items-center justify-center gap-2 text-center text-slate-900 dark:text-white font-bold py-3 bg-white dark:bg-slate-800 rounded-xl border-2 border-slate-900 dark:border-slate-500 min-h-[56px] neo-shadow-sm";
                 gameContainer.classList.add('cursor-pointer');
             } else {
-                turnIndicator.className = "w-3 h-3 rounded-full bg-red-500 border-2 border-slate-900";
+                turnIndicator.className = "w-3 h-3 rounded-full bg-red-500 border-2 border-slate-900 dark:border-slate-500";
                 turnText.innerText = "WAIT";
                 turnText.className = "text-red-500 font-bold uppercase tracking-wider text-xs";
                 statusText.innerText = "Watch carefully...";
-                statusBar.className = "flex-1 flex items-center justify-center gap-2 text-center text-slate-500 font-bold py-3 bg-slate-100 rounded-xl border-2 border-slate-900 min-h-[56px]";
+                statusBar.className = "flex-1 flex items-center justify-center gap-2 text-center text-slate-500 dark:text-slate-400 font-bold py-3 bg-slate-100 dark:bg-slate-800 rounded-xl border-2 border-slate-900 dark:border-slate-500 min-h-[56px]";
                 gameContainer.classList.remove('cursor-pointer');
             }
         }
