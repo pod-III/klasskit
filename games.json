@@ -925,19 +925,20 @@
       "path": "./apps/tools/word-scrambler/index.html",
       "icon": "shuffle",
       "color": "text-blue",
-      "description": "Spelling Scramble Studio",
+      "description": "Word & Sentence Scramble Studio",
       "tags": [
         "spelling",
-        "vocabulary"
+        "vocabulary",
+        "grammar"
       ],
       "difficulty": "easy",
       "ageRange": "6+",
       "guide": {
-        "short": "Generate instantly scrambled word puzzles to challenge spelling accuracy.",
+        "short": "Instantly scramble letters in words or shuffle word order in sentences for classroom display and worksheets.",
         "steps": [
-          "Input your target vocabulary word into the scrambler.",
-          "Display the mixed-up letter sequence on the big screen.",
-          "Students compete to decode and spell the original word correctly."
+          "Choose Unscramble Word (letter shuffle) or Unscramble Sentence (word order shuffle like 'I am a boy' -> 'boy / I / a / am').",
+          "Type or paste words or sentences, pick a separator or clue-hiding options, and reshuffle anytime.",
+          "Hide the input panel for full-screen classroom projection or copy the scrambled output with one click."
         ]
       },
       "featured": false,
@@ -971,7 +972,7 @@
     },
     {
       "id": "sentence-unscrambler",
-      "title": "Sentence Fix",
+      "title": "Unscramble Sentence",
       "category": "game",
       "path": "./apps/games/sentence-unscrambler/index.html",
       "icon": "align-left",
@@ -1332,7 +1333,7 @@
     },
     {
       "id": "unscramble",
-      "title": "Unscramble",
+      "title": "Unscramble Word",
       "category": "game",
       "path": "./apps/games/unscramble/index.html",
       "icon": "type",

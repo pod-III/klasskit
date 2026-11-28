@@ -118,7 +118,7 @@ The catalog in `games.json` organizes **80 active modules** into five core zones
 | **Observation Form** | Classroom Observation Form |
 | **Poster Studio** | Creative Poster Lab |
 | **Scoreboard** | High-Visibility Score Hub |
-| **Scrambler** | Spelling Scramble Studio |
+| **Scrambler** | Word & Sentence Scramble Studio |
 | **Slides** | Dynamic Slide Engine |
 | **Smart Dictionary** | Pro Vocabulary Reference |
 | **Speedy Slides** | Rapid Slide Generator |
@@ -158,7 +158,7 @@ The catalog in `games.json` organizes **80 active modules** into five core zones
 | **Reveal Pic** | The Tile Reveal Mystery |
 | **Role & Speak** | Dice-Powered Grammar Jam |
 | **Secret Code** | Crypto-Linguistic Challenge |
-| **Sentence Fix** | Grammar Flow Engine |
+| **Unscramble Sentence** | Grammar Flow Engine |
 | **Spell It** | Phonics Spelling Arena |
 | **Stop the Bus** | High-Speed Vocabulary Race |
 | **Story Dice** | Creative Story Catalyst |
@@ -166,7 +166,7 @@ The catalog in `games.json` organizes **80 active modules** into five core zones
 | **This or That** | Dynamic Opinion Poll |
 | **Tic-Tac-Toe** | Classic Grid Strategy |
 | **Undercover** | Social Deduction Mystery |
-| **Unscramble** | Precision Spelling Challenge |
+| **Unscramble Word** | Precision Spelling Challenge |
 | **Word Animator** | High-Speed Flash Words |
 | **Word Rush** | The Final Countdown Race |
 | **Word Sort** | Strategic Categorization Battle |

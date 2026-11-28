@@ -1,0 +1,162 @@
+/* ============================================
+   SCRAMBLER - Word & Sentence Scramble Studio
+   KlassKit 1.9.1 Soft Brutalism + Glassmorphism
+   ============================================ */
+
+/* --- Visibility & Accessibility --- */
+.is-hidden {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+/* --- Custom Rounded Scrollbars --- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-secondary);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-tertiary);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* --- Glassmorphic Chrome & Stage Surfaces --- */
+.glass-topbar {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 3px solid var(--border-primary);
+}
+
+.glass-surface {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 3px solid var(--border-primary);
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-xl);
+}
+
+.dark .glass-surface {
+  background: rgba(15, 23, 42, 0.86);
+}
+
+/* --- Mode Switcher Tabs --- */
+.mode-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-md);
+  border: 2px solid transparent;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mode-tab-btn:hover:not(.is-active) {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.mode-tab-btn.is-active {
+  background: var(--color-blue);
+  color: #ffffff;
+  border-color: var(--border-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+/* --- Option Pills (Separators & Toggles) --- */
+.option-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-primary);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.option-pill.is-active {
+  background: var(--color-orange);
+  color: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
+/* --- Output Typography Scaling --- */
+.output-size-0 {
+  font-size: 1.35rem;
+  line-height: 1.65;
+}
+
+.output-size-1 {
+  font-size: 1.8rem;
+  line-height: 1.55;
+}
+
+.output-size-2 {
+  font-size: 2.35rem;
+  line-height: 1.48;
+}
+
+.output-size-3 {
+  font-size: 3.1rem;
+  line-height: 1.38;
+}
+
+@media (max-width: 640px) {
+  .output-size-2 {
+    font-size: 1.75rem;
+  }
+  .output-size-3 {
+    font-size: 2.2rem;
+  }
+}
+
+/* --- Floating Toast --- */
+#toastBanner {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translate(-50%, 140%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 80;
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.22s ease;
+}
+
+#toastBanner.open {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
