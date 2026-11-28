@@ -1,8 +1,8 @@
 {
   "version": "1.9.1",
-  "lastUpdated": "2026-11-27",
+  "lastUpdated": "2026-11-28",
   "metadata": {
-    "totalGames": 80,
+    "totalGames": 81,
     "categories": [
       "printable",
       "tool",
@@ -1677,7 +1677,7 @@
       "category": "game",
       "path": "./apps/games/dg/index.html",
       "icon": "search",
-      "color": "text-blue",
+      "color": "text-green",
       "description": "Narrative Deduction Game",
       "new": true,
       "tags": [
@@ -2197,6 +2197,35 @@
           "Pick Classic Maze or Multi-Path style, choose maze size (7×7 to 15×15), and select Risk & Reward or On Escape Path placement.",
           "Enter prompts with point values and optional teacher keys (Prompt | Points | Key) or load a quick ELT preset.",
           "Print A4 Student Handouts (with prompt checklist and score box) and Teacher Keys, or track live points on screen."
+        ]
+      }
+    },
+    {
+      "id": "note-maker",
+      "title": "Note Maker",
+      "category": "printable",
+      "path": "./apps/printables/note-maker/index.html",
+      "icon": "file-spreadsheet",
+      "color": "text-orange",
+      "description": "Precision Vector A4 Note Paper Generator",
+      "new": true,
+      "tags": [
+        "writing",
+        "materials",
+        "printable",
+        "teacher",
+        "tool"
+      ],
+      "difficulty": "easy",
+      "ageRange": "All",
+      "featured": false,
+      "active": true,
+      "guide": {
+        "short": "Generate precision vector A4 lined, Cornell, dot grid, square grid, primary 3-line, music staff, or blank sheets.",
+        "steps": [
+          "Pick a Quick Preset or select a note paper style and tune spacing, margins, paper tint, and ink opacity.",
+          "Optionally add a custom Title/Date header block or page number footer.",
+          "Print directly to A4 PDF or download a vector SVG or 300 DPI PNG."
         ]
       }
     }

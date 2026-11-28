@@ -225,6 +225,8 @@ const RAW_TOOL_TO_CATALOG_ID = {
     'dice-maker': 'dice-maker',
     'maze-maker': 'maze-maker',
     'labyrinth-quest': 'labyrinth-quest',
+    'klasskit_note_maker_v1': 'note-maker',
+    'note-maker': 'note-maker',
 
     // Workshop
     'workshop_analyzer': 'text-workshop',

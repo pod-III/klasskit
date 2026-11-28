@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Note Maker — KlassKit</title>
+    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+    <!-- Early Hub-Synced Theme -->
+    <script>
+        (function () {
+            function readTheme(key) {
+                try {
+                    var raw = localStorage.getItem(key);
+                    if (raw == null) return null;
+                    try { return JSON.parse(raw); } catch (e) { return raw; }
+                } catch (e) { return null; }
+            }
+            function syncTheme(changedKey) {
+                var isDark;
+                if (changedKey === 'theme_hub') {
+                    var hubVal = readTheme('theme_hub');
+                    isDark = hubVal ? hubVal === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                } else {
+                    var toolTheme = readTheme('theme_note-maker') || readTheme('klasskit-theme');
+                    var hubTheme = readTheme('theme_hub');
+                    isDark = toolTheme
+                        ? toolTheme === 'dark'
+                        : hubTheme
+                            ? hubTheme === 'dark'
+                            : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                }
+                document.documentElement.classList.toggle('dark', isDark);
+                var btn = document.getElementById('theme-btn');
+                if (btn) btn.setAttribute('aria-pressed', String(isDark));
+            }
+            syncTheme();
+            window.addEventListener('storage', function (e) {
+                if (e.key === 'theme_hub' || e.key === 'theme_note-maker' || e.key === 'klasskit-theme') {
+                    syncTheme(e.key);
+                }
+            });
+        })();
+    </script>
+
+    <!-- Supabase Auth & Cloud Persistence -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script src="/supabase.js"></script>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@1.16.0"></script>
+
+    <!-- Shared KlassKit Styles -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+    <link rel="stylesheet" href="../../../css/base.css" />
+    <link rel="stylesheet" href="../../../css/components.css" />
+
+    <style>
+        :root {
+            --color-pink: #ff4785;
+            --color-orange: #ff7e33;
+            --color-green: #00d063;
+            --color-blue: #1ea7fd;
+            --line: #1e293b;
+            --shadow: #1e293b;
+            --dots: #cbd5e1;
+        }
+
+        .dark {
+            --line: #64748b;
+            --shadow: #000000;
+            --dots: #334155;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @media (max-width: 767px) {
+            body { padding-bottom: 0 !important; }
+        }
+
+        :where(.btn-chunky) {
+            transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(0);
+            border: 3px solid var(--line);
+            box-shadow: 0 4px 0 var(--shadow);
+        }
+
+        .btn-chunky {
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .btn-chunky:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 var(--shadow);
+            filter: brightness(1.04);
+        }
+
+        .btn-chunky:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 var(--shadow) !important;
+        }
+
+        .btn-chunky:focus-visible,
+        input:focus-visible,
+        button:focus-visible {
+            outline: 3px solid var(--color-blue);
+            outline-offset: 2px;
+        }
+
+        /* Custom subtle scrollbars */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
+        .custom-scrollbar { scrollbar-color: #cbd5e1 transparent; scrollbar-width: thin; }
+
+        /* Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #1ea7fd;
+            border: 2px solid #1e293b;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 1px 1px 0 #1e293b;
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        .dark input[type=range]::-webkit-slider-runnable-track {
+            background: #334155;
+        }
+
+        /* Desk workspace subtle dot pattern */
+        .desk-workspace {
+            background-image: radial-gradient(var(--dots) 1.5px, transparent 1.5px);
+            background-size: 22px 22px;
+        }
+
+        /* Paper drop shadow */
+        .a4-paper-sheet {
+            border: 3px solid #1e293b;
+            box-shadow: 8px 8px 0 rgba(30, 41, 59, 0.2);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), width 0.2s ease, height 0.2s ease;
+        }
+        .dark .a4-paper-sheet {
+            border-color: #64748b;
+            box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55);
+        }
+
+        /* ==========================================================================
+           EXACT A4 PRINT CONFIGURATION
+           ========================================================================== */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 0mm !important;
+            }
+
+            html, body {
+                width: 210mm !important;
+                height: 297mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                background-image: none !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            #workspace-container {
+                position: static !important;
+                display: block !important;
+                width: 210mm !important;
+                height: 297mm !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: none !important;
+                overflow: visible !important;
+            }
+
+            #paper-stage {
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+
+            #paper-zoom-wrapper {
+                transform: none !important;
+                width: 210mm !important;
+                height: 297mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .a4-paper-sheet {
+                width: 210mm !important;
+                height: 297mm !important;
+                border: none !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                page-break-after: avoid;
+                page-break-before: avoid;
+            }
+
+            #a4-svg {
+                width: 210mm !important;
+                height: 297mm !important;
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="opacity-0 transition-opacity duration-200 text-dark dark:text-white h-screen w-screen flex flex-col md:flex-row">
+
+    <!-- Toast Notification Banner -->
+    <div id="toast" class="no-print fixed bottom-6 right-6 z-[600] transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-dark text-white border-3 border-dark dark:border-slate-500 px-4 py-3 rounded-2xl shadow-hard flex items-center gap-2.5 text-xs font-extrabold uppercase tracking-wider">
+        <i data-lucide="check-circle" class="w-4 h-4 text-green shrink-0"></i>
+        <span id="toast-message">Action completed</span>
+    </div>
+
+    <!-- Mobile Header Bar -->
+    <div class="no-print md:hidden bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b-4 border-dark dark:border-slate-600 px-4 py-3 flex items-center justify-between z-30 shrink-0">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-blue text-white border-2 border-dark flex items-center justify-center shadow-hard-sm">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            </div>
+            <div>
+                <span class="font-heading font-bold text-dark dark:text-white uppercase tracking-tight block leading-none">Note Maker</span>
+                <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400">210 × 297 mm</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <button id="mobile-theme-btn" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode" class="p-2 rounded-xl bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 text-dark dark:text-white shadow-hard-sm">
+                <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange"></i>
+            </button>
+            <button type="button" onclick="toggleMobileSidebar()" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 flex items-center gap-1 text-xs font-bold shadow-hard-sm">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i> Setup
+            </button>
+            <button type="button" onclick="printPaper()" class="px-2.5 py-2 rounded-xl bg-blue text-white border-2 border-dark flex items-center gap-1 text-xs font-heading font-bold shadow-hard-sm">
+                <i data-lucide="printer" class="w-4 h-4"></i> Print
+            </button>
+        </div>
+    </div>
+
+    <!-- LEFT SIDEBAR: Customization Controls -->
+    <aside id="sidebar" class="no-print fixed md:static inset-y-0 left-0 z-40 w-80 lg:w-96 bg-white dark:bg-slate-900 border-r-4 border-dark dark:border-slate-600 flex flex-col h-full transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out shadow-xl md:shadow-none shrink-0">
+
+        <!-- Sidebar Brand Header -->
+        <div class="px-5 py-4 border-b-4 border-dark dark:border-slate-600 bg-blue/10 dark:bg-slate-800/80 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue text-white border-2 border-dark flex items-center justify-center shadow-hard-sm shrink-0">
+                    <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-heading font-bold text-dark dark:text-white text-xl uppercase leading-none tracking-tight">Note Maker</h1>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1">210 × 297 mm Precision Vector</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button id="theme-btn" type="button" onclick="toggleTheme()" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode"
+                    class="p-2 bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange"></i>
+                </button>
+                <button type="button" onclick="toggleMobileSidebar()" class="md:hidden p-2 rounded-lg text-pink bg-pink/15 border-2 border-dark dark:border-slate-500">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Scrollable Controls Container -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar px-5 py-4 space-y-6">
+
+            <!-- Quick Presets -->
+            <div>
+                <label class="block text-[11px] font-extrabold uppercase tracking-widest text-slate-400 mb-2.5">Quick Presets</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="applyPreset('college')" class="preset-btn text-left p-2.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-600 shadow-hard-sm hover:-translate-y-0.5 hover:border-blue transition-all group">
+                        <div class="text-xs font-extrabold text-dark dark:text-white group-hover:text-blue">College Ruled</div>
+                        <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">7.1mm • Red Margin</div>
+                    </button>
+                    <button type="button" onclick="applyPreset('cornell')" class="preset-btn text-left p-2.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-600 shadow-hard-sm hover:-translate-y-0.5 hover:border-blue transition-all group">
+                        <div class="text-xs font-extrabold text-dark dark:text-white group-hover:text-blue">Cornell Study</div>
+                        <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Cue • Notes • Summary</div>
+                    </button>
+                    <button type="button" onclick="applyPreset('dotgrid')" class="preset-btn text-left p-2.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-600 shadow-hard-sm hover:-translate-y-0.5 hover:border-blue transition-all group">
+                        <div class="text-xs font-extrabold text-dark dark:text-white group-hover:text-blue">Bullet Journal</div>
+                        <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">5mm Dot Grid • Cream</div>
+                    </button>
+                    <button type="button" onclick="applyPreset('handwriting')" class="preset-btn text-left p-2.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-600 shadow-hard-sm hover:-translate-y-0.5 hover:border-blue transition-all group">
+                        <div class="text-xs font-extrabold text-dark dark:text-white group-hover:text-blue">Primary Ruled</div>
+                        <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">3-Line Dashed Guide</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 1. Paper Style Selector -->
+            <div>
+                <label class="block text-[11px] font-extrabold uppercase tracking-widest text-slate-400 mb-2.5">1. Note Paper Style</label>
+                <div class="grid grid-cols-2 gap-2" id="style-selector">
+                    <button type="button" data-style="lined" onclick="setPaperStyle('lined')" class="style-option flex items-center gap-2 p-2.5 rounded-xl border-2 text-xs font-bold transition-all">
+                        <i data-lucide="align-justify" class="w-4 h-4 shrink-0"></i>
+                        <span>Lined / Ruled</span>
+                    </button>
+                    <button type="button" data-style="cornell" onclick="setPaperStyle('cornell')" class="style-option flex items-center gap-2 p-2.5 rounded-xl border-2 text-xs font-bold transition-all">
+                        <i data-lucide="layout-template" class="w-4 h-4 shrink-0"></i>
+                        <span>Cornell Notes</span>
+                    </button>
+                    <button type="button" data-style="dots" onclick="setPaperStyle('dots')" class="style-option flex items-center gap-2 p-2.5 rounded-xl border-2 text-xs font-bold transition-all">
+                        <i data-lucide="grip" class="w-4 h-4 shrink-0"></i>
+                        <span>Dot Grid</span>
+                    </button>
+                    <button type="button" data-style="grid" onclick="setPaperStyle('grid')" class="style-option flex items-center gap-2 p-2.5 rounded-xl border-2 text-xs font-bold transition-all">
+                        <i data-lucide="grid-3x3" class="w-4 h-4 shrink-0"></i>
+                        <span>Square Grid</span>
+                    </button>
+                    <button type="button" data-style="handwriting" onclick="setPaperStyle('handwriting')" class="style-option flex items-center gap-2 p-2.5 rounded-xl border-2 text-xs font-bold transition-all">
+                        <i data-lucide="pen-tool" class="w-4 h-4 shrink-0"></i>
+                        <span>Primary 3-Line</span>
+                    </button>
+                    <button type="button" data-style="music" onclick="setPaperStyle('music')" class="style-option flex items-center gap-2 p-2.5 rounded-xl border-2 text-xs font-bold transition-all">
+                        <i data-lucide="music" class="w-4 h-4 shrink-0"></i>
+                        <span>Music Staff</span>
+                    </button>
+                    <button type="button" data-style="blank" onclick="setPaperStyle('blank')" class="style-option col-span-2 flex items-center justify-center gap-2 p-2 rounded-xl border-2 text-xs font-bold transition-all">
+                        <i data-lucide="file" class="w-4 h-4 shrink-0"></i>
+                        <span>Blank / Plain Sheet</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Style-Specific Options -->
+            <div id="dynamic-style-options" class="bg-slate-50 dark:bg-slate-800/70 p-3.5 rounded-2xl border-2 border-dark dark:border-slate-600 space-y-3.5">
+                <!-- Spacing Control -->
+                <div id="control-spacing">
+                    <div class="flex justify-between items-center mb-1">
+                        <label id="spacing-label" class="text-xs font-bold text-slate-700 dark:text-slate-200">Line Spacing</label>
+                        <span id="spacing-val" class="text-xs font-extrabold text-blue bg-blue/10 px-2 py-0.5 rounded-md">7.0 mm</span>
+                    </div>
+                    <input type="range" id="input-spacing" min="3" max="25" step="0.5" value="7" class="w-full" oninput="updateState('spacing', parseFloat(this.value))" />
+                </div>
+
+                <!-- Lined Style: Vertical Margin Line -->
+                <div id="control-lined-margin" class="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-700">
+                    <div class="flex items-center justify-between">
+                        <label for="input-showMarginLine" class="text-xs font-bold text-slate-700 dark:text-slate-200">Vertical Margin Line</label>
+                        <input type="checkbox" id="input-showMarginLine" checked onchange="updateState('showMarginLine', this.checked)" class="w-4 h-4 accent-blue cursor-pointer" />
+                    </div>
+                    <div id="margin-line-pos-group">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Margin Line Offset (from left)</span>
+                            <span id="marginLinePos-val" class="text-[11px] font-bold text-slate-700 dark:text-slate-200">32 mm</span>
+                        </div>
+                        <input type="range" id="input-marginLinePos" min="15" max="60" step="1" value="32" class="w-full" oninput="updateState('marginLinePos', parseInt(this.value, 10))" />
+                    </div>
+                </div>
+
+                <!-- Cornell Style Options -->
+                <div id="control-cornell" class="hidden space-y-3 pt-2 border-t border-slate-200 dark:border-slate-700">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">Notes Area Pattern</label>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" onclick="updateState('cornellPattern', 'lined')" id="cornell-pat-lined" class="py-1.5 px-2 rounded-lg text-xs font-bold border-2">Lined</button>
+                            <button type="button" onclick="updateState('cornellPattern', 'dots')" id="cornell-pat-dots" class="py-1.5 px-2 rounded-lg text-xs font-bold border-2">Dot Grid</button>
+                            <button type="button" onclick="updateState('cornellPattern', 'grid')" id="cornell-pat-grid" class="py-1.5 px-2 rounded-lg text-xs font-bold border-2">Grid</button>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Left Cue Column Width</span>
+                            <span id="cornellCue-val" class="text-[11px] font-bold text-slate-700 dark:text-slate-200">60 mm</span>
+                        </div>
+                        <input type="range" id="input-cornellCue" min="40" max="85" step="5" value="60" class="w-full" oninput="updateState('cornellCue', parseInt(this.value, 10))" />
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Bottom Summary Height</span>
+                            <span id="cornellSummary-val" class="text-[11px] font-bold text-slate-700 dark:text-slate-200">50 mm</span>
+                        </div>
+                        <input type="range" id="input-cornellSummary" min="30" max="80" step="5" value="50" class="w-full" oninput="updateState('cornellSummary', parseInt(this.value, 10))" />
+                    </div>
+                </div>
+
+                <!-- Dot Grid Style: Dot Radius -->
+                <div id="control-dots" class="hidden space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs font-bold text-slate-700 dark:text-slate-200">Dot Size (Radius)</label>
+                        <span id="dotSize-val" class="text-xs font-extrabold text-blue">0.45 mm</span>
+                    </div>
+                    <input type="range" id="input-dotSize" min="0.2" max="1.2" step="0.05" value="0.45" class="w-full" oninput="updateState('dotSize', parseFloat(this.value))" />
+                </div>
+
+                <!-- Square Grid Style: Major/Minor Lines -->
+                <div id="control-grid" class="hidden space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                    <div class="flex items-center justify-between">
+                        <label for="input-majorGrid" class="text-xs font-bold text-slate-700 dark:text-slate-200">Major Grid Lines (Every 5th)</label>
+                        <input type="checkbox" id="input-majorGrid" checked onchange="updateState('majorGrid', this.checked)" class="w-4 h-4 accent-blue cursor-pointer" />
+                    </div>
+                </div>
+
+                <!-- Handwriting Practice: Row Gap -->
+                <div id="control-handwriting" class="hidden space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs font-bold text-slate-700 dark:text-slate-200">Gap Between Rows</label>
+                        <span id="handwritingGap-val" class="text-xs font-extrabold text-blue">6.0 mm</span>
+                    </div>
+                    <input type="range" id="input-handwritingGap" min="3" max="15" step="1" value="6" class="w-full" oninput="updateState('handwritingGap', parseFloat(this.value))" />
+                </div>
+
+                <!-- Music Staff: Staves per page -->
+                <div id="control-music" class="hidden space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs font-bold text-slate-700 dark:text-slate-200">Staves Per Page</label>
+                        <span id="stavesCount-val" class="text-xs font-extrabold text-blue">10 staves</span>
+                    </div>
+                    <input type="range" id="input-stavesCount" min="6" max="14" step="1" value="10" class="w-full" oninput="updateState('stavesCount', parseInt(this.value, 10))" />
+                </div>
+            </div>
+
+            <!-- 3. Paper & Ink Appearance -->
+            <div class="space-y-4">
+                <label class="block text-[11px] font-extrabold uppercase tracking-widest text-slate-400">2. Paper &amp; Ink Styling</label>
+
+                <!-- Paper Background Swatches -->
+                <div>
+                    <span class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-2">Paper Tint</span>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button type="button" onclick="updateState('paperColor', '#ffffff')" data-paper="#ffffff" class="paper-swatch flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 border-slate-200 dark:border-slate-600 hover:border-blue transition-all">
+                            <span class="w-6 h-6 rounded-full border-2 border-dark shadow-inner" style="background-color: #ffffff;"></span>
+                            <span class="text-[10px] font-bold text-slate-600 dark:text-slate-300">White</span>
+                        </button>
+                        <button type="button" onclick="updateState('paperColor', '#fdfbf7')" data-paper="#fdfbf7" class="paper-swatch flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 border-slate-200 dark:border-slate-600 hover:border-blue transition-all">
+                            <span class="w-6 h-6 rounded-full border-2 border-dark shadow-inner" style="background-color: #fdfbf7;"></span>
+                            <span class="text-[10px] font-bold text-slate-600 dark:text-slate-300">Off-White</span>
+                        </button>
+                        <button type="button" onclick="updateState('paperColor', '#faf4e6')" data-paper="#faf4e6" class="paper-swatch flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 border-slate-200 dark:border-slate-600 hover:border-blue transition-all">
+                            <span class="w-6 h-6 rounded-full border-2 border-dark shadow-inner" style="background-color: #faf4e6;"></span>
+                            <span class="text-[10px] font-bold text-slate-600 dark:text-slate-300">Cream</span>
+                        </button>
+                        <button type="button" onclick="updateState('paperColor', '#f4ebd9')" data-paper="#f4ebd9" class="paper-swatch flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 border-slate-200 dark:border-slate-600 hover:border-blue transition-all">
+                            <span class="w-6 h-6 rounded-full border-2 border-dark shadow-inner" style="background-color: #f4ebd9;"></span>
+                            <span class="text-[10px] font-bold text-slate-600 dark:text-slate-300">Vintage</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Line Color & Opacity -->
+                <div class="grid grid-cols-2 gap-3 items-center">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">Line / Dot Color</label>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="updateState('lineColor', '#64748b')" class="w-6 h-6 rounded-full bg-slate-500 border-2 border-white shadow ring-1 ring-slate-300" title="Slate Gray"></button>
+                            <button type="button" onclick="updateState('lineColor', '#3b82f6')" class="w-6 h-6 rounded-full bg-blue border-2 border-white shadow ring-1 ring-slate-300" title="Classic Blue"></button>
+                            <button type="button" onclick="updateState('lineColor', '#0f172a')" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white shadow ring-1 ring-slate-300" title="Charcoal"></button>
+                            <button type="button" onclick="updateState('lineColor', '#92400e')" class="w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-slate-300" style="background-color: #92400e;" title="Sepia"></button>
+                            <input type="color" id="input-lineColor" value="#64748b" oninput="updateState('lineColor', this.value)" class="w-6 h-6 p-0 border-0 rounded-full cursor-pointer overflow-hidden" title="Custom Color" />
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="text-xs font-bold text-slate-700 dark:text-slate-200">Opacity</label>
+                            <span id="lineOpacity-val" class="text-xs font-extrabold text-blue">45%</span>
+                        </div>
+                        <input type="range" id="input-lineOpacity" min="10" max="100" step="5" value="45" class="w-full" oninput="updateState('lineOpacity', parseInt(this.value, 10))" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Page Margins (mm) -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <label class="text-[11px] font-extrabold uppercase tracking-widest text-slate-400">3. Page Margins (mm)</label>
+                    <button type="button" onclick="resetMargins()" class="text-[11px] text-blue hover:underline font-extrabold">Reset 15mm</button>
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                    <div class="bg-slate-50 dark:bg-slate-800 p-2 rounded-xl border-2 border-dark dark:border-slate-600 text-center">
+                        <label for="input-marginTop" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">Top</label>
+                        <input type="number" id="input-marginTop" min="0" max="60" value="15" oninput="updateState('marginTop', Math.max(0, parseInt(this.value, 10) || 0))" class="w-full text-center text-xs font-bold bg-white dark:bg-slate-900 text-dark dark:text-white border border-slate-300 dark:border-slate-600 rounded-md py-1 focus:outline-none focus:border-blue" />
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-800 p-2 rounded-xl border-2 border-dark dark:border-slate-600 text-center">
+                        <label for="input-marginBottom" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">Bottom</label>
+                        <input type="number" id="input-marginBottom" min="0" max="60" value="15" oninput="updateState('marginBottom', Math.max(0, parseInt(this.value, 10) || 0))" class="w-full text-center text-xs font-bold bg-white dark:bg-slate-900 text-dark dark:text-white border border-slate-300 dark:border-slate-600 rounded-md py-1 focus:outline-none focus:border-blue" />
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-800 p-2 rounded-xl border-2 border-dark dark:border-slate-600 text-center">
+                        <label for="input-marginLeft" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">Left</label>
+                        <input type="number" id="input-marginLeft" min="0" max="60" value="15" oninput="updateState('marginLeft', Math.max(0, parseInt(this.value, 10) || 0))" class="w-full text-center text-xs font-bold bg-white dark:bg-slate-900 text-dark dark:text-white border border-slate-300 dark:border-slate-600 rounded-md py-1 focus:outline-none focus:border-blue" />
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-800 p-2 rounded-xl border-2 border-dark dark:border-slate-600 text-center">
+                        <label for="input-marginRight" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">Right</label>
+                        <input type="number" id="input-marginRight" min="0" max="60" value="15" oninput="updateState('marginRight', Math.max(0, parseInt(this.value, 10) || 0))" class="w-full text-center text-xs font-bold bg-white dark:bg-slate-900 text-dark dark:text-white border border-slate-300 dark:border-slate-600 rounded-md py-1 focus:outline-none focus:border-blue" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Header & Footer Metadata -->
+            <div class="space-y-3 pb-4">
+                <label class="block text-[11px] font-extrabold uppercase tracking-widest text-slate-400">4. Header &amp; Footer</label>
+
+                <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800 px-3 py-2.5 rounded-xl border-2 border-dark dark:border-slate-600">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="heading" class="w-4 h-4 text-slate-500 dark:text-slate-400"></i>
+                        <label for="input-showHeader" class="text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">Header Block (Title / Date)</label>
+                    </div>
+                    <input type="checkbox" id="input-showHeader" checked onchange="updateState('showHeader', this.checked)" class="w-4 h-4 accent-blue cursor-pointer" />
+                </div>
+
+                <!-- Optional Custom Header Labels -->
+                <div id="header-fields-box" class="grid grid-cols-2 gap-2 pl-2 border-l-4 border-blue/40">
+                    <div>
+                        <label for="input-headerLeft" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Left Label / Title</label>
+                        <input type="text" id="input-headerLeft" value="TOPIC / TITLE:" oninput="updateState('headerLeft', this.value)" placeholder="e.g. Subject:" class="w-full text-xs font-semibold bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-slate-200 dark:border-slate-600 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue" />
+                    </div>
+                    <div>
+                        <label for="input-headerRight" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">Right Label</label>
+                        <input type="text" id="input-headerRight" value="DATE:" oninput="updateState('headerRight', this.value)" placeholder="e.g. Date:" class="w-full text-xs font-semibold bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-slate-200 dark:border-slate-600 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue" />
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800 px-3 py-2.5 rounded-xl border-2 border-dark dark:border-slate-600 gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <i data-lucide="hash" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
+                        <label for="input-showPageNumber" class="text-xs font-bold text-slate-700 dark:text-slate-200 truncate cursor-pointer">Page Footer</label>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <input type="text" id="input-pageNumberText" value="Page ____ of ____" oninput="updateState('pageNumberText', this.value)" class="w-24 text-[11px] font-semibold text-right bg-white dark:bg-slate-900 text-dark dark:text-white border border-slate-300 dark:border-slate-600 rounded px-1.5 py-0.5 focus:outline-none focus:border-blue" />
+                        <input type="checkbox" id="input-showPageNumber" onchange="updateState('showPageNumber', this.checked)" class="w-4 h-4 accent-blue cursor-pointer" />
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Sticky Export Action Footer -->
+        <div class="p-4 border-t-4 border-dark dark:border-slate-600 bg-slate-100 dark:bg-slate-800/90 space-y-2.5 shrink-0">
+            <button type="button" onclick="printPaper()" class="w-full btn-chunky py-2.5 px-4 bg-blue text-white rounded-xl text-sm flex items-center justify-center gap-2">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Print / Save as A4 PDF</span>
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="exportPNG()" class="btn-chunky py-2 px-3 bg-white dark:bg-slate-900 text-dark dark:text-white rounded-xl text-xs flex items-center justify-center gap-1.5">
+                    <i data-lucide="image" class="w-3.5 h-3.5 text-pink"></i>
+                    <span>PNG (300 DPI)</span>
+                </button>
+                <button type="button" onclick="exportSVG()" class="btn-chunky py-2 px-3 bg-white dark:bg-slate-900 text-dark dark:text-white rounded-xl text-xs flex items-center justify-center gap-1.5">
+                    <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-orange"></i>
+                    <span>Vector SVG</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE: Live A4 Preview Canvas -->
+    <main id="workspace-container" class="flex-1 relative flex flex-col h-full desk-workspace bg-slate-200/70 dark:bg-slate-950 overflow-hidden">
+
+        <!-- Floating Top Zoom & Info Toolbar -->
+        <div class="no-print absolute top-4 left-1/2 -translate-x-1/2 z-20 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-2 border-dark dark:border-slate-500 shadow-hard-sm rounded-full px-3 py-1.5 flex items-center gap-1 sm:gap-2">
+            <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-600 dark:text-slate-300 pl-2 pr-2 border-r border-slate-300 dark:border-slate-600">
+                <span class="w-2 h-2 rounded-full bg-green"></span>
+                A4 (210 × 297 mm)
+            </span>
+            <button type="button" onclick="setZoom('fit')" id="zoom-fit" class="zoom-btn px-2.5 py-1 rounded-full text-xs font-bold transition-colors bg-blue text-white">Fit</button>
+            <button type="button" onclick="setZoom(0.5)" id="zoom-0.5" class="zoom-btn px-2.5 py-1 rounded-full text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">50%</button>
+            <button type="button" onclick="setZoom(0.75)" id="zoom-0.75" class="zoom-btn px-2.5 py-1 rounded-full text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">75%</button>
+            <button type="button" onclick="setZoom(1.0)" id="zoom-1" class="zoom-btn px-2.5 py-1 rounded-full text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">100%</button>
+        </div>
+
+        <!-- Scrollable Center Stage for A4 Sheet -->
+        <div id="paper-stage" class="flex-1 overflow-auto flex items-center justify-center p-6 sm:p-12 pt-16 sm:pt-16">
+            <div id="paper-zoom-wrapper" class="flex items-center justify-center transition-all duration-200">
+                <!-- Exact A4 Aspect Ratio Container (210:297) -->
+                <div id="a4-sheet" class="a4-paper-sheet bg-white relative overflow-hidden rounded-[4px]">
+                    <!-- Vector SVG Canvas mapped directly to 210mm x 297mm coordinate space -->
+                    <svg id="a4-svg" viewBox="0 0 210 297" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"></svg>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Application Logic -->
+    <script>
+        // =========================================================================
+        // 1. APPLICATION STATE & PERSISTENCE CONFIG
+        // =========================================================================
+        const WS_STORAGE_KEY = 'klasskit_note_maker_v1';
+        const CLOUD_TOOL_KEY = 'note-maker';
+        const THEME_KEY = 'theme_note-maker';
+
+        const state = {
+            style: 'lined',          // 'lined' | 'cornell' | 'dots' | 'grid' | 'handwriting' | 'music' | 'blank'
+            spacing: 7.0,            // mm
+            paperColor: '#ffffff',   // hex
+            lineColor: '#64748b',    // hex
+            lineOpacity: 45,         // 10 - 100 (%)
+            marginTop: 15,           // mm
+            marginBottom: 15,        // mm
+            marginLeft: 15,          // mm
+            marginRight: 15,         // mm
+
+            // Lined specific
+            showMarginLine: true,
+            marginLinePos: 32,       // mm from left edge of page
+
+            // Cornell specific
+            cornellPattern: 'lined', // 'lined' | 'dots' | 'grid'
+            cornellCue: 60,          // mm width of left cue column
+            cornellSummary: 50,      // mm height of bottom summary box
+
+            // Dot Grid specific
+            dotSize: 0.45,           // mm radius
+
+            // Square Grid specific
+            majorGrid: true,
+
+            // Handwriting specific
+            handwritingGap: 6.0,     // mm gap between 3-line groups
+
+            // Music Staff specific
+            stavesCount: 10,         // number of 5-line staves
+
+            // Header & Footer
+            showHeader: true,
+            headerLeft: 'TOPIC / TITLE:',
+            headerRight: 'DATE:',
+            showPageNumber: false,
+            pageNumberText: 'Page ____ of ____',
+
+            // Viewport Zoom
+            zoomMode: 'fit'          // 'fit' | 0.5 | 0.75 | 1.0
+        };
+
+        let cloudSaveTimer = null;
+
+        // =========================================================================
+        // 2. PRESET CONFIGURATIONS
+        // =========================================================================
+        const presets = {
+            college: {
+                style: 'lined',
+                spacing: 7.1,
+                paperColor: '#ffffff',
+                lineColor: '#3b82f6',
+                lineOpacity: 45,
+                marginTop: 15,
+                marginBottom: 15,
+                marginLeft: 15,
+                marginRight: 15,
+                showMarginLine: true,
+                marginLinePos: 32,
+                showHeader: true,
+                headerLeft: 'SUBJECT / TITLE:',
+                headerRight: 'DATE:',
+                showPageNumber: false
+            },
+            cornell: {
+                style: 'cornell',
+                spacing: 7.0,
+                paperColor: '#fdfbf7',
+                lineColor: '#475569',
+                lineOpacity: 45,
+                marginTop: 12,
+                marginBottom: 12,
+                marginLeft: 12,
+                marginRight: 12,
+                cornellPattern: 'lined',
+                cornellCue: 60,
+                cornellSummary: 48,
+                showHeader: true,
+                headerLeft: 'COURSE / TOPIC:',
+                headerRight: 'DATE:',
+                showPageNumber: true
+            },
+            dotgrid: {
+                style: 'dots',
+                spacing: 5.0,
+                dotSize: 0.4,
+                paperColor: '#faf4e6',
+                lineColor: '#64748b',
+                lineOpacity: 55,
+                marginTop: 12,
+                marginBottom: 12,
+                marginLeft: 12,
+                marginRight: 12,
+                showHeader: false,
+                showPageNumber: true
+            },
+            handwriting: {
+                style: 'handwriting',
+                spacing: 12.0,
+                handwritingGap: 6.0,
+                paperColor: '#ffffff',
+                lineColor: '#3b82f6',
+                lineOpacity: 60,
+                marginTop: 18,
+                marginBottom: 15,
+                marginLeft: 15,
+                marginRight: 15,
+                showHeader: true,
+                headerLeft: 'NAME:',
+                headerRight: 'DATE:',
+                showPageNumber: false
+            }
+        };
+
+        // =========================================================================
+        // 3. PERSISTENCE (LocalStorage + Supabase Cloud)
+        // =========================================================================
+        function persistState() {
+            const snapshot = { ...state };
+            try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(snapshot)); } catch (e) {}
+            clearTimeout(cloudSaveTimer);
+            cloudSaveTimer = setTimeout(() => {
+                if (typeof window.saveProgress === 'function') {
+                    window.saveProgress(CLOUD_TOOL_KEY, snapshot).catch(() => {});
+                }
+            }, 700);
+        }
+
+        async function loadPersistedState() {
+            try {
+                const raw = localStorage.getItem(WS_STORAGE_KEY);
+                if (raw) Object.assign(state, JSON.parse(raw));
+            } catch (e) {}
+
+            if (typeof window.loadProgress === 'function') {
+                try {
+                    const cloud = await window.loadProgress(CLOUD_TOOL_KEY);
+                    if (cloud && typeof cloud === 'object') {
+                        Object.assign(state, cloud);
+                        try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                    }
+                } catch (e) {}
+            }
+        }
+
+        // =========================================================================
+        // 4. STATE MANAGEMENT & UI SYNC
+        // =========================================================================
+        function updateState(key, value) {
+            state[key] = value;
+            syncControlsUI();
+            renderA4Paper();
+            persistState();
+        }
+
+        function setPaperStyle(styleName) {
+            state.style = styleName;
+            if (styleName === 'dots' && state.spacing > 10) state.spacing = 5.0;
+            if (styleName === 'grid' && state.spacing > 12) state.spacing = 5.0;
+            if (styleName === 'handwriting' && state.spacing < 8) state.spacing = 12.0;
+            if (styleName === 'lined' && (state.spacing < 5 || state.spacing > 12)) state.spacing = 7.0;
+
+            syncControlsUI();
+            renderA4Paper();
+            persistState();
+        }
+
+        function applyPreset(presetKey) {
+            const p = presets[presetKey];
+            if (!p) return;
+            Object.assign(state, p);
+            syncControlsUI();
+            renderA4Paper();
+            persistState();
+            showToast(`Applied "${presetKey.charAt(0).toUpperCase() + presetKey.slice(1)}" preset`);
+        }
+
+        function resetMargins() {
+            state.marginTop = 15;
+            state.marginBottom = 15;
+            state.marginLeft = 15;
+            state.marginRight = 15;
+            syncControlsUI();
+            renderA4Paper();
+            persistState();
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            const btn = document.getElementById('theme-btn');
+            if (btn) btn.setAttribute('aria-pressed', String(isDark));
+            try {
+                localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+                localStorage.setItem('klasskit-theme', isDark ? 'dark' : 'light');
+            } catch (e) {}
+        }
+
+        function syncControlsUI() {
+            // Highlight active style button
+            document.querySelectorAll('.style-option').forEach(btn => {
+                const isActive = btn.dataset.style === state.style;
+                const extra = btn.dataset.style === 'blank' ? ' col-span-2 justify-center' : '';
+                if (isActive) {
+                    btn.className = 'style-option flex items-center gap-2 p-2.5 rounded-xl border-2 text-xs font-extrabold transition-all bg-blue text-white border-dark shadow-hard-sm' + extra;
+                } else {
+                    btn.className = 'style-option flex items-center gap-2 p-2.5 rounded-xl border-2 text-xs font-bold transition-all bg-white dark:bg-slate-800 text-dark dark:text-slate-200 border-slate-200 dark:border-slate-600 hover:border-blue' + extra;
+                }
+            });
+
+            // Toggle visibility of style-specific control groups
+            const dynamicBox = document.getElementById('dynamic-style-options');
+            dynamicBox.style.display = (state.style === 'blank') ? 'none' : 'block';
+
+            document.getElementById('control-spacing').style.display = (state.style === 'music' || state.style === 'blank') ? 'none' : 'block';
+            document.getElementById('control-lined-margin').style.display = (state.style === 'lined') ? 'block' : 'none';
+            document.getElementById('control-cornell').style.display = (state.style === 'cornell') ? 'block' : 'none';
+            document.getElementById('control-dots').style.display = (state.style === 'dots') ? 'block' : 'none';
+            document.getElementById('control-grid').style.display = (state.style === 'grid') ? 'block' : 'none';
+            document.getElementById('control-handwriting').style.display = (state.style === 'handwriting') ? 'block' : 'none';
+            document.getElementById('control-music').style.display = (state.style === 'music') ? 'block' : 'none';
+
+            // Update spacing label depending on style
+            const spacingLabel = document.getElementById('spacing-label');
+            if (state.style === 'dots') spacingLabel.textContent = 'Dot Spacing';
+            else if (state.style === 'grid') spacingLabel.textContent = 'Grid Square Size';
+            else if (state.style === 'handwriting') spacingLabel.textContent = 'Row Height (Top to Bottom)';
+            else spacingLabel.textContent = 'Line Spacing';
+
+            // Sync range inputs & text badges
+            document.getElementById('input-spacing').value = state.spacing;
+            document.getElementById('spacing-val').textContent = `${state.spacing.toFixed(1)} mm`;
+
+            document.getElementById('input-showMarginLine').checked = state.showMarginLine;
+            document.getElementById('margin-line-pos-group').style.opacity = state.showMarginLine ? '1' : '0.4';
+            document.getElementById('input-marginLinePos').value = state.marginLinePos;
+            document.getElementById('marginLinePos-val').textContent = `${state.marginLinePos} mm`;
+
+            // Cornell sub-pattern buttons
+            ['lined', 'dots', 'grid'].forEach(pat => {
+                const el = document.getElementById(`cornell-pat-${pat}`);
+                if (state.cornellPattern === pat) {
+                    el.className = 'py-1.5 px-2 rounded-lg text-xs font-extrabold border-2 bg-blue text-white border-dark';
+                } else {
+                    el.className = 'py-1.5 px-2 rounded-lg text-xs font-bold border-2 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600 hover:border-blue';
+                }
+            });
+            document.getElementById('input-cornellCue').value = state.cornellCue;
+            document.getElementById('cornellCue-val').textContent = `${state.cornellCue} mm`;
+            document.getElementById('input-cornellSummary').value = state.cornellSummary;
+            document.getElementById('cornellSummary-val').textContent = `${state.cornellSummary} mm`;
+
+            // Dots
+            document.getElementById('input-dotSize').value = state.dotSize;
+            document.getElementById('dotSize-val').textContent = `${state.dotSize.toFixed(2)} mm`;
+
+            // Grid
+            document.getElementById('input-majorGrid').checked = state.majorGrid;
+
+            // Handwriting
+            document.getElementById('input-handwritingGap').value = state.handwritingGap;
+            document.getElementById('handwritingGap-val').textContent = `${state.handwritingGap.toFixed(1)} mm`;
+
+            // Music
+            document.getElementById('input-stavesCount').value = state.stavesCount;
+            document.getElementById('stavesCount-val').textContent = `${state.stavesCount} staves`;
+
+            // Paper swatches
+            document.querySelectorAll('.paper-swatch').forEach(btn => {
+                if (btn.dataset.paper === state.paperColor) {
+                    btn.classList.add('ring-2', 'ring-blue', 'border-blue', 'bg-blue/10');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-blue', 'border-blue', 'bg-blue/10');
+                }
+            });
+
+            // Line color & opacity
+            document.getElementById('input-lineColor').value = state.lineColor;
+            document.getElementById('input-lineOpacity').value = state.lineOpacity;
+            document.getElementById('lineOpacity-val').textContent = `${state.lineOpacity}%`;
+
+            // Margins
+            document.getElementById('input-marginTop').value = state.marginTop;
+            document.getElementById('input-marginBottom').value = state.marginBottom;
+            document.getElementById('input-marginLeft').value = state.marginLeft;
+            document.getElementById('input-marginRight').value = state.marginRight;
+
+            // Header & Footer
+            document.getElementById('input-showHeader').checked = state.showHeader;
+            document.getElementById('header-fields-box').style.display = state.showHeader ? 'grid' : 'none';
+            document.getElementById('input-headerLeft').value = state.headerLeft;
+            document.getElementById('input-headerRight').value = state.headerRight;
+
+            document.getElementById('input-showPageNumber').checked = state.showPageNumber;
+            document.getElementById('input-pageNumberText').value = state.pageNumberText;
+        }
+
+        // =========================================================================
+        // 5. PRECISION VECTOR SVG GENERATOR (210mm x 297mm)
+        // =========================================================================
+        function renderA4Paper() {
+            const svg = document.getElementById('a4-svg');
+            const W = 210; // A4 width in mm
+            const H = 297; // A4 height in mm
+
+            const opacity = (state.lineOpacity / 100).toFixed(2);
+            const strokeColor = state.lineColor;
+
+            const xMin = state.marginLeft;
+            const xMax = W - state.marginRight;
+            const headerHeight = state.showHeader ? 16 : 0;
+            const footerHeight = state.showPageNumber ? 10 : 0;
+
+            const yMin = state.marginTop + headerHeight;
+            const yMax = H - state.marginBottom - footerHeight;
+
+            const svgContent = [];
+
+            // 1. Paper Background Fill
+            svgContent.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="${state.paperColor}" />`);
+
+            // 2. Optional Header Block
+            if (state.showHeader) {
+                const headerY = state.marginTop + 10;
+                const splitX = Math.max(xMin + 40, xMax - 55);
+
+                svgContent.push(`
+                    <g stroke="${strokeColor}" stroke-opacity="${Math.min(1, parseFloat(opacity) + 0.25)}" stroke-width="0.35">
+                        <line x1="${xMin}" y1="${headerY}" x2="${xMax}" y2="${headerY}" />
+                        <line x1="${splitX}" y1="${state.marginTop + 2}" x2="${splitX}" y2="${headerY}" />
+                    </g>
+                    <g fill="${strokeColor}" fill-opacity="${Math.min(1, parseFloat(opacity) + 0.35)}" font-family="Nunito, sans-serif" font-size="2.8" font-weight="700" letter-spacing="0.2">
+                        <text x="${xMin + 1}" y="${headerY - 2}">${escapeXML(state.headerLeft)}</text>
+                        <text x="${splitX + 2.5}" y="${headerY - 2}">${escapeXML(state.headerRight)}</text>
+                    </g>
+                `);
+            }
+
+            // 3. Main Note Style Rendering
+            if (state.style === 'lined') {
+                renderLinedPaper(svgContent, xMin, xMax, yMin, yMax, W, H, strokeColor, opacity);
+            } else if (state.style === 'cornell') {
+                renderCornellPaper(svgContent, xMin, xMax, yMin, yMax, strokeColor, opacity);
+            } else if (state.style === 'dots') {
+                renderDotGridPaper(svgContent, xMin, xMax, yMin, yMax, strokeColor, opacity);
+            } else if (state.style === 'grid') {
+                renderSquareGridPaper(svgContent, xMin, xMax, yMin, yMax, strokeColor, opacity);
+            } else if (state.style === 'handwriting') {
+                renderHandwritingPaper(svgContent, xMin, xMax, yMin, yMax, strokeColor, opacity);
+            } else if (state.style === 'music') {
+                renderMusicStaffPaper(svgContent, xMin, xMax, yMin, yMax, strokeColor, opacity);
+            }
+
+            // 4. Optional Page Number Footer
+            if (state.showPageNumber) {
+                const footerY = H - Math.max(6, state.marginBottom - 4);
+                svgContent.push(`
+                    <text x="${W / 2}" y="${footerY}" text-anchor="middle" fill="${strokeColor}" fill-opacity="${Math.min(1, parseFloat(opacity) + 0.3)}" font-family="Nunito, sans-serif" font-size="2.8" font-weight="600">
+                        ${escapeXML(state.pageNumberText)}
+                    </text>
+                `);
+            }
+
+            svg.innerHTML = svgContent.join('');
+        }
+
+        function renderLinedPaper(svg, xMin, xMax, yMin, yMax, W, H, color, opacity) {
+            const step = Math.max(2, state.spacing);
+            const lines = [];
+
+            for (let y = yMin + step; y <= yMax; y += step) {
+                lines.push(`<line x1="${xMin}" y1="${y.toFixed(2)}" x2="${xMax}" y2="${y.toFixed(2)}" />`);
+            }
+
+            svg.push(`<g stroke="${color}" stroke-opacity="${opacity}" stroke-width="0.25">${lines.join('')}</g>`);
+
+            if (state.showMarginLine && state.marginLinePos > xMin && state.marginLinePos < xMax) {
+                const marginYStart = state.showHeader ? yMin - 6 : 0;
+                const marginYEnd = state.showPageNumber ? yMax + 4 : H;
+                svg.push(`
+                    <line x1="${state.marginLinePos}" y1="${marginYStart}" x2="${state.marginLinePos}" y2="${marginYEnd}"
+                          stroke="#ef4444" stroke-opacity="${Math.min(0.85, parseFloat(opacity) + 0.15)}" stroke-width="0.35" />
+                `);
+            }
+        }
+
+        function renderCornellPaper(svg, xMin, xMax, yMin, yMax, color, opacity) {
+            const cueX = Math.min(xMax - 40, xMin + state.cornellCue);
+            const summaryY = Math.max(yMin + 40, yMax - state.cornellSummary);
+            const step = Math.max(2, state.spacing);
+
+            const borderOpacity = Math.min(1, parseFloat(opacity) + 0.3);
+            svg.push(`
+                <g stroke="${color}" stroke-opacity="${borderOpacity}" stroke-width="0.4" fill="none">
+                    <rect x="${xMin}" y="${yMin}" width="${xMax - xMin}" height="${yMax - yMin}" />
+                    <line x1="${cueX}" y1="${yMin}" x2="${cueX}" y2="${summaryY}" />
+                    <line x1="${xMin}" y1="${summaryY}" x2="${xMax}" y2="${summaryY}" />
+                </g>
+            `);
+
+            svg.push(`
+                <g fill="${color}" fill-opacity="${Math.min(1, parseFloat(opacity) + 0.25)}" font-family="Nunito, sans-serif" font-size="2.3" font-weight="700" letter-spacing="0.3">
+                    <text x="${xMin + 2}" y="${yMin + 3.5}">CUES / QUESTIONS</text>
+                    <text x="${cueX + 2.5}" y="${yMin + 3.5}">NOTES</text>
+                    <text x="${xMin + 2}" y="${summaryY + 3.5}">SUMMARY</text>
+                </g>
+            `);
+
+            const notesXStart = cueX + 2;
+            const notesXEnd = xMax - 2;
+            const notesYStart = yMin + 6;
+            const notesYEnd = summaryY - 2;
+
+            if (state.cornellPattern === 'lined') {
+                const lines = [];
+                for (let y = notesYStart + step; y <= notesYEnd; y += step) {
+                    lines.push(`<line x1="${notesXStart}" y1="${y.toFixed(2)}" x2="${notesXEnd}" y2="${y.toFixed(2)}" />`);
+                }
+                for (let y = summaryY + 6 + step; y <= yMax - 2; y += step) {
+                    lines.push(`<line x1="${xMin + 2}" y1="${y.toFixed(2)}" x2="${xMax - 2}" y2="${y.toFixed(2)}" />`);
+                }
+                svg.push(`<g stroke="${color}" stroke-opacity="${opacity}" stroke-width="0.22">${lines.join('')}</g>`);
+            } else if (state.cornellPattern === 'dots') {
+                const dots = [];
+                for (let y = notesYStart; y <= notesYEnd; y += step) {
+                    for (let x = notesXStart; x <= notesXEnd; x += step) {
+                        dots.push(`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.35" />`);
+                    }
+                }
+                for (let y = summaryY + 6; y <= yMax - 2; y += step) {
+                    for (let x = xMin + 3; x <= xMax - 2; x += step) {
+                        dots.push(`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.35" />`);
+                    }
+                }
+                svg.push(`<g fill="${color}" fill-opacity="${opacity}">${dots.join('')}</g>`);
+            } else if (state.cornellPattern === 'grid') {
+                const gridLines = [];
+                for (let y = notesYStart; y <= notesYEnd; y += step) {
+                    gridLines.push(`<line x1="${notesXStart}" y1="${y.toFixed(2)}" x2="${notesXEnd}" y2="${y.toFixed(2)}" />`);
+                }
+                for (let x = notesXStart; x <= notesXEnd; x += step) {
+                    gridLines.push(`<line x1="${x.toFixed(2)}" y1="${notesYStart}" x2="${x.toFixed(2)}" y2="${notesYEnd}" />`);
+                }
+                svg.push(`<g stroke="${color}" stroke-opacity="${opacity}" stroke-width="0.2">${gridLines.join('')}</g>`);
+            }
+        }
+
+        function renderDotGridPaper(svg, xMin, xMax, yMin, yMax, color, opacity) {
+            const step = Math.max(2, state.spacing);
+            const r = state.dotSize;
+
+            const availW = xMax - xMin;
+            const availH = yMax - yMin;
+            const cols = Math.floor(availW / step);
+            const rows = Math.floor(availH / step);
+
+            const offsetX = xMin + (availW - cols * step) / 2;
+            const offsetY = yMin + (availH - rows * step) / 2;
+
+            const dots = [];
+            for (let row = 0; row <= rows; row++) {
+                const cy = (offsetY + row * step).toFixed(2);
+                for (let col = 0; col <= cols; col++) {
+                    const cx = (offsetX + col * step).toFixed(2);
+                    dots.push(`<circle cx="${cx}" cy="${cy}" r="${r}" />`);
+                }
+            }
+
+            svg.push(`<g fill="${color}" fill-opacity="${opacity}">${dots.join('')}</g>`);
+        }
+
+        function renderSquareGridPaper(svg, xMin, xMax, yMin, yMax, color, opacity) {
+            const step = Math.max(2, state.spacing);
+            const availW = xMax - xMin;
+            const availH = yMax - yMin;
+            const cols = Math.floor(availW / step);
+            const rows = Math.floor(availH / step);
+
+            const startX = xMin + (availW - cols * step) / 2;
+            const endX = startX + cols * step;
+            const startY = yMin + (availH - rows * step) / 2;
+            const endY = startY + rows * step;
+
+            const minorLines = [];
+            const majorLines = [];
+
+            for (let c = 0; c <= cols; c++) {
+                const x = (startX + c * step).toFixed(2);
+                const lineStr = `<line x1="${x}" y1="${startY.toFixed(2)}" x2="${x}" y2="${endY.toFixed(2)}" />`;
+                if (state.majorGrid && c % 5 === 0) majorLines.push(lineStr);
+                else minorLines.push(lineStr);
+            }
+
+            for (let r = 0; r <= rows; r++) {
+                const y = (startY + r * step).toFixed(2);
+                const lineStr = `<line x1="${startX.toFixed(2)}" y1="${y}" x2="${endX.toFixed(2)}" y2="${y}" />`;
+                if (state.majorGrid && r % 5 === 0) majorLines.push(lineStr);
+                else minorLines.push(lineStr);
+            }
+
+            svg.push(`<g stroke="${color}" stroke-opacity="${opacity}" stroke-width="0.2">${minorLines.join('')}</g>`);
+            if (state.majorGrid && majorLines.length > 0) {
+                const majorOp = Math.min(1, parseFloat(opacity) + 0.25);
+                svg.push(`<g stroke="${color}" stroke-opacity="${majorOp}" stroke-width="0.38">${majorLines.join('')}</g>`);
+            }
+        }
+
+        function renderHandwritingPaper(svg, xMin, xMax, yMin, yMax, color, opacity) {
+            const rowHeight = Math.max(6, state.spacing);
+            const gap = state.handwritingGap;
+            const unitHeight = rowHeight + gap;
+
+            const solidLines = [];
+            const dashedLines = [];
+
+            for (let y = yMin + 2; y + rowHeight <= yMax; y += unitHeight) {
+                const topY = y.toFixed(2);
+                const midY = (y + rowHeight / 2).toFixed(2);
+                const botY = (y + rowHeight).toFixed(2);
+
+                solidLines.push(`<line x1="${xMin}" y1="${topY}" x2="${xMax}" y2="${topY}" />`);
+                dashedLines.push(`<line x1="${xMin}" y1="${midY}" x2="${xMax}" y2="${midY}" />`);
+                solidLines.push(`<line x1="${xMin}" y1="${botY}" x2="${xMax}" y2="${botY}" stroke-width="0.35" />`);
+            }
+
+            svg.push(`<g stroke="${color}" stroke-opacity="${opacity}" stroke-width="0.25">${solidLines.join('')}</g>`);
+            svg.push(`<g stroke="${color}" stroke-opacity="${opacity}" stroke-width="0.25" stroke-dasharray="1.5, 1.5">${dashedLines.join('')}</g>`);
+        }
+
+        function renderMusicStaffPaper(svg, xMin, xMax, yMin, yMax, color, opacity) {
+            const staves = state.stavesCount;
+            const lineGap = 1.8;
+            const staffHeight = lineGap * 4;
+            const availH = yMax - yMin - 4;
+            const totalStaffHeight = staves * staffHeight;
+            const gapBetweenStaves = staves > 1 ? Math.max(4, (availH - totalStaffHeight) / (staves - 1)) : 0;
+
+            const lines = [];
+            for (let s = 0; s < staves; s++) {
+                const startY = yMin + 2 + s * (staffHeight + gapBetweenStaves);
+                if (startY + staffHeight > yMax + 1) break;
+
+                for (let l = 0; l < 5; l++) {
+                    const y = (startY + l * lineGap).toFixed(2);
+                    lines.push(`<line x1="${xMin}" y1="${y}" x2="${xMax}" y2="${y}" />`);
+                }
+                lines.push(`<line x1="${xMin}" y1="${startY.toFixed(2)}" x2="${xMin}" y2="${(startY + staffHeight).toFixed(2)}" stroke-width="0.35" />`);
+                lines.push(`<line x1="${xMax}" y1="${startY.toFixed(2)}" x2="${xMax}" y2="${(startY + staffHeight).toFixed(2)}" stroke-width="0.35" />`);
+            }
+
+            svg.push(`<g stroke="${color}" stroke-opacity="${Math.min(1, parseFloat(opacity) + 0.15)}" stroke-width="0.24">${lines.join('')}</g>`);
+        }
+
+        function escapeXML(str) {
+            return String(str).replace(/[<>&'"]/g, c => ({
+                '<': '&lt;', '>': '&gt;', '&': '&amp;', '\'': '&apos;', '"': '&quot;'
+            }[c]));
+        }
+
+        // =========================================================================
+        // 6. VIEWPORT ZOOM & RESPONSIVE SCALING
+        // =========================================================================
+        function setZoom(mode, { skipPersist = false } = {}) {
+            state.zoomMode = mode;
+
+            document.querySelectorAll('.zoom-btn').forEach(btn => {
+                btn.className = 'zoom-btn px-2.5 py-1 rounded-full text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors';
+            });
+            const activeBtn = document.getElementById(`zoom-${mode}`);
+            if (activeBtn) {
+                activeBtn.className = 'zoom-btn px-2.5 py-1 rounded-full text-xs font-bold transition-colors bg-blue text-white';
+            }
+
+            applyZoomDimensions();
+            if (!skipPersist) persistState();
+        }
+
+        function applyZoomDimensions() {
+            const stage = document.getElementById('paper-stage');
+            const sheet = document.getElementById('a4-sheet');
+            if (!stage || !sheet) return;
+
+            const a4BaseW = 793.7;
+            const a4BaseH = 1122.5;
+
+            let scale = 1;
+            if (state.zoomMode === 'fit') {
+                const padW = window.innerWidth < 640 ? 32 : 96;
+                const padH = window.innerWidth < 640 ? 96 : 110;
+                const availW = Math.max(240, stage.clientWidth - padW);
+                const availH = Math.max(320, stage.clientHeight - padH);
+                scale = Math.min(availW / a4BaseW, availH / a4BaseH);
+            } else {
+                scale = parseFloat(state.zoomMode) || 1;
+            }
+
+            sheet.style.width = `${Math.round(a4BaseW * scale)}px`;
+            sheet.style.height = `${Math.round(a4BaseH * scale)}px`;
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('-translate-x-full');
+        }
+
+        // =========================================================================
+        // 7. PRINT & HIGH-RES EXPORT HANDLERS (PNG, SVG, PDF)
+        // =========================================================================
+        function printPaper() {
+            window.print();
+        }
+
+        function exportSVG() {
+            const svgEl = document.getElementById('a4-svg');
+            const clone = svgEl.cloneNode(true);
+            clone.setAttribute('width', '210mm');
+            clone.setAttribute('height', '297mm');
+            const source = new XMLSerializer().serializeToString(clone);
+            const blob = new Blob(['<?xml version="1.0" standalone="no"?>\r\n', source], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+
+            triggerDownload(url, `A4-${state.style}-paper.svg`);
+            showToast('Downloaded A4 Vector SVG');
+        }
+
+        function exportPNG() {
+            const svgEl = document.getElementById('a4-svg');
+            const exportW = 2480;
+            const exportH = 3508;
+
+            const clone = svgEl.cloneNode(true);
+            clone.setAttribute('width', String(exportW));
+            clone.setAttribute('height', String(exportH));
+            const source = new XMLSerializer().serializeToString(clone);
+
+            const svgBlob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(svgBlob);
+
+            const img = new Image();
+            img.onload = function () {
+                const canvas = document.createElement('canvas');
+                canvas.width = exportW;
+                canvas.height = exportH;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, exportW, exportH);
+                URL.revokeObjectURL(url);
+
+                canvas.toBlob(function (blob) {
+                    const pngUrl = URL.createObjectURL(blob);
+                    triggerDownload(pngUrl, `A4-${state.style}-300dpi.png`);
+                    showToast('Downloaded 300 DPI A4 PNG');
+                }, 'image/png');
+            };
+            img.src = url;
+        }
+
+        function triggerDownload(url, filename) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // =========================================================================
+        // 8. INITIALIZATION & AUTH GUARD
+        // =========================================================================
+        window.addEventListener('resize', () => {
+            if (state.zoomMode === 'fit') applyZoomDimensions();
+        });
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (typeof requireAuth === 'function') await requireAuth();
+            document.body.classList.remove('opacity-0');
+
+            const themeBtn = document.getElementById('theme-btn');
+            if (themeBtn) {
+                themeBtn.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
+            }
+
+            await loadPersistedState();
+            syncControlsUI();
+            renderA4Paper();
+            setZoom(state.zoomMode || 'fit', { skipPersist: true });
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        });
+    </script>
+</body>
+
+</html>
