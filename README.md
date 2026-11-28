@@ -1,11 +1,11 @@
 # 🍎 KlassKit: The Ultimate Classroom Command Center
 
-![Version](https://img.shields.io/badge/version-1.9.1-blue?style=for-the-badge)
-![Activities](https://img.shields.io/badge/activities-80%20Active-green?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.9.2-blue?style=for-the-badge)
+![Activities](https://img.shields.io/badge/activities-81%20Active-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-Active%20Development-orange?style=for-the-badge)
 ![Aesthetic](https://img.shields.io/badge/aesthetic-Soft%20Brutalism-pink?style=for-the-badge)
 
-KlassKit is a curated, **no-build ecosystem of 80 active interactive tools, printables, and classroom games** (plus 0 modules in active development) built for ELT and modern classrooms. Tailored for students aged 3–18, it turns any browser into a fast, zero-installation teaching dashboard optimized for classroom projectors and 1366×768 Chromebooks.
+KlassKit is a curated, **no-build ecosystem of 81 active interactive tools, printables, and classroom games** (plus 0 modules in active development) built for ELT and modern classrooms. Tailored for students aged 3–18, it turns any browser into a fast, zero-installation teaching dashboard optimized for classroom projectors and 1366×768 Chromebooks.
 
 > **Explore the Hub:** [klasskit.fun](https://klasskit.fun)
 
@@ -79,9 +79,9 @@ Educational software should be as joyful as it is reliable. KlassKit follows a c
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **80 active modules** into five core zones, plus **0 Work in Progress** modules:
+The catalog in `games.json` organizes **81 active modules** into five core zones, plus **0 Work in Progress** modules:
 
-### 🖨️ Printables (18)
+### 🖨️ Printables (19)
 *Ready-to-print A4 worksheets, handouts, flashcards, and classroom puzzles.*
 
 | Printable | Description |
@@ -105,7 +105,7 @@ The catalog in `games.json` organizes **80 active modules** into five core zones
 | **Maze Maker** | Word Path & Wall Maze Handout Generator |
 | **Labyrinth Quest** | Point-Hunting Classroom Maze & Prompt Maker |
 
-### 🧰 Teaching Tools (21)
+### 🧰 Teaching Tools (20)
 *Essential utilities for real-time classroom management and live instruction.*
 
 | Tool | Description |
@@ -132,7 +132,7 @@ The catalog in `games.json` organizes **80 active modules** into five core zones
 | **Word List** | Precision Word Selector |
 | **Video Library** | Curated Video Resource Library |
 
-### 🎮 Classroom Games (33)
+### 🎮 Classroom Games (34)
 *High-engagement battles, team challenges, and language games.*
 
 | Game | Description |
@@ -216,7 +216,7 @@ klasskit/
 ├── hub.html                # Main activity hub & workspace shell
 ├── login.html              # Authentication gateway (OAuth, Email, Sandbox)
 ├── 404.html                # Custom fallback page
-├── games.json              # Central catalog registry (80 entries, 80 active)
+├── games.json              # Central catalog registry (81 entries, 81 active)
 ├── manifest.json           # PWA manifest
 ├── sw.js                   # Service Worker for offline caching
 ├── supabase.js             # Supabase client, auth helpers, and role guards
@@ -228,9 +228,9 @@ klasskit/
 ├── playwright.config.js    # Cross-browser E2E test configuration
 │
 ├── apps/                   # Self-contained activity modules
-│   ├── printables/         # A4 printable generators & word puzzle makers (18)
-│   ├── tools/              # Live teaching tools & classroom utilities (21)
-│   ├── games/              # Interactive classroom games (33)
+│   ├── printables/         # A4 printable generators & word puzzle makers (19)
+│   ├── tools/              # Live teaching tools & classroom utilities (20)
+│   ├── games/              # Interactive classroom games (34)
 │   ├── workshop/           # Text, image, & lesson parser utilities (3)
 │   └── my-space/           # Teacher productivity suite (5, Pro/Admin)
 │
@@ -288,7 +288,7 @@ npx playwright test
 Use the built-in version bumper to keep version numbers synchronized across `games.json`, `README.md`, `sw.js`, and `package.json`:
 
 ```bash
-node bump.js 1.9.1
+node bump.js 1.9.2
 ```
 
 ### Contributing a New Activity
@@ -303,4 +303,4 @@ node bump.js 1.9.1
 Built with ❤️ by **Fahrul Ahyan**.
 KlassKit is a passion project dedicated to teachers everywhere. It is, and always will be, **100% Free**.
 
-*Current Version: 1.9.1 — Active Development.*
+*Current Version: 1.9.2 — Active Development.*
