@@ -10,7 +10,7 @@
     <title>Hot Seat</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
-  <script>if(localStorage.getItem("theme_hot-seat")==="dark"||(!localStorage.getItem("theme_hot-seat")&&window.matchMedia("(prefers-color-scheme:dark)").matches)){document.documentElement.classList.add("dark")}</script>
+    <script src="../../../js/theme-init.js" data-theme-key="theme_hot-seat"></script>
 
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
@@ -104,7 +104,7 @@
         class="view-hidden game-console w-full max-w-7xl h-full max-h-[95vh] relative flex-col shadow-neo-lg bg-white dark:bg-slate-800"
         style="border-color: var(--border-primary)">
         <div
-            class="absolute top-3 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-slate-200 border-2 border-slate-300 z-50">
+            class="absolute top-3 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-slate-200 dark:bg-slate-700 border-2 border-slate-300 dark:border-slate-600 z-50">
         </div>
 
         <div class="p-4 flex items-center justify-between shrink-0 h-20 md:h-24 relative z-40 border-b-4"
@@ -190,9 +190,14 @@
                     <span class="text-lg md:text-2xl tracking-widest">CORRECT</span>
                 </button>
             </div>
-            <div id="controls-intermission" class="hidden w-full">
+            <div id="controls-intermission" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
+                <button onclick="endGame()"
+                    class="btn-chunky bg-white dark:bg-slate-700 text-brand-dark dark:text-white rounded-2xl h-16 md:h-24 flex items-center justify-center gap-2 hover:brightness-95 dark:hover:brightness-110">
+                    <i data-lucide="flag" class="w-6 h-6"></i>
+                    <span class="text-lg md:text-xl tracking-wider">FINISH ROUND</span>
+                </button>
                 <button onclick="resumeQuickFire()"
-                    class="btn-chunky bg-brand-blue text-white rounded-2xl h-20 md:h-24 flex items-center justify-center gap-3 w-full hover:brightness-110 group animate-pop">
+                    class="sm:col-span-2 btn-chunky bg-brand-blue text-white rounded-2xl h-20 md:h-24 flex items-center justify-center gap-3 w-full hover:brightness-110 group animate-pop">
                     <span class="text-2xl md:text-3xl tracking-widest">NEXT WORD</span>
                     <i data-lucide="arrow-right" class="w-8 h-8 group-hover:translate-x-1 transition-transform"></i>
                 </button>
@@ -201,7 +206,7 @@
     </div>
 
     <div id="view-result" class="view-hidden fixed inset-0 z-[110] flex items-center justify-center p-4 glass-panel">
-        <div class="game-console w-full max-w-lg p-0 animate-slide-up bg-white dark:bg-slate-800 shadow-neo-lg"
+        <div class="game-console flex-col w-full max-w-lg p-0 animate-slide-up bg-white dark:bg-slate-800 shadow-neo-lg"
             style="border-color: var(--border-primary)">
             <div class="p-6 text-center relative overflow-hidden border-b-4"
                 style="background-color: var(--bg-tertiary); border-color: var(--border-primary)">
@@ -246,7 +251,7 @@
         <div class="game-console w-full max-w-7xl p-0 animate-pop bg-white dark:bg-slate-800 h-[90vh] md:h-[85vh] shadow-neo-lg flex flex-col md:flex-row overflow-hidden"
             style="border-color: var(--border-primary)">
 
-            <div class="w-full md:w-80 flex flex-col h-[30%] md:h-full shrink-0 z-20 relative border-r-4"
+            <div class="w-full md:w-80 flex flex-col h-[34%] md:h-full shrink-0 z-20 relative border-b-4 md:border-b-0 md:border-r-4"
                 style="background-color: var(--bg-tertiary); border-color: var(--border-primary)">
                 <div class="p-4 shrink-0 border-b-2"
                     style="background-color: var(--bg-tertiary); border-color: var(--border-secondary)">
@@ -291,7 +296,7 @@
                 </div>
             </div>
 
-            <div class="flex-1 flex flex-col h-[70%] md:h-full overflow-hidden relative z-10"
+            <div class="flex-1 flex flex-col h-[66%] md:h-full min-h-0 overflow-hidden relative z-10"
                 style="background-color: var(--surface-card)">
                 <div class="flex justify-between items-center p-5 shrink-0 border-b-2"
                     style="border-color: var(--border-secondary)">
@@ -310,9 +315,9 @@
                     </div>
                 </div>
 
-                <div class="flex-1 p-5 min-h-0 relative">
+                <div class="flex-1 p-5 min-h-[160px] relative flex flex-col">
                     <textarea id="word-input"
-                        class="w-full h-full resize-none border-2 rounded-xl p-5 font-body font-bold text-base focus:border-brand-blue outline-none custom-scrollbar leading-relaxed block bg-white dark:bg-slate-800 text-brand-dark dark:text-white"
+                        class="w-full h-full flex-1 min-h-[140px] resize-none border-2 rounded-xl p-5 font-body font-bold text-base focus:border-brand-blue outline-none custom-scrollbar leading-relaxed block bg-white dark:bg-slate-800 text-brand-dark dark:text-white"
                         style="border-color: var(--border-primary)" placeholder="Apple, Banana, Cat..."></textarea>
                 </div>
 
@@ -336,7 +341,7 @@
 
     <div id="modal-overwrite-warning"
         class="hidden fixed inset-0 z-[160] flex items-center justify-center p-4 glass-panel">
-        <div class="game-console p-8 rounded-2xl text-center max-w-sm animate-pop bg-white dark:bg-slate-800"
+        <div class="game-console flex-col p-8 rounded-2xl text-center max-w-sm animate-pop bg-white dark:bg-slate-800"
             style="border-color: var(--border-primary)">
             <div
                 class="w-16 h-16 rounded-full bg-brand-orange/10 border-2 border-brand-orange text-brand-orange flex items-center justify-center mx-auto mb-4">
@@ -357,7 +362,7 @@
     </div>
 
     <div id="modal-confirm" class="hidden fixed inset-0 z-[160] flex items-center justify-center p-4 glass-panel">
-        <div class="game-console p-8 rounded-2xl text-center max-w-sm animate-pop bg-white dark:bg-slate-800"
+        <div class="game-console flex-col p-8 rounded-2xl text-center max-w-sm animate-pop bg-white dark:bg-slate-800"
             style="border-color: var(--border-primary)">
             <div
                 class="w-16 h-16 rounded-full bg-brand-pink/10 border-2 border-brand-pink text-brand-pink flex items-center justify-center mx-auto mb-4">

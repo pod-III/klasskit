@@ -219,21 +219,28 @@
             </div>
 
             <!-- Footer Actions -->
-            <div class="p-3 border-t-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 flex gap-2 transition-colors">
-                <button type="button" onclick="setPrintMode('combined', false)"
-                    class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-slate-200 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1 hover:brightness-95"
-                    title="Grid and Words on 1 Page">
-                    <i data-lucide="printer" class="w-4 h-4"></i> 1-PAGE
-                </button>
-                <button type="button" onclick="setPrintMode('separate', false)"
-                    class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-slate-200 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1 hover:brightness-95"
-                    title="Grid and Word Bank on Separate Pages">
-                    <i data-lucide="file-text" class="w-4 h-4"></i> 2-PAGE
-                </button>
-                <button type="button" onclick="setPrintMode('combined', true)"
-                    class="btn-chunky bg-orange/25 dark:bg-orange/25 text-dark dark:text-orange px-3 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1 hover:brightness-95 shrink-0"
-                    title="Print Teacher Answer Key">
-                    <i data-lucide="key-round" class="w-4 h-4"></i> KEY
+            <div class="p-3 border-t-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 space-y-2 transition-colors">
+                <div class="flex gap-2">
+                    <button type="button" onclick="setPrintMode('combined', false)"
+                        class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-slate-200 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1 hover:brightness-95"
+                        title="Grid and Words on 1 Page">
+                        <i data-lucide="printer" class="w-4 h-4"></i> 1-PAGE
+                    </button>
+                    <button type="button" onclick="setPrintMode('separate', false)"
+                        class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-slate-200 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1 hover:brightness-95"
+                        title="Grid and Word Bank on Separate Pages">
+                        <i data-lucide="file-text" class="w-4 h-4"></i> 2-PAGE
+                    </button>
+                    <button type="button" onclick="setPrintMode('combined', true)"
+                        class="btn-chunky bg-orange/25 dark:bg-orange/25 text-dark dark:text-orange px-3 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1 hover:brightness-95 shrink-0"
+                        title="Print Teacher Answer Key">
+                        <i data-lucide="key-round" class="w-4 h-4"></i> KEY
+                    </button>
+                </div>
+                <button type="button" onclick="openCustomPrintModal()"
+                    class="w-full btn-chunky bg-blue/15 dark:bg-blue/20 text-blue dark:text-blue-300 py-2 rounded-lg text-xs border-[1px] border-blue/40 flex items-center justify-center gap-1.5 hover:brightness-95"
+                    title="Custom print enlarged words or tear-off paper grass strips">
+                    <i data-lucide="scissors" class="w-4 h-4"></i> CUSTOM WORDS PRINT (BIG / STRIPS)
                 </button>
             </div>
         </aside>
@@ -441,6 +448,66 @@
                     </span>
                     <span>Made with <strong>KlassKit</strong></span>
                 </span>
+            </div>
+        </div>
+        <div id="print-custom-words-container"></div>
+    </div>
+
+    <!-- CUSTOM WORDS PRINT MODAL -->
+    <div id="custom-print-modal" class="no-print hidden fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-800 border-4 border-dark dark:border-slate-500 rounded-3xl p-6 max-w-md w-full shadow-hard space-y-5">
+            <div class="flex items-center justify-between border-b-2 border-slate-200 dark:border-slate-700 pb-3">
+                <h2 class="font-heading text-xl text-dark dark:text-white flex items-center gap-2">
+                    <i data-lucide="scissors" class="w-5 h-5 text-blue"></i> Custom Word Bank Print
+                </h2>
+                <button type="button" onclick="closeCustomPrintModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-dark dark:hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2">
+                <label class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">Layout Style</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-ws-print-style="grass" onclick="setCustomPrintStyle('grass')" class="p-2.5 rounded-xl border-2 border-blue bg-blue text-white text-xs font-bold flex flex-col items-center gap-1 transition-all">
+                        <i data-lucide="scissors" class="w-4 h-4"></i>
+                        <span>Paper Grass</span>
+                    </button>
+                    <button type="button" data-ws-print-style="cards" onclick="setCustomPrintStyle('cards')" class="p-2.5 rounded-xl border-2 border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex flex-col items-center gap-1 transition-all">
+                        <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                        <span>Cut Cards</span>
+                    </button>
+                    <button type="button" data-ws-print-style="large" onclick="setCustomPrintStyle('large')" class="p-2.5 rounded-xl border-2 border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex flex-col items-center gap-1 transition-all">
+                        <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                        <span>Large Sheet</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <label class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">Text Size</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-ws-print-size="md" onclick="setCustomPrintSize('md')" class="py-2 rounded-xl border-2 border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">Medium</button>
+                    <button type="button" data-ws-print-size="lg" onclick="setCustomPrintSize('lg')" class="py-2 rounded-xl border-2 border-green bg-green text-dark text-xs font-bold">Big</button>
+                    <button type="button" data-ws-print-size="xl" onclick="setCustomPrintSize('xl')" class="py-2 rounded-xl border-2 border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">Extra Big</button>
+                </div>
+            </div>
+
+            <div class="space-y-2 pt-1">
+                <label class="flex items-center gap-2.5 text-sm font-bold text-dark dark:text-slate-200 cursor-pointer">
+                    <input type="checkbox" id="ws-custom-lengths" checked class="w-4 h-4 accent-blue rounded">
+                    <span>Show letter count badges e.g. (5 letters)</span>
+                </label>
+                <label class="flex items-center gap-2.5 text-sm font-bold text-dark dark:text-slate-200 cursor-pointer">
+                    <input type="checkbox" id="ws-custom-hints" class="w-4 h-4 accent-pink rounded">
+                    <span>Print as First-Letter Hints (e.g. A _ _ _ _)</span>
+                </label>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeCustomPrintModal()" class="flex-1 btn-chunky bg-slate-100 dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-sm">Cancel</button>
+                <button type="button" onclick="applyCustomPrint()" class="flex-1 btn-chunky bg-blue text-white py-2.5 rounded-xl text-sm flex items-center justify-center gap-1.5">
+                    <i data-lucide="printer" class="w-4 h-4"></i> Print Words
+                </button>
             </div>
         </div>
     </div>

@@ -893,6 +893,68 @@ function updateHighlights(r, c) {
 
 // --- NEW: Print Mode Trigger ---
 let printingAsKey = false;
+let printingCustomClues = false;
+const CustomPrintConfig = {
+    style: 'grass', // 'grass' | 'cards' | 'large'
+    size: 'lg',     // 'md' | 'lg' | 'xl'
+    includeAnswers: false,
+    showLengths: true
+};
+
+window.openCustomPrintModal = function() {
+    if (!words || !words.length) {
+        if (typeof showCwToast === 'function') showCwToast('Build a puzzle first before printing clues!', 'warning');
+        Sound.error();
+        return;
+    }
+    const modal = document.getElementById('custom-print-modal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+};
+
+window.closeCustomPrintModal = function() {
+    const modal = document.getElementById('custom-print-modal');
+    if (modal) modal.classList.add('hidden');
+};
+
+window.setCustomPrintStyle = function(style) {
+    CustomPrintConfig.style = style;
+    document.querySelectorAll('[data-cw-print-style]').forEach(btn => {
+        const active = btn.getAttribute('data-cw-print-style') === style;
+        btn.classList.toggle('bg-blue', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-blue', active);
+        btn.classList.toggle('bg-slate-100', !active);
+        btn.classList.toggle('dark:bg-slate-700', !active);
+        btn.classList.toggle('text-slate-700', !active);
+        btn.classList.toggle('dark:text-slate-200', !active);
+    });
+};
+
+window.setCustomPrintSize = function(size) {
+    CustomPrintConfig.size = size;
+    document.querySelectorAll('[data-cw-print-size]').forEach(btn => {
+        const active = btn.getAttribute('data-cw-print-size') === size;
+        btn.classList.toggle('bg-green', active);
+        btn.classList.toggle('text-dark', active);
+        btn.classList.toggle('border-green', active);
+        btn.classList.toggle('bg-slate-100', !active);
+        btn.classList.toggle('dark:bg-slate-700', !active);
+        btn.classList.toggle('text-slate-700', !active);
+        btn.classList.toggle('dark:text-slate-200', !active);
+    });
+};
+
+window.applyCustomPrint = function() {
+    const ansEl = document.getElementById('cw-custom-answers');
+    const lenEl = document.getElementById('cw-custom-lengths');
+    CustomPrintConfig.includeAnswers = Boolean(ansEl?.checked);
+    CustomPrintConfig.showLengths = lenEl ? Boolean(lenEl.checked) : true;
+    closeCustomPrintModal();
+    window.setPrintMode('custom-clues', CustomPrintConfig.includeAnswers);
+};
+
 window.setPrintMode = function(mode, asKey = false) {
     if (!words || !words.length) {
         if (typeof showCwToast === 'function') showCwToast('Build a puzzle first before printing!', 'warning');
@@ -901,6 +963,8 @@ window.setPrintMode = function(mode, asKey = false) {
     }
     const printArea = document.getElementById('print-area');
     if (!printArea) return;
+    printingCustomClues = mode === 'custom-clues';
+    printArea.classList.toggle('print-custom-clues', printingCustomClues);
     if (mode === 'separate') {
         printArea.classList.add('print-separate-pages');
     } else {
@@ -917,6 +981,9 @@ window.addEventListener('beforeprint', () => {
 
 window.addEventListener('afterprint', () => {
     printingAsKey = false;
+    printingCustomClues = false;
+    const printArea = document.getElementById('print-area');
+    if (printArea) printArea.classList.remove('print-custom-clues');
     preparePrintVersion(false);
 });
 
@@ -955,8 +1022,8 @@ function buildPrintCrosswordSVG({ grid: sourceGrid, words: sourceWords, bounds, 
     const { minR, minC, activeRows, activeCols } = bounds;
     const U = 100;
 
-    const outerStroke = Math.max(3.6, Math.min(8.2, +((0.55 / cellSizeMm) * U).toFixed(2)));
-    const innerStroke = Math.max(2.0, Math.min(4.4, +((0.28 / cellSizeMm) * U).toFixed(2)));
+    const outerStroke = Math.max(4.5, Math.min(9.0, +((0.68 / cellSizeMm) * U).toFixed(2)));
+    const innerStroke = Math.max(3.0, Math.min(5.8, +((0.40 / cellSizeMm) * U).toFixed(2)));
     const shadowOffset = Math.max(4.5, Math.min(11.0, +((0.75 / cellSizeMm) * U).toFixed(2)));
     const padTL = Math.ceil(outerStroke * 0.75);
     const padBR = Math.ceil(shadowOffset + outerStroke * 0.75);
@@ -1069,10 +1136,10 @@ function buildPrintCrosswordSVG({ grid: sourceGrid, words: sourceWords, bounds, 
         `<g fill="${shadowFill}" shape-rendering="crispEdges">${shadowRects.join('')}</g>`,
         `<g fill="${cellFill}" shape-rendering="crispEdges">${fillRects.join('')}</g>`,
         innerPaths.length
-            ? `<path d="${innerPaths.join('')}" fill="none" stroke="#475569" stroke-width="${innerStroke}" stroke-linecap="butt" shape-rendering="crispEdges"/>`
+            ? `<path d="${innerPaths.join('')}" fill="none" stroke="#1e293b" stroke-width="${innerStroke}" stroke-linecap="square"/>`
             : '',
         outerPaths.length
-            ? `<path d="${outerPaths.join('')}" fill="none" stroke="#0f172a" stroke-width="${outerStroke}" stroke-linecap="square" shape-rendering="crispEdges"/>`
+            ? `<path d="${outerPaths.join('')}" fill="none" stroke="#0f172a" stroke-width="${outerStroke}" stroke-linecap="square"/>`
             : '',
         `<g text-rendering="geometricPrecision">${numTexts.join('')}${asKey ? answerTexts.join('') : ''}</g>`,
         '</g>'
@@ -1192,6 +1259,100 @@ function preparePrintVersion(asKey = false) {
 
     acrossWords.forEach(w => pa.appendChild(makeClueRow(w)));
     downWords.forEach(w => pd.appendChild(makeClueRow(w)));
+
+    renderCustomPrintClues({ baseTitle, acrossWords, downWords });
+}
+
+function renderCustomPrintClues({ baseTitle, acrossWords, downWords }) {
+    const container = document.getElementById('print-custom-clues-container');
+    if (!container) return;
+
+    const allClues = [
+        ...acrossWords.map(w => ({ ...w, dirLabel: 'ACROSS', dirClass: 'is-across' })),
+        ...downWords.map(w => ({ ...w, dirLabel: 'DOWN', dirClass: 'is-down' }))
+    ];
+
+    container.className = `cw-custom-wrap cw-custom-${CustomPrintConfig.style} cw-size-${CustomPrintConfig.size}`;
+    if (!allClues.length) {
+        container.innerHTML = '';
+        return;
+    }
+
+    const scissorSvg = '<svg class="cw-cut-scissor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>';
+
+    const buildItemContent = (w) => {
+        const lenBadge = CustomPrintConfig.showLengths ? `<span class="cw-custom-len">(${w.word.length} letters)</span>` : '';
+        const ansBadge = CustomPrintConfig.includeAnswers ? `<span class="cw-custom-ans">${escapeHTML(w.word)}</span>` : '';
+        return `
+            <div class="cw-custom-meta">
+                <span class="cw-custom-badge ${w.dirClass}">${w.num} ${w.dirLabel}</span>
+                ${lenBadge}
+                ${ansBadge}
+            </div>
+            <div class="cw-custom-text">${escapeHTML(w.clue)}</div>
+        `;
+    };
+
+    if (CustomPrintConfig.style === 'grass') {
+        container.innerHTML = `
+            <div class="cw-custom-banner">
+                <div>
+                    <h2 class="cw-custom-title">${escapeHTML(baseTitle)} — Cut-Out Clue Strips</h2>
+                    <p class="cw-custom-sub">Cut along the dashed lines from the right edge toward the spine like paper grass, or snip strips loose!</p>
+                </div>
+                <span class="cw-custom-count">${allClues.length} Clues</span>
+            </div>
+            <div class="cw-grass-sheet">
+                <div class="cw-grass-spine"><span>${escapeHTML(baseTitle)}</span></div>
+                <div class="cw-grass-strips">
+                    ${allClues.map(w => `
+                        <div class="cw-grass-strip">
+                            <div class="cw-grass-cut-line">${scissorSvg}</div>
+                            <div class="cw-grass-strip-body">${buildItemContent(w)}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    } else if (CustomPrintConfig.style === 'cards') {
+        container.innerHTML = `
+            <div class="cw-custom-banner">
+                <div>
+                    <h2 class="cw-custom-title">${escapeHTML(baseTitle)} — Cut-Out Clue Cards</h2>
+                    <p class="cw-custom-sub">Cut along the dashed borders to make individual clue cards for stations, sorting, or group hunts.</p>
+                </div>
+                <span class="cw-custom-count">${allClues.length} Cards</span>
+            </div>
+            <div class="cw-cards-grid">
+                ${allClues.map(w => `
+                    <div class="cw-cut-card">
+                        <span class="cw-card-scissor">${scissorSvg}</span>
+                        ${buildItemContent(w)}
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    } else {
+        container.innerHTML = `
+            <div class="cw-custom-banner">
+                <div>
+                    <h2 class="cw-custom-title">${escapeHTML(baseTitle)} — Large Print Clues</h2>
+                    <p class="cw-custom-sub">Enlarged clues sheet for easy classroom reading.</p>
+                </div>
+                <span class="cw-custom-count">${allClues.length} Clues</span>
+            </div>
+            <div class="cw-large-cols">
+                <div class="cw-large-group">
+                    <div class="cw-clue-card-head cw-head-across"><span class="cw-clue-head-label">Across</span><span class="cw-clue-count">${acrossWords.length}</span></div>
+                    ${acrossWords.map(w => `<div class="cw-large-row">${buildItemContent({ ...w, dirLabel: 'ACROSS', dirClass: 'is-across' })}</div>`).join('')}
+                </div>
+                <div class="cw-large-group">
+                    <div class="cw-clue-card-head cw-head-down"><span class="cw-clue-head-label">Down</span><span class="cw-clue-count">${downWords.length}</span></div>
+                    ${downWords.map(w => `<div class="cw-large-row">${buildItemContent({ ...w, dirLabel: 'DOWN', dirClass: 'is-down' })}</div>`).join('')}
+                </div>
+            </div>
+        `;
+    }
 }
 
 // ==================== BROADCAST CHANNEL (Student View) ====================

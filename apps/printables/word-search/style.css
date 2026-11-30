@@ -704,4 +704,204 @@ textarea {
     #print-area.print-separate-pages .print-word {
         font-size: 11pt !important;
     }
+
+    /* --- CUSTOM WORDS PRINT (Paper Grass / Cards / Large) --- */
+    #print-custom-words-container {
+        display: none !important;
+    }
+    #print-area.print-custom-words .ws-print-page1,
+    #print-area.print-custom-words .ws-print-bank-wrap {
+        display: none !important;
+    }
+    #print-area.print-custom-words {
+        display: block !important;
+        min-height: auto !important;
+        padding: 12mm 13mm 14mm !important;
+    }
+    #print-area.print-custom-words #print-custom-words-container {
+        display: block !important;
+    }
+
+    .ws-custom-banner {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 12px;
+        border-bottom: 3px solid #1e293b;
+        padding-bottom: 6px;
+        margin-bottom: 10px;
+    }
+    .ws-custom-title {
+        font-family: 'Fredoka', sans-serif;
+        font-size: 15pt;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0;
+        line-height: 1.1;
+    }
+    .ws-custom-sub {
+        font-size: 8.5pt;
+        font-weight: 700;
+        color: #475569;
+        margin: 2px 0 0;
+    }
+    .ws-custom-count {
+        font-family: 'Fredoka', sans-serif;
+        font-size: 9pt;
+        font-weight: 700;
+        padding: 2px 8px;
+        border: 1.5px solid #1e293b;
+        border-radius: 999px;
+        background: #dcfce7;
+        white-space: nowrap;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    .ws-custom-meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 2px;
+    }
+    .ws-custom-num {
+        font-family: 'Fredoka', sans-serif;
+        font-weight: 700;
+        font-size: 8.5pt;
+        padding: 1px 6px;
+        border-radius: 5px;
+        background: #e0f2fe;
+        border: 1.5px solid #1e293b;
+        color: #0c4a6e;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .ws-custom-len {
+        font-size: 8.5pt;
+        font-weight: 800;
+        color: #64748b;
+    }
+    .ws-custom-text {
+        font-family: 'Fredoka', sans-serif;
+        font-weight: 700;
+        color: #0f172a;
+        letter-spacing: 0.04em;
+        line-height: 1.25;
+    }
+
+    .ws-size-md .ws-custom-text { font-size: 13pt; }
+    .ws-size-lg .ws-custom-text { font-size: 17pt; }
+    .ws-size-xl .ws-custom-text { font-size: 22pt; }
+    .ws-size-xl .ws-custom-num { font-size: 10pt; padding: 2px 8px; }
+    .ws-size-xl .ws-custom-len { font-size: 10pt; }
+
+    /* Style 1: Paper Grass */
+    .ws-grass-sheet {
+        display: flex;
+        align-items: stretch;
+        border: 2.5px solid #1e293b;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    .ws-grass-spine {
+        width: 16mm;
+        flex-shrink: 0;
+        background: #f1f5f9;
+        border-right: 2.5px solid #1e293b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 2px;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .ws-grass-spine span {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        font-family: 'Fredoka', sans-serif;
+        font-weight: 700;
+        font-size: 12pt;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #1e293b;
+    }
+    .ws-grass-strips {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+    .ws-grass-strip {
+        position: relative;
+        padding: 8px 12px 10px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+    .ws-grass-strip:first-child .ws-grass-cut-line {
+        display: none;
+    }
+    .ws-grass-cut-line {
+        position: relative;
+        border-top: 2px dashed #475569;
+        margin: -8px -12px 8px;
+        height: 0;
+    }
+    .ws-cut-scissor {
+        width: 14px;
+        height: 14px;
+        color: #475569;
+        background: #ffffff;
+    }
+    .ws-grass-cut-line .ws-cut-scissor {
+        position: absolute;
+        right: 8px;
+        top: -8px;
+        padding: 0 2px;
+    }
+
+    /* Style 2: Cut-Out Cards */
+    .ws-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .ws-size-lg .ws-cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ws-size-xl .ws-cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .ws-cut-card {
+        position: relative;
+        border: 2px dashed #334155;
+        border-radius: 10px;
+        padding: 10px 12px;
+        background: #ffffff;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+    .ws-card-scissor {
+        position: absolute;
+        top: -8px;
+        right: 10px;
+        background: #ffffff;
+        padding: 0 3px;
+        display: inline-flex;
+    }
+
+    /* Style 3: Large Sheet */
+    .ws-large-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 16px;
+    }
+    .ws-size-xl .ws-large-grid {
+        grid-template-columns: 1fr;
+    }
+    .ws-large-row {
+        padding: 6px 8px;
+        border-bottom: 1.5px dotted #cbd5e1;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
 }

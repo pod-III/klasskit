@@ -18,74 +18,68 @@ let gameMode = 'classic';
 let isIntermission = false;
 let pendingDefaultLoadType = null;
 let activeListName = 'Default (Easy)';
-let currentTheme = 'light';
 
 // Theme Management
 function initTheme() {
-    const savedTheme = localStorage.getItem('theme_hot-seat');
-    if (savedTheme) {
-        currentTheme = savedTheme;
-    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        currentTheme = 'dark';
+    if (window.KlassKitTheme) {
+        window.KlassKitTheme.applyMode();
     }
-    applyTheme();
 }
 
 function toggleTheme() {
-    currentTheme = currentTheme === 'light' ? 'dark' : 'light';
-    localStorage.setItem('theme_hot-seat', currentTheme);
-    applyTheme();
-}
-
-function applyTheme() {
-    if (currentTheme === 'dark') {
-        document.documentElement.classList.add('dark');
-    } else {
-        document.documentElement.classList.remove('dark');
-    }
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('theme_hot-seat', isDark ? 'dark' : 'light');
 }
 
 // --- AUDIO ENGINE ---
 const Audio = {
     ctx: null,
+    _poly: null,
+    _membrane: null,
+    _endPoly: null,
     init: () => {
         if (!Audio.ctx) {
             Audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
-            Tone.start();
+        }
+        if (Tone.context.state !== 'running') Tone.start();
+        if (!Audio._poly) {
+            Audio._poly = new Tone.PolySynth(Tone.Synth, {
+                volume: -6,
+                oscillator: { type: "triangle" },
+                envelope: { attack: 0.02, decay: 0.1, sustain: 0.1, release: 1 }
+            }).toDestination();
+        }
+        if (!Audio._membrane) {
+            Audio._membrane = new Tone.MembraneSynth().toDestination();
+        }
+        if (!Audio._endPoly) {
+            Audio._endPoly = new Tone.PolySynth().toDestination();
         }
     },
     playCorrect: () => {
         if (!soundEnabled) return;
         Audio.init();
-        const synth = new Tone.PolySynth(Tone.Synth, {
-            volume: -6,
-            oscillator: { type: "triangle" },
-            envelope: { attack: 0.02, decay: 0.1, sustain: 0.1, release: 1 }
-        }).toDestination();
-        synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "16n");
+        Audio._poly.triggerAttackRelease(["C5", "E5", "G5", "C6"], "16n");
     },
     playPass: () => {
         if (!soundEnabled) return;
         Audio.init();
-        const synth = new Tone.MembraneSynth().toDestination();
-        synth.volume.value = -5;
-        synth.triggerAttackRelease("G2", "16n");
+        Audio._membrane.volume.value = -5;
+        Audio._membrane.triggerAttackRelease("G2", "16n");
     },
     playTick: (pitch = "C4") => {
         if (!soundEnabled) return;
         Audio.init();
-        const synth = new Tone.MembraneSynth().toDestination();
-        synth.volume.value = -15;
-        synth.triggerAttackRelease(pitch, "32n");
+        Audio._membrane.volume.value = -15;
+        Audio._membrane.triggerAttackRelease(pitch, "32n");
     },
     playEnd: (isWin = false) => {
         if (!soundEnabled) return;
         Audio.init();
-        const synth = new Tone.PolySynth().toDestination();
         if (isWin) {
-            synth.triggerAttackRelease(["C4", "E4", "G4", "C5", "E5", "G5"], "4n");
+            Audio._endPoly.triggerAttackRelease(["C4", "E4", "G4", "C5", "E5", "G5"], "4n");
         } else {
-            synth.triggerAttackRelease(["C3", "G2", "C2"], "2n");
+            Audio._endPoly.triggerAttackRelease(["C3", "G2", "C2"], "2n");
         }
     }
 };
@@ -113,7 +107,7 @@ function renderCustomListButtons() {
         message.classList.add('hidden');
         customLists.forEach(list => {
             const button = document.createElement('div');
-            button.className = 'flex items-center justify-between p-3 bg-white border-2 border-slate-200 rounded-xl shadow-sm hover:border-blue transition-colors group cursor-pointer';
+            button.className = 'flex items-center justify-between p-3 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl shadow-sm hover:border-brand-blue transition-colors group cursor-pointer';
             button.onclick = () => selectList(list.name, true);
 
             const isActive = list.name === activeListName;
@@ -144,12 +138,13 @@ function renderCustomListButtons() {
 function selectList(name, isCustom = false) {
     const wordInput = document.getElementById('word-input');
     let content = '';
+    const isCustomResolved = isCustom || (name !== 'Default (Easy)' && name !== 'Default (Hard)' && customLists.some(l => l.name === name));
 
     if (name === 'Default (Easy)') {
         content = DEFAULT_WORDS_EASY;
     } else if (name === 'Default (Hard)') {
         content = DEFAULT_WORDS_HARD;
-    } else if (isCustom) {
+    } else if (isCustomResolved) {
         const list = customLists.find(l => l.name === name);
         if (list) content = list.content;
     }
@@ -158,10 +153,11 @@ function selectList(name, isCustom = false) {
         wordInput.value = content;
         activeListName = name;
         document.getElementById('active-list-name').innerText = name;
-        if (isCustom) document.getElementById('save-list-name').value = name;
+        if (isCustomResolved) document.getElementById('save-list-name').value = name;
         else document.getElementById('save-list-name').value = '';
         renderCustomListButtons();
         localStorage.setItem('hotseat_draft', content);
+        parseWords(content);
     }
 }
 
@@ -182,6 +178,7 @@ function saveCurrentList() {
     else customLists.push(newList);
 
     localStorage.setItem(CUSTOM_LISTS_KEY, JSON.stringify(customLists));
+    localStorage.setItem('hotseat_draft', content);
     activeListName = name;
     document.getElementById('active-list-name').innerText = name;
 
@@ -278,7 +275,7 @@ async function init() {
     }
 
     renderCustomListButtons();
-    setMode(gameMode || 'classic');
+    setMode(savedMode || gameMode || 'classic', Boolean(savedTimer || cloudData?.timer));
     showWordTab('presets');
     initTheme();
     lucide.createIcons();
@@ -306,10 +303,10 @@ function showWordTab(tab) {
     document.getElementById(`content-${tab}`).classList.remove('hidden');
 }
 
-function setMode(mode) {
+function setMode(mode, preserveTimer = false) {
     gameMode = mode;
     localStorage.setItem('hotseat_mode', mode);
-    syncToCloud();
+    if (!preserveTimer) syncToCloud();
     const btnClassic = document.getElementById('btn-mode-classic');
     const btnSingle = document.getElementById('btn-mode-single');
     const timeInput = document.getElementById('time-input');
@@ -319,10 +316,16 @@ function setMode(mode) {
 
     if (mode === 'classic') {
         btnClassic.classList.add('mode-button-active');
-        timeInput.value = 60;
+        if (!preserveTimer) {
+            timeInput.value = 60;
+            localStorage.setItem('hotseat_timer', '60');
+        }
     } else {
         btnSingle.classList.add('mode-button-active');
-        timeInput.value = 15;
+        if (!preserveTimer) {
+            timeInput.value = 15;
+            localStorage.setItem('hotseat_timer', '15');
+        }
     }
 }
 
@@ -334,6 +337,7 @@ function parseWords(text) {
 
 function saveWords() {
     const content = document.getElementById('word-input').value.trim();
+    localStorage.setItem('hotseat_draft', content);
     parseWords(content);
     toggleWords();
 }
@@ -367,7 +371,12 @@ function toggleOverwriteModal(show) {
 }
 
 function shuffle(array) {
-    return array.sort(() => Math.random() - 0.5);
+    const arr = [...array];
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
 }
 
 async function startGame() {
@@ -423,6 +432,7 @@ function startTimer() {
     if (timerInterval) clearInterval(timerInterval);
     const bar = document.getElementById('timer-bar');
     const text = document.getElementById('timer-text');
+    text.innerText = timeLeft + 's';
     bar.style.transition = 'none';
     bar.style.width = '100%';
     bar.style.backgroundColor = 'var(--color-green)';
@@ -491,15 +501,16 @@ function startIntermission(result) {
     const iconEl = document.getElementById('feedback-icon');
     iconEl.classList.remove('hidden');
 
+    const isDark = document.documentElement.classList.contains('dark');
     if (result === 'correct') {
-        cardEl.style.backgroundColor = currentTheme === 'dark' ? '#064e3b' : '#dcfce7';
+        cardEl.style.backgroundColor = isDark ? '#064e3b' : '#dcfce7';
         wordEl.innerText = "CORRECT!";
         wordEl.style.color = '#10b981';
         wordEl.style.fontSize = "4rem";
         iconEl.innerHTML = '<i data-lucide="check-circle" class="w-16 h-16 text-brand-green"></i>';
         Audio.playCorrect();
     } else {
-        cardEl.style.backgroundColor = currentTheme === 'dark' ? '#7f1d1d' : '#fee2e2';
+        cardEl.style.backgroundColor = isDark ? '#7f1d1d' : '#fee2e2';
         wordEl.innerText = "TIME'S UP!";
         wordEl.style.color = '#ef4444';
         wordEl.style.fontSize = "4rem";
@@ -585,6 +596,7 @@ function toggleExitModal() {
 
 function confirmExit() {
     toggleExitModal();
+    isIntermission = false;
     clearInterval(timerInterval);
     switchView('view-game', 'view-setup');
 }
@@ -597,7 +609,8 @@ function toggleWords() {
     const modal = document.getElementById('modal-words');
     modal.classList.toggle('hidden');
     if (!modal.classList.contains('hidden')) {
-        selectList(activeListName);
+        renderCustomListButtons();
+        setTimeout(() => document.getElementById('word-input')?.focus(), 50);
     }
 }
 

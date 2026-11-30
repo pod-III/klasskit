@@ -1429,6 +1429,68 @@ window.onload = async () => {
 
 // --- PRINT MODE (Vector SVG Renderer) ---
 let printingAsKey = false;
+let printingCustomWords = false;
+const CustomPrintConfig = {
+    style: 'grass', // 'grass' | 'cards' | 'large'
+    size: 'lg',     // 'md' | 'lg' | 'xl'
+    mode: 'full',   // 'full' | 'hints'
+    showLengths: true
+};
+
+window.openCustomPrintModal = function () {
+    if (!State.grid || !State.grid.length) {
+        showToast('Build a puzzle first before printing word slips!', 'warning');
+        Sound.error();
+        return;
+    }
+    const modal = document.getElementById('custom-print-modal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+};
+
+window.closeCustomPrintModal = function () {
+    const modal = document.getElementById('custom-print-modal');
+    if (modal) modal.classList.add('hidden');
+};
+
+window.setCustomPrintStyle = function (style) {
+    CustomPrintConfig.style = style;
+    document.querySelectorAll('[data-ws-print-style]').forEach(btn => {
+        const active = btn.getAttribute('data-ws-print-style') === style;
+        btn.classList.toggle('bg-blue', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-blue', active);
+        btn.classList.toggle('bg-slate-100', !active);
+        btn.classList.toggle('dark:bg-slate-700', !active);
+        btn.classList.toggle('text-slate-700', !active);
+        btn.classList.toggle('dark:text-slate-200', !active);
+    });
+};
+
+window.setCustomPrintSize = function (size) {
+    CustomPrintConfig.size = size;
+    document.querySelectorAll('[data-ws-print-size]').forEach(btn => {
+        const active = btn.getAttribute('data-ws-print-size') === size;
+        btn.classList.toggle('bg-green', active);
+        btn.classList.toggle('text-dark', active);
+        btn.classList.toggle('border-green', active);
+        btn.classList.toggle('bg-slate-100', !active);
+        btn.classList.toggle('dark:bg-slate-700', !active);
+        btn.classList.toggle('text-slate-700', !active);
+        btn.classList.toggle('dark:text-slate-200', !active);
+    });
+};
+
+window.applyCustomPrint = function () {
+    const hintsEl = document.getElementById('ws-custom-hints');
+    const lenEl = document.getElementById('ws-custom-lengths');
+    CustomPrintConfig.mode = hintsEl?.checked ? 'hints' : 'full';
+    CustomPrintConfig.showLengths = lenEl ? Boolean(lenEl.checked) : true;
+    closeCustomPrintModal();
+    window.setPrintMode('custom-words', false);
+};
+
 window.setPrintMode = function (mode, asKey = false) {
     if (!State.grid || !State.grid.length) {
         showToast('Build a puzzle first before printing!', 'warning');
@@ -1437,6 +1499,8 @@ window.setPrintMode = function (mode, asKey = false) {
     }
     const printArea = document.getElementById('print-area');
     if (!printArea) return;
+    printingCustomWords = mode === 'custom-words';
+    printArea.classList.toggle('print-custom-words', printingCustomWords);
     if (mode === 'separate') {
         printArea.classList.add('print-separate-pages');
     } else {
@@ -1459,6 +1523,9 @@ window.addEventListener('beforeprint', () => {
 
 window.addEventListener('afterprint', () => {
     printingAsKey = false;
+    printingCustomWords = false;
+    const printArea = document.getElementById('print-area');
+    if (printArea) printArea.classList.remove('print-custom-words');
     preparePrintVersion(false);
 });
 
@@ -1467,8 +1534,8 @@ function buildPrintWordSearchSVG({ grid, placedWords, solutions, gridSizeMm, let
     const U = 100;
     const cellSizeMm = gridSizeMm / size;
 
-    const outerStroke = Math.max(3.6, Math.min(8.5, +((0.60 / cellSizeMm) * U).toFixed(2)));
-    const innerStroke = Math.max(1.6, Math.min(4.0, +((0.24 / cellSizeMm) * U).toFixed(2)));
+    const outerStroke = Math.max(4.4, Math.min(9.0, +((0.68 / cellSizeMm) * U).toFixed(2)));
+    const innerStroke = Math.max(2.6, Math.min(5.4, +((0.36 / cellSizeMm) * U).toFixed(2)));
     const shadowOffset = Math.max(4.5, Math.min(11.0, +((0.80 / cellSizeMm) * U).toFixed(2)));
     const padTL = Math.ceil(outerStroke * 0.75);
     const padBR = Math.ceil(shadowOffset + outerStroke * 0.75);
@@ -1560,12 +1627,12 @@ function buildPrintWordSearchSVG({ grid, placedWords, solutions, gridSizeMm, let
         `<rect x="${shadowOffset}" y="${shadowOffset}" width="${boardLen}" height="${boardLen}" fill="${shadowFill}" shape-rendering="crispEdges"/>`,
         `<rect x="0" y="0" width="${boardLen}" height="${boardLen}" fill="#ffffff" shape-rendering="crispEdges"/>`,
         innerPaths.length
-            ? `<path d="${innerPaths.join('')}" fill="none" stroke="#cbd5e1" stroke-width="${innerStroke}" stroke-linecap="butt" shape-rendering="crispEdges"/>`
+            ? `<path d="${innerPaths.join('')}" fill="none" stroke="#334155" stroke-width="${innerStroke}" stroke-linecap="square"/>`
             : '',
         asKey && answerCapsules.length
             ? `<g>${answerCapsules.join('')}</g>`
             : '',
-        `<rect x="0" y="0" width="${boardLen}" height="${boardLen}" fill="none" stroke="#0f172a" stroke-width="${outerStroke}" shape-rendering="crispEdges"/>`,
+        `<rect x="0" y="0" width="${boardLen}" height="${boardLen}" fill="none" stroke="#0f172a" stroke-width="${outerStroke}"/>`,
         `<g text-rendering="geometricPrecision">${letterEls.join('')}</g>`,
         '</g>'
     ].join('');
@@ -1684,5 +1751,86 @@ function preparePrintVersion(asKey = false) {
             li.textContent = formatWordDisplay(w, effectiveBankMode, Settings.letterCase);
             printBank.appendChild(li);
         });
+    }
+
+    renderCustomPrintWords({ baseTitle, wordsList });
+}
+
+function renderCustomPrintWords({ baseTitle, wordsList }) {
+    const container = document.getElementById('print-custom-words-container');
+    if (!container) return;
+
+    container.className = `ws-custom-wrap ws-custom-${CustomPrintConfig.style} ws-size-${CustomPrintConfig.size}`;
+    if (!wordsList || !wordsList.length) {
+        container.innerHTML = '';
+        return;
+    }
+
+    const scissorSvg = '<svg class="ws-cut-scissor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>';
+
+    const buildWordMarkup = (w, i) => {
+        const display = formatWordDisplay(w, CustomPrintConfig.mode, Settings.letterCase);
+        const lenBadge = CustomPrintConfig.showLengths ? `<span class="ws-custom-len">(${w.length} letters)</span>` : '';
+        return `
+            <div class="ws-custom-meta">
+                <span class="ws-custom-num">#${i + 1}</span>
+                ${lenBadge}
+            </div>
+            <div class="ws-custom-text">${escapeHtml(display)}</div>
+        `;
+    };
+
+    if (CustomPrintConfig.style === 'grass') {
+        container.innerHTML = `
+            <div class="ws-custom-banner">
+                <div>
+                    <h2 class="ws-custom-title">${escapeHtml(baseTitle)} — Cut-Out Word Strips</h2>
+                    <p class="ws-custom-sub">Cut along the dashed lines from the right edge toward the spine like paper grass, or snip strips loose!</p>
+                </div>
+                <span class="ws-custom-count">${wordsList.length} Words</span>
+            </div>
+            <div class="ws-grass-sheet">
+                <div class="ws-grass-spine"><span>${escapeHtml(baseTitle)}</span></div>
+                <div class="ws-grass-strips">
+                    ${wordsList.map((w, i) => `
+                        <div class="ws-grass-strip">
+                            <div class="ws-grass-cut-line">${scissorSvg}</div>
+                            <div class="ws-grass-strip-body">${buildWordMarkup(w, i)}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    } else if (CustomPrintConfig.style === 'cards') {
+        container.innerHTML = `
+            <div class="ws-custom-banner">
+                <div>
+                    <h2 class="ws-custom-title">${escapeHtml(baseTitle)} — Cut-Out Word Cards</h2>
+                    <p class="ws-custom-sub">Cut along the dashed borders to make individual word cards or station slips.</p>
+                </div>
+                <span class="ws-custom-count">${wordsList.length} Cards</span>
+            </div>
+            <div class="ws-cards-grid">
+                ${wordsList.map((w, i) => `
+                    <div class="ws-cut-card">
+                        <span class="ws-card-scissor">${scissorSvg}</span>
+                        ${buildWordMarkup(w, i)}
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    } else {
+        container.innerHTML = `
+            <div class="ws-custom-banner">
+                <div>
+                    <h2 class="ws-custom-title">${escapeHtml(baseTitle)} — Large Print Word Bank</h2>
+                    <p class="ws-custom-sub">Enlarged word list for easy classroom reading.</p>
+                </div>
+                <span class="ws-custom-count">${wordsList.length} Words</span>
+            </div>
+            <div class="ws-large-grid">
+                ${wordsList.map((w, i) => `<div class="ws-large-row">${buildWordMarkup(w, i)}</div>`).join('')}
+            </div>
+        `;
     }
 }
