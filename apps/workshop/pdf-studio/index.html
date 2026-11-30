@@ -1,0 +1,3714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Supabase Auth -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script src="/supabase.js"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDF Studio - KlassKit</title>
+    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+    <script src="https://unpkg.com/lucide@1.16.0"></script>
+
+    <!-- pdf-lib for 100% client-side PDF creation, merging, organizing, splitting, and signing -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+    <!-- PDF.js for HiDPI thumbnail and full-page rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <!-- JSZip for bundling multi-file split/burst outputs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+    <link rel="stylesheet" href="../../../css/base.css" />
+    <link rel="stylesheet" href="../../../css/components.css" />
+
+    <!-- Google Fonts: Fredoka (UI/Headings), Nunito (Body), Caveat / Dancing Script / Pacifico (Signatures) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Dancing+Script:wght@700&family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800;900&family=Pacifico&display=swap"
+        rel="stylesheet"
+    />
+
+    <script src="../../../js/theme-init.js" data-theme-key="theme_pdf-studio"></script>
+  <script defer src="/js/analytics.js"></script>
+
+  <style>
+    /* =========================================================
+       CHUNKY NEO-BRUTALISM DESIGN TOKENS (LIGHT & BLACKBOARD)
+       ========================================================= */
+    :root {
+      --bg-page: #FFFDF7;
+      --grid-line: #E5E7EB;
+      --surface: #FFFFFF;
+      --surface-alt: #F3F4F6;
+      --border: #111827;
+      --shadow: #111827;
+      --text-main: #111827;
+      --text-muted: #4B5563;
+      --canvas-bg: #E5E7EB;
+    }
+
+    html.dark {
+      --bg-page: #14171C;
+      --grid-line: #232933;
+      --surface: #1D222B;
+      --surface-alt: #262D38;
+      --border: #F8FAFC;
+      --shadow: #000000;
+      --text-main: #F8FAFC;
+      --text-muted: #9CA3AF;
+      --canvas-bg: #0D1014;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 24px 24px;
+      min-height: 100vh;
+      margin: 0;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    h1, h2, h3, h4, button, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Surfaces */
+    .brutal-card {
+      background-color: var(--surface);
+      border: 3px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 4px 4px 0px var(--shadow);
+    }
+
+    .brutal-card-lg {
+      background-color: var(--surface);
+      border: 3px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 6px 6px 0px var(--shadow);
+    }
+
+    .brutal-surface-alt {
+      background-color: var(--surface-alt);
+      border: 2.5px solid var(--border);
+      border-radius: 12px;
+    }
+
+    /* Tactile Buttons */
+    .brutal-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      border: 3px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 4px 4px 0px var(--shadow);
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+    }
+
+    .brutal-btn:hover:not(:disabled) {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0px var(--shadow);
+    }
+
+    .brutal-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--shadow);
+    }
+
+    .brutal-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      box-shadow: 2px 2px 0px var(--shadow);
+    }
+
+    .brutal-btn-sm {
+      border: 2.5px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 3px 3px 0px var(--shadow);
+    }
+
+    .brutal-btn-sm:hover:not(:disabled) {
+      transform: translate(-1.5px, -1.5px);
+      box-shadow: 4.5px 4.5px 0px var(--shadow);
+    }
+
+    .brutal-btn-sm:active:not(:disabled) {
+      transform: translate(1.5px, 1.5px);
+      box-shadow: 1px 1px 0px var(--shadow);
+    }
+
+    /* High-Contrast Accent Utilities (dark ink text in both modes) */
+    .accent-yellow   { background-color: #FACC15; color: #111827; }
+    .accent-coral    { background-color: #FB7185; color: #111827; }
+    .accent-mint     { background-color: #34D399; color: #111827; }
+    .accent-sky      { background-color: #38BDF8; color: #111827; }
+    .accent-lavender { background-color: #A78BFA; color: #111827; }
+
+    /* Inputs */
+    .brutal-input {
+      background-color: var(--surface);
+      color: var(--text-main);
+      border: 2.5px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 3px 3px 0px var(--shadow);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.15s ease;
+    }
+
+    .brutal-input:focus {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px var(--shadow);
+    }
+
+    .brutal-input:focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    .brutal-btn:focus-visible,
+    .brutal-input:focus-visible,
+    .split-card:focus-visible,
+    .sig-delete-btn:focus-visible,
+    .sig-resize-handle:focus-visible {
+      outline: 3px solid var(--color-blue, #1ea7fd);
+      outline-offset: 2px;
+    }
+
+    .brutal-input.input-error {
+      border-color: #EF4444 !important;
+      box-shadow: 3px 3px 0px #EF4444 !important;
+    }
+
+    /* Drag & Drop Visuals (Merge & Organizer) */
+    .drag-item {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .drag-item.dragging {
+      opacity: 0.45;
+      transform: scale(0.97);
+    }
+    .drag-item.drag-over {
+      border-color: #38BDF8 !important;
+      box-shadow: 0 0 0 3px #38BDF8, 5px 5px 0px var(--shadow) !important;
+      transform: translateY(-2px);
+    }
+
+    /* Split Selection Highlight */
+    .split-card {
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      user-select: none;
+    }
+    .split-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0px var(--shadow);
+    }
+    .split-card.selected {
+      background-color: #DCFCE7;
+      border-color: #111827;
+      box-shadow: 5px 5px 0px #10B981;
+    }
+    html.dark .split-card.selected {
+      background-color: #14532D;
+      border-color: #34D399;
+      box-shadow: 5px 5px 0px #34D399;
+    }
+
+    /* Sign PDF Overlay Box */
+    .sig-overlay {
+      position: absolute;
+      cursor: move;
+      touch-action: none;
+      user-select: none;
+      border: 2.5px dashed #111827;
+      background: rgba(250, 204, 21, 0.12);
+      border-radius: 6px;
+    }
+    .sig-overlay.active {
+      border: 2.5px solid #0284C7;
+      background: rgba(56, 189, 248, 0.18);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+      z-index: 30;
+    }
+    .sig-delete-btn {
+      position: absolute;
+      top: -13px;
+      right: -13px;
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      background: #FB7185;
+      color: #111827;
+      border: 2.5px solid #111827;
+      box-shadow: 2px 2px 0px #111827;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 40;
+    }
+    .sig-delete-btn:hover {
+      background: #F43F5E;
+      transform: scale(1.08);
+    }
+    .sig-resize-handle {
+      position: absolute;
+      bottom: -11px;
+      right: -11px;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: #FACC15;
+      border: 2.5px solid #111827;
+      box-shadow: 2px 2px 0px #111827;
+      cursor: nwse-resize;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Checkerboard for transparent signatures */
+    .checkerboard {
+      background-image:
+        linear-gradient(45deg, #E5E7EB 25%, transparent 25%),
+        linear-gradient(-45deg, #E5E7EB 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #E5E7EB 75%),
+        linear-gradient(-45deg, transparent 75%, #E5E7EB 75%);
+      background-size: 14px 14px;
+      background-position: 0 0, 0 7px, 7px -7px, -7px 0px;
+      background-color: #FFFFFF;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--surface-alt);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 8px;
+      border: 2px solid var(--surface-alt);
+    }
+
+    /* Toast Animation */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.95); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-anim {
+      animation: toastIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="font-body text-dark dark:text-white min-h-screen p-4 md:p-6 lg:p-8">
+
+  <main class="w-full max-w-7xl mx-auto flex flex-col gap-4">
+
+    <!-- Floating Glassmorphic Header -->
+    <header
+        class="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-4 md:p-6 shadow-hard flex flex-col lg:flex-row justify-between items-center gap-4 animate-slide-down">
+
+        <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4">
+            <div
+                class="w-14 h-14 bg-yellow text-dark border-3 border-dark dark:border-slate-500 rounded-2xl flex items-center justify-center shadow-hard -rotate-2 shrink-0">
+                <i data-lucide="files" class="w-7 h-7"></i>
+            </div>
+            <div class="text-center sm:text-left">
+                <p
+                    class="font-heading font-bold text-slate-500 dark:text-slate-400 tracking-widest uppercase text-xs leading-none mb-1">
+                    PDF Utilities Suite
+                </p>
+                <h1
+                    class="font-heading font-bold text-3xl md:text-4xl text-dark dark:text-white uppercase tracking-tight leading-none">
+                    PDF <span class="text-pink">STUDIO</span>
+                </h1>
+            </div>
+            <div class="hidden sm:flex items-center gap-2 ml-1 flex-wrap justify-center">
+                <span
+                    class="inline-flex items-center gap-1.5 px-3 py-1 bg-green text-dark font-heading font-bold text-xs uppercase border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm -rotate-2">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                    100% Local
+                </span>
+                <span
+                    class="px-3 py-1 bg-blue text-white font-heading font-bold text-xs uppercase border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm rotate-2">
+                    Workshop
+                </span>
+                <span
+                    class="px-3 py-1 bg-orange text-white font-heading font-bold text-xs uppercase border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm -rotate-1">
+                    Teacher
+                </span>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <!-- Blackboard/Paper Mode Toggle -->
+            <button
+                id="btnThemeToggle"
+                type="button"
+                class="btn-chunky px-3.5 py-2.5 bg-white dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center gap-1.5"
+                title="Toggle Blackboard Mode"
+            >
+                <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
+                <span id="themeLabel">Blackboard Mode</span>
+            </button>
+        </div>
+    </header>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="mergeFileInput" accept="application/pdf,.pdf" multiple class="hidden" />
+  <input type="file" id="singlePdfInput" accept="application/pdf,.pdf" class="hidden" />
+
+    <!-- Prominent 4-Tab Navigation Bar -->
+    <nav class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3" role="tablist" aria-label="PDF Studio Tools">
+      <button data-tab="merge" role="tab" aria-selected="true" class="studio-tab px-4 py-3 text-sm sm:text-base brutal-btn accent-yellow">
+        <i data-lucide="files" class="w-5 h-5 shrink-0"></i>
+        <span>Merge PDF</span>
+        <span id="tabMergeBadge" class="hidden ml-1 px-2 py-0.5 text-[11px] rounded-full bg-[#111827] text-white font-extrabold">0</span>
+      </button>
+
+      <button data-tab="organize" role="tab" aria-selected="false" class="studio-tab px-4 py-3 text-sm sm:text-base brutal-btn bg-[var(--surface)]">
+        <i data-lucide="layout-grid" class="w-5 h-5 shrink-0"></i>
+        <span>PDF Organizer</span>
+      </button>
+
+      <button data-tab="split" role="tab" aria-selected="false" class="studio-tab px-4 py-3 text-sm sm:text-base brutal-btn bg-[var(--surface)]">
+        <i data-lucide="scissors" class="w-5 h-5 shrink-0"></i>
+        <span>PDF Splitter</span>
+      </button>
+
+      <button data-tab="sign" role="tab" aria-selected="false" class="studio-tab px-4 py-3 text-sm sm:text-base brutal-btn bg-[var(--surface)]">
+        <i data-lucide="pen-tool" class="w-5 h-5 shrink-0"></i>
+        <span>Sign PDF</span>
+        <span id="tabSignBadge" class="hidden ml-1 px-2 py-0.5 text-[11px] rounded-full bg-[#111827] text-white font-extrabold">0</span>
+      </button>
+    </nav>
+
+    <!-- =======================================================
+         TOOL 1: MERGE PDF (DEFAULT ACTIVE TAB)
+         ======================================================= -->
+    <section id="panelMerge" class="tool-panel space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left/Main: Upload Dropzone + Reorderable Queue -->
+        <div class="lg:col-span-8 space-y-4">
+          <!-- Multi-file Dropzone -->
+          <div
+            id="mergeDropZone"
+            class="brutal-card-lg p-5 sm:p-6 text-center cursor-pointer transition-colors hover:bg-[var(--surface-alt)]"
+          >
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5 text-left">
+                <div class="w-14 h-14 rounded-2xl accent-yellow border-[3px] border-[var(--border)] shadow-[4px_4px_0px_var(--shadow)] flex items-center justify-center shrink-0">
+                  <i data-lucide="file-plus-2" class="w-7 h-7 text-[#111827]"></i>
+                </div>
+                <div>
+                  <h2 class="text-lg sm:text-xl font-bold leading-tight">Drop multiple PDFs to merge</h2>
+                  <p class="text-xs sm:text-sm font-bold text-[var(--text-muted)]">
+                    Combine files in any order and optionally filter page ranges per file.
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-center gap-2.5 w-full sm:w-auto shrink-0">
+                <button id="btnAddMergeFiles" type="button" class="flex-1 sm:flex-none px-4 py-2.5 text-sm brutal-btn brutal-btn-sm accent-sky">
+                  <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                  Add PDF Files
+                </button>
+                <button id="btnLoadSampleMerge" type="button" class="flex-1 sm:flex-none px-4 py-2.5 text-sm brutal-btn brutal-btn-sm accent-lavender">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i>
+                  Load 3 Sample PDFs
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Queue Header Bar -->
+          <div id="mergeQueueHeader" class="hidden brutal-card p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-display font-bold text-sm sm:text-base">Merge Queue</span>
+              <span class="text-xs font-extrabold text-[var(--text-muted)]">Drag cards or use arrows to reorder</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnMergeReverse" type="button" class="px-3 py-1.5 text-xs brutal-btn brutal-btn-sm bg-[var(--surface)]">
+                <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
+                Reverse Order
+              </button>
+              <button id="btnMergeClear" type="button" class="px-3 py-1.5 text-xs brutal-btn brutal-btn-sm accent-coral">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                Clear All
+              </button>
+            </div>
+          </div>
+
+          <!-- Empty Queue Hint -->
+          <div id="mergeEmptyState" class="brutal-card p-8 text-center space-y-2">
+            <i data-lucide="inbox" class="w-10 h-10 mx-auto text-[var(--text-muted)]"></i>
+            <h3 class="text-lg font-bold">Your merge queue is empty</h3>
+            <p class="text-xs sm:text-sm font-bold text-[var(--text-muted)] max-w-md mx-auto">
+              Add two or more PDFs above—or click <strong>Load 3 Sample PDFs</strong> to test merging with per-file page filters right away!
+            </p>
+          </div>
+
+          <!-- Queue List -->
+          <div id="mergeQueueList" class="space-y-3">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Right Sidebar: Live Merge Summary & Actions -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-[76px] space-y-4">
+          <div class="brutal-card-lg p-5 space-y-4">
+            <h2 class="text-lg font-bold flex items-center gap-2">
+              <i data-lucide="combine" class="w-5 h-5"></i>
+              Merge Summary
+            </h2>
+
+            <!-- Live Stats Grid -->
+            <div class="grid grid-cols-3 gap-2">
+              <div class="brutal-surface-alt p-2.5 text-center">
+                <div class="text-[11px] font-extrabold uppercase text-[var(--text-muted)]">Files</div>
+                <div id="mergeStatFiles" class="font-display text-xl font-bold">0</div>
+              </div>
+              <div class="brutal-surface-alt p-2.5 text-center">
+                <div class="text-[11px] font-extrabold uppercase text-[var(--text-muted)]">Pages</div>
+                <div id="mergeStatPages" class="font-display text-xl font-bold">0</div>
+              </div>
+              <div class="brutal-surface-alt p-2.5 text-center">
+                <div class="text-[11px] font-extrabold uppercase text-[var(--text-muted)]">Est. Size</div>
+                <div id="mergeStatSize" class="font-display text-base font-bold leading-7">0 KB</div>
+              </div>
+            </div>
+
+            <!-- Output Filename Input -->
+            <div class="space-y-1.5">
+              <label for="mergeOutputName" class="block text-xs font-extrabold uppercase tracking-wider">
+                Output Filename
+              </label>
+              <input
+                id="mergeOutputName"
+                type="text"
+                value="klasskit_merged.pdf"
+                placeholder="klasskit_merged.pdf"
+                class="w-full px-3.5 py-2.5 text-sm font-bold brutal-input"
+              />
+            </div>
+
+            <!-- Validation Warning Banner -->
+            <div id="mergeErrorBanner" class="hidden p-3 rounded-xl border-2 border-red-600 bg-red-100 text-red-900 text-xs font-extrabold flex items-start gap-2">
+              <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+              <span id="mergeErrorText">Fix invalid page ranges before merging.</span>
+            </div>
+
+            <!-- Primary Merge Action Buttons -->
+            <div class="space-y-2.5 pt-1">
+              <button id="btnMergeDownload" type="button" disabled class="w-full py-3.5 text-sm sm:text-base brutal-btn accent-mint">
+                <i data-lucide="download" class="w-5 h-5"></i>
+                Merge & Download PDF
+              </button>
+
+              <button id="btnMergeAndEdit" type="button" disabled class="w-full py-3 text-sm sm:text-base brutal-btn accent-yellow">
+                <i data-lucide="arrow-right-circle" class="w-5 h-5"></i>
+                Merge & Edit in Studio
+              </button>
+              <p class="text-[11px] font-bold text-center text-[var(--text-muted)]">
+                "Merge & Edit in Studio" opens the combined PDF directly in Organizer, Splitter & Sign PDF.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         SHARED SINGLE-DOCUMENT STATUS BAR & EMPTY STATE
+         (Used by Organizer, Splitter, and Sign PDF)
+         ======================================================= -->
+    <div id="singleDocHeaderBar" class="hidden brutal-card p-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl accent-sky border-2 border-[var(--border)] flex items-center justify-center shrink-0">
+          <i data-lucide="file-text" class="w-4 h-4 text-[#111827]"></i>
+        </div>
+        <div class="min-w-0">
+          <div id="singleFileName" class="font-display font-bold text-sm sm:text-base truncate">document.pdf</div>
+          <div id="singleFileMeta" class="text-xs font-extrabold text-[var(--text-muted)]">5 pages • 42 KB</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnSingleReplace" type="button" class="px-3.5 py-1.5 text-xs sm:text-sm brutal-btn brutal-btn-sm accent-coral">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          Replace PDF
+        </button>
+        <button id="btnSingleLoadSampleBar" type="button" class="px-3.5 py-1.5 text-xs sm:text-sm brutal-btn brutal-btn-sm accent-lavender">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          Load Sample 5-Page PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Shared Empty State for Single-Document Tools -->
+    <section id="singleDocEmptyState" class="hidden max-w-3xl mx-auto">
+      <div
+        id="singleDropZone"
+        class="brutal-card-lg p-7 sm:p-10 text-center cursor-pointer transition-colors hover:bg-[var(--surface-alt)]"
+      >
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl accent-sky border-[3px] border-[var(--border)] shadow-[4px_4px_0px_var(--shadow)] flex items-center justify-center">
+          <i data-lucide="upload-cloud" class="w-8 h-8 text-[#111827]"></i>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold mb-2">Load a PDF into the Studio</h2>
+        <p class="text-sm font-bold text-[var(--text-muted)] max-w-lg mx-auto mb-6">
+          This single PDF is shared across <strong>PDF Organizer</strong>, <strong>PDF Splitter</strong>, and <strong>Sign PDF</strong>—upload once and switch tools seamlessly!
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button id="btnSinglePick" type="button" class="w-full sm:w-auto px-5 py-3 text-sm sm:text-base brutal-btn accent-yellow">
+            <i data-lucide="folder-open" class="w-5 h-5"></i>
+            Choose PDF File
+          </button>
+          <button id="btnSingleLoadSampleEmpty" type="button" class="w-full sm:w-auto px-5 py-3 text-sm sm:text-base brutal-btn accent-mint">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+            Load Sample 5-Page PDF
+          </button>
+        </div>
+
+        <p class="mt-5 text-xs font-bold text-[var(--text-muted)]">
+          Or merge multiple PDFs first in the <strong>Merge PDF</strong> tab and click <strong>Merge & Edit in Studio</strong>.
+        </p>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         TOOL 2: PDF ORGANIZER
+         ======================================================= -->
+    <section id="panelOrganize" class="tool-panel hidden space-y-4">
+      <!-- Batch Action Toolbar -->
+      <div class="brutal-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnOrgRotateAll" type="button" class="px-3 py-2 text-xs sm:text-sm brutal-btn brutal-btn-sm bg-[var(--surface)]">
+            <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+            Rotate All +90°
+          </button>
+          <button id="btnOrgReverse" type="button" class="px-3 py-2 text-xs sm:text-sm brutal-btn brutal-btn-sm bg-[var(--surface)]">
+            <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+            Reverse Order
+          </button>
+          <button id="btnOrgUndo" type="button" disabled class="px-3 py-2 text-xs sm:text-sm brutal-btn brutal-btn-sm accent-yellow">
+            <i data-lucide="undo-2" class="w-4 h-4"></i>
+            Undo Last Action
+          </button>
+          <button id="btnOrgReset" type="button" class="px-3 py-2 text-xs sm:text-sm brutal-btn brutal-btn-sm accent-coral">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            Reset All Changes
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span id="orgPageSummary" class="text-xs sm:text-sm font-extrabold text-[var(--text-muted)]">0 pages</span>
+          <button id="btnApplyOrganized" type="button" class="px-3.5 py-2.5 text-sm brutal-btn accent-yellow" title="Apply page order & rotations to Splitter and Sign PDF">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            Apply to Studio
+          </button>
+          <button id="btnExportOrganized" type="button" class="px-4 py-2.5 text-sm brutal-btn accent-mint">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            Export Organized PDF
+          </button>
+        </div>
+      </div>
+
+      <p class="text-xs font-bold text-[var(--text-muted)] flex items-center gap-1.5 px-1">
+        <i data-lucide="grip-horizontal" class="w-4 h-4"></i>
+        Drag & drop page cards to reorder, or use Move Left/Right, Rotate, Duplicate, and Delete buttons.
+      </p>
+
+      <!-- Responsive Thumbnail Grid -->
+      <div id="organizeGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        <!-- Dynamically populated -->
+      </div>
+    </section>
+
+    <!-- =======================================================
+         TOOL 3: PDF SPLITTER
+         ======================================================= -->
+    <section id="panelSplit" class="tool-panel hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left/Main: Interactive Clickable Thumbnail Grid -->
+        <div class="lg:col-span-8 space-y-3">
+          <div class="brutal-card p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-display font-bold text-sm sm:text-base">Click to toggle • Shift+Click for range</span>
+              <span id="splitSelectedBadge" class="px-2.5 py-0.5 text-xs font-extrabold rounded-full accent-lavender border-2 border-[var(--border)]">0 selected</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnSplitAll" type="button" class="px-2.5 py-1 text-xs brutal-btn brutal-btn-sm bg-[var(--surface)]">Select All</button>
+              <button id="btnSplitClear" type="button" class="px-2.5 py-1 text-xs brutal-btn brutal-btn-sm bg-[var(--surface)]">Clear</button>
+              <button id="btnSplitOdd" type="button" class="px-2.5 py-1 text-xs brutal-btn brutal-btn-sm bg-[var(--surface)]">Odd</button>
+              <button id="btnSplitEven" type="button" class="px-2.5 py-1 text-xs brutal-btn brutal-btn-sm bg-[var(--surface)]">Even</button>
+              <button id="btnSplitInvert" type="button" class="px-2.5 py-1 text-xs brutal-btn brutal-btn-sm accent-yellow">Invert</button>
+            </div>
+          </div>
+
+          <div id="splitGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Right Sidebar: Split Controls -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-[76px] space-y-4">
+          <div class="brutal-card-lg p-5 space-y-4">
+            <h2 class="text-lg font-bold flex items-center gap-2">
+              <i data-lucide="scissors" class="w-5 h-5"></i>
+              Split Mode
+            </h2>
+
+            <!-- 3 Split Mode Cards -->
+            <div class="grid grid-cols-1 gap-2">
+              <button data-split-mode="extract" type="button" class="split-mode-btn w-full text-left px-3.5 py-2.5 brutal-btn brutal-btn-sm accent-lavender justify-start">
+                <i data-lucide="file-check" class="w-4 h-4 shrink-0"></i>
+                <div>
+                  <div class="text-sm leading-tight">1. Extract Selected</div>
+                  <div class="text-[11px] font-body font-bold opacity-80">Export selected pages as 1 PDF</div>
+                </div>
+              </button>
+
+              <button data-split-mode="ranges" type="button" class="split-mode-btn w-full text-left px-3.5 py-2.5 brutal-btn brutal-btn-sm bg-[var(--surface)] justify-start">
+                <i data-lucide="split" class="w-4 h-4 shrink-0"></i>
+                <div>
+                  <div class="text-sm leading-tight">2. Split by Ranges</div>
+                  <div class="text-[11px] font-body font-bold opacity-80">Multiple custom groups → ZIP</div>
+                </div>
+              </button>
+
+              <button data-split-mode="burst" type="button" class="split-mode-btn w-full text-left px-3.5 py-2.5 brutal-btn brutal-btn-sm bg-[var(--surface)] justify-start">
+                <i data-lucide="layers" class="w-4 h-4 shrink-0"></i>
+                <div>
+                  <div class="text-sm leading-tight">3. Burst All Pages</div>
+                  <div class="text-[11px] font-body font-bold opacity-80">Every page → individual PDF in ZIP</div>
+                </div>
+              </button>
+            </div>
+
+            <!-- MODE 1: Extract Selected Range Input -->
+            <div id="splitExtractBox" class="space-y-1.5 pt-1">
+              <label for="splitExtractInput" class="block text-xs font-extrabold uppercase tracking-wider">
+                Selected Pages (Synced with Grid)
+              </label>
+              <input
+                id="splitExtractInput"
+                type="text"
+                placeholder="e.g. 1-3, 5"
+                class="w-full px-3.5 py-2 text-sm font-bold brutal-input"
+              />
+              <p class="text-[11px] font-bold text-[var(--text-muted)]">
+                Type ranges like 1-3, 5 or click thumbnails on the left.
+              </p>
+              <p id="splitExtractError" class="hidden text-xs font-extrabold text-red-500 flex items-center gap-1">
+                <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                <span>Invalid range</span>
+              </p>
+            </div>
+
+            <!-- MODE 2: Dynamic Range Groups Builder -->
+            <div id="splitRangesBox" class="hidden space-y-3 pt-1">
+              <!-- Quick bulk input -->
+              <div class="space-y-1">
+                <label for="splitBulkRangesInput" class="block text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+                  Quick Split Expression (comma / semicolon / newline)
+                </label>
+                <div class="flex gap-2">
+                  <input
+                    id="splitBulkRangesInput"
+                    type="text"
+                    placeholder="e.g. 1-2, 3-4, 5"
+                    class="flex-1 min-w-0 px-3 py-1.5 text-xs font-bold brutal-input"
+                  />
+                  <button id="btnApplyBulkRanges" type="button" class="px-3 py-1.5 text-xs brutal-btn brutal-btn-sm accent-sky shrink-0">
+                    Parse
+                  </button>
+                </div>
+              </div>
+
+              <!-- Dynamic Group Rows -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider">Range Groups</span>
+                  <button id="btnAddRangeGroup" type="button" class="px-2.5 py-1 text-xs brutal-btn brutal-btn-sm accent-yellow">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    Add Group
+                  </button>
+                </div>
+
+                <div id="splitGroupRows" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Output Preview Box -->
+            <div class="brutal-surface-alt p-3 space-y-1.5">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">Output Preview</div>
+              <div id="splitPreviewSummary" class="text-xs sm:text-sm font-extrabold">Select pages to continue.</div>
+              <ul id="splitPreviewList" class="text-[11px] font-bold text-[var(--text-muted)] space-y-0.5 max-h-28 overflow-y-auto"></ul>
+            </div>
+
+            <!-- Execute Split Button -->
+            <button id="btnExecuteSplit" type="button" class="w-full py-3.5 text-base brutal-btn accent-mint">
+              <i data-lucide="download" class="w-5 h-5"></i>
+              Split & Download
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         TOOL 4: SIGN PDF
+         ======================================================= -->
+    <section id="panelSign" class="tool-panel hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left/Main: HiDPI PDF.js Viewer + Interactive Overlay Layer -->
+        <div class="lg:col-span-8 space-y-3">
+          <!-- Page Navigation & Zoom Bar -->
+          <div class="brutal-card p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
+            <!-- Page Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+              <button id="btnSignPrev" type="button" class="p-2 brutal-btn brutal-btn-sm bg-[var(--surface)]" title="Previous Page">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <select id="signPageSelect" class="px-3 py-1.5 text-xs sm:text-sm font-extrabold brutal-input cursor-pointer">
+                <!-- Populated dynamically -->
+              </select>
+              <button id="btnSignNext" type="button" class="p-2 brutal-btn brutal-btn-sm bg-[var(--surface)]" title="Next Page">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Zoom Controls -->
+            <div class="flex items-center gap-1.5">
+              <button id="btnZoomOut" type="button" class="p-2 brutal-btn brutal-btn-sm bg-[var(--surface)]" title="Zoom Out">
+                <i data-lucide="zoom-out" class="w-4 h-4"></i>
+              </button>
+              <span id="signZoomLabel" class="px-1.5 text-xs font-extrabold min-w-[46px] text-center">100%</span>
+              <button id="btnZoomIn" type="button" class="p-2 brutal-btn brutal-btn-sm bg-[var(--surface)]" title="Zoom In">
+                <i data-lucide="zoom-in" class="w-4 h-4"></i>
+              </button>
+              <button id="btnZoomFit" type="button" class="px-2.5 py-1.5 text-xs brutal-btn brutal-btn-sm accent-sky" title="Fit Page Width">
+                Fit Width
+              </button>
+            </div>
+          </div>
+
+          <!-- Signed Pages Quick-Jump Strip -->
+          <div id="signedPagesStrip" class="hidden brutal-surface-alt px-3 py-2 flex flex-wrap items-center gap-2 text-xs font-extrabold">
+            <span class="text-[var(--text-muted)]">Overlays placed on:</span>
+            <div id="signedPagesBadges" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Scrollable PDF Canvas Stage -->
+          <div
+            id="signViewport"
+            class="brutal-card-lg p-5 sm:p-6 overflow-auto max-h-[70vh] flex justify-center items-start"
+            style="background-color: var(--canvas-bg);"
+          >
+            <div id="signPageWrapper" class="relative inline-block shadow-[6px_6px_0px_#111827] border-[3px] border-[#111827] bg-white select-none">
+              <canvas id="signPdfCanvas" class="block"></canvas>
+              <div id="signOverlayLayer" class="absolute inset-0 overflow-visible"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Sidebar: Signature Studio -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-[76px] space-y-4">
+          <div class="brutal-card-lg p-4 sm:p-5 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold flex items-center gap-2">
+                <i data-lucide="pen-tool" class="w-5 h-5"></i>
+                Signature Studio
+              </h2>
+              <span id="signTotalBadge" class="px-2.5 py-0.5 text-xs font-extrabold rounded-full accent-yellow border-2 border-[var(--border)]">0 placed</span>
+            </div>
+
+            <!-- 3 Creation Tabs: Draw, Type, Upload -->
+            <div class="grid grid-cols-3 gap-2">
+              <button data-sig-tab="draw" type="button" class="sig-tab-btn py-2 text-xs brutal-btn brutal-btn-sm accent-yellow">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Draw
+              </button>
+              <button data-sig-tab="type" type="button" class="sig-tab-btn py-2 text-xs brutal-btn brutal-btn-sm bg-[var(--surface)]">
+                <i data-lucide="type" class="w-3.5 h-3.5"></i> Type
+              </button>
+              <button data-sig-tab="upload" type="button" class="sig-tab-btn py-2 text-xs brutal-btn brutal-btn-sm bg-[var(--surface)]">
+                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> Upload
+              </button>
+            </div>
+
+            <!-- TAB 1: DRAW -->
+            <div id="sigPaneDraw" class="sig-pane space-y-2.5">
+              <div class="relative rounded-xl border-[3px] border-[var(--border)] bg-white overflow-hidden shadow-[3px_3px_0px_var(--shadow)]">
+                <canvas id="drawPadCanvas" class="w-full h-[145px] block cursor-crosshair touch-none"></canvas>
+                <span id="drawPadHint" class="pointer-events-none absolute inset-0 flex items-center justify-center text-xs font-bold text-gray-400">
+                  Draw your signature here
+                </span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-extrabold">Ink:</span>
+                  <button data-draw-color="#111827" type="button" title="Black" class="draw-color-btn w-6 h-6 rounded-full bg-[#111827] border-2 border-[var(--border)] ring-2 ring-offset-2 ring-sky-400"></button>
+                  <button data-draw-color="#1E3A8A" type="button" title="Navy" class="draw-color-btn w-6 h-6 rounded-full bg-[#1E3A8A] border-2 border-[var(--border)]"></button>
+                  <button data-draw-color="#B91C1C" type="button" title="Crimson" class="draw-color-btn w-6 h-6 rounded-full bg-[#B91C1C] border-2 border-[var(--border)]"></button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-extrabold">Width:</span>
+                  <input id="drawStrokeWidth" type="range" min="2" max="8" value="3.5" step="0.5" class="w-20 accent-[#111827]" />
+                </div>
+
+                <button id="btnClearDraw" type="button" class="px-2.5 py-1 text-xs brutal-btn brutal-btn-sm accent-coral">
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <!-- TAB 2: TYPE -->
+            <div id="sigPaneType" class="sig-pane hidden space-y-2.5">
+              <input
+                id="typeSigInput"
+                type="text"
+                placeholder="Type your name..."
+                value="Alex Morgan"
+                class="w-full px-3 py-2 text-sm font-bold brutal-input"
+              />
+
+              <div class="grid grid-cols-3 gap-2">
+                <button data-sig-font="Caveat" type="button" class="type-font-btn py-1.5 px-1 text-base font-sigCaveat brutal-btn brutal-btn-sm accent-sky">Caveat</button>
+                <button data-sig-font="Dancing Script" type="button" class="type-font-btn py-1.5 px-1 text-sm font-sigDancing brutal-btn brutal-btn-sm bg-[var(--surface)]">Dancing</button>
+                <button data-sig-font="Pacifico" type="button" class="type-font-btn py-1.5 px-1 text-xs font-sigPacifico brutal-btn brutal-btn-sm bg-[var(--surface)]">Pacifico</button>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold">Ink:</span>
+                <button data-type-color="#111827" type="button" title="Black" class="type-color-btn w-6 h-6 rounded-full bg-[#111827] border-2 border-[var(--border)] ring-2 ring-offset-2 ring-sky-400"></button>
+                <button data-type-color="#1E3A8A" type="button" title="Navy" class="type-color-btn w-6 h-6 rounded-full bg-[#1E3A8A] border-2 border-[var(--border)]"></button>
+                <button data-type-color="#B91C1C" type="button" title="Crimson" class="type-color-btn w-6 h-6 rounded-full bg-[#B91C1C] border-2 border-[var(--border)]"></button>
+              </div>
+
+              <div class="h-[88px] rounded-xl border-[3px] border-[var(--border)] checkerboard flex items-center justify-center px-3 overflow-hidden">
+                <span id="typeSigPreview" class="text-4xl font-sigCaveat text-[#111827] truncate select-none">Alex Morgan</span>
+              </div>
+            </div>
+
+            <!-- TAB 3: UPLOAD -->
+            <div id="sigPaneUpload" class="sig-pane hidden space-y-2.5">
+              <input type="file" id="sigUploadInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
+              <div
+                id="sigUploadBox"
+                class="h-[116px] rounded-xl border-[3px] border-dashed border-[var(--border)] checkerboard flex flex-col items-center justify-center p-2.5 text-center cursor-pointer hover:ring-2 hover:ring-sky-400 transition-all"
+              >
+                <div id="sigUploadEmpty" class="space-y-1 bg-white/90 px-3 py-2 rounded-lg border-2 border-[#111827] text-[#111827]">
+                  <i data-lucide="image-plus" class="w-6 h-6 mx-auto"></i>
+                  <p class="text-xs font-extrabold">Click to upload PNG / JPG</p>
+                </div>
+                <img id="sigUploadPreview" src="" alt="Uploaded signature" class="hidden max-h-[96px] max-w-full object-contain" />
+              </div>
+
+              <!-- Optional Remove White Background Toggle -->
+              <label class="flex items-center gap-2 text-xs font-extrabold cursor-pointer select-none">
+                <input id="chkRemoveWhiteBg" type="checkbox" class="w-4 h-4 accent-[#111827] rounded cursor-pointer" />
+                <span>Remove White Background (make transparent)</span>
+              </label>
+            </div>
+
+            <!-- Save & Place + Quick Date Stamp -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <button id="btnSaveAndPlaceSig" type="button" class="sm:col-span-7 py-2.5 text-sm brutal-btn brutal-btn-sm accent-sky">
+                <i data-lucide="stamp" class="w-4 h-4"></i>
+                Save & Place
+              </button>
+              <button id="btnAddDateStamp" type="button" class="sm:col-span-5 py-2.5 text-xs sm:text-sm brutal-btn brutal-btn-sm accent-lavender" title="Place today's date stamp on page">
+                <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                Today's Date
+              </button>
+            </div>
+
+            <!-- Saved Signatures Tray (localStorage persisted) -->
+            <div class="space-y-1.5 pt-2 border-t-[2.5px] border-[var(--border)]">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-[var(--text-muted)]">Saved Signatures</span>
+                <span class="text-[11px] font-bold text-[var(--text-muted)]">Click to drop</span>
+              </div>
+              <div id="savedSigTray" class="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto p-0.5">
+                <div class="col-span-2 text-center py-3.5 text-xs font-bold text-[var(--text-muted)] brutal-surface-alt">
+                  No saved signatures yet
+                </div>
+              </div>
+            </div>
+
+            <!-- Export Signed PDF -->
+            <button id="btnExportSigned" type="button" class="w-full py-3.5 text-base brutal-btn accent-mint">
+              <i data-lucide="download" class="w-5 h-5"></i>
+              Export Signed PDF
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       CUSTOM NEO-BRUTALIST CONFIRMATION MODAL
+       ========================================================= -->
+  <div id="brutalModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="brutal-card-lg max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 rounded-xl accent-yellow border-2 border-[var(--border)]">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-[#111827]"></i>
+        </div>
+        <h3 id="modalTitle" class="text-xl font-bold">Confirm Action</h3>
+      </div>
+      <p id="modalMessage" class="text-sm font-bold text-[var(--text-muted)]"></p>
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button id="modalCancelBtn" type="button" class="px-4 py-2 text-sm brutal-btn brutal-btn-sm bg-[var(--surface)]">Cancel</button>
+        <button id="modalConfirmBtn" type="button" class="px-4 py-2 text-sm brutal-btn brutal-btn-sm accent-coral">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       LOADING OVERLAY
+       ========================================================= -->
+  <div id="loadingOverlay" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="brutal-card-lg px-7 py-5 flex items-center gap-4">
+      <div class="w-8 h-8 border-4 border-[var(--border)] border-t-[#FACC15] rounded-full animate-spin shrink-0"></div>
+      <div>
+        <div id="loadingText" class="font-display font-bold text-base">Processing PDF...</div>
+        <div class="text-xs font-bold text-[var(--text-muted)]">100% local in your browser</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TOAST NOTIFICATION STACK
+       ========================================================= -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+  <!-- =========================================================
+       APPLICATION JAVASCRIPT
+       ========================================================= -->
+  <script>
+    // Configure PDF.js worker matching exact CDN version
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const { PDFDocument, rgb, degrees, StandardFonts } = PDFLib;
+
+    /* =========================================================
+       CENTRAL APPLICATION STATE
+       ========================================================= */
+    const state = {
+      activeTab: 'merge', // 'merge' | 'organize' | 'split' | 'sign'
+
+      // Tool 1: Merge PDF
+      mergeQueue: [], // [{ id, name, size, bytes, numPages, thumbUrl, rangeStr }]
+      mergeDragIdx: null,
+
+      // Shared Single-Document State (Organizer, Splitter, Sign)
+      pdfBytes: null,
+      fileName: '',
+      fileSize: 0,
+      numPages: 0,
+      pdfJsDoc: null,
+      thumbnails: new Map(), // 1-based pageNum -> dataURL
+
+      // Tool 2: Organizer
+      orgPages: [],     // [{ id, origPage, rotation }]
+      orgHistory: [],   // Undo stack of orgPages snapshots
+      orgDragIdx: null,
+
+      // Tool 3: Splitter
+      splitMode: 'extract', // 'extract' | 'ranges' | 'burst'
+      selectedPages: new Set(),
+      lastSplitClickedPage: null,
+      rangeGroups: [],      // [{ id, name, rangeStr }]
+
+      // Tool 4: Sign PDF
+      signPage: 1,
+      signZoom: 1.0,
+      sigTab: 'draw',       // 'draw' | 'type' | 'upload'
+      drawColor: '#111827',
+      drawWidth: 3.5,
+      drawHasInk: false,
+      typeFont: 'Caveat',
+      typeColor: '#111827',
+      uploadedSigRawUrl: null,
+      uploadedSigProcessedUrl: null,
+      savedSignatures: [],  // Persisted to localStorage
+      placements: {},       // { [pageNum]: [{ id, dataUrl, xPct, yPct, wPct, hPct, aspect }] }
+      activePlacementId: null,
+    };
+
+    /* =========================================================
+       CORE UTILITIES: TOAST, MODAL, LOADER, DOWNLOAD, PARSERS
+       ========================================================= */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        info: 'accent-sky',
+        success: 'accent-mint',
+        warn: 'accent-yellow',
+        error: 'accent-coral',
+      };
+      const icons = {
+        info: 'info',
+        success: 'check-circle-2',
+        warn: 'alert-triangle',
+        error: 'x-circle',
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `toast-anim pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border-[3px] border-[#111827] shadow-[4px_4px_0px_#111827] text-[#111827] text-sm font-extrabold ${colors[type] || colors.info}`;
+      toast.innerHTML = `
+        <i data-lucide="${icons[type] || 'info'}" class="w-5 h-5 shrink-0"></i>
+        <span class="flex-1 leading-snug">${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 3400);
+    }
+
+    function openStudioConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('brutalModal');
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMessage').textContent = message;
+      modal.classList.remove('hidden');
+
+      const cancelBtn = document.getElementById('modalCancelBtn');
+      const confirmBtn = document.getElementById('modalConfirmBtn');
+
+      const onKeyDown = (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          cleanup();
+        }
+      };
+
+      const onBackdropClick = (e) => {
+        if (e.target === modal) {
+          cleanup();
+        }
+      };
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        cancelBtn.onclick = null;
+        confirmBtn.onclick = null;
+        modal.removeEventListener('click', onBackdropClick);
+        document.removeEventListener('keydown', onKeyDown);
+      };
+
+      cancelBtn.onclick = cleanup;
+      confirmBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+      modal.addEventListener('click', onBackdropClick);
+      document.addEventListener('keydown', onKeyDown);
+    }
+
+    function setLoading(isLoading, text = 'Processing PDF...') {
+      const el = document.getElementById('loadingOverlay');
+      document.getElementById('loadingText').textContent = text;
+      el.classList.toggle('hidden', !isLoading);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function baseName(filename) {
+      return (filename || 'document').replace(/\.pdf$/i, '') || 'document';
+    }
+
+    function ensurePdfExt(name) {
+      const clean = (name || 'klasskit_merged.pdf').trim().replace(/[\\/:*?"<>|]/g, '_');
+      if (!clean) return 'klasskit_merged.pdf';
+      return clean.toLowerCase().endsWith('.pdf') ? clean : `${clean}.pdf`;
+    }
+
+    function uid() {
+      return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    // Parse a page range string like "1-3, 5" against maxPage.
+    // Returns { valid, pages: number[], error }
+    function parsePageRangeList(expr, maxPage, allowEmptyAsAll = false) {
+      const trimmed = (expr || '').trim();
+      if (!trimmed) {
+        if (allowEmptyAsAll) {
+          return {
+            valid: true,
+            pages: Array.from({ length: maxPage }, (_, i) => i + 1),
+            error: null,
+          };
+        }
+        return { valid: false, pages: [], error: 'Enter at least one page or range.' };
+      }
+
+      const segments = trimmed.split(',').map((s) => s.trim()).filter(Boolean);
+      if (segments.length === 0) {
+        return { valid: false, pages: [], error: 'Enter at least one page or range.' };
+      }
+
+      const pages = [];
+      for (const seg of segments) {
+        if (/^\d+$/.test(seg)) {
+          const p = parseInt(seg, 10);
+          if (p < 1 || p > maxPage) {
+            return { valid: false, pages: [], error: `Page ${p} out of range (1–${maxPage})` };
+          }
+          pages.push(p);
+        } else if (/^\d+\s*-\s*\d+$/.test(seg)) {
+          const [aStr, bStr] = seg.split('-');
+          const a = parseInt(aStr.trim(), 10);
+          const b = parseInt(bStr.trim(), 10);
+          if (a < 1 || b < 1 || a > maxPage || b > maxPage) {
+            return { valid: false, pages: [], error: `Range "${seg}" out of bounds (1–${maxPage})` };
+          }
+          if (a > b) {
+            return { valid: false, pages: [], error: `Range "${seg}" must go low to high` };
+          }
+          for (let p = a; p <= b; p++) pages.push(p);
+        } else {
+          return { valid: false, pages: [], error: `Invalid syntax "${seg}" (use e.g. 1-2, 4)` };
+        }
+      }
+
+      return { valid: true, pages, error: null };
+    }
+
+    function formatPageSetToRanges(pageSet) {
+      const sorted = Array.from(pageSet).sort((a, b) => a - b);
+      if (sorted.length === 0) return '';
+      const parts = [];
+      let start = sorted[0];
+      let prev = sorted[0];
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i] === prev + 1) {
+          prev = sorted[i];
+        } else {
+          parts.push(start === prev ? `${start}` : `${start}-${prev}`);
+          start = prev = sorted[i];
+        }
+      }
+      parts.push(start === prev ? `${start}` : `${start}-${prev}`);
+      return parts.join(', ');
+    }
+
+    /* =========================================================
+       THEME TOGGLE (BLACKBOARD DARK MODE, LOCALSTORAGE)
+       ========================================================= */
+    function syncThemeButtonUI() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const icon = document.getElementById('themeIcon');
+      const label = document.getElementById('themeLabel');
+      if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      if (label) label.textContent = isDark ? 'Paper Mode' : 'Blackboard Mode';
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function initTheme() {
+      syncThemeButtonUI();
+
+      document.getElementById('btnThemeToggle').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        try { localStorage.setItem('theme_pdf-studio', isDark ? 'dark' : 'light'); } catch (_) {}
+        syncThemeButtonUI();
+      });
+
+      const observer = new MutationObserver(() => {
+        syncThemeButtonUI();
+      });
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class'],
+      });
+    }
+
+    /* =========================================================
+       NAVIGATION: 4-TAB WORKSPACE CONTROLLER
+       ========================================================= */
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+
+      const tabColors = {
+        merge: 'accent-yellow',
+        organize: 'accent-sky',
+        split: 'accent-lavender',
+        sign: 'accent-coral',
+      };
+
+      document.querySelectorAll('.studio-tab').forEach((btn) => {
+        const t = btn.dataset.tab;
+        const isActive = t === tabName;
+        btn.setAttribute('aria-selected', String(isActive));
+        btn.classList.remove('accent-yellow', 'accent-sky', 'accent-lavender', 'accent-coral', 'bg-[var(--surface)]');
+        if (isActive) {
+          btn.classList.add(tabColors[t]);
+        } else {
+          btn.classList.add('bg-[var(--surface)]');
+        }
+      });
+
+      const isSingleDocTool = tabName !== 'merge';
+      const hasSingleDoc = Boolean(state.pdfBytes);
+
+      document.getElementById('panelMerge').classList.toggle('hidden', tabName !== 'merge');
+      document.getElementById('singleDocHeaderBar').classList.toggle('hidden', !(isSingleDocTool && hasSingleDoc));
+      document.getElementById('singleDocEmptyState').classList.toggle('hidden', !(isSingleDocTool && !hasSingleDoc));
+
+      document.getElementById('panelOrganize').classList.toggle('hidden', !(tabName === 'organize' && hasSingleDoc));
+      document.getElementById('panelSplit').classList.toggle('hidden', !(tabName === 'split' && hasSingleDoc));
+      document.getElementById('panelSign').classList.toggle('hidden', !(tabName === 'sign' && hasSingleDoc));
+
+      if (tabName === 'organize' && hasSingleDoc) renderOrganizerGrid();
+      if (tabName === 'split' && hasSingleDoc) { renderSplitGrid(); updateSplitPreview(); }
+      if (tabName === 'sign' && hasSingleDoc) {
+        populateSignPageSelect();
+        renderSignPage();
+        resizeDrawPadCanvas();
+      }
+    }
+
+    /* =========================================================
+       HELPER: STYLED SAMPLE PDF BUILDER (pdf-lib)
+       ========================================================= */
+    async function buildStyledPdfBytes(docTitle, pagesSpec) {
+      const doc = await PDFDocument.create();
+      const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+      const fontReg = await doc.embedFont(StandardFonts.Helvetica);
+
+      for (let i = 0; i < pagesSpec.length; i++) {
+        const spec = pagesSpec[i];
+        const page = doc.addPage([595.28, 841.89]); // A4 Portrait
+        const { width, height } = page.getSize();
+
+        // Outer brutalist border
+        page.drawRectangle({
+          x: 36, y: 36, width: width - 72, height: height - 72,
+          borderColor: rgb(0.07, 0.09, 0.15), borderWidth: 3,
+        });
+
+        // Header banner
+        page.drawRectangle({
+          x: 36, y: height - 150, width: width - 72, height: 114,
+          color: spec.accent,
+          borderColor: rgb(0.07, 0.09, 0.15), borderWidth: 3,
+        });
+
+        // Page number badge
+        page.drawRectangle({
+          x: width - 114, y: height - 124, width: 62, height: 62,
+          color: rgb(1, 1, 1),
+          borderColor: rgb(0.07, 0.09, 0.15), borderWidth: 2.5,
+        });
+        page.drawText(String(i + 1), {
+          x: width - 92, y: height - 104, size: 30, font: fontBold, color: rgb(0.07, 0.09, 0.15),
+        });
+
+        // Header text
+        page.drawText(spec.title, {
+          x: 56, y: height - 90, size: 21, font: fontBold, color: rgb(0.07, 0.09, 0.15),
+        });
+        page.drawText(spec.subtitle, {
+          x: 56, y: height - 120, size: 13, font: fontReg, color: rgb(0.15, 0.18, 0.24),
+        });
+
+        // Body lines
+        let cursorY = height - 205;
+        for (const line of spec.lines) {
+          if (line) {
+            page.drawText(line, {
+              x: 58, y: cursorY, size: 13, font: fontReg, color: rgb(0.12, 0.14, 0.2),
+            });
+          }
+          cursorY -= 24;
+        }
+
+        // Optional Signature Box
+        if (spec.isSignaturePage) {
+          page.drawRectangle({
+            x: 58, y: 235, width: 340, height: 125,
+            color: rgb(0.98, 0.98, 0.99),
+            borderColor: rgb(0.07, 0.09, 0.15), borderWidth: 2,
+          });
+          page.drawLine({
+            start: { x: 78, y: 272 }, end: { x: 376, y: 272 },
+            thickness: 1.5, color: rgb(0.07, 0.09, 0.15),
+          });
+          page.drawText('X  Signature & Date Area', {
+            x: 78, y: 250, size: 11, font: fontBold, color: rgb(0.4, 0.45, 0.52),
+          });
+        }
+
+        // Footer
+        page.drawText(`KLASSKIT PDF STUDIO  •  ${docTitle}  •  Page ${i + 1} of ${pagesSpec.length}`, {
+          x: 58, y: 54, size: 10, font: fontBold, color: rgb(0.42, 0.46, 0.52),
+        });
+      }
+
+      return new Uint8Array(await doc.save());
+    }
+
+    // Render first-page thumbnail for Merge Queue cards
+    async function renderFirstPageThumbnail(bytes) {
+      const loadingTask = pdfjsLib.getDocument({ data: bytes.slice() });
+      const pdfDoc = await loadingTask.promise;
+      const numPages = pdfDoc.numPages;
+      const page = await pdfDoc.getPage(1);
+      const unscaled = page.getViewport({ scale: 1 });
+      const scale = 160 / unscaled.width;
+      const viewport = page.getViewport({ scale });
+
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      const thumbUrl = canvas.toDataURL('image/jpeg', 0.84);
+      pdfDoc.destroy();
+      return { numPages, thumbUrl };
+    }
+
+    /* =========================================================
+       TOOL 1: MERGE PDF LOGIC
+       ========================================================= */
+    async function addFilesToMergeQueue(fileList) {
+      const files = Array.from(fileList).filter(
+        (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
+      );
+      if (files.length === 0) {
+        showToast('Please select valid .pdf files.', 'error');
+        return;
+      }
+
+      setLoading(true, `Loading ${files.length} PDF file${files.length > 1 ? 's' : ''}...`);
+      let addedCount = 0;
+      try {
+        for (const file of files) {
+          try {
+            const buffer = await file.arrayBuffer();
+            const bytes = new Uint8Array(buffer);
+            const { numPages, thumbUrl } = await renderFirstPageThumbnail(bytes);
+            state.mergeQueue.push({
+              id: uid(),
+              name: file.name,
+              size: bytes.byteLength,
+              bytes,
+              numPages,
+              thumbUrl,
+              rangeStr: '',
+            });
+            addedCount++;
+          } catch (fileErr) {
+            console.error(fileErr);
+            showToast(`Skipped "${file.name}" (encrypted or unreadable).`, 'error');
+          }
+        }
+        renderMergeQueue();
+        if (addedCount > 0) {
+          showToast(`Added ${addedCount} PDF${addedCount > 1 ? 's' : ''} to merge queue.`, 'success');
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function load3SampleMergePdfs() {
+      setLoading(true, 'Generating 3 styled sample PDFs...');
+      try {
+        const samples = [
+          {
+            name: '01_Cover_Brief.pdf',
+            pages: [
+              {
+                title: '01: COVER BRIEF',
+                subtitle: 'File 1 • Page 1 of 2 — Project Overview',
+                accent: rgb(0.98, 0.80, 0.08),
+                lines: [
+                  'Sample Document #1: 01_Cover_Brief.pdf',
+                  'Try reordering the 3 files in the queue or filtering pages!',
+                  '',
+                  'Example: Type "1" in the Page Filter to include only the cover,',
+                  'or leave it blank to include all pages.',
+                ],
+              },
+              {
+                title: '01: EXECUTIVE GOALS',
+                subtitle: 'File 1 • Page 2 of 2 — Key Objectives',
+                accent: rgb(0.98, 0.44, 0.52),
+                lines: [
+                  '1. Merge multiple PDFs seamlessly in browser memory.',
+                  '2. Keep 100% of sensitive data local with zero server uploads.',
+                  '3. Hand off merged output directly to Organizer, Splitter & Sign.',
+                ],
+              },
+            ],
+          },
+          {
+            name: '02_Activity_Pack.pdf',
+            pages: [
+              {
+                title: '02: ACTIVITY PACK',
+                subtitle: 'File 2 • Page 1 of 3 — Workshop Schedule',
+                accent: rgb(0.22, 0.74, 0.97),
+                lines: [
+                  'Sample Document #2: 02_Activity_Pack.pdf',
+                  'Session A: Hands-on Document Workflow',
+                  'Session B: Range Filtering & Smart Extraction',
+                ],
+              },
+              {
+                title: '02: CHECKLIST SHEET',
+                subtitle: 'File 2 • Page 2 of 3 — Team Tasks',
+                accent: rgb(0.20, 0.83, 0.60),
+                lines: [
+                  '[x] Upload multiple PDF files',
+                  '[x] Reorder using drag handle or up/down buttons',
+                  '[x] Export or click "Merge & Edit in Studio"',
+                ],
+              },
+              {
+                title: '02: APPENDIX NOTES',
+                subtitle: 'File 2 • Page 3 of 3 — Reference Data',
+                accent: rgb(0.22, 0.74, 0.97),
+                lines: [
+                  'Tip: Try entering "1, 3" in this file\'s Page Filter to skip',
+                  'Page 2 when merging!',
+                ],
+              },
+            ],
+          },
+          {
+            name: '03_Approval_Form.pdf',
+            pages: [
+              {
+                title: '03: APPROVAL TERMS',
+                subtitle: 'File 3 • Page 1 of 2 — Review Clauses',
+                accent: rgb(0.65, 0.55, 0.98),
+                lines: [
+                  'Sample Document #3: 03_Approval_Form.pdf',
+                  'Review all attached sections before signing on Page 2.',
+                ],
+              },
+              {
+                title: '03: FINAL SIGN-OFF',
+                subtitle: 'File 3 • Page 2 of 2 — Ready for Sign PDF',
+                accent: rgb(0.98, 0.80, 0.08),
+                lines: [
+                  'Click "Merge & Edit in Studio", then switch to Sign PDF',
+                  'and place your drawn, typed, or uploaded signature below:',
+                ],
+                isSignaturePage: true,
+              },
+            ],
+          },
+        ];
+
+        for (const s of samples) {
+          const bytes = await buildStyledPdfBytes(s.name, s.pages);
+          const { numPages, thumbUrl } = await renderFirstPageThumbnail(bytes);
+          state.mergeQueue.push({
+            id: uid(),
+            name: s.name,
+            size: bytes.byteLength,
+            bytes,
+            numPages,
+            thumbUrl,
+            rangeStr: '',
+          });
+        }
+
+        renderMergeQueue();
+        showToast('Loaded 3 sample PDFs (7 total pages)!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to generate sample PDFs: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function renderMergeQueue() {
+      const list = document.getElementById('mergeQueueList');
+      const header = document.getElementById('mergeQueueHeader');
+      const empty = document.getElementById('mergeEmptyState');
+      const tabBadge = document.getElementById('tabMergeBadge');
+
+      const count = state.mergeQueue.length;
+      header.classList.toggle('hidden', count === 0);
+      empty.classList.toggle('hidden', count > 0);
+      tabBadge.textContent = count;
+      tabBadge.classList.toggle('hidden', count === 0);
+
+      list.innerHTML = '';
+
+      state.mergeQueue.forEach((item, idx) => {
+        const parsed = parsePageRangeList(item.rangeStr, item.numPages, true);
+        const includedCount = parsed.valid ? parsed.pages.length : 0;
+
+        const card = document.createElement('div');
+        card.className = 'drag-item brutal-card p-3 sm:p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3';
+        card.draggable = true;
+        card.dataset.index = idx;
+
+        card.innerHTML = `
+          <!-- Drag Handle + Thumbnail -->
+          <div class="flex items-center gap-2.5 shrink-0">
+            <div class="cursor-grab active:cursor-grabbing p-1.5 rounded-lg bg-[var(--surface-alt)] border-2 border-[var(--border)] flex flex-col items-center justify-center" title="Drag to reorder">
+              <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+              <span class="text-[10px] font-extrabold">#${idx + 1}</span>
+            </div>
+            <div class="w-14 h-[74px] rounded-lg border-2 border-[var(--border)] bg-white overflow-hidden flex items-center justify-center shrink-0">
+              <img src="${item.thumbUrl}" alt="${escapeHtml(item.name)}" class="max-w-full max-h-full object-contain pointer-events-none select-none" />
+            </div>
+          </div>
+
+          <!-- File Info & Page Filter -->
+          <div class="flex-1 min-w-0 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <div class="font-display font-bold text-sm sm:text-base truncate max-w-full" title="${escapeHtml(item.name)}">
+                ${escapeHtml(item.name)}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="px-2 py-0.5 text-[11px] font-extrabold rounded-md bg-[var(--surface-alt)] border-2 border-[var(--border)]">
+                  ${formatBytes(item.size)}
+                </span>
+                <span class="px-2 py-0.5 text-[11px] font-extrabold rounded-md accent-sky border-2 border-[var(--border)]">
+                  ${item.numPages} ${item.numPages === 1 ? 'pg' : 'pgs'}
+                </span>
+              </div>
+            </div>
+
+            <!-- Per-file Page Range Filter -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex-1 min-w-[165px]">
+                <input
+                  type="text"
+                  data-merge-range="${item.id}"
+                  value="${escapeHtml(item.rangeStr)}"
+                  placeholder="All pages (e.g. 1-2, 4)"
+                  class="w-full px-2.5 py-1.5 text-xs font-bold brutal-input ${parsed.valid ? '' : 'input-error'}"
+                />
+              </div>
+              <span data-merge-badge="${item.id}" class="px-2.5 py-1 text-[11px] font-extrabold rounded-lg border-2 border-[var(--border)] ${parsed.valid ? 'accent-mint' : 'accent-coral'}">
+                ${parsed.valid
+                  ? (item.rangeStr.trim() ? `${includedCount} of ${item.numPages} pgs` : `All ${item.numPages} pgs`)
+                  : 'Invalid range'}
+              </span>
+            </div>
+            <p data-merge-err="${item.id}" class="${parsed.valid ? 'hidden' : ''} text-[11px] font-extrabold text-red-500">
+              ${parsed.error ? escapeHtml(parsed.error) : ''}
+            </p>
+          </div>
+
+          <!-- Move Up / Down / Remove Controls -->
+          <div class="flex sm:flex-col items-center justify-end gap-1.5 shrink-0">
+            <button data-merge-act="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} type="button" class="p-1.5 brutal-btn brutal-btn-sm bg-[var(--surface)]" title="Move Up">
+              <i data-lucide="chevron-up" class="w-4 h-4"></i>
+            </button>
+            <button data-merge-act="down" data-idx="${idx}" ${idx === count - 1 ? 'disabled' : ''} type="button" class="p-1.5 brutal-btn brutal-btn-sm bg-[var(--surface)]" title="Move Down">
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <button data-merge-act="remove" data-idx="${idx}" type="button" class="p-1.5 brutal-btn brutal-btn-sm accent-coral" title="Remove File">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+
+        // Drag & Drop handlers
+        card.addEventListener('dragstart', (e) => {
+          if (e.target.tagName === 'INPUT') {
+            e.preventDefault();
+            return;
+          }
+          state.mergeDragIdx = idx;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', String(idx));
+        });
+
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          if (state.mergeDragIdx !== null && state.mergeDragIdx !== idx) {
+            card.classList.add('drag-over');
+          }
+        });
+
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          const fromIdx = state.mergeDragIdx;
+          if (fromIdx === null || fromIdx === idx) return;
+          const [moved] = state.mergeQueue.splice(fromIdx, 1);
+          state.mergeQueue.splice(idx, 0, moved);
+          state.mergeDragIdx = null;
+          renderMergeQueue();
+        });
+
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          document.querySelectorAll('#mergeQueueList .drag-over').forEach((el) => el.classList.remove('drag-over'));
+          state.mergeDragIdx = null;
+        });
+
+        list.appendChild(card);
+      });
+
+      lucide.createIcons({ root: list });
+      updateMergeSummary();
+    }
+
+    function updateMergeSummary() {
+      const filesCount = state.mergeQueue.length;
+      let totalPages = 0;
+      let estBytes = 0;
+      let hasError = false;
+      let firstError = '';
+
+      for (const item of state.mergeQueue) {
+        const parsed = parsePageRangeList(item.rangeStr, item.numPages, true);
+        if (!parsed.valid) {
+          hasError = true;
+          if (!firstError) firstError = `${item.name}: ${parsed.error}`;
+        } else {
+          totalPages += parsed.pages.length;
+          const ratio = parsed.pages.length / Math.max(1, item.numPages);
+          estBytes += Math.round(item.size * ratio);
+        }
+      }
+
+      document.getElementById('mergeStatFiles').textContent = filesCount;
+      document.getElementById('mergeStatPages').textContent = totalPages;
+      document.getElementById('mergeStatSize').textContent = formatBytes(estBytes);
+
+      const errBanner = document.getElementById('mergeErrorBanner');
+      const errText = document.getElementById('mergeErrorText');
+      if (hasError) {
+        errBanner.classList.remove('hidden');
+        errText.textContent = firstError;
+      } else {
+        errBanner.classList.add('hidden');
+      }
+
+      const canMerge = filesCount >= 1 && totalPages >= 1 && !hasError;
+      document.getElementById('btnMergeDownload').disabled = !canMerge;
+      document.getElementById('btnMergeAndEdit').disabled = !canMerge;
+    }
+
+    async function buildMergedPdfBytes() {
+      const outDoc = await PDFDocument.create();
+      for (const item of state.mergeQueue) {
+        const parsed = parsePageRangeList(item.rangeStr, item.numPages, true);
+        if (!parsed.valid) throw new Error(`${item.name}: ${parsed.error}`);
+        const srcDoc = await PDFDocument.load(item.bytes.slice(), { ignoreEncryption: true });
+        const copied = await outDoc.copyPages(srcDoc, parsed.pages.map((p) => p - 1));
+        copied.forEach((pg) => outDoc.addPage(pg));
+      }
+      return new Uint8Array(await outDoc.save());
+    }
+
+    async function handleMergeAction(openInStudio = false) {
+      if (state.mergeQueue.length === 0) return;
+      const outName = ensurePdfExt(document.getElementById('mergeOutputName').value);
+      setLoading(true, openInStudio ? 'Merging & loading into Studio...' : 'Merging PDFs...');
+      try {
+        const mergedBytes = await buildMergedPdfBytes();
+        if (openInStudio) {
+          await loadSinglePdfFromBytes(mergedBytes, outName);
+          switchTab('organize');
+          showToast(`Merged into "${outName}" (${state.numPages} pages) — now ready to organize, split, or sign!`, 'success');
+        } else {
+          triggerDownload(new Blob([mergedBytes], { type: 'application/pdf' }), outName);
+          showToast(`Downloaded "${outName}"!`, 'success');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Merge failed: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    /* =========================================================
+       SHARED SINGLE-DOCUMENT LOADER & SAMPLE 5-PAGE PDF
+       ========================================================= */
+    async function loadSample5PagePdf() {
+      setLoading(true, 'Generating 5-page sample PDF...');
+      try {
+        const pages = [
+          {
+            title: 'PROJECT LAUNCH BRIEF',
+            subtitle: 'Page 1 — Executive Summary',
+            accent: rgb(0.98, 0.80, 0.08),
+            lines: [
+              'Welcome to KLASSKIT PDF STUDIO!',
+              'This 5-page sample document was generated 100% locally in your browser.',
+              '',
+              'Try switching across all Studio tools:',
+              '  • PDF Organizer: Drag-and-drop, rotate, duplicate, undo, or delete.',
+              '  • PDF Splitter: Shift+Click thumbnails, extract, split groups, or burst.',
+              '  • Sign PDF: Jump to Page 5 and drop your signature & date stamp!',
+            ],
+          },
+          {
+            title: 'ROADMAP & MILESTONES',
+            subtitle: 'Page 2 — Quarterly Delivery Plan',
+            accent: rgb(0.22, 0.74, 0.97),
+            lines: [
+              'Q1: Multi-file PDF Merge & Page Range Filters',
+              'Q2: Visual Page Organizer with Undo History',
+              'Q3: Smart Range Splitter & JSZip Burst Export',
+              'Q4: Interactive Signature Studio & Rotation-Aware Embedding',
+            ],
+          },
+          {
+            title: 'BUDGET & PRIVACY AUDIT',
+            subtitle: 'Page 3 — Zero-Upload Architecture',
+            accent: rgb(0.20, 0.83, 0.60),
+            lines: [
+              'Cloud Upload Bandwidth:  $0.00 (100% Client-Side)',
+              'Server Storage Costs:    $0.00 (Nothing Leaves Your Device)',
+              'Data Privacy Score:      100% Local Memory Execution',
+            ],
+          },
+          {
+            title: 'STANDARD TERMS',
+            subtitle: 'Page 4 — Usage Guidelines',
+            accent: rgb(0.65, 0.55, 0.98),
+            lines: [
+              '1. Vector text and original page geometry remain intact.',
+              '2. Page rotations (0°, 90°, 180°, 270°) are accurately preserved.',
+              '3. Signatures are embedded as crisp transparent PNG overlays.',
+            ],
+          },
+          {
+            title: 'APPROVAL & SIGNATURE SHEET',
+            subtitle: 'Page 5 — Sign Below in the Sign PDF Tab',
+            accent: rgb(0.98, 0.44, 0.52),
+            lines: [
+              'By signing below, you confirm that KLASSKIT PDF STUDIO handles',
+              'merging, organizing, splitting, and signing smoothly.',
+              '',
+              'Authorized Signer:',
+            ],
+            isSignaturePage: true,
+          },
+        ];
+
+        const bytes = await buildStyledPdfBytes('Sample_5Page_Studio.pdf', pages);
+        await loadSinglePdfFromBytes(bytes, 'Sample_5Page_Studio.pdf');
+        showToast('Loaded Sample 5-Page PDF into Studio!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to generate sample PDF: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function handleSingleFileSelection(file) {
+      if (!file) return;
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        showToast('Please select a valid .pdf file.', 'error');
+        return;
+      }
+      setLoading(true, 'Reading PDF document...');
+      try {
+        const buffer = await file.arrayBuffer();
+        await loadSinglePdfFromBytes(new Uint8Array(buffer), file.name);
+        showToast(`Loaded "${file.name}" (${state.numPages} pages)`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Could not open PDF. It may be encrypted or damaged.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function loadSinglePdfFromBytes(bytes, fileName) {
+      const nextBytes = new Uint8Array(bytes);
+      const loadingTask = pdfjsLib.getDocument({ data: nextBytes.slice() });
+      const nextDoc = await loadingTask.promise;
+      const nextNumPages = nextDoc.numPages;
+      const nextThumbnails = new Map();
+
+      try {
+        // Render HiDPI thumbnails for Organizer & Splitter before committing state
+        setLoading(true, `Rendering ${nextNumPages} page thumbnails...`);
+        const thumbCanvas = document.createElement('canvas');
+        const thumbCtx = thumbCanvas.getContext('2d');
+
+        for (let p = 1; p <= nextNumPages; p++) {
+          const page = await nextDoc.getPage(p);
+          const unscaled = page.getViewport({ scale: 1 });
+          const scale = 250 / unscaled.width;
+          const viewport = page.getViewport({ scale });
+
+          thumbCanvas.width = Math.floor(viewport.width);
+          thumbCanvas.height = Math.floor(viewport.height);
+          thumbCtx.fillStyle = '#ffffff';
+          thumbCtx.fillRect(0, 0, thumbCanvas.width, thumbCanvas.height);
+
+          await page.render({ canvasContext: thumbCtx, viewport }).promise;
+          nextThumbnails.set(p, thumbCanvas.toDataURL('image/jpeg', 0.86));
+        }
+      } catch (err) {
+        try { nextDoc.destroy(); } catch (_) {}
+        throw err;
+      }
+
+      // Commit atomically after parsing & rendering succeed
+      if (state.pdfJsDoc) {
+        try { state.pdfJsDoc.destroy(); } catch (_) {}
+      }
+
+      state.pdfBytes = nextBytes;
+      state.fileName = fileName;
+      state.fileSize = nextBytes.byteLength;
+      state.pdfJsDoc = nextDoc;
+      state.numPages = nextNumPages;
+      state.thumbnails = nextThumbnails;
+
+      // Update Single-Document Header Bar
+      document.getElementById('singleFileName').textContent = state.fileName;
+      document.getElementById('singleFileMeta').textContent =
+        `${state.numPages} ${state.numPages === 1 ? 'page' : 'pages'} • ${formatBytes(state.fileSize)}`;
+
+      // Initialize all 3 Single-Doc Tools
+      resetOrganizerState(false);
+      resetSplitterState();
+      resetSignState();
+
+      // Refresh active view
+      switchTab(state.activeTab === 'merge' ? 'organize' : state.activeTab);
+    }
+
+    /* =========================================================
+       TOOL 2: PDF ORGANIZER (WITH UNDO HISTORY)
+       ========================================================= */
+    function pushOrgHistory() {
+      const snapshot = state.orgPages.map((p) => ({ ...p }));
+      state.orgHistory.push(snapshot);
+      if (state.orgHistory.length > 30) state.orgHistory.shift();
+      updateOrgUndoBtn();
+    }
+
+    function updateOrgUndoBtn() {
+      document.getElementById('btnOrgUndo').disabled = state.orgHistory.length === 0;
+    }
+
+    function resetOrganizerState(recordUndo = true) {
+      if (recordUndo && state.orgPages.length > 0) pushOrgHistory();
+      else state.orgHistory = [];
+
+      state.orgPages = [];
+      for (let i = 1; i <= state.numPages; i++) {
+        state.orgPages.push({ id: uid(), origPage: i, rotation: 0 });
+      }
+      updateOrgUndoBtn();
+      renderOrganizerGrid();
+    }
+
+    function renderOrganizerGrid() {
+      const grid = document.getElementById('organizeGrid');
+      document.getElementById('orgPageSummary').textContent =
+        `${state.orgPages.length} ${state.orgPages.length === 1 ? 'page' : 'pages'}`;
+
+      grid.innerHTML = '';
+
+      state.orgPages.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'drag-item brutal-card p-2.5 flex flex-col gap-2 cursor-grab active:cursor-grabbing';
+        card.draggable = true;
+        card.dataset.index = idx;
+
+        const thumbUrl = state.thumbnails.get(item.origPage);
+        const isSideways = item.rotation % 180 !== 0;
+        const rotStyle = `transform: rotate(${item.rotation}deg) scale(${isSideways ? 0.72 : 1}); transition: transform 0.2s ease;`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="px-2 py-0.5 text-xs font-extrabold rounded-lg accent-yellow border-2 border-[var(--border)]">
+              #${idx + 1}
+            </span>
+            <div class="flex items-center gap-1">
+              <span class="text-[11px] font-extrabold text-[var(--text-muted)]">Orig p.${item.origPage}</span>
+              ${item.rotation ? `<span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded accent-sky border border-[var(--border)]">${item.rotation}°</span>` : ''}
+            </div>
+          </div>
+
+          <div class="relative w-full aspect-[3/4] rounded-lg border-2 border-[var(--border)] bg-white overflow-hidden flex items-center justify-center p-1.5">
+            <img src="${thumbUrl}" alt="Page ${item.origPage}" class="max-w-full max-h-full object-contain pointer-events-none select-none" style="${rotStyle}" />
+          </div>
+
+          <!-- Move Left/Right + Action Buttons -->
+          <div class="grid grid-cols-6 gap-1 pt-0.5">
+            <button data-org-act="left" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} type="button" class="p-1.5 brutal-btn brutal-btn-sm bg-[var(--surface)]" title="Move Left">
+              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+            </button>
+            <button data-org-act="right" data-idx="${idx}" ${idx === state.orgPages.length - 1 ? 'disabled' : ''} type="button" class="p-1.5 brutal-btn brutal-btn-sm bg-[var(--surface)]" title="Move Right">
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+            <button data-org-act="rotL" data-idx="${idx}" type="button" class="p-1.5 brutal-btn brutal-btn-sm bg-[var(--surface)]" title="Rotate -90°">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            </button>
+            <button data-org-act="rotR" data-idx="${idx}" type="button" class="p-1.5 brutal-btn brutal-btn-sm bg-[var(--surface)]" title="Rotate +90°">
+              <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+            </button>
+            <button data-org-act="dup" data-idx="${idx}" type="button" class="p-1.5 brutal-btn brutal-btn-sm accent-sky" title="Duplicate Page">
+              <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i>
+            </button>
+            <button data-org-act="del" data-idx="${idx}" type="button" class="p-1.5 brutal-btn brutal-btn-sm accent-coral" title="Delete Page">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+
+        // Drag & Drop Events
+        card.addEventListener('dragstart', (e) => {
+          state.orgDragIdx = idx;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', String(idx));
+        });
+
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          if (state.orgDragIdx !== null && state.orgDragIdx !== idx) {
+            card.classList.add('drag-over');
+          }
+        });
+
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          const fromIdx = state.orgDragIdx;
+          if (fromIdx === null || fromIdx === idx) return;
+          pushOrgHistory();
+          const [moved] = state.orgPages.splice(fromIdx, 1);
+          state.orgPages.splice(idx, 0, moved);
+          state.orgDragIdx = null;
+          renderOrganizerGrid();
+        });
+
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          document.querySelectorAll('#organizeGrid .drag-over').forEach((el) => el.classList.remove('drag-over'));
+          state.orgDragIdx = null;
+        });
+
+        grid.appendChild(card);
+      });
+
+      lucide.createIcons({ root: grid });
+    }
+
+    function handleOrganizerCardAction(e) {
+      const btn = e.target.closest('[data-org-act]');
+      if (!btn || btn.disabled) return;
+      const act = btn.dataset.orgAct;
+      const idx = parseInt(btn.dataset.idx, 10);
+      const item = state.orgPages[idx];
+      if (!item) return;
+
+      if (act === 'del' && state.orgPages.length <= 1) {
+        showToast('Cannot delete the last remaining page!', 'warn');
+        return;
+      }
+
+      pushOrgHistory();
+
+      if (act === 'left' && idx > 0) {
+        [state.orgPages[idx - 1], state.orgPages[idx]] = [state.orgPages[idx], state.orgPages[idx - 1]];
+      } else if (act === 'right' && idx < state.orgPages.length - 1) {
+        [state.orgPages[idx], state.orgPages[idx + 1]] = [state.orgPages[idx + 1], state.orgPages[idx]];
+      } else if (act === 'rotL') {
+        item.rotation = (item.rotation + 270) % 360;
+      } else if (act === 'rotR') {
+        item.rotation = (item.rotation + 90) % 360;
+      } else if (act === 'dup') {
+        state.orgPages.splice(idx + 1, 0, {
+          id: uid(),
+          origPage: item.origPage,
+          rotation: item.rotation,
+        });
+        showToast(`Duplicated page #${idx + 1}`, 'info');
+      } else if (act === 'del') {
+        state.orgPages.splice(idx, 1);
+      }
+
+      renderOrganizerGrid();
+    }
+
+    async function buildOrganizedPdfBytes() {
+      const srcDoc = await PDFDocument.load(state.pdfBytes.slice(), { ignoreEncryption: true });
+      const outDoc = await PDFDocument.create();
+
+      for (const item of state.orgPages) {
+        const [copied] = await outDoc.copyPages(srcDoc, [item.origPage - 1]);
+        if (item.rotation !== 0) {
+          const existingAngle = copied.getRotation().angle || 0;
+          copied.setRotation(degrees((existingAngle + item.rotation) % 360));
+        }
+        outDoc.addPage(copied);
+      }
+
+      return new Uint8Array(await outDoc.save());
+    }
+
+    async function exportOrganizedPdf() {
+      if (state.orgPages.length === 0) return;
+      setLoading(true, 'Building organized PDF...');
+      try {
+        const outBytes = await buildOrganizedPdfBytes();
+        triggerDownload(new Blob([outBytes], { type: 'application/pdf' }), `${baseName(state.fileName)}_organized.pdf`);
+        showToast(`Exported organized PDF (${state.orgPages.length} pages)!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Export failed: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function applyOrganizedToStudio() {
+      if (state.orgPages.length === 0) return;
+      const hasPlacements = Object.values(state.placements).some((arr) => arr && arr.length > 0);
+      const doApply = async () => {
+        setLoading(true, 'Applying organizer changes to Studio...');
+        try {
+          const outBytes = await buildOrganizedPdfBytes();
+          await loadSinglePdfFromBytes(outBytes, state.fileName);
+          showToast('Applied changes to Studio PDF — Splitter & Sign are now updated!', 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Apply failed: ' + err.message, 'error');
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      if (hasPlacements) {
+        openStudioConfirmModal(
+          'Apply Changes to Studio?',
+          'Updating the active Studio PDF will sync Organizer changes to Splitter and Sign PDF, and clear existing Sign overlays.',
+          doApply
+        );
+      } else {
+        await doApply();
+      }
+    }
+
+    /* =========================================================
+       TOOL 3: PDF SPLITTER (SHIFT+CLICK & DYNAMIC RANGE GROUPS)
+       ========================================================= */
+    function resetSplitterState() {
+      state.splitMode = 'extract';
+      state.selectedPages = new Set([1]);
+      state.lastSplitClickedPage = 1;
+
+      const mid = Math.max(1, Math.ceil(state.numPages / 2));
+      state.rangeGroups = state.numPages >= 2
+        ? [
+            { id: uid(), name: 'part_1', rangeStr: `1-${mid}` },
+            { id: uid(), name: 'part_2', rangeStr: `${mid + 1}-${state.numPages}` },
+          ]
+        : [{ id: uid(), name: 'part_1', rangeStr: '1' }];
+
+      document.getElementById('splitExtractInput').value = '1';
+      document.getElementById('splitBulkRangesInput').value = state.rangeGroups.map((g) => g.rangeStr).join(', ');
+
+      setSplitMode('extract');
+    }
+
+    function setSplitMode(mode) {
+      state.splitMode = mode;
+
+      document.querySelectorAll('.split-mode-btn').forEach((btn) => {
+        const active = btn.dataset.splitMode === mode;
+        btn.classList.remove('accent-lavender', 'bg-[var(--surface)]');
+        btn.classList.add(active ? 'accent-lavender' : 'bg-[var(--surface)]');
+      });
+
+      document.getElementById('splitExtractBox').classList.toggle('hidden', mode !== 'extract');
+      document.getElementById('splitRangesBox').classList.toggle('hidden', mode !== 'ranges');
+
+      if (mode === 'extract') {
+        document.getElementById('splitExtractInput').value = formatPageSetToRanges(state.selectedPages);
+      } else if (mode === 'ranges') {
+        renderSplitGroupRows();
+      }
+
+      renderSplitGrid();
+      updateSplitPreview();
+    }
+
+    function updateSplitHeaderBadge() {
+      const badge = document.getElementById('splitSelectedBadge');
+      if (!badge) return;
+      if (state.splitMode === 'extract') {
+        badge.textContent = `${state.selectedPages.size} selected`;
+      } else if (state.splitMode === 'ranges') {
+        const count = state.rangeGroups.length;
+        badge.textContent = `${count} ${count === 1 ? 'group' : 'groups'}`;
+      } else {
+        badge.textContent = `All ${state.numPages} pages`;
+      }
+    }
+
+    function renderSplitGrid() {
+      const grid = document.getElementById('splitGrid');
+      updateSplitHeaderBadge();
+      grid.innerHTML = '';
+
+      for (let p = 1; p <= state.numPages; p++) {
+        const isSelected = state.splitMode === 'extract' && state.selectedPages.has(p);
+        const card = document.createElement('div');
+        card.className = `split-card brutal-card p-2 flex flex-col gap-2 ${isSelected ? 'selected' : ''}`;
+        card.dataset.page = p;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold">Page ${p}</span>
+            <span class="w-6 h-6 rounded-full border-2 border-[#111827] flex items-center justify-center ${isSelected ? 'accent-mint' : 'bg-white'}">
+              ${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5 text-[#111827]"></i>' : ''}
+            </span>
+          </div>
+          <div class="w-full aspect-[3/4] rounded-lg border-2 border-[var(--border)] bg-white overflow-hidden flex items-center justify-center p-1">
+            <img src="${state.thumbnails.get(p)}" alt="Page ${p}" class="max-w-full max-h-full object-contain pointer-events-none" />
+          </div>
+        `;
+
+        card.addEventListener('click', (e) => {
+          if (state.splitMode !== 'extract') setSplitMode('extract');
+
+          if (e.shiftKey && state.lastSplitClickedPage !== null) {
+            const lo = Math.min(state.lastSplitClickedPage, p);
+            const hi = Math.max(state.lastSplitClickedPage, p);
+            for (let k = lo; k <= hi; k++) state.selectedPages.add(k);
+          } else {
+            if (state.selectedPages.has(p)) state.selectedPages.delete(p);
+            else state.selectedPages.add(p);
+          }
+          state.lastSplitClickedPage = p;
+
+          document.getElementById('splitExtractInput').value = formatPageSetToRanges(state.selectedPages);
+          renderSplitGrid();
+          updateSplitPreview();
+        });
+
+        grid.appendChild(card);
+      }
+
+      lucide.createIcons({ root: grid });
+    }
+
+    function renderSplitGroupRows() {
+      updateSplitHeaderBadge();
+      const container = document.getElementById('splitGroupRows');
+      container.innerHTML = '';
+
+      state.rangeGroups.forEach((grp, idx) => {
+        const parsed = parsePageRangeList(grp.rangeStr, state.numPages, false);
+        const row = document.createElement('div');
+        row.className = 'brutal-surface-alt p-2 space-y-1.5';
+        row.innerHTML = `
+          <div class="flex items-center gap-1.5">
+            <input
+              type="text"
+              data-grp-name="${grp.id}"
+              value="${escapeHtml(grp.name)}"
+              placeholder="part_${idx + 1}"
+              class="w-[42%] px-2 py-1 text-xs font-bold brutal-input"
+              title="Output filename suffix"
+            />
+            <input
+              type="text"
+              data-grp-range="${grp.id}"
+              value="${escapeHtml(grp.rangeStr)}"
+              placeholder="e.g. 1-2"
+              class="flex-1 min-w-0 px-2 py-1 text-xs font-bold brutal-input ${parsed.valid ? '' : 'input-error'}"
+              title="Page range"
+            />
+            <button data-grp-del="${grp.id}" ${state.rangeGroups.length <= 1 ? 'disabled' : ''} type="button" class="p-1.5 brutal-btn brutal-btn-sm accent-coral shrink-0" title="Remove group">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div class="flex items-center justify-between text-[11px] font-extrabold px-0.5">
+            <span class="${parsed.valid ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}">
+              ${parsed.valid ? `${parsed.pages.length} ${parsed.pages.length === 1 ? 'page' : 'pages'}` : escapeHtml(parsed.error)}
+            </span>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+
+      lucide.createIcons({ root: container });
+    }
+
+    function updateSplitPreview() {
+      const summaryEl = document.getElementById('splitPreviewSummary');
+      const listEl = document.getElementById('splitPreviewList');
+      const execBtn = document.getElementById('btnExecuteSplit');
+      const extractErrEl = document.getElementById('splitExtractError');
+
+      extractErrEl.classList.add('hidden');
+      listEl.innerHTML = '';
+      const base = baseName(state.fileName);
+
+      if (state.splitMode === 'burst') {
+        summaryEl.textContent = `${state.numPages} PDF files → ZIP archive`;
+        const maxShow = Math.min(state.numPages, 5);
+        for (let p = 1; p <= maxShow; p++) {
+          listEl.innerHTML += `<li>• ${escapeHtml(base)}_page_${p}.pdf (1 pg)</li>`;
+        }
+        if (state.numPages > maxShow) {
+          listEl.innerHTML += `<li>• ...and ${state.numPages - maxShow} more PDFs</li>`;
+        }
+        execBtn.disabled = false;
+        return;
+      }
+
+      if (state.splitMode === 'extract') {
+        const val = document.getElementById('splitExtractInput').value;
+        const parsed = parsePageRangeList(val, state.numPages, false);
+        if (!parsed.valid) {
+          extractErrEl.classList.remove('hidden');
+          extractErrEl.querySelector('span').textContent = parsed.error;
+          summaryEl.textContent = 'Select at least 1 valid page.';
+          execBtn.disabled = true;
+          return;
+        }
+        const uniquePages = Array.from(new Set(parsed.pages));
+        summaryEl.textContent = `1 PDF file (${uniquePages.length} ${uniquePages.length === 1 ? 'page' : 'pages'})`;
+        listEl.innerHTML = `<li>• ${escapeHtml(base)}_extracted.pdf (pages: ${escapeHtml(formatPageSetToRanges(new Set(uniquePages)))})</li>`;
+        execBtn.disabled = false;
+        return;
+      }
+
+      // Split by Ranges
+      let allValid = state.rangeGroups.length > 0;
+      let totalPages = 0;
+      const validGroups = [];
+
+      state.rangeGroups.forEach((grp, idx) => {
+        const parsed = parsePageRangeList(grp.rangeStr, state.numPages, false);
+        if (!parsed.valid) {
+          allValid = false;
+        } else {
+          totalPages += parsed.pages.length;
+          const cleanName = (grp.name || `part_${idx + 1}`).trim().replace(/[\\/:*?"<>|]/g, '_') || `part_${idx + 1}`;
+          validGroups.push({ fileName: `${base}_${cleanName}.pdf`, count: parsed.pages.length });
+        }
+      });
+
+      if (!allValid) {
+        summaryEl.textContent = 'Fix invalid range group(s) above.';
+        execBtn.disabled = true;
+        return;
+      }
+
+      const isZip = validGroups.length > 1;
+      summaryEl.textContent = `${validGroups.length} PDF ${isZip ? 'files' : 'file'} (${totalPages} total pgs)${isZip ? ' → ZIP' : ''}`;
+      validGroups.forEach((g) => {
+        listEl.innerHTML += `<li>• ${escapeHtml(g.fileName)} (${g.count} ${g.count === 1 ? 'pg' : 'pgs'})</li>`;
+      });
+      execBtn.disabled = false;
+    }
+
+    async function executeSplit() {
+      const base = baseName(state.fileName);
+      setLoading(true, 'Splitting PDF...');
+      try {
+        const srcDoc = await PDFDocument.load(state.pdfBytes.slice(), { ignoreEncryption: true });
+
+        if (state.splitMode === 'burst') {
+          const zip = new JSZip();
+          for (let p = 1; p <= state.numPages; p++) {
+            const outDoc = await PDFDocument.create();
+            const [copied] = await outDoc.copyPages(srcDoc, [p - 1]);
+            outDoc.addPage(copied);
+            zip.file(`${base}_page_${p}.pdf`, await outDoc.save());
+          }
+          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          triggerDownload(zipBlob, `${base}_burst_all.zip`);
+          showToast(`Bursted all ${state.numPages} pages into ZIP!`, 'success');
+          return;
+        }
+
+        if (state.splitMode === 'extract') {
+          const val = document.getElementById('splitExtractInput').value;
+          const parsed = parsePageRangeList(val, state.numPages, false);
+          if (!parsed.valid) {
+            showToast(parsed.error, 'error');
+            return;
+          }
+          const uniquePages = Array.from(new Set(parsed.pages));
+          const outDoc = await PDFDocument.create();
+          const copied = await outDoc.copyPages(srcDoc, uniquePages.map((p) => p - 1));
+          copied.forEach((pg) => outDoc.addPage(pg));
+          triggerDownload(new Blob([await outDoc.save()], { type: 'application/pdf' }), `${base}_extracted.pdf`);
+          showToast(`Extracted ${uniquePages.length} ${uniquePages.length === 1 ? 'page' : 'pages'} into PDF!`, 'success');
+          return;
+        }
+
+        // Split by Ranges
+        const jobs = [];
+        for (let i = 0; i < state.rangeGroups.length; i++) {
+          const grp = state.rangeGroups[i];
+          const parsed = parsePageRangeList(grp.rangeStr, state.numPages, false);
+          if (!parsed.valid) {
+            showToast(`Group #${i + 1}: ${parsed.error}`, 'error');
+            return;
+          }
+          const cleanName = (grp.name || `part_${i + 1}`).trim().replace(/[\\/:*?"<>|]/g, '_') || `part_${i + 1}`;
+          jobs.push({ fileName: `${base}_${cleanName}.pdf`, pages: parsed.pages });
+        }
+
+        if (jobs.length === 1) {
+          const outDoc = await PDFDocument.create();
+          const copied = await outDoc.copyPages(srcDoc, jobs[0].pages.map((p) => p - 1));
+          copied.forEach((pg) => outDoc.addPage(pg));
+          triggerDownload(new Blob([await outDoc.save()], { type: 'application/pdf' }), jobs[0].fileName);
+          showToast(`Downloaded "${jobs[0].fileName}"!`, 'success');
+        } else {
+          const zip = new JSZip();
+          const usedNames = new Set();
+          for (const job of jobs) {
+            let finalName = job.fileName;
+            let suffix = 2;
+            while (usedNames.has(finalName)) {
+              finalName = job.fileName.replace(/\.pdf$/i, `_${suffix++}.pdf`);
+            }
+            usedNames.add(finalName);
+
+            const outDoc = await PDFDocument.create();
+            const copied = await outDoc.copyPages(srcDoc, job.pages.map((p) => p - 1));
+            copied.forEach((pg) => outDoc.addPage(pg));
+            zip.file(finalName, await outDoc.save());
+          }
+          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          triggerDownload(zipBlob, `${base}_split_ranges.zip`);
+          showToast(`Bundled ${jobs.length} split PDFs into ZIP!`, 'success');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Split failed: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    /* =========================================================
+       TOOL 4: SIGN PDF (VIEWER, STUDIO, DATE STAMP, EXPORT)
+       ========================================================= */
+    const PDF_STUDIO_DB_NAME = 'PDFStudioDB';
+    const PDF_STUDIO_STORE_NAME = 'kv';
+    const PDF_STUDIO_SIGS_KEY = 'saved_sigs';
+    const LEGACY_SIGS_LS_KEY = 'brutal_pdf_saved_sigs';
+
+    function openPdfStudioDb() {
+      return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') {
+          reject(new Error('IndexedDB unavailable'));
+          return;
+        }
+        const req = indexedDB.open(PDF_STUDIO_DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(PDF_STUDIO_STORE_NAME)) {
+            db.createObjectStore(PDF_STUDIO_STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('Failed to open PDFStudioDB'));
+      });
+    }
+
+    function isValidSigEntry(item) {
+      return Boolean(
+        item &&
+        typeof item === 'object' &&
+        typeof item.dataUrl === 'string' &&
+        item.dataUrl.startsWith('data:image/')
+      );
+    }
+
+    async function loadSavedSignaturesFromStorage() {
+      let sigs = [];
+      let db = null;
+      try {
+        db = await openPdfStudioDb();
+        const stored = await new Promise((resolve, reject) => {
+          const tx = db.transaction(PDF_STUDIO_STORE_NAME, 'readonly');
+          const req = tx.objectStore(PDF_STUDIO_STORE_NAME).get(PDF_STUDIO_SIGS_KEY);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error || new Error('Failed to read saved signatures'));
+        });
+        if (Array.isArray(stored)) {
+          sigs = stored.filter(isValidSigEntry);
+        }
+      } catch (err) {
+        console.warn('Could not read saved signatures from IndexedDB:', err);
+      } finally {
+        try { if (db) db.close(); } catch (_) {}
+      }
+
+      // Migrate any legacy localStorage signatures into IndexedDB
+      let migrated = false;
+      try {
+        const rawLegacy = localStorage.getItem(LEGACY_SIGS_LS_KEY);
+        if (rawLegacy) {
+          const parsed = JSON.parse(rawLegacy);
+          if (Array.isArray(parsed)) {
+            const legacyValid = parsed.filter(isValidSigEntry);
+            if (legacyValid.length > 0) {
+              const seenIds = new Set(sigs.map((s) => s.id));
+              for (const item of legacyValid) {
+                if (!seenIds.has(item.id)) {
+                  sigs.push(item);
+                  seenIds.add(item.id);
+                }
+              }
+              sigs = sigs.slice(0, 12);
+              migrated = true;
+            }
+          }
+          localStorage.removeItem(LEGACY_SIGS_LS_KEY);
+        }
+      } catch (_) {}
+
+      state.savedSignatures = sigs.slice(0, 12);
+      if (migrated) {
+        await persistSavedSignatures();
+      }
+      renderSavedSigTray();
+    }
+
+    async function persistSavedSignatures() {
+      const payload = state.savedSignatures.filter(isValidSigEntry).slice(0, 12);
+      let db = null;
+      try {
+        db = await openPdfStudioDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(PDF_STUDIO_STORE_NAME, 'readwrite');
+          tx.objectStore(PDF_STUDIO_STORE_NAME).put(payload, PDF_STUDIO_SIGS_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error || new Error('Failed to persist saved signatures'));
+        });
+      } catch (err) {
+        console.warn('Could not save signatures to IndexedDB:', err);
+      } finally {
+        try { if (db) db.close(); } catch (_) {}
+      }
+    }
+
+    function resetSignState() {
+      state.signPage = 1;
+      state.signZoom = 1.0;
+      state.placements = {};
+      state.activePlacementId = null;
+      updateSignCounters();
+    }
+
+    function populateSignPageSelect() {
+      const sel = document.getElementById('signPageSelect');
+      sel.innerHTML = '';
+      for (let p = 1; p <= state.numPages; p++) {
+        const count = (state.placements[p] || []).length;
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = `Page ${p} of ${state.numPages}${count ? ` (${count})` : ''}`;
+        if (p === state.signPage) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      document.getElementById('btnSignPrev').disabled = state.signPage <= 1;
+      document.getElementById('btnSignNext').disabled = state.signPage >= state.numPages;
+    }
+
+    function updateSignCounters() {
+      let total = 0;
+      const signedPages = [];
+      for (let p = 1; p <= state.numPages; p++) {
+        const list = state.placements[p] || [];
+        if (list.length > 0) {
+          total += list.length;
+          signedPages.push({ page: p, count: list.length });
+        }
+      }
+
+      document.getElementById('signTotalBadge').textContent = `${total} placed`;
+      const tabBadge = document.getElementById('tabSignBadge');
+      tabBadge.textContent = total;
+      tabBadge.classList.toggle('hidden', total === 0);
+
+      const strip = document.getElementById('signedPagesStrip');
+      const badges = document.getElementById('signedPagesBadges');
+      if (signedPages.length === 0) {
+        strip.classList.add('hidden');
+      } else {
+        strip.classList.remove('hidden');
+        badges.innerHTML = '';
+        signedPages.forEach(({ page, count }) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-2 py-0.5 rounded-lg border-2 border-[var(--border)] text-xs font-extrabold cursor-pointer ${page === state.signPage ? 'accent-yellow' : 'bg-[var(--surface)]'}`;
+          btn.textContent = `p.${page} (${count})`;
+          btn.onclick = () => {
+            state.signPage = page;
+            populateSignPageSelect();
+            renderSignPage();
+          };
+          badges.appendChild(btn);
+        });
+      }
+    }
+
+    let currentSignRenderTask = null;
+    let signRenderSeq = 0;
+    async function renderSignPage() {
+      if (!state.pdfJsDoc) return;
+      const seq = ++signRenderSeq;
+      const canvas = document.getElementById('signPdfCanvas');
+      const ctx = canvas.getContext('2d');
+
+      if (currentSignRenderTask) {
+        const prevTask = currentSignRenderTask;
+        currentSignRenderTask = null;
+        try {
+          prevTask.cancel();
+          await prevTask.promise;
+        } catch (_) {}
+      }
+
+      if (seq !== signRenderSeq || !state.pdfJsDoc) return;
+
+      const page = await state.pdfJsDoc.getPage(state.signPage);
+      if (seq !== signRenderSeq || !state.pdfJsDoc) return;
+
+      const baseViewport = page.getViewport({ scale: 1 });
+      const viewportEl = document.getElementById('signViewport');
+      const availWidth = Math.max(300, (viewportEl.clientWidth || 680) - 44);
+      const fitBaseScale = Math.min(1.4, availWidth / baseViewport.width);
+      const cssScale = fitBaseScale * state.signZoom;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const cssViewport = page.getViewport({ scale: cssScale });
+      const renderViewport = page.getViewport({ scale: cssScale * dpr });
+
+      canvas.width = Math.floor(renderViewport.width);
+      canvas.height = Math.floor(renderViewport.height);
+      canvas.style.width = `${Math.floor(cssViewport.width)}px`;
+      canvas.style.height = `${Math.floor(cssViewport.height)}px`;
+
+      document.getElementById('signZoomLabel').textContent = `${Math.round(state.signZoom * 100)}%`;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const task = page.render({ canvasContext: ctx, viewport: renderViewport });
+      currentSignRenderTask = task;
+      try {
+        await task.promise;
+      } catch (e) {
+        if (e.name !== 'RenderingCancelledException') console.error(e);
+      } finally {
+        if (currentSignRenderTask === task) currentSignRenderTask = null;
+      }
+
+      if (seq !== signRenderSeq) return;
+      renderSignOverlays();
+      updateSignCounters();
+    }
+
+    function renderSignOverlays() {
+      const layer = document.getElementById('signOverlayLayer');
+      layer.innerHTML = '';
+
+      const list = state.placements[state.signPage] || [];
+      list.forEach((item) => {
+        const box = document.createElement('div');
+        box.className = `sig-overlay ${state.activePlacementId === item.id ? 'active' : ''}`;
+        box.style.left = `${item.xPct * 100}%`;
+        box.style.top = `${item.yPct * 100}%`;
+        box.style.width = `${item.wPct * 100}%`;
+        box.style.height = `${item.hPct * 100}%`;
+
+        box.innerHTML = `
+          <img alt="Signature overlay" class="w-full h-full object-contain pointer-events-none select-none" />
+          <button type="button" class="sig-delete-btn" title="Remove overlay">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+          <div class="sig-resize-handle" title="Drag to resize">
+            <i data-lucide="maximize-2" class="w-3 h-3 text-[#111827] rotate-90"></i>
+          </div>
+        `;
+        const overlayImg = box.querySelector('img');
+        if (overlayImg && isValidSigEntry(item)) {
+          overlayImg.src = item.dataUrl;
+        }
+
+        // Remove overlay
+        box.querySelector('.sig-delete-btn').addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          state.placements[state.signPage] = (state.placements[state.signPage] || []).filter((p) => p.id !== item.id);
+          if (state.activePlacementId === item.id) state.activePlacementId = null;
+          renderSignOverlays();
+          populateSignPageSelect();
+          updateSignCounters();
+        });
+
+        // Drag to move within page bounds
+        box.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          if (e.target.closest('.sig-resize-handle') || e.target.closest('.sig-delete-btn')) return;
+          e.preventDefault();
+          state.activePlacementId = item.id;
+          document.querySelectorAll('.sig-overlay').forEach((el) => el.classList.remove('active'));
+          box.classList.add('active');
+
+          const rect = layer.getBoundingClientRect();
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origXPct = item.xPct;
+          const origYPct = item.yPct;
+
+          const onMove = (ev) => {
+            const dxPct = (ev.clientX - startX) / rect.width;
+            const dyPct = (ev.clientY - startY) / rect.height;
+            item.xPct = Math.max(0, Math.min(1 - item.wPct, origXPct + dxPct));
+            item.yPct = Math.max(0, Math.min(1 - item.hPct, origYPct + dyPct));
+            box.style.left = `${item.xPct * 100}%`;
+            box.style.top = `${item.yPct * 100}%`;
+          };
+
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        });
+
+        // Bottom-right resize handle (preserves aspect ratio)
+        box.querySelector('.sig-resize-handle').addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          e.stopPropagation();
+          e.preventDefault();
+          state.activePlacementId = item.id;
+          const rect = layer.getBoundingClientRect();
+          const startX = e.clientX;
+          const origWPx = item.wPct * rect.width;
+
+          const onMove = (ev) => {
+            const maxWPx = rect.width - item.xPct * rect.width;
+            const maxHPx = rect.height - item.yPct * rect.height;
+            let newWPx = Math.max(40, Math.min(maxWPx, origWPx + (ev.clientX - startX)));
+            let newHPx = newWPx / item.aspect;
+            if (newHPx > maxHPx) {
+              newHPx = maxHPx;
+              newWPx = newHPx * item.aspect;
+            }
+            item.wPct = newWPx / rect.width;
+            item.hPct = newHPx / rect.height;
+            box.style.width = `${item.wPct * 100}%`;
+            box.style.height = `${item.hPct * 100}%`;
+          };
+
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        });
+
+        layer.appendChild(box);
+      });
+
+      lucide.createIcons({ root: layer });
+    }
+
+    function placeOverlayOnCurrentPage(asset, defaultWidthFraction = 0.30) {
+      const layer = document.getElementById('signOverlayLayer');
+      const rect = layer.getBoundingClientRect();
+      const pageW = rect.width || 600;
+      const pageH = rect.height || 800;
+
+      const aspect = asset.width / Math.max(1, asset.height);
+      let wPx = Math.min(220, pageW * defaultWidthFraction);
+      let hPx = wPx / aspect;
+      if (hPx > pageH * 0.35) {
+        hPx = pageH * 0.35;
+        wPx = hPx * aspect;
+      }
+
+      const wPct = wPx / pageW;
+      const hPct = hPx / pageH;
+
+      const existing = state.placements[state.signPage] || [];
+      const offset = (existing.length % 5) * 0.03;
+
+      const placement = {
+        id: uid(),
+        dataUrl: asset.dataUrl,
+        xPct: Math.min(1 - wPct, 0.25 + offset),
+        yPct: Math.min(1 - hPct, 0.56 + offset),
+        wPct,
+        hPct,
+        aspect,
+      };
+
+      if (!state.placements[state.signPage]) state.placements[state.signPage] = [];
+      state.placements[state.signPage].push(placement);
+      state.activePlacementId = placement.id;
+
+      renderSignOverlays();
+      populateSignPageSelect();
+      updateSignCounters();
+    }
+
+    /* =========================================================
+       SIGNATURE CREATION: DRAW, TYPE, UPLOAD (WHITE BG REMOVAL), DATE STAMP
+       ========================================================= */
+    let drawCtx = null;
+    let isDrawing = false;
+
+    function initDrawPad() {
+      const canvas = document.getElementById('drawPadCanvas');
+      drawCtx = canvas.getContext('2d');
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - rect.left) * (canvas.width / Math.max(1, rect.width)),
+          y: (e.clientY - rect.top) * (canvas.height / Math.max(1, rect.height)),
+        };
+      };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        if (!state.drawHasInk) resizeDrawPadCanvas();
+        canvas.setPointerCapture(e.pointerId);
+        isDrawing = true;
+        state.drawHasInk = true;
+        document.getElementById('drawPadHint').classList.add('hidden');
+        const pos = getPos(e);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const strokePx = state.drawWidth * dpr;
+
+        drawCtx.fillStyle = state.drawColor;
+        drawCtx.beginPath();
+        drawCtx.arc(pos.x, pos.y, strokePx / 2, 0, Math.PI * 2);
+        drawCtx.fill();
+
+        drawCtx.beginPath();
+        drawCtx.moveTo(pos.x, pos.y);
+        drawCtx.lineCap = 'round';
+        drawCtx.lineJoin = 'round';
+        drawCtx.strokeStyle = state.drawColor;
+        drawCtx.lineWidth = strokePx;
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!isDrawing) return;
+        const pos = getPos(e);
+        drawCtx.lineTo(pos.x, pos.y);
+        drawCtx.stroke();
+      });
+
+      const stopDraw = () => { isDrawing = false; };
+      canvas.addEventListener('pointerup', stopDraw);
+      canvas.addEventListener('pointercancel', stopDraw);
+
+      document.getElementById('btnClearDraw').addEventListener('click', clearDrawPad);
+      document.getElementById('drawStrokeWidth').addEventListener('input', (e) => {
+        state.drawWidth = parseFloat(e.target.value);
+      });
+
+      document.querySelectorAll('.draw-color-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.drawColor = btn.dataset.drawColor;
+          document.querySelectorAll('.draw-color-btn').forEach((b) =>
+            b.classList.remove('ring-2', 'ring-offset-2', 'ring-sky-400')
+          );
+          btn.classList.add('ring-2', 'ring-offset-2', 'ring-sky-400');
+        });
+      });
+    }
+
+    function resizeDrawPadCanvas() {
+      const canvas = document.getElementById('drawPadCanvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+      if (canvas.width === targetW && canvas.height === targetH) return;
+
+      let snapshot = null;
+      if (state.drawHasInk && canvas.width > 0 && canvas.height > 0) {
+        snapshot = document.createElement('canvas');
+        snapshot.width = canvas.width;
+        snapshot.height = canvas.height;
+        snapshot.getContext('2d').drawImage(canvas, 0, 0);
+      }
+
+      canvas.width = targetW;
+      canvas.height = targetH;
+
+      if (snapshot && drawCtx) {
+        const scale = Math.min(targetW / snapshot.width, targetH / snapshot.height);
+        const drawW = snapshot.width * scale;
+        const drawH = snapshot.height * scale;
+        const dx = (targetW - drawW) / 2;
+        const dy = (targetH - drawH) / 2;
+        drawCtx.drawImage(snapshot, dx, dy, drawW, drawH);
+      }
+    }
+
+    function clearDrawPad() {
+      const canvas = document.getElementById('drawPadCanvas');
+      drawCtx.clearRect(0, 0, canvas.width, canvas.height);
+      state.drawHasInk = false;
+      document.getElementById('drawPadHint').classList.remove('hidden');
+    }
+
+    // Auto-crop transparent padding around strokes/text to a tight PNG
+    function cropCanvasToPng(sourceCanvas) {
+      const ctx = sourceCanvas.getContext('2d');
+      const { width, height } = sourceCanvas;
+      const imgData = ctx.getImageData(0, 0, width, height).data;
+
+      let minX = width, minY = height, maxX = 0, maxY = 0;
+      let found = false;
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (imgData[(y * width + x) * 4 + 3] > 10) {
+            found = true;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (!found) return null;
+
+      const pad = 12;
+      const cx = Math.max(0, minX - pad);
+      const cy = Math.max(0, minY - pad);
+      const cw = Math.min(width - cx, maxX - minX + 1 + pad * 2);
+      const ch = Math.min(height - cy, maxY - minY + 1 + pad * 2);
+
+      const out = document.createElement('canvas');
+      out.width = cw;
+      out.height = ch;
+      out.getContext('2d').drawImage(sourceCanvas, cx, cy, cw, ch, 0, 0, cw, ch);
+      return { dataUrl: out.toDataURL('image/png'), width: cw, height: ch };
+    }
+
+    async function renderTypedSignatureToPng(text, fontFamily, color) {
+      try { await document.fonts.ready; } catch (_) {}
+      const c = document.createElement('canvas');
+      const ctx = c.getContext('2d');
+      const fontSpec = `700 98px "${fontFamily}", cursive`;
+      ctx.font = fontSpec;
+      const measured = ctx.measureText(text).width;
+      c.width = Math.max(980, Math.min(2400, Math.ceil(measured + 140)));
+      c.height = 260;
+
+      ctx.font = fontSpec;
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, c.width / 2, c.height / 2, c.width - 80);
+      return cropCanvasToPng(c);
+    }
+
+    // Optional Remove White Background filter for uploaded signature images
+    function processUploadedSignature(rawDataUrl, removeWhite) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 900;
+          const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+          const w = Math.max(1, Math.round(img.naturalWidth * scale));
+          const h = Math.max(1, Math.round(img.naturalHeight * scale));
+
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+
+          if (removeWhite) {
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+              if (a === 0) continue;
+              const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+              const maxC = Math.max(r, g, b);
+              const minC = Math.min(r, g, b);
+              const sat = maxC - minC;
+              if (lum > 232 && sat < 30) {
+                d[i + 3] = 0;
+              } else if (lum > 195 && sat < 35) {
+                // Smooth edge anti-aliasing
+                const factor = (232 - lum) / (232 - 195);
+                d[i + 3] = Math.round(a * Math.max(0, Math.min(1, factor)));
+              }
+            }
+            ctx.putImageData(imgData, 0, 0);
+            const cropped = cropCanvasToPng(c);
+            resolve(cropped || { dataUrl: c.toDataURL('image/png'), width: w, height: h });
+            return;
+          }
+
+          resolve({ dataUrl: c.toDataURL('image/png'), width: w, height: h });
+        };
+        img.onerror = reject;
+        img.src = rawDataUrl;
+      });
+    }
+
+    async function refreshUploadedPreview() {
+      if (!state.uploadedSigRawUrl) return;
+      const removeWhite = document.getElementById('chkRemoveWhiteBg').checked;
+      const processed = await processUploadedSignature(state.uploadedSigRawUrl, removeWhite);
+      state.uploadedSigProcessedUrl = processed;
+      document.getElementById('sigUploadEmpty').classList.add('hidden');
+      const preview = document.getElementById('sigUploadPreview');
+      preview.src = processed.dataUrl;
+      preview.classList.remove('hidden');
+    }
+
+    function createTodayDateStampPng() {
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit',
+      });
+      const c = document.createElement('canvas');
+      c.width = 560;
+      c.height = 130;
+      const ctx = c.getContext('2d');
+
+      // Crisp pill/stamp frame
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(10, 14, 540, 102, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#111827';
+      ctx.font = '700 44px "Fredoka", "Nunito", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`SIGNED: ${dateStr}`, c.width / 2, c.height / 2 + 2);
+
+      return cropCanvasToPng(c);
+    }
+
+    function renderSavedSigTray() {
+      const tray = document.getElementById('savedSigTray');
+      if (state.savedSignatures.length === 0) {
+        tray.innerHTML = `
+          <div class="col-span-2 text-center py-3.5 text-xs font-bold text-[var(--text-muted)] brutal-surface-alt">
+            No saved signatures yet
+          </div>`;
+        return;
+      }
+
+      tray.innerHTML = '';
+      state.savedSignatures.forEach((sig) => {
+        const card = document.createElement('div');
+        card.className = 'relative group rounded-xl border-2 border-[var(--border)] checkerboard p-2 h-14 flex items-center justify-center cursor-pointer hover:ring-2 hover:ring-sky-400 transition-all';
+        card.title = 'Click to place on current page';
+        card.innerHTML = `
+          <img alt="Saved signature" class="max-h-full max-w-full object-contain pointer-events-none" />
+          <button data-del-sig="${escapeHtml(sig.id)}" type="button" class="absolute -top-2 -right-2 w-5 h-5 rounded-full accent-coral border-2 border-[#111827] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" title="Delete saved signature">
+            <i data-lucide="x" class="w-3 h-3 text-[#111827]"></i>
+          </button>
+        `;
+        const sigImg = card.querySelector('img');
+        if (sigImg && isValidSigEntry(sig)) {
+          sigImg.src = sig.dataUrl;
+        }
+
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('[data-del-sig]')) {
+            e.stopPropagation();
+            state.savedSignatures = state.savedSignatures.filter((s) => s.id !== sig.id);
+            void persistSavedSignatures();
+            renderSavedSigTray();
+            return;
+          }
+          placeOverlayOnCurrentPage(sig);
+          showToast(`Placed signature on Page ${state.signPage}`, 'info');
+        });
+
+        tray.appendChild(card);
+      });
+      lucide.createIcons({ root: tray });
+    }
+
+    async function handleSaveAndPlaceSignature() {
+      let result = null;
+
+      if (state.sigTab === 'draw') {
+        if (!state.drawHasInk) {
+          showToast('Draw your signature on the pad first.', 'warn');
+          return;
+        }
+        result = cropCanvasToPng(document.getElementById('drawPadCanvas'));
+        if (!result) {
+          showToast('Drawing pad is empty.', 'warn');
+          return;
+        }
+      } else if (state.sigTab === 'type') {
+        const text = document.getElementById('typeSigInput').value.trim();
+        if (!text) {
+          showToast('Please type a name for your signature.', 'warn');
+          return;
+        }
+        result = await renderTypedSignatureToPng(text, state.typeFont, state.typeColor);
+      } else if (state.sigTab === 'upload') {
+        if (!state.uploadedSigProcessedUrl) {
+          showToast('Upload a PNG or JPG signature image first.', 'warn');
+          return;
+        }
+        result = state.uploadedSigProcessedUrl;
+      }
+
+      if (!result) return;
+
+      const sig = { id: uid(), ...result };
+      state.savedSignatures.unshift(sig);
+      if (state.savedSignatures.length > 12) state.savedSignatures.pop();
+      await persistSavedSignatures();
+      renderSavedSigTray();
+      placeOverlayOnCurrentPage(sig);
+      showToast(`Signature placed on Page ${state.signPage}! Drag or resize to fit.`, 'success');
+    }
+
+    // Rotation & CropBox/MediaBox aware visual-to-PDF user space mapper
+    function mapVisualRectToPdf(xPct, yPct, wPct, hPct, pdfPage) {
+      const box = pdfPage.getCropBox() || pdfPage.getMediaBox();
+      const boxX = box.x || 0;
+      const boxY = box.y || 0;
+      const pdfW = box.width;
+      const pdfH = box.height;
+      const rot = (((pdfPage.getRotation().angle || 0) % 360) + 360) % 360;
+
+      if (rot === 90) {
+        const visW = pdfH;
+        const visH = pdfW;
+        const vx = xPct * visW;
+        const vy = yPct * visH;
+        const vw = wPct * visW;
+        const vh = hPct * visH;
+        return {
+          x: boxX + vy + vh,
+          y: boxY + vx,
+          width: vw,
+          height: vh,
+          rotate: degrees(90),
+        };
+      } else if (rot === 180) {
+        const vx = xPct * pdfW;
+        const vy = yPct * pdfH;
+        const vw = wPct * pdfW;
+        const vh = hPct * pdfH;
+        return {
+          x: boxX + (pdfW - vx),
+          y: boxY + vy + vh,
+          width: vw,
+          height: vh,
+          rotate: degrees(180),
+        };
+      } else if (rot === 270) {
+        const visW = pdfH;
+        const visH = pdfW;
+        const vx = xPct * visW;
+        const vy = yPct * visH;
+        const vw = wPct * visW;
+        const vh = hPct * visH;
+        return {
+          x: boxX + (pdfW - (vy + vh)),
+          y: boxY + (pdfH - vx),
+          width: vw,
+          height: vh,
+          rotate: degrees(270),
+        };
+      }
+
+      const drawW = wPct * pdfW;
+      const drawH = hPct * pdfH;
+      return {
+        x: boxX + xPct * pdfW,
+        y: boxY + pdfH - (yPct * pdfH) - drawH,
+        width: drawW,
+        height: drawH,
+        rotate: degrees(0),
+      };
+    }
+
+    async function exportSignedPdf() {
+      const totalPlacements = Object.values(state.placements).reduce((sum, arr) => sum + arr.length, 0);
+      if (totalPlacements === 0) {
+        showToast('Place at least one signature or date stamp before exporting.', 'warn');
+        return;
+      }
+
+      setLoading(true, 'Embedding signatures into PDF...');
+      try {
+        const pdfDoc = await PDFDocument.load(state.pdfBytes.slice(), { ignoreEncryption: true });
+        const pages = pdfDoc.getPages();
+        const embeddedCache = new Map();
+
+        for (const [pageNumStr, list] of Object.entries(state.placements)) {
+          if (!list || list.length === 0) continue;
+          const pdfPage = pages[parseInt(pageNumStr, 10) - 1];
+          if (!pdfPage) continue;
+
+          for (const item of list) {
+            let pngImage = embeddedCache.get(item.dataUrl);
+            if (!pngImage) {
+              const res = await fetch(item.dataUrl);
+              const pngBytes = await res.arrayBuffer();
+              pngImage = await pdfDoc.embedPng(pngBytes);
+              embeddedCache.set(item.dataUrl, pngImage);
+            }
+
+            const coords = mapVisualRectToPdf(item.xPct, item.yPct, item.wPct, item.hPct, pdfPage);
+            pdfPage.drawImage(pngImage, {
+              x: coords.x,
+              y: coords.y,
+              width: coords.width,
+              height: coords.height,
+              rotate: coords.rotate,
+            });
+          }
+        }
+
+        const outBytes = await pdfDoc.save();
+        triggerDownload(new Blob([outBytes], { type: 'application/pdf' }), `${baseName(state.fileName)}_signed.pdf`);
+        showToast(`Exported signed PDF with ${totalPlacements} overlay${totalPlacements > 1 ? 's' : ''}!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to export signed PDF: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    /* =========================================================
+       EVENT BINDINGS & BOOTSTRAP
+       ========================================================= */
+    function bindEvents() {
+      // 4-Tab Navigation
+      document.querySelectorAll('.studio-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      /* ----- TOOL 1: MERGE PDF EVENTS ----- */
+      const mergeInput = document.getElementById('mergeFileInput');
+      const mergeDropZone = document.getElementById('mergeDropZone');
+
+      document.getElementById('btnAddMergeFiles').addEventListener('click', (e) => {
+        e.stopPropagation();
+        mergeInput.click();
+      });
+
+      document.getElementById('btnLoadSampleMerge').addEventListener('click', (e) => {
+        e.stopPropagation();
+        load3SampleMergePdfs();
+      });
+
+      mergeDropZone.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        mergeInput.click();
+      });
+
+      mergeDropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        mergeDropZone.classList.add('ring-4', 'ring-sky-400');
+      });
+      mergeDropZone.addEventListener('dragleave', () => mergeDropZone.classList.remove('ring-4', 'ring-sky-400'));
+      mergeDropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        mergeDropZone.classList.remove('ring-4', 'ring-sky-400');
+        if (e.dataTransfer.files.length) addFilesToMergeQueue(e.dataTransfer.files);
+      });
+
+      mergeInput.addEventListener('change', (e) => {
+        if (e.target.files.length) addFilesToMergeQueue(e.target.files);
+        mergeInput.value = '';
+      });
+
+      // Delegated events inside Merge Queue List
+      document.getElementById('mergeQueueList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-merge-act]');
+        if (!btn || btn.disabled) return;
+        const act = btn.dataset.mergeAct;
+        const idx = parseInt(btn.dataset.idx, 10);
+
+        if (act === 'up' && idx > 0) {
+          [state.mergeQueue[idx - 1], state.mergeQueue[idx]] = [state.mergeQueue[idx], state.mergeQueue[idx - 1]];
+          renderMergeQueue();
+        } else if (act === 'down' && idx < state.mergeQueue.length - 1) {
+          [state.mergeQueue[idx], state.mergeQueue[idx + 1]] = [state.mergeQueue[idx + 1], state.mergeQueue[idx]];
+          renderMergeQueue();
+        } else if (act === 'remove') {
+          state.mergeQueue.splice(idx, 1);
+          renderMergeQueue();
+        }
+      });
+
+      // Live per-file Page Range Filter input validation (without losing cursor focus)
+      document.getElementById('mergeQueueList').addEventListener('input', (e) => {
+        const input = e.target.closest('[data-merge-range]');
+        if (!input) return;
+        const id = input.dataset.mergeRange;
+        const item = state.mergeQueue.find((q) => q.id === id);
+        if (!item) return;
+
+        item.rangeStr = input.value;
+        const parsed = parsePageRangeList(item.rangeStr, item.numPages, true);
+        input.classList.toggle('input-error', !parsed.valid);
+
+        const badge = document.querySelector(`[data-merge-badge="${id}"]`);
+        const errP = document.querySelector(`[data-merge-err="${id}"]`);
+        if (badge) {
+          badge.classList.remove('accent-mint', 'accent-coral');
+          badge.classList.add(parsed.valid ? 'accent-mint' : 'accent-coral');
+          badge.textContent = parsed.valid
+            ? (item.rangeStr.trim() ? `${parsed.pages.length} of ${item.numPages} pgs` : `All ${item.numPages} pgs`)
+            : 'Invalid range';
+        }
+        if (errP) {
+          errP.classList.toggle('hidden', parsed.valid);
+          errP.textContent = parsed.error || '';
+        }
+        updateMergeSummary();
+      });
+
+      document.getElementById('btnMergeReverse').addEventListener('click', () => {
+        state.mergeQueue.reverse();
+        renderMergeQueue();
+        showToast('Reversed merge queue order.', 'info');
+      });
+
+      document.getElementById('btnMergeClear').addEventListener('click', () => {
+        if (state.mergeQueue.length === 0) return;
+        openStudioConfirmModal(
+          'Clear Merge Queue?',
+          `Remove all ${state.mergeQueue.length} files from the merge queue?`,
+          () => {
+            state.mergeQueue = [];
+            renderMergeQueue();
+            showToast('Merge queue cleared.', 'info');
+          }
+        );
+      });
+
+      document.getElementById('btnMergeDownload').addEventListener('click', () => handleMergeAction(false));
+      document.getElementById('btnMergeAndEdit').addEventListener('click', () => handleMergeAction(true));
+
+      /* ----- SHARED SINGLE-DOC UPLOAD EVENTS ----- */
+      const singleInput = document.getElementById('singlePdfInput');
+      const singleDropZone = document.getElementById('singleDropZone');
+
+      document.getElementById('btnSinglePick').addEventListener('click', (e) => {
+        e.stopPropagation();
+        singleInput.click();
+      });
+      singleDropZone.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        singleInput.click();
+      });
+      singleDropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        singleDropZone.classList.add('ring-4', 'ring-sky-400');
+      });
+      singleDropZone.addEventListener('dragleave', () => singleDropZone.classList.remove('ring-4', 'ring-sky-400'));
+      singleDropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        singleDropZone.classList.remove('ring-4', 'ring-sky-400');
+        if (e.dataTransfer.files[0]) handleSingleFileSelection(e.dataTransfer.files[0]);
+      });
+
+      singleInput.addEventListener('change', (e) => {
+        if (e.target.files[0]) handleSingleFileSelection(e.target.files[0]);
+        singleInput.value = '';
+      });
+
+      document.getElementById('btnSingleLoadSampleEmpty').addEventListener('click', (e) => {
+        e.stopPropagation();
+        loadSample5PagePdf();
+      });
+      document.getElementById('btnSingleLoadSampleBar').addEventListener('click', () => {
+        openStudioConfirmModal(
+          'Load Sample 5-Page PDF?',
+          'This will replace the currently open Studio PDF and clear unsaved Organizer, Splitter, or Sign edits.',
+          () => loadSample5PagePdf()
+        );
+      });
+      document.getElementById('btnSingleReplace').addEventListener('click', () => {
+        openStudioConfirmModal(
+          'Replace Active PDF?',
+          'Loading a new file will clear unsaved edits in Organizer, Splitter, and Sign PDF.',
+          () => singleInput.click()
+        );
+      });
+
+      /* ----- TOOL 2: ORGANIZER EVENTS ----- */
+      document.getElementById('organizeGrid').addEventListener('click', handleOrganizerCardAction);
+      document.getElementById('btnOrgRotateAll').addEventListener('click', () => {
+        pushOrgHistory();
+        state.orgPages.forEach((p) => { p.rotation = (p.rotation + 90) % 360; });
+        renderOrganizerGrid();
+        showToast('Rotated all pages +90°', 'info');
+      });
+      document.getElementById('btnOrgReverse').addEventListener('click', () => {
+        pushOrgHistory();
+        state.orgPages.reverse();
+        renderOrganizerGrid();
+        showToast('Reversed page order', 'info');
+      });
+      document.getElementById('btnOrgUndo').addEventListener('click', () => {
+        if (state.orgHistory.length === 0) return;
+        state.orgPages = state.orgHistory.pop();
+        updateOrgUndoBtn();
+        renderOrganizerGrid();
+        showToast('Undid last organizer action', 'info');
+      });
+      document.getElementById('btnOrgReset').addEventListener('click', () => {
+        resetOrganizerState(true);
+        showToast('Reset all organizer changes', 'info');
+      });
+      document.getElementById('btnApplyOrganized').addEventListener('click', applyOrganizedToStudio);
+      document.getElementById('btnExportOrganized').addEventListener('click', exportOrganizedPdf);
+
+      /* ----- TOOL 3: SPLITTER EVENTS ----- */
+      document.querySelectorAll('.split-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setSplitMode(btn.dataset.splitMode));
+      });
+
+      document.getElementById('splitExtractInput').addEventListener('input', (e) => {
+        const parsed = parsePageRangeList(e.target.value, state.numPages, false);
+        state.selectedPages = parsed.valid ? new Set(parsed.pages) : new Set();
+        renderSplitGrid();
+        updateSplitPreview();
+      });
+
+      const applySelectionUpdate = () => {
+        if (state.splitMode !== 'extract') setSplitMode('extract');
+        document.getElementById('splitExtractInput').value = formatPageSetToRanges(state.selectedPages);
+        renderSplitGrid();
+        updateSplitPreview();
+      };
+
+      document.getElementById('btnSplitAll').addEventListener('click', () => {
+        state.selectedPages = new Set(Array.from({ length: state.numPages }, (_, i) => i + 1));
+        applySelectionUpdate();
+      });
+      document.getElementById('btnSplitClear').addEventListener('click', () => {
+        state.selectedPages.clear();
+        applySelectionUpdate();
+      });
+      document.getElementById('btnSplitOdd').addEventListener('click', () => {
+        state.selectedPages = new Set();
+        for (let p = 1; p <= state.numPages; p += 2) state.selectedPages.add(p);
+        applySelectionUpdate();
+      });
+      document.getElementById('btnSplitEven').addEventListener('click', () => {
+        state.selectedPages = new Set();
+        for (let p = 2; p <= state.numPages; p += 2) state.selectedPages.add(p);
+        applySelectionUpdate();
+      });
+      document.getElementById('btnSplitInvert').addEventListener('click', () => {
+        const next = new Set();
+        for (let p = 1; p <= state.numPages; p++) {
+          if (!state.selectedPages.has(p)) next.add(p);
+        }
+        state.selectedPages = next;
+        applySelectionUpdate();
+      });
+
+      // Dynamic Range Groups Builder
+      document.getElementById('btnApplyBulkRanges').addEventListener('click', () => {
+        const raw = document.getElementById('splitBulkRangesInput').value.trim();
+        const parts = raw.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+        if (parts.length === 0) {
+          showToast('Enter ranges separated by commas (e.g. 1-2, 3-4, 5).', 'warn');
+          return;
+        }
+        state.rangeGroups = parts.map((r, i) => ({
+          id: uid(),
+          name: `part_${i + 1}`,
+          rangeStr: r,
+        }));
+        renderSplitGroupRows();
+        updateSplitPreview();
+        showToast(`Created ${parts.length} range group${parts.length > 1 ? 's' : ''}`, 'info');
+      });
+
+      document.getElementById('btnAddRangeGroup').addEventListener('click', () => {
+        const n = state.rangeGroups.length + 1;
+        state.rangeGroups.push({ id: uid(), name: `part_${n}`, rangeStr: `1-${state.numPages}` });
+        renderSplitGroupRows();
+        updateSplitPreview();
+      });
+
+      document.getElementById('splitGroupRows').addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-grp-del]');
+        if (!delBtn || delBtn.disabled) return;
+        const id = delBtn.dataset.grpDel;
+        state.rangeGroups = state.rangeGroups.filter((g) => g.id !== id);
+        renderSplitGroupRows();
+        updateSplitPreview();
+      });
+
+      document.getElementById('splitGroupRows').addEventListener('input', (e) => {
+        const nameInput = e.target.closest('[data-grp-name]');
+        if (nameInput) {
+          const grp = state.rangeGroups.find((g) => g.id === nameInput.dataset.grpName);
+          if (grp) grp.name = nameInput.value;
+          updateSplitPreview();
+          return;
+        }
+        const rangeInput = e.target.closest('[data-grp-range]');
+        if (rangeInput) {
+          const grp = state.rangeGroups.find((g) => g.id === rangeInput.dataset.grpRange);
+          if (grp) {
+            grp.rangeStr = rangeInput.value;
+            const parsed = parsePageRangeList(grp.rangeStr, state.numPages, false);
+            rangeInput.classList.toggle('input-error', !parsed.valid);
+            const statusSpan = rangeInput.closest('.brutal-surface-alt').querySelector('span');
+            if (statusSpan) {
+              statusSpan.className = parsed.valid ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500';
+              statusSpan.textContent = parsed.valid
+                ? `${parsed.pages.length} ${parsed.pages.length === 1 ? 'page' : 'pages'}`
+                : parsed.error;
+            }
+          }
+          updateSplitPreview();
+        }
+      });
+
+      document.getElementById('btnExecuteSplit').addEventListener('click', executeSplit);
+
+      /* ----- TOOL 4: SIGN PDF EVENTS ----- */
+      document.getElementById('btnSignPrev').addEventListener('click', () => {
+        if (state.signPage > 1) {
+          state.signPage--;
+          populateSignPageSelect();
+          renderSignPage();
+        }
+      });
+      document.getElementById('btnSignNext').addEventListener('click', () => {
+        if (state.signPage < state.numPages) {
+          state.signPage++;
+          populateSignPageSelect();
+          renderSignPage();
+        }
+      });
+      document.getElementById('signPageSelect').addEventListener('change', (e) => {
+        state.signPage = parseInt(e.target.value, 10);
+        populateSignPageSelect();
+        renderSignPage();
+      });
+      document.getElementById('btnZoomIn').addEventListener('click', () => {
+        state.signZoom = Math.min(2.0, +(state.signZoom + 0.15).toFixed(2));
+        renderSignPage();
+      });
+      document.getElementById('btnZoomOut').addEventListener('click', () => {
+        state.signZoom = Math.max(0.5, +(state.signZoom - 0.15).toFixed(2));
+        renderSignPage();
+      });
+      document.getElementById('btnZoomFit').addEventListener('click', () => {
+        state.signZoom = 1.0;
+        renderSignPage();
+      });
+
+      document.getElementById('signOverlayLayer').addEventListener('pointerdown', (e) => {
+        if (e.target.id === 'signOverlayLayer') {
+          state.activePlacementId = null;
+          document.querySelectorAll('.sig-overlay').forEach((el) => el.classList.remove('active'));
+        }
+      });
+
+      // Signature Creation Tabs
+      document.querySelectorAll('.sig-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.sigTab = btn.dataset.sigTab;
+          document.querySelectorAll('.sig-tab-btn').forEach((b) => {
+            b.classList.remove('accent-yellow', 'bg-[var(--surface)]');
+            b.classList.add(b.dataset.sigTab === state.sigTab ? 'accent-yellow' : 'bg-[var(--surface)]');
+          });
+          document.getElementById('sigPaneDraw').classList.toggle('hidden', state.sigTab !== 'draw');
+          document.getElementById('sigPaneType').classList.toggle('hidden', state.sigTab !== 'type');
+          document.getElementById('sigPaneUpload').classList.toggle('hidden', state.sigTab !== 'upload');
+          if (state.sigTab === 'draw') resizeDrawPadCanvas();
+        });
+      });
+
+      // Type Signature Preview
+      const updateTypePreview = () => {
+        const preview = document.getElementById('typeSigPreview');
+        preview.textContent = document.getElementById('typeSigInput').value || 'Your Name';
+        preview.style.fontFamily = `"${state.typeFont}", cursive`;
+        preview.style.color = state.typeColor;
+      };
+      document.getElementById('typeSigInput').addEventListener('input', updateTypePreview);
+      document.querySelectorAll('.type-font-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.typeFont = btn.dataset.sigFont;
+          document.querySelectorAll('.type-font-btn').forEach((b) => {
+            b.classList.remove('accent-sky', 'bg-[var(--surface)]');
+            b.classList.add(b === btn ? 'accent-sky' : 'bg-[var(--surface)]');
+          });
+          updateTypePreview();
+        });
+      });
+      document.querySelectorAll('.type-color-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.typeColor = btn.dataset.typeColor;
+          document.querySelectorAll('.type-color-btn').forEach((b) =>
+            b.classList.remove('ring-2', 'ring-offset-2', 'ring-sky-400')
+          );
+          btn.classList.add('ring-2', 'ring-offset-2', 'ring-sky-400');
+          updateTypePreview();
+        });
+      });
+
+      // Upload Signature + White Background Filter
+      const sigUploadInput = document.getElementById('sigUploadInput');
+      document.getElementById('sigUploadBox').addEventListener('click', () => sigUploadInput.click());
+      sigUploadInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.uploadedSigRawUrl = reader.result;
+          refreshUploadedPreview();
+        };
+        reader.readAsDataURL(file);
+        sigUploadInput.value = '';
+      });
+      document.getElementById('chkRemoveWhiteBg').addEventListener('change', () => {
+        if (state.uploadedSigRawUrl) refreshUploadedPreview();
+      });
+
+      document.getElementById('btnSaveAndPlaceSig').addEventListener('click', handleSaveAndPlaceSignature);
+      document.getElementById('btnAddDateStamp').addEventListener('click', () => {
+        const stamp = createTodayDateStampPng();
+        if (stamp) {
+          placeOverlayOnCurrentPage(stamp, 0.28);
+          showToast(`Placed today's date stamp on Page ${state.signPage}!`, 'success');
+        }
+      });
+      document.getElementById('btnExportSigned').addEventListener('click', exportSignedPdf);
+
+      let drawResizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(drawResizeTimer);
+        drawResizeTimer = setTimeout(() => {
+          if (state.activeTab === 'sign' && state.sigTab === 'draw') {
+            resizeDrawPadCanvas();
+          }
+        }, 120);
+      });
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (typeof requireAuth === 'function') await requireAuth();
+      initTheme();
+      initDrawPad();
+      await loadSavedSignaturesFromStorage();
+      bindEvents();
+      switchTab('merge');
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

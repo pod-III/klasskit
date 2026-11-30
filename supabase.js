@@ -27,7 +27,8 @@ const KNOWN_APP_IDB_NAMES = [
   'klasskit-domino-maker', 'KlassKitReportsDB', 'klasskit_mediaplayer_db',
   'klasskit-whiteboard-optimized', 'TaskAssignerDB', 'KlassKitTracerDB',
   'ElimGridDB_v3', 'MysteryDeckDB_v3', 'ClassTallyDB', 'LessonNotesDB',
-  'spell_sets_db', 'SecretCodeDB', 'ArcaneVTT_DB', 'UndercoverLibrary', 'WordAnimatorDB'
+  'spell_sets_db', 'SecretCodeDB', 'ArcaneVTT_DB', 'UndercoverLibrary', 'WordAnimatorDB',
+  'PDFStudioDB'
 ];
 
 const _nativeIdbOpen = (typeof window !== 'undefined' && typeof IDBFactory !== 'undefined' && IDBFactory.prototype)

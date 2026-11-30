@@ -1,1066 +1,374 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <!-- Supabase Auth -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Dictionary</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Dictionary | KlassKit</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
-    
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap" rel="stylesheet">
-    
-    <!-- Icons -->
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    <script src="../../../components/input-modal.js"></script>
-    
-    <!-- Tailwind -->
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-    
-    <!-- Design Config -->
 
-    <style>
-        body {
-            background-color: #f8fafc;
-            background-image: 
-                linear-gradient(rgba(30, 41, 59, 0.1) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(30, 41, 59, 0.1) 1px, transparent 1px);
-            background-size: 30px 30px;
-        }
+    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
+    <script>
+        (function () {
+            function readStored(key) {
+                try {
+                    var raw = localStorage.getItem(key);
+                    if (raw == null) return null;
+                    try { return JSON.parse(raw); } catch (e) { return raw; }
+                } catch (e) { return null; }
+            }
+            function syncTheme(changedKey) {
+                var isDark;
+                if (changedKey === 'theme_hub') {
+                    var hubVal = readStored('theme_hub');
+                    isDark = hubVal ? hubVal === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                } else {
+                    var appTheme = readStored('theme_dictionary') || readStored('theme') || readStored('klasskit-theme');
+                    var hubTheme = readStored('theme_hub');
+                    isDark = appTheme
+                        ? appTheme === 'dark'
+                        : hubTheme
+                            ? hubTheme === 'dark'
+                            : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                }
+                document.documentElement.classList.toggle('dark', isDark);
 
-        .dark body {
-            background-color: #0f172a;
-            background-image: 
-                linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
-        }
+                var colorTheme = readStored('klasskit_colorTheme');
+                if (colorTheme && colorTheme !== 'classic') {
+                    document.documentElement.setAttribute('data-theme', colorTheme);
+                } else {
+                    document.documentElement.removeAttribute('data-theme');
+                }
+            }
+            syncTheme();
+            window.addEventListener('storage', function (e) {
+                if (
+                    e.key === 'theme_hub' ||
+                    e.key === 'theme_dictionary' ||
+                    e.key === 'theme' ||
+                    e.key === 'klasskit-theme' ||
+                    e.key === 'klasskit_colorTheme'
+                ) {
+                    syncTheme(e.key);
+                }
+            });
+            window.addEventListener('message', function (e) {
+                if (e.origin !== window.location.origin || !e.data || e.data.type !== 'klasskit:theme-sync') return;
+                if (typeof e.data.dark === 'boolean') {
+                    document.documentElement.classList.toggle('dark', e.data.dark);
+                }
+                if (e.data.colorTheme !== undefined) {
+                    if (e.data.colorTheme && e.data.colorTheme !== 'classic') {
+                        document.documentElement.setAttribute('data-theme', e.data.colorTheme);
+                    } else {
+                        document.documentElement.removeAttribute('data-theme');
+                    }
+                }
+            });
+        })();
+    </script>
 
-        /* Focus states for inputs */
-        .neo-input {
-            transition: all 0.2s;
-        }
-        .neo-input:focus {
-            box-shadow: 4px 4px 0px 0px rgba(41, 121, 255, 0.3);
-            transform: translate(-1px, -1px);
-        }
+    <!-- Core Typography: Fredoka + Nunito -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
 
-        /* Custom Scrollbar for suggestions */
-        .suggestion-list::-webkit-scrollbar { width: 8px; }
-        .suggestion-list::-webkit-scrollbar-track { background: transparent; }
-        .suggestion-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-        .suggestion-list::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=3" />
+    <link rel="stylesheet" href="../../../css/base.css?v=3" />
+    <link rel="stylesheet" href="../../../css/components.css?v=3" />
+    <link rel="stylesheet" href="./style.css?v=3" />
 
-        .hide-scroll::-webkit-scrollbar { display: none; }
-        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
-
-        /* Loader Animation */
-        .loader {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #FF6B95;
-            border-radius: 50%;
-            width: 30px;
-            height: 30px;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-    </style>
-    <link rel="stylesheet" href="../../../css/base.css" />
-    <link rel="stylesheet" href="../../../css/components.css" />
-  
-  <script defer src="/js/analytics.js"></script>
+    <!-- Deferred Runtime Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="./script.js?v=3"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
-<body class="font-nunito text-kkdark min-h-screen transition-colors duration-300" onclick="closeAllDropdowns()">
 
-    <div class="max-w-6xl mx-auto p-4 md:p-8">
-        
-        <!-- Header -->
-        <header class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4 bg-white dark:bg-slate-800 border-3 border-kkdark rounded-2xl p-6 shadow-neo transition-colors duration-300">
-            <div class="flex items-center gap-4">
-                <div class="bg-kkgreen p-3 rounded-xl border-2 border-kkdark shadow-neo-sm transform hover:rotate-3 transition-transform">
-                    <i data-lucide="library" class="w-8 h-8 text-kkdark"></i>
+<body class="min-h-screen font-body text-slate-900 dark:text-slate-100 antialiased">
+
+    <!-- Top Bar -->
+    <header class="glass-topbar sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-green text-dark border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="book-a" class="w-5 h-5"></i>
                 </div>
-                <div>
-                    <h1 class="font-fredoka text-3xl md:text-4xl font-bold dark:text-white tracking-wide">Smart Dictionary</h1>
-                    <p class="text-sm font-bold text-slate-500 dark:text-slate-300">KlassKit</p>
+                <div class="min-w-0">
+                    <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none text-dark dark:text-white truncate">
+                        Smart Dictionary
+                    </h1>
+                    <p class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        Word Bank for Class
+                    </p>
                 </div>
             </div>
 
-            <div class="flex flex-wrap gap-3 justify-center md:justify-end">
-                <!-- Import -->
-                 <button onclick="document.getElementById('fileInput').click()" class="group bg-kkblue text-white p-3 rounded-xl border-2 border-kkdark shadow-neo active:translate-y-1 active:shadow-none transition-all" title="Import Custom JSON" aria-label="Import Data">
-                    <i data-lucide="upload" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
+            <div class="flex items-center gap-1.5">
+                <button id="btnImport" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-blue text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider" title="Import word bank JSON" aria-label="Import word bank">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Import</span>
                 </button>
-                <input type="file" id="fileInput" accept=".json" class="hidden" onchange="importData(event)">
+                <input type="file" id="fileInput" accept=".json" class="hidden" />
 
-                <!-- Export -->
-                 <button onclick="exportData()" class="group bg-kkorange text-white p-3 rounded-xl border-2 border-kkdark shadow-neo active:translate-y-1 active:shadow-none transition-all" title="Export Current Set" aria-label="Export Data">
-                    <i data-lucide="download" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
+                <button id="btnExport" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-orange text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider" title="Export word bank as JSON" aria-label="Export word bank">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Export</span>
                 </button>
 
-                 <!-- Clear -->
-                 <button onclick="clearAllData()" class="group bg-red-500 hover:bg-red-600 text-white p-3 rounded-xl border-2 border-kkdark shadow-neo active:translate-y-1 active:shadow-none transition-all" title="Clear All Saved Words" aria-label="Clear Data">
-                    <i data-lucide="trash-2" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
+                <button id="btnClear" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-red-500 text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider" title="Clear all saved words" aria-label="Clear all data">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Clear</span>
                 </button>
-                
-                <!-- Theme -->
-                <button id="themeToggle" class="group bg-kkdark text-white p-3 rounded-xl border-2 border-slate-400 shadow-neo active:translate-y-1 active:shadow-none transition-all" aria-label="Toggle Dark Mode">
-                    <i data-lucide="moon" class="w-5 h-5 group-hover:rotate-12 transition-transform"></i>
+
+                <button id="themeToggle" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl w-9 h-9 p-0 flex items-center justify-center flex-shrink-0" aria-label="Toggle dark mode">
+                    <i data-lucide="moon" class="w-4 h-4" id="themeIcon"></i>
                 </button>
-            </div>
-        </header>
-
-        <!-- TEACHER TOOLS SECTION -->
-        <div class="bg-kkorange/10 dark:bg-slate-800/50 border-3 border-kkorange border-dashed rounded-2xl p-6 mb-8 relative transition-colors duration-300">
-            <div class="absolute -top-3 left-6 bg-kkorange text-white font-fredoka font-bold px-4 py-1 rounded-full text-sm border-2 border-kkdark shadow-sm">
-                Teacher Tools
-            </div>
-            
-            <div class="flex flex-col md:flex-row gap-6 items-start mt-2">
-                <div class="w-full md:w-1/3">
-                    <label class="block font-bold text-sm text-slate-500 dark:text-slate-400 mb-2">Search Category Set:</label>
-                    
-                    <!-- SEARCHABLE DROPDOWN (CUSTOM) -->
-                    <div class="relative group">
-                        <input type="text" id="categorySetSearch" 
-                            placeholder="Type to search (e.g. Food)..." 
-                            class="w-full p-3 pr-10 rounded-xl border-2 border-kkdark font-bold bg-white dark:bg-slate-900 dark:text-white transition-colors focus:outline-none focus:ring-4 focus:ring-kkorange/30 cursor-pointer"
-                            autocomplete="off"
-                            onclick="event.stopPropagation(); toggleSetDropdown(true);"
-                            oninput="filterCategorySets(this.value)">
-                        
-                        <!-- Hidden input to store the actual ID for logic -->
-                        <input type="hidden" id="selectedSetId">
-
-                        <i data-lucide="search" class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none"></i>
-
-                        <!-- Custom Dropdown List -->
-                        <div id="categorySetDropdown" class="hidden absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 border-2 border-kkdark rounded-xl shadow-neo max-h-60 overflow-y-auto z-40 suggestion-list">
-                            <!-- Options injected via JS -->
-                        </div>
-                    </div>
-                </div>
-
-                <div class="w-full md:w-2/3 flex flex-col gap-3">
-                    <!-- Preview Box -->
-                    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border-2 border-kkdark min-h-[60px] flex items-center transition-colors">
-                        <p id="commonSetPreview" class="font-nunito text-slate-500 dark:text-slate-400 italic w-full text-sm leading-relaxed">
-                            Search and select a category to see common words...
-                        </p>
-                    </div>
-                    
-                    <div class="flex gap-3">
-                        <button onclick="copyCommonSet()" id="btnCopyCSV" disabled class="flex-1 bg-kkdark hover:bg-slate-700 text-white font-fredoka font-bold py-3 rounded-xl border-2 border-slate-400 shadow-neo-sm active:translate-y-1 active:shadow-none transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 group">
-                            <i data-lucide="copy" class="w-4 h-4 group-hover:scale-110 transition-transform"></i>
-                            <span id="btnCopyText">Copy CSV</span>
-                        </button>
-                        <button onclick="addCommonSetToBank()" id="btnAddSet" disabled class="flex-1 bg-kkgreen hover:bg-green-400 text-kkdark font-fredoka font-bold py-3 rounded-xl border-2 border-kkdark shadow-neo-sm active:translate-y-1 active:shadow-none transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 group">
-                            <i data-lucide="plus-square" class="w-4 h-4 group-hover:scale-110 transition-transform"></i>
-                            <span>Add All to Bank</span>
-                        </button>
-                    </div>
-                </div>
             </div>
         </div>
+    </header>
 
-        <!-- SEARCH SECTION -->
-        <div class="mb-12 relative z-20">
-            <div class="bg-white dark:bg-slate-800 p-6 md:p-8 rounded-2xl border-3 border-kkdark shadow-neo relative z-20 transition-colors duration-300">
-                
-                <h2 class="font-fredoka text-2xl font-bold text-kkblue mb-4 flex items-center gap-2">
-                    <i data-lucide="cloud-download" class="w-6 h-6"></i>
-                    Search & Add Words
-                </h2>
-                
-                <div class="flex flex-col md:flex-row gap-4 mb-6">
-                    <!-- Search Input -->
-                    <div class="relative flex-grow">
-                        <input type="text" id="apiSearchInput" placeholder="Type a word (e.g., 'Apple')..." 
-                            class="w-full p-4 pl-12 rounded-xl border-3 border-kkdark shadow-neo-sm font-fredoka text-xl focus:outline-none focus:ring-4 focus:ring-kkblue/30 dark:bg-slate-900 dark:text-white dark:placeholder-slate-500 transition-all"
-                            autocomplete="off"
-                            onclick="event.stopPropagation();"
-                            oninput="handleInput(event)"
-                            onkeypress="if(event.key === 'Enter') { closeAllDropdowns(); fetchWord(); }">
-                        <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 text-slate-400"></i>
-                        
-                        <!-- Suggestion Dropdown -->
-                        <ul id="suggestionList" class="hidden absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 border-3 border-kkdark rounded-xl shadow-neo max-h-60 overflow-y-auto suggestion-list z-50">
-                            <!-- JS Injected -->
-                        </ul>
+    <!-- Main Workspace: Source (left) -> Word Bank (right) -->
+    <main class="max-w-7xl mx-auto px-3 sm:px-5 py-4 sm:py-5 grid grid-cols-1 lg:grid-cols-5 gap-4 items-start">
+
+        <!-- LEFT COLUMN: GET WORDS -->
+        <div class="lg:col-span-2 flex flex-col gap-4 min-w-0">
+
+            <!-- Word Lookup -->
+            <section class="glass-surface p-4 sm:p-5 flex flex-col gap-3" aria-labelledby="lookup-title">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-heading text-sm font-bold uppercase tracking-wider text-dark dark:text-white flex items-center gap-2">
+                        <i data-lucide="search" class="w-4 h-4 text-blue"></i>
+                        <span id="lookup-title">Look Up a Word</span>
+                    </span>
+                </div>
+
+                <div class="relative">
+                    <input type="text" id="apiSearchInput" placeholder="Type a word (e.g., 'Apple')..."
+                        class="neo-input w-full p-3.5 pl-11 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white dark:placeholder-slate-500 font-heading text-base"
+                        autocomplete="off"
+                        role="combobox" aria-expanded="false" aria-controls="suggestionList" />
+                    <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none"></i>
+
+                    <ul id="suggestionList" class="hidden absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 border-2 border-dark dark:border-slate-500 rounded-xl shadow-lg max-h-60 overflow-y-auto suggestion-list z-50" role="listbox"></ul>
+                </div>
+
+                <button id="searchBtn" type="button"
+                    class="btn-chunky w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading font-bold text-sm uppercase tracking-wider">
+                    <span>Search</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+
+                <div id="loader" class="hidden justify-center py-4">
+                    <div class="loader" role="status" aria-label="Searching"></div>
+                </div>
+
+                <div id="apiResult" class="hidden bg-slate-50 dark:bg-slate-800/60 border-2 border-dashed border-dark dark:border-slate-600 rounded-xl p-4">
+                    <div class="flex items-baseline gap-2 mb-1.5 flex-wrap">
+                        <h3 id="resWord" class="font-heading text-2xl font-bold text-dark dark:text-white">Word</h3>
+                        <span id="resPhonetic" class="font-body italic text-slate-500 dark:text-slate-400 text-sm">/phonetic/</span>
                     </div>
-    
-                    <button onclick="fetchWord()" id="searchBtn" class="bg-kkblue hover:bg-blue-600 text-white font-fredoka font-bold py-4 px-8 rounded-xl border-3 border-kkdark shadow-neo-sm active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2 min-w-[140px] group">
-                        <span>Search</span>
-                        <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
-                    </button>
-                </div>
-    
-                <!-- Loading State -->
-                <div id="loader" class="hidden justify-center py-8">
-                    <div class="loader"></div>
-                </div>
-    
-                <!-- Result Card -->
-                <div id="apiResult" class="hidden bg-kkchalk dark:bg-slate-900 border-2 border-dashed border-kkdark rounded-xl p-6 relative transition-colors">
-                    <div class="flex flex-col md:flex-row justify-between gap-6">
-                        <div class="flex-grow">
-                            <div class="flex items-baseline gap-3 mb-2 flex-wrap">
-                                <h3 id="resWord" class="font-fredoka text-4xl font-bold text-kkdark dark:text-white">Word</h3>
-                                <span id="resPhonetic" class="font-serif italic text-slate-500 text-xl">/phonetic/</span>
-                            </div>
-                            <p id="resDefinition" class="text-lg font-nunito text-kkdark dark:text-slate-200 mb-3 leading-relaxed">Definition goes here.</p>
-                            <div class="bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-700 inline-block">
-                                <p id="resExample" class="text-slate-500 italic dark:text-slate-400">"Example sentence."</p>
-                            </div>
+                    <p id="resDefinition" class="font-body text-sm text-dark dark:text-slate-200 mb-2 leading-relaxed">Definition goes here.</p>
+                    <p id="resExample" class="font-body italic text-xs text-slate-500 dark:text-slate-400 mb-3">"Example sentence."</p>
+
+                    <div class="flex flex-col gap-2">
+                        <label for="categorySelect" class="text-[10px] font-heading font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Save to category</label>
+                        <div class="relative">
+                            <select id="categorySelect" class="w-full p-2 pr-8 rounded-lg border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-800 dark:text-white font-body font-bold text-sm appearance-none"></select>
+                            <i data-lucide="chevron-down" class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
                         </div>
-    
-                        <!-- Save Controls -->
-                        <div class="flex flex-col gap-3 min-w-[200px] border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-700 pt-4 md:pt-0 md:pl-6">
-                            <label class="text-sm font-bold text-slate-500 dark:text-slate-400">Category:</label>
-                            <div class="relative">
-                                <select id="categorySelect" class="w-full p-2 pr-8 rounded-lg border-2 border-kkdark font-bold bg-white dark:bg-slate-800 dark:text-white mb-2 appearance-none">
-                                    <!-- JS Injected -->
-                                </select>
-                                <i data-lucide="chevron-down" class="absolute right-2 top-1/2 -translate-y-1.5 w-4 h-4 text-slate-400 pointer-events-none"></i>
-                            </div>
-                            
-                            <button onclick="saveCurrentWord()" class="bg-kkgreen hover:bg-green-400 text-kkdark font-fredoka font-bold py-3 rounded-lg border-2 border-kkdark shadow-neo-sm active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2">
-                                <i data-lucide="save" class="w-4 h-4"></i>
+                        <div class="flex gap-2">
+                            <button id="saveWordBtn" type="button"
+                                class="btn-chunky flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-green text-dark border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading font-bold text-xs uppercase tracking-wider">
+                                <i data-lucide="save" class="w-3.5 h-3.5"></i>
                                 Save
                             </button>
-                            <button id="previewAudioBtn" class="bg-kkorange hover:bg-orange-400 text-white font-fredoka font-bold py-2 rounded-lg border-2 border-kkdark shadow-neo-sm active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2">
-                                <i data-lucide="volume-2" class="w-4 h-4"></i>
-                                Listen
+                            <button id="previewAudioBtn" type="button"
+                                class="btn-chunky inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-orange text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading font-bold text-xs uppercase tracking-wider">
+                                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                                <span id="previewAudioLabel">Listen</span>
                             </button>
                         </div>
                     </div>
                 </div>
+            </section>
 
-            </div>
+            <!-- Word Sets Browser -->
+            <section class="glass-surface p-4 sm:p-5 flex flex-col gap-3 min-h-0" aria-labelledby="sets-title">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-heading text-sm font-bold uppercase tracking-wider text-dark dark:text-white flex items-center gap-2">
+                        <i data-lucide="library" class="w-4 h-4 text-orange"></i>
+                        <span id="sets-title">Word Sets</span>
+                    </span>
+                    <span id="setCountBadge" class="text-[10px] font-heading font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">0</span>
+                </div>
+
+                <div class="relative">
+                    <input type="text" id="setSearch" placeholder="Filter sets (e.g. Food)..."
+                        class="neo-input w-full p-2.5 pl-9 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-body text-sm"
+                        aria-label="Filter word sets" />
+                    <i data-lucide="filter" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
+                </div>
+
+                <div id="setList" class="flex flex-col gap-2 max-h-[420px] overflow-y-auto pr-1 -mr-1"></div>
+            </section>
         </div>
 
-        <!-- MY WORD BANK SECTION -->
-        <div class="space-y-6">
-            <div class="flex flex-col md:flex-row justify-between items-end gap-4 border-b-2 border-slate-200 dark:border-slate-700 pb-4">
-                <div>
-                    <h2 class="font-fredoka text-3xl font-bold text-kkdark dark:text-white mb-1">My Word Bank</h2>
-                    <p class="text-slate-500 dark:text-slate-400 text-sm">Your collected vocabulary</p>
-                </div>
-                
-                <!-- Local Search -->
-                <div class="relative w-full md:w-64">
-                    <input type="text" id="localSearch" placeholder="Filter my words..." 
-                        class="w-full p-2 pl-10 rounded-lg border-2 border-kkdark shadow-neo-sm font-nunito dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-kkblue">
-                    <i data-lucide="filter" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
+        <!-- RIGHT COLUMN: MY WORD BANK -->
+        <section class="glass-surface p-4 sm:p-5 lg:col-span-3 flex flex-col gap-4 min-w-0" aria-labelledby="bank-title">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-heading text-sm font-bold uppercase tracking-wider text-dark dark:text-white flex items-center gap-2">
+                    <i data-lucide="library-big" class="w-4 h-4 text-green"></i>
+                    <span id="bank-title">My Word Bank</span>
+                    <span id="wordCount" class="text-[10px] font-body font-extrabold px-2 py-0.5 rounded-full bg-green/20 text-green border border-green/40">0</span>
+                </span>
+
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <button id="btnCopyList" type="button" title="Copy filtered words as a comma-separated list"
+                        class="btn-chunky inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider">
+                        <i data-lucide="clipboard-copy" class="w-3.5 h-3.5"></i>
+                        <span>Copy list</span>
+                    </button>
+                    <button id="btnExportCsv" type="button" title="Export word bank as CSV"
+                        class="btn-chunky inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider">
+                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">CSV</span>
+                    </button>
+                    <button id="btnShuffle" type="button" title="Shuffle word order"
+                        class="btn-chunky inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider">
+                        <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Shuffle</span>
+                    </button>
                 </div>
             </div>
 
-            <!-- Categories Filter -->
-            <div class="flex items-center gap-2">
-                <div class="flex gap-3 overflow-x-auto hide-scroll py-2 px-1" id="categoryContainer">
-                    <!-- JS Injected -->
+            <!-- Bank toolbar -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="relative flex-1 min-w-[160px]">
+                    <input type="text" id="localSearch" placeholder="Filter words..."
+                        class="neo-input w-full p-2.5 pl-9 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-body text-sm"
+                        aria-label="Filter saved words" />
+                    <i data-lucide="filter" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
                 </div>
-                <!-- ADD CATEGORY BUTTON -->
-                <button onclick="openCategoryModal()" class="flex-shrink-0 w-10 h-10 bg-white dark:bg-slate-800 text-kkdark dark:text-white border-3 border-dashed border-kkdark rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center transition-all shadow-sm active:translate-y-1 active:shadow-none" title="Add New Category">
-                    <i data-lucide="plus" class="w-5 h-5"></i>
+
+                <div class="relative">
+                    <select id="sortSelect" class="neo-input p-2.5 pr-8 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-body font-bold text-sm appearance-none" aria-label="Sort words">
+                        <option value="newest">Newest</option>
+                        <option value="az">A – Z</option>
+                        <option value="category">By category</option>
+                    </select>
+                    <i data-lucide="arrow-up-down" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
+                </div>
+
+                <button id="btnAddCategory" type="button" title="Add new category"
+                    class="btn-chunky w-9 h-9 flex items-center justify-center rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dashed border-dark dark:border-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all">
+                    <i data-lucide="folder-plus" class="w-4 h-4"></i>
                 </button>
             </div>
 
-            <!-- Grid -->
-            <div id="wordsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- JS Injected -->
+            <!-- Category chips -->
+            <div class="flex items-center gap-2">
+                <div class="flex gap-2 overflow-x-auto hide-scroll py-1 flex-1" id="categoryContainer"></div>
             </div>
 
-            <!-- Empty State -->
-            <div id="emptyState" class="hidden flex-col items-center justify-center py-10 text-center animate-fade-in">
-                <div class="bg-slate-100 dark:bg-slate-800 p-6 rounded-full mb-4 border-2 border-dashed border-slate-300 dark:border-slate-600">
-                    <i data-lucide="inbox" class="w-12 h-12 text-slate-400"></i>
+            <!-- Word grid -->
+            <div id="wordsGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+            <!-- Empty state -->
+            <div id="emptyState" class="hidden flex-col items-center justify-center py-12 text-center">
+                <div class="bg-slate-100 dark:bg-slate-800 p-5 rounded-full mb-4 border-2 border-dashed border-slate-300 dark:border-slate-600">
+                    <i data-lucide="inbox" class="w-10 h-10 text-slate-400"></i>
                 </div>
-                <h3 class="font-fredoka text-xl font-bold text-slate-500 dark:text-slate-400">Your bank is empty</h3>
-                <p class="text-slate-400 dark:text-slate-500 text-sm mt-1">Add words using the search bar above!</p>
+                <h3 id="emptyStateTitle" class="font-heading text-lg font-bold text-slate-500 dark:text-slate-400">Your bank is empty</h3>
+                <p id="emptyStateDesc" class="text-slate-400 dark:text-slate-500 text-sm mt-1">Pick a word set on the left, or look up a word!</p>
             </div>
-        </div>
+        </section>
+    </main>
 
-    </div>
-
-    <!-- NEW CATEGORY MODAL -->
-    <div id="categoryModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm opacity-0 transition-opacity duration-300">
-        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl border-4 border-kkdark shadow-[8px_8px_0px_0px_rgba(30,41,59,1)] p-6 transform scale-95 transition-transform duration-300" id="catModalContent">
-            
+    <!-- New Category Modal -->
+    <div id="categoryModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4 backdrop-blur-sm opacity-0 transition-opacity duration-300">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl border-2 border-dark dark:border-slate-500 shadow-xl p-5 scale-95 transition-transform duration-300" id="catModalContent">
             <div class="flex justify-between items-center mb-4">
-                <h3 class="font-fredoka text-2xl font-bold text-kkdark dark:text-white">New Category</h3>
-                <button onclick="closeCategoryModal()" class="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">
-                    <i data-lucide="x" class="w-6 h-6 dark:text-white"></i>
+                <h3 class="font-heading text-xl font-bold text-dark dark:text-white">New Category</h3>
+                <button id="catModalClose" type="button" class="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5 text-dark dark:text-white"></i>
                 </button>
             </div>
 
             <div class="mb-4">
-                <label class="block font-bold text-sm text-slate-500 mb-1">Category Name</label>
-                <input type="text" id="newCatName" placeholder="e.g. Space, Pirates" class="w-full p-3 rounded-xl border-2 border-kkdark focus:ring-4 focus:ring-kkblue/30 dark:bg-slate-800 dark:text-white">
+                <label for="newCatName" class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Category name</label>
+                <input type="text" id="newCatName" placeholder="e.g. Space, Pirates"
+                    class="neo-input w-full p-3 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-800 dark:text-white font-body font-bold" />
             </div>
 
-            <div class="mb-6">
-                <label class="block font-bold text-sm text-slate-500 mb-2">Color Tag</label>
-                <div class="flex gap-2 justify-between">
-                    <button onclick="selectColor('bg-kkpink text-white')" class="w-8 h-8 rounded-full bg-kkpink border-2 border-transparent hover:scale-110 focus:border-kkdark focus:scale-110 transition-transform color-btn"></button>
-                    <button onclick="selectColor('bg-kkorange text-white')" class="w-8 h-8 rounded-full bg-kkorange border-2 border-transparent hover:scale-110 focus:border-kkdark focus:scale-110 transition-transform color-btn"></button>
-                    <button onclick="selectColor('bg-kkgreen text-kkdark')" class="w-8 h-8 rounded-full bg-kkgreen border-2 border-transparent hover:scale-110 focus:border-kkdark focus:scale-110 transition-transform color-btn"></button>
-                    <button onclick="selectColor('bg-kkblue text-white')" class="w-8 h-8 rounded-full bg-kkblue border-2 border-transparent hover:scale-110 focus:border-kkdark focus:scale-110 transition-transform color-btn"></button>
-                    <button onclick="selectColor('bg-purple-500 text-white')" class="w-8 h-8 rounded-full bg-purple-500 border-2 border-transparent hover:scale-110 focus:border-kkdark focus:scale-110 transition-transform color-btn"></button>
-                    <button onclick="selectColor('bg-kkdark text-white')" class="w-8 h-8 rounded-full bg-kkdark border-2 border-transparent hover:scale-110 focus:border-kkdark focus:scale-110 transition-transform color-btn"></button>
+            <div class="mb-5">
+                <span class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Color tag</span>
+                <div class="flex gap-2 justify-between" id="colorPicker">
+                    <button type="button" data-color="bg-pink text-white" class="color-btn w-8 h-8 rounded-full bg-pink border-2 border-transparent hover:scale-110 focus:border-dark dark:focus:border-slate-200 focus:scale-110 transition-transform"></button>
+                    <button type="button" data-color="bg-orange text-white" class="color-btn w-8 h-8 rounded-full bg-orange border-2 border-transparent hover:scale-110 focus:border-dark dark:focus:border-slate-200 focus:scale-110 transition-transform"></button>
+                    <button type="button" data-color="bg-green text-dark" class="color-btn w-8 h-8 rounded-full bg-green border-2 border-transparent hover:scale-110 focus:border-dark dark:focus:border-slate-200 focus:scale-110 transition-transform ring-2 ring-dark dark:ring-slate-200 ring-offset-2 dark:ring-offset-slate-900"></button>
+                    <button type="button" data-color="bg-blue text-white" class="color-btn w-8 h-8 rounded-full bg-blue border-2 border-transparent hover:scale-110 focus:border-dark dark:focus:border-slate-200 focus:scale-110 transition-transform"></button>
+                    <button type="button" data-color="bg-purple-500 text-white" class="color-btn w-8 h-8 rounded-full bg-purple-500 border-2 border-transparent hover:scale-110 focus:border-dark dark:focus:border-slate-200 focus:scale-110 transition-transform"></button>
+                    <button type="button" data-color="bg-dark text-white" class="color-btn w-8 h-8 rounded-full bg-dark border-2 border-transparent hover:scale-110 focus:border-dark dark:focus:border-slate-200 focus:scale-110 transition-transform"></button>
                 </div>
-                <input type="hidden" id="newCatColor" value="bg-kkdark text-white">
+                <input type="hidden" id="newCatColor" value="bg-green text-dark" />
             </div>
 
-            <button onclick="addNewCategory()" class="w-full bg-kkgreen text-kkdark font-fredoka font-bold py-3 rounded-xl border-3 border-kkdark shadow-neo active:translate-y-1 active:shadow-none transition-all">
+            <button id="addCategoryBtn" type="button"
+                class="btn-chunky w-full bg-green text-dark font-heading font-bold py-2.5 rounded-xl border-2 border-dark dark:border-slate-500 shadow-hard-sm uppercase tracking-wider text-sm">
                 Add Category
             </button>
         </div>
     </div>
 
-    <!-- Notification Toast -->
-    <div id="toast" class="fixed bottom-4 right-4 bg-kkdark text-white font-bold px-6 py-4 rounded-xl border-2 border-slate-400 shadow-neo transform translate-y-32 transition-transform duration-300 flex items-center gap-3 z-50">
-        <div id="toastIcon" class="bg-kkgreen rounded-full p-1 text-kkdark">
-            <i data-lucide="check" class="w-4 h-4"></i>
+    <!-- Import Mode Modal -->
+    <div id="importModeModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4 backdrop-blur-sm opacity-0 transition-opacity duration-300" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl border-2 border-dark dark:border-slate-500 shadow-xl p-5 scale-95 transition-transform duration-300" id="importModalContent">
+            <div class="flex justify-between items-center mb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-9 h-9 rounded-xl bg-blue/15 text-blue flex items-center justify-center border-2 border-blue/30">
+                        <i data-lucide="database" class="w-5 h-5"></i>
+                    </div>
+                    <h3 id="importModalTitle" class="font-heading text-xl font-bold text-dark dark:text-white">Import Word Bank</h3>
+                </div>
+                <button id="importModalClose" type="button" class="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg" aria-label="Close import dialog">
+                    <i data-lucide="x" class="w-5 h-5 text-dark dark:text-white"></i>
+                </button>
+            </div>
+
+            <p id="importModalDesc" class="font-body text-sm text-slate-600 dark:text-slate-300 mb-5 leading-relaxed">
+                How would you like to import this word bank?
+            </p>
+
+            <div class="flex flex-col gap-2.5">
+                <button id="importMergeBtn" type="button"
+                    class="btn-chunky w-full bg-blue text-white font-heading font-bold py-2.5 rounded-xl border-2 border-dark dark:border-slate-500 shadow-hard-sm uppercase tracking-wider text-sm">
+                    Merge with Existing
+                </button>
+                <button id="importReplaceBtn" type="button"
+                    class="btn-chunky w-full bg-orange text-white font-heading font-bold py-2.5 rounded-xl border-2 border-dark dark:border-slate-500 shadow-hard-sm uppercase tracking-wider text-sm">
+                    Replace All Data
+                </button>
+                <button id="importCancelBtn" type="button"
+                    class="btn-chunky w-full bg-slate-100 dark:bg-slate-800 text-dark dark:text-white font-heading font-bold py-2.5 rounded-xl border-2 border-dark dark:border-slate-500 shadow-hard-sm uppercase tracking-wider text-sm">
+                    Cancel
+                </button>
+            </div>
         </div>
-        <span id="toastMsg">Action Successful</span>
     </div>
 
-    <script>
-        // --- 1. STATE & CONFIG ---
-        const API_URL = "https://api.dictionaryapi.dev/api/v2/entries/en/";
-        const SUGGEST_URL = "https://api.datamuse.com/sug?s=";
-        const WORDS_FILE = "words.json";
-        
-        // DEFAULT CATEGORIES
-        const defaultCategories = [
-            { id: "all", name: "Show All", color: "bg-kkdark text-white" },
-            { id: "actions", name: "Actions", color: "bg-kkblue text-white" },
-            { id: "animals", name: "Animals", color: "bg-kkpink text-white" },
-            { id: "appearance", name: "Appearance", color: "bg-purple-500 text-white" }
-        ];
-
-        // FALLBACK DATA (If JSON fetch fails)
-        const fallbackLibrary = [
-            {
-                "id": "actions",
-                "label": "Actions (Verbs)",
-                "words": [
-                    { "id": "c1", "word": "Run", "category": "actions", "pronunciation": "/rʌn/", "definition": "To move fast on foot.", "example": "I run in the park.", "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/run-us.mp3" }
-                ]
-            }
-        ];
-
-        const initialData = [
-            { id: 1, word: "Welcome", category: "appearance", pronunciation: "/ˈwel.kəm/", definition: "A greeting word.", example: "Welcome to class.", audio: "" }
-        ];
-
-        let appState = {
-            savedWords: [],
-            categories: [],
-            currentFilter: 'all',
-            localQuery: '',
-            darkMode: false,
-            tempApiData: null,
-            searchTimer: null,
-            library: [] // Will be loaded from words.json
-        };
-
-        // --- 2. INITIALIZATION & PERSISTENCE ---
-        async function init() {
-            const user = await requireAuth();
-            if (!user) return;
-
-            try {
-                // 1. Load Theme
-                const storedTheme = localStorage.getItem('theme_dictionary');
-                if (storedTheme === 'dark' || (!storedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                    appState.darkMode = true;
-                    document.documentElement.classList.add('dark');
-                    updateThemeIcon();
-                } else {
-                    lucide.createIcons();
-                }
-
-                // 2. Load cloud data and merge
-                try {
-                    const cloudData = await loadProgress('dictionary_data');
-                    if (cloudData) {
-                        if (cloudData.savedWords) appState.savedWords = cloudData.savedWords;
-                        if (cloudData.categories) appState.categories = cloudData.categories;
-                    } else {
-                        // Fallback to local
-                        const storedWords = localStorage.getItem('kk_wordbank');
-                        if (storedWords) appState.savedWords = JSON.parse(storedWords);
-                        else appState.savedWords = initialData;
-
-                        const storedCats = localStorage.getItem('kk_dictionary_categories');
-                        if (storedCats) {
-                            const loaded = JSON.parse(storedCats);
-                            if(Array.isArray(loaded)) appState.categories = loaded;
-                            else appState.categories = defaultCategories;
-                        } else {
-                            appState.categories = defaultCategories;
-                        }
-                    }
-                } catch (e) {
-                    console.warn("Cloud load failed, using local fallback", e);
-                }
-
-                // 3. Load Common Sets (Network)
-                fetchCommonSets();
-
-                // 4. Render
-                renderCategories();
-                updateCategoryDropdowns();
-                renderGrid();
-
-            } catch (err) {
-                console.error("Initialization Error:", err);
-                showToast("Error loading saved data", "error");
-            }
-        }
-
-        let cloudSaveTimeout = null;
-        async function syncToCloud() {
-            clearTimeout(cloudSaveTimeout);
-            cloudSaveTimeout = setTimeout(async () => {
-                await saveProgress('dictionary_data', {
-                    savedWords: appState.savedWords,
-                    categories: appState.categories
-                });
-            }, 1000);
-        }
-
-        // --- 3. FETCH COMMON SETS ---
-        async function fetchCommonSets() {
-            try {
-                const response = await fetch(WORDS_FILE);
-                if (!response.ok) throw new Error('Failed to load words.json');
-                const data = await response.json();
-                
-                // Store the library array
-                appState.library = data.library;
-                
-            } catch (error) {
-                console.warn("Using fallback sets due to fetch error:", error);
-                appState.library = fallbackLibrary;
-                showToast("Offline Mode active", "error");
-            }
-        }
-
-        // --- 4. TEACHER TOOLS (SEARCHABLE DROPDOWN) ---
-        function toggleSetDropdown(show) {
-            const dropdown = document.getElementById('categorySetDropdown');
-            if (show) {
-                dropdown.classList.remove('hidden');
-                // Render all options initially if input is empty, else filter
-                const input = document.getElementById('categorySetSearch');
-                filterCategorySets(input.value);
-            } else {
-                dropdown.classList.add('hidden');
-            }
-        }
-
-        function filterCategorySets(query) {
-            const dropdown = document.getElementById('categorySetDropdown');
-            const cleanQuery = query.toLowerCase().trim();
-            
-            const filtered = appState.library.filter(cat => 
-                cat.label.toLowerCase().includes(cleanQuery)
-            );
-
-            if (filtered.length === 0) {
-                dropdown.innerHTML = `<div class="p-3 text-slate-500 italic text-center">No categories found</div>`;
-                return;
-            }
-
-            dropdown.innerHTML = filtered.map(cat => `
-                <div onclick="selectCategorySet('${cat.id}', '${cat.label}')" 
-                     class="p-3 hover:bg-kkblue/10 dark:hover:bg-slate-800 cursor-pointer border-b border-slate-100 dark:border-slate-700 last:border-0 font-nunito dark:text-white transition-colors">
-                    ${cat.label}
-                </div>
-            `).join('');
-            
-            if (document.activeElement.id === 'categorySetSearch') {
-                dropdown.classList.remove('hidden');
-            }
-        }
-
-        function selectCategorySet(id, label) {
-            // Update Inputs
-            document.getElementById('categorySetSearch').value = label;
-            document.getElementById('selectedSetId').value = id;
-            
-            // Hide Dropdown
-            toggleSetDropdown(false);
-            
-            // Trigger Preview
-            previewCommonSet(id);
-        }
-
-        function previewCommonSet(catId) {
-            const preview = document.getElementById('commonSetPreview');
-            const btnCopy = document.getElementById('btnCopyCSV');
-            const btnAdd = document.getElementById('btnAddSet');
-            
-            if(!catId) return;
-
-            // Find the category object in the library
-            const categoryObj = appState.library.find(c => c.id === catId);
-            
-            if(!categoryObj) return;
-
-            const words = categoryObj.words.map(w => w.word);
-            preview.innerText = words.join(", ");
-            preview.classList.remove('italic', 'text-slate-500');
-            preview.classList.add('font-bold', 'text-kkdark', 'dark:text-white');
-
-            btnCopy.disabled = false;
-            btnAdd.disabled = false;
-            btnCopy.classList.remove('opacity-50', 'cursor-not-allowed');
-            btnAdd.classList.remove('opacity-50', 'cursor-not-allowed');
-        }
-
-        function copyCommonSet() {
-            const catId = document.getElementById('selectedSetId').value;
-            if(!catId) return;
-
-            const categoryObj = appState.library.find(c => c.id === catId);
-            if(!categoryObj) return;
-
-            const csv = categoryObj.words.map(w => w.word).join(", ");
-            
-            navigator.clipboard.writeText(csv).then(() => {
-                const btnText = document.getElementById('btnCopyText');
-                const originalText = btnText.innerText;
-                btnText.innerText = "Copied!";
-                setTimeout(() => btnText.innerText = originalText, 1500);
-                showToast("Copied to Clipboard!");
-            }).catch(err => {
-                showToast("Failed to copy", "error");
-            });
-        }
-
-        function addCommonSetToBank() {
-            const catId = document.getElementById('selectedSetId').value;
-            if(!catId) return;
-
-            const categoryObj = appState.library.find(c => c.id === catId);
-            if(!categoryObj) return;
-
-            const newWords = categoryObj.words.map(w => ({
-                ...w,
-                id: Date.now() + Math.random() 
-            }));
-
-            // Filter duplicates
-            const currentWordIds = new Set(appState.savedWords.map(w => w.word.toLowerCase()));
-            const uniqueWords = newWords.filter(w => !currentWordIds.has(w.word.toLowerCase()));
-
-            if (uniqueWords.length === 0) {
-                showToast("All words already in bank!", "error");
-                return;
-            }
-
-            appState.savedWords = [...uniqueWords, ...appState.savedWords];
-            saveWordsToLocal();
-            renderGrid();
-            showToast(`Added ${uniqueWords.length} words to bank!`);
-        }
-
-        // --- 5. CATEGORY LOGIC ---
-        function openCategoryModal() {
-            const modal = document.getElementById('categoryModal');
-            const content = document.getElementById('catModalContent');
-            modal.classList.remove('hidden');
-            setTimeout(() => {
-                modal.classList.remove('opacity-0');
-                content.classList.remove('scale-95');
-                content.classList.add('scale-100');
-            }, 10);
-        }
-
-        function closeCategoryModal() {
-            const modal = document.getElementById('categoryModal');
-            const content = document.getElementById('catModalContent');
-            modal.classList.add('opacity-0');
-            content.classList.remove('scale-100');
-            content.classList.add('scale-95');
-            setTimeout(() => {
-                modal.classList.add('hidden');
-            }, 300);
-        }
-
-        function selectColor(colorClass) {
-            document.getElementById('newCatColor').value = colorClass;
-            document.querySelectorAll('.color-btn').forEach(btn => btn.classList.remove('ring-2', 'ring-offset-2', 'ring-kkdark'));
-            event.target.classList.add('ring-2', 'ring-offset-2', 'ring-kkdark');
-        }
-
-        function addNewCategory() {
-            const name = document.getElementById('newCatName').value.trim();
-            const color = document.getElementById('newCatColor').value;
-
-            if (!name) {
-                showToast("Please enter a category name", "error");
-                return;
-            }
-            const id = name.toLowerCase().replace(/[^a-z0-9]/g, '-');
-
-            if (appState.categories.some(c => c.id === id)) {
-                showToast("Category already exists", "error");
-                return;
-            }
-
-            const newCat = { id, name, color };
-            appState.categories.push(newCat);
-            saveCategoriesToLocal();
-            renderCategories();
-            updateCategoryDropdowns();
-            closeCategoryModal();
-            document.getElementById('newCatName').value = '';
-            showToast(`Category "${name}" added!`);
-        }
-
-        function updateCategoryDropdowns() {
-            const options = appState.categories
-                .filter(c => c.id !== 'all') 
-                .map(c => `<option value="${c.id}">${c.name}</option>`)
-                .join('');
-            
-            const catSelect = document.getElementById('categorySelect');
-            if(catSelect) catSelect.innerHTML = options;
-        }
-
-        function saveCategoriesToLocal() {
-            try {
-                localStorage.setItem('kk_dictionary_categories', JSON.stringify(appState.categories));
-                syncToCloud();
-            } catch(e) { console.error("Save failed", e); }
-        }
-
-        // --- 6. SUGGESTION & SEARCH ---
-        function handleInput(event) {
-            const query = event.target.value.trim();
-            const list = document.getElementById('suggestionList');
-            clearTimeout(appState.searchTimer);
-
-            if (query.length < 2) {
-                list.classList.add('hidden');
-                return;
-            }
-            appState.searchTimer = setTimeout(() => {
-                fetchSuggestions(query);
-            }, 300); // 300ms Debounce
-        }
-
-        async function fetchSuggestions(query) {
-            try {
-                const response = await fetch(SUGGEST_URL + query);
-                const data = await response.json();
-                renderSuggestions(data);
-            } catch (error) {
-                console.error("Suggestion error:", error);
-            }
-        }
-
-        function renderSuggestions(words) {
-            const list = document.getElementById('suggestionList');
-            if (words.length === 0) {
-                list.classList.add('hidden');
-                return;
-            }
-            const topWords = words.slice(0, 5);
-            list.innerHTML = topWords.map(item => `
-                <li onclick="selectSuggestion('${item.word}')" 
-                    class="px-4 py-3 cursor-pointer hover:bg-kkblue/10 dark:hover:bg-slate-800 dark:text-white font-fredoka text-lg border-b-2 border-slate-100 dark:border-slate-800 last:border-0 transition-colors flex justify-between items-center group">
-                    <span>${item.word}</span>
-                    <i data-lucide="arrow-up-left" class="w-4 h-4 text-slate-300 group-hover:text-kkblue"></i>
-                </li>
-            `).join('');
-            list.classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function selectSuggestion(word) {
-            const input = document.getElementById('apiSearchInput');
-            input.value = word; 
-            closeAllDropdowns();
-            fetchWord(); 
-        }
-
-        function closeAllDropdowns() {
-            setTimeout(() => {
-                document.getElementById('suggestionList').classList.add('hidden');
-                document.getElementById('categorySetDropdown').classList.add('hidden');
-            }, 100);
-        }
-
-        document.getElementById('apiSearchInput').addEventListener('click', (e) => {
-            e.stopPropagation();
-        });
-
-        // --- 7. API FETCH WORD ---
-        async function fetchWord() {
-            const input = document.getElementById('apiSearchInput');
-            const word = input.value.trim();
-            const loader = document.getElementById('loader');
-            const resultArea = document.getElementById('apiResult');
-
-            if (!word) return;
-
-            closeAllDropdowns();
-            loader.classList.remove('hidden');
-            loader.classList.add('flex');
-            resultArea.classList.add('hidden');
-
-            try {
-                const response = await fetch(API_URL + word);
-                if (!response.ok) throw new Error('Word not found');
-                const data = await response.json();
-                processApiResult(data);
-            } catch (error) {
-                showToast('Word not found or API error', 'error');
-                resultArea.classList.add('hidden');
-            } finally {
-                loader.classList.add('hidden');
-                loader.classList.remove('flex');
-            }
-        }
-
-        function processApiResult(data) {
-            const entry = data[0]; 
-            
-            let audioUrl = '';
-            const phoneticWithAudio = entry.phonetics.find(p => p.audio && p.audio !== '');
-            if (phoneticWithAudio) audioUrl = phoneticWithAudio.audio;
-
-            let def = "No definition found.";
-            let example = "No example available.";
-            
-            if (entry.meanings.length > 0) {
-                const firstMeaning = entry.meanings[0];
-                if (firstMeaning.definitions.length > 0) {
-                    def = firstMeaning.definitions[0].definition;
-                    if (firstMeaning.definitions[0].example) {
-                        example = firstMeaning.definitions[0].example;
-                    }
-                }
-            }
-
-            appState.tempApiData = {
-                id: Date.now(), 
-                word: entry.word.charAt(0).toUpperCase() + entry.word.slice(1), 
-                phonetic: entry.phonetic || (entry.phonetics[0] ? entry.phonetics[0].text : ''),
-                definition: def,
-                example: example,
-                audio: audioUrl,
-                category: appState.categories[1] ? appState.categories[1].id : 'actions'
-            };
-
-            document.getElementById('resWord').innerText = appState.tempApiData.word;
-            document.getElementById('resPhonetic').innerText = appState.tempApiData.phonetic;
-            document.getElementById('resDefinition').innerText = appState.tempApiData.definition;
-            document.getElementById('resExample').innerText = `"${appState.tempApiData.example}"`;
-            
-            const audioBtn = document.getElementById('previewAudioBtn');
-            if (audioUrl) {
-                audioBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-                audioBtn.onclick = () => playAudio(audioUrl);
-                audioBtn.innerHTML = `<i data-lucide="volume-2" class="w-4 h-4"></i> Listen`;
-            } else {
-                audioBtn.classList.add('opacity-50', 'cursor-not-allowed');
-                audioBtn.onclick = null;
-                audioBtn.innerHTML = `<i data-lucide="volume-x" class="w-4 h-4"></i> No Audio`;
-            }
-
-            document.getElementById('apiResult').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function saveCurrentWord() {
-            if (!appState.tempApiData) return;
-
-            const catSelect = document.getElementById('categorySelect');
-            appState.tempApiData.category = catSelect.value;
-
-            const exists = appState.savedWords.some(w => w.word.toLowerCase() === appState.tempApiData.word.toLowerCase());
-            if (exists) {
-                showToast('Word is already in your bank!', 'error');
-                return;
-            }
-
-            appState.savedWords.unshift(appState.tempApiData); 
-            saveWordsToLocal();
-            renderGrid();
-            
-            document.getElementById('apiResult').classList.add('hidden');
-            document.getElementById('apiSearchInput').value = '';
-            appState.tempApiData = null;
-            showToast('Word saved to bank!');
-        }
-
-        function playAudio(url) {
-            if (!url) return;
-            const audio = new Audio(url);
-            audio.play();
-        }
-
-        // --- 8. IMPORT / EXPORT ---
-        function exportData() {
-            const exportObj = {
-                words: appState.savedWords,
-                categories: appState.categories
-            };
-            const dataStr = JSON.stringify(exportObj, null, 2);
-            const blob = new Blob([dataStr], { type: "application/json" });
-            const url = URL.createObjectURL(blob);
-            
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `klasskit_wordbank_${new Date().toISOString().slice(0,10)}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast('Word Bank exported!');
-        }
-
-        function importData(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = async (e) => {
-                try {
-                    const json = JSON.parse(e.target.result);
-                    let newWords = [], newCats = [];
-                    if (Array.isArray(json)) newWords = json;
-                    else if (json.words && json.categories) {
-                        newWords = json.words;
-                        newCats = json.categories;
-                    }
-
-                    const shouldReplace = await showConfirmModal("Replace existing data or merge?", {
-                        title: "Import Data",
-                        confirmText: "Replace",
-                        cancelText: "Merge",
-                        icon: "database",
-                        iconColor: "blue"
-                    });
-                    if (shouldReplace) {
-                        if (newWords.length) appState.savedWords = newWords;
-                        if (newCats.length) appState.categories = newCats;
-                    } else {
-                        if (newCats.length) {
-                            const currentCatIds = new Set(appState.categories.map(c => c.id));
-                            const uniqueCats = newCats.filter(c => !currentCatIds.has(c.id));
-                            appState.categories = [...appState.categories, ...uniqueCats];
-                        }
-                        if (newWords.length) {
-                            const currentWordIds = new Set(appState.savedWords.map(w => w.word.toLowerCase()));
-                            const uniqueWords = newWords.filter(w => !currentWordIds.has(w.word.toLowerCase()));
-                            appState.savedWords = [...uniqueWords, ...appState.savedWords];
-                        }
-                    }
-                    saveWordsToLocal();
-                    saveCategoriesToLocal();
-                    renderCategories();
-                    updateCategoryDropdowns();
-                    renderGrid();
-                    showToast("Word Bank updated!");
-                } catch (error) {
-                    console.error(error);
-                    showToast("Error reading file", "error");
-                }
-                event.target.value = '';
-            };
-            reader.readAsText(file);
-        }
-
-        // --- 9. RENDER FUNCTIONS ---
-        function renderCategories() {
-            const container = document.getElementById('categoryContainer');
-            container.innerHTML = appState.categories.map(cat => {
-                const isActive = appState.currentFilter === cat.id;
-                const activeStyle = isActive 
-                    ? `border-kkdark ring-2 ring-offset-2 ring-kkdark transform -translate-y-1 shadow-neo opacity-100 bg-opacity-100` 
-                    : `border-transparent opacity-70 hover:opacity-100`;
-                
-                return `
-                    <button onclick="setFilter('${cat.id}')" 
-                        class="${cat.color} ${activeStyle} flex-shrink-0 font-fredoka font-bold py-2 px-4 rounded-xl border-3 transition-all whitespace-nowrap">
-                        ${cat.name}
-                    </button>
-                `;
-            }).join('');
-        }
-
-        function renderGrid() {
-            const grid = document.getElementById('wordsGrid');
-            const empty = document.getElementById('emptyState');
-            
-            const filtered = appState.savedWords.filter(w => {
-                const matchCat = appState.currentFilter === 'all' || w.category === appState.currentFilter;
-                const matchSearch = w.word.toLowerCase().includes(appState.localQuery.toLowerCase());
-                return matchCat && matchSearch;
-            });
-
-            if (filtered.length === 0) {
-                grid.classList.add('hidden');
-                empty.classList.remove('hidden');
-                empty.classList.add('flex');
-                return;
-            }
-
-            grid.classList.remove('hidden');
-            empty.classList.add('hidden');
-            empty.classList.remove('flex');
-
-            grid.innerHTML = filtered.map(word => {
-                const catObj = appState.categories.find(c => c.id === word.category) || { name: 'Unknown', color: 'bg-gray-400' };
-                const cardBg = appState.darkMode ? 'bg-slate-800' : 'bg-white';
-                // Line clamp logic is now handled by CSS 'line-clamp-2' class in tailwind but ensuring definition isn't too long in JS is safer for older browsers
-                const shortDef = word.definition.length > 80 ? word.definition.substring(0, 80) + '...' : word.definition;
-
-                return `
-                    <div class="relative group ${cardBg} p-6 rounded-2xl border-3 border-kkdark shadow-neo transition-all hover:-translate-y-1 hover:shadow-neo-hover flex flex-col justify-between h-full">
-                        
-                        <button onclick="deleteWord('${word.id}')" class="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity p-2 hover:bg-red-100 rounded-lg text-red-500 z-10" aria-label="Delete word">
-                            <i data-lucide="trash" class="w-4 h-4"></i>
-                        </button>
-
-                        <div>
-                            <span class="inline-block px-2 py-1 mb-2 text-xs font-bold rounded border-2 border-kkdark bg-opacity-20 text-kkdark dark:text-white ${catObj.color.split(' ')[0]}">
-                                ${catObj.name.toUpperCase()}
-                            </span>
-                            <div class="flex items-baseline gap-2 mb-1">
-                                <h3 class="font-fredoka text-2xl font-bold text-kkdark dark:text-white">${word.word}</h3>
-                                <span class="text-slate-400 font-serif italic text-sm">${word.phonetic}</span>
-                            </div>
-                            <p class="text-kkdark dark:text-slate-300 font-nunito mb-4 text-sm leading-relaxed min-h-[40px]">${shortDef}</p>
-                        </div>
-
-                        <div class="flex gap-2 mt-4 pt-4 border-t-2 border-slate-100 dark:border-slate-700">
-                             <button onclick="playAudio('${word.audio}')" ${!word.audio ? 'disabled' : ''} class="flex-1 bg-kkorange text-white py-2 rounded-lg border-2 border-kkdark shadow-sm active:translate-y-1 active:shadow-none font-bold text-sm flex justify-center items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group">
-                                <i data-lucide="volume-2" class="w-4 h-4 group-hover:scale-110 transition-transform"></i> 
-                                Listen
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-            lucide.createIcons();
-        }
-
-        // --- 10. INTERACTION LOGIC ---
-        function setFilter(id) {
-            appState.currentFilter = id;
-            renderCategories();
-            renderGrid();
-        }
-
-        document.getElementById('localSearch').addEventListener('input', (e) => {
-            appState.localQuery = e.target.value;
-            renderGrid();
-        });
-
-        async function deleteWord(id) {
-            const confirmed = await showConfirmModal("Remove this word from your bank?", {
-                title: "Delete Word?",
-                confirmText: "Remove",
-                cancelText: "Keep",
-                icon: "trash-2",
-                iconColor: "red"
-            });
-            if (confirmed) {
-                appState.savedWords = appState.savedWords.filter(w => String(w.id) !== String(id));
-                saveWordsToLocal();
-                renderGrid();
-                showToast("Word removed");
-            }
-        }
-
-        async function clearAllData() {
-            const confirmed = await showConfirmModal("Are you sure you want to delete ALL words? This cannot be undone.", {
-                title: "Clear All Data?",
-                confirmText: "Delete All",
-                cancelText: "Cancel",
-                icon: "alert-triangle",
-                iconColor: "red"
-            });
-            if (confirmed) {
-                appState.savedWords = [];
-                saveWordsToLocal();
-                renderGrid();
-                showToast("All data cleared", "error");
-            }
-        }
-
-        function saveWordsToLocal() {
-            try {
-                localStorage.setItem('kk_wordbank', JSON.stringify(appState.savedWords));
-                syncToCloud();
-            } catch(e) { console.error("Save failed", e); }
-        }
-
-        function updateThemeIcon() {
-             const btn = document.getElementById('themeToggle');
-             const icon = btn.querySelector('i'); // Get existing icon or create new
-             
-             if (appState.darkMode) {
-                btn.innerHTML = '<i data-lucide="sun" class="w-5 h-5 group-hover:rotate-12 transition-transform"></i>';
-                btn.className = "group bg-white text-kkdark p-3 rounded-xl border-2 border-slate-400 shadow-neo active:translate-y-1 active:shadow-none transition-all";
-            } else {
-                btn.innerHTML = '<i data-lucide="moon" class="w-5 h-5 group-hover:rotate-12 transition-transform"></i>';
-                btn.className = "group bg-kkdark text-white p-3 rounded-xl border-2 border-slate-400 shadow-neo active:translate-y-1 active:shadow-none transition-all";
-            }
-            lucide.createIcons();
-        }
-
-        function toggleTheme() {
-            appState.darkMode = !appState.darkMode;
-            document.documentElement.classList.toggle('dark', appState.darkMode);
-            localStorage.setItem('theme_dictionary', appState.darkMode ? 'dark' : 'light');
-            updateThemeIcon();
-            renderGrid(); // Refresh cards for bg colors
-        }
-        
-        document.getElementById('themeToggle').addEventListener('click', toggleTheme);
-
-        function showToast(msg, type = 'success') {
-            const t = document.getElementById('toast');
-            const icon = document.getElementById('toastIcon');
-            const txt = document.getElementById('toastMsg');
-            
-            txt.innerText = msg;
-            
-            if (type === 'error') {
-                icon.className = "bg-red-500 rounded-full p-1 text-white";
-                icon.innerHTML = '<i data-lucide="alert-circle" class="w-4 h-4"></i>';
-            } else {
-                icon.className = "bg-kkgreen rounded-full p-1 text-kkdark";
-                icon.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i>';
-            }
-            lucide.createIcons();
-
-            t.classList.remove('translate-y-32');
-            setTimeout(() => {
-                t.classList.add('translate-y-32');
-            }, 3000);
-        }
-
-        // Start
-        init();
-
-    </script>
+    <!-- Floating Toast -->
+    <div id="toast" role="status" aria-live="polite"
+        class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 bg-dark text-white font-heading font-bold px-4 py-2.5 rounded-xl border-2 border-slate-400 shadow-hard-md text-xs sm:text-sm uppercase tracking-wide opacity-0 pointer-events-none transition-all duration-200">
+        <span id="toastIcon" class="inline-flex items-center justify-center flex-shrink-0">
+            <i data-lucide="check" class="w-4 h-4 text-green"></i>
+        </span>
+        <span id="toastMsg">Done</span>
+    </div>
 </body>
+
 </html>

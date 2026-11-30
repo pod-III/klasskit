@@ -93,6 +93,96 @@
                     "definition": "To move body to music.",
                     "example": "Let's dance together!",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/dance-us.mp3"
+                },
+                {
+                    "id": "actions_11",
+                    "word": "Climb",
+                    "category": "actions",
+                    "pronunciation": "/klaɪm/",
+                    "definition": "To go up something using your hands and feet.",
+                    "example": "The monkey can climb trees.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/climb-us.mp3"
+                },
+                {
+                    "id": "actions_12",
+                    "word": "Sing",
+                    "category": "actions",
+                    "pronunciation": "/sɪŋ/",
+                    "definition": "To make music with your voice.",
+                    "example": "The birds sing in the morning.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/sing-us.mp3"
+                },
+                {
+                    "id": "actions_13",
+                    "word": "Draw",
+                    "category": "actions",
+                    "pronunciation": "/drɔː/",
+                    "definition": "To make a picture with a pencil or pen.",
+                    "example": "I draw pictures in my notebook.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/draw-us.mp3"
+                },
+                {
+                    "id": "actions_14",
+                    "word": "Wash",
+                    "category": "actions",
+                    "pronunciation": "/wɒʃ/",
+                    "definition": "To clean something with water.",
+                    "example": "Mom helps me wash the dishes.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/wash-us.mp3"
+                },
+                {
+                    "id": "actions_15",
+                    "word": "Drive",
+                    "category": "actions",
+                    "pronunciation": "/draɪv/",
+                    "definition": "To control a car or bus.",
+                    "example": "Dad drives us to school.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/drive-us.mp3"
+                },
+                {
+                    "id": "actions_16",
+                    "word": "Ride",
+                    "category": "actions",
+                    "pronunciation": "/raɪd/",
+                    "definition": "To sit on and move a bike, horse, or scooter.",
+                    "example": "I ride my bike to the park.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/ride-us.mp3"
+                },
+                {
+                    "id": "actions_17",
+                    "word": "Cut",
+                    "category": "actions",
+                    "pronunciation": "/kʌt/",
+                    "definition": "To divide something with a sharp tool.",
+                    "example": "Be careful when you cut the paper.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/cut-us.mp3"
+                },
+                {
+                    "id": "actions_18",
+                    "word": "Throw",
+                    "category": "actions",
+                    "pronunciation": "/θrəʊ/",
+                    "definition": "To send something through the air with your hand.",
+                    "example": "Throw the ball to me!",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/throw-us.mp3"
+                },
+                {
+                    "id": "actions_19",
+                    "word": "Catch",
+                    "category": "actions",
+                    "pronunciation": "/kætʃ/",
+                    "definition": "To take something that is moving.",
+                    "example": "Can you catch the ball?",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/catch-us.mp3"
+                },
+                {
+                    "id": "actions_20",
+                    "word": "Open",
+                    "category": "actions",
+                    "pronunciation": "/ˈəʊpən/",
+                    "definition": "To move something so things can get in or out.",
+                    "example": "Open your book to page ten.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/open-us.mp3"
                 }
             ]
         },
@@ -189,6 +279,96 @@
                     "definition": "A long reptile with no legs.",
                     "example": "The snake slithered on the grass.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/snake-us.mp3"
+                },
+                {
+                    "id": "animals_11",
+                    "word": "Horse",
+                    "category": "animals",
+                    "pronunciation": "/hɔːs/",
+                    "definition": "A large animal people ride.",
+                    "example": "The horse runs fast in the field.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/horse-us.mp3"
+                },
+                {
+                    "id": "animals_12",
+                    "word": "Cow",
+                    "category": "animals",
+                    "pronunciation": "/kaʊ/",
+                    "definition": "A farm animal that gives milk.",
+                    "example": "The cow eats grass in the meadow.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/cow-us.mp3"
+                },
+                {
+                    "id": "animals_13",
+                    "word": "Sheep",
+                    "category": "animals",
+                    "pronunciation": "/ʃiːp/",
+                    "definition": "A farm animal with wool.",
+                    "example": "Sheep give us warm wool.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/sheep-us.mp3"
+                },
+                {
+                    "id": "animals_14",
+                    "word": "Chicken",
+                    "category": "animals",
+                    "pronunciation": "/ˈtʃɪkɪn/",
+                    "definition": "A farm bird that lays eggs.",
+                    "example": "The chicken lays brown eggs.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/chicken-us.mp3"
+                },
+                {
+                    "id": "animals_15",
+                    "word": "Duck",
+                    "category": "animals",
+                    "pronunciation": "/dʌk/",
+                    "definition": "A bird that swims and quacks.",
+                    "example": "The duck swims in the pond.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/duck-us.mp3"
+                },
+                {
+                    "id": "animals_16",
+                    "word": "Bear",
+                    "category": "animals",
+                    "pronunciation": "/beə/",
+                    "definition": "A large wild animal with thick fur.",
+                    "example": "A bear sleeps in the forest in winter.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/bear-us.mp3"
+                },
+                {
+                    "id": "animals_17",
+                    "word": "Frog",
+                    "category": "animals",
+                    "pronunciation": "/frɒɡ/",
+                    "definition": "A small green animal that hops and croaks.",
+                    "example": "The frog jumps into the water.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/frog-us.mp3"
+                },
+                {
+                    "id": "animals_18",
+                    "word": "Owl",
+                    "category": "animals",
+                    "pronunciation": "/aʊl/",
+                    "definition": "A bird that is awake at night.",
+                    "example": "The owl hunts mice at night.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/owl-us.mp3"
+                },
+                {
+                    "id": "animals_19",
+                    "word": "Wolf",
+                    "category": "animals",
+                    "pronunciation": "/wʊlf/",
+                    "definition": "A wild dog that lives in packs.",
+                    "example": "The wolf howls at the moon.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/wolf-us.mp3"
+                },
+                {
+                    "id": "animals_20",
+                    "word": "Bee",
+                    "category": "animals",
+                    "pronunciation": "/biː/",
+                    "definition": "A small insect that makes honey.",
+                    "example": "The bee flies from flower to flower.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/bee-us.mp3"
                 }
             ]
         },
@@ -285,6 +465,96 @@
                     "definition": "Free from dirt.",
                     "example": "Keep your room clean.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/clean-us.mp3"
+                },
+                {
+                    "id": "appearance_11",
+                    "word": "Pretty",
+                    "category": "appearance",
+                    "pronunciation": "/ˈprɪti/",
+                    "definition": "Nice to look at.",
+                    "example": "She has a pretty smile.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/pretty-us.mp3"
+                },
+                {
+                    "id": "appearance_12",
+                    "word": "Slim",
+                    "category": "appearance",
+                    "pronunciation": "/slɪm/",
+                    "definition": "Thin in a nice way.",
+                    "example": "He is tall and slim.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/slim-us.mp3"
+                },
+                {
+                    "id": "appearance_13",
+                    "word": "Heavy",
+                    "category": "appearance",
+                    "pronunciation": "/ˈhevi/",
+                    "definition": "Weighing a lot.",
+                    "example": "This box is too heavy for me.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/heavy-us.mp3"
+                },
+                {
+                    "id": "appearance_14",
+                    "word": "Weak",
+                    "category": "appearance",
+                    "pronunciation": "/wiːk/",
+                    "definition": "Not strong.",
+                    "example": "The old bridge is weak.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/weak-us.mp3"
+                },
+                {
+                    "id": "appearance_15",
+                    "word": "New",
+                    "category": "appearance",
+                    "pronunciation": "/njuː/",
+                    "definition": "Just made or bought.",
+                    "example": "I have a new backpack.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/new-us.mp3"
+                },
+                {
+                    "id": "appearance_16",
+                    "word": "Fast",
+                    "category": "appearance",
+                    "pronunciation": "/fɑːst/",
+                    "definition": "Moving quickly.",
+                    "example": "The cheetah is a fast animal.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/fast-us.mp3"
+                },
+                {
+                    "id": "appearance_17",
+                    "word": "Slow",
+                    "category": "appearance",
+                    "pronunciation": "/sləʊ/",
+                    "definition": "Moving or happening at low speed.",
+                    "example": "The snail is very slow.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/slow-us.mp3"
+                },
+                {
+                    "id": "appearance_18",
+                    "word": "Long",
+                    "category": "appearance",
+                    "pronunciation": "/lɒŋ/",
+                    "definition": "Great in length.",
+                    "example": "The elephant has a long nose.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/long-us.mp3"
+                },
+                {
+                    "id": "appearance_19",
+                    "word": "Friendly",
+                    "category": "appearance",
+                    "pronunciation": "/ˈfrendli/",
+                    "definition": "Kind and nice to people.",
+                    "example": "Our neighbor is very friendly.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/friendly-us.mp3"
+                },
+                {
+                    "id": "appearance_20",
+                    "word": "Curly",
+                    "category": "appearance",
+                    "pronunciation": "/ˈkɜːli/",
+                    "definition": "Having curls or bends.",
+                    "example": "She has curly hair.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/curly-us.mp3"
                 }
             ]
         },
@@ -381,6 +651,96 @@
                     "definition": "Child of your aunt or uncle.",
                     "example": "My cousin lives in Jakarta.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/cousin-us.mp3"
+                },
+                {
+                    "id": "family_11",
+                    "word": "Son",
+                    "category": "family",
+                    "pronunciation": "/sʌn/",
+                    "definition": "A boy or man who is someone's child.",
+                    "example": "Their son is five years old.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/son-us.mp3"
+                },
+                {
+                    "id": "family_12",
+                    "word": "Daughter",
+                    "category": "family",
+                    "pronunciation": "/ˈdɔːtə/",
+                    "definition": "A girl or woman who is someone's child.",
+                    "example": "Her daughter loves to draw.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/daughter-us.mp3"
+                },
+                {
+                    "id": "family_13",
+                    "word": "Husband",
+                    "category": "family",
+                    "pronunciation": "/ˈhʌzbənd/",
+                    "definition": "A married man.",
+                    "example": "Her husband cooks dinner on Sundays.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/husband-us.mp3"
+                },
+                {
+                    "id": "family_14",
+                    "word": "Wife",
+                    "category": "family",
+                    "pronunciation": "/waɪf/",
+                    "definition": "A married woman.",
+                    "example": "His wife is a teacher.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/wife-us.mp3"
+                },
+                {
+                    "id": "family_15",
+                    "word": "Nephew",
+                    "category": "family",
+                    "pronunciation": "/ˈnevjuː/",
+                    "definition": "The son of your brother or sister.",
+                    "example": "My nephew visits us every weekend.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/nephew-us.mp3"
+                },
+                {
+                    "id": "family_16",
+                    "word": "Niece",
+                    "category": "family",
+                    "pronunciation": "/niːs/",
+                    "definition": "The daughter of your brother or sister.",
+                    "example": "My niece loves ice cream.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/niece-us.mp3"
+                },
+                {
+                    "id": "family_17",
+                    "word": "Relative",
+                    "category": "family",
+                    "pronunciation": "/ˈrelətɪv/",
+                    "definition": "A person in your family.",
+                    "example": "We visit our relatives during holidays.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/relative-us.mp3"
+                },
+                {
+                    "id": "family_18",
+                    "word": "Parent",
+                    "category": "family",
+                    "pronunciation": "/ˈpeərənt/",
+                    "definition": "A mother or father.",
+                    "example": "My parents work very hard.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/parent-us.mp3"
+                },
+                {
+                    "id": "family_19",
+                    "word": "Children",
+                    "category": "family",
+                    "pronunciation": "/ˈtʃɪldrən/",
+                    "definition": "Young people; more than one child.",
+                    "example": "The children play in the garden.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/children-us.mp3"
+                },
+                {
+                    "id": "family_20",
+                    "word": "Teenager",
+                    "category": "family",
+                    "pronunciation": "/ˈtiːneɪdʒə/",
+                    "definition": "A person aged thirteen to nineteen.",
+                    "example": "My older brother is a teenager.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/teenager-us.mp3"
                 }
             ]
         },
@@ -477,6 +837,96 @@
                     "definition": "Container to carry things.",
                     "example": "Put your books in the bag.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/bag-us.mp3"
+                },
+                {
+                    "id": "classroom_11",
+                    "word": "Crayon",
+                    "category": "classroom",
+                    "pronunciation": "/ˈkreɪən/",
+                    "definition": "A colored pencil for drawing.",
+                    "example": "I color with crayons.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/crayon-us.mp3"
+                },
+                {
+                    "id": "classroom_12",
+                    "word": "Notebook",
+                    "category": "classroom",
+                    "pronunciation": "/ˈnəʊtbʊk/",
+                    "definition": "A book for writing notes.",
+                    "example": "I write my homework in my notebook.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/notebook-us.mp3"
+                },
+                {
+                    "id": "classroom_13",
+                    "word": "Scissors",
+                    "category": "classroom",
+                    "pronunciation": "/ˈsɪzəz/",
+                    "definition": "A tool for cutting paper.",
+                    "example": "Use the scissors carefully.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/scissors-us.mp3"
+                },
+                {
+                    "id": "classroom_14",
+                    "word": "Backpack",
+                    "category": "classroom",
+                    "pronunciation": "/ˈbækpæk/",
+                    "definition": "A bag you carry on your back.",
+                    "example": "My backpack is full of books.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/backpack-us.mp3"
+                },
+                {
+                    "id": "classroom_15",
+                    "word": "Glue",
+                    "category": "classroom",
+                    "pronunciation": "/ɡluː/",
+                    "definition": "A sticky substance for joining things.",
+                    "example": "Put some glue on the paper.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/glue-us.mp3"
+                },
+                {
+                    "id": "classroom_16",
+                    "word": "Pencil case",
+                    "category": "classroom",
+                    "pronunciation": "/ˈpensl keɪs/",
+                    "definition": "A small box for holding pens and pencils.",
+                    "example": "My pencil case has many colors.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/pencil-case-us.mp3"
+                },
+                {
+                    "id": "classroom_17",
+                    "word": "Whiteboard",
+                    "category": "classroom",
+                    "pronunciation": "/ˈwaɪtbɔːd/",
+                    "definition": "A white board for writing with markers.",
+                    "example": "The teacher writes on the whiteboard.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/whiteboard-us.mp3"
+                },
+                {
+                    "id": "classroom_18",
+                    "word": "Marker",
+                    "category": "classroom",
+                    "pronunciation": "/ˈmɑːkə/",
+                    "definition": "A pen with colored ink for boards.",
+                    "example": "Draw a star with the red marker.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/marker-us.mp3"
+                },
+                {
+                    "id": "classroom_19",
+                    "word": "Calculator",
+                    "category": "classroom",
+                    "pronunciation": "/ˈkælkjuleɪtə/",
+                    "definition": "A machine for doing math.",
+                    "example": "We use a calculator in math class.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/calculator-us.mp3"
+                },
+                {
+                    "id": "classroom_20",
+                    "word": "Map",
+                    "category": "classroom",
+                    "pronunciation": "/mæp/",
+                    "definition": "A drawing that shows places.",
+                    "example": "The map shows our school and the park.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/map-us.mp3"
                 }
             ]
         },
@@ -573,6 +1023,96 @@
                     "definition": "Sweet baked dessert.",
                     "example": "Happy birthday cake.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/cake-us.mp3"
+                },
+                {
+                    "id": "food_11",
+                    "word": "Noodle",
+                    "category": "food",
+                    "pronunciation": "/ˈnuːdl/",
+                    "definition": "A long thin strip of pasta or dough.",
+                    "example": "I like noodles with soup.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/noodle-us.mp3"
+                },
+                {
+                    "id": "food_12",
+                    "word": "Soup",
+                    "category": "food",
+                    "pronunciation": "/suːp/",
+                    "definition": "A hot liquid food with vegetables or meat.",
+                    "example": "Grandma makes delicious soup.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/soup-us.mp3"
+                },
+                {
+                    "id": "food_13",
+                    "word": "Salad",
+                    "category": "food",
+                    "pronunciation": "/ˈsæləd/",
+                    "definition": "A dish of mixed raw vegetables.",
+                    "example": "We eat salad for lunch.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/salad-us.mp3"
+                },
+                {
+                    "id": "food_14",
+                    "word": "Cheese",
+                    "category": "food",
+                    "pronunciation": "/tʃiːz/",
+                    "definition": "A food made from milk.",
+                    "example": "The mouse likes cheese.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/cheese-us.mp3"
+                },
+                {
+                    "id": "food_15",
+                    "word": "Butter",
+                    "category": "food",
+                    "pronunciation": "/ˈbʌtə/",
+                    "definition": "A yellow fat made from milk.",
+                    "example": "Spread butter on the bread.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/butter-us.mp3"
+                },
+                {
+                    "id": "food_16",
+                    "word": "Sugar",
+                    "category": "food",
+                    "pronunciation": "/ˈʃʊɡə/",
+                    "definition": "A sweet white food.",
+                    "example": "My tea has a little sugar.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/sugar-us.mp3"
+                },
+                {
+                    "id": "food_17",
+                    "word": "Salt",
+                    "category": "food",
+                    "pronunciation": "/sɔːlt/",
+                    "definition": "A white substance that makes food tasty.",
+                    "example": "Add some salt to the soup.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/salt-us.mp3"
+                },
+                {
+                    "id": "food_18",
+                    "word": "Juice",
+                    "category": "food",
+                    "pronunciation": "/dʒuːs/",
+                    "definition": "A drink made from fruit.",
+                    "example": "I drink orange juice for breakfast.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/juice-us.mp3"
+                },
+                {
+                    "id": "food_19",
+                    "word": "Coffee",
+                    "category": "food",
+                    "pronunciation": "/ˈkɒfi/",
+                    "definition": "A hot dark drink made from beans.",
+                    "example": "Dad drinks coffee in the morning.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/coffee-us.mp3"
+                },
+                {
+                    "id": "food_20",
+                    "word": "Tea",
+                    "category": "food",
+                    "pronunciation": "/tiː/",
+                    "definition": "A hot drink made by soaking leaves.",
+                    "example": "My grandmother loves green tea.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/tea-us.mp3"
                 }
             ]
         },
@@ -669,6 +1209,96 @@
                     "definition": "Color of earth or wood.",
                     "example": "Chocolate is brown.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/brown-us.mp3"
+                },
+                {
+                    "id": "colors_11",
+                    "word": "Gray",
+                    "category": "colors",
+                    "pronunciation": "/ɡreɪ/",
+                    "definition": "A color between black and white.",
+                    "example": "The elephant is gray.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/gray-us.mp3"
+                },
+                {
+                    "id": "colors_12",
+                    "word": "Silver",
+                    "category": "colors",
+                    "pronunciation": "/ˈsɪlvə/",
+                    "definition": "A shiny gray-white color like metal.",
+                    "example": "She wears a silver ring.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/silver-us.mp3"
+                },
+                {
+                    "id": "colors_13",
+                    "word": "Gold",
+                    "category": "colors",
+                    "pronunciation": "/ɡəʊld/",
+                    "definition": "A shiny yellow color like the metal.",
+                    "example": "The trophy is gold.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/gold-us.mp3"
+                },
+                {
+                    "id": "colors_14",
+                    "word": "Navy",
+                    "category": "colors",
+                    "pronunciation": "/ˈneɪvi/",
+                    "definition": "A very dark blue color.",
+                    "example": "His uniform is navy blue.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/navy-us.mp3"
+                },
+                {
+                    "id": "colors_15",
+                    "word": "Beige",
+                    "category": "colors",
+                    "pronunciation": "/beɪʒ/",
+                    "definition": "A light brownish color.",
+                    "example": "The walls are painted beige.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/beige-us.mp3"
+                },
+                {
+                    "id": "colors_16",
+                    "word": "Turquoise",
+                    "category": "colors",
+                    "pronunciation": "/ˈtɜːkwɔɪz/",
+                    "definition": "A bright blue-green color.",
+                    "example": "The sea is turquoise in summer.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/turquoise-us.mp3"
+                },
+                {
+                    "id": "colors_17",
+                    "word": "Maroon",
+                    "category": "colors",
+                    "pronunciation": "/məˈruːn/",
+                    "definition": "A dark red color.",
+                    "example": "She chose a maroon dress.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/maroon-us.mp3"
+                },
+                {
+                    "id": "colors_18",
+                    "word": "Indigo",
+                    "category": "colors",
+                    "pronunciation": "/ˈɪndɪɡəʊ/",
+                    "definition": "A dark blue-purple color.",
+                    "example": "Indigo is one of the rainbow colors.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/indigo-us.mp3"
+                },
+                {
+                    "id": "colors_19",
+                    "word": "Coral",
+                    "category": "colors",
+                    "pronunciation": "/ˈkɒrəl/",
+                    "definition": "A pinkish-orange color.",
+                    "example": "Coral reefs are colorful underwater.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/coral-us.mp3"
+                },
+                {
+                    "id": "colors_20",
+                    "word": "Mint",
+                    "category": "colors",
+                    "pronunciation": "/mɪnt/",
+                    "definition": "A fresh green color like the herb.",
+                    "example": "She painted the door mint green.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/mint-us.mp3"
                 }
             ]
         },
@@ -765,6 +1395,96 @@
                     "definition": "Feeling uninterested.",
                     "example": "I am bored with this game.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/bored-us.mp3"
+                },
+                {
+                    "id": "feelings_11",
+                    "word": "Proud",
+                    "category": "feelings",
+                    "pronunciation": "/praʊd/",
+                    "definition": "Feeling happy about something you did.",
+                    "example": "I am proud of my drawing.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/proud-us.mp3"
+                },
+                {
+                    "id": "feelings_12",
+                    "word": "Ashamed",
+                    "category": "feelings",
+                    "pronunciation": "/əˈʃeɪmd/",
+                    "definition": "Feeling bad about something wrong you did.",
+                    "example": "He felt ashamed after lying.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/ashamed-us.mp3"
+                },
+                {
+                    "id": "feelings_13",
+                    "word": "Nervous",
+                    "category": "feelings",
+                    "pronunciation": "/ˈnɜːvəs/",
+                    "definition": "Feeling worried before something important.",
+                    "example": "I am nervous before the test.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/nervous-us.mp3"
+                },
+                {
+                    "id": "feelings_14",
+                    "word": "Calm",
+                    "category": "feelings",
+                    "pronunciation": "/kɑːm/",
+                    "definition": "Relaxed and not worried.",
+                    "example": "Take a deep breath to stay calm.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/calm-us.mp3"
+                },
+                {
+                    "id": "feelings_15",
+                    "word": "Worried",
+                    "category": "feelings",
+                    "pronunciation": "/ˈwʌrid/",
+                    "definition": "Feeling anxious about something.",
+                    "example": "Mom is worried when it rains.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/worried-us.mp3"
+                },
+                {
+                    "id": "feelings_16",
+                    "word": "Confused",
+                    "category": "feelings",
+                    "pronunciation": "/kənˈfjuːzd/",
+                    "definition": "Not understanding something.",
+                    "example": "I am confused by this puzzle.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/confused-us.mp3"
+                },
+                {
+                    "id": "feelings_17",
+                    "word": "Silly",
+                    "category": "feelings",
+                    "pronunciation": "/ˈsɪli/",
+                    "definition": "Playful and not serious.",
+                    "example": "Stop being silly and sit down.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/silly-us.mp3"
+                },
+                {
+                    "id": "feelings_18",
+                    "word": "Grateful",
+                    "category": "feelings",
+                    "pronunciation": "/ˈɡreɪtfəl/",
+                    "definition": "Thankful for something good.",
+                    "example": "I am grateful for my family.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/grateful-us.mp3"
+                },
+                {
+                    "id": "feelings_19",
+                    "word": "Surprised",
+                    "category": "feelings",
+                    "pronunciation": "/səˈpraɪzd/",
+                    "definition": "Feeling amazed by something unexpected.",
+                    "example": "We were surprised by the gift.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/surprised-us.mp3"
+                },
+                {
+                    "id": "feelings_20",
+                    "word": "Disappointed",
+                    "category": "feelings",
+                    "pronunciation": "/ˌdɪsəˈpɔɪntɪd/",
+                    "definition": "Sad because something was not as hoped.",
+                    "example": "I am disappointed it rained.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/disappointed-us.mp3"
                 }
             ]
         },
@@ -861,6 +1581,96 @@
                     "definition": "Part of the hand.",
                     "example": "Point with your finger.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/finger-us.mp3"
+                },
+                {
+                    "id": "body_11",
+                    "word": "Stomach",
+                    "category": "body",
+                    "pronunciation": "/ˈstʌmək/",
+                    "definition": "The body part where food is digested.",
+                    "example": "My stomach hurts after the cold ice cream.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/stomach-us.mp3"
+                },
+                {
+                    "id": "body_12",
+                    "word": "Knee",
+                    "category": "body",
+                    "pronunciation": "/niː/",
+                    "definition": "The joint in the middle of your leg.",
+                    "example": "She fell and hurt her knee.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/knee-us.mp3"
+                },
+                {
+                    "id": "body_13",
+                    "word": "Shoulder",
+                    "category": "body",
+                    "pronunciation": "/ˈʃəʊldə/",
+                    "definition": "The part of the body between neck and arm.",
+                    "example": "He carries the bag on his shoulder.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/shoulder-us.mp3"
+                },
+                {
+                    "id": "body_14",
+                    "word": "Toe",
+                    "category": "body",
+                    "pronunciation": "/təʊ/",
+                    "definition": "One of the five small parts at the end of your foot.",
+                    "example": "My big toe hurts when I run.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/toe-us.mp3"
+                },
+                {
+                    "id": "body_15",
+                    "word": "Hair",
+                    "category": "body",
+                    "pronunciation": "/heə/",
+                    "definition": "The thin threads that grow on your head.",
+                    "example": "She brushes her hair every morning.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/hair-us.mp3"
+                },
+                {
+                    "id": "body_16",
+                    "word": "Neck",
+                    "category": "body",
+                    "pronunciation": "/nek/",
+                    "definition": "The part of the body joining head and body.",
+                    "example": "The giraffe has a very long neck.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/neck-us.mp3"
+                },
+                {
+                    "id": "body_17",
+                    "word": "Back",
+                    "category": "body",
+                    "pronunciation": "/bæk/",
+                    "definition": "The rear part of your body.",
+                    "example": "Sit up straight to help your back.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/back-us.mp3"
+                },
+                {
+                    "id": "body_18",
+                    "word": "Chest",
+                    "category": "body",
+                    "pronunciation": "/tʃest/",
+                    "definition": "The front part of the body above the stomach.",
+                    "example": "The bird has feathers on its chest.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/chest-us.mp3"
+                },
+                {
+                    "id": "body_19",
+                    "word": "Teeth",
+                    "category": "body",
+                    "pronunciation": "/tiːθ/",
+                    "definition": "The hard white parts in your mouth for eating.",
+                    "example": "Brush your teeth twice a day.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/teeth-us.mp3"
+                },
+                {
+                    "id": "body_20",
+                    "word": "Heart",
+                    "category": "body",
+                    "pronunciation": "/hɑːt/",
+                    "definition": "The organ that pumps blood.",
+                    "example": "Exercise makes your heart strong.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/heart-us.mp3"
                 }
             ]
         },
@@ -957,6 +1767,96 @@
                     "definition": "Tells time on wrist.",
                     "example": "Look at your watch.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/watch-us.mp3"
+                },
+                {
+                    "id": "clothes_11",
+                    "word": "T-shirt",
+                    "category": "clothes",
+                    "pronunciation": "/ˈtiː ʃɜːt/",
+                    "definition": "A short-sleeved casual shirt.",
+                    "example": "I wear a T-shirt on hot days.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/t-shirt-us.mp3"
+                },
+                {
+                    "id": "clothes_12",
+                    "word": "Jeans",
+                    "category": "clothes",
+                    "pronunciation": "/dʒiːnz/",
+                    "definition": "Tough pants made of denim.",
+                    "example": "My favorite jeans are blue.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/jeans-us.mp3"
+                },
+                {
+                    "id": "clothes_13",
+                    "word": "Shorts",
+                    "category": "clothes",
+                    "pronunciation": "/ʃɔːts/",
+                    "definition": "Pants that end above the knee.",
+                    "example": "I wear shorts in summer.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/shorts-us.mp3"
+                },
+                {
+                    "id": "clothes_14",
+                    "word": "Sweater",
+                    "category": "clothes",
+                    "pronunciation": "/ˈswetə/",
+                    "definition": "A warm knitted top.",
+                    "example": "Mom knitted me a warm sweater.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/sweater-us.mp3"
+                },
+                {
+                    "id": "clothes_15",
+                    "word": "Coat",
+                    "category": "clothes",
+                    "pronunciation": "/kəʊt/",
+                    "definition": "A warm outer garment for cold weather.",
+                    "example": "Put on your coat, it is cold outside.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/coat-us.mp3"
+                },
+                {
+                    "id": "clothes_16",
+                    "word": "Raincoat",
+                    "category": "clothes",
+                    "pronunciation": "/ˈreɪnkəʊt/",
+                    "definition": "A waterproof coat for rain.",
+                    "example": "Take a raincoat when it might rain.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/raincoat-us.mp3"
+                },
+                {
+                    "id": "clothes_17",
+                    "word": "Sandals",
+                    "category": "clothes",
+                    "pronunciation": "/ˈsændəlz/",
+                    "definition": "Open shoes for warm weather.",
+                    "example": "I wear sandals at the beach.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/sandals-us.mp3"
+                },
+                {
+                    "id": "clothes_18",
+                    "word": "Boots",
+                    "category": "clothes",
+                    "pronunciation": "/buːts/",
+                    "definition": "Strong shoes that cover the ankle.",
+                    "example": "My winter boots keep my feet warm.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/boots-us.mp3"
+                },
+                {
+                    "id": "clothes_19",
+                    "word": "Tie",
+                    "category": "clothes",
+                    "pronunciation": "/taɪ/",
+                    "definition": "A long cloth worn around the neck.",
+                    "example": "Dad wears a tie to work.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/tie-us.mp3"
+                },
+                {
+                    "id": "clothes_20",
+                    "word": "Scarf",
+                    "category": "clothes",
+                    "pronunciation": "/skɑːf/",
+                    "definition": "A piece of cloth worn around the neck.",
+                    "example": "She wears a scarf in winter.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/scarf-us.mp3"
                 }
             ]
         },
@@ -1053,6 +1953,96 @@
                     "definition": "Thick cloud near the ground.",
                     "example": "I cannot see in the fog.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/fog-us.mp3"
+                },
+                {
+                    "id": "weather_11",
+                    "word": "Drizzle",
+                    "category": "weather",
+                    "pronunciation": "/ˈdrɪzl/",
+                    "definition": "Light rain with very small drops.",
+                    "example": "A light drizzle started in the afternoon.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/drizzle-us.mp3"
+                },
+                {
+                    "id": "weather_12",
+                    "word": "Breeze",
+                    "category": "weather",
+                    "pronunciation": "/briːz/",
+                    "definition": "A gentle wind.",
+                    "example": "A cool breeze blew through the trees.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/breeze-us.mp3"
+                },
+                {
+                    "id": "weather_13",
+                    "word": "Thunder",
+                    "category": "weather",
+                    "pronunciation": "/ˈθʌndə/",
+                    "definition": "The loud sound after lightning.",
+                    "example": "The thunder scared the dog.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/thunder-us.mp3"
+                },
+                {
+                    "id": "weather_14",
+                    "word": "Lightning",
+                    "category": "weather",
+                    "pronunciation": "/ˈlaɪtnɪŋ/",
+                    "definition": "A bright flash of electricity in storms.",
+                    "example": "Lightning lit up the dark sky.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/lightning-us.mp3"
+                },
+                {
+                    "id": "weather_15",
+                    "word": "Humid",
+                    "category": "weather",
+                    "pronunciation": "/ˈhjuːmɪd/",
+                    "definition": "Warm and damp in the air.",
+                    "example": "The weather is humid in the rainy season.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/humid-us.mp3"
+                },
+                {
+                    "id": "weather_16",
+                    "word": "Sunny",
+                    "category": "weather",
+                    "pronunciation": "/ˈsʌni/",
+                    "definition": "Bright with sunshine.",
+                    "example": "It is a sunny day, let's go outside.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/sunny-us.mp3"
+                },
+                {
+                    "id": "weather_17",
+                    "word": "Windy",
+                    "category": "weather",
+                    "pronunciation": "/ˈwɪndi/",
+                    "definition": "With a lot of wind.",
+                    "example": "It is too windy to fly a kite.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/windy-us.mp3"
+                },
+                {
+                    "id": "weather_18",
+                    "word": "Icy",
+                    "category": "weather",
+                    "pronunciation": "/ˈaɪsi/",
+                    "definition": "Covered with ice or very cold.",
+                    "example": "The road is icy in winter.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/icy-us.mp3"
+                },
+                {
+                    "id": "weather_19",
+                    "word": "Frosty",
+                    "category": "weather",
+                    "pronunciation": "/ˈfrɒsti/",
+                    "definition": "Covered with frost; very cold.",
+                    "example": "Frost covered the grass this morning.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/frosty-us.mp3"
+                },
+                {
+                    "id": "weather_20",
+                    "word": "Sleet",
+                    "category": "weather",
+                    "pronunciation": "/sliːt/",
+                    "definition": "Rain mixed with ice.",
+                    "example": "Sleet fell during the winter storm.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/sleet-us.mp3"
                 }
             ]
         },
@@ -1149,6 +2139,96 @@
                     "definition": "Top covering of a house.",
                     "example": "The rain hit the roof.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/roof-us.mp3"
+                },
+                {
+                    "id": "house_11",
+                    "word": "Lamp",
+                    "category": "house",
+                    "pronunciation": "/læmp/",
+                    "definition": "A device that gives light.",
+                    "example": "Turn on the lamp; it is dark.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/lamp-us.mp3"
+                },
+                {
+                    "id": "house_12",
+                    "word": "Carpet",
+                    "category": "house",
+                    "pronunciation": "/ˈkɑːpɪt/",
+                    "definition": "A thick soft covering for floors.",
+                    "example": "The carpet in the living room is red.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/carpet-us.mp3"
+                },
+                {
+                    "id": "house_13",
+                    "word": "Curtain",
+                    "category": "house",
+                    "pronunciation": "/ˈkɜːtn/",
+                    "definition": "Cloth that covers a window.",
+                    "example": "Close the curtains at night.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/curtain-us.mp3"
+                },
+                {
+                    "id": "house_14",
+                    "word": "Pillow",
+                    "category": "house",
+                    "pronunciation": "/ˈpɪləʊ/",
+                    "definition": "A soft cushion for your head in bed.",
+                    "example": "I hug my pillow when I sleep.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/pillow-us.mp3"
+                },
+                {
+                    "id": "house_15",
+                    "word": "Blanket",
+                    "category": "house",
+                    "pronunciation": "/ˈblæŋkɪt/",
+                    "definition": "A warm cover for a bed.",
+                    "example": "Mom put a warm blanket on me.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/blanket-us.mp3"
+                },
+                {
+                    "id": "house_16",
+                    "word": "Stove",
+                    "category": "house",
+                    "pronunciation": "/stəʊv/",
+                    "definition": "A cooker for heating food.",
+                    "example": "Dad cooks rice on the stove.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/stove-us.mp3"
+                },
+                {
+                    "id": "house_17",
+                    "word": "Fridge",
+                    "category": "house",
+                    "pronunciation": "/frɪdʒ/",
+                    "definition": "A cold box that keeps food fresh.",
+                    "example": "Keep the milk in the fridge.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/fridge-us.mp3"
+                },
+                {
+                    "id": "house_18",
+                    "word": "Sink",
+                    "category": "house",
+                    "pronunciation": "/sɪŋk/",
+                    "definition": "A bowl with taps for washing.",
+                    "example": "Wash your hands in the sink.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/sink-us.mp3"
+                },
+                {
+                    "id": "house_19",
+                    "word": "Shower",
+                    "category": "house",
+                    "pronunciation": "/ˈʃaʊə/",
+                    "definition": "A way of washing under falling water.",
+                    "example": "I take a shower every morning.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/shower-us.mp3"
+                },
+                {
+                    "id": "house_20",
+                    "word": "Fence",
+                    "category": "house",
+                    "pronunciation": "/fens/",
+                    "definition": "A barrier made of wood or wire around land.",
+                    "example": "The dog cannot jump over the fence.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/fence-us.mp3"
                 }
             ]
         },
@@ -1245,6 +2325,96 @@
                     "definition": "Flying vehicle with blades.",
                     "example": "The helicopter landed on the roof.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/helicopter-us.mp3"
+                },
+                {
+                    "id": "transport_11",
+                    "word": "Scooter",
+                    "category": "transport",
+                    "pronunciation": "/ˈskuːtə/",
+                    "definition": "A small vehicle you push with one foot.",
+                    "example": "I ride my scooter to school.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/scooter-us.mp3"
+                },
+                {
+                    "id": "transport_12",
+                    "word": "Motorcycle",
+                    "category": "transport",
+                    "pronunciation": "/ˈməʊtəˌsaɪkl/",
+                    "definition": "A two-wheeled vehicle with an engine.",
+                    "example": "The police ride motorcycles.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/motorcycle-us.mp3"
+                },
+                {
+                    "id": "transport_13",
+                    "word": "Subway",
+                    "category": "transport",
+                    "pronunciation": "/ˈsʌbweɪ/",
+                    "definition": "An underground train.",
+                    "example": "We take the subway to the city.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/subway-us.mp3"
+                },
+                {
+                    "id": "transport_14",
+                    "word": "Ferry",
+                    "category": "transport",
+                    "pronunciation": "/ˈferi/",
+                    "definition": "A boat that carries people and cars.",
+                    "example": "The ferry crosses the river.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/ferry-us.mp3"
+                },
+                {
+                    "id": "transport_15",
+                    "word": "Tram",
+                    "category": "transport",
+                    "pronunciation": "/træm/",
+                    "definition": "A train that runs on streets.",
+                    "example": "The old tram still runs downtown.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/tram-us.mp3"
+                },
+                {
+                    "id": "transport_16",
+                    "word": "Van",
+                    "category": "transport",
+                    "pronunciation": "/væn/",
+                    "definition": "A larger vehicle for carrying things or people.",
+                    "example": "The delivery van is parked outside.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/van-us.mp3"
+                },
+                {
+                    "id": "transport_17",
+                    "word": "Ambulance",
+                    "category": "transport",
+                    "pronunciation": "/ˈæmbjələns/",
+                    "definition": "A vehicle for taking sick people to hospital.",
+                    "example": "Call an ambulance! He is hurt.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/ambulance-us.mp3"
+                },
+                {
+                    "id": "transport_18",
+                    "word": "Rocket",
+                    "category": "transport",
+                    "pronunciation": "/ˈrɒkɪt/",
+                    "definition": "A vehicle that travels into space.",
+                    "example": "The rocket launches to the moon.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/rocket-us.mp3"
+                },
+                {
+                    "id": "transport_19",
+                    "word": "Bicycle",
+                    "category": "transport",
+                    "pronunciation": "/ˈbaɪsɪkl/",
+                    "definition": "A two-wheeled vehicle you pedal.",
+                    "example": "I learned to ride a bicycle last year.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/bicycle-us.mp3"
+                },
+                {
+                    "id": "transport_20",
+                    "word": "Tractor",
+                    "category": "transport",
+                    "pronunciation": "/ˈtræktə/",
+                    "definition": "A farm vehicle for pulling machines.",
+                    "example": "The farmer drives a tractor in the field.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/tractor-us.mp3"
                 }
             ]
         },
@@ -1341,6 +2511,96 @@
                     "definition": "Person who sings songs.",
                     "example": "The singer has a nice voice.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/singer-us.mp3"
+                },
+                {
+                    "id": "jobs_11",
+                    "word": "Teacher",
+                    "category": "jobs",
+                    "pronunciation": "/ˈtiːtʃə/",
+                    "definition": "A person who helps students learn.",
+                    "example": "Our teacher is very kind.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/teacher-us.mp3"
+                },
+                {
+                    "id": "jobs_12",
+                    "word": "Student",
+                    "category": "jobs",
+                    "pronunciation": "/ˈstjuːdənt/",
+                    "definition": "A person who learns at school.",
+                    "example": "The students listen to the teacher.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/student-us.mp3"
+                },
+                {
+                    "id": "jobs_13",
+                    "word": "Waiter",
+                    "category": "jobs",
+                    "pronunciation": "/ˈweɪtə/",
+                    "definition": "A person who serves food in a restaurant.",
+                    "example": "The waiter brings our food.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/waiter-us.mp3"
+                },
+                {
+                    "id": "jobs_14",
+                    "word": "Chef",
+                    "category": "jobs",
+                    "pronunciation": "/ʃef/",
+                    "definition": "A professional cook, especially in a restaurant.",
+                    "example": "The chef makes delicious cakes.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/chef-us.mp3"
+                },
+                {
+                    "id": "jobs_15",
+                    "word": "Builder",
+                    "category": "jobs",
+                    "pronunciation": "/ˈbɪldə/",
+                    "definition": "A person who builds houses.",
+                    "example": "The builder is fixing our roof.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/builder-us.mp3"
+                },
+                {
+                    "id": "jobs_16",
+                    "word": "Soldier",
+                    "category": "jobs",
+                    "pronunciation": "/ˈsəʊldʒə/",
+                    "definition": "A person who serves in the army.",
+                    "example": "The soldier protects the country.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/soldier-us.mp3"
+                },
+                {
+                    "id": "jobs_17",
+                    "word": "Scientist",
+                    "category": "jobs",
+                    "pronunciation": "/ˈsaɪəntɪst/",
+                    "definition": "A person who studies science.",
+                    "example": "The scientist discovered a new star.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/scientist-us.mp3"
+                },
+                {
+                    "id": "jobs_18",
+                    "word": "Engineer",
+                    "category": "jobs",
+                    "pronunciation": "/ˌendʒɪˈnɪə/",
+                    "definition": "A person who designs and builds machines or structures.",
+                    "example": "The engineer built a bridge.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/engineer-us.mp3"
+                },
+                {
+                    "id": "jobs_19",
+                    "word": "Lawyer",
+                    "category": "jobs",
+                    "pronunciation": "/ˈlɔːjə/",
+                    "definition": "A person who gives legal help.",
+                    "example": "The lawyer helped the family.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/lawyer-us.mp3"
+                },
+                {
+                    "id": "jobs_20",
+                    "word": "Accountant",
+                    "category": "jobs",
+                    "pronunciation": "/əˈkaʊntənt/",
+                    "definition": "A person who manages money records.",
+                    "example": "The accountant checks the company money.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/accountant-us.mp3"
                 }
             ]
         },
@@ -1437,6 +2697,96 @@
                     "definition": "Place for flowers and plants.",
                     "example": "The flowers in the garden are pretty.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/garden-us.mp3"
+                },
+                {
+                    "id": "places_11",
+                    "word": "Museum",
+                    "category": "places",
+                    "pronunciation": "/mjuˈziːəm/",
+                    "definition": "A building where interesting things are shown.",
+                    "example": "We saw dinosaur bones at the museum.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/museum-us.mp3"
+                },
+                {
+                    "id": "places_12",
+                    "word": "Stadium",
+                    "category": "places",
+                    "pronunciation": "/ˈsteɪdiəm/",
+                    "definition": "A large place for sports.",
+                    "example": "The football match is at the stadium.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/stadium-us.mp3"
+                },
+                {
+                    "id": "places_13",
+                    "word": "Airport",
+                    "category": "places",
+                    "pronunciation": "/ˈeəpɔːt/",
+                    "definition": "A place where planes take off and land.",
+                    "example": "We say goodbye at the airport.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/airport-us.mp3"
+                },
+                {
+                    "id": "places_14",
+                    "word": "Station",
+                    "category": "places",
+                    "pronunciation": "/ˈsteɪʃn/",
+                    "definition": "A place where trains or buses stop.",
+                    "example": "Meet me at the train station.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/station-us.mp3"
+                },
+                {
+                    "id": "places_15",
+                    "word": "Bridge",
+                    "category": "places",
+                    "pronunciation": "/brɪdʒ/",
+                    "definition": "A structure that goes over water or a road.",
+                    "example": "The bridge connects the two cities.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/bridge-us.mp3"
+                },
+                {
+                    "id": "places_16",
+                    "word": "Island",
+                    "category": "places",
+                    "pronunciation": "/ˈaɪlənd/",
+                    "definition": "Land with water all around it.",
+                    "example": "They live on a small island.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/island-us.mp3"
+                },
+                {
+                    "id": "places_17",
+                    "word": "Cave",
+                    "category": "places",
+                    "pronunciation": "/keɪv/",
+                    "definition": "A large hole in the side of a hill or mountain.",
+                    "example": "The bear sleeps in a cave.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/cave-us.mp3"
+                },
+                {
+                    "id": "places_18",
+                    "word": "Desert",
+                    "category": "places",
+                    "pronunciation": "/ˈdezət/",
+                    "definition": "A very dry, sandy place.",
+                    "example": "Cacti grow in the desert.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/desert-us.mp3"
+                },
+                {
+                    "id": "places_19",
+                    "word": "Castle",
+                    "category": "places",
+                    "pronunciation": "/ˈkɑːsl/",
+                    "definition": "A large old building with thick walls.",
+                    "example": "The king lives in a castle.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/castle-us.mp3"
+                },
+                {
+                    "id": "places_20",
+                    "word": "Village",
+                    "category": "places",
+                    "pronunciation": "/ˈvɪlɪdʒ/",
+                    "definition": "A small place with houses, smaller than a town.",
+                    "example": "My grandma lives in a quiet village.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/village-us.mp3"
                 }
             ]
         },
@@ -1533,6 +2883,96 @@
                     "definition": "A small round spot.",
                     "example": "Put a dot on the paper.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/dot-us.mp3"
+                },
+                {
+                    "id": "shapes_11",
+                    "word": "Pentagon",
+                    "category": "shapes",
+                    "pronunciation": "/ˈpentəɡɒn/",
+                    "definition": "A shape with five sides.",
+                    "example": "The Pentagon building has five sides.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/pentagon-us.mp3"
+                },
+                {
+                    "id": "shapes_12",
+                    "word": "Hexagon",
+                    "category": "shapes",
+                    "pronunciation": "/ˈheksəɡɒn/",
+                    "definition": "A shape with six sides.",
+                    "example": "Honeycomb cells are hexagons.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/hexagon-us.mp3"
+                },
+                {
+                    "id": "shapes_13",
+                    "word": "Cube",
+                    "category": "shapes",
+                    "pronunciation": "/kjuːb/",
+                    "definition": "A box shape with six square sides.",
+                    "example": "The dice is a cube.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/cube-us.mp3"
+                },
+                {
+                    "id": "shapes_14",
+                    "word": "Sphere",
+                    "category": "shapes",
+                    "pronunciation": "/sfɪə/",
+                    "definition": "A perfectly round ball shape.",
+                    "example": "The Earth is almost a sphere.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/sphere-us.mp3"
+                },
+                {
+                    "id": "shapes_15",
+                    "word": "Cone",
+                    "category": "shapes",
+                    "pronunciation": "/kəʊn/",
+                    "definition": "A shape that is round at one end and pointed at the other.",
+                    "example": "An ice cream cone is a cone.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/cone-us.mp3"
+                },
+                {
+                    "id": "shapes_16",
+                    "word": "Cylinder",
+                    "category": "shapes",
+                    "pronunciation": "/ˈsɪləndə/",
+                    "definition": "A tube shape, round with flat ends.",
+                    "example": "A can of soup is a cylinder.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/cylinder-us.mp3"
+                },
+                {
+                    "id": "shapes_17",
+                    "word": "Arrow",
+                    "category": "shapes",
+                    "pronunciation": "/ˈærəʊ/",
+                    "definition": "A shape with a point and a tail, used to show direction.",
+                    "example": "Follow the arrow to the exit.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/arrow-us.mp3"
+                },
+                {
+                    "id": "shapes_18",
+                    "word": "Spiral",
+                    "category": "shapes",
+                    "pronunciation": "/ˈspaɪərəl/",
+                    "definition": "A curve that winds around a center.",
+                    "example": "The snail shell is a spiral.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/spiral-us.mp3"
+                },
+                {
+                    "id": "shapes_19",
+                    "word": "Cross",
+                    "category": "shapes",
+                    "pronunciation": "/krɒs/",
+                    "definition": "Two lines crossing each other.",
+                    "example": "Draw a cross on the paper.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/cross-us.mp3"
+                },
+                {
+                    "id": "shapes_20",
+                    "word": "Semicircle",
+                    "category": "shapes",
+                    "pronunciation": "/ˈsemɪsɜːkl/",
+                    "definition": "Half of a circle.",
+                    "example": "The rainbow is like a semicircle.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/semicircle-us.mp3"
                 }
             ]
         },
@@ -1629,6 +3069,96 @@
                     "definition": "Hard hat for safety.",
                     "example": "Wear a helmet when biking.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/helmet-us.mp3"
+                },
+                {
+                    "id": "sports_11",
+                    "word": "Volleyball",
+                    "category": "sports",
+                    "pronunciation": "/ˈvɒlibɔːl/",
+                    "definition": "A game where you hit a ball over a net.",
+                    "example": "We play volleyball at the beach.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/volleyball-us.mp3"
+                },
+                {
+                    "id": "sports_12",
+                    "word": "Swimming",
+                    "category": "sports",
+                    "pronunciation": "/ˈswɪmɪŋ/",
+                    "definition": "Moving through water.",
+                    "example": "Swimming is my favorite sport.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/swimming-us.mp3"
+                },
+                {
+                    "id": "sports_13",
+                    "word": "Running",
+                    "category": "sports",
+                    "pronunciation": "/ˈrʌnɪŋ/",
+                    "definition": "Moving fast on foot.",
+                    "example": "Running keeps me healthy.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/running-us.mp3"
+                },
+                {
+                    "id": "sports_14",
+                    "word": "Skating",
+                    "category": "sports",
+                    "pronunciation": "/ˈskeɪtɪŋ/",
+                    "definition": "Moving on ice or wheels with special shoes.",
+                    "example": "We go skating in winter.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/skating-us.mp3"
+                },
+                {
+                    "id": "sports_15",
+                    "word": "Skiing",
+                    "category": "sports",
+                    "pronunciation": "/ˈskiːɪŋ/",
+                    "definition": "Sliding down snow on skis.",
+                    "example": "They go skiing in the mountains.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/skiing-us.mp3"
+                },
+                {
+                    "id": "sports_16",
+                    "word": "Boxing",
+                    "category": "sports",
+                    "pronunciation": "/ˈbɒksɪŋ/",
+                    "definition": "A sport where fighters hit with their fists.",
+                    "example": "My brother watches boxing on TV.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/boxing-us.mp3"
+                },
+                {
+                    "id": "sports_17",
+                    "word": "Wrestling",
+                    "category": "sports",
+                    "pronunciation": "/ˈreslɪŋ/",
+                    "definition": "A sport where opponents try to hold each other down.",
+                    "example": "Wrestling needs strength and skill.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/wrestling-us.mp3"
+                },
+                {
+                    "id": "sports_18",
+                    "word": "Golf",
+                    "category": "sports",
+                    "pronunciation": "/ɡɒlf/",
+                    "definition": "A sport where you hit a small ball into holes.",
+                    "example": "Dad plays golf on weekends.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/golf-us.mp3"
+                },
+                {
+                    "id": "sports_19",
+                    "word": "Cricket",
+                    "category": "sports",
+                    "pronunciation": "/ˈkrɪkɪt/",
+                    "definition": "A bat-and-ball sport played with a wicket.",
+                    "example": "Cricket is very popular in India.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/cricket-us.mp3"
+                },
+                {
+                    "id": "sports_20",
+                    "word": "Badminton",
+                    "category": "sports",
+                    "pronunciation": "/ˈbædmɪntən/",
+                    "definition": "A game where you hit a shuttlecock over a net.",
+                    "example": "We play badminton in the gym.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/badminton-us.mp3"
                 }
             ]
         },
@@ -1725,6 +3255,96 @@
                     "definition": "Place with many trees.",
                     "example": "Bears live in the forest.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/forest-us.mp3"
+                },
+                {
+                    "id": "nature_11",
+                    "word": "Moon",
+                    "category": "nature",
+                    "pronunciation": "/muːn/",
+                    "definition": "The bright object in the night sky that circles Earth.",
+                    "example": "The moon is full tonight.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/moon-us.mp3"
+                },
+                {
+                    "id": "nature_12",
+                    "word": "Star",
+                    "category": "nature",
+                    "pronunciation": "/stɑː/",
+                    "definition": "A bright point of light in the night sky.",
+                    "example": "We can see many stars in the country.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/star-us.mp3"
+                },
+                {
+                    "id": "nature_13",
+                    "word": "Sky",
+                    "category": "nature",
+                    "pronunciation": "/skaɪ/",
+                    "definition": "The space above the earth that looks blue in the day.",
+                    "example": "The sky is blue and clear today.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/sky-us.mp3"
+                },
+                {
+                    "id": "nature_14",
+                    "word": "Lake",
+                    "category": "nature",
+                    "pronunciation": "/leɪk/",
+                    "definition": "A large area of water surrounded by land.",
+                    "example": "We swim in the lake in summer.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/lake-us.mp3"
+                },
+                {
+                    "id": "nature_15",
+                    "word": "Waterfall",
+                    "category": "nature",
+                    "pronunciation": "/ˈwɔːtəfɔːl/",
+                    "definition": "Water that falls from a high place.",
+                    "example": "The waterfall is beautiful to see.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/waterfall-us.mp3"
+                },
+                {
+                    "id": "nature_16",
+                    "word": "Rainforest",
+                    "category": "nature",
+                    "pronunciation": "/ˈreɪnfɒrɪst/",
+                    "definition": "A forest with very heavy rain.",
+                    "example": "Monkeys live in the rainforest.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/rainforest-us.mp3"
+                },
+                {
+                    "id": "nature_17",
+                    "word": "Meadow",
+                    "category": "nature",
+                    "pronunciation": "/ˈmedəʊ/",
+                    "definition": "A field of grass and wild flowers.",
+                    "example": "The cow eats grass in the meadow.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/meadow-us.mp3"
+                },
+                {
+                    "id": "nature_18",
+                    "word": "Cliff",
+                    "category": "nature",
+                    "pronunciation": "/klɪf/",
+                    "definition": "A high, steep rock face.",
+                    "example": "The bird sits on the cliff.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/cliff-us.mp3"
+                },
+                {
+                    "id": "nature_19",
+                    "word": "Pond",
+                    "category": "nature",
+                    "pronunciation": "/pɒnd/",
+                    "definition": "A small area of still water.",
+                    "example": "Ducks swim in the pond.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/pond-us.mp3"
+                },
+                {
+                    "id": "nature_20",
+                    "word": "Sunrise",
+                    "category": "nature",
+                    "pronunciation": "/ˈsʌnraɪz/",
+                    "definition": "The time when the sun comes up.",
+                    "example": "We watched the sunrise at the beach.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/sunrise-us.mp3"
                 }
             ]
         },
@@ -1821,6 +3441,96 @@
                     "definition": "Container with a neck.",
                     "example": "A water bottle.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/bottle-us.mp3"
+                },
+                {
+                    "id": "kitchen_11",
+                    "word": "Spatula",
+                    "category": "kitchen",
+                    "pronunciation": "/ˈspætjələ/",
+                    "definition": "A flat tool for turning food while cooking.",
+                    "example": "Use the spatula to flip the pancake.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/spatula-us.mp3"
+                },
+                {
+                    "id": "kitchen_12",
+                    "word": "Whisk",
+                    "category": "kitchen",
+                    "pronunciation": "/wɪsk/",
+                    "definition": "A tool with wires for mixing.",
+                    "example": "Whisk the eggs with the whisk.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/whisk-us.mp3"
+                },
+                {
+                    "id": "kitchen_13",
+                    "word": "Grater",
+                    "category": "kitchen",
+                    "pronunciation": "/ˈɡreɪtə/",
+                    "definition": "A tool for shredding cheese or vegetables.",
+                    "example": "Grate the cheese with the grater.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/grater-us.mp3"
+                },
+                {
+                    "id": "kitchen_14",
+                    "word": "Blender",
+                    "category": "kitchen",
+                    "pronunciation": "/ˈblendə/",
+                    "definition": "A machine that mixes food into liquid.",
+                    "example": "Mom makes juice with the blender.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/blender-us.mp3"
+                },
+                {
+                    "id": "kitchen_15",
+                    "word": "Rolling pin",
+                    "category": "kitchen",
+                    "pronunciation": "/ˈrəʊlɪŋ pɪn/",
+                    "definition": "A tool for flattening dough.",
+                    "example": "Roll the dough with a rolling pin.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/rolling-pin-us.mp3"
+                },
+                {
+                    "id": "kitchen_16",
+                    "word": "Tongs",
+                    "category": "kitchen",
+                    "pronunciation": "/tɒŋz/",
+                    "definition": "A tool for picking up hot food.",
+                    "example": "Use tongs to take the hot bread.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/tongs-us.mp3"
+                },
+                {
+                    "id": "kitchen_17",
+                    "word": "Colander",
+                    "category": "kitchen",
+                    "pronunciation": "/ˈkʌləndə/",
+                    "definition": "A bowl with holes for draining water.",
+                    "example": "Drain the pasta in the colander.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/colander-us.mp3"
+                },
+                {
+                    "id": "kitchen_18",
+                    "word": "Kettle",
+                    "category": "kitchen",
+                    "pronunciation": "/ˈketl/",
+                    "definition": "A container for boiling water.",
+                    "example": "The kettle is boiling for tea.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/kettle-us.mp3"
+                },
+                {
+                    "id": "kitchen_19",
+                    "word": "Tray",
+                    "category": "kitchen",
+                    "pronunciation": "/treɪ/",
+                    "definition": "A flat board for carrying food or things.",
+                    "example": "Put the cups on the tray.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/tray-us.mp3"
+                },
+                {
+                    "id": "kitchen_20",
+                    "word": "Lid",
+                    "category": "kitchen",
+                    "pronunciation": "/lɪd/",
+                    "definition": "The cover of a pot or box.",
+                    "example": "Put the lid on the pot.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/lid-us.mp3"
                 }
             ]
         },
@@ -1917,6 +3627,96 @@
                     "definition": "Device that tells time.",
                     "example": "Look at the clock.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/clock-us.mp3"
+                },
+                {
+                    "id": "time_11",
+                    "word": "Hour",
+                    "category": "time",
+                    "pronunciation": "/ˈaʊə/",
+                    "definition": "Sixty minutes.",
+                    "example": "The movie lasts two hours.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/hour-us.mp3"
+                },
+                {
+                    "id": "time_12",
+                    "word": "Minute",
+                    "category": "time",
+                    "pronunciation": "/ˈmɪnɪt/",
+                    "definition": "Sixty seconds.",
+                    "example": "Wait one minute, please.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/minute-us.mp3"
+                },
+                {
+                    "id": "time_13",
+                    "word": "Second",
+                    "category": "time",
+                    "pronunciation": "/ˈsekənd/",
+                    "definition": "A short time; also 1/60 of a minute.",
+                    "example": "I will be ready in a second.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/second-us.mp3"
+                },
+                {
+                    "id": "time_14",
+                    "word": "Midnight",
+                    "category": "time",
+                    "pronunciation": "/ˈmɪdnaɪt/",
+                    "definition": "Twelve o'clock at night.",
+                    "example": "The party ends at midnight.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/midnight-us.mp3"
+                },
+                {
+                    "id": "time_15",
+                    "word": "Noon",
+                    "category": "time",
+                    "pronunciation": "/nuːn/",
+                    "definition": "Twelve o'clock in the middle of the day.",
+                    "example": "We eat lunch at noon.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/noon-us.mp3"
+                },
+                {
+                    "id": "time_16",
+                    "word": "Century",
+                    "category": "time",
+                    "pronunciation": "/ˈsentʃəri/",
+                    "definition": "One hundred years.",
+                    "example": "This castle is two centuries old.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/century-us.mp3"
+                },
+                {
+                    "id": "time_17",
+                    "word": "Moment",
+                    "category": "time",
+                    "pronunciation": "/ˈməʊmənt/",
+                    "definition": "A very short time.",
+                    "example": "Wait a moment, I am coming.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/moment-us.mp3"
+                },
+                {
+                    "id": "time_18",
+                    "word": "Schedule",
+                    "category": "time",
+                    "pronunciation": "/ˈʃedjuːl/",
+                    "definition": "A plan of times for activities.",
+                    "example": "Check the schedule for class times.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/schedule-us.mp3"
+                },
+                {
+                    "id": "time_19",
+                    "word": "Alarm",
+                    "category": "time",
+                    "pronunciation": "/əˈlɑːm/",
+                    "definition": "A sound to wake you up.",
+                    "example": "My alarm rings at six in the morning.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/alarm-us.mp3"
+                },
+                {
+                    "id": "time_20",
+                    "word": "Season",
+                    "category": "time",
+                    "pronunciation": "/ˈsiːzn/",
+                    "definition": "One of the four parts of the year.",
+                    "example": "Rainy season is my favorite season.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/season-us.mp3"
                 }
             ]
         },
@@ -2013,6 +3813,96 @@
                     "definition": "The number 10.",
                     "example": "Count to ten.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/ten-us.mp3"
+                },
+                {
+                    "id": "numbers_11",
+                    "word": "Eleven",
+                    "category": "numbers",
+                    "pronunciation": "/ɪˈlevən/",
+                    "definition": "The number after ten.",
+                    "example": "I have eleven pencils in my case.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/eleven-us.mp3"
+                },
+                {
+                    "id": "numbers_12",
+                    "word": "Twelve",
+                    "category": "numbers",
+                    "pronunciation": "/twelv/",
+                    "definition": "The number after eleven.",
+                    "example": "A dozen is twelve.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/twelve-us.mp3"
+                },
+                {
+                    "id": "numbers_13",
+                    "word": "Thirteen",
+                    "category": "numbers",
+                    "pronunciation": "/ˌθɜːˈtiːn/",
+                    "definition": "The number after twelve.",
+                    "example": "She is thirteen years old.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/thirteen-us.mp3"
+                },
+                {
+                    "id": "numbers_14",
+                    "word": "Fourteen",
+                    "category": "numbers",
+                    "pronunciation": "/ˌfɔːˈtiːn/",
+                    "definition": "The number after thirteen.",
+                    "example": "There are fourteen students here.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/fourteen-us.mp3"
+                },
+                {
+                    "id": "numbers_15",
+                    "word": "Fifteen",
+                    "category": "numbers",
+                    "pronunciation": "/ˌfɪfˈtiːn/",
+                    "definition": "The number after fourteen.",
+                    "example": "I counted fifteen stars.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/fifteen-us.mp3"
+                },
+                {
+                    "id": "numbers_16",
+                    "word": "Sixteen",
+                    "category": "numbers",
+                    "pronunciation": "/ˌsɪksˈtiːn/",
+                    "definition": "The number after fifteen.",
+                    "example": "He is sixteen years old.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/sixteen-us.mp3"
+                },
+                {
+                    "id": "numbers_17",
+                    "word": "Seventeen",
+                    "category": "numbers",
+                    "pronunciation": "/ˌsevənˈtiːn/",
+                    "definition": "The number after sixteen.",
+                    "example": "Seventeen plus three is twenty.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/seventeen-us.mp3"
+                },
+                {
+                    "id": "numbers_18",
+                    "word": "Eighteen",
+                    "category": "numbers",
+                    "pronunciation": "/ˌeɪˈtiːn/",
+                    "definition": "The number after seventeen.",
+                    "example": "The cake has eighteen candles.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/eighteen-us.mp3"
+                },
+                {
+                    "id": "numbers_19",
+                    "word": "Nineteen",
+                    "category": "numbers",
+                    "pronunciation": "/ˌnaɪnˈtiːn/",
+                    "definition": "The number after eighteen.",
+                    "example": "She scored nineteen points.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/nineteen-us.mp3"
+                },
+                {
+                    "id": "numbers_20",
+                    "word": "Twenty",
+                    "category": "numbers",
+                    "pronunciation": "/ˈtwenti/",
+                    "definition": "The number after nineteen; two tens.",
+                    "example": "I am twenty years old.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/twenty-us.mp3"
                 }
             ]
         },
@@ -2109,6 +3999,24 @@
                     "definition": "The tenth month.",
                     "example": "Halloween is in October.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/october-us.mp3"
+                },
+                {
+                    "id": "months_11",
+                    "word": "November",
+                    "category": "months",
+                    "pronunciation": "/nəʊˈvembə/",
+                    "definition": "The eleventh month of the year.",
+                    "example": "My birthday is in November.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/november-us.mp3"
+                },
+                {
+                    "id": "months_12",
+                    "word": "December",
+                    "category": "months",
+                    "pronunciation": "/dɪˈsembə/",
+                    "definition": "The twelfth and last month of the year.",
+                    "example": "Christmas is in December.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/december-us.mp3"
                 }
             ]
         },
@@ -2205,6 +4113,96 @@
                     "definition": "Creating text.",
                     "example": "I am writing a letter.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/writing-us.mp3"
+                },
+                {
+                    "id": "hobbies_11",
+                    "word": "Gardening",
+                    "category": "hobbies",
+                    "pronunciation": "/ˈɡɑːdnɪŋ/",
+                    "definition": "Growing and taking care of plants.",
+                    "example": "Grandpa loves gardening on weekends.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/gardening-us.mp3"
+                },
+                {
+                    "id": "hobbies_12",
+                    "word": "Cycling",
+                    "category": "hobbies",
+                    "pronunciation": "/ˈsaɪklɪŋ/",
+                    "definition": "Riding a bicycle for fun or sport.",
+                    "example": "Cycling in the park is fun.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/cycling-us.mp3"
+                },
+                {
+                    "id": "hobbies_13",
+                    "word": "Camping",
+                    "category": "hobbies",
+                    "pronunciation": "/ˈkæmpɪŋ/",
+                    "definition": "Sleeping outside in tents.",
+                    "example": "We go camping every summer.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/camping-us.mp3"
+                },
+                {
+                    "id": "hobbies_14",
+                    "word": "Knitting",
+                    "category": "hobbies",
+                    "pronunciation": "/ˈnɪtɪŋ/",
+                    "definition": "Making cloth by looping yarn with needles.",
+                    "example": "Grandma is knitting a warm scarf.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/knitting-us.mp3"
+                },
+                {
+                    "id": "hobbies_15",
+                    "word": "Woodworking",
+                    "category": "hobbies",
+                    "pronunciation": "/ˈwʊdwɜːkɪŋ/",
+                    "definition": "Making things out of wood.",
+                    "example": "He enjoys woodworking as a hobby.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/woodworking-us.mp3"
+                },
+                {
+                    "id": "hobbies_16",
+                    "word": "Photography",
+                    "category": "hobbies",
+                    "pronunciation": "/fəˈtɒɡrəfi/",
+                    "definition": "Taking pictures with a camera.",
+                    "example": "She loves photography of birds.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/photography-us.mp3"
+                },
+                {
+                    "id": "hobbies_17",
+                    "word": "Collecting",
+                    "category": "hobbies",
+                    "pronunciation": "/kəˈlektɪŋ/",
+                    "definition": "Gathering things as a hobby.",
+                    "example": "He is collecting rare stamps.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/collecting-us.mp3"
+                },
+                {
+                    "id": "hobbies_18",
+                    "word": "Board games",
+                    "category": "hobbies",
+                    "pronunciation": "/ˈbɔːd ɡeɪmz/",
+                    "definition": "Games played on a board with pieces.",
+                    "example": "We play board games on Friday nights.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/board-games-us.mp3"
+                },
+                {
+                    "id": "hobbies_19",
+                    "word": "Skateboarding",
+                    "category": "hobbies",
+                    "pronunciation": "/ˈskeɪtbɔːdɪŋ/",
+                    "definition": "Riding a board on wheels.",
+                    "example": "Skateboarding is popular with teenagers.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/skateboarding-us.mp3"
+                },
+                {
+                    "id": "hobbies_20",
+                    "word": "Yoga",
+                    "category": "hobbies",
+                    "pronunciation": "/ˈjəʊɡə/",
+                    "definition": "Exercise with stretching and breathing.",
+                    "example": "Mom does yoga every morning.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/yoga-us.mp3"
                 }
             ]
         },
@@ -2301,6 +4299,96 @@
                     "definition": "Small rodent.",
                     "example": "The white mouse is cute.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/mouse-us.mp3"
+                },
+                {
+                    "id": "pets_11",
+                    "word": "Kitten",
+                    "category": "pets",
+                    "pronunciation": "/ˈkɪtən/",
+                    "definition": "A baby cat.",
+                    "example": "The kitten plays with yarn.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/kitten-us.mp3"
+                },
+                {
+                    "id": "pets_12",
+                    "word": "Puppy",
+                    "category": "pets",
+                    "pronunciation": "/ˈpʌpi/",
+                    "definition": "A baby dog.",
+                    "example": "The puppy is learning to sit.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/puppy-us.mp3"
+                },
+                {
+                    "id": "pets_13",
+                    "word": "Goldfish",
+                    "category": "pets",
+                    "pronunciation": "/ˈɡəʊldfɪʃ/",
+                    "definition": "A small orange fish kept in a bowl.",
+                    "example": "Our goldfish swims in a bowl.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/goldfish-us.mp3"
+                },
+                {
+                    "id": "pets_14",
+                    "word": "Guinea pig",
+                    "category": "pets",
+                    "pronunciation": "/ˈɡɪni pɪɡ/",
+                    "definition": "A small furry pet that squeaks.",
+                    "example": "The guinea pig eats carrots.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/guinea-pig-us.mp3"
+                },
+                {
+                    "id": "pets_15",
+                    "word": "Ferret",
+                    "category": "pets",
+                    "pronunciation": "/ˈferɪt/",
+                    "definition": "A long thin pet that loves to play.",
+                    "example": "Our ferret hides in tunnels.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/ferret-us.mp3"
+                },
+                {
+                    "id": "pets_16",
+                    "word": "Canary",
+                    "category": "pets",
+                    "pronunciation": "/kəˈneəri/",
+                    "definition": "A small yellow singing bird.",
+                    "example": "The canary sings in its cage.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/canary-us.mp3"
+                },
+                {
+                    "id": "pets_17",
+                    "word": "Gecko",
+                    "category": "pets",
+                    "pronunciation": "/ˈɡekəʊ/",
+                    "definition": "A small lizard that climbs walls.",
+                    "example": "The gecko climbs the glass.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/gecko-us.mp3"
+                },
+                {
+                    "id": "pets_18",
+                    "word": "Chinchilla",
+                    "category": "pets",
+                    "pronunciation": "/tʃɪnˈtʃɪlə/",
+                    "definition": "A soft furry pet with big ears.",
+                    "example": "The chinchilla has soft gray fur.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/chinchilla-us.mp3"
+                },
+                {
+                    "id": "pets_19",
+                    "word": "Parakeet",
+                    "category": "pets",
+                    "pronunciation": "/ˈpærəkiːt/",
+                    "definition": "A small colorful talking bird.",
+                    "example": "Our parakeet says hello.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/parakeet-us.mp3"
+                },
+                {
+                    "id": "pets_20",
+                    "word": "Pony",
+                    "category": "pets",
+                    "pronunciation": "/ˈpəʊni/",
+                    "definition": "A small horse, often for children to ride.",
+                    "example": "She rides the pony at the farm.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/pony-us.mp3"
                 }
             ]
         },
@@ -2397,6 +4485,96 @@
                     "definition": "Study of matter and energy.",
                     "example": "Physics explains how things move.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/physics-us.mp3"
+                },
+                {
+                    "id": "subjects_11",
+                    "word": "Chemistry",
+                    "category": "subjects",
+                    "pronunciation": "/ˈkemɪstri/",
+                    "definition": "The science of chemicals and reactions.",
+                    "example": "We mix chemicals in chemistry class.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/chemistry-us.mp3"
+                },
+                {
+                    "id": "subjects_12",
+                    "word": "Literature",
+                    "category": "subjects",
+                    "pronunciation": "/ˈlɪtrətʃə/",
+                    "definition": "The study of books and writing.",
+                    "example": "She writes essays in literature class.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/literature-us.mp3"
+                },
+                {
+                    "id": "subjects_13",
+                    "word": "Computer Science",
+                    "category": "subjects",
+                    "pronunciation": "/kəmˈpjuːtə ˈsaɪəns/",
+                    "definition": "The study of computers and programming.",
+                    "example": "Computer science teaches us coding.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/computer-science-us.mp3"
+                },
+                {
+                    "id": "subjects_14",
+                    "word": "Programming",
+                    "category": "subjects",
+                    "pronunciation": "/ˈprəʊɡræmɪŋ/",
+                    "definition": "Writing instructions for computers.",
+                    "example": "He is learning programming at school.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/programming-us.mp3"
+                },
+                {
+                    "id": "subjects_15",
+                    "word": "Physical Education",
+                    "category": "subjects",
+                    "pronunciation": "/ˈfɪzɪkl ˌedʒuˈkeɪʃn/",
+                    "definition": "Sport and exercise classes at school.",
+                    "example": "We run and play in physical education.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/physical-education-us.mp3"
+                },
+                {
+                    "id": "subjects_16",
+                    "word": "Social Studies",
+                    "category": "subjects",
+                    "pronunciation": "/ˈsəʊʃl ˈstʌdiz/",
+                    "definition": "The study of people, places, and societies.",
+                    "example": "Social studies teaches us about maps.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/social-studies-us.mp3"
+                },
+                {
+                    "id": "subjects_17",
+                    "word": "Psychology",
+                    "category": "subjects",
+                    "pronunciation": "/saɪˈkɒlədʒi/",
+                    "definition": "The study of the mind and behavior.",
+                    "example": "Psychology explains why we feel happy.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/psychology-us.mp3"
+                },
+                {
+                    "id": "subjects_18",
+                    "word": "Astronomy",
+                    "category": "subjects",
+                    "pronunciation": "/əˈstrɒnəmi/",
+                    "definition": "The study of stars and planets.",
+                    "example": "Astronomy lets us learn about space.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/astronomy-us.mp3"
+                },
+                {
+                    "id": "subjects_19",
+                    "word": "Design & Technology",
+                    "category": "subjects",
+                    "pronunciation": "/dɪˈzaɪn ænd tekˈnɒlədʒi/",
+                    "definition": "The subject of designing and building things.",
+                    "example": "In design and technology we build models.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/design-technology-us.mp3"
+                },
+                {
+                    "id": "subjects_20",
+                    "word": "Media Studies",
+                    "category": "subjects",
+                    "pronunciation": "/ˈmiːdiə ˈstʌdiz/",
+                    "definition": "The study of media like TV, radio, and internet.",
+                    "example": "Media studies teaches us about the news.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/media-studies-us.mp3"
                 }
             ]
         },
@@ -2493,6 +4671,96 @@
                     "definition": "Not polite.",
                     "example": "It is rude to yell.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/rude-us.mp3"
+                },
+                {
+                    "id": "personality_11",
+                    "word": "Generous",
+                    "category": "personality",
+                    "pronunciation": "/ˈdʒenərəs/",
+                    "definition": "Happy to give and share.",
+                    "example": "She is generous with her toys.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/generous-us.mp3"
+                },
+                {
+                    "id": "personality_12",
+                    "word": "Patient",
+                    "category": "personality",
+                    "pronunciation": "/ˈpeɪʃnt/",
+                    "definition": "Able to wait calmly.",
+                    "example": "My teacher is very patient with us.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/patient-us.mp3"
+                },
+                {
+                    "id": "personality_13",
+                    "word": "Polite",
+                    "category": "personality",
+                    "pronunciation": "/pəˈlaɪt/",
+                    "definition": "Having good manners.",
+                    "example": "Say please and thank you; be polite.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/polite-us.mp3"
+                },
+                {
+                    "id": "personality_14",
+                    "word": "Quiet",
+                    "category": "personality",
+                    "pronunciation": "/ˈkwaɪət/",
+                    "definition": "Making little noise.",
+                    "example": "The library is a quiet place.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/quiet-us.mp3"
+                },
+                {
+                    "id": "personality_15",
+                    "word": "Energetic",
+                    "category": "personality",
+                    "pronunciation": "/ˌenəˈdʒetɪk/",
+                    "definition": "Full of energy.",
+                    "example": "The puppy is very energetic.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/energetic-us.mp3"
+                },
+                {
+                    "id": "personality_16",
+                    "word": "Creative",
+                    "category": "personality",
+                    "pronunciation": "/kriˈeɪtɪv/",
+                    "definition": "Good at making new ideas.",
+                    "example": "She is creative and draws beautiful pictures.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/creative-us.mp3"
+                },
+                {
+                    "id": "personality_17",
+                    "word": "Stubborn",
+                    "category": "personality",
+                    "pronunciation": "/ˈstʌbən/",
+                    "definition": "Refusing to change your mind.",
+                    "example": "The stubborn donkey will not move.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/stubborn-us.mp3"
+                },
+                {
+                    "id": "personality_18",
+                    "word": "Humble",
+                    "category": "personality",
+                    "pronunciation": "/ˈhʌmbl/",
+                    "definition": "Not thinking you are better than others.",
+                    "example": "Stay humble even when you win.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/humble-us.mp3"
+                },
+                {
+                    "id": "personality_19",
+                    "word": "Cheerful",
+                    "category": "personality",
+                    "pronunciation": "/ˈtʃɪəfəl/",
+                    "definition": "Happy and smiling.",
+                    "example": "She is always cheerful in the morning.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/cheerful-us.mp3"
+                },
+                {
+                    "id": "personality_20",
+                    "word": "Careful",
+                    "category": "personality",
+                    "pronunciation": "/ˈkeəfəl/",
+                    "definition": "Thinking about what you do to avoid danger.",
+                    "example": "Be careful when you cross the road.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/careful-us.mp3"
                 }
             ]
         },
@@ -2589,6 +4857,96 @@
                     "definition": "Room for work.",
                     "example": "Dad works in his office.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/office-us.mp3"
+                },
+                {
+                    "id": "rooms_11",
+                    "word": "Nursery",
+                    "category": "rooms",
+                    "pronunciation": "/ˈnɜːsəri/",
+                    "definition": "A room for a baby.",
+                    "example": "The baby sleeps in the nursery.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/nursery-us.mp3"
+                },
+                {
+                    "id": "rooms_12",
+                    "word": "Study",
+                    "category": "rooms",
+                    "pronunciation": "/ˈstʌdi/",
+                    "definition": "A room for reading and working.",
+                    "example": "Dad reads in his study.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/study-us.mp3"
+                },
+                {
+                    "id": "rooms_13",
+                    "word": "Pantry",
+                    "category": "rooms",
+                    "pronunciation": "/ˈpæntri/",
+                    "definition": "A small room for storing food.",
+                    "example": "The rice is in the pantry.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/pantry-us.mp3"
+                },
+                {
+                    "id": "rooms_14",
+                    "word": "Laundry",
+                    "category": "rooms",
+                    "pronunciation": "/ˈlɔːndri/",
+                    "definition": "Washing clothes; also the room for it.",
+                    "example": "Mom does the laundry on Sunday.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/laundry-us.mp3"
+                },
+                {
+                    "id": "rooms_15",
+                    "word": "Closet",
+                    "category": "rooms",
+                    "pronunciation": "/ˈklɒzɪt/",
+                    "definition": "A small room for clothes or storage.",
+                    "example": "My clothes are in the closet.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/closet-us.mp3"
+                },
+                {
+                    "id": "rooms_16",
+                    "word": "Balcony",
+                    "category": "rooms",
+                    "pronunciation": "/ˈbælkəni/",
+                    "definition": "A platform outside a room with a view.",
+                    "example": "We drink tea on the balcony.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/balcony-us.mp3"
+                },
+                {
+                    "id": "rooms_17",
+                    "word": "Porch",
+                    "category": "rooms",
+                    "pronunciation": "/pɔːtʃ/",
+                    "definition": "A covered entrance to a house.",
+                    "example": "Sit on the porch and watch the rain.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/porch-us.mp3"
+                },
+                {
+                    "id": "rooms_18",
+                    "word": "Gym",
+                    "category": "rooms",
+                    "pronunciation": "/dʒɪm/",
+                    "definition": "A room for exercise and sports.",
+                    "example": "We play badminton in the gym.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/gym-us.mp3"
+                },
+                {
+                    "id": "rooms_19",
+                    "word": "Studio",
+                    "category": "rooms",
+                    "pronunciation": "/ˈstjuːdiəʊ/",
+                    "definition": "A room for art, music, or TV work.",
+                    "example": "The artist paints in her studio.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/studio-us.mp3"
+                },
+                {
+                    "id": "rooms_20",
+                    "word": "Workshop",
+                    "category": "rooms",
+                    "pronunciation": "/ˈwɜːkʃɒp/",
+                    "definition": "A room for making or fixing things.",
+                    "example": "Dad fixes tools in the workshop.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/workshop-us.mp3"
                 }
             ]
         },
@@ -2685,6 +5043,96 @@
                     "definition": "Moving behind.",
                     "example": "Step backward carefully.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/backward-us.mp3"
+                },
+                {
+                    "id": "direction_11",
+                    "word": "Above",
+                    "category": "direction",
+                    "pronunciation": "/əˈbʌv/",
+                    "definition": "Higher than something.",
+                    "example": "The plane flies above the clouds.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/above-us.mp3"
+                },
+                {
+                    "id": "direction_12",
+                    "word": "Below",
+                    "category": "direction",
+                    "pronunciation": "/bɪˈləʊ/",
+                    "definition": "Lower than something.",
+                    "example": "The basement is below the house.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/below-us.mp3"
+                },
+                {
+                    "id": "direction_13",
+                    "word": "Beside",
+                    "category": "direction",
+                    "pronunciation": "/bɪˈsaɪd/",
+                    "definition": "Next to something.",
+                    "example": "The bank is beside the school.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/beside-us.mp3"
+                },
+                {
+                    "id": "direction_14",
+                    "word": "Between",
+                    "category": "direction",
+                    "pronunciation": "/bɪˈtwiːn/",
+                    "definition": "In the middle of two things.",
+                    "example": "The park is between the school and the shop.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/between-us.mp3"
+                },
+                {
+                    "id": "direction_15",
+                    "word": "Behind",
+                    "category": "direction",
+                    "pronunciation": "/bɪˈhaɪnd/",
+                    "definition": "At the back of something.",
+                    "example": "The garden is behind the house.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/behind-us.mp3"
+                },
+                {
+                    "id": "direction_16",
+                    "word": "In front of",
+                    "category": "direction",
+                    "pronunciation": "/ɪn frʌnt əv/",
+                    "definition": "Before something, facing it.",
+                    "example": "The bus stop is in front of the school.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/in-front-of-us.mp3"
+                },
+                {
+                    "id": "direction_17",
+                    "word": "Inside",
+                    "category": "direction",
+                    "pronunciation": "/ɪnˈsaɪd/",
+                    "definition": "Within something.",
+                    "example": "The cat is inside the box.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/inside-us.mp3"
+                },
+                {
+                    "id": "direction_18",
+                    "word": "Outside",
+                    "category": "direction",
+                    "pronunciation": "/ˌaʊtˈsaɪd/",
+                    "definition": "Not within something.",
+                    "example": "The children play outside.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/outside-us.mp3"
+                },
+                {
+                    "id": "direction_19",
+                    "word": "Nearby",
+                    "category": "direction",
+                    "pronunciation": "/ˌnɪəˈbaɪ/",
+                    "definition": "Not far away.",
+                    "example": "There is a shop nearby.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/nearby-us.mp3"
+                },
+                {
+                    "id": "direction_20",
+                    "word": "Far",
+                    "category": "direction",
+                    "pronunciation": "/fɑː/",
+                    "definition": "A long way away.",
+                    "example": "The moon is far from Earth.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/far-us.mp3"
                 }
             ]
         },
@@ -2781,6 +5229,96 @@
                     "definition": "Story with singing.",
                     "example": "Actors sing in a musical.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/musical-us.mp3"
+                },
+                {
+                    "id": "genres_11",
+                    "word": "Thriller",
+                    "category": "genres",
+                    "pronunciation": "/ˈθrɪlə/",
+                    "definition": "A story that is exciting and suspenseful.",
+                    "example": "The thriller kept us guessing.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/thriller-us.mp3"
+                },
+                {
+                    "id": "genres_12",
+                    "word": "Adventure",
+                    "category": "genres",
+                    "pronunciation": "/ədˈventʃə/",
+                    "definition": "A story about exciting journeys.",
+                    "example": "We read an adventure story about pirates.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/adventure-us.mp3"
+                },
+                {
+                    "id": "genres_13",
+                    "word": "Western",
+                    "category": "genres",
+                    "pronunciation": "/ˈwestən/",
+                    "definition": "A story about cowboys and the old west.",
+                    "example": "Grandpa loves western movies.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/western-us.mp3"
+                },
+                {
+                    "id": "genres_14",
+                    "word": "Documentary",
+                    "category": "genres",
+                    "pronunciation": "/ˌdɒkjuˈmentəri/",
+                    "definition": "A film or show about real facts.",
+                    "example": "We watched a documentary about animals.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/documentary-us.mp3"
+                },
+                {
+                    "id": "genres_15",
+                    "word": "Animation",
+                    "category": "genres",
+                    "pronunciation": "/ˌænɪˈmeɪʃn/",
+                    "definition": "A film made with drawings or computer pictures.",
+                    "example": "My favorite animation is about robots.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/animation-us.mp3"
+                },
+                {
+                    "id": "genres_16",
+                    "word": "Crime",
+                    "category": "genres",
+                    "pronunciation": "/kraɪm/",
+                    "definition": "A story about police solving crimes.",
+                    "example": "The crime story was very exciting.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/crime-us.mp3"
+                },
+                {
+                    "id": "genres_17",
+                    "word": "Biography",
+                    "category": "genres",
+                    "pronunciation": "/baɪˈɒɡrəfi/",
+                    "definition": "The true story of someone's life.",
+                    "example": "We read a biography of Einstein.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/biography-us.mp3"
+                },
+                {
+                    "id": "genres_18",
+                    "word": "War",
+                    "category": "genres",
+                    "pronunciation": "/wɔː/",
+                    "definition": "A story about fighting between countries.",
+                    "example": "The war movie was very sad.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/war-us.mp3"
+                },
+                {
+                    "id": "genres_19",
+                    "word": "Sports",
+                    "category": "genres",
+                    "pronunciation": "/spɔːts/",
+                    "definition": "A story about sports and games.",
+                    "example": "He likes sports stories about football.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/sports-us.mp3"
+                },
+                {
+                    "id": "genres_20",
+                    "word": "Tragedy",
+                    "category": "genres",
+                    "pronunciation": "/ˈtrædʒədi/",
+                    "definition": "A very sad story.",
+                    "example": "The play was a tragedy about love.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/tragedy-us.mp3"
                 }
             ]
         },
@@ -2877,6 +5415,207 @@
                     "definition": "Big ocean storm.",
                     "example": "The hurricane has strong winds.",
                     "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/hurricane-us.mp3"
+                },
+                {
+                    "id": "disasters_11",
+                    "word": "Blizzard",
+                    "category": "disasters",
+                    "pronunciation": "/ˈblɪzəd/",
+                    "definition": "A severe snowstorm with strong wind.",
+                    "example": "The blizzard closed all the roads.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/blizzard-us.mp3"
+                },
+                {
+                    "id": "disasters_12",
+                    "word": "Landslide",
+                    "category": "disasters",
+                    "pronunciation": "/ˈlændslaɪd/",
+                    "definition": "Soil and rocks sliding down a hill.",
+                    "example": "The landslide destroyed several houses.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/landslide-us.mp3"
+                },
+                {
+                    "id": "disasters_13",
+                    "word": "Wildfire",
+                    "category": "disasters",
+                    "pronunciation": "/ˈwaɪldfaɪə/",
+                    "definition": "A large fire in forests or grasslands.",
+                    "example": "The wildfire burned many trees.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/wildfire-us.mp3"
+                },
+                {
+                    "id": "disasters_14",
+                    "word": "Heatwave",
+                    "category": "disasters",
+                    "pronunciation": "/ˈhiːtweɪv/",
+                    "definition": "A period of very hot weather.",
+                    "example": "The heatwave made everyone stay inside.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/heatwave-us.mp3"
+                },
+                {
+                    "id": "disasters_15",
+                    "word": "Blackout",
+                    "category": "disasters",
+                    "pronunciation": "/ˈblækaʊt/",
+                    "definition": "A complete loss of electricity.",
+                    "example": "The storm caused a blackout at night.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/blackout-us.mp3"
+                },
+                {
+                    "id": "disasters_16",
+                    "word": "Explosion",
+                    "category": "disasters",
+                    "pronunciation": "/ɪkˈspləʊʒn/",
+                    "definition": "A sudden burst of fire, noise, and energy.",
+                    "example": "The explosion damaged the building.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/explosion-us.mp3"
+                },
+                {
+                    "id": "disasters_17",
+                    "word": "Sandstorm",
+                    "category": "disasters",
+                    "pronunciation": "/ˈsændstɔːm/",
+                    "definition": "A storm of wind carrying sand.",
+                    "example": "The sandstorm covered everything in yellow.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/sandstorm-us.mp3"
+                },
+                {
+                    "id": "disasters_18",
+                    "word": "Mudslide",
+                    "category": "disasters",
+                    "pronunciation": "/ˈmʌdslaɪd/",
+                    "definition": "Wet earth sliding down a hill after rain.",
+                    "example": "Heavy rain caused a mudslide in the village.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/mudslide-us.mp3"
+                },
+                {
+                    "id": "disasters_19",
+                    "word": "Gas leak",
+                    "category": "disasters",
+                    "pronunciation": "/ɡæs liːk/",
+                    "definition": "Dangerous gas escaping into the air.",
+                    "example": "A gas leak forced people to leave the building.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/gas-leak-us.mp3"
+                },
+                {
+                    "id": "disasters_20",
+                    "word": "Bridge collapse",
+                    "category": "disasters",
+                    "pronunciation": "/brɪdʒ kəˈlæps/",
+                    "definition": "When a bridge falls down.",
+                    "example": "The earthquake caused a bridge collapse.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/bridge-collapse-us.mp3"
+                }
+            ]
+        },
+        {
+            "id": "days",
+            "label": "Days of the Week",
+            "words": [
+                {
+                    "id": "days_1",
+                    "word": "Monday",
+                    "category": "days",
+                    "pronunciation": "/ˈmʌndeɪ/",
+                    "definition": "The first day of the week.",
+                    "example": "We have PE on Monday.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/monday-us.mp3"
+                },
+                {
+                    "id": "days_2",
+                    "word": "Tuesday",
+                    "category": "days",
+                    "pronunciation": "/ˈtjuːzdeɪ/",
+                    "definition": "The second day of the week.",
+                    "example": "Math class is on Tuesday.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/tuesday-us.mp3"
+                },
+                {
+                    "id": "days_3",
+                    "word": "Wednesday",
+                    "category": "days",
+                    "pronunciation": "/ˈwenzdeɪ/",
+                    "definition": "The middle day of the week.",
+                    "example": "I love Wednesday because it is halfway.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/wednesday-us.mp3"
+                },
+                {
+                    "id": "days_4",
+                    "word": "Thursday",
+                    "category": "days",
+                    "pronunciation": "/ˈθɜːzdeɪ/",
+                    "definition": "The fourth day of the week.",
+                    "example": "We have art class on Thursday.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/thursday-us.mp3"
+                },
+                {
+                    "id": "days_5",
+                    "word": "Friday",
+                    "category": "days",
+                    "pronunciation": "/ˈfraɪdeɪ/",
+                    "definition": "The fifth day of the week.",
+                    "example": "Friday is almost the weekend!",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/friday-us.mp3"
+                },
+                {
+                    "id": "days_6",
+                    "word": "Saturday",
+                    "category": "days",
+                    "pronunciation": "/ˈsætədeɪ/",
+                    "definition": "The sixth day of the week; a weekend day.",
+                    "example": "We play football on Saturday.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/saturday-us.mp3"
+                },
+                {
+                    "id": "days_7",
+                    "word": "Sunday",
+                    "category": "days",
+                    "pronunciation": "/ˈsʌndeɪ/",
+                    "definition": "The last day of the week; often a rest day.",
+                    "example": "We go to church on Sunday.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/sunday-us.mp3"
+                }
+            ]
+        },
+        {
+            "id": "seasons",
+            "label": "Seasons",
+            "words": [
+                {
+                    "id": "seasons_1",
+                    "word": "Spring",
+                    "category": "seasons",
+                    "pronunciation": "/sprɪŋ/",
+                    "definition": "The season when flowers bloom.",
+                    "example": "Flowers bloom in spring.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/spring-us.mp3"
+                },
+                {
+                    "id": "seasons_2",
+                    "word": "Summer",
+                    "category": "seasons",
+                    "pronunciation": "/ˈsʌmə/",
+                    "definition": "The hot season of the year.",
+                    "example": "We swim in summer.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/summer-us.mp3"
+                },
+                {
+                    "id": "seasons_3",
+                    "word": "Autumn",
+                    "category": "seasons",
+                    "pronunciation": "/ˈɔːtəm/",
+                    "definition": "The season when leaves fall.",
+                    "example": "Leaves turn orange in autumn.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/autumn-us.mp3"
+                },
+                {
+                    "id": "seasons_4",
+                    "word": "Winter",
+                    "category": "seasons",
+                    "pronunciation": "/ˈwɪntə/",
+                    "definition": "The cold season of the year.",
+                    "example": "It snows in winter.",
+                    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/winter-us.mp3"
                 }
             ]
         }

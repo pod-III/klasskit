@@ -1,8 +1,8 @@
 {
   "version": "1.9.2",
-  "lastUpdated": "2026-11-29",
+  "lastUpdated": "2026-11-30",
   "metadata": {
-    "totalGames": 81,
+    "totalGames": 82,
     "categories": [
       "printable",
       "tool",
@@ -1044,7 +1044,7 @@
         "steps": [
           "Search for any word to discover precise definitions and audio pronunciation.",
           "Save your favorite words to a personalized digital collection.",
-          "Utilize Teacher Tools to instantly sync category-specific word sets."
+          "Browse Word Sets to pick and add category-specific vocabulary to your bank."
         ]
       }
     },
@@ -1588,6 +1588,32 @@
           "Paste your raw lesson plan or unit text into the smart parser.",
           "Select the specific items you wish to extract and organize.",
           "Seamlessly export your curated content directly into other KlassKit games."
+        ]
+      }
+    },
+    {
+      "id": "pdf-studio",
+      "title": "PDF Studio",
+      "category": "workshop",
+      "path": "./apps/workshop/pdf-studio/index.html",
+      "icon": "files",
+      "color": "text-pink",
+      "description": "Merge, Organize, Split & Sign PDFs Locally",
+      "tags": [
+        "workshop",
+        "pdf",
+        "tools"
+      ],
+      "difficulty": "easy",
+      "ageRange": "Teacher",
+      "featured": false,
+      "active": true,
+      "guide": {
+        "short": "A 100% local PDF utility suite — no uploads, everything runs in your browser.",
+        "steps": [
+          "Choose Merge, Organizer, Splitter, or Sign from the tab bar.",
+          "Drop your PDF files into the workspace and arrange pages as needed.",
+          "Download the finished PDF — your files never leave your device."
         ]
       }
     },
