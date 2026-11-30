@@ -9,6 +9,7 @@
     <title>Story Order</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+    <script src="../../../js/theme-init.js" data-theme-key="theme_story-ordering"></script>
     
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     
@@ -34,12 +35,52 @@
             min-height: 100vh;
         }
 
+        html.dark body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            background-image:
+                linear-gradient(rgba(248, 250, 252, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(248, 250, 252, 0.06) 1px, transparent 1px);
+        }
+
         /* Neo-Brutal Component Base */
         .neo-card {
             background: white;
             border: 3px solid #1e293b;
             box-shadow: 4px 4px 0px 0px rgba(30, 41, 59, 1);
             border-radius: 1rem;
+        }
+
+        html.dark .neo-card,
+        html.dark .sentence-card {
+            background-color: #1e293b;
+            border-color: #64748b;
+            border-left-color: #ff8c42;
+            color: #f8fafc;
+            box-shadow: 4px 4px 0 #000;
+        }
+
+        html.dark header {
+            background-color: #0f172a;
+            border-color: #475569;
+        }
+
+        html.dark #message-box.bg-slate-200 {
+            background-color: #334155;
+            border-color: #64748b;
+            color: #e2e8f0;
+        }
+
+        html.dark #story-input {
+            background-color: #0f172a;
+            border-color: #64748b;
+            color: #f8fafc;
+        }
+
+        html.dark .preset-btn {
+            background-color: #334155;
+            border-color: #64748b;
+            color: #f8fafc;
         }
 
         /* Button Logic */
@@ -121,17 +162,21 @@
                 <div class="bg-orange w-10 h-10 rounded-lg border-2 border-dark flex items-center justify-center text-dark shadow-neo-sm">
                     <i data-lucide="book-open" class="w-6 h-6"></i>
                 </div>
-                <h1 class="text-2xl md:text-3xl font-heading text-dark mt-1">Story Order</h1>
+                <h1 class="text-2xl md:text-3xl font-heading text-dark dark:text-white mt-1">Story Order</h1>
             </div>
 
             <div class="flex items-center gap-2">
-                <button id="sound-toggle" class="p-2 rounded-xl border-2 border-transparent hover:border-dark hover:bg-chalk transition-all text-dark" title="Toggle Sound">
+                <button id="theme-toggle" onclick="toggleTheme()" class="p-2 rounded-xl border-2 border-transparent hover:border-dark hover:bg-chalk dark:hover:border-slate-500 dark:hover:bg-slate-800 transition-all text-dark dark:text-white" title="Toggle Dark Mode" aria-label="Toggle dark mode">
+                    <i data-lucide="moon" class="w-6 h-6 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-6 h-6 hidden dark:block"></i>
+                </button>
+                <button id="sound-toggle" class="p-2 rounded-xl border-2 border-transparent hover:border-dark hover:bg-chalk dark:hover:border-slate-500 dark:hover:bg-slate-800 transition-all text-dark dark:text-white" title="Toggle Sound">
                     <i data-lucide="volume-2" class="w-6 h-6"></i>
                 </button>
-                <button id="settings-btn" class="p-2 rounded-xl border-2 border-transparent hover:border-dark hover:bg-chalk transition-all text-dark" title="Settings">
+                <button id="settings-btn" class="p-2 rounded-xl border-2 border-transparent hover:border-dark hover:bg-chalk dark:hover:border-slate-500 dark:hover:bg-slate-800 transition-all text-dark dark:text-white" title="Settings">
                     <i data-lucide="settings" class="w-6 h-6"></i>
                 </button>
-                <button id="restart-btn" class="p-2 rounded-xl border-2 border-transparent hover:border-dark hover:bg-chalk transition-all text-dark" title="Restart">
+                <button id="restart-btn" class="p-2 rounded-xl border-2 border-transparent hover:border-dark hover:bg-chalk dark:hover:border-slate-500 dark:hover:bg-slate-800 transition-all text-dark dark:text-white" title="Restart">
                     <i data-lucide="rotate-ccw" class="w-6 h-6"></i>
                 </button>
             </div>
@@ -147,7 +192,7 @@
             </div>
 
             <div class="mt-4 text-center mb-8">
-                <h2 class="text-3xl font-heading text-dark mb-2">Reorder the Story</h2>
+                <h2 class="text-3xl font-heading text-dark dark:text-white mb-2">Reorder the Story</h2>
                 <div id="message-box" class="inline-block px-4 py-2 bg-slate-200 border-2 border-dark rounded-lg font-bold text-slate-600 text-sm">
                     Drag and drop to fix the sequence.
                 </div>
@@ -157,7 +202,7 @@
                 </div>
 
             <div class="mt-8 flex justify-center">
-                <button id="check-btn" class="btn-neo bg-green text-dark px-10 py-4 rounded-xl text-xl w-full md:w-auto flex items-center justify-center gap-2" disabled>
+                <button id="check-btn" class="btn-neo bg-green text-dark dark:text-slate-900 px-10 py-4 rounded-xl text-xl w-full md:w-auto flex items-center justify-center gap-2" disabled>
                     <i data-lucide="check-circle" class="w-6 h-6"></i> CHECK SEQUENCE
                 </button>
             </div>
@@ -166,20 +211,20 @@
     </main>
 
     <div id="setup-modal" class="modal-overlay fixed inset-0 z-50 hidden flex items-center justify-center p-4">
-        <div class="neo-card w-full max-w-lg flex flex-col animate-pop bg-white overflow-hidden">
+        <div class="neo-card w-full max-w-lg flex flex-col animate-pop bg-white dark:bg-slate-900 overflow-hidden">
             
             <div class="p-5 border-b-4 border-dark bg-chalk flex justify-between items-center">
-                <h2 class="text-2xl font-heading text-dark">NEW STORY</h2>
+                <h2 class="text-2xl font-heading text-dark dark:text-white">NEW STORY</h2>
                 <div class="bg-pink px-3 py-1 border-2 border-dark rounded text-xs font-bold uppercase">Setup</div>
             </div>
 
             <div class="p-6 space-y-4">
-                <p class="text-slate-600 font-bold text-sm">
+                <p class="text-slate-600 dark:text-slate-300 font-bold text-sm">
                     Enter sentences in the <span class="text-green underline decoration-2">correct order</span>. Ensure each sentence is on a new line.
                 </p>
 
                 <textarea id="story-input" rows="6" 
-                    class="w-full bg-slate-50 border-3 border-dark rounded-xl p-4 text-dark focus:ring-4 focus:ring-blue/20 outline-none resize-none font-body font-bold text-lg shadow-inner leading-relaxed"
+                    class="w-full bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-xl p-4 text-dark dark:text-white focus:ring-4 focus:ring-blue/20 outline-none resize-none font-body font-bold text-lg shadow-inner leading-relaxed"
                     placeholder="1. The sun rose.&#10;2. The bird sang.&#10;3. I woke up."></textarea>
                 
                 <p id="setup-error" class="hidden text-pink font-extrabold text-center bg-pink/10 p-2 rounded border-2 border-pink border-dashed">
@@ -190,11 +235,11 @@
                     <label class="text-xs font-bold text-slate-400 uppercase tracking-widest">Quick Presets</label>
                     <div class="flex gap-2 flex-wrap">
                         <button data-story="The boy put on his jacket. He grabbed his school bag. He walked out the door and ran to the bus stop." 
-                            class="preset-btn px-3 py-1 bg-white hover:bg-blue hover:text-white border-2 border-dark rounded font-bold text-sm transition shadow-[2px_2px_0px_0px_rgba(30,41,59,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px]">
+                            class="preset-btn px-3 py-1 bg-white dark:bg-slate-800 hover:bg-blue hover:text-white border-2 border-dark dark:border-slate-500 rounded font-bold text-sm transition shadow-[2px_2px_0px_0px_rgba(30,41,59,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px]">
                             Morning Routine
                         </button>
                         <button data-story="First, add the flour and sugar. Next, mix in the eggs and milk. Finally, pour the batter into the pan and bake." 
-                            class="preset-btn px-3 py-1 bg-white hover:bg-orange hover:text-white border-2 border-dark rounded font-bold text-sm transition shadow-[2px_2px_0px_0px_rgba(30,41,59,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px]">
+                            class="preset-btn px-3 py-1 bg-white dark:bg-slate-800 hover:bg-orange hover:text-white border-2 border-dark dark:border-slate-500 rounded font-bold text-sm transition shadow-[2px_2px_0px_0px_rgba(30,41,59,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px]">
                             Recipe
                         </button>
                     </div>
@@ -314,6 +359,11 @@
             }
         }
 
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme_story-ordering', isDark ? 'dark' : 'light');
+        }
+
         // --- DRAG AND DROP HANDLERS ---
         function handleDragStart(e) {
             draggedItem = this;
@@ -413,7 +463,7 @@
                 // Visual Success
                 Array.from(sentencesContainer.children).forEach(card => {
                     card.style.borderLeftColor = '#00E676'; // Green
-                    card.style.backgroundColor = '#f0fdf4';
+                    card.style.backgroundColor = document.documentElement.classList.contains('dark') ? '#14532d' : '#f0fdf4';
                     card.setAttribute('draggable', false);
                     card.style.cursor = 'default';
                 });

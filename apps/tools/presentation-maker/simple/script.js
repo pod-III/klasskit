@@ -25,7 +25,7 @@ function showToast(message, type = 'info') {
 
     const toast = document.createElement('div');
     const colors = {
-        info: 'bg-white dark:bg-slate-800 border-blue text-dark dark:text-chalk',
+        info: 'bg-white dark:bg-slate-800 border-blue text-dark dark:text-white',
         success: 'bg-white dark:bg-slate-800 border-green text-green-700 dark:text-green-400',
         error: 'bg-white dark:bg-slate-800 border-pink text-pink-700 dark:text-pink-400'
     };
@@ -1230,10 +1230,10 @@ const app = {
             <button type="button" onclick="app.loadStarterPack('${escapeHtml(pack.id)}')"
                 class="w-full text-left p-2 rounded-xl border-2 border-dark/15 dark:border-slate-700 ${st.row} transition-all flex items-center justify-between gap-2 group">
                 <div class="min-w-0">
-                    <div class="font-title font-bold text-xs text-dark dark:text-chalk truncate ${st.title}">
+                    <div class="font-title font-bold text-xs text-dark dark:text-white truncate ${st.title}">
                         ${escapeHtml(pack.name)}
                     </div>
-                    <div class="text-[10px] font-semibold text-dark/55 dark:text-chalk/55 truncate">
+                    <div class="text-[10px] font-semibold text-dark/55 dark:text-white/55 truncate">
                         ${escapeHtml(pack.desc)}
                     </div>
                 </div>
@@ -1682,7 +1682,7 @@ const app = {
                     class="shrink-0 w-20 sm:w-[92px] aspect-slide border-2 border-dark dark:border-slate-500 rounded-xl shadow-[2px_2px_0px_0px_#0f172a] dark:shadow-[2px_2px_0px_0px_#000] overflow-hidden relative group hover:-translate-y-0.5 transition-transform cursor-pointer"
                     style="background-color: ${palette.bg}">
                     ${inner}
-                    <div class="absolute top-0 left-0 bg-dark/75 text-chalk text-[8px] px-1.5 py-0.5 font-bold rounded-br-lg">${index + 1}</div>
+                    <div class="absolute top-0 left-0 bg-dark/75 text-white text-[8px] px-1.5 py-0.5 font-bold rounded-br-lg">${index + 1}</div>
                     ${badgeHtml}
                     ${removeBtn}
                 </div>
@@ -1832,10 +1832,10 @@ const app = {
         if (text) {
             text.innerText = `${this.images.length} image${this.images.length !== 1 ? 's' : ''} attached`;
             if (this.images.length > 0) {
-                text.classList.remove('text-dark/80', 'dark:text-chalk/80');
+                text.classList.remove('text-dark/80', 'dark:text-white/80');
                 text.classList.add('text-blue', 'dark:text-blue');
             } else {
-                text.classList.add('text-dark/80', 'dark:text-chalk/80');
+                text.classList.add('text-dark/80', 'dark:text-white/80');
                 text.classList.remove('text-blue', 'dark:text-blue');
             }
         }
@@ -1890,7 +1890,7 @@ const app = {
 
         if (this.images.length === 0) {
             list.innerHTML = `
-                <div class="col-span-full h-36 flex flex-col items-center justify-center text-dark/40 dark:text-chalk/40 font-bold font-title gap-2">
+                <div class="col-span-full h-36 flex flex-col items-center justify-center text-dark/40 dark:text-white/40 font-bold font-title gap-2">
                     <i data-lucide="image-minus" class="w-8 h-8 opacity-50"></i>
                     <span>No images attached.</span>
                 </div>`;
@@ -1909,12 +1909,12 @@ const app = {
                 <div class="flex flex-col rounded-2xl overflow-hidden border-2 border-dark/25 dark:border-slate-600 bg-chalk dark:bg-slate-900 shadow-sm">
                     <div class="relative aspect-slide bg-slate-200 dark:bg-slate-800 overflow-hidden">
                         <img src="${escapeHtml(displaySrc)}" alt="Image ${index + 1}" class="w-full h-full object-cover">
-                        <div class="absolute top-2 left-2 bg-dark/80 text-chalk text-[10px] font-bold px-2 py-0.5 rounded-md font-title">
+                        <div class="absolute top-2 left-2 bg-dark/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-md font-title">
                             #${index + 1}
                         </div>
                         <div class="absolute top-2 right-2 flex items-center gap-1">
-                            ${index > 0 ? `<button type="button" onclick="app.moveImage(${index}, -1)" class="p-1 bg-white/90 text-dark border border-dark rounded-lg hover:bg-blue hover:text-white transition-colors" title="Move Earlier"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i></button>` : ''}
-                            ${index < imgsSnapshot.length - 1 ? `<button type="button" onclick="app.moveImage(${index}, 1)" class="p-1 bg-white/90 text-dark border border-dark rounded-lg hover:bg-blue hover:text-white transition-colors" title="Move Later"><i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button>` : ''}
+                            ${index > 0 ? `<button type="button" onclick="app.moveImage(${index}, -1)" class="p-1 bg-white/90 dark:bg-slate-800 text-dark dark:text-white border border-dark dark:border-slate-500 rounded-lg hover:bg-blue hover:text-white transition-colors" title="Move Earlier"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i></button>` : ''}
+                            ${index < imgsSnapshot.length - 1 ? `<button type="button" onclick="app.moveImage(${index}, 1)" class="p-1 bg-white/90 dark:bg-slate-800 text-dark dark:text-white border border-dark dark:border-slate-500 rounded-lg hover:bg-blue hover:text-white transition-colors" title="Move Later"><i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button>` : ''}
                             <button type="button" onclick="app.deleteImage(${index})" class="p-1 bg-pink text-white border border-dark rounded-lg hover:scale-105 transition-transform" title="Delete Image"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                         </div>
                     </div>
@@ -1922,7 +1922,7 @@ const app = {
                         <input type="text" value="${escapeHtml(caption)}"
                             oninput="app.updateImageCaption(${index}, this.value)"
                             placeholder="Optional slide caption..."
-                            class="w-full px-2 py-1 text-xs font-bold bg-white dark:bg-slate-800 text-dark dark:text-chalk border border-dark/20 dark:border-slate-600 rounded-lg focus:border-blue outline-none" />
+                            class="w-full px-2 py-1 text-xs font-bold bg-white dark:bg-slate-800 text-dark dark:text-white border border-dark/20 dark:border-slate-600 rounded-lg focus:border-blue outline-none" />
                     </div>
                 </div>
             `;
@@ -3436,7 +3436,7 @@ const app = {
 
         if (filteredSets.length === 0) {
             list.innerHTML = `
-                <div class="flex flex-col items-center justify-center h-full text-dark/35 dark:text-chalk/35 gap-1.5 py-4">
+                <div class="flex flex-col items-center justify-center h-full text-dark/35 dark:text-white/35 gap-1.5 py-4">
                     <i data-lucide="folder-open" class="w-5 h-5 opacity-55"></i>
                     <p class="text-[11px] font-bold font-title italic">${query ? 'No matching sets found.' : 'No saved sets yet.'}</p>
                 </div>
@@ -3461,8 +3461,8 @@ const app = {
                     <i data-lucide="${isActive ? 'pencil' : 'file-text'}" class="w-4 h-4"></i>
                 </div>
                 <div class="flex-1 min-w-0">
-                    <p class="text-xs font-bold ${isActive ? 'text-orange' : 'text-dark dark:text-chalk'} truncate font-title uppercase tracking-tight">${escapeHtml(set.name)}</p>
-                    <p class="text-[10px] text-dark/55 dark:text-chalk/50 font-bold">${items} slide${items !== 1 ? 's' : ''}${imgItems > 0 ? ` (${imgItems} img)` : ''}${set.usageCount > 0 ? ` &bull; ${set.usageCount} play${set.usageCount !== 1 ? 's' : ''}` : ''}</p>
+                    <p class="text-xs font-bold ${isActive ? 'text-orange' : 'text-dark dark:text-white'} truncate font-title uppercase tracking-tight">${escapeHtml(set.name)}</p>
+                    <p class="text-[10px] text-dark/55 dark:text-white/50 font-bold">${items} slide${items !== 1 ? 's' : ''}${imgItems > 0 ? ` (${imgItems} img)` : ''}${set.usageCount > 0 ? ` &bull; ${set.usageCount} play${set.usageCount !== 1 ? 's' : ''}` : ''}</p>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                     <button type="button" class="set-play p-1.5 bg-green/15 text-green rounded-lg border-2 border-green/40 hover:bg-green hover:text-white hover:border-dark transition-all" title="Load &amp; Present">

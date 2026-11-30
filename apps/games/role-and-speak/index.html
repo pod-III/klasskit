@@ -10,6 +10,7 @@
     <title>Role & Speak</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+    <script src="../../../js/theme-init.js" data-theme-key="theme_role-and-speak"></script>
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap"
         rel="stylesheet">
@@ -26,6 +27,33 @@
             background-image: radial-gradient(#94a3b8 2px, transparent 2px);
             background-size: 24px 24px;
             overflow: hidden;
+        }
+
+        html.dark body {
+            background-color: #0f172a;
+            background-image: radial-gradient(#334155 2px, transparent 2px);
+            color: #f8fafc;
+        }
+
+        html.dark .bg-white { background-color: #1e293b !important; }
+        html.dark .bg-white\/80 { background-color: rgb(15 23 42 / 0.8) !important; }
+        html.dark .bg-gray-50 { background-color: #0f172a; }
+        html.dark .bg-gray-100 { background-color: #334155; }
+        html.dark .bg-gray-200 { background-color: #475569; }
+        html.dark .border-black { border-color: #64748b; }
+        html.dark .border-gray-100,
+        html.dark .border-gray-200,
+        html.dark .border-gray-300 { border-color: #475569; }
+        html.dark .text-kkdark { color: #f8fafc; }
+        html.dark .text-gray-800,
+        html.dark .text-gray-700,
+        html.dark .text-gray-600 { color: #e2e8f0; }
+        html.dark .text-gray-500,
+        html.dark .text-gray-400 { color: #94a3b8; }
+        html.dark input {
+            background-color: #0f172a;
+            border-color: #475569;
+            color: #f8fafc;
         }
 
         /* Animations */
@@ -105,6 +133,11 @@
             <button onclick="toggleSound()" id="soundBtn"
                 class="bg-white hover:bg-gray-100 w-12 h-12 rounded-xl border-4 border-black shadow-hard-sm btn-fancy flex items-center justify-center">
                 <i class="fa-solid fa-volume-high text-lg"></i>
+            </button>
+            <button onclick="toggleTheme()" id="themeBtn" title="Toggle Dark Mode" aria-label="Toggle dark mode"
+                class="bg-white dark:bg-slate-800 text-kkdark dark:text-white hover:bg-gray-100 w-12 h-12 rounded-xl border-4 border-black dark:border-slate-500 shadow-hard-sm btn-fancy flex items-center justify-center">
+                <i class="fa-solid fa-moon dark:hidden"></i>
+                <i class="fa-solid fa-sun hidden dark:inline-block"></i>
             </button>
             <button onclick="location.reload()"
                 class="bg-kkorange text-white px-6 py-2 rounded-xl border-4 border-black shadow-hard-sm font-black font-display text-lg hover:bg-orange-600 btn-fancy uppercase tracking-wide">
@@ -420,6 +453,11 @@
         let editRoundIdx = 0;
         let scores = { 1: 0, 2: 0 };
 
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme_role-and-speak', isDark ? 'dark' : 'light');
+        }
+
         // Save everything to localStorage
         function saveGameState() {
             const gameState = {
@@ -480,7 +518,7 @@
                     const row = document.createElement('div');
 
                     let cardBg = "bg-white";
-                    let textColor = "text-black";
+                    let textColor = "text-black dark:text-white";
                     let badgeColor = isGreen ? "bg-kkgreen text-white" : "bg-kkyellow text-black";
                     let badgeBorder = "border-black";
 

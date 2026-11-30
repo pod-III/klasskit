@@ -9,6 +9,7 @@
     <title>Scoreboard</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+    <script src="../../../js/theme-init.js" data-theme-key="theme_scorecounter"></script>
     
     <!-- External Libraries -->
     <script src="https://unpkg.com/lucide@1.16.0"></script>
@@ -32,6 +33,13 @@
                 linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
             background-size: 40px 40px;
             overflow-x: hidden;
+        }
+
+        .dark body {
+            background-color: #020617;
+            background-image:
+                linear-gradient(to right, #1e293b 1px, transparent 1px),
+                linear-gradient(to bottom, #1e293b 1px, transparent 1px);
         }
 
         /* Interactive Elements */
@@ -71,11 +79,18 @@
             border-color: #cbd5e1;
             background: #F1F5F9;
         }
+        .dark .team-name-input:hover {
+            border-color: #475569;
+            background: #1e293b;
+        }
         .team-name-input:focus {
             border-color: #2979FF;
             background: #FFFFFF;
             outline: none;
             box-shadow: 0 0 0 4px rgba(41, 121, 255, 0.1);
+        }
+        .dark .team-name-input:focus {
+            background: #0f172a;
         }
         
         /* Score Number Font */
@@ -94,11 +109,15 @@
             background: #cbd5e1;
             border-radius: 10px;
         }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
 
         /* Scoring Stars */
         .star-filled { color: #FFD700; }
         .star-filled svg, .star-empty svg { fill: currentColor; }
         .star-empty { color: #e2e8f0; }
+        .dark .star-empty { color: #475569; }
 
         /* Settings Panel */
         #settingsPanel {
@@ -130,6 +149,7 @@
         }
         .color-dot:hover { transform: scale(1.3); }
         .color-dot.active { border-color: #1e293b; box-shadow: 0 0 0 2px white, 0 0 0 4px currentColor; }
+        .dark .color-dot.active { border-color: #f8fafc; box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px currentColor; }
 
         /* Card Polish */
         .score-card {
@@ -157,6 +177,9 @@
             background-color: #f1f5f9;
             transform: scale(1.05);
         }
+        .dark .score-btn-minus:hover {
+            background-color: #334155;
+        }
         .score-btn-minus:active {
             transform: scale(0.95);
         }
@@ -182,7 +205,7 @@
   
   <script defer src="/js/analytics.js"></script>
 </head>
-<body class="h-screen flex flex-col text-dark overflow-hidden">
+<body class="h-screen flex flex-col text-dark dark:text-white overflow-hidden">
 
     <!-- Header -->
     <header class="bg-surface/90 backdrop-blur-md border-b border-border z-50 flex-none sticky top-0">
@@ -193,14 +216,18 @@
                         <i data-lucide="trophy" class="w-6 h-6"></i>
                     </div>
                     <div>
-                        <h1 class="text-lg font-heading font-bold text-dark leading-none">Scoreboard</h1>
+                        <h1 class="text-lg font-heading font-bold text-dark dark:text-white leading-none">Scoreboard</h1>
                         <p class="text-[10px] text-slate-500 font-extrabold tracking-[0.1em] uppercase">Activity Hub</p>
                     </div>
                 </div>
             </div>
             
             <div class="flex items-center gap-3">
-                <button onclick="toggleSound()" id="soundBtn" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors" title="Toggle Sound">
+                <button onclick="toggleTheme()" id="themeBtn" class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors" title="Toggle Dark Mode" aria-label="Toggle dark mode" aria-pressed="false">
+                    <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-orange"></i>
+                </button>
+                <button onclick="toggleSound()" id="soundBtn" class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors" title="Toggle Sound" aria-label="Toggle sound">
                     <i data-lucide="volume-2" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -224,11 +251,11 @@
 
             <!-- Layout & Settings -->
             <div class="flex items-center gap-1.5">
-                <button onclick="autoFitCards()" class="bg-slate-50 border border-slate-200 hover:border-blue hover:bg-blue/5 text-blue px-3 py-2 rounded-xl font-heading font-bold btn-press flex items-center gap-1.5 shadow-sm transition-colors text-xs" title="Fit Cards">
+                <button onclick="autoFitCards()" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600 hover:border-blue hover:bg-blue/5 dark:hover:bg-slate-700 text-blue px-3 py-2 rounded-xl font-heading font-bold btn-press flex items-center gap-1.5 shadow-sm transition-colors text-xs" title="Fit Cards">
                     <i data-lucide="layout-template" class="w-4 h-4"></i>
                     <span id="fit-label">Auto</span>
                 </button>
-                <button onclick="toggleSettings()" class="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200 hover:border-purple hover:bg-purple/5 text-purple flex items-center justify-center btn-press transition-colors shadow-sm" title="Settings">
+                <button onclick="toggleSettings()" class="w-9 h-9 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600 hover:border-purple hover:bg-purple/5 dark:hover:bg-slate-700 text-purple flex items-center justify-center btn-press transition-colors shadow-sm" title="Settings">
                     <i data-lucide="settings-2" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -237,13 +264,13 @@
 
             <!-- Utilities -->
             <div class="flex items-center gap-1">
-                <button onclick="resetScores()" class="text-slate-500 hover:text-orange hover:bg-orange/10 px-3 py-2 rounded-xl font-heading font-bold btn-press flex items-center gap-1.5 transition-colors text-xs">
+                <button onclick="resetScores()" class="text-slate-500 dark:text-slate-300 hover:text-orange hover:bg-orange/10 px-3 py-2 rounded-xl font-heading font-bold btn-press flex items-center gap-1.5 transition-colors text-xs">
                     <i data-lucide="refresh-cw" class="w-4 h-4"></i> Reset
                 </button>
-                <button onclick="celebrate()" class="text-slate-500 hover:text-pink hover:bg-pink/10 px-3 py-2 rounded-xl font-heading font-bold btn-press flex items-center gap-1.5 transition-colors text-xs">
+                <button onclick="celebrate()" class="text-slate-500 dark:text-slate-300 hover:text-pink hover:bg-pink/10 px-3 py-2 rounded-xl font-heading font-bold btn-press flex items-center gap-1.5 transition-colors text-xs">
                     <i data-lucide="trophy" class="w-4 h-4"></i> Win
                 </button>
-                <button onclick="deleteAllTeams()" class="text-slate-400 hover:text-red-500 hover:bg-red-50 px-3 py-2 rounded-xl font-heading font-bold btn-press flex items-center gap-1.5 transition-colors text-xs">
+                <button onclick="deleteAllTeams()" class="text-slate-400 dark:text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50 px-3 py-2 rounded-xl font-heading font-bold btn-press flex items-center gap-1.5 transition-colors text-xs">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -253,23 +280,23 @@
         <div id="settingsPanel" class="hidden bg-surface border border-border shadow-card rounded-2xl p-3 flex items-center gap-5 flex-wrap justify-center">
             <div class="flex items-center gap-2">
                 <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Score Style</span>
-                <div class="flex bg-slate-100 rounded-lg p-1 gap-1">
-                    <button onclick="setScoringMode('number')" id="mode-number" class="px-3 py-1 rounded-md text-xs font-bold transition-all bg-white shadow-sm text-dark">Number</button>
-                    <button onclick="setScoringMode('stars')" id="mode-stars" class="px-3 py-1 rounded-md text-xs font-bold transition-all text-slate-500 hover:bg-white/50">Stars</button>
-                    <button onclick="setScoringMode('bars')" id="mode-bars" class="px-3 py-1 rounded-md text-xs font-bold transition-all text-slate-500 hover:bg-white/50">Bars</button>
+                <div class="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1 gap-1">
+                    <button onclick="setScoringMode('number')" id="mode-number" class="px-3 py-1 rounded-md text-xs font-bold transition-all bg-white dark:bg-slate-700 shadow-sm text-dark dark:text-white">Number</button>
+                    <button onclick="setScoringMode('stars')" id="mode-stars" class="px-3 py-1 rounded-md text-xs font-bold transition-all text-slate-500 dark:text-slate-300 hover:bg-white/50 dark:hover:bg-slate-700">Stars</button>
+                    <button onclick="setScoringMode('bars')" id="mode-bars" class="px-3 py-1 rounded-md text-xs font-bold transition-all text-slate-500 dark:text-slate-300 hover:bg-white/50 dark:hover:bg-slate-700">Bars</button>
                 </div>
             </div>
             <div class="flex items-center gap-2">
                 <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Step</span>
-                <div class="flex bg-slate-100 rounded-lg p-1 gap-1">
-                    <button onclick="setScoreStep(1)" id="step-1" class="w-8 py-1 rounded-md text-xs font-bold transition-all bg-white shadow-sm text-dark">+1</button>
-                    <button onclick="setScoreStep(5)" id="step-5" class="w-8 py-1 rounded-md text-xs font-bold transition-all text-slate-500 hover:bg-white/50">+5</button>
-                    <button onclick="setScoreStep(10)" id="step-10" class="w-8 py-1 rounded-md text-xs font-bold transition-all text-slate-500 hover:bg-white/50">+10</button>
+                <div class="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1 gap-1">
+                    <button onclick="setScoreStep(1)" id="step-1" class="w-8 py-1 rounded-md text-xs font-bold transition-all bg-white dark:bg-slate-700 shadow-sm text-dark dark:text-white">+1</button>
+                    <button onclick="setScoreStep(5)" id="step-5" class="w-8 py-1 rounded-md text-xs font-bold transition-all text-slate-500 dark:text-slate-300 hover:bg-white/50 dark:hover:bg-slate-700">+5</button>
+                    <button onclick="setScoreStep(10)" id="step-10" class="w-8 py-1 rounded-md text-xs font-bold transition-all text-slate-500 dark:text-slate-300 hover:bg-white/50 dark:hover:bg-slate-700">+10</button>
                 </div>
             </div>
             <div class="flex items-center gap-2" id="bar-target-control">
                 <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Target</span>
-                <input type="number" value="10" min="1" max="100" onchange="setBarTarget(this.value)" class="w-14 py-1 px-2 rounded-lg border border-slate-200 text-center text-xs font-bold text-dark focus:border-blue focus:outline-none">
+                <input type="number" value="10" min="1" max="100" onchange="setBarTarget(this.value)" class="w-14 py-1 px-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-center text-xs font-bold text-dark dark:text-white focus:border-blue focus:outline-none">
             </div>
         </div>
     </div>
@@ -283,15 +310,15 @@
     </main>
 
     <!-- Custom Modal Popup -->
-    <div id="customModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-dark/30 backdrop-blur-sm">
-        <div id="modalContent" class="bg-white rounded-[2rem] shadow-float max-w-md w-full p-8 flex flex-col items-center text-center border border-border">
+    <div id="customModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-dark/30 dark:bg-black/50 backdrop-blur-sm">
+        <div id="modalContent" class="bg-white dark:bg-slate-900 rounded-[2rem] shadow-float max-w-md w-full p-8 flex flex-col items-center text-center border border-border dark:border-slate-600">
             <div id="modalIconContainer" class="w-16 h-16 rounded-2xl flex items-center justify-center mb-6">
                 <i id="modalIcon" data-lucide="alert-circle" class="w-8 h-8"></i>
             </div>
-            <h3 id="modalTitle" class="text-2xl font-heading font-bold text-dark mb-2">Are you sure?</h3>
-            <p id="modalMessage" class="text-slate-500 font-semibold mb-8">This action cannot be undone.</p>
+            <h3 id="modalTitle" class="text-2xl font-heading font-bold text-dark dark:text-white mb-2">Are you sure?</h3>
+            <p id="modalMessage" class="text-slate-500 dark:text-slate-300 font-semibold mb-8">This action cannot be undone.</p>
             <div class="flex gap-3 w-full">
-                <button id="modalCancel" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 py-3 rounded-2xl font-heading font-bold btn-press transition-colors">
+                <button id="modalCancel" class="flex-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 py-3 rounded-2xl font-heading font-bold btn-press transition-colors">
                     Cancel
                 </button>
                 <button id="modalConfirm" class="flex-1 bg-orange hover:opacity-90 text-white py-3 rounded-2xl font-heading font-bold btn-press transition-colors shadow-lg shadow-orange/20">
@@ -395,15 +422,30 @@
         function updateSoundUI() {
             const btn = document.getElementById('soundBtn');
             const iconName = soundEnabled ? 'volume-2' : 'volume-x';
-            const bgClass = soundEnabled ? 'bg-slate-100 text-slate-600' : 'bg-red-50 text-red-500';
+            const bgClass = soundEnabled
+                ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                : 'bg-red-50 dark:bg-red-950/50 text-red-500 dark:text-red-300';
             
             btn.innerHTML = `<i data-lucide="${iconName}" class="w-5 h-5"></i>`;
             btn.className = `w-10 h-10 rounded-full ${bgClass} hover:opacity-90 flex items-center justify-center transition-colors`;
             lucide.createIcons();
         }
 
+        function updateThemeUI() {
+            const isDark = document.documentElement.classList.contains('dark');
+            document.getElementById('themeBtn').setAttribute('aria-pressed', String(isDark));
+            lucide.createIcons();
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme_scorecounter', isDark ? 'dark' : 'light');
+            updateThemeUI();
+        }
+
         // Initialization
         document.addEventListener('DOMContentLoaded', async () => {
+            updateThemeUI();
             await requireAuth();
             loadFromLocalStorage();
             syncSettingsUI();
@@ -431,7 +473,7 @@
 
                 // Setup visual type
                 if (type === 'danger') {
-                    iconContainer.className = 'w-16 h-16 rounded-2xl flex items-center justify-center mb-6 bg-red-50 text-red-500';
+                    iconContainer.className = 'w-16 h-16 rounded-2xl flex items-center justify-center mb-6 bg-red-50 dark:bg-red-950/50 text-red-500 dark:text-red-300';
                     confirmBtn.className = 'flex-1 bg-red-500 hover:opacity-90 text-white py-3 rounded-2xl font-heading font-bold btn-press transition-colors shadow-lg shadow-red-500/20';
                     iconEl.setAttribute('data-lucide', 'trash-2');
                 } else {
@@ -499,11 +541,11 @@
             if (teams.length === 0) {
                  grid.innerHTML = `
                     <div class="col-span-full flex flex-col items-center justify-center text-slate-400 mt-24">
-                        <div class="bg-white p-8 rounded-3xl border border-dashed border-slate-300 mb-6 group hover:border-blue transition-colors shadow-card">
+                        <div class="bg-white dark:bg-slate-900 p-8 rounded-3xl border border-dashed border-slate-300 dark:border-slate-600 mb-6 group hover:border-blue transition-colors shadow-card">
                              <i data-lucide="users" class="w-16 h-16 opacity-30 group-hover:opacity-50 group-hover:text-blue transition-all"></i>
                         </div>
-                        <p class="font-heading font-bold text-2xl text-slate-700">Ready to start?</p>
-                        <p class="text-slate-500 font-semibold mt-1">Click "Team" or "Player" to add participants.</p>
+                        <p class="font-heading font-bold text-2xl text-slate-700 dark:text-slate-200">Ready to start?</p>
+                        <p class="text-slate-500 dark:text-slate-300 font-semibold mt-1">Click "Team" or "Player" to add participants.</p>
                     </div>
                  `;
                  lucide.createIcons();
@@ -524,18 +566,18 @@
                 const scoreDisplay = getScoreHTML(team);
 
                 const card = document.createElement('div');
-                card.className = `bg-surface border border-slate-200 rounded-3xl shadow-card p-5 flex flex-col items-center relative group select-none card-enter score-card hover:shadow-float hover:border-slate-300`;
+                card.className = `bg-surface border border-slate-200 dark:border-slate-600 rounded-3xl shadow-card p-5 flex flex-col items-center relative group select-none card-enter score-card hover:shadow-float hover:border-slate-300 dark:hover:border-slate-500`;
                 card.style.minHeight = '320px';
 
                 card.innerHTML = `
                     <!-- Top bar: type label + color dots + delete -->
                     <div class="w-full flex items-center justify-between mb-3">
-                        <span class="text-[9px] font-black text-slate-300 uppercase tracking-[0.15em] bg-slate-50 px-2 py-0.5 rounded-md">${team.type}</span>
+                        <span class="text-[9px] font-black text-slate-300 dark:text-slate-400 uppercase tracking-[0.15em] bg-slate-50 dark:bg-slate-800 px-2 py-0.5 rounded-md">${team.type}</span>
                         <div class="flex items-center gap-2">
                             <div class="flex gap-1">
                                 ${colors.map(c => `<div class="color-dot ${c === team.color ? 'active' : ''}" style="background-color: ${colorHex[c]}; color: ${colorHex[c]}" onclick="updateTeamColor(${team.id}, '${c}')"></div>`).join('')}
                             </div>
-                            <button onclick="removeTeam(${team.id})" class="w-7 h-7 rounded-lg bg-slate-50 text-slate-300 hover:bg-red-50 hover:text-red-500 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 shadow-sm" title="Remove">
+                            <button onclick="removeTeam(${team.id})" class="w-7 h-7 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-300 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-500 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 shadow-sm" title="Remove">
                                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
@@ -543,11 +585,11 @@
 
                     <!-- Icon + Name -->
                     <div class="w-full flex flex-col items-center mb-4">
-                        <button onclick="cycleIcon(${team.id})" class="icon-picker-btn text-4xl mb-2 leading-none p-1 rounded-xl hover:bg-slate-50 transition-colors" title="Click to change">${currentIcon}</button>
+                        <button onclick="cycleIcon(${team.id})" class="icon-picker-btn text-4xl mb-2 leading-none p-1 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors" title="Click to change">${currentIcon}</button>
                         <input type="text"
                             value="${team.name}"
                             onchange="updateName(${team.id}, this.value)"
-                            class="team-name-input w-full text-center text-lg font-heading font-bold text-slate-700 py-1 px-2"
+                            class="team-name-input w-full text-center text-lg font-heading font-bold text-slate-700 dark:text-slate-100 py-1 px-2"
                             spellcheck="false"
                         >
                     </div>
@@ -558,9 +600,9 @@
                     </div>
 
                     <!-- Score Buttons -->
-                    <div class="flex items-center gap-3 w-full justify-center mt-4 pt-3 border-t border-slate-100">
+                    <div class="flex items-center gap-3 w-full justify-center mt-4 pt-3 border-t border-slate-100 dark:border-slate-700">
                         <button onclick="updateScore(${team.id}, -1)"
-                            class="score-btn-minus w-11 h-11 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center border border-slate-200/50">
+                            class="score-btn-minus w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-300 flex items-center justify-center border border-slate-200/50 dark:border-slate-600">
                             <i data-lucide="minus" class="w-5 h-5"></i>
                         </button>
 
@@ -590,19 +632,19 @@
                 const color = colorHex[team.color];
                 return `
                     <div class="w-full px-3 flex flex-col items-center gap-3">
-                        <div class="w-full h-8 bg-slate-100 rounded-xl overflow-hidden border border-slate-200 shadow-inner">
+                        <div class="w-full h-8 bg-slate-100 dark:bg-slate-800 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-600 shadow-inner">
                             <div class="h-full rounded-xl transition-all duration-500 ease-out flex items-center justify-end pr-3" style="width: ${pct}%; background-color: ${color};">
                                 ${pct > 20 ? `<span class="text-xs font-black text-white drop-shadow">${team.score}</span>` : ''}
                             </div>
                         </div>
-                        <span class="text-sm font-bold text-slate-400 font-heading">${team.score} <span class="text-slate-300">/</span> ${barTarget}</span>
+                        <span class="text-sm font-bold text-slate-400 dark:text-slate-300 font-heading">${team.score} <span class="text-slate-300 dark:text-slate-500">/</span> ${barTarget}</span>
                     </div>
                 `;
             }
             // number mode (default)
             const textColor = { blue: 'text-blue', pink: 'text-pink', green: 'text-green', orange: 'text-orange' }[team.color];
             return `
-                <div class="bg-slate-50 rounded-2xl px-6 py-3 flex items-center justify-center">
+                <div class="bg-slate-50 dark:bg-slate-800 rounded-2xl px-6 py-3 flex items-center justify-center">
                     <span class="score-display text-[4rem] sm:text-[4.5rem] font-bold ${textColor} tracking-tight transition-transform duration-200 leading-none" id="score-${team.id}">${team.score}</span>
                 </div>
             `;
@@ -740,9 +782,9 @@
                 const btn = document.getElementById(`mode-${mode}`);
                 if (btn) {
                     if (scoringMode === mode) {
-                        btn.className = 'px-3 py-1 rounded-md text-xs font-bold transition-all bg-white shadow-sm text-dark';
+                        btn.className = 'px-3 py-1 rounded-md text-xs font-bold transition-all bg-white dark:bg-slate-700 shadow-sm text-dark dark:text-white';
                     } else {
-                        btn.className = 'px-3 py-1 rounded-md text-xs font-bold transition-all text-slate-500 hover:bg-white/50';
+                        btn.className = 'px-3 py-1 rounded-md text-xs font-bold transition-all text-slate-500 dark:text-slate-300 hover:bg-white/50 dark:hover:bg-slate-700';
                     }
                 }
             });
@@ -750,9 +792,9 @@
                 const btn = document.getElementById(`step-${step}`);
                 if (btn) {
                     if (scoreStep === step) {
-                        btn.className = 'w-8 py-1 rounded-md text-xs font-bold transition-all bg-white shadow-sm text-dark';
+                        btn.className = 'w-8 py-1 rounded-md text-xs font-bold transition-all bg-white dark:bg-slate-700 shadow-sm text-dark dark:text-white';
                     } else {
-                        btn.className = 'w-8 py-1 rounded-md text-xs font-bold transition-all text-slate-500 hover:bg-white/50';
+                        btn.className = 'w-8 py-1 rounded-md text-xs font-bold transition-all text-slate-500 dark:text-slate-300 hover:bg-white/50 dark:hover:bg-slate-700';
                     }
                 }
             });

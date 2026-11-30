@@ -46,7 +46,7 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="min-h-screen flex flex-col items-center justify-center text-dark dark:text-chalk p-2.5 sm:p-3 overflow-y-auto lg:overflow-hidden">
+<body class="min-h-screen flex flex-col items-center justify-center text-dark dark:text-white p-2.5 sm:p-3 overflow-y-auto lg:overflow-hidden">
 
     <div class="w-full flex flex-col lg:flex-row gap-3.5 items-stretch app-container animate-pop-in">
 
@@ -71,14 +71,14 @@
 
                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <div class="bg-white/95 dark:bg-slate-900/90 border-2 border-dark dark:border-slate-500 px-2.5 py-1 rounded-xl shadow-hard-xs flex items-center gap-1.5">
-                        <span id="item-count" class="font-bold font-title text-dark dark:text-chalk text-xs uppercase">0 slides</span>
-                        <span class="text-dark/30 dark:text-chalk/30 text-xs">&bull;</span>
+                        <span id="item-count" class="font-bold font-title text-dark dark:text-white text-xs uppercase">0 slides</span>
+                        <span class="text-dark/30 dark:text-white/30 text-xs">&bull;</span>
                         <span id="est-time" class="font-bold font-title text-orange text-xs uppercase" title="Estimated drill time">0m</span>
                     </div>
 
                     <!-- Simple / Options Toggle -->
                     <button type="button" id="toggle-advanced-btn" onclick="app.toggleAdvancedSettings()"
-                        class="btn-chunky py-1.5 px-2.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-chalk text-[11px] flex items-center gap-1.5"
+                        class="btn-chunky py-1.5 px-2.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-white text-[11px] flex items-center gap-1.5"
                         title="Show or hide styling &amp; playback options" aria-expanded="false" aria-controls="advanced-settings-panel">
                         <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-blue"></i>
                         <span id="toggle-advanced-label" class="hidden sm:inline">Options</span>
@@ -88,7 +88,7 @@
                     <!-- Starter Packs Dropdown -->
                     <div class="relative" id="starter-packs-wrap">
                         <button id="starter-packs-btn" onclick="app.toggleStarterPacks(event)"
-                            class="btn-chunky py-1.5 px-2.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-chalk text-[11px] flex items-center gap-1.5"
+                            class="btn-chunky py-1.5 px-2.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-white text-[11px] flex items-center gap-1.5"
                             title="Load Ready-Made ELT Starter Packs" aria-haspopup="true" aria-expanded="false">
                             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange"></i>
                             <span class="hidden sm:inline">Packs</span>
@@ -96,23 +96,23 @@
                         <div id="starter-packs-menu"
                             class="hidden absolute right-0 top-full mt-2 w-72 bg-white dark:bg-slate-900 border-[3px] border-dark dark:border-slate-500 rounded-2xl shadow-hard dark:shadow-hard-dark p-2.5 z-50 animate-slide-down">
                             <div class="flex items-center justify-between px-1.5 pb-2 mb-2 border-b-2 border-dark/10 dark:border-slate-700">
-                                <span class="font-title font-bold text-xs uppercase tracking-wider text-dark dark:text-chalk flex items-center gap-1.5">
+                                <span class="font-title font-bold text-xs uppercase tracking-wider text-dark dark:text-white flex items-center gap-1.5">
                                     <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange"></i> ELT Starter Packs
                                 </span>
-                                <span class="text-[10px] font-bold text-dark/50 dark:text-chalk/50">Click to load</span>
+                                <span class="text-[10px] font-bold text-dark/50 dark:text-white/50">Click to load</span>
                             </div>
                             <div id="starter-packs-list" class="space-y-1.5 max-h-64 overflow-y-auto custom-scrollbar"></div>
                         </div>
                     </div>
 
                     <button onclick="app.openShortcutsModal()"
-                        class="btn-chunky p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-chalk"
+                        class="btn-chunky p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-white"
                         title="Shortcuts &amp; Syntax Guide" aria-label="Shortcuts and syntax guide">
                         <i data-lucide="keyboard" class="w-4 h-4 text-blue"></i>
                     </button>
 
                     <button onclick="app.toggleDarkMode()"
-                        class="btn-chunky p-2 bg-chalk dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-chalk"
+                        class="btn-chunky p-2 bg-chalk dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-white"
                         title="Toggle Light / Dark Theme" aria-label="Toggle dark mode">
                         <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
                         <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-yellow-400"></i>
@@ -127,7 +127,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
                     <div class="flex items-center gap-2 flex-wrap">
                         <label for="word-input"
-                            class="font-title font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center gap-1.5 text-dark dark:text-chalk">
+                            class="font-title font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center gap-1.5 text-dark dark:text-white">
                             <i data-lucide="type" class="w-4 h-4 text-pink"></i>
                             Slide Content
                         </label>
@@ -141,27 +141,27 @@
                     <input type="file" id="txt-import-input" class="hidden" accept=".txt,.csv,text/plain" onchange="app.importTextFile(event)">
                     <div id="editor-tools-bar" class="hidden flex-wrap items-center gap-1.5 animate-slide-down">
                         <button type="button" onclick="app.cleanText()"
-                            class="btn-chunky py-1 px-2 bg-white dark:bg-slate-800 text-dark dark:text-chalk rounded-lg text-[10px] flex items-center gap-1"
+                            class="btn-chunky py-1 px-2 bg-white dark:bg-slate-800 text-dark dark:text-white rounded-lg text-[10px] flex items-center gap-1"
                             title="Trim spaces, expand semicolons, remove blank &amp; duplicate lines">
                             <i data-lucide="wand-2" class="w-3 h-3 text-pink"></i> Clean
                         </button>
                         <button type="button" onclick="app.sortLines()"
-                            class="btn-chunky py-1 px-2 bg-white dark:bg-slate-800 text-dark dark:text-chalk rounded-lg text-[10px] flex items-center gap-1"
+                            class="btn-chunky py-1 px-2 bg-white dark:bg-slate-800 text-dark dark:text-white rounded-lg text-[10px] flex items-center gap-1"
                             title="Sort lines alphabetically">
                             <i data-lucide="arrow-down-a-z" class="w-3 h-3 text-blue"></i> A-Z
                         </button>
                         <button type="button" onclick="app.shuffleLines()"
-                            class="btn-chunky py-1 px-2 bg-white dark:bg-slate-800 text-dark dark:text-chalk rounded-lg text-[10px] flex items-center gap-1"
+                            class="btn-chunky py-1 px-2 bg-white dark:bg-slate-800 text-dark dark:text-white rounded-lg text-[10px] flex items-center gap-1"
                             title="Shuffle lines in editor">
                             <i data-lucide="shuffle" class="w-3 h-3 text-orange"></i> Mix
                         </button>
                         <button type="button" onclick="document.getElementById('txt-import-input').click()"
-                            class="btn-chunky py-1 px-2 bg-white dark:bg-slate-800 text-dark dark:text-chalk rounded-lg text-[10px] flex items-center gap-1"
+                            class="btn-chunky py-1 px-2 bg-white dark:bg-slate-800 text-dark dark:text-white rounded-lg text-[10px] flex items-center gap-1"
                             title="Import lines from a .txt file">
                             <i data-lucide="file-up" class="w-3 h-3 text-green"></i> Import
                         </button>
                         <button type="button" onclick="app.exportTextFile()"
-                            class="btn-chunky py-1 px-2 bg-white dark:bg-slate-800 text-dark dark:text-chalk rounded-lg text-[10px] flex items-center gap-1"
+                            class="btn-chunky py-1 px-2 bg-white dark:bg-slate-800 text-dark dark:text-white rounded-lg text-[10px] flex items-center gap-1"
                             title="Download lines as a .txt file">
                             <i data-lucide="file-down" class="w-3 h-3 text-blue"></i> Export
                         </button>
@@ -171,7 +171,7 @@
                 <!-- Textarea + Drag/Drop Overlay -->
                 <div id="editor-dropzone" class="relative flex-1 flex flex-col min-h-[140px]">
                     <textarea id="word-input"
-                        class="w-full flex-1 p-3 sm:p-3.5 bg-white dark:bg-slate-800/90 border-[3px] border-dark dark:border-slate-500 rounded-2xl focus:outline-none focus:border-blue text-base font-semibold resize-none text-dark dark:text-chalk placeholder-dark/35 dark:placeholder-chalk/35 shadow-inner-hard transition-colors custom-scrollbar"
+                        class="w-full flex-1 p-3 sm:p-3.5 bg-white dark:bg-slate-800/90 border-[3px] border-dark dark:border-slate-500 rounded-2xl focus:outline-none focus:border-blue text-base font-semibold resize-none text-dark dark:text-white placeholder-dark/35 dark:placeholder-white/35 shadow-inner-hard transition-colors custom-scrollbar"
                         placeholder="Type one slide per line (or separate with ;)&#10;Use '|' for multiple lines on one slide (e.g. Apple | /ˈæp.əl/ | A red fruit)&#10;Use '::' for 2-step Q :: A reveal cards — or paste/drop images here!"></textarea>
 
                     <div id="drop-overlay"
@@ -192,7 +192,7 @@
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                         <!-- Stage Theme -->
                         <div class="flex items-center gap-1" role="group" aria-label="Stage theme">
-                            <span class="text-[10px] font-title font-bold uppercase text-dark/60 dark:text-chalk/60 mr-0.5">Stage:</span>
+                            <span class="text-[10px] font-title font-bold uppercase text-dark/60 dark:text-white/60 mr-0.5">Stage:</span>
                             <button type="button" data-theme-opt="vivid" onclick="app.setSetting('theme', 'vivid')"
                                 class="px-2 py-1 rounded-lg border-2 border-dark/25 dark:border-slate-500 bg-white dark:bg-slate-900 text-[10px] font-title font-bold uppercase flex items-center gap-1 transition-all"
                                 title="Vivid KlassKit rotating colors">
@@ -234,9 +234,9 @@
 
                         <!-- Image Order -->
                         <div class="flex items-center gap-1">
-                            <label for="setting-image-order" class="text-[10px] font-title font-bold uppercase text-dark/60 dark:text-chalk/60">Imgs:</label>
+                            <label for="setting-image-order" class="text-[10px] font-title font-bold uppercase text-dark/60 dark:text-white/60">Imgs:</label>
                             <select id="setting-image-order" onchange="app.setSetting('imageOrder', this.value)"
-                                class="bg-white dark:bg-slate-900 border-2 border-dark/25 dark:border-slate-500 rounded-lg text-[10px] font-title font-bold py-0.5 px-1.5 text-dark dark:text-chalk cursor-pointer">
+                                class="bg-white dark:bg-slate-900 border-2 border-dark/25 dark:border-slate-500 rounded-lg text-[10px] font-title font-bold py-0.5 px-1.5 text-dark dark:text-white cursor-pointer">
                                 <option value="after">After Text</option>
                                 <option value="before">Before Text</option>
                                 <option value="interleave">Interleave</option>
@@ -246,9 +246,9 @@
 
                         <!-- Auto-Play Timer -->
                         <div class="flex items-center gap-1">
-                            <label for="setting-autoplay" class="text-[10px] font-title font-bold uppercase text-dark/60 dark:text-chalk/60">Auto:</label>
+                            <label for="setting-autoplay" class="text-[10px] font-title font-bold uppercase text-dark/60 dark:text-white/60">Auto:</label>
                             <select id="setting-autoplay" onchange="app.setSetting('autoPlaySec', Number(this.value))"
-                                class="bg-white dark:bg-slate-900 border-2 border-dark/25 dark:border-slate-500 rounded-lg text-[10px] font-title font-bold py-0.5 px-1.5 text-dark dark:text-chalk cursor-pointer">
+                                class="bg-white dark:bg-slate-900 border-2 border-dark/25 dark:border-slate-500 rounded-lg text-[10px] font-title font-bold py-0.5 px-1.5 text-dark dark:text-white cursor-pointer">
                                 <option value="0">Off</option>
                                 <option value="2">2s</option>
                                 <option value="3">3s</option>
@@ -259,9 +259,9 @@
 
                         <!-- Transition -->
                         <div class="flex items-center gap-1">
-                            <label for="setting-transition" class="text-[10px] font-title font-bold uppercase text-dark/60 dark:text-chalk/60">FX:</label>
+                            <label for="setting-transition" class="text-[10px] font-title font-bold uppercase text-dark/60 dark:text-white/60">FX:</label>
                             <select id="setting-transition" onchange="app.setSetting('transition', this.value)"
-                                class="bg-white dark:bg-slate-900 border-2 border-dark/25 dark:border-slate-500 rounded-lg text-[10px] font-title font-bold py-0.5 px-1.5 text-dark dark:text-chalk cursor-pointer">
+                                class="bg-white dark:bg-slate-900 border-2 border-dark/25 dark:border-slate-500 rounded-lg text-[10px] font-title font-bold py-0.5 px-1.5 text-dark dark:text-white cursor-pointer">
                                 <option value="pop">Pop</option>
                                 <option value="slide">Slide</option>
                                 <option value="instant">Instant</option>
@@ -286,7 +286,7 @@
                     <!-- Row 2: Multi-Line (|) Look -->
                     <div class="pt-1.5 border-t border-dark/10 dark:border-slate-700 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                         <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Multi-line style">
-                            <span class="text-[10px] font-title font-bold uppercase text-dark/60 dark:text-chalk/60 mr-0.5">Lines (|):</span>
+                            <span class="text-[10px] font-title font-bold uppercase text-dark/60 dark:text-white/60 mr-0.5">Lines (|):</span>
                             <button type="button" data-mline-opt="hero" onclick="app.setSetting('multiLineStyle', 'hero')"
                                 class="px-2 py-1 rounded-lg border-2 border-dark/25 dark:border-slate-500 bg-white dark:bg-slate-900 text-[10px] font-title font-bold uppercase transition-all"
                                 title="Big Line 1 title with smaller lines below">Title + Sub</button>
@@ -305,7 +305,7 @@
                         </div>
 
                         <div class="flex items-center gap-1" role="group" aria-label="Multi-line reveal mode">
-                            <span class="text-[10px] font-title font-bold uppercase text-dark/60 dark:text-chalk/60">Build:</span>
+                            <span class="text-[10px] font-title font-bold uppercase text-dark/60 dark:text-white/60">Build:</span>
                             <button type="button" data-mreveal-opt="all" onclick="app.setSetting('multiLineReveal', 'all')"
                                 class="px-2 py-1 rounded-lg border-2 border-dark/25 dark:border-slate-500 bg-white dark:bg-slate-900 text-[10px] font-title font-bold uppercase transition-all"
                                 title="Show all | lines at once">All</button>
@@ -338,11 +338,11 @@
                                 <i data-lucide="image" class="w-4 h-4 text-blue"></i>
                             </div>
                             <span id="image-count-text"
-                                class="font-bold text-dark/80 dark:text-chalk/80 font-title text-xs uppercase tracking-wide transition-colors">
+                                class="font-bold text-dark/80 dark:text-white/80 font-title text-xs uppercase tracking-wide transition-colors">
                                 0 images attached
                             </span>
                             <div id="image-mini-thumbs" class="hidden sm:flex items-center -space-x-1.5"></div>
-                            <span class="hidden md:inline text-[10px] font-bold text-dark/45 dark:text-chalk/45">
+                            <span class="hidden md:inline text-[10px] font-bold text-dark/45 dark:text-white/45">
                                 &bull; Paste (Ctrl+V) or Drop
                             </span>
                         </div>
@@ -353,7 +353,7 @@
                                 <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Manage
                             </button>
                             <button type="button" onclick="document.getElementById('image-input').click()"
-                                class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-chalk font-title font-bold py-1.5 px-3 rounded-xl text-[11px] flex items-center gap-1">
+                                class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white font-title font-bold py-1.5 px-3 rounded-xl text-[11px] flex items-center gap-1">
                                 <i data-lucide="plus" class="w-3.5 h-3.5 text-blue"></i> Add Images
                             </button>
                         </div>
@@ -361,7 +361,7 @@
 
                     <div class="flex flex-col gap-1">
                         <div class="flex justify-between items-center px-1">
-                            <span class="text-[10px] font-title font-bold uppercase tracking-widest text-dark/55 dark:text-chalk/55">
+                            <span class="text-[10px] font-title font-bold uppercase tracking-widest text-dark/55 dark:text-white/55">
                                 Slide Strip Overview <span class="hidden sm:inline opacity-75">&bull; Click any slide to present</span>
                             </span>
                             <span id="preview-count"
@@ -394,7 +394,7 @@
                     <div class="flex items-center gap-1.5">
                         <label for="sets-sort" class="text-[9px] font-title font-bold text-white/90 uppercase tracking-wider">Sort:</label>
                         <select id="sets-sort" onchange="app.renderSets()"
-                            class="bg-white/95 border-2 border-dark rounded-lg text-[10px] font-title font-bold py-0.5 px-1.5 outline-none text-dark cursor-pointer">
+                            class="bg-white/95 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-[10px] font-title font-bold py-0.5 px-1.5 outline-none text-dark dark:text-white cursor-pointer">
                             <option value="recent">RECENT</option>
                             <option value="alpha">A-Z</option>
                             <option value="used">POPULAR</option>
@@ -429,10 +429,10 @@
                     <!-- Set Name & Save Actions -->
                     <div class="flex flex-col gap-2 shrink-0">
                         <input id="set-name-input" type="text" placeholder="Set name (Enter to save)..."
-                            class="w-full px-3 py-2 bg-white dark:bg-slate-800 text-dark dark:text-chalk font-bold text-xs border-2 border-dark dark:border-slate-500 rounded-xl focus:border-orange outline-none transition-colors" />
+                            class="w-full px-3 py-2 bg-white dark:bg-slate-800 text-dark dark:text-white font-bold text-xs border-2 border-dark dark:border-slate-500 rounded-xl focus:border-orange outline-none transition-colors" />
                         <div class="flex gap-2">
                             <button type="button" onclick="app.newSet()"
-                                class="btn-chunky flex-1 bg-chalk dark:bg-slate-800 text-dark dark:text-chalk font-title font-bold py-2 px-2.5 rounded-xl text-[11px] flex items-center justify-center gap-1"
+                                class="btn-chunky flex-1 bg-chalk dark:bg-slate-800 text-dark dark:text-white font-title font-bold py-2 px-2.5 rounded-xl text-[11px] flex items-center justify-center gap-1"
                                 title="Start a fresh blank set">
                                 <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> NEW
                             </button>
@@ -451,11 +451,11 @@
 
                     <!-- Search Filter -->
                     <div class="relative shrink-0">
-                        <i data-lucide="search" class="w-3.5 h-3.5 text-dark/40 dark:text-chalk/40 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-dark/40 dark:text-white/40 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                         <input id="sets-search" type="text" oninput="app.renderSets()" placeholder="Search saved sets..."
-                            class="w-full pl-8 pr-7 py-1.5 bg-slate-50 dark:bg-slate-800 border-2 border-dark/20 dark:border-slate-600 rounded-xl text-xs font-bold text-dark dark:text-chalk focus:border-orange outline-none transition-colors" />
+                            class="w-full pl-8 pr-7 py-1.5 bg-slate-50 dark:bg-slate-800 border-2 border-dark/20 dark:border-slate-600 rounded-xl text-xs font-bold text-dark dark:text-white focus:border-orange outline-none transition-colors" />
                         <button type="button" id="sets-search-clear" onclick="app.clearSetsSearch()"
-                            class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-dark/40 dark:text-chalk/40 hover:text-pink transition-colors"
+                            class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-dark/40 dark:text-white/40 hover:text-pink transition-colors"
                             aria-label="Clear search">
                             <i data-lucide="x" class="w-3.5 h-3.5"></i>
                         </button>
@@ -463,7 +463,7 @@
 
                     <!-- Sets List -->
                     <div id="sets-list" class="flex-1 space-y-2 overflow-y-auto pr-1 custom-scrollbar min-h-[120px]">
-                        <div class="flex flex-col items-center justify-center h-full text-dark/35 dark:text-chalk/35 gap-1.5 py-2">
+                        <div class="flex flex-col items-center justify-center h-full text-dark/35 dark:text-white/35 gap-1.5 py-2">
                             <i data-lucide="folder-open" class="w-5 h-5 opacity-60"></i>
                             <p class="text-[11px] font-bold font-title italic">No saved sets yet.</p>
                         </div>
@@ -488,7 +488,7 @@
                 </div>
 
                 <button type="button" onclick="app.openClearModal()"
-                    class="btn-chunky w-full bg-slate-100 dark:bg-slate-800 text-dark dark:text-chalk font-title font-bold text-xs py-2 px-4 rounded-xl flex items-center justify-center gap-2">
+                    class="btn-chunky w-full bg-slate-100 dark:bg-slate-800 text-dark dark:text-white font-title font-bold text-xs py-2 px-4 rounded-xl flex items-center justify-center gap-2">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5 text-pink"></i> CLEAR WORKSPACE
                 </button>
             </div>
@@ -509,27 +509,27 @@
         <!-- Top-Left HUD -->
         <div id="stage-hud-top-left" class="absolute top-4 left-4 flex items-center gap-2 z-40 pointer-events-auto">
             <button type="button" onclick="event.stopPropagation(); app.toggleOverviewGrid()"
-                class="btn-chunky bg-chalk/95 dark:bg-slate-800/95 text-dark dark:text-chalk rounded-xl p-2.5"
+                class="btn-chunky bg-chalk/95 dark:bg-slate-800/95 text-dark dark:text-white rounded-xl p-2.5"
                 title="Overview Grid (G)" aria-label="Open slide grid">
                 <i data-lucide="layout-grid" class="w-5 h-5"></i>
             </button>
             <button type="button" onclick="event.stopPropagation(); app.cycleStageTheme()"
-                class="btn-chunky bg-chalk/95 dark:bg-slate-800/95 text-dark dark:text-chalk rounded-xl p-2.5"
+                class="btn-chunky bg-chalk/95 dark:bg-slate-800/95 text-dark dark:text-white rounded-xl p-2.5"
                 title="Cycle Stage Theme (T)" aria-label="Cycle stage theme">
                 <i data-lucide="palette" class="w-5 h-5"></i>
             </button>
             <button type="button" id="stage-mline-btn" onclick="event.stopPropagation(); app.cycleMultiLineStyle()"
-                class="btn-chunky hidden bg-chalk/95 dark:bg-slate-800/95 text-dark dark:text-chalk rounded-xl p-2.5"
+                class="btn-chunky hidden bg-chalk/95 dark:bg-slate-800/95 text-dark dark:text-white rounded-xl p-2.5"
                 title="Cycle Multi-Line Style (M)" aria-label="Cycle multi-line style">
                 <i data-lucide="rows-3" class="w-5 h-5"></i>
             </button>
             <button type="button" id="img-fullscreen-btn" onclick="event.stopPropagation(); app.toggleImageFullscreen()"
-                class="btn-chunky hidden bg-chalk/95 dark:bg-slate-800/95 text-dark dark:text-chalk rounded-xl p-2.5"
+                class="btn-chunky hidden bg-chalk/95 dark:bg-slate-800/95 text-dark dark:text-white rounded-xl p-2.5"
                 title="Toggle Fullscreen Image (F)" aria-label="Toggle fullscreen image">
                 <i data-lucide="maximize" class="w-5 h-5" id="img-fullscreen-icon"></i>
             </button>
             <button type="button" id="img-fit-btn" onclick="event.stopPropagation(); app.toggleImageFitMode()"
-                class="btn-chunky hidden bg-chalk/95 dark:bg-slate-800/95 text-dark dark:text-chalk rounded-xl p-2.5"
+                class="btn-chunky hidden bg-chalk/95 dark:bg-slate-800/95 text-dark dark:text-white rounded-xl p-2.5"
                 title="Toggle Fit Full Image / Fill Screen" aria-label="Toggle image fit mode">
                 <i data-lucide="crop" class="w-5 h-5" id="img-fit-icon"></i>
             </button>
@@ -538,7 +538,7 @@
         <!-- Top-Right HUD -->
         <div id="stage-hud-top-right" class="absolute top-4 right-4 flex items-center gap-2 z-40 pointer-events-auto">
             <button type="button" onclick="event.stopPropagation(); app.openShortcutsModal()"
-                class="btn-chunky bg-chalk/95 dark:bg-slate-800/95 text-dark dark:text-chalk rounded-xl p-2.5"
+                class="btn-chunky bg-chalk/95 dark:bg-slate-800/95 text-dark dark:text-white rounded-xl p-2.5"
                 title="Keyboard Shortcuts (?)" aria-label="Keyboard shortcuts">
                 <i data-lucide="help-circle" class="w-5 h-5"></i>
             </button>
@@ -551,7 +551,7 @@
 
         <!-- Stage Toast Pill -->
         <div id="stage-toast"
-            class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[58] px-4 py-1.5 rounded-xl bg-dark/90 text-chalk border-2 border-white/25 font-title font-bold text-xs uppercase tracking-wider shadow-hard pointer-events-none">
+            class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[58] px-4 py-1.5 rounded-xl bg-dark/90 text-white border-2 border-white/25 font-title font-bold text-xs uppercase tracking-wider shadow-hard pointer-events-none">
         </div>
 
         <!-- Main Slide Display -->
@@ -563,7 +563,7 @@
                 </h1>
                 <div id="display-lines" class="hidden" data-ml-style="hero" data-ml-align="center"></div>
                 <button type="button" id="reveal-prompt" onclick="event.stopPropagation(); app.revealCurrentSlide()"
-                    class="hidden mt-4 px-5 py-2 rounded-full bg-black/25 hover:bg-black/35 text-chalk border-2 border-white/30 font-title font-bold text-sm sm:text-base uppercase tracking-wider items-center gap-2 transition-all cursor-pointer">
+                    class="hidden mt-4 px-5 py-2 rounded-full bg-black/25 hover:bg-black/35 text-white border-2 border-white/30 font-title font-bold text-sm sm:text-base uppercase tracking-wider items-center gap-2 transition-all cursor-pointer">
                     <i data-lucide="eye" class="w-4 h-4"></i> Tap or Space to Reveal
                 </button>
                 <div id="display-back"
@@ -576,18 +576,18 @@
                 <img id="display-image" alt="Slide visual"
                     class="max-w-full max-h-[66vh] object-contain rounded-2xl shadow-[6px_6px_0px_0px_#0f172a] border-4 border-chalk transition-all duration-200" />
                 <div id="display-caption"
-                    class="hidden px-5 py-2 rounded-2xl bg-dark/90 text-chalk border-[3px] border-white/30 font-title font-bold text-lg sm:text-2xl shadow-[4px_4px_0px_0px_#000] max-w-[85vw] text-center">
+                    class="hidden px-5 py-2 rounded-2xl bg-dark/90 text-white border-[3px] border-white/30 font-title font-bold text-lg sm:text-2xl shadow-[4px_4px_0px_0px_#000] max-w-[85vw] text-center">
                 </div>
             </div>
 
             <!-- End-of-Deck Completion Card (when Loop is OFF) -->
             <div id="deck-complete-card" onclick="event.stopPropagation()"
-                class="hidden flex-col items-center justify-center text-center bg-white/95 dark:bg-slate-900/95 text-dark dark:text-chalk border-4 border-dark dark:border-slate-500 rounded-[2rem] p-6 sm:p-8 shadow-[8px_8px_0px_0px_#0f172a] max-w-md w-full animate-pop-in z-30">
+                class="hidden flex-col items-center justify-center text-center bg-white/95 dark:bg-slate-900/95 text-dark dark:text-white border-4 border-dark dark:border-slate-500 rounded-[2rem] p-6 sm:p-8 shadow-[8px_8px_0px_0px_#0f172a] max-w-md w-full animate-pop-in z-30">
                 <div class="w-16 h-16 rounded-2xl bg-green/15 border-[3px] border-green flex items-center justify-center mb-4 -rotate-3">
                     <i data-lucide="trophy" class="w-8 h-8 text-green"></i>
                 </div>
                 <h2 class="text-2xl sm:text-3xl font-heading font-bold uppercase tracking-tight mb-1">Deck Complete!</h2>
-                <p id="deck-complete-stats" class="text-sm font-bold text-dark/65 dark:text-chalk/65 mb-6">0 slides finished</p>
+                <p id="deck-complete-stats" class="text-sm font-bold text-dark/65 dark:text-white/65 mb-6">0 slides finished</p>
                 <div class="flex flex-col sm:flex-row gap-2.5 w-full">
                     <button type="button" onclick="app.restartDeck(false)"
                         class="btn-chunky flex-1 bg-green text-white py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-1.5">
@@ -599,7 +599,7 @@
                     </button>
                 </div>
                 <button type="button" onclick="app.stopPresentation()"
-                    class="btn-chunky w-full mt-2.5 bg-slate-100 dark:bg-slate-800 text-dark dark:text-chalk py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                    class="btn-chunky w-full mt-2.5 bg-slate-100 dark:bg-slate-800 text-dark dark:text-white py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-1.5">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Editor
                 </button>
             </div>
@@ -611,13 +611,13 @@
             <img id="display-image-fs" alt="Fullscreen slide visual"
                 class="w-full h-full object-contain select-none stage-blur-target" />
             <div id="display-caption-fs"
-                class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[32] px-5 py-2 rounded-2xl bg-dark/90 backdrop-blur-md text-chalk border-[3px] border-white/30 font-title font-bold text-lg sm:text-2xl shadow-[4px_4px_0px_0px_#000] max-w-[88vw] text-center stage-blur-target">
+                class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[32] px-5 py-2 rounded-2xl bg-dark/90 backdrop-blur-md text-white border-[3px] border-white/30 font-title font-bold text-lg sm:text-2xl shadow-[4px_4px_0px_0px_#000] max-w-[88vw] text-center stage-blur-target">
             </div>
         </div>
 
         <!-- Peek / Blur Hint -->
         <div id="peek-hint" class="hidden fixed inset-0 items-center justify-center pointer-events-none z-[35]">
-            <div class="bg-dark/90 text-chalk border-[3px] border-white/30 px-5 py-3 rounded-2xl shadow-[4px_4px_0px_0px_#000] flex items-center gap-2.5 font-title font-bold text-sm sm:text-base uppercase tracking-wider">
+            <div class="bg-dark/90 text-white border-[3px] border-white/30 px-5 py-3 rounded-2xl shadow-[4px_4px_0px_0px_#000] flex items-center gap-2.5 font-title font-bold text-sm sm:text-base uppercase tracking-wider">
                 <i data-lucide="eye-off" class="w-5 h-5 text-orange"></i>
                 <span>Hidden &mdash; Press H or Click Eye to Peek</span>
             </div>
@@ -625,7 +625,7 @@
 
         <!-- Blackout Curtain -->
         <div id="blackout-overlay" onclick="event.stopPropagation(); app.toggleBlackout(false)"
-            class="hidden fixed inset-0 bg-slate-950/[0.98] z-[55] flex-col items-center justify-center gap-3 text-chalk cursor-pointer">
+            class="hidden fixed inset-0 bg-slate-950/[0.98] z-[55] flex-col items-center justify-center gap-3 text-white cursor-pointer">
             <div class="p-4 rounded-2xl bg-white/10 border-2 border-white/20">
                 <i data-lucide="moon" class="w-10 h-10 text-yellow-400"></i>
             </div>
@@ -653,9 +653,9 @@
         <!-- Floating Bottom Control Dock -->
         <div id="stage-dock" class="absolute bottom-4 left-0 w-full flex justify-center px-3 pointer-events-none z-40">
             <div onclick="event.stopPropagation()"
-                class="inline-flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 bg-dark/90 backdrop-blur-md text-chalk border-[3px] border-white/25 px-2.5 py-1.5 rounded-2xl text-sm font-title font-bold shadow-[4px_4px_0px_0px_#000] pointer-events-auto">
+                class="inline-flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 bg-dark/90 backdrop-blur-md text-white border-[3px] border-white/25 px-2.5 py-1.5 rounded-2xl text-sm font-title font-bold shadow-[4px_4px_0px_0px_#000] pointer-events-auto">
                 <button type="button" onclick="app.prevSlide()"
-                    class="p-1.5 rounded-xl hover:bg-white/15 text-chalk transition-colors"
+                    class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
                     title="Previous Slide (Left Arrow)" aria-label="Previous slide">
                     <i data-lucide="chevron-left" class="w-4 h-4"></i>
                 </button>
@@ -665,7 +665,7 @@
                     Slide <span id="slide-number" class="text-blue">1</span> / <span id="total-slides">1</span>
                 </button>
                 <button type="button" onclick="app.nextSlide()"
-                    class="p-1.5 rounded-xl hover:bg-white/15 text-chalk transition-colors"
+                    class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
                     title="Next Slide (Right Arrow / Space)" aria-label="Next slide">
                     <i data-lucide="chevron-right" class="w-4 h-4"></i>
                 </button>
@@ -674,33 +674,33 @@
 
                 <div class="inline-flex items-center rounded-xl bg-white/5 border border-white/15 overflow-hidden">
                     <button type="button" id="stage-autoplay-btn" onclick="app.toggleAutoPlay()"
-                        class="p-1.5 hover:bg-white/15 text-chalk transition-colors"
+                        class="p-1.5 hover:bg-white/15 text-white transition-colors"
                         title="Toggle Auto-Play (P)" aria-label="Toggle auto-play">
                         <i data-lucide="timer" class="w-4 h-4"></i>
                     </button>
                     <button type="button" id="stage-autoplay-speed-btn" onclick="app.cycleAutoPlaySpeed()"
-                        class="px-2 py-1 hover:bg-white/15 text-chalk transition-colors text-[11px] font-title font-bold border-l border-white/15"
+                        class="px-2 py-1 hover:bg-white/15 text-white transition-colors text-[11px] font-title font-bold border-l border-white/15"
                         title="Cycle Auto-Play Speed">
                         <span id="stage-autoplay-label">Off</span>
                     </button>
                 </div>
                 <button type="button" id="stage-speak-btn" onclick="app.speakCurrentSlide()"
-                    class="p-1.5 rounded-xl hover:bg-white/15 text-chalk transition-colors"
+                    class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
                     title="Read Aloud (S)" aria-label="Read slide aloud">
                     <i data-lucide="volume-2" class="w-4 h-4"></i>
                 </button>
                 <button type="button" id="stage-blur-btn" onclick="app.toggleBlur()"
-                    class="p-1.5 rounded-xl hover:bg-white/15 text-chalk transition-colors"
+                    class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
                     title="Blur / Peek Mode (H)" aria-label="Toggle blur mode">
                     <i data-lucide="eye" class="w-4 h-4" id="stage-blur-icon"></i>
                 </button>
                 <button type="button" id="stage-blackout-btn" onclick="app.toggleBlackout()"
-                    class="p-1.5 rounded-xl hover:bg-white/15 text-chalk transition-colors"
+                    class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
                     title="Blackout Screen (B)" aria-label="Toggle blackout curtain">
                     <i data-lucide="moon" class="w-4 h-4"></i>
                 </button>
                 <button type="button" id="stage-shuffle-btn" onclick="app.shuffleLiveDeck()"
-                    class="p-1.5 rounded-xl hover:bg-white/15 text-chalk transition-colors"
+                    class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
                     title="Shuffle Deck Live (R)" aria-label="Shuffle live deck">
                     <i data-lucide="shuffle" class="w-4 h-4"></i>
                 </button>
@@ -709,12 +709,12 @@
 
                 <div class="hidden sm:flex items-center gap-0.5">
                     <button type="button" onclick="app.adjustFontScale(-0.1)"
-                        class="p-1.5 rounded-xl hover:bg-white/15 text-chalk transition-colors"
+                        class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
                         title="Smaller Text (-)" aria-label="Decrease font size">
                         <i data-lucide="minus" class="w-3.5 h-3.5"></i>
                     </button>
                     <button type="button" onclick="app.adjustFontScale(0.1)"
-                        class="p-1.5 rounded-xl hover:bg-white/15 text-chalk transition-colors"
+                        class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
                         title="Larger Text (+)" aria-label="Increase font size">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                     </button>
@@ -734,10 +734,10 @@
                         <i data-lucide="images" class="w-5 h-5 text-blue"></i>
                     </div>
                     <div>
-                        <h2 class="text-xl sm:text-2xl font-heading font-bold text-dark dark:text-chalk uppercase leading-none">
+                        <h2 class="text-xl sm:text-2xl font-heading font-bold text-dark dark:text-white uppercase leading-none">
                             Manage Images
                         </h2>
-                        <p class="text-xs font-bold text-dark/55 dark:text-chalk/55 mt-0.5">
+                        <p class="text-xs font-bold text-dark/55 dark:text-white/55 mt-0.5">
                             Reorder, add captions, or remove slide images
                         </p>
                     </div>
@@ -748,7 +748,7 @@
                         <i data-lucide="plus" class="w-4 h-4"></i> Add More
                     </button>
                     <button type="button" onclick="app.closeImageManager()"
-                        class="btn-chunky p-2 bg-white dark:bg-slate-800 text-dark dark:text-chalk rounded-xl"
+                        class="btn-chunky p-2 bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl"
                         aria-label="Close image manager">
                         <i data-lucide="x" class="w-5 h-5"></i>
                     </button>
@@ -760,7 +760,7 @@
             </div>
 
             <div class="pt-3 border-t-2 border-dark/10 dark:border-slate-700 shrink-0 flex flex-wrap justify-between items-center gap-2">
-                <span class="text-sm font-bold font-title text-dark/65 dark:text-chalk/65 uppercase" id="image-manager-count">
+                <span class="text-sm font-bold font-title text-dark/65 dark:text-white/65 uppercase" id="image-manager-count">
                     0 Images
                 </span>
                 <div class="flex items-center gap-2.5">
@@ -787,12 +787,12 @@
                     <div class="bg-blue/15 p-2.5 rounded-xl border-2 border-blue">
                         <i data-lucide="keyboard" class="w-5 h-5 text-blue"></i>
                     </div>
-                    <h2 class="text-xl sm:text-2xl font-heading font-bold text-dark dark:text-chalk uppercase">
+                    <h2 class="text-xl sm:text-2xl font-heading font-bold text-dark dark:text-white uppercase">
                         Shortcuts &amp; Tips
                     </h2>
                 </div>
                 <button type="button" onclick="app.closeShortcutsModal()"
-                    class="btn-chunky p-2 bg-white dark:bg-slate-800 text-dark dark:text-chalk rounded-xl"
+                    class="btn-chunky p-2 bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl"
                     aria-label="Close shortcuts modal">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
@@ -806,7 +806,7 @@
                     <div class="flex justify-between items-center gap-2"><span class="font-bold">Start Presentation</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">Ctrl + Enter</kbd></div>
                     <div class="flex justify-between items-center gap-2"><span class="font-bold">Save Set</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">Ctrl + S</kbd></div>
                     <div class="flex justify-between items-center gap-2"><span class="font-bold">Paste Image Slide</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">Ctrl + V</kbd></div>
-                    <div class="pt-2 border-t border-dark/10 dark:border-slate-700 space-y-1 text-dark/75 dark:text-chalk/75 font-semibold">
+                    <div class="pt-2 border-t border-dark/10 dark:border-slate-700 space-y-1 text-dark/75 dark:text-white/75 font-semibold">
                         <p><strong class="text-pink">Multi-line Slides:</strong> Use <code class="px-1 bg-slate-100 dark:bg-slate-700 rounded">Line 1 | Line 2 | Line 3</code></p>
                         <p><strong class="text-blue">Reveal Flashcards:</strong> Write <code class="px-1 bg-slate-100 dark:bg-slate-700 rounded">Question :: Answer</code></p>
                         <p><strong class="text-green">Quick Lists:</strong> Separate slides with new lines or semicolons (<code class="px-1 bg-slate-100 dark:bg-slate-700 rounded">;</code>)</p>

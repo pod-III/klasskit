@@ -380,6 +380,11 @@ function toggleSound() {
     syncToCloud();
 }
 
+function toggleTheme() {
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('theme_story-dice', isDark ? 'dark' : 'light');
+}
+
 window.onload = async () => {
     await requireAuth();
     initBoard();
