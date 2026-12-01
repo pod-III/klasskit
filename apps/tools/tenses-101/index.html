@@ -187,6 +187,127 @@
 
         <!-- MAIN SCROLLABLE LEARNING STAGE -->
         <main id="mainStage" class="flex-1 min-w-0 h-full overflow-y-auto custom-scrollbar pr-0.5">
+            <div class="max-w-5xl mx-auto mb-3">
+                <div class="seg-track inline-flex items-center gap-1" role="tablist" aria-label="Workspace mode">
+                    <button type="button" id="modeExploreWorkspaceBtn" onclick="App.setWorkspaceMode('explorer')" class="seg-btn is-active-blue">
+                        <span>Explorer</span>
+                    </button>
+                    <button type="button" id="modeLibraryBtn" onclick="App.setWorkspaceMode('library')" class="seg-btn">
+                        <span>Verb Library</span>
+                    </button>
+                    <button type="button" id="modeWordBankBtn" onclick="App.setWorkspaceMode('bank')" class="seg-btn">
+                        <span>Word Bank</span>
+                    </button>
+                </div>
+            </div>
+
+            <section id="libraryPanel" class="is-hidden max-w-5xl mx-auto pb-10">
+                <div class="glass-panel p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-end gap-3">
+                        <div class="flex-1">
+                            <label for="librarySearchInput" class="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Search verb library</label>
+                            <input id="librarySearchInput" type="search" placeholder="Search any verb form..."
+                                class="mt-1 w-full px-3 py-2 text-sm font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:border-blue rounded-xl text-dark dark:text-slate-100 outline-none">
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="libraryVerbCount" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-[10px] font-black uppercase tracking-wider text-slate-500">0 verbs</span>
+                            <button type="button" onclick="App.copyVerbTable()" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-3 py-1.5 text-xs font-heading font-bold uppercase gap-1.5" title="Copy visible table">
+                                <i data-lucide="copy" class="w-3.5 h-3.5 text-blue"></i>
+                                <span>Copy</span>
+                            </button>
+                            <button type="button" onclick="App.exportVerbTable()" class="btn-chunky bg-orange text-white px-3 py-1.5 text-xs font-heading font-bold uppercase gap-1.5" title="Download visible table as CSV">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                <span>CSV</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="verb-table-wrap custom-scrollbar overflow-auto">
+                        <table class="verb-table w-full border-collapse text-left">
+                            <thead class="sticky top-0 z-10">
+                                <tr>
+                                    <th><button type="button" onclick="App.sortVerbTable('base')" class="verb-sort-btn">Verb 1 / Infinitive <span id="sortIconBase" class="verb-sort-icon">↕</span></button></th>
+                                    <th><button type="button" onclick="App.sortVerbTable('v2')" class="verb-sort-btn">Verb 2 / Past <span id="sortIconV2" class="verb-sort-icon">↕</span></button></th>
+                                    <th><button type="button" onclick="App.sortVerbTable('v3')" class="verb-sort-btn">Verb 3 / Past Participle <span id="sortIconV3" class="verb-sort-icon">↕</span></button></th>
+                                </tr>
+                            </thead>
+                            <tbody id="libraryVerbList"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="wordBankPanel" class="is-hidden max-w-5xl mx-auto pb-10">
+                <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] gap-4">
+                    <div class="glass-panel p-4 sm:p-5 h-fit">
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h2 class="font-heading font-bold text-lg uppercase text-dark dark:text-white">Word Bank Form</h2>
+                                <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Add or edit a custom verb</p>
+                            </div>
+                            <button type="button" onclick="App.resetVerbForm()" class="btn-chunky bg-slate-100 dark:bg-slate-700 text-dark dark:text-white w-9 h-9 p-0" title="Clear form">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <form id="wordBankForm" class="space-y-3" onsubmit="App.saveWordBankVerb(event)">
+                            <input type="hidden" id="wordBankId">
+                            <div>
+                                <label for="wordBase" class="word-form-label">Base verb *</label>
+                                <input id="wordBase" required maxlength="40" class="word-form-input" placeholder="e.g. teach">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label for="wordV2" class="word-form-label">Verb 2 / Past *</label>
+                                    <input id="wordV2" required maxlength="40" class="word-form-input" placeholder="taught">
+                                </div>
+                                <div>
+                                    <label for="wordV3" class="word-form-label">Verb 3 / Past participle *</label>
+                                    <input id="wordV3" required maxlength="40" class="word-form-input" placeholder="taught">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-chunky w-full bg-green text-white px-4 py-2.5 text-xs font-heading font-bold uppercase tracking-wider">
+                                Save to word bank
+                            </button>
+                        </form>
+
+                        <div class="mt-4 pt-4 border-t-2 border-slate-200 dark:border-slate-700 space-y-2.5">
+                            <div>
+                                <h3 class="font-heading font-bold text-sm uppercase text-dark dark:text-white">Bulk Import</h3>
+                                <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400">One row per line: infinitive, past, past participle</p>
+                            </div>
+                            <textarea id="bulkVerbInput" rows="6"
+                                placeholder="be,was/were,been&#10;teach,taught,taught&#10;go,went,gone"
+                                class="word-form-input resize-y min-h-[128px] font-mono text-xs"></textarea>
+                            <button type="button" onclick="App.importBulkVerbs()"
+                                class="btn-chunky w-full bg-blue text-white px-4 py-2.5 text-xs font-heading font-bold uppercase tracking-wider gap-1.5">
+                                <i data-lucide="upload" class="w-4 h-4"></i>
+                                <span>Import lines</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel p-4 sm:p-5 min-w-0">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                            <div>
+                                <h2 class="font-heading font-bold text-lg uppercase text-dark dark:text-white">Saved Verbs</h2>
+                                <p id="wordBankCount" class="text-[11px] font-bold text-slate-500 dark:text-slate-400">0 custom verbs</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input id="wordBankSearchInput" type="search" placeholder="Search..."
+                                    class="w-full sm:w-44 px-3 py-2 text-xs font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 rounded-xl outline-none">
+                                <button type="button" onclick="App.exportWordBank()" class="btn-chunky bg-orange text-white w-9 h-9 p-0" title="Export JSON">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" onclick="App.triggerWordBankImport()" class="btn-chunky bg-blue text-white w-9 h-9 p-0" title="Import JSON">
+                                    <i data-lucide="upload" class="w-4 h-4"></i>
+                                </button>
+                                <input id="wordBankFileInput" type="file" accept=".json,application/json" class="is-hidden">
+                            </div>
+                        </div>
+                        <div id="wordBankList" class="space-y-2"></div>
+                    </div>
+                </div>
+            </section>
+
             <div class="stage-container max-w-5xl mx-auto space-y-5 pb-10">
 
                 <!-- 1. HERO HEADER & INTERACTIVE + / - / ? FORMULA CARD -->

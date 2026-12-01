@@ -791,14 +791,108 @@
         { id: 'They', cap: 'They', low: 'they', thirdSg: false, bePres: 'are', bePast: 'were', doAux: 'do', haveAux: 'have' }
     ];
 
-    const VERBS = [
-        { id: 'play', label: 'play tennis', base: 'play', v1s: 'plays', v2: 'played', v3: 'played', ving: 'playing', obj: 'tennis' },
-        { id: 'study', label: 'study English', base: 'study', v1s: 'studies', v2: 'studied', v3: 'studied', ving: 'studying', obj: 'English' },
-        { id: 'eat', label: 'eat lunch', base: 'eat', v1s: 'eats', v2: 'ate', v3: 'eaten', ving: 'eating', obj: 'lunch' },
-        { id: 'go', label: 'go home', base: 'go', v1s: 'goes', v2: 'went', v3: 'gone', ving: 'going', obj: 'home' },
-        { id: 'write', label: 'write stories', base: 'write', v1s: 'writes', v2: 'wrote', v3: 'written', ving: 'writing', obj: 'stories' },
-        { id: 'work', label: 'work hard', base: 'work', v1s: 'works', v2: 'worked', v3: 'worked', ving: 'working', obj: 'hard' }
+    const VERB_ROWS = [
+        ['be','was/were','been'], ['become','became','become'], ['begin','began','begun'],
+        ['break','broke','broken'], ['bring','brought','brought'], ['build','built','built'],
+        ['buy','bought','bought'], ['can','could','been able'], ['catch','caught','caught'],
+        ['choose','chose','chosen'], ['come','came','come'], ['cost','cost','cost'],
+        ['cut','cut','cut'], ['do','did','done'], ['draw','drew','drawn'],
+        ['drink','drank','drunk'], ['drive','drove','driven'], ['eat','ate','eaten'],
+        ['fall','fell','fallen'], ['feel','felt','felt'], ['fight','fought','fought'],
+        ['find','found','found'], ['fly','flew','flown'], ['forget','forgot','forgotten'],
+        ['get','got','got/gotten'], ['give','gave','given'], ['go','went','gone'],
+        ['grow','grew','grown'], ['hang','hung','hung'], ['have','had','had'],
+        ['hear','heard','heard'], ['hide','hid','hidden'], ['hit','hit','hit'],
+        ['hold','held','held'], ['hurt','hurt','hurt'], ['keep','kept','kept'],
+        ['know','knew','known'], ['learn','learnt/learned','learnt/learned'], ['leave','left','left'],
+        ['lend','lent','lent'], ['let','let','let'], ['lie','lay','lain'],
+        ['lose','lost','lost'], ['make','made','made'], ['mean','meant','meant'],
+        ['meet','met','met'], ['pay','paid','paid'], ['put','put','put'],
+        ['read','read','read'], ['ride','rode','ridden'], ['ring','rang','rung'],
+        ['rise','rose','risen'], ['run','ran','run'], ['say','said','said'],
+        ['see','saw','seen'], ['sell','sold','sold'], ['send','sent','sent'],
+        ['set','set','set'], ['shake','shook','shaken'], ['shine','shone','shone'],
+        ['shoot','shot','shot'], ['show','showed','shown'], ['shut','shut','shut'],
+        ['sing','sang','sung'], ['sit','sat','sat'], ['sleep','slept','slept'],
+        ['speak','spoke','spoken'], ['spend','spent','spent'], ['stand','stood','stood'],
+        ['steal','stole','stolen'], ['swim','swam','swum'], ['take','took','taken'],
+        ['teach','taught','taught'], ['tear','tore','torn'], ['tell','told','told'],
+        ['think','thought','thought'], ['throw','threw','thrown'], ['understand','understood','understood'],
+        ['wake','woke','woken'], ['wear','wore','worn'], ['win','won','won'],
+        ['write','wrote','written'], ['ask','asked','asked'], ['answer','answered','answered'],
+        ['arrive','arrived','arrived'], ['believe','believed','believed'], ['call','called','called'],
+        ['change','changed','changed'], ['clean','cleaned','cleaned'], ['close','closed','closed'],
+        ['cook','cooked','cooked'], ['dance','danced','danced'], ['decide','decided','decided'],
+        ['help','helped','helped'], ['laugh','laughed','laughed'], ['live','lived','lived'],
+        ['look','looked','looked'], ['love','loved','loved'], ['move','moved','moved'],
+        ['open','opened','opened'], ['play','played','played'], ['remember','remembered','remembered'],
+        ['start','started','started'], ['stay','stayed','stayed'], ['study','studied','studied'],
+        ['talk','talked','talked'], ['travel','traveled','traveled'], ['try','tried','tried'],
+        ['use','used','used'], ['walk','walked','walked'], ['want','wanted','wanted'],
+        ['watch','watched','watched'], ['work','worked','worked'], ['add','added','added'],
+        ['avoid','avoided','avoided'], ['agree','agreed','agreed'], ['allow','allowed','allowed'],
+        ['appear','appeared','appeared'], ['apply','applied','applied'], ['book','booked','booked'],
+        ['borrow','borrowed','borrowed'], ['breathe','breathed','breathed'], ['burn','burned/burnt','burned/burnt'],
+        ['carry','carried','carried'], ['check','checked','checked'], ['climb','climbed','climbed'],
+        ['collect','collected','collected'], ['complain','complained','complained'], ['continue','continued','continued'],
+        ['copy','copied','copied'], ['count','counted','counted'], ['cry','cried','cried'],
+        ['describe','described','described'], ['discuss','discussed','discussed'], ['dream','dreamed/dreamt','dreamed/dreamt'],
+        ['drop','dropped','dropped'], ['dry','dried','dried'], ['earn','earned','earned'],
+        ['enjoy','enjoyed','enjoyed'], ['enter','entered','entered'], ['expect','expected','expected'],
+        ['explain','explained','explained'], ['fail','failed','failed'], ['fix','fixed','fixed'],
+        ['follow','followed','followed'], ['guess','guessed','guessed'], ['hate','hated','hated'],
+        ['hope','hoped','hoped'], ['improve','improved','improved'], ['include','included','included'],
+        ['join','joined','joined'], ['jump','jumped','jumped'], ['kick','kicked','kicked'],
+        ['knock','knocked','knocked'], ['laugh','laughed','laughed'], ['learn','learned/learnt','learned/learnt'],
+        ['like','liked','liked'], ['listen','listened','listened'], ['miss','missed','missed'],
+        ['need','needed','needed'], ['notice','noticed','noticed'], ['offer','offered','offered'],
+        ['order','ordered','ordered'], ['paint','painted','painted'], ['pass','passed','passed'],
+        ['plan','planned','planned'], ['prefer','preferred','preferred'], ['prepare','prepared','prepared'],
+        ['push','pushed','pushed'], ['rain','rained','rained'], ['reach','reached','reached'],
+        ['receive','received','received'], ['refuse','refused','refused'], ['repeat','repeated','repeated'],
+        ['rest','rested','rested'], ['return','returned','returned'], ['save','saved','saved'],
+        ['search','searched','searched'], ['smile','smiled','smiled'], ['sound','sounded','sounded'],
+        ['speak','spoke','spoken'], ['spell','spelled/spelt','spelled/spelt'], ['stop','stopped','stopped'],
+        ['teach','taught','taught'], ['turn','turned','turned'], ['visit','visited','visited'],
+        ['wait','waited','waited'], ['wash','washed','washed'], ['wish','wished','wished'],
+        ['wonder','wondered','wondered'], ['worry','worried','worried'], ['bake','baked','baked'],
+        ['brush','brushed','brushed'], ['celebrate','celebrated','celebrated'], ['choose','chose','chosen'],
+        ['cross','crossed','crossed'], ['develop','developed','developed'], ['feed','fed','fed'],
+        ['fill','filled','filled'], ['fold','folded','folded'], ['invite','invited','invited'],
+        ['kick','kicked','kicked'], ['pack','packed','packed'], ['pick','picked','picked'],
+        ['pull','pulled','pulled'], ['raise','raised','raised'], ['repair','repaired','repaired'],
+        ['share','shared','shared'], ['taste','tasted','tasted'], ['touch','touched','touched'],
+        ['type','typed','typed'], ['upload','uploaded','uploaded'], ['water','watered','watered']
     ];
+
+    function thirdPersonSingular(base) {
+        base = String(base || '').trim();
+        if (/^(go|do)$/.test(base)) return `${base}es`;
+        if (/^(ch|sh|x|s|z|o)$/.test(base.slice(-1)) || /(ch|sh|x|ss|zz)$/.test(base)) return `${base}es`;
+        if (/[^aeiou]y$/.test(base)) return `${base.slice(0, -1)}ies`;
+        return `${base}s`;
+    }
+
+    function presentParticiple(base) {
+        base = String(base || '').trim();
+        if (/ie$/.test(base)) return `${base.slice(0, -2)}ying`;
+        if (/[^aeiou]e$/.test(base) && !/(ee|oe|ye)$/.test(base)) return `${base.slice(0, -1)}ing`;
+        if (/^[^aeiou]*[aeiou][^aeiou]$/.test(base) && base.length > 2) return `${base}${base.slice(-1)}ing`;
+        return `${base}ing`;
+    }
+
+    const VERBS = VERB_ROWS.map(([base, v2, v3]) => ({
+        id: base,
+        label: base,
+        base,
+        v1s: thirdPersonSingular(base),
+        v2,
+        v3,
+        ving: presentParticiple(base),
+        obj: '',
+        type: v2 === v3 || /ed$/.test(v2) ? 'regular' : 'irregular',
+        category: 'Common'
+    }));
 
     function capFirst(word) {
         if (!word) return '';
@@ -811,9 +905,15 @@
         return { full, segments: cleanParts };
     }
 
-    function conjugateTense(tenseKey, subjectId, verbId, form) {
+    function getAllVerbs(customVerbs) {
+        const custom = Array.isArray(customVerbs) ? customVerbs : [];
+        const customIds = new Set(custom.map((v) => v.id));
+        return custom.concat(VERBS.filter((v) => !customIds.has(v.id)));
+    }
+
+    function conjugateTense(tenseKey, subjectId, verbId, form, customVerbs) {
         const s = SUBJECTS.find((x) => x.id === subjectId) || SUBJECTS[0];
-        const v = VERBS.find((x) => x.id === verbId) || VERBS[0];
+        const v = getAllVerbs(customVerbs).find((x) => x.id === verbId) || VERBS[0];
         const f = (form === 'neg' || form === 'q') ? form : 'pos';
 
         function assemble(aux1, verbHighlight, tail) {
@@ -949,6 +1049,9 @@
         SUBJECTS,
         VERBS,
         COMPARE_PAIRS,
+        getAllVerbs,
+        thirdPersonSingular,
+        presentParticiple,
         conjugateTense
     };
 })();

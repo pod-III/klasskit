@@ -713,3 +713,192 @@ html.dark .timeline-now-pill {
     opacity: 1;
     transform: translateY(0) scale(1);
 }
+
+.verb-filter-btn {
+    padding: 0.42rem 0.75rem;
+    border: 2px solid var(--td-border-soft);
+    border-radius: 0.75rem;
+    background: var(--td-surface-strong);
+    color: var(--td-muted);
+    font-family: 'Fredoka', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.verb-filter-btn.is-active {
+    border-color: var(--td-border);
+    background: var(--color-blue);
+    color: #ffffff;
+    box-shadow: 0 3px 0 var(--td-shadow);
+}
+
+.verb-table-wrap {
+    max-height: 620px;
+    border: 2.5px solid var(--td-border);
+    border-radius: 1rem;
+    background: var(--td-surface-strong);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
+}
+
+.verb-table {
+    min-width: 620px;
+}
+
+.verb-table thead {
+    background: var(--td-inset);
+}
+
+.verb-table thead tr {
+    border-bottom: 2.5px solid var(--td-border);
+}
+
+.verb-table th {
+    padding: 0;
+}
+
+.verb-sort-btn {
+    width: 100%;
+    padding: 0.75rem 0.85rem;
+    color: var(--td-muted);
+    background: transparent;
+    text-align: left;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+}
+
+.verb-sort-btn:hover {
+    color: var(--color-blue);
+    background: rgba(30, 167, 253, 0.08);
+}
+
+.verb-sort-icon {
+    display: inline-block;
+    min-width: 12px;
+    margin-left: 0.25rem;
+    color: var(--text-primary);
+}
+
+.verb-table-row {
+    border-bottom: 1px solid var(--td-border-soft);
+    transition: background-color 0.12s ease, transform 0.12s ease;
+}
+
+.verb-table-row:nth-child(even) {
+    background: rgba(148, 163, 184, 0.055);
+}
+
+.verb-table-row:hover {
+    background: rgba(30, 167, 253, 0.09);
+}
+
+.verb-table-row td {
+    padding: 0.72rem 0.85rem;
+    font-size: 13px;
+}
+
+.verb-cell-primary,
+.verb-cell-past,
+.verb-cell-participle {
+    display: inline-flex;
+    min-width: 78px;
+    align-items: center;
+    border-radius: 0.55rem;
+    font-weight: 900;
+}
+
+.verb-cell-primary {
+    color: var(--text-primary);
+}
+
+.verb-cell-past {
+    color: var(--color-pink);
+}
+
+.verb-cell-participle {
+    color: var(--color-blue);
+}
+
+.library-verb-card {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border: 2px solid var(--td-border-soft);
+    border-radius: 0.85rem;
+    background: var(--td-surface-strong);
+    text-align: left;
+    transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.library-verb-card:hover,
+.library-verb-card.is-active {
+    border-color: var(--color-blue);
+    transform: translateX(2px);
+}
+
+.library-verb-card.is-active {
+    box-shadow: 0 3px 0 var(--color-blue);
+}
+
+.conjugation-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.conjugation-card {
+    padding: 0.75rem;
+    border: 2px solid var(--td-border-soft);
+    border-radius: 0.85rem;
+    background: var(--td-surface-strong);
+}
+
+.word-form-label {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--td-muted);
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.word-form-input {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 2px solid var(--td-border-soft);
+    border-radius: 0.75rem;
+    background: var(--td-surface-strong);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 800;
+    outline: none;
+}
+
+.word-form-input:focus {
+    border-color: var(--color-blue);
+}
+
+.word-bank-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border: 2px solid var(--td-border-soft);
+    border-radius: 0.85rem;
+    background: var(--td-surface-strong);
+}
+
+@media (max-width: 640px) {
+    .conjugation-grid {
+        grid-template-columns: 1fr;
+    }
+}

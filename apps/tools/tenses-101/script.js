@@ -85,7 +85,17 @@
             builderDrafts: {},
 
             compareLeft: 'pastSimple',
-            compareRight: 'presentPerfect'
+            compareRight: 'presentPerfect',
+            workspaceMode: 'explorer',
+            customVerbs: [],
+            selectedLibraryVerb: 'play',
+            verbFilter: 'all',
+            libraryQuery: '',
+            wordBankQuery: '',
+            librarySortColumn: 'base',
+            librarySortDirection: 'asc',
+            visibleLibraryVerbs: [],
+            editingVerbId: null
         },
 
         builder: {
@@ -123,6 +133,9 @@
             this.bindListeners();
             this.renderCompareSelectors();
             this.renderLabPills();
+            this.renderWorkspace();
+            this.renderLibrary();
+            this.renderWordBank();
             this.renderSidebar();
             this.loadTense(this.state.currentTenseKey, { skipDraftSave: true });
             this.safeCreateIcons(document);
@@ -142,7 +155,7 @@
         },
 
         loadPersistedState() {
-            const { TENSES, SUBJECTS, VERBS } = getData();
+            const { TENSES, SUBJECTS, VERBS, thirdPersonSingular, presentParticiple } = getData();
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (!raw) return;
@@ -157,9 +170,6 @@
                 }
                 if (parsed.labSubject && SUBJECTS.some((s) => s.id === parsed.labSubject)) {
                     this.state.labSubject = parsed.labSubject;
-                }
-                if (parsed.labVerb && VERBS.some((v) => v.id === parsed.labVerb)) {
-                    this.state.labVerb = parsed.labVerb;
                 }
                 if (['lab', 'quiz'].includes(parsed.activeLabTab)) {
                     this.state.activeLabTab = parsed.activeLabTab;
@@ -182,6 +192,54 @@
                 if (parsed.compareRight && TENSES[parsed.compareRight]) {
                     this.state.compareRight = parsed.compareRight;
                 }
+                if (['explorer', 'library', 'bank'].includes(parsed.workspaceMode)) {
+                    this.state.workspaceMode = parsed.workspaceMode;
+                }
+                if (Array.isArray(parsed.customVerbs)) {
+                    this.state.customVerbs = parsed.customVerbs.filter((v) =>
+                        v &&
+                        typeof v.id === 'string' &&
+                        typeof v.base === 'string' &&
+                        typeof v.v2 === 'string' &&
+                        typeof v.v3 === 'string'
+                    ).map((v) => {
+                        const base = v.base.trim();
+                        const v2 = v.v2.trim();
+                        const v3 = v.v3.trim();
+                        if (!base || !v2 || !v3) return null;
+                        return {
+                            id: v.id,
+                            label: typeof v.label === 'string' && v.label.trim()
+                                ? v.label.trim()
+                                : `${base}${v.obj ? ` ${String(v.obj).trim()}` : ''}`,
+                            base,
+                            v1s: thirdPersonSingular(base),
+                            v2,
+                            v3,
+                            ving: presentParticiple(base),
+                            obj: typeof v.obj === 'string' ? v.obj.trim() : '',
+                            type: /(?:ed|d)$/.test(v2) && v2 === v3 ? 'regular' : 'irregular',
+                            category: typeof v.category === 'string' && v.category.trim()
+                                ? v.category.trim()
+                                : 'Custom'
+                        };
+                    }).filter(Boolean);
+                }
+                if (parsed.labVerb && (
+                    VERBS.some((v) => v.id === parsed.labVerb) ||
+                    this.state.customVerbs.some((v) => v.id === parsed.labVerb)
+                )) {
+                    this.state.labVerb = parsed.labVerb;
+                }
+                if (typeof parsed.selectedLibraryVerb === 'string') {
+                    this.state.selectedLibraryVerb = parsed.selectedLibraryVerb;
+                }
+                if (['base', 'v2', 'v3'].includes(parsed.librarySortColumn)) {
+                    this.state.librarySortColumn = parsed.librarySortColumn;
+                }
+                if (['asc', 'desc'].includes(parsed.librarySortDirection)) {
+                    this.state.librarySortDirection = parsed.librarySortDirection;
+                }
             } catch (e) {
                 console.warn('Could not restore saved state:', e);
             }
@@ -199,7 +257,12 @@
                 customExamples: this.state.customExamples,
                 builderDrafts: this.state.builderDrafts,
                 compareLeft: this.state.compareLeft,
-                compareRight: this.state.compareRight
+                compareRight: this.state.compareRight,
+                workspaceMode: this.state.workspaceMode,
+                customVerbs: this.state.customVerbs,
+                selectedLibraryVerb: this.state.selectedLibraryVerb,
+                librarySortColumn: this.state.librarySortColumn,
+                librarySortDirection: this.state.librarySortDirection
             };
             this.safeLocalSet(STORAGE_KEY, JSON.stringify(payload));
         },
@@ -215,6 +278,27 @@
                     document.getElementById('tenseSearchClearBtn')?.classList.toggle('is-hidden', !this.searchQuery.trim());
                     this.renderSidebar();
                 });
+            }
+
+            const librarySearchEl = document.getElementById('librarySearchInput');
+            if (librarySearchEl) {
+                librarySearchEl.addEventListener('input', () => {
+                    this.state.libraryQuery = librarySearchEl.value || '';
+                    this.renderLibrary();
+                });
+            }
+
+            const bankSearchEl = document.getElementById('wordBankSearchInput');
+            if (bankSearchEl) {
+                bankSearchEl.addEventListener('input', () => {
+                    this.state.wordBankQuery = bankSearchEl.value || '';
+                    this.renderWordBank();
+                });
+            }
+
+            const bankFileEl = document.getElementById('wordBankFileInput');
+            if (bankFileEl) {
+                bankFileEl.addEventListener('change', () => this.importWordBank(bankFileEl));
             }
 
             const customInput = document.getElementById('customExampleInput');
@@ -1092,6 +1176,398 @@
         },
 
         /* ====================================================================
+           VERB LIBRARY & WORD BANK
+           ==================================================================== */
+        getVerbs() {
+            const { getAllVerbs } = getData();
+            return getAllVerbs(this.state.customVerbs);
+        },
+
+        setWorkspaceMode(mode) {
+            this.state.workspaceMode = ['library', 'bank'].includes(mode) ? mode : 'explorer';
+            this.persistState();
+            this.renderWorkspace();
+            if (mode === 'library') this.renderLibrary();
+            if (mode === 'bank') this.renderWordBank();
+        },
+
+        renderWorkspace() {
+            const mode = this.state.workspaceMode;
+            document.getElementById('libraryPanel')?.classList.toggle('is-hidden', mode !== 'library');
+            document.getElementById('wordBankPanel')?.classList.toggle('is-hidden', mode !== 'bank');
+            document.querySelector('.stage-container')?.classList.toggle('is-hidden', mode !== 'explorer');
+            document.getElementById('sidebar')?.classList.toggle('is-hidden', mode !== 'explorer');
+            document.getElementById('sidebarBackdrop')?.classList.toggle('is-hidden', mode !== 'explorer');
+
+            document.getElementById('modeExploreWorkspaceBtn')?.classList.toggle('is-active-blue', mode === 'explorer');
+            document.getElementById('modeLibraryBtn')?.classList.toggle('is-active-blue', mode === 'library');
+            document.getElementById('modeWordBankBtn')?.classList.toggle('is-active-blue', mode === 'bank');
+        },
+
+        setVerbFilter(filter) {
+            this.state.verbFilter = ['regular', 'irregular'].includes(filter) ? filter : 'all';
+            document.querySelectorAll('[data-verb-filter]').forEach((btn) => {
+                btn.classList.toggle('is-active', btn.dataset.verbFilter === this.state.verbFilter);
+            });
+            this.renderLibrary();
+        },
+
+        selectLibraryVerb(id) {
+            this.state.selectedLibraryVerb = id;
+            this.persistState();
+            this.renderLibrary();
+        },
+
+        renderLibrary() {
+            const listEl = document.getElementById('libraryVerbList');
+            if (!listEl) return;
+
+            const verbs = this.getVerbs();
+            const q = (this.state.libraryQuery || '').trim().toLowerCase();
+            const filtered = verbs.filter((v) => {
+                const matchesFilter = this.state.verbFilter === 'all' || v.type === this.state.verbFilter;
+                const haystack = `${v.base} ${v.v2} ${v.v3}`.toLowerCase();
+                return matchesFilter && (!q || haystack.includes(q));
+            });
+
+            const column = this.state.librarySortColumn;
+            const direction = this.state.librarySortDirection === 'desc' ? -1 : 1;
+            const sorted = filtered.slice().sort((a, b) =>
+                String(a[column] || '').localeCompare(String(b[column] || ''), undefined, { sensitivity: 'base', numeric: true }) * direction
+            );
+            this.state.visibleLibraryVerbs = sorted;
+
+            const countEl = document.getElementById('libraryVerbCount');
+            if (countEl) countEl.textContent = `${sorted.length} verb${sorted.length === 1 ? '' : 's'}`;
+            ['Base', 'V2', 'V3'].forEach((key) => {
+                const columnKey = key === 'Base' ? 'base' : key.toLowerCase();
+                const icon = document.getElementById(`sortIcon${key}`);
+                if (icon) icon.textContent =
+                    this.state.librarySortColumn === columnKey
+                        ? (this.state.librarySortDirection === 'asc' ? '↑' : '↓')
+                        : '↕';
+            });
+
+            listEl.innerHTML = sorted.length ? sorted.map((v) => `
+                <tr class="verb-table-row">
+                    <td><span class="verb-cell-primary">${escapeHtml(v.base)}</span></td>
+                    <td><span class="verb-cell-past">${escapeHtml(v.v2)}</span></td>
+                    <td><span class="verb-cell-participle">${escapeHtml(v.v3)}</span></td>
+                </tr>
+            `).join('') : `
+                <tr><td colspan="3" class="px-3 py-8 text-center text-sm font-bold text-slate-500">No verbs match this search.</td></tr>
+            `;
+        },
+
+        sortVerbTable(column) {
+            if (!['base', 'v2', 'v3'].includes(column)) return;
+            if (this.state.librarySortColumn === column) {
+                this.state.librarySortDirection =
+                    this.state.librarySortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                this.state.librarySortColumn = column;
+                this.state.librarySortDirection = 'asc';
+            }
+            this.renderLibrary();
+        },
+
+        getVisibleTableText() {
+            const rows = this.state.visibleLibraryVerbs || [];
+            return [
+                'Verb 1 / Infinitive\tVerb 2 / Past\tVerb 3 / Past Participle',
+                ...rows.map((v) => `${v.base}\t${v.v2}\t${v.v3}`)
+            ].join('\n');
+        },
+
+        async copyVerbTable() {
+            const text = this.getVisibleTableText();
+            try {
+                await navigator.clipboard.writeText(text);
+                this.showToast('Visible verb table copied', 'success');
+            } catch (e) {
+                this.showToast('Could not access the clipboard', 'warning');
+            }
+        },
+
+        exportVerbTable() {
+            const rows = this.state.visibleLibraryVerbs || [];
+            const csvCell = (value) => {
+                const text = String(value ?? '');
+                return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+            };
+            const csv = [
+                ['Verb 1 / Infinitive', 'Verb 2 / Past', 'Verb 3 / Past Participle'],
+                ...rows.map((v) => [v.base, v.v2, v.v3])
+            ].map((row) => row.map(csvCell).join(',')).join('\n');
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'common-verbs.csv';
+            link.click();
+            URL.revokeObjectURL(url);
+            this.showToast('Verb table exported', 'success');
+        },
+
+        importBulkVerbs() {
+            const input = document.getElementById('bulkVerbInput');
+            const text = input?.value || '';
+            if (!text.trim()) {
+                this.showToast('Paste at least one verb line', 'warning');
+                input?.focus();
+                return;
+            }
+
+            let imported = 0;
+            let skipped = 0;
+            text.split(/\r?\n/).forEach((line, index) => {
+                const trimmed = line.trim();
+                if (!trimmed) return;
+
+                const normalized = trimmed
+                    .replace(/^\d{1,3}\s*[\.),]\s*/, '')
+                    .replace(/^\d{1,3}\s+/, '');
+                const parts = normalized.split(/\t|,/).map((part) => part.trim()).filter(Boolean);
+
+                if (parts.length < 3) {
+                    skipped++;
+                    return;
+                }
+
+                const [base, v2, v3] = parts;
+                if (!base || !v2 || !v3) {
+                    skipped++;
+                    return;
+                }
+                if (/^(verb\s*1|infinitive)$/i.test(base) && /^(verb\s*2|past)$/i.test(v2)) {
+                    return;
+                }
+
+                const { thirdPersonSingular, presentParticiple } = getData();
+                const id = this.slugifyVerbId(base);
+                const v1s = thirdPersonSingular(base);
+                const ving = presentParticiple(base);
+
+                const verb = {
+                    id,
+                    label: base,
+                    base,
+                    v1s,
+                    v2,
+                    v3,
+                    ving,
+                    obj: '',
+                    category: 'Custom',
+                    type: /(?:ed|d)$/.test(v2) && v2 === v3 ? 'regular' : 'irregular'
+                };
+
+                const existing = this.state.customVerbs.findIndex((item) =>
+                    item.base.toLowerCase() === base.toLowerCase()
+                );
+                if (existing >= 0) this.state.customVerbs[existing] = { ...this.state.customVerbs[existing], ...verb, id: this.state.customVerbs[existing].id };
+                else this.state.customVerbs.unshift(verb);
+                imported++;
+            });
+
+            this.persistState();
+            this.renderWordBank();
+            this.renderLibrary();
+            this.renderLabPills();
+            input.value = '';
+
+            if (imported) {
+                this.showToast(`${imported} verb${imported === 1 ? '' : 's'} imported${skipped ? ` · ${skipped} skipped` : ''}`, 'success');
+            } else {
+                this.showToast(skipped ? 'No valid comma-separated lines found' : 'No verbs found', 'warning');
+            }
+        },
+
+        slugifyVerbId(base) {
+            const slug = String(base || '')
+                .trim()
+                .replace(/[^a-z0-9]+/gi, '-')
+                .replace(/^-|-$/g, '')
+                .toLowerCase();
+            return `custom-${slug || 'verb'}-${Date.now().toString(36)}`;
+        },
+
+        resetVerbForm() {
+            this.state.editingVerbId = null;
+            document.getElementById('wordBankId').value = '';
+            document.getElementById('wordBankForm')?.reset();
+        },
+
+        saveWordBankVerb(event) {
+            if (event) event.preventDefault();
+            const base = document.getElementById('wordBase')?.value.trim();
+            const v2 = document.getElementById('wordV2')?.value.trim();
+            const v3 = document.getElementById('wordV3')?.value.trim();
+            const id = document.getElementById('wordBankId')?.value;
+
+            if (!base || !v2 || !v3) {
+                this.showToast('Infinitive, past, and past participle are required', 'warning');
+                return;
+            }
+
+            const { thirdPersonSingular, presentParticiple } = getData();
+            const v1s = thirdPersonSingular(base);
+            const ving = presentParticiple(base);
+            const verb = {
+                id: id || this.slugifyVerbId(base),
+                label: base,
+                base,
+                v1s,
+                v2,
+                v3,
+                ving,
+                obj: '',
+                category: 'Custom',
+                type: /(?:ed|d)$/.test(v2) && v2 === v3 ? 'regular' : 'irregular'
+            };
+
+            const index = this.state.customVerbs.findIndex((v) => v.id === verb.id);
+            if (index >= 0) this.state.customVerbs[index] = verb;
+            else this.state.customVerbs.unshift(verb);
+
+            this.state.selectedLibraryVerb = verb.id;
+            this.state.labVerb = verb.id;
+            this.persistState();
+            this.resetVerbForm();
+            this.renderWordBank();
+            this.renderLibrary();
+            this.renderLabPills();
+            this.renderSentenceLab();
+            this.showToast(index >= 0 ? 'Word bank verb updated' : 'Verb added to word bank', 'success');
+        },
+
+        editWordBankVerb(id) {
+            const verb = this.state.customVerbs.find((v) => v.id === id);
+            if (!verb) return;
+            this.state.editingVerbId = id;
+            document.getElementById('wordBankId').value = verb.id;
+            document.getElementById('wordBase').value = verb.base;
+            document.getElementById('wordV2').value = verb.v2;
+            document.getElementById('wordV3').value = verb.v3;
+            document.getElementById('wordBase')?.focus();
+        },
+
+        deleteWordBankVerb(id) {
+            this.state.customVerbs = this.state.customVerbs.filter((v) => v.id !== id);
+            if (this.state.labVerb === id) this.state.labVerb = 'play';
+            if (this.state.selectedLibraryVerb === id) this.state.selectedLibraryVerb = 'play';
+            this.persistState();
+            this.renderWordBank();
+            this.renderLibrary();
+            this.renderLabPills();
+            this.renderSentenceLab();
+            this.showToast('Custom verb removed', 'info');
+        },
+
+        renderWordBank() {
+            const listEl = document.getElementById('wordBankList');
+            if (!listEl) return;
+            const q = (this.state.wordBankQuery || '').trim().toLowerCase();
+            const filtered = this.state.customVerbs.filter((v) =>
+                !q || `${v.base} ${v.v2} ${v.v3}`.toLowerCase().includes(q)
+            );
+            document.getElementById('wordBankCount').textContent =
+                `${this.state.customVerbs.length} custom verb${this.state.customVerbs.length === 1 ? '' : 's'}`;
+
+            listEl.innerHTML = filtered.length ? filtered.map((v) => `
+                <div class="word-bank-card">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="font-heading font-bold text-sm text-dark dark:text-white">${escapeHtml(v.base)}</span>
+                        </div>
+                        <p class="text-[11px] font-bold text-slate-500 dark:text-slate-300 truncate">${escapeHtml(v.v2)} · ${escapeHtml(v.v3)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-none">
+                        <button type="button" onclick="App.editWordBankVerb('${escapeHtml(v.id)}')" class="btn-chunky bg-white dark:bg-slate-800 text-blue w-8 h-8 p-0" title="Edit">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" onclick="App.deleteWordBankVerb('${escapeHtml(v.id)}')" class="btn-chunky bg-pink text-white w-8 h-8 p-0" title="Delete">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('') : '<p class="p-4 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600 text-sm font-bold text-slate-500 text-center">No custom verbs yet.</p>';
+            this.safeCreateIcons(listEl);
+        },
+
+        exportWordBank() {
+            const blob = new Blob([JSON.stringify(this.state.customVerbs, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'klasskit-word-bank.json';
+            link.click();
+            URL.revokeObjectURL(url);
+            this.showToast('Word bank exported', 'success');
+        },
+
+        triggerWordBankImport() {
+            document.getElementById('wordBankFileInput')?.click();
+        },
+
+        async importWordBank(input) {
+            const file = input?.files?.[0];
+            if (!file) return;
+            try {
+                const parsed = JSON.parse(await file.text());
+                if (!Array.isArray(parsed)) throw new Error('Expected a JSON array');
+                const { thirdPersonSingular, presentParticiple } = getData();
+                const cleanEntries = [];
+                let count = 0;
+                parsed.forEach((v) => {
+                    if (!v || typeof v.base !== 'string' || typeof v.v2 !== 'string' || typeof v.v3 !== 'string') return;
+                    const base = v.base.trim();
+                    const v2 = v.v2.trim();
+                    const v3 = v.v3.trim();
+                    if (!base || !v2 || !v3) return;
+                    const id = typeof v.id === 'string' && v.id.trim()
+                        ? v.id.trim()
+                        : this.slugifyVerbId(base);
+                    const clean = {
+                        id,
+                        label: typeof v.label === 'string' && v.label.trim()
+                            ? v.label.trim()
+                            : `${base}${v.obj ? ` ${String(v.obj).trim()}` : ''}`,
+                        base,
+                        v1s: typeof v.v1s === 'string' && v.v1s.trim()
+                            ? v.v1s.trim()
+                            : thirdPersonSingular(base),
+                        v2,
+                        v3,
+                        ving: typeof v.ving === 'string' && v.ving.trim()
+                            ? v.ving.trim()
+                            : presentParticiple(base),
+                        obj: v.obj ? String(v.obj).trim() : '',
+                        category: v.category ? String(v.category).trim() : 'Custom',
+                        type: /(?:ed|d)$/.test(v2) && v2 === v3 ? 'regular' : 'irregular'
+                    };
+                    cleanEntries.push(clean);
+                    count++;
+                });
+                cleanEntries.forEach((clean) => {
+                    const index = this.state.customVerbs.findIndex((existing) => existing.id === clean.id);
+                    if (index >= 0) this.state.customVerbs[index] = clean;
+                    else this.state.customVerbs.unshift(clean);
+                });
+                this.persistState();
+                this.renderWordBank();
+                this.renderLibrary();
+                this.renderLabPills();
+                this.showToast(`${count} verb${count === 1 ? '' : 's'} imported`, 'success');
+            } catch (e) {
+                console.warn('Word bank import failed:', e);
+                this.showToast('Could not import that JSON file', 'warning');
+            } finally {
+                input.value = '';
+            }
+        },
+
+        /* ====================================================================
            LIVE SENTENCE CONJUGATOR LAB & QUICK SPOT-CHECK QUIZ
            ==================================================================== */
         setLabTab(tab) {
@@ -1107,7 +1583,8 @@
         },
 
         renderLabPills() {
-            const { SUBJECTS, VERBS } = getData();
+            const { SUBJECTS } = getData();
+            const verbs = this.getVerbs();
             const subWrap = document.getElementById('labSubjects');
             const verbWrap = document.getElementById('labVerbs');
 
@@ -1121,7 +1598,7 @@
             }
 
             if (verbWrap) {
-                verbWrap.innerHTML = VERBS.map((v) => `
+                verbWrap.innerHTML = verbs.slice(0, 12).map((v) => `
                     <button type="button" data-verb="${escapeHtml(v.id)}" onclick="App.selectLabVerb('${escapeHtml(v.id)}')"
                         class="lab-pill ${this.state.labVerb === v.id ? 'is-active' : ''}">
                         ${escapeHtml(v.label)}
@@ -1155,7 +1632,8 @@
                 this.state.currentTenseKey,
                 this.state.labSubject,
                 this.state.labVerb,
-                this.state.sentenceForm
+                this.state.sentenceForm,
+                this.state.customVerbs
             );
 
             outEl.innerHTML = res.segments.map((seg) => (
@@ -1191,7 +1669,8 @@
                 this.state.currentTenseKey,
                 this.state.labSubject,
                 this.state.labVerb,
-                this.state.sentenceForm
+                this.state.sentenceForm,
+                this.state.customVerbs
             );
             this.speakText(res.full);
         },
@@ -1202,7 +1681,8 @@
                 this.state.currentTenseKey,
                 this.state.labSubject,
                 this.state.labVerb,
-                this.state.sentenceForm
+                this.state.sentenceForm,
+                this.state.customVerbs
             );
             if (!res.full) return;
             try {
