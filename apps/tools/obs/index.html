@@ -15,7 +15,7 @@
         href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700&display=swap"
         rel="stylesheet">
 
-    <script src="https://cdn.jsdelivr.net/npm/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+    <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script src="/supabase.js"></script>
     <script src="../../../components/input-modal.js"></script>
@@ -24,35 +24,20 @@
 
     <style>
         /* --- SCREEN STYLES --- */
-        body {
-            background-color: #f8fafc;
-            background-image:
-                linear-gradient(rgba(30, 41, 59, 0.1) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(30, 41, 59, 0.1) 1px, transparent 1px);
-            background-size: 24px 24px;
-        }
-
-        .dark body {
-            background-color: #020617;
-            background-image:
-                linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-        }
-
         .dark .border-dark {
-            border-color: #64748b;
+            border-color: var(--border-primary);
         }
 
         .dark .divide-dark > :not([hidden]) ~ :not([hidden]) {
-            border-color: #475569;
+            border-color: var(--border-primary);
         }
 
         .dark .shadow-hard {
-            box-shadow: 6px 6px 0px #000000;
+            box-shadow: 6px 6px 0px var(--shadow-color);
         }
 
         .dark .shadow-hard-sm {
-            box-shadow: 3px 3px 0px #000000;
+            box-shadow: 3px 3px 0px var(--shadow-color);
         }
 
         textarea {
@@ -85,12 +70,12 @@
         }
         .col-resize-handle:hover::after,
         .col-resize-handle.dragging::after {
-            background: rgba(41,121,255,0.9);
+            background: rgb(var(--color-blue-rgb) / 0.9);
             height: 80%;
         }
         .col-resize-handle:hover,
         .col-resize-handle.dragging {
-            background: rgba(41,121,255,0.15);
+            background: rgb(var(--color-blue-rgb) / 0.15);
         }
 
         /* Orientation badge in toolbar */
@@ -148,12 +133,6 @@
                 border: 1px dashed #999 !important;
                 background-color: #fafafa !important;
                 color: #999 !important;
-            }
-
-            textarea:empty::before {
-                content: "[Empty]";
-                color: #999;
-                font-style: italic;
             }
 
             table {
@@ -311,50 +290,51 @@
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="text-dark dark:text-white p-4 md:p-10 font-nunito min-h-screen flex flex-col items-center">
+<body class="opacity-0 transition-opacity duration-200 text-ink p-4 md:p-8 font-nunito min-h-screen flex flex-col items-center">
 
     <input type="file" id="importFile" accept=".json" class="hidden" onchange="handleFileImport(this)">
 
-    <div class="fixed top-4 right-4 flex flex-wrap gap-2 z-50 no-print justify-end">
+    <div id="obsToolbar" class="sticky top-3 z-50 w-full max-w-5xl mb-4 flex flex-wrap gap-2 no-print justify-end">
 
-        <div class="flex gap-2 bg-white dark:bg-slate-800 p-1 rounded-xl border-3 border-dark shadow-hard mr-2">
-            <button onclick="exportData()" title="Export Data" class="bg-kkgreen text-dark px-3 py-2 rounded-lg border-2 border-dark hover:bg-kkgreen/80 transition-colors">
+        <div class="flex gap-2 bg-card p-1 rounded-xl border-3 border-line dark:border-slate-500 shadow-hard mr-2">
+            <button onclick="exportData()" title="Export Data" class="bg-kkgreen text-dark px-3 py-2 rounded-lg border-2 border-line dark:border-slate-500 hover:bg-kkgreen/80 transition-colors">
                 <i data-lucide="download" class="w-5 h-5"></i>
             </button>
-            <button onclick="document.getElementById('importFile').click()" title="Import Data" class="bg-kkorange text-dark px-3 py-2 rounded-lg border-2 border-dark hover:bg-kkorange/80 transition-colors">
+            <button onclick="document.getElementById('importFile').click()" title="Import Data" class="bg-kkorange text-dark px-3 py-2 rounded-lg border-2 border-line dark:border-slate-500 hover:bg-kkorange/80 transition-colors">
                 <i data-lucide="upload" class="w-5 h-5"></i>
             </button>
         </div>
 
         <button id="orientBtn" onclick="toggleOrientation()" title="Toggle page orientation"
-            class="bg-chalk dark:bg-slate-700 text-dark dark:text-white px-3 py-2 rounded-xl border-3 border-dark shadow-hard hover:translate-y-1 hover:shadow-hard-sm transition-all font-fredoka font-bold flex items-center gap-2">
-            <i id="orientIcon" data-lucide="rectangle-vertical" class="w-5 h-5"></i>
+            class="bg-card text-ink px-3 py-2 rounded-xl border-3 border-line dark:border-slate-500 shadow-hard hover:translate-y-1 hover:shadow-hard-sm transition-all font-fredoka font-bold flex items-center gap-2">
+            <i id="orientIconPortrait" data-lucide="rectangle-vertical" class="w-5 h-5"></i>
+            <i id="orientIconLandscape" data-lucide="rectangle-horizontal" class="w-5 h-5 hidden"></i>
             <span id="orientLabel" class="hidden md:flex flex-col items-start leading-none">
                 <span class="text-xs opacity-60">Page</span>
                 <span id="orientText">Portrait</span>
             </span>
         </button>
-        <button onclick="window.print()" class="bg-kkblue text-white px-4 py-2 rounded-xl border-3 border-dark shadow-hard hover:translate-y-1 hover:shadow-hard-sm transition-all font-fredoka font-bold flex items-center gap-2">
+        <button onclick="window.print()" class="bg-kkblue text-white px-4 py-2 rounded-xl border-3 border-line dark:border-slate-500 shadow-hard hover:translate-y-1 hover:shadow-hard-sm transition-all font-fredoka font-bold flex items-center gap-2">
             <i data-lucide="printer" class="w-5 h-5"></i> <span class="hidden md:inline">Print</span>
         </button>
-        <button id="resetBtn" class="bg-kkpink text-dark px-4 py-2 rounded-xl border-3 border-dark shadow-hard hover:translate-y-1 hover:shadow-hard-sm transition-all font-fredoka font-bold flex items-center gap-2">
+        <button id="resetBtn" class="bg-kkpink text-white px-4 py-2 rounded-xl border-3 border-line dark:border-slate-500 shadow-hard hover:translate-y-1 hover:shadow-hard-sm transition-all font-fredoka font-bold flex items-center gap-2">
             <i data-lucide="trash-2" class="w-5 h-5"></i> <span class="hidden md:inline">Clear</span>
         </button>
-        <button onclick="toggleTheme()" title="Toggle Dark Mode" class="bg-dark text-white dark:bg-slate-700 dark:text-white p-2 rounded-xl border-3 border-dark shadow-hard hover:translate-y-1 hover:shadow-hard-sm transition-all">
+        <button onclick="toggleTheme()" title="Toggle Dark Mode" class="bg-slate-900 text-white dark:bg-slate-700 p-2 rounded-xl border-3 border-line dark:border-slate-500 shadow-hard hover:translate-y-1 hover:shadow-hard-sm transition-all">
             <i data-lucide="moon" class="w-6 h-6 dark:hidden"></i>
             <i data-lucide="sun" class="w-6 h-6 hidden dark:block text-amber-300"></i>
         </button>
     </div>
 
     <main
-        class="w-full max-w-5xl bg-white dark:bg-slate-900 border-4 border-dark rounded-3xl shadow-hard p-6 md:p-10 relative">
+        class="w-full max-w-5xl bg-card text-ink border-4 border-line dark:border-slate-500 rounded-3xl shadow-hard p-6 md:p-10 relative">
 
         <header
-            class="flex flex-col md:flex-row justify-between items-start md:items-end border-b-4 border-dark pb-6 mb-6 gap-4 print:border-b-2 print:border-black print:pb-2 print:mb-4">
+            class="flex flex-col md:flex-row justify-between items-start md:items-end border-b-4 border-line dark:border-slate-500 pb-6 mb-6 gap-4 print:border-b-2 print:border-black print:pb-2 print:mb-4">
             <div class="w-full">
                 <div class="flex justify-between items-center w-full">
                     <div
-                        class="bg-kkblue text-white inline-block px-3 py-1 rounded-lg border-2 border-dark font-fredoka text-sm mb-2 shadow-hard-sm print:bg-transparent print:text-black print:border-black print:shadow-none print:px-0 print:py-0 print:mb-0 print:text-xs print:font-bold">
+                        class="bg-kkblue text-white inline-block px-3 py-1 rounded-lg border-2 border-line dark:border-slate-500 font-fredoka text-sm mb-2 shadow-hard-sm print:bg-transparent print:text-black print:border-black print:shadow-none print:px-0 print:py-0 print:mb-0 print:text-xs print:font-bold">
                         KLASSKIT
                     </div>
                     <div class="hidden print:block text-xs text-gray-500">
@@ -373,24 +353,24 @@
             <div class="md:col-span-8 space-y-4 print:space-y-2">
                 <div class="flex items-center gap-4">
                     <label class="w-24 font-fredoka font-bold text-lg text-right print:text-left print:text-base print:w-20">Teacher:</label>
-                    <input type="text" id="teacher_name" class="flex-1 border-b-3 border-dark bg-transparent p-2 font-bold focus:border-kkpink outline-none transition-colors print:p-0 print:text-sm">
+                    <input type="text" id="teacher_name" class="flex-1 border-b-3 border-line dark:border-slate-500 bg-transparent text-ink p-2 font-bold focus:border-kkpink outline-none transition-colors print:p-0 print:text-sm">
                 </div>
                 <div class="flex items-center gap-4">
                     <label class="w-24 font-fredoka font-bold text-lg text-right print:text-left print:text-base print:w-20">Observer:</label>
-                    <input type="text" id="observer_name" class="flex-1 border-b-3 border-dark bg-transparent p-2 font-bold focus:border-kkpink outline-none transition-colors print:p-0 print:text-sm">
+                    <input type="text" id="observer_name" class="flex-1 border-b-3 border-line dark:border-slate-500 bg-transparent text-ink p-2 font-bold focus:border-kkpink outline-none transition-colors print:p-0 print:text-sm">
                 </div>
 
             </div>
 
             <div
-                class="md:col-span-4 bg-kkorange/20 border-3 border-dark rounded-xl p-4 space-y-3 shadow-hard-sm print:bg-transparent print:border-none print:shadow-none print:p-0 print:space-y-2">
+                class="md:col-span-4 bg-kkorange/20 border-3 border-line dark:border-slate-500 rounded-xl p-4 space-y-3 shadow-hard-sm print:bg-transparent print:border-none print:shadow-none print:p-0 print:space-y-2">
                 <div class="print:flex print:gap-2 print:items-center">
                     <label class="font-fredoka font-bold text-sm block print:w-20 print:text-base">DATE:</label>
-                    <input type="datetime-local" id="date_time" class="w-full bg-white dark:bg-slate-800 dark:[color-scheme:dark] border-2 border-dark rounded-lg p-2 mt-1 print:bg-transparent print:border-none print:mt-0 print:p-0 print:w-full">
+                    <input type="datetime-local" id="date_time" class="w-full bg-card text-ink dark:[color-scheme:dark] border-2 border-line dark:border-slate-500 rounded-lg p-2 mt-1 print:bg-transparent print:border-none print:mt-0 print:p-0 print:w-full">
                 </div>
                 <div class="print:flex print:gap-2 print:items-center">
                     <label class="font-fredoka font-bold text-sm block print:w-20 print:text-base">CLASS:</label>
-                    <input type="text" id="class_name" class="w-full bg-white dark:bg-slate-800 border-2 border-dark rounded-lg p-2 mt-1 print:bg-transparent print:border-none print:mt-0 print:p-0 print:w-full">
+                    <input type="text" id="class_name" class="w-full bg-card text-ink border-2 border-line dark:border-slate-500 rounded-lg p-2 mt-1 print:bg-transparent print:border-none print:mt-0 print:p-0 print:w-full">
                 </div>
             </div>
         </div>
@@ -398,34 +378,34 @@
         <div class="mb-10 print:mb-6">
             <div class="flex items-center justify-between mb-2">
                 <div class="flex items-center gap-2">
-                    <div class="bg-dark dark:bg-slate-400 w-3 h-3 rounded-full print:hidden"></div>
+                    <div class="bg-slate-800 dark:bg-slate-400 w-3 h-3 rounded-full print:hidden"></div>
                     <h3 class="font-fredoka text-xl font-bold print:text-lg">Lesson Flow</h3>
                 </div>
             </div>
 
             <div
-                class="border-3 border-dark rounded-xl overflow-hidden shadow-hard-sm print:border-none print:shadow-none print:rounded-none">
+                class="border-3 border-line dark:border-slate-500 rounded-xl overflow-hidden shadow-hard-sm print:border-none print:shadow-none print:rounded-none">
                 <table class="w-full text-left" id="observationTable">
-                    <thead class="bg-dark dark:bg-slate-950 text-white print:bg-gray-200 print:text-black">
+                    <thead class="bg-slate-900 dark:bg-slate-950 text-white print:bg-gray-200 print:text-black">
                         <tr>
-                            <th class="p-3 font-fredoka border-r-2 border-slate-600 text-center print:border-black" style="width:110px">
+                            <th class="p-3 font-fredoka border-r-2 border-slate-600 text-center print:border-black" style="width:14%">
                                 Time</th>
                             <th class="p-3 font-fredoka border-r-2 border-slate-600 print:border-black" style="width:20%">Stage / Interaction</th>
-                            <th class="p-3 font-fredoka border-r-2 border-slate-600 print:border-black" style="width:40%">Procedures</th>
+                            <th class="p-3 font-fredoka border-r-2 border-slate-600 print:border-black" style="width:38%">Procedures</th>
                             <th class="p-3 font-fredoka print:border-black">Comments</th>
                         </tr>
                     </thead>
                     <tbody id="tableBody"
-                        class="bg-white dark:bg-slate-800 divide-y-2 divide-dark print:divide-black print:border-black">
+                        class="bg-card text-ink divide-y-2 divide-dark print:divide-black print:border-black">
                     </tbody>
                 </table>
             </div>
 
             <div class="mt-4 flex items-center gap-3 no-print">
-                <button onclick="addRow()" class="flex-1 bg-kkgreen/20 border-dashed border-3 border-dark text-dark dark:text-white font-fredoka font-bold py-3 rounded-xl hover:bg-kkgreen/40 transition-all flex justify-center items-center gap-2">
-                    <i data-lucide="plus-circle" class="w-5 h-5"></i> Add Row
+                <button onclick="addRow()" class="flex-1 bg-kkgreen/20 border-dashed border-3 border-line dark:border-slate-500 text-ink font-fredoka font-bold py-3 rounded-xl hover:bg-kkgreen/40 transition-all flex justify-center items-center gap-2">
+                    <i data-lucide="circle-plus" class="w-5 h-5"></i> Add Row
                 </button>
-                <div class="bg-dark dark:bg-slate-950 text-white font-fredoka font-bold px-5 py-3 rounded-xl border-3 border-dark shadow-hard-sm flex items-center gap-2 text-sm whitespace-nowrap">
+                <div class="bg-slate-900 dark:bg-slate-950 text-white font-fredoka font-bold px-5 py-3 rounded-xl border-3 border-line dark:border-slate-500 shadow-hard-sm flex items-center gap-2 text-sm whitespace-nowrap">
                     <i data-lucide="clock" class="w-4 h-4"></i>
                     Total: <span id="totalMinutes">0</span> min
                 </div>
@@ -435,13 +415,13 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 print:gap-4 print:mb-4">
             <div class="relative group">
                 <div
-                    class="absolute inset-0 bg-dark dark:bg-black rounded-2xl translate-x-2 translate-y-2 group-hover:translate-x-1 group-hover:translate-y-1 transition-transform no-print">
+                    class="absolute inset-0 bg-slate-900 dark:bg-black rounded-2xl translate-x-2 translate-y-2 group-hover:translate-x-1 group-hover:translate-y-1 transition-transform no-print">
                 </div>
                 <div
-                    class="relative bg-white dark:bg-slate-800 border-3 border-dark rounded-2xl p-5 h-full flex flex-col print:border-black print:rounded-lg">
+                    class="relative bg-card text-ink border-3 border-line dark:border-slate-500 rounded-2xl p-5 h-full flex flex-col print:border-black print:rounded-lg">
                     <div class="flex items-center gap-2 mb-3 text-kkgreen print:text-black print:mb-1">
-                        <i data-lucide="check-circle" class="w-8 h-8 stroke-[3px] print:w-5 print:h-5"></i>
-                        <h3 class="font-fredoka text-xl font-bold text-dark dark:text-white print:text-base">Keep Doing
+                        <i data-lucide="circle-check" class="w-8 h-8 stroke-[3px] print:w-5 print:h-5"></i>
+                        <h3 class="font-fredoka text-xl font-bold text-ink print:text-base">Keep Doing
                         </h3>
                     </div>
                     <textarea id="keep_doing"
@@ -453,13 +433,13 @@
 
             <div class="relative group">
                 <div
-                    class="absolute inset-0 bg-dark dark:bg-black rounded-2xl translate-x-2 translate-y-2 group-hover:translate-x-1 group-hover:translate-y-1 transition-transform no-print">
+                    class="absolute inset-0 bg-slate-900 dark:bg-black rounded-2xl translate-x-2 translate-y-2 group-hover:translate-x-1 group-hover:translate-y-1 transition-transform no-print">
                 </div>
                 <div
-                    class="relative bg-white dark:bg-slate-800 border-3 border-dark rounded-2xl p-5 h-full flex flex-col print:border-black print:rounded-lg">
+                    class="relative bg-card text-ink border-3 border-line dark:border-slate-500 rounded-2xl p-5 h-full flex flex-col print:border-black print:rounded-lg">
                     <div class="flex items-center gap-2 mb-3 text-kkblue print:text-black print:mb-1">
-                        <i data-lucide="play-circle" class="w-8 h-8 stroke-[3px] print:w-5 print:h-5"></i>
-                        <h3 class="font-fredoka text-xl font-bold text-dark dark:text-white print:text-base">Start Doing
+                        <i data-lucide="circle-play" class="w-8 h-8 stroke-[3px] print:w-5 print:h-5"></i>
+                        <h3 class="font-fredoka text-xl font-bold text-ink print:text-base">Start Doing
                         </h3>
                     </div>
                     <textarea id="start_doing"
@@ -471,13 +451,13 @@
 
             <div class="relative group">
                 <div
-                    class="absolute inset-0 bg-dark dark:bg-black rounded-2xl translate-x-2 translate-y-2 group-hover:translate-x-1 group-hover:translate-y-1 transition-transform no-print">
+                    class="absolute inset-0 bg-slate-900 dark:bg-black rounded-2xl translate-x-2 translate-y-2 group-hover:translate-x-1 group-hover:translate-y-1 transition-transform no-print">
                 </div>
                 <div
-                    class="relative bg-white dark:bg-slate-800 border-3 border-dark rounded-2xl p-5 h-full flex flex-col print:border-black print:rounded-lg">
+                    class="relative bg-card text-ink border-3 border-line dark:border-slate-500 rounded-2xl p-5 h-full flex flex-col print:border-black print:rounded-lg">
                     <div class="flex items-center gap-2 mb-3 text-kkpink print:text-black print:mb-1">
-                        <i data-lucide="x-circle" class="w-8 h-8 stroke-[3px] print:w-5 print:h-5"></i>
-                        <h3 class="font-fredoka text-xl font-bold text-dark dark:text-white print:text-base">Avoid Doing
+                        <i data-lucide="circle-x" class="w-8 h-8 stroke-[3px] print:w-5 print:h-5"></i>
+                        <h3 class="font-fredoka text-xl font-bold text-ink print:text-base">Avoid Doing
                         </h3>
                     </div>
                     <textarea id="avoid_doing"
@@ -490,11 +470,11 @@
 
         <div class="relative action-plan-container mt-12">
             <div
-                class="bg-kkorange text-dark font-fredoka font-bold absolute -top-4 left-6 px-4 py-1 border-3 border-dark rounded-lg shadow-hard-sm z-10 print:static print:bg-transparent print:text-black print:border-none print:shadow-none print:p-0 print:mb-1 print:text-lg">
+                class="bg-kkorange text-dark font-fredoka font-bold absolute -top-4 left-6 px-4 py-1 border-3 border-line dark:border-slate-500 rounded-lg shadow-hard-sm z-10 print:static print:bg-transparent print:text-black print:border-none print:shadow-none print:p-0 print:mb-1 print:text-lg">
                 ACTION PLAN
             </div>
             <div
-                class="bg-white dark:bg-slate-800 border-3 border-dark rounded-2xl p-6 pt-8 shadow-hard print:border-none print:shadow-none print:p-0">
+                class="bg-card text-ink border-3 border-line dark:border-slate-500 rounded-2xl p-6 pt-8 shadow-hard print:border-none print:shadow-none print:p-0">
                 <textarea id="action_plan"
             class="w-full bg-transparent outline-none text-lg resize-none auto-expand print:border print:border-black print:rounded-lg print:p-2 print:text-sm"
             placeholder="Write specific steps for improvement here..."
@@ -504,55 +484,41 @@
 
     </main>
 
-    <div class="mt-8 text-dark/50 dark:text-white/30 font-bold font-fredoka text-sm no-print">
+    <div class="mt-8 text-ink-muted/70 font-bold font-fredoka text-sm no-print">
         KLASSKIT • TEACHER TOOLS
     </div>
 
     <script>
         // --- 1. SETUP & UTILS ---
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme_obs', isDark ? 'dark' : 'light');
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
-        lucide.createIcons();
-        const statusSpan = document.getElementById('saveStatus');
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            try {
+                localStorage.setItem('theme_obs', isDark ? 'dark' : 'light');
+            } catch (_) {}
+        }
 
-        const d = new Date();
-        document.getElementById('printDate').innerText = d.toLocaleDateString();
+        let statusSpan = null;
 
         const autoExpand = (field) => {
             field.style.height = 'auto';
             field.style.height = field.scrollHeight + 'px';
         };
 
-        window.addEventListener('beforeprint', () => {
-            document.querySelectorAll('textarea').forEach(ta => {
-                const div = document.createElement('div');
-                div.className = 'print-textarea-mirror';
-                div.textContent = ta.value || (ta.placeholder ? `[${ta.placeholder}]` : '');
-                
-                div.style.whiteSpace = 'pre-wrap';
-                div.style.wordBreak = 'break-word';
-                div.style.padding = '2px 4px';
-                if (!ta.value) {
-                    div.style.color = '#999';
-                    div.style.fontStyle = 'italic';
-                }
-                
-                ta.style.display = 'none';
-                ta.parentNode.insertBefore(div, ta);
-            });
-        });
-
-        window.addEventListener('afterprint', () => {
-            document.querySelectorAll('.print-textarea-mirror').forEach(div => div.remove());
-            document.querySelectorAll('textarea').forEach(ta => ta.style.display = '');
-        });
-
         // --- 2. ORIENTATION ---
 
-        let currentOrientation = localStorage.getItem('obsOrientation') || 'portrait';
+        let currentOrientation = 'portrait';
+        try {
+            currentOrientation = localStorage.getItem('obsOrientation') || 'portrait';
+        } catch (_) {}
 
         // Inject / update the @page size rule dynamically
         function applyOrientationStyle(mode) {
@@ -569,26 +535,35 @@
             currentOrientation = mode;
             applyOrientationStyle(mode);
 
-            // Screen: widen or narrow the main container
+            // Screen: widen or narrow the main container and toolbar
             const mainEl = document.querySelector('main');
-            if (mode === 'landscape') {
-                mainEl.classList.remove('max-w-5xl');
-                mainEl.classList.add('max-w-7xl');
-            } else {
-                mainEl.classList.remove('max-w-7xl');
-                mainEl.classList.add('max-w-5xl');
-            }
+            const toolbarEl = document.getElementById('obsToolbar');
+            [mainEl, toolbarEl].forEach(el => {
+                if (!el) return;
+                if (mode === 'landscape') {
+                    el.classList.remove('max-w-5xl');
+                    el.classList.add('max-w-7xl');
+                } else {
+                    el.classList.remove('max-w-7xl');
+                    el.classList.add('max-w-5xl');
+                }
+            });
 
             // Update toolbar button appearance
-            const iconEl = document.getElementById('orientIcon');
+            const portraitIcon = document.getElementById('orientIconPortrait');
+            const landscapeIcon = document.getElementById('orientIconLandscape');
             const textEl = document.getElementById('orientText');
-            if (iconEl) {
-                iconEl.setAttribute('data-lucide', mode === 'landscape' ? 'rectangle-horizontal' : 'rectangle-vertical');
-                lucide.createIcons({ nodes: [iconEl] });
-            }
-            if (textEl) textEl.textContent = mode === 'landscape' ? 'Landscape' : 'Portrait';
+            const isLandscape = mode === 'landscape';
+            if (portraitIcon) portraitIcon.classList.toggle('hidden', isLandscape);
+            if (landscapeIcon) landscapeIcon.classList.toggle('hidden', !isLandscape);
+            if (textEl) textEl.textContent = isLandscape ? 'Landscape' : 'Portrait';
 
-            if (save) localStorage.setItem('obsOrientation', mode);
+            if (save) {
+                try { localStorage.setItem('obsOrientation', mode); } catch (_) {}
+            }
+            requestAnimationFrame(() => {
+                document.querySelectorAll('#observationTable textarea').forEach(autoExpand);
+            });
         }
 
         function toggleOrientation() {
@@ -647,25 +622,53 @@
                 _resizeTh = null; _resizeHandle = null;
                 document.body.style.userSelect = '';
                 document.body.style.cursor = '';
+
+                const table = document.getElementById('observationTable');
+                const thsAll = Array.from(document.querySelectorAll('#observationTable thead th'));
+                const tableW = table ? table.offsetWidth : 0;
+                if (tableW > 0 && thsAll.length > 1) {
+                    const pxWidths = thsAll.slice(0, -1).map(th => th.offsetWidth);
+                    pxWidths.forEach((w, i) => {
+                        const pct = Math.max(8, Math.min(70, Math.round((w / tableW) * 1000) / 10));
+                        thsAll[i].style.width = pct + '%';
+                    });
+                    thsAll[thsAll.length - 1].style.width = '';
+                }
+
                 saveColumnWidths();
                 document.querySelectorAll('#observationTable textarea').forEach(autoExpand);
             });
         }
 
         function saveColumnWidths() {
-            const widths = [];
-            document.querySelectorAll('#observationTable thead th').forEach(th => {
-                widths.push(th.offsetWidth);
+            const table = document.getElementById('observationTable');
+            const ths = Array.from(document.querySelectorAll('#observationTable thead th'));
+            const tableW = table ? table.offsetWidth : 0;
+            if (!tableW || ths.length < 2) return;
+            const cols = ths.slice(0, -1).map(th => {
+                return Math.max(8, Math.min(70, Math.round((th.offsetWidth / tableW) * 1000) / 10));
             });
-            localStorage.setItem('obsColWidths', JSON.stringify(widths));
+            try {
+                localStorage.setItem('obsColWidths', JSON.stringify({ unit: 'pct', cols }));
+            } catch (_) {}
         }
 
         function loadColumnWidths() {
-            const saved = JSON.parse(localStorage.getItem('obsColWidths') || 'null');
-            if (!saved) return;
-            document.querySelectorAll('#observationTable thead th').forEach((th, i) => {
-                if (saved[i]) th.style.width = saved[i] + 'px';
+            let saved = null;
+            try {
+                saved = JSON.parse(localStorage.getItem('obsColWidths') || 'null');
+            } catch (_) {
+                saved = null;
+            }
+            if (!saved || saved.unit !== 'pct' || !Array.isArray(saved.cols)) return;
+            const ths = Array.from(document.querySelectorAll('#observationTable thead th'));
+            ths.slice(0, -1).forEach((th, i) => {
+                const val = Number(saved.cols[i]);
+                if (Number.isFinite(val) && val > 0) {
+                    th.style.width = val + '%';
+                }
             });
+            if (ths.length > 0) ths[ths.length - 1].style.width = '';
         }
 
         // --- 4. TIME CALCULATION ---
@@ -698,17 +701,20 @@
             document.querySelectorAll('#tableBody tr').forEach(tr => {
                 const input = tr.querySelector('.time-minutes-input');
                 const display = tr.querySelector('.time-display');
+                const printSpan = tr.querySelector('.time-print-minutes');
                 if (!input || !display) return;
 
                 const rawVal = input.value.trim();
 
                 if (isLegacyTimeValue(rawVal)) {
                     display.textContent = rawVal || '—';
+                    if (printSpan) printSpan.textContent = rawVal || '';
                     return;
                 }
 
                 const duration = parseInt(rawVal, 10) || 0;
                 totalMins += duration;
+                if (printSpan) printSpan.textContent = rawVal ? `${duration} min` : '';
 
                 if (running !== null) {
                     const end = running + duration;
@@ -727,9 +733,10 @@
         // --- 5. DYNAMIC TABLE LOGIC ---
 
         function createRowHTML(values = {}) {
-            const safeStage = (values.stage || '').replace(/</g,'&lt;');
-            const safeProc  = (values.proc  || '').replace(/</g,'&lt;');
-            const safeComm  = (values.comm  || '').replace(/</g,'&lt;');
+            const safeTime  = escapeHtml(values.time  || '');
+            const safeStage = escapeHtml(values.stage || '');
+            const safeProc  = escapeHtml(values.proc  || '');
+            const safeComm  = escapeHtml(values.comm  || '');
             return `
                 <td class="border-r-2 border-dark p-0 print:border-black">
                     <div class="flex flex-col items-center gap-1 p-2">
@@ -737,11 +744,11 @@
                         <input
                             type="text"
                             inputmode="numeric"
-                            value="${values.time || ''}"
+                            value="${safeTime}"
                             class="time-minutes-input row-input w-full text-center bg-kkblue/10 dark:bg-kkblue/20 border-2 border-dark/20 rounded-lg p-1 text-sm font-bold outline-none focus:border-kkblue focus:bg-kkblue/20 transition-colors print:hidden"
                             placeholder="min"
                             data-key="time">
-                        <span class="hidden print:inline text-xs text-gray-500">${values.time || ''}</span>
+                        <span class="time-print-minutes hidden print:inline text-xs text-gray-500">${safeTime}</span>
                     </div>
                 </td>
                 <td class="border-r-2 border-dark p-0 print:border-black">
@@ -753,17 +760,27 @@
                 <td class="p-0 relative">
                     <textarea class="row-input w-full p-3 bg-transparent outline-none focus:bg-kkblue/10 transition-colors print:p-1 print:text-sm" style="resize:none;overflow:hidden;min-height:54px" data-key="comm">${safeComm}</textarea>
                     <button onclick="deleteRow(this)" title="Delete row"
-                        class="delete-row-btn absolute top-1 right-1 w-6 h-6 rounded-md bg-kkpink/20 hover:bg-kkpink text-kkpink hover:text-white border border-kkpink/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all no-print text-xs font-bold leading-none">
+                        class="delete-row-btn absolute top-1 right-1 w-6 h-6 rounded-md bg-kkpink/20 hover:bg-kkpink text-kkpink hover:text-white border border-kkpink/40 flex items-center justify-center opacity-70 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-all no-print text-xs font-bold leading-none">
                         ✕
                     </button>
                 </td>
             `;
         }
 
+        function updateDeleteButtons() {
+            const rows = document.querySelectorAll('#tableBody tr');
+            const single = rows.length <= 1;
+            rows.forEach(tr => {
+                const btn = tr.querySelector('.delete-row-btn');
+                if (btn) btn.classList.toggle('hidden', single);
+            });
+        }
+
         function deleteRow(btn) {
             const tr = btn.closest('tr');
             if (document.querySelectorAll('#tableBody tr').length <= 1) return;
             tr.remove();
+            updateDeleteButtons();
             updateAllTimes();
             saveData();
         }
@@ -783,7 +800,7 @@
             const timeInput = tr.querySelector('.time-minutes-input');
             timeInput.addEventListener('input', () => { updateAllTimes(); saveData(); });
 
-            lucide.createIcons({ nodes: [...tr.querySelectorAll('[data-lucide]')] });
+            updateDeleteButtons();
             updateAllTimes();
         }
 
@@ -807,20 +824,29 @@
         }
 
         function saveData() {
-            localStorage.setItem('obsFormV3', JSON.stringify(getDataObject()));
-            statusSpan.innerText = "Saved";
-            statusSpan.classList.add('text-kkgreen');
-            setTimeout(() => statusSpan.classList.remove('text-kkgreen'), 1000);
+            try {
+                localStorage.setItem('obsFormV3', JSON.stringify(getDataObject()));
+            } catch (_) {}
+            if (statusSpan) {
+                statusSpan.innerText = "Saved";
+                statusSpan.classList.add('text-kkgreen');
+                setTimeout(() => statusSpan.classList.remove('text-kkgreen'), 1000);
+            }
         }
 
         function loadData() {
-            const saved = JSON.parse(localStorage.getItem('obsFormV3'));
-            if (saved) {
+            let saved = null;
+            try {
+                saved = JSON.parse(localStorage.getItem('obsFormV3') || 'null');
+            } catch (_) {
+                saved = null;
+            }
+            if (saved && typeof saved === 'object') {
                 for (const [key, value] of Object.entries(saved.staticFields || {})) {
                     const el = document.getElementById(key);
                     if (el) el.value = value;
                 }
-                if (saved.rows && saved.rows.length > 0) {
+                if (Array.isArray(saved.rows) && saved.rows.length > 0) {
                     saved.rows.forEach(rowData => addRow(rowData));
                 } else {
                     addRow(); addRow(); addRow();
@@ -841,7 +867,7 @@
             const dataObj = getDataObject();
             const hasData = dataObj.rows.length && dataObj.rows.some(r => Object.values(r).some(v => v));
             if (!hasData && !Object.values(dataObj.staticFields).some(v => v)) {
-                await showAlertModal('Nothing to export yet. Fill in some data first!', { title: "No Data", icon: "alert-circle", iconColor: "orange" });
+                await showAlertModal('Nothing to export yet. Fill in some data first!', { title: "No Data", icon: "circle-alert", iconColor: "orange" });
                 return;
             }
             const teacher = document.getElementById('teacher_name').value || 'observation';
@@ -867,7 +893,7 @@
                 title: "Import Data?",
                 confirmText: "Import",
                 cancelText: "Cancel",
-                icon: "alert-triangle",
+                icon: "triangle-alert",
                 iconColor: "orange"
             });
             if (!confirmed) {
@@ -887,12 +913,12 @@
                     input.value = '';
                     location.reload();
                 } catch (err) {
-                    await showAlertModal('Import failed: ' + err.message, { title: "Error", icon: "x-octagon", iconColor: "red" });
+                    await showAlertModal('Import failed: ' + err.message, { title: "Error", icon: "octagon-x", iconColor: "red" });
                     input.value = '';
                 }
             };
             reader.onerror = async function() { 
-                await showAlertModal('Could not read the file.', { title: "Error", icon: "x-octagon", iconColor: "red" }); 
+                await showAlertModal('Could not read the file.', { title: "Error", icon: "octagon-x", iconColor: "red" }); 
                 input.value = ''; 
             };
             reader.readAsText(file);
@@ -900,30 +926,64 @@
 
         // --- 8. INITIALIZATION ---
 
-        ['teacher_name', 'observer_name', 'date_time', 'class_name', 'keep_doing', 'start_doing', 'avoid_doing', 'action_plan'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.addEventListener('input', () => {
-                if (id === 'date_time') updateAllTimes();
-                saveData();
+        function bindObsListeners() {
+            window.addEventListener('beforeprint', () => {
+                updateAllTimes();
+                document.querySelectorAll('textarea').forEach(ta => {
+                    const div = document.createElement('div');
+                    div.className = 'print-textarea-mirror';
+                    div.textContent = ta.value || (ta.placeholder ? `[${ta.placeholder}]` : '');
+                    
+                    div.style.whiteSpace = 'pre-wrap';
+                    div.style.wordBreak = 'break-word';
+                    div.style.padding = '2px 4px';
+                    if (!ta.value) {
+                        div.style.color = '#999';
+                        div.style.fontStyle = 'italic';
+                    }
+                    
+                    ta.style.display = 'none';
+                    ta.parentNode.insertBefore(div, ta);
+                });
             });
-        });
 
-        document.getElementById('resetBtn').addEventListener('click', async () => {
-            const confirmed = await showConfirmModal("Clear all data? This cannot be undone.", {
-                title: "Clear All Data?",
-                confirmText: "Clear",
-                cancelText: "Cancel",
-                icon: "rotate-ccw",
-                iconColor: "red"
+            window.addEventListener('afterprint', () => {
+                document.querySelectorAll('.print-textarea-mirror').forEach(div => div.remove());
+                document.querySelectorAll('textarea').forEach(ta => ta.style.display = '');
             });
-            if (confirmed) {
-                localStorage.removeItem('obsFormV3');
-                location.reload();
-            }
-        });
+
+            ['teacher_name', 'observer_name', 'date_time', 'class_name', 'keep_doing', 'start_doing', 'avoid_doing', 'action_plan'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('input', () => {
+                    if (id === 'date_time') updateAllTimes();
+                    saveData();
+                });
+            });
+
+            document.getElementById('resetBtn').addEventListener('click', async () => {
+                const confirmed = await showConfirmModal("Clear all data? This cannot be undone.", {
+                    title: "Clear All Data?",
+                    confirmText: "Clear",
+                    cancelText: "Cancel",
+                    icon: "rotate-ccw",
+                    iconColor: "red"
+                });
+                if (confirmed) {
+                    localStorage.removeItem('obsFormV3');
+                    location.reload();
+                }
+            });
+        }
 
         window.onload = async () => {
             await requirePro();
+            document.body.classList.remove('opacity-0');
+            statusSpan = document.getElementById('saveStatus');
+            const printDateEl = document.getElementById('printDate');
+            if (printDateEl) printDateEl.innerText = new Date().toLocaleDateString();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+
+            bindObsListeners();
             // Apply saved orientation (also injects the @page style)
             setOrientation(currentOrientation, false);
             loadData();

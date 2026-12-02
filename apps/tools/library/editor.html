@@ -6,6 +6,7 @@
     <title>Library Manager | KlassKit</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+    <script src="../../../js/theme-init.js" data-theme-key="theme_library"></script>
     
     <!-- Tailwind CSS -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
@@ -24,52 +25,55 @@
     <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
 
     <style>
-        body {
-            background-color: #f8fafc;
-            background-image: 
-                linear-gradient(rgba(30, 41, 59, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(30, 41, 59, 0.05) 1px, transparent 1px);
-            background-size: 24px 24px;
-        }
-
         .custom-scrollbar::-webkit-scrollbar { width: 8px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { 
-            background: #1e293b; 
+            background: var(--border-primary); 
             border-radius: 10px; 
         }
 
-        input, select {
+        input:not([type="file"]), select {
             border-width: 2px !important;
-            border-color: #1e293b !important;
-            box-shadow: 2px 2px 0px 0px rgba(30, 41, 59, 1);
+            border-color: var(--border-primary) !important;
+            box-shadow: 2px 2px 0px 0px var(--shadow-color);
+            background-color: var(--surface-card) !important;
+            color: var(--text-primary) !important;
             transition: all 0.1s ease;
         }
-        input:focus, select:focus {
+        input:not([type="file"]):focus, select:focus {
             outline: none;
             transform: translate(-1px, -1px);
-            box-shadow: 4px 4px 0px 0px rgba(30, 41, 59, 1);
+            box-shadow: 4px 4px 0px 0px var(--shadow-color);
         }
 
         /* Neo-Brutalist Quill Styling */
         .ql-toolbar.ql-snow {
-            border: 2px solid #1e293b !important;
+            border: 2px solid var(--border-primary) !important;
             border-bottom: none !important;
             border-radius: 12px 12px 0 0 !important;
-            background: #f1f5f9 !important;
+            background: var(--bg-tertiary) !important;
             padding: 8px !important;
         }
         .ql-container.ql-snow {
-            border: 2px solid #1e293b !important;
+            border: 2px solid var(--border-primary) !important;
             border-radius: 0 0 12px 12px !important;
-            box-shadow: 3px 3px 0px 0px rgba(30, 41, 59, 1);
+            box-shadow: 3px 3px 0px 0px var(--shadow-color);
             font-family: 'Nunito', sans-serif !important;
             font-size: 16px !important;
-            background: white !important;
+            background: var(--surface-card) !important;
+            color: var(--text-primary) !important;
             min-height: 150px;
         }
         .ql-editor {
             min-height: 150px;
+            color: var(--text-primary);
+        }
+        .dark .ql-snow .ql-stroke { stroke: var(--text-primary); }
+        .dark .ql-snow .ql-fill { fill: var(--text-primary); }
+        .dark .ql-snow .ql-picker { color: var(--text-primary); }
+        .dark .ql-snow .ql-picker-options {
+            background-color: var(--surface-card);
+            border-color: var(--border-primary);
         }
     </style>
     <link rel="stylesheet" href="../../../css/base.css" />
@@ -77,18 +81,25 @@
   
   <script defer src="/js/analytics.js"></script>
 </head>
-<body class="text-brand-dark font-body min-h-screen flex flex-col">
+<body class="opacity-0 transition-opacity duration-200 text-ink font-body min-h-screen flex flex-col">
 
     <!-- Navbar -->
-    <nav class="bg-brand-orange border-b-4 border-brand-dark p-4 sticky top-0 z-40 shadow-hard">
-        <div class="max-w-7xl mx-auto flex justify-between items-center">
-            <div class="flex items-center gap-3 bg-brand-chalk border-2 border-brand-dark rounded-xl px-4 py-2 shadow-hard-sm">
+    <nav class="bg-brand-orange border-b-4 border-line dark:border-slate-500 p-4 sticky top-0 z-40 shadow-hard">
+        <div class="max-w-7xl mx-auto flex justify-between items-center gap-3">
+            <div class="flex items-center gap-3 bg-card text-ink border-2 border-line dark:border-slate-500 rounded-xl px-4 py-2 shadow-hard-sm">
                 <i data-lucide="settings" class="w-6 h-6 text-brand-orange"></i>
                 <h1 class="font-heading text-xl font-bold tracking-wide">Library Data Manager</h1>
             </div>
-            <a href="index.html" class="bg-brand-chalk border-2 border-brand-dark rounded-xl px-4 py-2 font-heading font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all flex items-center gap-2">
-                <i data-lucide="external-link" class="w-4 h-4"></i> View Library
-            </a>
+            <div class="flex items-center gap-2.5">
+                <a href="index.html" class="bg-card text-ink border-2 border-line dark:border-slate-500 rounded-xl px-4 py-2 font-heading font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all flex items-center gap-2">
+                    <i data-lucide="external-link" class="w-4 h-4"></i> View Library
+                </a>
+                <button id="themeToggleBtn" type="button" onclick="toggleTheme()" aria-label="Toggle Light/Dark Mode" title="Toggle Light/Dark Mode"
+                    class="btn-chunky bg-card text-ink border-2 border-line dark:border-slate-500 rounded-xl p-2.5 shadow-hard-sm flex items-center justify-center">
+                    <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-brand-orange"></i>
+                </button>
+            </div>
         </div>
     </nav>
 
@@ -100,46 +111,46 @@
             <div class="lg:col-span-4 space-y-6">
                 
                 <!-- New Book Action -->
-                <button onclick="resetForm()" class="w-full bg-brand-yellow border-4 border-brand-dark rounded-2xl py-4 font-heading text-xl font-bold text-brand-dark shadow-hard hover:-translate-y-1 hover:shadow-hard-hover active:translate-y-1 active:shadow-none transition-all flex justify-center items-center gap-3">
+                <button onclick="resetForm()" class="w-full bg-brand-orange text-white border-4 border-line dark:border-slate-500 rounded-2xl py-4 font-heading text-xl font-bold shadow-hard hover:-translate-y-1 hover:shadow-hard active:translate-y-1 active:shadow-none transition-all flex justify-center items-center gap-3">
                     <i data-lucide="sparkles" class="w-6 h-6"></i> Add New Book
                 </button>
 
                 <!-- JSON Actions Card -->
-                <div class="bg-brand-blue border-4 border-brand-dark rounded-2xl p-6 shadow-hard text-white">
+                <div class="bg-brand-blue border-4 border-line dark:border-slate-500 rounded-2xl p-6 shadow-hard text-white">
                     <h3 class="font-heading text-xl font-bold mb-4 flex items-center gap-2">
-                        <i data-lucide="file-json"></i> JSON Control
+                        <i data-lucide="file-code"></i> JSON Control
                     </h3>
                     <div class="space-y-3">
                         <label class="block">
-                            <span class="text-sm font-bold opacity-80">Import Existing File</span>
-                            <input type="file" id="importJson" accept=".json" class="mt-1 block w-full text-sm text-slate-200 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-2 file:border-brand-dark file:text-sm file:font-bold file:bg-brand-chalk file:text-brand-dark hover:file:bg-brand-green cursor-pointer shadow-none border-none">
+                            <span class="text-sm font-bold opacity-90">Import Existing File</span>
+                            <input type="file" id="importJson" accept=".json" class="mt-1 block w-full text-sm text-white/90 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-2 file:border-line file:text-sm file:font-bold file:bg-card file:text-ink hover:file:bg-brand-green hover:file:text-slate-900 cursor-pointer shadow-none border-none">
                         </label>
-                        <button onclick="exportJson()" class="w-full bg-brand-green border-2 border-brand-dark rounded-xl py-3 font-heading font-bold text-brand-dark shadow-hard-sm hover:-translate-y-1 hover:shadow-hard active:translate-y-1 transition-all flex justify-center items-center gap-2">
+                        <button onclick="exportJson()" class="w-full bg-brand-green border-2 border-line dark:border-slate-500 rounded-xl py-3 font-heading font-bold text-slate-900 shadow-hard-sm hover:-translate-y-1 hover:shadow-hard active:translate-y-1 transition-all flex justify-center items-center gap-2">
                             <i data-lucide="download"></i> Download books.json
                         </button>
                     </div>
                 </div>
 
                 <!-- Current Books List -->
-                <div class="bg-white border-4 border-brand-dark rounded-2xl shadow-hard flex flex-col h-[500px]">
-                    <div class="p-4 border-b-4 border-brand-dark bg-brand-chalk flex justify-between items-center">
+                <div class="bg-card text-ink border-4 border-line dark:border-slate-500 rounded-2xl shadow-hard flex flex-col h-[500px]">
+                    <div class="p-4 border-b-4 border-line dark:border-slate-500 bg-surface-muted flex justify-between items-center rounded-t-xl">
                         <h3 class="font-heading font-bold">Books in Session</h3>
-                        <span id="bookCount" class="bg-brand-dark text-white text-xs px-2 py-1 rounded-lg">0</span>
+                        <span id="bookCount" class="bg-slate-900 text-white text-xs px-2 py-1 rounded-lg">0</span>
                     </div>
                     <div id="sessionList" class="flex-grow overflow-y-auto p-4 space-y-3 custom-scrollbar">
-                        <p class="text-center text-slate-400 py-10 font-bold italic">No books loaded yet.</p>
+                        <p class="text-center text-ink-muted py-10 font-bold italic">No books loaded yet.</p>
                     </div>
                 </div>
             </div>
 
             <!-- Right: Input Form -->
             <div class="lg:col-span-8">
-                <div class="bg-white border-4 border-brand-dark rounded-2xl shadow-hard overflow-hidden">
-                    <div id="formHeader" class="bg-brand-pink border-b-4 border-brand-dark p-6 flex justify-between items-center transition-colors">
-                        <h2 id="formTitle" class="font-heading text-2xl font-bold text-brand-dark flex items-center gap-2">
-                            <i data-lucide="plus-circle"></i> Adding New Book
+                <div class="bg-card text-ink border-4 border-line dark:border-slate-500 rounded-2xl shadow-hard overflow-hidden">
+                    <div id="formHeader" class="bg-brand-pink text-white border-b-4 border-line dark:border-slate-500 p-6 flex justify-between items-center transition-colors">
+                        <h2 id="formTitle" class="font-heading text-2xl font-bold flex items-center gap-2">
+                            <i data-lucide="circle-plus"></i> Adding New Book
                         </h2>
-                        <button onclick="resetForm()" class="text-xs font-bold uppercase tracking-widest text-brand-dark/60 hover:text-brand-dark flex items-center gap-1">
+                        <button type="button" onclick="resetForm()" class="text-xs font-bold uppercase tracking-widest text-white/80 hover:text-white flex items-center gap-1">
                              <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset Form
                         </button>
                     </div>
@@ -157,7 +168,7 @@
                             </div>
                             <div class="space-y-2">
                                 <label class="font-bold text-sm">Category</label>
-                                <select id="category" class="w-full px-4 py-3 rounded-xl font-bold appearance-none bg-white">
+                                <select id="category" class="w-full px-4 py-3 rounded-xl font-bold appearance-none">
                                     <option value="Pedagogy">Pedagogy</option>
                                     <option value="Literature">Literature</option>
                                     <option value="Psychology">Psychology</option>
@@ -166,7 +177,7 @@
                             </div>
                             <div class="space-y-2">
                                 <label class="font-bold text-sm">Theme Color</label>
-                                <select id="color" class="w-full px-4 py-3 rounded-xl font-bold appearance-none bg-white">
+                                <select id="color" class="w-full px-4 py-3 rounded-xl font-bold appearance-none">
                                     <option value="green">Green (Success)</option>
                                     <option value="pink">Pink (Playful)</option>
                                     <option value="orange">Orange (Energy)</option>
@@ -186,10 +197,10 @@
                         </div>
 
                         <!-- Chapters Dynamic Section -->
-                        <div class="space-y-4 border-t-4 border-brand-dark pt-6">
+                        <div class="space-y-4 border-t-4 border-line dark:border-slate-500 pt-6">
                             <div class="flex justify-between items-center">
                                 <h3 class="font-heading text-xl font-bold">Chapters Breakdown</h3>
-                                <button type="button" onclick="addChapterRow()" class="bg-brand-blue text-white border-2 border-brand-dark rounded-xl px-4 py-2 font-heading font-bold shadow-hard-sm hover:translate-y-[-2px] transition-all flex items-center gap-2">
+                                <button type="button" onclick="addChapterRow()" class="bg-brand-blue text-white border-2 border-line dark:border-slate-500 rounded-xl px-4 py-2 font-heading font-bold shadow-hard-sm hover:translate-y-[-2px] transition-all flex items-center gap-2">
                                     <i data-lucide="plus"></i> Add Chapter
                                 </button>
                             </div>
@@ -199,7 +210,7 @@
                             </div>
                         </div>
 
-                        <button id="submitBtn" type="submit" class="w-full bg-brand-green border-4 border-brand-dark rounded-2xl py-4 font-heading text-2xl font-bold shadow-hard hover:-translate-y-1 hover:shadow-hard-hover active:translate-y-1 active:shadow-none transition-all mt-8">
+                        <button id="submitBtn" type="submit" class="w-full bg-brand-green text-slate-900 border-4 border-line dark:border-slate-500 rounded-2xl py-4 font-heading text-2xl font-bold shadow-hard hover:-translate-y-1 hover:shadow-hard active:translate-y-1 active:shadow-none transition-all mt-8">
                             Save Book to Session
                         </button>
                     </form>
@@ -209,71 +220,108 @@
     </main>
 
     <!-- Overlay Message Box -->
-    <div id="msgBox" class="fixed bottom-8 right-8 z-50 transform translate-y-20 opacity-0 transition-all duration-300">
-        <div class="bg-brand-dark text-white border-2 border-white rounded-xl px-6 py-3 shadow-hard font-bold flex items-center gap-3">
+    <div id="msgBox" class="fixed bottom-8 right-8 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-slate-900 text-white border-2 border-line dark:border-slate-400 rounded-xl px-6 py-3 shadow-hard font-bold flex items-center gap-3">
             <i data-lucide="info"></i> <span id="msgContent">Success!</span>
         </div>
     </div>
 
     <script>
+        const EDITOR_STORAGE_KEY = 'kk_library_editor_v1';
         let sessionBooks = [];
         let editingId = null;
         let quillInstances = {}; // Track Quill editors by row ID
+        let draftSaveTimer = null;
 
-        // Initialize Icons
-        lucide.createIcons();
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
 
-        // --- JSON HANDLING ---
-        document.getElementById('importJson').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (!file) return;
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            try {
+                localStorage.setItem('theme_library', isDark ? 'dark' : 'light');
+            } catch (_) {}
+        }
 
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    sessionBooks = JSON.parse(e.target.result);
-                    updateSessionList();
-                    showMsg("Library Imported Successfully!");
-                } catch (err) {
-                    showMsg("Invalid JSON file!", true);
-                }
+        function readFormDraft() {
+            const chapterRows = document.querySelectorAll('.chapter-row');
+            const chapters = Array.from(chapterRows).map(row => {
+                const quill = quillInstances[row.id];
+                return {
+                    title: row.querySelector('.chap-title')?.value || '',
+                    detailedContent: quill ? quill.root.innerHTML : ''
+                };
+            });
+            return {
+                title: document.getElementById('title')?.value || '',
+                author: document.getElementById('author')?.value || '',
+                category: document.getElementById('category')?.value || 'Pedagogy',
+                color: document.getElementById('color')?.value || 'green',
+                icon: document.getElementById('icon')?.value || '',
+                synopsis: document.getElementById('synopsis')?.value || '',
+                chapters
             };
-            reader.readAsText(file);
-        });
+        }
+
+        function persistEditorState() {
+            try {
+                const payload = {
+                    sessionBooks,
+                    editingId,
+                    draft: readFormDraft()
+                };
+                localStorage.setItem(EDITOR_STORAGE_KEY, JSON.stringify(payload));
+            } catch (_) {}
+        }
+
+        function scheduleDraftSave() {
+            if (draftSaveTimer) clearTimeout(draftSaveTimer);
+            draftSaveTimer = setTimeout(() => {
+                persistEditorState();
+            }, 250);
+        }
 
         function exportJson() {
             if (sessionBooks.length === 0) {
                 showMsg("Nothing to export!", true);
                 return;
             }
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(sessionBooks, null, 2));
+            const blob = new Blob([JSON.stringify(sessionBooks, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
             const downloadAnchorNode = document.createElement('a');
-            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("href", url);
             downloadAnchorNode.setAttribute("download", "books.json");
             document.body.appendChild(downloadAnchorNode);
             downloadAnchorNode.click();
             downloadAnchorNode.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
             showMsg("File downloaded!");
         }
 
         // --- CHAPTER MANAGEMENT ---
         function addChapterRow(title = '', content = '') {
             const container = document.getElementById('chaptersContainer');
-            const rowId = 'chap-' + Date.now() + Math.floor(Math.random() * 1000);
+            const rowId = 'chap-' + Date.now() + '-' + Math.floor(Math.random() * 10000);
             
             const row = document.createElement('div');
             row.id = rowId;
-            row.className = "bg-brand-chalk border-2 border-brand-dark rounded-xl p-4 space-y-4 relative chapter-row";
+            row.className = "bg-surface-muted border-2 border-line dark:border-slate-500 rounded-xl p-4 space-y-4 relative chapter-row";
             row.innerHTML = `
                 <button type="button" onclick="removeChapterRow('${rowId}')" class="absolute top-2 right-2 text-red-500 hover:scale-110 transition-transform z-10">
                     <i data-lucide="trash-2" class="w-5 h-5"></i>
                 </button>
                 <div class="space-y-2">
-                    <label class="text-xs font-black uppercase text-slate-400">Chapter Title</label>
-                    <input type="text" value="${title}" required placeholder="Chapter 1: The Basics" class="w-full px-3 py-2 rounded-lg font-bold chap-title bg-white">
+                    <label class="text-xs font-black uppercase text-ink-muted">Chapter Title</label>
+                    <input type="text" value="${escapeHtml(title)}" required placeholder="Chapter 1: The Basics" class="w-full px-3 py-2 rounded-lg font-bold chap-title">
                 </div>
                 <div class="space-y-2">
-                    <label class="text-xs font-black uppercase text-slate-400">Detailed Content</label>
+                    <label class="text-xs font-black uppercase text-ink-muted">Detailed Content</label>
                     <div id="editor-${rowId}" class="quill-editor"></div>
                 </div>
             `;
@@ -296,14 +344,16 @@
             if (content) {
                 quill.root.innerHTML = content;
             }
+            quill.on('text-change', scheduleDraftSave);
 
             quillInstances[rowId] = quill;
-            lucide.createIcons();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
         function removeChapterRow(id) {
             delete quillInstances[id];
-            document.getElementById(id).remove();
+            document.getElementById(id)?.remove();
+            persistEditorState();
         }
 
         // --- FORM LOGIC ---
@@ -315,7 +365,7 @@
                 const quill = quillInstances[row.id];
                 return {
                     title: row.querySelector('.chap-title').value,
-                    detailedContent: quill.root.innerHTML // Grab HTML from Quill
+                    detailedContent: quill ? quill.root.innerHTML : '' // Grab HTML from Quill
                 };
             });
 
@@ -325,7 +375,7 @@
             }
 
             const bookData = {
-                id: editingId || Date.now(),
+                id: editingId ?? Date.now(),
                 title: document.getElementById('title').value,
                 author: document.getElementById('author').value,
                 category: document.getElementById('category').value,
@@ -335,9 +385,13 @@
                 chapters: chapters
             };
 
-            if (editingId) {
-                const idx = sessionBooks.findIndex(b => b.id === editingId);
-                sessionBooks[idx] = bookData;
+            if (editingId !== null) {
+                const idx = sessionBooks.findIndex(b => String(b.id) === String(editingId));
+                if (idx >= 0) {
+                    sessionBooks[idx] = bookData;
+                } else {
+                    sessionBooks.push(bookData);
+                }
                 editingId = null;
                 showMsg("Book updated!");
             } else {
@@ -349,37 +403,42 @@
             updateSessionList();
         }
 
-        function editBook(id) {
-            const book = sessionBooks.find(b => b.id === id);
-            if (!book) return;
-
-            editingId = id;
-            
-            // UI Feedback
+        function applyEditModeUI(bookTitle) {
             const formTitle = document.getElementById('formTitle');
             const formHeader = document.getElementById('formHeader');
             const submitBtn = document.getElementById('submitBtn');
-            
-            formTitle.innerHTML = `<i data-lucide="edit"></i> Editing: ${book.title}`;
+
+            formTitle.innerHTML = `<i data-lucide="square-pen"></i> Editing: ${escapeHtml(bookTitle || '')}`;
             formHeader.classList.replace('bg-brand-pink', 'bg-brand-blue');
             submitBtn.innerText = "Update Book in Session";
             submitBtn.classList.replace('bg-brand-green', 'bg-brand-orange');
+            submitBtn.classList.replace('text-slate-900', 'text-white');
+        }
 
-            document.getElementById('title').value = book.title;
-            document.getElementById('author').value = book.author;
-            document.getElementById('category').value = book.category;
-            document.getElementById('color').value = book.color;
-            document.getElementById('icon').value = book.icon;
-            document.getElementById('synopsis').value = book.synopsis;
+        function editBook(id) {
+            const book = sessionBooks.find(b => String(b.id) === String(id));
+            if (!book) return;
+
+            editingId = book.id;
+            applyEditModeUI(book.title);
+
+            document.getElementById('title').value = book.title || '';
+            document.getElementById('author').value = book.author || '';
+            document.getElementById('category').value = book.category || 'Pedagogy';
+            document.getElementById('color').value = book.color || 'green';
+            document.getElementById('icon').value = book.icon || '';
+            document.getElementById('synopsis').value = book.synopsis || '';
 
             const container = document.getElementById('chaptersContainer');
             container.innerHTML = '';
             quillInstances = {}; // Clear previous instances
             
-            book.chapters.forEach(c => addChapterRow(c.title, c.detailedContent));
+            (book.chapters || []).forEach(c => addChapterRow(c.title, c.detailedContent));
 
+            persistEditorState();
+            updateSessionList();
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            lucide.createIcons();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
         async function deleteBook(id) {
@@ -391,8 +450,12 @@
                 iconColor: "red"
             });
             if (!confirmed) return;
-            sessionBooks = sessionBooks.filter(b => b.id !== id);
-            if (editingId === id) resetForm();
+            sessionBooks = sessionBooks.filter(b => String(b.id) !== String(id));
+            if (editingId !== null && String(editingId) === String(id)) {
+                resetForm();
+            } else {
+                persistEditorState();
+            }
             updateSessionList();
             showMsg("Book removed.");
         }
@@ -408,13 +471,16 @@
             const formHeader = document.getElementById('formHeader');
             const submitBtn = document.getElementById('submitBtn');
             
-            formTitle.innerHTML = `<i data-lucide="plus-circle"></i> Adding New Book`;
+            formTitle.innerHTML = `<i data-lucide="circle-plus"></i> Adding New Book`;
             formHeader.classList.replace('bg-brand-blue', 'bg-brand-pink');
             submitBtn.innerText = "Save Book to Session";
             submitBtn.classList.replace('bg-brand-orange', 'bg-brand-green');
+            submitBtn.classList.replace('text-white', 'text-slate-900');
 
-            addChapterRow(); 
-            lucide.createIcons();
+            addChapterRow();
+            persistEditorState();
+            updateSessionList();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
         function updateSessionList() {
@@ -423,27 +489,27 @@
             count.innerText = sessionBooks.length;
 
             if (sessionBooks.length === 0) {
-                list.innerHTML = `<p class="text-center text-slate-400 py-10 font-bold italic">No books loaded yet.</p>`;
+                list.innerHTML = `<p class="text-center text-ink-muted py-10 font-bold italic">No books loaded yet.</p>`;
                 return;
             }
 
             list.innerHTML = sessionBooks.map(b => `
-                <div class="bg-white border-2 border-brand-dark rounded-xl p-3 shadow-hard-sm flex justify-between items-center group ${editingId === b.id ? 'border-brand-blue ring-2 ring-brand-blue/20' : ''}">
+                <div class="bg-canvas text-ink border-2 border-line dark:border-slate-500 rounded-xl p-3 shadow-hard-sm flex justify-between items-center group ${editingId !== null && String(editingId) === String(b.id) ? 'border-brand-blue ring-2 ring-brand-blue/20' : ''}">
                     <div class="truncate">
-                        <p class="font-bold truncate text-sm">${b.title}</p>
-                        <p class="text-[10px] font-black text-brand-blue uppercase">${b.category}</p>
+                        <p class="font-bold truncate text-sm">${escapeHtml(b.title)}</p>
+                        <p class="text-[10px] font-black text-brand-blue uppercase">${escapeHtml(b.category)}</p>
                     </div>
                     <div class="flex gap-1">
-                        <button onclick="editBook(${b.id})" class="p-2 bg-brand-chalk hover:bg-brand-blue hover:text-white border-2 border-brand-dark rounded-lg transition-colors">
-                            <i data-lucide="edit-3" class="w-4 h-4"></i>
+                        <button type="button" data-action="edit" data-book-id="${escapeHtml(b.id)}" class="p-2 bg-card text-ink hover:bg-brand-blue hover:text-white border-2 border-line dark:border-slate-500 rounded-lg transition-colors">
+                            <i data-lucide="pen-line" class="w-4 h-4"></i>
                         </button>
-                        <button onclick="deleteBook(${b.id})" class="p-2 bg-brand-chalk hover:bg-brand-pink hover:text-white border-2 border-brand-dark rounded-lg transition-colors">
+                        <button type="button" data-action="delete" data-book-id="${escapeHtml(b.id)}" class="p-2 bg-card text-ink hover:bg-brand-pink hover:text-white border-2 border-line dark:border-slate-500 rounded-lg transition-colors">
                             <i data-lucide="trash-2" class="w-4 h-4"></i>
                         </button>
                     </div>
                 </div>
             `).join('');
-            lucide.createIcons();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
         function showMsg(txt, isError = false) {
@@ -452,8 +518,8 @@
             content.innerText = txt;
             
             box.querySelector('div').className = isError 
-                ? "bg-red-500 text-white border-2 border-brand-dark rounded-xl px-6 py-3 shadow-hard font-bold flex items-center gap-3"
-                : "bg-brand-dark text-white border-2 border-white rounded-xl px-6 py-3 shadow-hard font-bold flex items-center gap-3";
+                ? "bg-red-500 text-white border-2 border-line dark:border-slate-400 rounded-xl px-6 py-3 shadow-hard font-bold flex items-center gap-3"
+                : "bg-slate-900 text-white border-2 border-line dark:border-slate-400 rounded-xl px-6 py-3 shadow-hard font-bold flex items-center gap-3";
 
             box.classList.remove('translate-y-20', 'opacity-0');
             setTimeout(() => {
@@ -461,10 +527,99 @@
             }, 3000);
         }
 
-        // Initialize with one chapter row
+        function bindEditorListeners() {
+            document.getElementById('importJson').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    try {
+                        const parsed = JSON.parse(ev.target.result);
+                        if (!Array.isArray(parsed)) throw new Error('Expected JSON array');
+                        sessionBooks = parsed;
+                        persistEditorState();
+                        updateSessionList();
+                        showMsg("Library Imported Successfully!");
+                    } catch (err) {
+                        showMsg("Invalid JSON file!", true);
+                    } finally {
+                        e.target.value = '';
+                    }
+                };
+                reader.onerror = function() {
+                    showMsg("Could not read file!", true);
+                    e.target.value = '';
+                };
+                reader.readAsText(file);
+            });
+
+            const bookForm = document.getElementById('bookForm');
+            bookForm.addEventListener('input', scheduleDraftSave);
+            bookForm.addEventListener('change', scheduleDraftSave);
+
+            document.getElementById('sessionList').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn || !btn.dataset.bookId) return;
+                if (btn.dataset.action === 'edit') {
+                    editBook(btn.dataset.bookId);
+                } else if (btn.dataset.action === 'delete') {
+                    deleteBook(btn.dataset.bookId);
+                }
+            });
+        }
+
+        // Initialize only after Admin Auth check resolves
         window.onload = async () => {
             await requireAdmin();
-            addChapterRow();
+            document.body.classList.remove('opacity-0');
+            bindEditorListeners();
+
+            let restored = null;
+            try {
+                const raw = localStorage.getItem(EDITOR_STORAGE_KEY);
+                restored = raw ? JSON.parse(raw) : null;
+            } catch (_) {
+                restored = null;
+            }
+
+            if (restored && Array.isArray(restored.sessionBooks)) {
+                sessionBooks = restored.sessionBooks;
+            } else {
+                try {
+                    const res = await fetch('books.json');
+                    if (res.ok) {
+                        const initialBooks = await res.json();
+                        if (Array.isArray(initialBooks)) {
+                            sessionBooks = initialBooks;
+                            persistEditorState();
+                        }
+                    }
+                } catch (_) {}
+            }
+
+            if (restored && restored.draft && typeof restored.draft === 'object') {
+                if (restored.editingId !== undefined && restored.editingId !== null) {
+                    editingId = restored.editingId;
+                    applyEditModeUI(restored.draft.title || '');
+                }
+                document.getElementById('title').value = restored.draft.title || '';
+                document.getElementById('author').value = restored.draft.author || '';
+                document.getElementById('category').value = restored.draft.category || 'Pedagogy';
+                document.getElementById('color').value = restored.draft.color || 'green';
+                document.getElementById('icon').value = restored.draft.icon || '';
+                document.getElementById('synopsis').value = restored.draft.synopsis || '';
+
+                const chapters = Array.isArray(restored.draft.chapters) && restored.draft.chapters.length > 0
+                    ? restored.draft.chapters
+                    : [{ title: '', detailedContent: '' }];
+                chapters.forEach(c => addChapterRow(c.title || '', c.detailedContent || ''));
+            } else {
+                addChapterRow();
+            }
+
+            updateSessionList();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         };
     </script>
 </body>

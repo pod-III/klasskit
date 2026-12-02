@@ -1,8 +1,8 @@
 {
-  "version": "1.9.3",
-  "lastUpdated": "2026-12-01",
+  "version": "1.9.4",
+  "lastUpdated": "2026-12-03",
   "metadata": {
-    "totalGames": 82,
+    "totalGames": 83,
     "categories": [
       "printable",
       "tool",
@@ -1599,6 +1599,7 @@
       "icon": "files",
       "color": "text-pink",
       "description": "Merge, Organize, Split & Sign PDFs Locally",
+      "new": true,
       "tags": [
         "workshop",
         "materials",
@@ -1812,6 +1813,36 @@
           "Select any of the 16 English tenses from the Present, Past, Future, and Past Future sidebar groups.",
           "Review the formula, animated Past-Now-Future timeline visualization, and key usage notes.",
           "Practice placing pins, ranges, and time markers on the interactive Timeline Builder and check your answer."
+        ]
+      }
+    },
+    {
+      "id": "lesson-planner",
+      "title": "Lesson Planner",
+      "category": "tool",
+      "path": "./apps/tools/lesson-planner/index.html",
+      "icon": "graduation-cap",
+      "color": "text-blue",
+      "description": "Pro ESL Course Binder, Live Teach Pacer & Pedagogy Coach",
+      "pro": true,
+      "new": true,
+      "tags": [
+        "teacher",
+        "lesson-planning",
+        "scaffolding",
+        "esl",
+        "tool"
+      ],
+      "difficulty": "easy",
+      "ageRange": "Teacher",
+      "featured": false,
+      "active": true,
+      "guide": {
+        "short": "Pro ESL lesson planner with Bloom's SMART Aim & CEFR tagging, drag-to-reorder timed stages with Auto-Fit, an 8-point Pedagogy Coach, Live Teach countdown mode, and cloud-synced Course Binder exports.",
+        "steps": [
+          "Link a previous lesson, choose CEFR level & methodology, and craft a measurable SWBAT aim using Bloom's Taxonomy.",
+          "Drag, time, and auto-fit stages while wrapping props in [brackets] to auto-build your Materials Prep Checklist and CCQs/ICQs.",
+          "Review the 8-point Smart Pedagogy Coach, launch Live Teach Mode in class, or print/export single or multi-lesson Course Binders and Markdown."
         ]
       }
     },

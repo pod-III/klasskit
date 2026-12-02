@@ -30,19 +30,19 @@ const GameGrid = {
     let html = '';
 
     if (printables.length > 0) {
-      html += this.renderCategorySection('printables', 'printer', 'var(--color-orange)', 'Printables', printables);
+      html += this.renderCategorySection('printables', 'printer', 'var(--color-orange)', 'Printables', printables, 'var(--on-orange)');
     }
     if (tools.length > 0) {
-      html += this.renderCategorySection('tools', 'wrench', 'var(--color-blue)', 'Teaching Tools', tools);
+      html += this.renderCategorySection('tools', 'wrench', 'var(--color-blue)', 'Teaching Tools', tools, 'var(--on-blue)');
     }
     if (gamesList.length > 0) {
-      html += this.renderCategorySection('games', 'gamepad-2', 'var(--color-green)', 'Classroom Games', gamesList);
+      html += this.renderCategorySection('games', 'gamepad-2', 'var(--color-green)', 'Classroom Games', gamesList, 'var(--on-green)');
     }
     if (workshop.length > 0) {
-      html += this.renderCategorySection('workshop', 'hammer', 'var(--color-pink)', 'Workshop Tools', workshop);
+      html += this.renderCategorySection('workshop', 'hammer', 'var(--color-pink)', 'Workshop Tools', workshop, 'var(--on-pink)');
     }
     if (other.length > 0) {
-      html += this.renderCategorySection('other', 'box', 'var(--color-orange)', 'Other', other);
+      html += this.renderCategorySection('other', 'box', 'var(--color-orange)', 'Other', other, 'var(--on-orange)');
     }
 
     grid.innerHTML = html;
@@ -51,11 +51,11 @@ const GameGrid = {
     this.initCardEffects(grid);
   },
 
-  renderCategorySection(id, icon, color, title, games) {
+  renderCategorySection(id, icon, color, title, games, fgColor = 'var(--on-blue)') {
     return `
       <section class="category-section" id="category-${id}">
         <div class="section-header">
-          <div class="section-header-icon" style="background: ${color};">
+          <div class="section-header-icon" style="background: ${color}; color: ${fgColor};">
             <i data-lucide="${icon}" class="w-4 h-4"></i>
           </div>
           <h3 class="section-header-title">${title}</h3>
@@ -112,6 +112,13 @@ const GameGrid = {
     const baseColor = game.color.replace('text-', '').split('-')[0];
     const bgClass = `bg-${baseColor}/10`;
     const btnClass = game.color.replace('text-', 'bg-');
+    const onBtnMap = {
+      pink: 'text-on-pink',
+      orange: 'text-on-orange',
+      green: 'text-on-green',
+      blue: 'text-on-blue'
+    };
+    const onBtnClass = onBtnMap[baseColor] || 'text-white';
     const difficultyBadge = game.difficulty
       ? `<span class="text-[8px] font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400 uppercase">${this.escapeHtml(game.difficulty)}</span>`
       : '';
@@ -130,11 +137,11 @@ const GameGrid = {
     const tiltClass = tiltHash % 2 === 0 ? 'rotate-2' : '-rotate-2';
 
     const proBadge = game.pro
-      ? `<span class="pro-badge px-1.5 py-0.5 bg-gradient-to-r from-orange to-pink text-[9px] font-black text-white rounded shadow-sm">PRO</span>`
+      ? `<span class="pro-badge px-1.5 py-0.5 bg-gradient-to-r from-orange to-pink text-[9px] font-black text-on-orange rounded shadow-sm">PRO</span>`
       : '';
 
     const newBadge = game.new
-      ? `<span class="new-badge px-1.5 py-0.5 bg-gradient-to-r from-green to-blue text-[9px] font-black text-white rounded shadow-sm">NEW</span>`
+      ? `<span class="new-badge px-1.5 py-0.5 bg-gradient-to-r from-green to-blue text-[9px] font-black text-on-green rounded shadow-sm">NEW</span>`
       : '';
 
     const badgesHtml = (proBadge || newBadge)
@@ -147,7 +154,7 @@ const GameGrid = {
         aria-label="Launch ${safeTitle}: ${safeDesc}">
         <div class="${bgClass} hub-card-visual p-6 border-b-4 border-line h-40 flex items-center justify-center relative overflow-hidden transition-colors">
           <button data-action="togglePin" data-param="${game.id}" type="button"
-            class="pin-btn ${isPinned ? 'is-pinned bg-pink text-white border-line opacity-100' : 'bg-glass/75 text-ink border-line/30'} backdrop-blur-md border-2 absolute top-3 right-3 z-30 w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:scale-110"
+            class="pin-btn ${isPinned ? 'is-pinned bg-pink text-on-pink border-line opacity-100' : 'bg-glass/75 text-ink border-line/30'} backdrop-blur-md border-2 absolute top-3 right-3 z-30 w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:scale-110"
             title="${pinTitle}" aria-label="${isPinned ? `Unpin ${safeTitle}` : `Pin ${safeTitle}`}" aria-pressed="${isPinned}">
             <i data-lucide="${pinIcon}" class="w-4 h-4" aria-hidden="true"></i>
           </button>
@@ -164,12 +171,12 @@ const GameGrid = {
               ${badgesHtml}
             </div>
             <div class="flex flex-col gap-1 items-end">
-              <span class="sticker ${btnClass} text-white text-[10px] font-bold px-2 py-1 rounded-md transform ${tiltClass}">${this.escapeHtml(game.category).toUpperCase()}</span>
+              <span class="sticker ${btnClass} ${onBtnClass} text-[10px] font-bold px-2 py-1 rounded-md transform ${tiltClass}">${this.escapeHtml(game.category).toUpperCase()}</span>
               ${difficultyBadge}
             </div>
           </div>
           <p class="text-ink-muted font-bold text-sm mb-6 flex-1 leading-relaxed">${displayDesc}</p>
-          <button class="btn-chunky ${btnClass} text-white w-full py-3 rounded-xl flex items-center justify-center gap-2 text-lg group-hover:brightness-105" tabindex="-1">
+          <button class="btn-chunky ${btnClass} ${onBtnClass} w-full py-3 rounded-xl flex items-center justify-center gap-2 text-lg group-hover:brightness-105" tabindex="-1">
             <i data-lucide="play" class="w-5 h-5 fill-current"></i> LAUNCH
           </button>
         </div>
@@ -480,12 +487,12 @@ const ViewManager = {
           </div>
           <div class="flex flex-col items-start lg:items-end gap-3 mt-4 lg:mt-0">
              <div class="hero-actions flex flex-wrap gap-3">
-                <button data-action="surpriseMe" data-param="${category}" class="btn-chunky bg-pink text-white border-3 border-dark px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-hard hover:translate-y-[-2px] active:translate-y-[2px] transition-all">
+                <button data-action="surpriseMe" data-param="${category}" class="btn-chunky bg-pink text-on-pink border-3 border-dark px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-hard hover:translate-y-[-2px] active:translate-y-[2px] transition-all">
                   <i data-lucide="shuffle" class="w-4 h-4"></i>
                   <span class="font-heading font-bold text-xs uppercase tracking-tight">Surprise Me</span>
                 </button>
-                <button data-action="continueGame" class="btn-chunky continue-btn bg-blue text-white border-3 border-dark px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-hard hover:translate-y-[-2px] active:translate-y-[2px] transition-all hidden">
-                  <i data-lucide="play" class="w-4 h-4 fill-white"></i>
+                <button data-action="continueGame" class="btn-chunky continue-btn bg-blue text-on-blue border-3 border-dark px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-hard hover:translate-y-[-2px] active:translate-y-[2px] transition-all hidden">
+                  <i data-lucide="play" class="w-4 h-4 fill-current"></i>
                   <span class="font-heading font-bold text-xs uppercase tracking-tight whitespace-nowrap continue-label">Continue</span>
                 </button>
              </div>
@@ -504,7 +511,7 @@ const ViewManager = {
       <section id="recent-section" class="mb-8 hidden">
         <div class="flex items-center justify-between mb-3 px-2">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 bg-blue text-white rounded-xl border-2 border-line flex items-center justify-center shadow-hard-sm">
+            <div class="w-9 h-9 bg-blue text-on-blue rounded-xl border-2 border-line flex items-center justify-center shadow-hard-sm">
               <i data-lucide="clock" class="w-4 h-4"></i>
             </div>
             <h3 class="text-xl font-heading font-black text-ink uppercase tracking-tight">Recently Used</h3>
@@ -527,7 +534,7 @@ const ViewManager = {
       <section id="pinned-section" class="mb-10 hidden">
         <div class="flex items-center justify-between mb-4 px-2">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 bg-pink text-white rounded-xl border-2 border-line flex items-center justify-center shadow-hard-sm">
+            <div class="w-10 h-10 bg-pink text-on-pink rounded-xl border-2 border-line flex items-center justify-center shadow-hard-sm">
               <i data-lucide="pin" class="w-5 h-5"></i>
             </div>
             <h3 class="text-2xl font-heading font-black text-ink uppercase tracking-tight">Pinned Activities</h3>
@@ -702,13 +709,13 @@ const ViewManager = {
         const scopeLabel = categoryNames[category] || category;
         const safeTerm = escapeHtml(searchTerm);
         const searchAllBtn = category !== 'all'
-          ? `<button data-action="filterGames" data-param="all" class="px-3 py-1.5 rounded-lg bg-blue text-white text-xs font-bold border-2 border-line hover:brightness-110 transition-all">Search All Activities</button>`
+          ? `<button data-action="filterGames" data-param="all" class="px-3 py-1.5 rounded-lg bg-blue text-on-blue text-xs font-bold border-2 border-line hover:brightness-110 transition-all">Search All Activities</button>`
           : '';
         bannerEl.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-card border-[3px] border-line shadow-hard-sm">
             <div class="flex items-center gap-2 text-sm font-bold text-ink">
-              <i data-lucide="search" class="w-4 h-4 text-blue shrink-0"></i>
-              <span>Showing <strong>${games.length}</strong> ${games.length === 1 ? 'result' : 'results'} for "<span class="text-blue">${safeTerm}</span>" in ${scopeLabel}</span>
+              <i data-lucide="search" class="w-4 h-4 text-blue-ink shrink-0"></i>
+              <span>Showing <strong>${games.length}</strong> ${games.length === 1 ? 'result' : 'results'} for "<span class="text-blue-ink">${safeTerm}</span>" in ${scopeLabel}</span>
             </div>
             <div class="flex items-center gap-2">
               ${searchAllBtn}
@@ -731,10 +738,10 @@ const ViewManager = {
       if (searchTerm) {
         const safeTerm = escapeHtml(searchTerm);
         const searchAllCta = category !== 'all'
-          ? `<button data-action="filterGames" data-param="all" class="btn-chunky bg-blue text-white px-5 py-2.5 rounded-xl text-sm font-heading font-bold uppercase tracking-wider flex items-center gap-2"><i data-lucide="grid-2x2" class="w-4 h-4"></i> Search All Activities</button>`
+          ? `<button data-action="filterGames" data-param="all" class="btn-chunky bg-blue text-on-blue px-5 py-2.5 rounded-xl text-sm font-heading font-bold uppercase tracking-wider flex items-center gap-2"><i data-lucide="grid-2x2" class="w-4 h-4"></i> Search All Activities</button>`
           : '';
         const resetFiltersCta = (quickFilter !== 'all' || difficultyFilter !== 'all')
-          ? `<button data-action="resetLibraryFilters" class="btn-chunky bg-orange text-white px-5 py-2.5 rounded-xl text-sm font-heading font-bold uppercase tracking-wider flex items-center gap-2"><i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Filters</button>`
+          ? `<button data-action="resetLibraryFilters" class="btn-chunky bg-orange text-on-orange px-5 py-2.5 rounded-xl text-sm font-heading font-bold uppercase tracking-wider flex items-center gap-2"><i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Filters</button>`
           : '';
         grid.innerHTML = `
           <div class="empty-state py-16 flex flex-col items-center text-center animate-pop-in">
@@ -764,7 +771,7 @@ const ViewManager = {
             </div>
             <p class="font-heading font-bold text-2xl uppercase text-ink mb-1">${emptyTitle}</p>
             <p class="text-sm font-bold text-ink-muted mb-6">${emptySub}</p>
-            <button data-action="resetLibraryFilters" class="btn-chunky bg-blue text-white px-5 py-2.5 rounded-xl text-sm font-heading font-bold uppercase tracking-wider flex items-center gap-2">
+            <button data-action="resetLibraryFilters" class="btn-chunky bg-blue text-on-blue px-5 py-2.5 rounded-xl text-sm font-heading font-bold uppercase tracking-wider flex items-center gap-2">
               <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Filters
             </button>
           </div>
@@ -785,10 +792,10 @@ const ViewManager = {
         const workshop = games.filter(g => g.category === 'workshop');
 
         let html = '';
-        if (printables.length > 0) html += GameGrid.renderCategorySection('printables', 'printer', 'var(--color-orange)', 'Printables', printables);
-        if (tools.length > 0) html += GameGrid.renderCategorySection('tools', 'wrench', 'var(--color-blue)', 'Teaching Tools', tools);
-        if (gamesList.length > 0) html += GameGrid.renderCategorySection('games', 'gamepad-2', 'var(--color-green)', 'Classroom Games', gamesList);
-        if (workshop.length > 0) html += GameGrid.renderCategorySection('workshop', 'hammer', 'var(--color-pink)', 'Workshop Tools', workshop);
+        if (printables.length > 0) html += GameGrid.renderCategorySection('printables', 'printer', 'var(--color-orange)', 'Printables', printables, 'var(--on-orange)');
+        if (tools.length > 0) html += GameGrid.renderCategorySection('tools', 'wrench', 'var(--color-blue)', 'Teaching Tools', tools, 'var(--on-blue)');
+        if (gamesList.length > 0) html += GameGrid.renderCategorySection('games', 'gamepad-2', 'var(--color-green)', 'Classroom Games', gamesList, 'var(--on-green)');
+        if (workshop.length > 0) html += GameGrid.renderCategorySection('workshop', 'hammer', 'var(--color-pink)', 'Workshop Tools', workshop, 'var(--on-pink)');
         grid.innerHTML = html;
       } else {
         grid.innerHTML = `<div class="category-grid">${games.map(game => GameGrid.createCard(game)).join('')}</div>`;
@@ -1003,7 +1010,7 @@ const MySpace = {
   updateFullscreenIcon(isFs) {
     const btn = document.getElementById('myspace-fullscreen-btn') || document.getElementById('myspace-fs-icon')?.parentElement;
     if (btn) {
-      btn.innerHTML = `<i id="myspace-fs-icon" data-lucide="${isFs ? 'minimize-2' : 'maximize'}" class="w-5 h-5 text-blue"></i>`;
+      btn.innerHTML = `<i id="myspace-fs-icon" data-lucide="${isFs ? 'minimize-2' : 'maximize'}" class="w-5 h-5 text-blue-ink"></i>`;
       Utils.refreshIcons(btn);
     }
   },

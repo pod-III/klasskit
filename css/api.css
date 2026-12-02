@@ -76,7 +76,7 @@ html:where(.dark) a:where(.btn-chunky) {
 .btn-chunky:focus-visible,
 .pw-toggle:focus-visible,
 .link-focus:focus-visible {
-  outline: 3px solid var(--color-blue, #1ea7fd);
+  outline: 3px solid var(--blue-ink, #1ea7fd);
   outline-offset: 2px;
 }
 

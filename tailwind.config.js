@@ -20,7 +20,7 @@ module.exports = {
   ],
   safelist: [
     {
-      pattern: /^(bg|text|border)-(pink|orange|green|blue|purple|yellow|red|slate)(\/10)?$/,
+      pattern: /^(bg|text|border)-(pink|orange|green|blue|purple|yellow|red|slate|on-pink|on-orange|on-green|on-blue|pink-ink|orange-ink|green-ink|blue-ink|hero-accent)(\/10)?$/,
     },
   ],
   theme: {
@@ -36,6 +36,16 @@ module.exports = {
         orange: { ...defaultColors.orange, DEFAULT: 'rgb(var(--color-orange-rgb) / <alpha-value>)' },
         green: { ...defaultColors.green, DEFAULT: 'rgb(var(--color-green-rgb) / <alpha-value>)' },
         blue: { ...defaultColors.blue, DEFAULT: 'rgb(var(--color-blue-rgb) / <alpha-value>)' },
+        'on-pink': 'rgb(var(--on-pink-rgb) / <alpha-value>)',
+        'on-orange': 'rgb(var(--on-orange-rgb) / <alpha-value>)',
+        'on-green': 'rgb(var(--on-green-rgb) / <alpha-value>)',
+        'on-blue': 'rgb(var(--on-blue-rgb) / <alpha-value>)',
+        'pink-ink': 'rgb(var(--pink-ink-rgb) / <alpha-value>)',
+        'orange-ink': 'rgb(var(--orange-ink-rgb) / <alpha-value>)',
+        'green-ink': 'rgb(var(--green-ink-rgb) / <alpha-value>)',
+        'blue-ink': 'rgb(var(--blue-ink-rgb) / <alpha-value>)',
+        'hero-accent': 'rgb(var(--hero-accent-rgb) / <alpha-value>)',
+        'logo-bg': 'var(--logo-bg)',
         purple: { ...defaultColors.purple, DEFAULT: '#7C4DFF' },
         yellow: { ...defaultColors.yellow, DEFAULT: '#FACC15' },
         dark: 'rgb(var(--ink-rgb) / <alpha-value>)',

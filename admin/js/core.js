@@ -227,6 +227,16 @@ const RAW_TOOL_TO_CATALOG_ID = {
     'labyrinth-quest': 'labyrinth-quest',
     'klasskit_note_maker_v1': 'note-maker',
     'note-maker': 'note-maker',
+    'kk_tenses_state_v2': 'tenses-101',
+    'tenses-101': 'tenses-101',
+    'kk_library_reader_v1': 'library',
+    'kk_library_editor_v1': 'library',
+    'library': 'library',
+    'obsFormV3': 'obs',
+    'obs': 'obs',
+    'kk_lesson_planner_saved_v1': 'lesson-planner',
+    'kk_lesson_planner_draft_v1': 'lesson-planner',
+    'lesson-planner': 'lesson-planner',
 
     // Workshop
     'workshop_analyzer': 'text-workshop',
@@ -284,8 +294,12 @@ function syncAdminThemeUI() {
 
 function setAdminTheme(mode) {
     const isDark = mode === 'dark'
-    document.documentElement.classList.toggle('dark', isDark)
-    localStorage.setItem('theme_hub', JSON.stringify(isDark ? 'dark' : 'light'))
+    if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === 'function') {
+        window.KlassKitTheme.setDark(isDark)
+    } else {
+        document.documentElement.classList.toggle('dark', isDark)
+        localStorage.setItem('theme_hub', JSON.stringify(isDark ? 'dark' : 'light'))
+    }
     syncAdminThemeUI()
     if (typeof refreshAdminChartsTheme === 'function') refreshAdminChartsTheme()
 }

@@ -7,9 +7,10 @@
   <title>Account Confirmed | KlassKit</title>
   <link rel="icon" type="image/x-icon" href="../media/icon.ico" />
   <link rel="icon" type="image/webp" href="../media/icon.webp" />
+  <link rel="icon" type="image/svg+xml" href="../media/icon.svg" />
   <link rel="apple-touch-icon" href="../media/icon-180.png" />
   <link rel="manifest" href="../manifest.json">
-  <meta name="theme-color" content="#1ea7fd">
+  <meta name="theme-color" content="#d43f35">
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
   <script defer src="../supabase.js"></script>
@@ -29,19 +30,38 @@
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="min-h-screen flex items-center justify-center px-4 py-8 sm:p-6 selection:bg-green selection:text-white relative">
+<body class="min-h-screen flex items-center justify-center px-4 py-8 sm:p-6 selection:bg-green selection:text-on-green relative">
 
   <main class="glass-card w-full max-w-[460px] p-6 sm:p-8 rounded-[2rem] animate-pop-in relative z-10 text-center">
     <div class="flex items-center justify-between gap-3 mb-6">
       <a href="../index.html?home=1" class="link-focus inline-flex items-center gap-2.5 text-left group">
-        <img src="../media/icon.webp" alt="KlassKit"
-          class="w-9 h-9 rounded-xl border-2 border-line object-contain bg-card p-0.5 shadow-hard-sm">
-        <span class="font-heading font-bold text-lg uppercase tracking-tight text-ink group-hover:text-blue transition-colors">
+        <div class="w-9 h-9 kk-logo-tile rounded-xl border-2 border-line flex items-center justify-center p-1 shadow-hard-sm shrink-0 overflow-hidden">
+          <svg class="kk-logo-svg" viewBox="0 0 100 100" aria-hidden="true">
+            <g transform="translate(2.8 2.8)" fill="var(--logo-shadow)" stroke="var(--logo-shadow)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <rect x="9" y="4.5" width="26" height="89.5" rx="4.2"/>
+              <path d="M52.3 41.7 L83 72.4 L89.04 94 L67.44 87.96 L36.74 57.26 Z"/>
+              <path d="M24 52.94 L69.22 7.72 A11 11 0 0 1 84.78 23.28 L24 84.06 Z"/>
+            </g>
+            <g stroke-linejoin="round" stroke-linecap="round">
+              <path d="M52.3 41.7 L83 72.4 L67.44 87.96 L36.74 57.26 Z" fill="var(--logo-pencil-lower)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M53.73 57.27 L74.23 77.77 L76.71 75.29 L56.21 54.79 Z" fill="var(--logo-stripe)"/>
+              <path d="M83 72.4 L89.04 94 L67.44 87.96 Z" fill="var(--logo-wood)"/>
+              <path d="M86.75 85.79 L89.04 94 L80.84 91.7 Z" fill="var(--logo-tip, var(--logo-stroke))"/>
+              <path d="M83 72.4 L89.04 94 L67.44 87.96 Z" fill="none" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M24 52.94 L65.83 11.12 L81.38 26.67 L24 84.06 Z" fill="var(--logo-pencil)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M35.07 51.07 L68.82 17.32 L71.3 19.79 L37.55 53.54 Z" fill="var(--logo-stripe)"/>
+              <path d="M65.83 11.12 L69.22 7.72 A11 11 0 0 1 84.78 23.28 L81.38 26.67 Z" fill="var(--logo-eraser)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <rect x="9" y="4.5" width="26" height="89.5" rx="4.2" fill="var(--logo-ruler)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M9 13 H19.2 M9 22.05 H14.8 M9 31.1 H19.2 M9 40.15 H14.8 M9 49.2 H19.2 M9 58.25 H14.8 M9 67.3 H19.2 M9 76.35 H14.8 M9 85.4 H19.2" stroke="var(--logo-stroke)" stroke-width="3" fill="none"/>
+            </g>
+          </svg>
+        </div>
+        <span class="font-heading font-bold text-lg uppercase tracking-tight text-ink group-hover:text-hero-accent transition-colors">
           KlassKit
         </span>
       </a>
       <button id="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode" aria-pressed="false" title="Toggle dark mode"
-        class="btn-chunky w-10 h-10 rounded-xl bg-card/90 text-ink dark:text-yellow-400 flex items-center justify-center shrink-0">
+        class="btn-chunky w-10 h-10 rounded-xl bg-card/90 text-ink dark:text-green-ink flex items-center justify-center shrink-0">
         <i data-lucide="moon" class="w-5 h-5 dark:hidden" aria-hidden="true"></i>
         <i data-lucide="sun" class="w-5 h-5 hidden dark:block" aria-hidden="true"></i>
       </button>
@@ -51,13 +71,13 @@
       <span class="absolute -top-1.5 -left-2 w-3.5 h-3.5 rounded-full bg-pink border-2 border-line" aria-hidden="true"></span>
       <span class="absolute -bottom-1 -right-2 w-3 h-3 rounded-full bg-blue border-2 border-line" aria-hidden="true"></span>
       <div id="confirm-icon-box"
-        class="w-20 h-20 bg-green rounded-2xl border-[3px] border-line flex items-center justify-center mx-auto -rotate-3 hover:rotate-0 transition-transform shadow-hard dark:shadow-hard-dark">
-        <i data-lucide="party-popper" class="w-10 h-10 text-white" aria-hidden="true"></i>
+        class="w-20 h-20 bg-green text-on-green rounded-2xl border-[3px] border-line flex items-center justify-center mx-auto -rotate-3 hover:rotate-0 transition-transform shadow-hard dark:shadow-hard-dark">
+        <i data-lucide="party-popper" class="w-10 h-10" aria-hidden="true"></i>
       </div>
     </div>
 
     <div class="mb-3">
-      <span id="confirm-pill" class="api-status-pill bg-green/15 border-green text-green-700 dark:text-green-300">
+      <span id="confirm-pill" class="api-status-pill bg-green/15 border-green text-green-ink">
         Email Verified
       </span>
     </div>
@@ -74,21 +94,21 @@
 
     <div class="mt-6 space-y-3">
       <a id="primary-cta" href="../hub.html"
-        class="btn-chunky w-full py-3.5 rounded-2xl bg-green text-white font-heading font-bold text-lg uppercase tracking-wider flex items-center justify-center gap-2">
+        class="btn-chunky w-full py-3.5 rounded-2xl bg-green text-on-green font-heading font-bold text-lg uppercase tracking-wider flex items-center justify-center gap-2">
         <span>Go to Dashboard</span>
         <i data-lucide="layout-dashboard" class="w-5 h-5" aria-hidden="true"></i>
       </a>
 
       <a id="secondary-cta" href="../login.html"
         class="btn-chunky w-full py-3 rounded-2xl bg-card text-ink font-heading font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2">
-        <i data-lucide="log-in" class="w-4 h-4 text-blue" aria-hidden="true"></i>
+        <i data-lucide="log-in" class="w-4 h-4 text-blue-ink" aria-hidden="true"></i>
         <span>Sign In</span>
       </a>
     </div>
 
     <div class="mt-7 pt-5 border-t-2 border-line-muted/80 text-center">
       <a href="../index.html?home=1"
-        class="link-focus group inline-flex items-center gap-2 text-sm font-extrabold text-ink-muted hover:text-blue dark:hover:text-blue transition-colors">
+        class="link-focus group inline-flex items-center gap-2 text-sm font-extrabold text-ink-muted hover:text-hero-accent transition-colors">
         <i data-lucide="arrow-left" class="w-4 h-4 transition-transform group-hover:-translate-x-1" aria-hidden="true"></i>
         <span>Back to Home</span>
       </a>
@@ -112,21 +132,19 @@
     }
 
     function toggleTheme() {
-      const isDark = document.documentElement.classList.toggle('dark');
-      localStorage.setItem('theme_hub', JSON.stringify(isDark ? 'dark' : 'light'));
+      const nextDark = !document.documentElement.classList.contains('dark');
+      if (window.KlassKitTheme?.setDark) {
+        window.KlassKitTheme.setDark(nextDark);
+      } else {
+        document.documentElement.classList.toggle('dark', nextDark);
+        localStorage.setItem('theme_hub', JSON.stringify(nextDark ? 'dark' : 'light'));
+      }
       syncThemeToggleState();
     }
 
+    window.addEventListener('klasskit:theme-change', syncThemeToggleState);
     window.addEventListener('storage', (e) => {
-      if (e.key === 'theme_hub' || e.key === 'color_theme') {
-        if (typeof window.__applyKlassKitTheme === 'function') {
-          window.__applyKlassKitTheme();
-        } else {
-          try {
-            const t = JSON.parse(localStorage.getItem('theme_hub'));
-            document.documentElement.classList.toggle('dark', t === 'dark');
-          } catch (_) {}
-        }
+      if (e.key === 'theme_hub' || e.key === 'klasskit_colorTheme') {
         syncThemeToggleState();
       }
     });
@@ -153,9 +171,9 @@
       if (!el) return;
 
       const styles = {
-        success: 'mt-4 p-3 rounded-xl border-[3px] border-green bg-green/10 dark:bg-green/15 text-green-700 dark:text-green-300 text-xs sm:text-sm font-bold flex items-center justify-center gap-2',
-        info: 'mt-4 p-3 rounded-xl border-2 border-blue/40 bg-blue/10 dark:bg-blue/15 text-blue-700 dark:text-blue-300 text-xs sm:text-sm font-bold flex items-center justify-center gap-2',
-        error: 'mt-4 p-3 rounded-xl border-[3px] border-pink bg-pink/10 dark:bg-pink/15 text-pink-700 dark:text-pink-300 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 animate-shake'
+        success: 'mt-4 p-3 rounded-xl border-[3px] border-green bg-green/10 dark:bg-green/15 text-green-ink text-xs sm:text-sm font-bold flex items-center justify-center gap-2',
+        info: 'mt-4 p-3 rounded-xl border-2 border-blue/40 bg-blue/10 dark:bg-blue/15 text-blue-ink text-xs sm:text-sm font-bold flex items-center justify-center gap-2',
+        error: 'mt-4 p-3 rounded-xl border-[3px] border-pink bg-pink/10 dark:bg-pink/15 text-pink-ink text-xs sm:text-sm font-bold flex items-center justify-center gap-2 animate-shake'
       };
       const icons = {
         success: 'check-circle',
@@ -195,12 +213,12 @@
       const secondaryCta = document.getElementById('secondary-cta');
 
       if (iconBox) {
-        iconBox.className = 'w-20 h-20 bg-pink rounded-2xl border-[3px] border-line flex items-center justify-center mx-auto -rotate-3 hover:rotate-0 transition-transform shadow-hard dark:shadow-hard-dark';
-        iconBox.innerHTML = '<i data-lucide="alert-triangle" class="w-10 h-10 text-white" aria-hidden="true"></i>';
+        iconBox.className = 'w-20 h-20 bg-pink text-on-pink rounded-2xl border-[3px] border-line flex items-center justify-center mx-auto -rotate-3 hover:rotate-0 transition-transform shadow-hard dark:shadow-hard-dark';
+        iconBox.innerHTML = '<i data-lucide="alert-triangle" class="w-10 h-10" aria-hidden="true"></i>';
       }
 
       if (pill) {
-        pill.className = 'api-status-pill bg-pink/15 border-pink text-pink-700 dark:text-pink-300';
+        pill.className = 'api-status-pill bg-pink/15 border-pink text-pink-ink';
         pill.textContent = 'Verification Failed';
       }
 
@@ -213,14 +231,14 @@
 
       if (primaryCta) {
         primaryCta.href = '../login.html';
-        primaryCta.className = 'btn-chunky w-full py-3.5 rounded-2xl bg-blue text-white font-heading font-bold text-lg uppercase tracking-wider flex items-center justify-center gap-2';
+        primaryCta.className = 'btn-chunky w-full py-3.5 rounded-2xl bg-blue text-on-blue font-heading font-bold text-lg uppercase tracking-wider flex items-center justify-center gap-2';
         primaryCta.innerHTML = '<span>Go to Sign In</span><i data-lucide="log-in" class="w-5 h-5" aria-hidden="true"></i>';
       }
 
       if (secondaryCta) {
         secondaryCta.classList.remove('hidden');
         secondaryCta.href = '../login.html?tab=signup';
-        secondaryCta.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4 text-green" aria-hidden="true"></i><span>Sign Up Again</span>';
+        secondaryCta.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4 text-green-ink" aria-hidden="true"></i><span>Sign Up Again</span>';
       }
 
       refreshIcons();

@@ -89,6 +89,7 @@ const GameModal = {
   renderInfo(game) {
     const baseColor = game.color.replace('text-', '').split('-')[0];
     const bgClass = `bg-${baseColor}`;
+    const fgClass = ['pink', 'orange', 'green', 'blue'].includes(baseColor) ? `text-on-${baseColor}` : 'text-white';
 
     const iconEl = document.getElementById('info-icon');
     const titleEl = document.getElementById('info-title-display');
@@ -97,7 +98,7 @@ const GameModal = {
     const contentEl = document.getElementById('info-content');
 
     if (iconEl) {
-      iconEl.className = `w-24 h-24 rounded-2xl border-4 border-line flex items-center justify-center text-white shadow-hard dark:shadow-neon shrink-0 ${bgClass}`;
+      iconEl.className = `w-24 h-24 rounded-2xl border-4 border-line flex items-center justify-center shadow-hard dark:shadow-neon shrink-0 ${bgClass} ${fgClass}`;
       iconEl.innerHTML = `<i data-lucide="${game.icon}" class="w-12 h-12"></i>`;
     }
     if (titleEl) titleEl.textContent = game.title.toUpperCase();
@@ -891,7 +892,7 @@ async function initAuthIndicator(resolvedUser = null, resolvedProfile = null, { 
         editNameBtn.classList.add('cursor-default');
       }
       if (usernameEl) {
-        usernameEl.innerHTML = '<span class="flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-green" aria-hidden="true"></i> Sandbox Mode</span>';
+        usernameEl.innerHTML = '<span class="flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-green-ink" aria-hidden="true"></i> Sandbox Mode</span>';
         Utils.refreshIcons(usernameEl);
       }
       return;
@@ -1135,10 +1136,10 @@ const SettingsModal = {
     container.appendChild(header);
 
     const toneClasses = {
-      blue: 'bg-blue text-white',
-      orange: 'bg-orange text-white',
-      pink: 'bg-pink text-white',
-      green: 'bg-green text-white',
+      blue: 'bg-blue text-on-blue',
+      orange: 'bg-orange text-on-orange',
+      pink: 'bg-pink text-on-pink',
+      green: 'bg-green text-on-green',
       slate: 'bg-slate-200 dark:bg-slate-700 text-dark dark:text-white'
     };
 
@@ -1159,7 +1160,7 @@ const SettingsModal = {
 
       if (control.badge) {
         const badgeEl = document.createElement('span');
-        badgeEl.className = 'px-1.5 py-0.5 rounded-md border border-dark dark:border-slate-500 bg-orange/15 text-orange font-heading font-black text-[10px] uppercase tracking-wider leading-none';
+        badgeEl.className = 'px-1.5 py-0.5 rounded-md border border-dark dark:border-slate-500 bg-orange/15 text-orange-ink font-heading font-black text-[10px] uppercase tracking-wider leading-none';
         badgeEl.textContent = control.badge;
         labelRow.appendChild(badgeEl);
       }
@@ -1256,7 +1257,7 @@ const SettingsModal = {
         grid.setAttribute('role', 'group');
         grid.setAttribute('aria-label', control.label);
 
-        const currentVal = String(control.get?.() ?? 'classic');
+        const currentVal = String(control.get?.() ?? 'sunset-coral');
         (control.options || []).forEach(opt => {
           const isSelected = String(opt.id) === currentVal;
           const btn = document.createElement('button');
@@ -1266,7 +1267,7 @@ const SettingsModal = {
           btn.setAttribute('aria-pressed', String(isSelected));
           btn.className = `btn-chunky flex flex-col items-start gap-1.5 p-2.5 rounded-xl border-2 text-left transition-all ${
             isSelected
-              ? 'border-blue bg-blue/10 dark:bg-blue/20 shadow-hard-sm'
+              ? 'border-blue-ink bg-blue/10 dark:bg-blue/20 shadow-hard-sm'
               : 'border-line-muted bg-card hover:border-line'
           }`;
 
@@ -1352,13 +1353,13 @@ const SettingsModal = {
         const sel = content.querySelector(`select[data-control-id="${safeId}"]`);
         if (sel) sel.value = String(control.get?.() ?? '');
       } else if (control.type === 'palette') {
-        const currentVal = String(control.get?.() ?? 'classic');
+        const currentVal = String(control.get?.() ?? 'sunset-coral');
         content.querySelectorAll(`button[data-control-id="${safeId}"]`).forEach(btn => {
           const active = btn.dataset.value === currentVal;
           btn.setAttribute('aria-pressed', String(active));
           btn.className = `btn-chunky flex flex-col items-start gap-1.5 p-2.5 rounded-xl border-2 text-left transition-all ${
             active
-              ? 'border-blue bg-blue/10 dark:bg-blue/20 shadow-hard-sm'
+              ? 'border-blue-ink bg-blue/10 dark:bg-blue/20 shadow-hard-sm'
               : 'border-line-muted bg-card hover:border-line'
           }`;
         });

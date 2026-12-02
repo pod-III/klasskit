@@ -21,9 +21,10 @@
     </script>
     <link rel="icon" type="image/x-icon" href="media/icon.ico" />
     <link rel="icon" type="image/webp" href="media/icon.webp" />
+    <link rel="icon" type="image/svg+xml" href="media/icon.svg" />
     <link rel="apple-touch-icon" href="media/icon-180.png" />
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#1ea7fd">
+    <meta name="theme-color" content="#d43f35">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -55,7 +56,7 @@
     <!-- Theme Toggle -->
     <div class="fixed top-4 right-4 sm:top-6 sm:right-6 z-50">
         <button id="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode" aria-pressed="false"
-            class="btn-chunky w-11 h-11 rounded-2xl bg-card text-ink dark:text-yellow-400 border-3 border-line shadow-hard-sm dark:shadow-hard-sm-dark flex items-center justify-center">
+            class="btn-chunky w-11 h-11 rounded-2xl bg-card text-ink dark:text-green-ink border-3 border-line shadow-hard-sm dark:shadow-hard-sm-dark flex items-center justify-center">
             <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
             <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
         </button>
@@ -68,13 +69,13 @@
             <div class="absolute -top-8 right-10 w-4 h-4 bg-green rounded-full animate-pulse"></div>
             <div class="absolute bottom-0 -right-4 w-8 h-8 bg-orange rounded-full animate-bounce" style="animation-delay: 0.5s"></div>
             
-            <div class="w-24 h-24 bg-blue rounded-3xl border-4 border-line flex items-center justify-center mx-auto animate-float shadow-hard">
-                <i data-lucide="compass" class="w-12 h-12 text-white" aria-hidden="true"></i>
+            <div class="w-24 h-24 bg-blue text-on-blue rounded-3xl border-4 border-line flex items-center justify-center mx-auto animate-float shadow-hard">
+                <i data-lucide="compass" class="w-12 h-12" aria-hidden="true"></i>
             </div>
         </div>
 
         <h1 class="font-heading text-4xl font-black text-ink uppercase tracking-tight leading-tight">
-            404 <br><span class="text-blue">Lost in the Hallways</span>
+            404 <br><span class="text-hero-accent">Lost in the Hallways</span>
         </h1>
         
         <p class="text-ink-muted font-bold mt-4 text-lg">
@@ -82,7 +83,7 @@
         </p>
 
         <div class="mt-10 space-y-4">
-            <a href="hub.html" class="btn-chunky w-full py-4 rounded-2xl bg-green text-white font-heading text-xl uppercase tracking-wide flex items-center justify-center gap-3">
+            <a href="hub.html" class="btn-chunky w-full py-4 rounded-2xl bg-green text-on-green font-heading text-xl uppercase tracking-wide flex items-center justify-center gap-3">
                 <span>Back to Hub</span> <i data-lucide="layout-dashboard" class="w-6 h-6"></i>
             </a>
             
@@ -101,8 +102,13 @@
         }
 
         function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme_hub', JSON.stringify(isDark ? 'dark' : 'light'));
+            var nextDark = !document.documentElement.classList.contains('dark');
+            if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === 'function') {
+                window.KlassKitTheme.setDark(nextDark);
+            } else {
+                document.documentElement.classList.toggle('dark', nextDark);
+                localStorage.setItem('theme_hub', JSON.stringify(nextDark ? 'dark' : 'light'));
+            }
             syncThemeToggleState();
         }
 

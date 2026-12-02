@@ -332,7 +332,7 @@ html:where(.dark) :where(.glass-card) {
 
   padding: 1rem 1.5rem;
   background: var(--color-orange);
-  color: white;
+  color: var(--on-orange);
 
   border: 3px solid var(--border-primary);
   border-radius: 1rem;
@@ -363,7 +363,7 @@ html:where(.dark) :where(.glass-card) {
   
   padding: 1rem 1.5rem;
   background: var(--color-orange);
-  color: white;
+  color: var(--on-orange);
   
   border: 3px solid var(--border-primary);
   border-radius: 1rem;
@@ -399,18 +399,22 @@ html:where(.dark) :where(.glass-card) {
 
 .toast.warning {
   background: var(--color-orange);
+  color: var(--on-orange);
 }
 
 .toast.info {
   background: var(--color-blue);
+  color: var(--on-blue);
 }
 
 .toast.success {
   background: var(--color-green);
+  color: var(--on-green);
 }
 
 .toast.error {
   background: #ef4444;
+  color: #ffffff;
 }
 
 .dark .toast {

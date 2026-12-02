@@ -843,7 +843,7 @@
         ['follow','followed','followed'], ['guess','guessed','guessed'], ['hate','hated','hated'],
         ['hope','hoped','hoped'], ['improve','improved','improved'], ['include','included','included'],
         ['join','joined','joined'], ['jump','jumped','jumped'], ['kick','kicked','kicked'],
-        ['knock','knocked','knocked'], ['laugh','laughed','laughed'], ['learn','learned/learnt','learned/learnt'],
+        ['knock','knocked','knocked'],
         ['like','liked','liked'], ['listen','listened','listened'], ['miss','missed','missed'],
         ['need','needed','needed'], ['notice','noticed','noticed'], ['offer','offered','offered'],
         ['order','ordered','ordered'], ['paint','painted','painted'], ['pass','passed','passed'],
@@ -852,14 +852,14 @@
         ['receive','received','received'], ['refuse','refused','refused'], ['repeat','repeated','repeated'],
         ['rest','rested','rested'], ['return','returned','returned'], ['save','saved','saved'],
         ['search','searched','searched'], ['smile','smiled','smiled'], ['sound','sounded','sounded'],
-        ['speak','spoke','spoken'], ['spell','spelled/spelt','spelled/spelt'], ['stop','stopped','stopped'],
-        ['teach','taught','taught'], ['turn','turned','turned'], ['visit','visited','visited'],
+        ['spell','spelled/spelt','spelled/spelt'], ['stop','stopped','stopped'],
+        ['turn','turned','turned'], ['visit','visited','visited'],
         ['wait','waited','waited'], ['wash','washed','washed'], ['wish','wished','wished'],
         ['wonder','wondered','wondered'], ['worry','worried','worried'], ['bake','baked','baked'],
-        ['brush','brushed','brushed'], ['celebrate','celebrated','celebrated'], ['choose','chose','chosen'],
+        ['brush','brushed','brushed'], ['celebrate','celebrated','celebrated'],
         ['cross','crossed','crossed'], ['develop','developed','developed'], ['feed','fed','fed'],
         ['fill','filled','filled'], ['fold','folded','folded'], ['invite','invited','invited'],
-        ['kick','kicked','kicked'], ['pack','packed','packed'], ['pick','picked','picked'],
+        ['pack','packed','packed'], ['pick','picked','picked'],
         ['pull','pulled','pulled'], ['raise','raised','raised'], ['repair','repaired','repaired'],
         ['share','shared','shared'], ['taste','tasted','tasted'], ['touch','touched','touched'],
         ['type','typed','typed'], ['upload','uploaded','uploaded'], ['water','watered','watered']
@@ -867,19 +867,52 @@
 
     function thirdPersonSingular(base) {
         base = String(base || '').trim();
-        if (/^(go|do)$/.test(base)) return `${base}es`;
-        if (/^(ch|sh|x|s|z|o)$/.test(base.slice(-1)) || /(ch|sh|x|ss|zz)$/.test(base)) return `${base}es`;
-        if (/[^aeiou]y$/.test(base)) return `${base.slice(0, -1)}ies`;
+        const low = base.toLowerCase();
+        if (low === 'be') return 'is';
+        if (low === 'have') return 'has';
+        if (low === 'can') return 'can';
+        if (/^(go|do)$/i.test(base)) return `${base}es`;
+        if (/(ch|sh|x|ss|zz|s|z|o)$/i.test(base)) return `${base}es`;
+        if (/[^aeiou]y$/i.test(base)) return `${base.slice(0, -1)}ies`;
         return `${base}s`;
     }
 
+    const DOUBLE_FINAL_PARTICIPLE = new Set([
+        'begin', 'forget', 'prefer', 'occur', 'refer',
+        'admit', 'commit', 'permit', 'submit', 'regret', 'control', 'equip'
+    ]);
+
     function presentParticiple(base) {
         base = String(base || '').trim();
-        if (/ie$/.test(base)) return `${base.slice(0, -2)}ying`;
-        if (/[^aeiou]e$/.test(base) && !/(ee|oe|ye)$/.test(base)) return `${base.slice(0, -1)}ing`;
-        if (/^[^aeiou]*[aeiou][^aeiou]$/.test(base) && base.length > 2) return `${base}${base.slice(-1)}ing`;
+        const low = base.toLowerCase();
+        if (low === 'be') return 'being';
+        if (low === 'can') return 'being able';
+        if (/ie$/i.test(base)) return `${base.slice(0, -2)}ying`;
+        if (/[^aeiou]e$/i.test(base) && !/(ee|oe|ye)$/i.test(base)) return `${base.slice(0, -1)}ing`;
+        if (DOUBLE_FINAL_PARTICIPLE.has(low)) return `${base}${base.slice(-1)}ing`;
+        if (/^[^aeiou]*[aeiou][^aeiouwxy]$/i.test(base) && base.length > 2) return `${base}${base.slice(-1)}ing`;
         return `${base}ing`;
     }
+
+    function isRegularVerb(base, v2, v3) {
+        const b = String(base || '').trim().toLowerCase();
+        const p2 = String(v2 || '').trim().toLowerCase();
+        const p3 = String(v3 || '').trim().toLowerCase();
+        if (!b || !p2 || p2 !== p3 || p2.includes('/')) return false;
+        const expected = [];
+        if (b.endsWith('e')) expected.push(`${b}d`);
+        else if (/[^aeiou]y$/.test(b)) expected.push(`${b.slice(0, -1)}ied`);
+        else {
+            expected.push(`${b}ed`);
+            if (/[bcdfghjklmnpqrstvwxz]$/.test(b)) expected.push(`${b}${b.slice(-1)}ed`);
+        }
+        return expected.includes(p2);
+    }
+
+    const LAB_DEFAULT_VERB_IDS = [
+        'play', 'study', 'work', 'read', 'write', 'eat',
+        'go', 'watch', 'make', 'run', 'speak', 'cook'
+    ];
 
     const VERBS = VERB_ROWS.map(([base, v2, v3]) => ({
         id: base,
@@ -890,7 +923,7 @@
         v3,
         ving: presentParticiple(base),
         obj: '',
-        type: v2 === v3 || /ed$/.test(v2) ? 'regular' : 'irregular',
+        type: isRegularVerb(base, v2, v3) ? 'regular' : 'irregular',
         category: 'Common'
     }));
 
@@ -915,10 +948,13 @@
         const s = SUBJECTS.find((x) => x.id === subjectId) || SUBJECTS[0];
         const v = getAllVerbs(customVerbs).find((x) => x.id === verbId) || VERBS[0];
         const f = (form === 'neg' || form === 'q') ? form : 'pos';
+        const baseLow = String(v.base || '').toLowerCase();
+        const infBase = baseLow === 'can' ? 'be able' : v.base;
 
         function assemble(aux1, verbHighlight, tail) {
             const endPunct = f === 'q' ? '?' : '.';
-            const tailText = tail ? ` ${v.obj} ${tail}${endPunct}` : ` ${v.obj}${endPunct}`;
+            const rest = [v.obj, tail].map((part) => String(part || '').trim()).filter(Boolean).join(' ');
+            const tailText = `${rest ? ` ${rest}` : ''}${endPunct}`;
             if (f === 'q') {
                 const segs = [{ text: `${capFirst(aux1)}`, highlight: true }, { text: ` ${s.low}`, highlight: false }];
                 if (verbHighlight) segs.push({ text: ` ${verbHighlight}`, highlight: true });
@@ -943,6 +979,14 @@
 
         switch (tenseKey) {
             case 'presentSimple':
+                if (baseLow === 'be') {
+                    if (f === 'pos') return assemble('', s.bePres, 'here every day');
+                    return assemble(s.bePres, '', 'here every day');
+                }
+                if (baseLow === 'can') {
+                    if (f === 'pos') return assemble('', 'can help', 'every day');
+                    return assemble('can', 'help', 'every day');
+                }
                 if (f === 'pos') return assemble('', s.thirdSg ? v.v1s : v.base, 'every day');
                 return assemble(s.doAux, v.base, 'every day');
 
@@ -956,6 +1000,14 @@
                 return assemble(s.haveAux, `been ${v.ving}`, 'for two hours');
 
             case 'pastSimple':
+                if (baseLow === 'be') {
+                    if (f === 'pos') return assemble('', s.bePast, 'here yesterday');
+                    return assemble(s.bePast, '', 'here yesterday');
+                }
+                if (baseLow === 'can') {
+                    if (f === 'pos') return assemble('', 'could help', 'yesterday');
+                    return assemble('could', 'help', 'yesterday');
+                }
                 if (f === 'pos') return assemble('', v.v2, 'yesterday');
                 return assemble('did', v.base, 'yesterday');
 
@@ -969,7 +1021,7 @@
                 return assemble('had', `been ${v.ving}`, 'for hours');
 
             case 'futureSimple':
-                return assemble('will', v.base, 'tomorrow');
+                return assemble('will', infBase, 'tomorrow');
 
             case 'futureCont':
                 return assemble('will', `be ${v.ving}`, 'at 8 PM tomorrow');
@@ -981,7 +1033,7 @@
                 return assemble('will', `have been ${v.ving}`, 'for hours by noon');
 
             case 'pastFutureSimple':
-                return assemble('would', v.base, 'the next day');
+                return assemble('would', infBase, 'the next day');
 
             case 'pastFutureCont':
                 return assemble('would', `be ${v.ving}`, 'at that time');
@@ -1048,10 +1100,12 @@
         TENSES,
         SUBJECTS,
         VERBS,
+        LAB_DEFAULT_VERB_IDS,
         COMPARE_PAIRS,
         getAllVerbs,
         thirdPersonSingular,
         presentParticiple,
+        isRegularVerb,
         conjugateTense
     };
 })();

@@ -87,7 +87,8 @@ const DEVICE_PREF_EXACT_KEYS = new Set([
   'theme', 'klasskit-theme', 'klasskit_theme', 'klasskit_colorTheme',
   'klasskit_reduceMotion', 'fcd_theme', 'quiz_block_theme', 'kk_dark',
   'soundMuted', 'timetools_muted', 'kk_mute', 'mb_audio',
-  'dnd_sb_master_vol', 'dnd_sb_sfx_mute', 'multispin_isMuted'
+  'dnd_sb_master_vol', 'dnd_sb_sfx_mute', 'multispin_isMuted',
+  'obsOrientation', 'obsColWidths'
 ]);
 
 const SYSTEM_STORAGE_EXACT_KEYS = new Set([

@@ -1,5 +1,5 @@
 // Bump version whenever sw.js changes
-const CACHE_NAME = 'klasskit-v1.9.3';
+const CACHE_NAME = 'klasskit-v1.9.4';
 
 // 1. Pre-cache Core Assets (Static)
 // Note: Use clean paths or keep consistent with how your app navigates
@@ -44,6 +44,7 @@ const PRE_CACHE_ASSETS = [
   './media/icon-512.png',
   './media/icon.ico',
   './media/icon.webp',
+  './media/icon.svg',
   './media/card_match_preview.webp',
   './media/classtally_preview.webp',
   './media/connect_four_preview.webp',

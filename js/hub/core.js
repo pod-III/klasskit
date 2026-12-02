@@ -345,45 +345,59 @@ const AudioEngine = {
 
 // --- THEME ---
 const Theme = {
-  colorThemes: [
+  colorThemes: (window.KlassKitTheme?.THEMES || [
     {
-      id: 'classic',
-      label: 'Classic',
+      id: 'sunset-coral',
+      label: 'Sunset Coral',
+      swatches: ['#d43f35', '#e5a135', '#b85612', '#fff8ee']
+    },
+    {
+      id: 'berry-pop',
+      label: 'Berry Pop',
+      swatches: ['#c0267d', '#6b2158', '#f472b6', '#faf5ff']
+    },
+    {
+      id: 'solaris-gold',
+      label: 'Solaris Gold',
+      swatches: ['#facc15', '#18181b', '#f59e0b', '#f8f9fa']
+    },
+    {
+      id: 'cobalt-lime',
+      label: 'Cobalt & Lime',
+      swatches: ['#a3e635', '#0f294a', '#38bdf8', '#f4f8fb']
+    },
+    {
+      id: 'paper',
+      label: 'B&W Paper',
+      swatches: ['#111111', '#52525b', '#d4d4d8', '#faf9f6']
+    },
+    {
+      id: 'legacy',
+      label: 'Legacy',
       swatches: ['#ff4785', '#ff7e33', '#00d063', '#1ea7fd']
-    },
-    {
-      id: 'pastel',
-      label: 'Pastel',
-      swatches: ['#fb7185', '#fbbf24', '#34d399', '#60a5fa']
-    },
-    {
-      id: 'botanical',
-      label: 'Botanical',
-      swatches: ['#e07a5f', '#e09f3e', '#2a9d8f', '#5e60ce']
-    },
-    {
-      id: 'oceanic',
-      label: 'Oceanic',
-      swatches: ['#6366f1', '#f59e0b', '#14b8a6', '#0ea5e9']
-    },
-    {
-      id: 'monochrome',
-      label: 'Ink & Paper',
-      swatches: ['#ff4785', '#475569', '#334155', '#1e293b']
     }
-  ],
+  ]).map(({ id, label, swatches }) => ({ id, label, swatches })),
 
   load() {
-    const saved = Storage.get(CONFIG.storageKeys.theme);
-    const isDark = saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    document.documentElement.classList.toggle('dark', isDark);
+    if (window.KlassKitTheme?.applyMode) {
+      window.KlassKitTheme.applyMode(undefined, true);
+    } else {
+      const saved = Storage.get(CONFIG.storageKeys.theme);
+      const isDark = saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark', isDark);
+    }
     this.loadColorTheme();
+    this.syncAllIframes();
   },
 
   setDark(isDark) {
     const nextDark = Boolean(isDark);
-    document.documentElement.classList.toggle('dark', nextDark);
     Storage.set(CONFIG.storageKeys.theme, nextDark ? 'dark' : 'light');
+    if (window.KlassKitTheme?.setDark) {
+      window.KlassKitTheme.setDark(nextDark);
+    } else {
+      document.documentElement.classList.toggle('dark', nextDark);
+    }
     this.syncAllIframes();
     window.SettingsModal?.syncControls?.();
   },
@@ -394,13 +408,23 @@ const Theme = {
   },
 
   getColorTheme() {
-    const saved = Storage.get(CONFIG.storageKeys.colorTheme, 'classic');
-    return this.colorThemes.some(t => t.id === saved) ? saved : 'classic';
+    const fallback = window.KlassKitTheme?.DEFAULT_THEME || 'sunset-coral';
+    const saved = Storage.get(CONFIG.storageKeys.colorTheme, fallback);
+    if (window.KlassKitTheme?.normalizeThemeId) {
+      const normalized = window.KlassKitTheme.normalizeThemeId(saved, false);
+      if (saved && normalized !== saved) {
+        Storage.set(CONFIG.storageKeys.colorTheme, normalized);
+      }
+      return normalized;
+    }
+    return this.colorThemes.some(t => t.id === saved) ? saved : fallback;
   },
 
   loadColorTheme() {
     const themeId = this.getColorTheme();
-    if (themeId === 'classic') {
+    if (window.KlassKitTheme?.applyColorTheme) {
+      window.KlassKitTheme.applyColorTheme(themeId);
+    } else if (themeId === 'sunset-coral') {
       document.documentElement.removeAttribute('data-theme');
     } else {
       document.documentElement.setAttribute('data-theme', themeId);
@@ -408,9 +432,16 @@ const Theme = {
   },
 
   setColorTheme(themeId) {
-    const valid = this.colorThemes.some(t => t.id === themeId) ? themeId : 'classic';
+    const fallback = window.KlassKitTheme?.DEFAULT_THEME || 'sunset-coral';
+    const valid = window.KlassKitTheme?.normalizeThemeId
+      ? window.KlassKitTheme.normalizeThemeId(themeId, false)
+      : (this.colorThemes.some(t => t.id === themeId) ? themeId : fallback);
     Storage.set(CONFIG.storageKeys.colorTheme, valid);
-    this.loadColorTheme();
+    if (window.KlassKitTheme?.setColorTheme) {
+      window.KlassKitTheme.setColorTheme(valid);
+    } else {
+      this.loadColorTheme();
+    }
     this.syncAllIframes();
     window.SettingsModal?.syncControls?.();
   },
@@ -419,11 +450,12 @@ const Theme = {
     if (!iframe) return;
     const isDark = document.documentElement.classList.contains('dark');
     const colorTheme = this.getColorTheme();
+    const defaultTheme = window.KlassKitTheme?.DEFAULT_THEME || 'sunset-coral';
     try {
       const root = iframe.contentDocument?.documentElement;
       if (root) {
         root.classList.toggle('dark', isDark);
-        if (colorTheme === 'classic') {
+        if (colorTheme === defaultTheme) {
           root.removeAttribute('data-theme');
         } else {
           root.setAttribute('data-theme', colorTheme);
@@ -531,7 +563,7 @@ const HubSettings = {
       ViewMode.set('icons');
     }
     if (typeof Theme !== 'undefined' && Theme.setColorTheme) {
-      Theme.setColorTheme('classic');
+      Theme.setColorTheme(window.KlassKitTheme?.DEFAULT_THEME || 'sunset-coral');
     }
     Storage.set(CONFIG.storageKeys.timerDuration, 300);
     if (typeof Timer !== 'undefined' && !Timer.running && Timer.setDuration) {
@@ -563,8 +595,7 @@ const HubSettings = {
           id: 'color-theme',
           type: 'palette',
           label: 'Color Theme',
-          badge: 'Beta',
-          description: 'Switch the accent palette and surface tints across the hub.',
+          description: 'Switch the accent palette, surface tints, and logo across KlassKit.',
           options: Theme.colorThemes,
           get: () => Theme.getColorTheme(),
           set: (val) => Theme.setColorTheme(val)

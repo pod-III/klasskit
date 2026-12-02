@@ -6,6 +6,7 @@
     <title>KlassKit Teacher's Library</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+    <script src="../../../js/theme-init.js" data-theme-key="theme_library"></script>
     
     <!-- Tailwind CSS -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
@@ -19,51 +20,43 @@
     <script src="/supabase.js"></script>
 
     <style>
-        /* Graph Paper Background */
-        body {
-            background-color: #f8fafc;
-            background-image: 
-                linear-gradient(rgba(30, 41, 59, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(30, 41, 59, 0.05) 1px, transparent 1px);
-            background-size: 24px 24px;
-        }
-
         /* Custom Scrollbar */
         ::-webkit-scrollbar {
             width: 10px;
             height: 10px;
         }
         ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-            border-left: 2px solid #1e293b;
+            background: var(--bg-tertiary);
+            border-left: 2px solid var(--border-primary);
         }
         ::-webkit-scrollbar-thumb {
-            background: #94a3b8;
-            border: 2px solid #1e293b;
+            background: var(--text-tertiary);
+            border: 2px solid var(--border-primary);
             border-radius: 6px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #64748b;
+            background: var(--text-secondary);
         }
 
         /* Modal Specific Styles */
         .modal-open { overflow: hidden; }
         
         .chapter-active {
-            background-color: #2979FF; /* brand-blue */
-            color: white;
-            border-right: 4px solid #1e293b;
+            background-color: var(--color-blue);
+            color: #ffffff;
+            border-right: 4px solid var(--border-primary);
         }
         .chapter-active:hover {
-            background-color: #2979FF;
-            color: white;
+            background-color: var(--color-blue);
+            color: #ffffff;
         }
         
         /* Typography for Reader */
         .prose p { margin-bottom: 1.5em; line-height: 1.8; }
         .prose ul { list-style-type: disc; padding-left: 1.5em; margin-bottom: 1.5em; }
+        .prose ol { list-style-type: decimal; padding-left: 1.5em; margin-bottom: 1.5em; }
         .prose li { margin-bottom: 0.5em; }
-        .prose strong { color: #1e293b; font-weight: 800; }
+        .prose strong { color: var(--text-primary); font-weight: 800; }
 
         @keyframes slideUp {
             from { transform: translateY(20px); opacity: 0; }
@@ -76,15 +69,20 @@
   
   <script defer src="/js/analytics.js"></script>
 </head>
-<body class="text-brand-dark font-body min-h-screen flex flex-col">
+<body class="opacity-0 transition-opacity duration-200 text-ink font-body min-h-screen flex flex-col">
 
     <!-- Navbar -->
-    <nav class="bg-brand-blue border-b-4 border-brand-dark p-4 sticky top-0 z-40 shadow-hard">
-        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-center md:justify-between items-center gap-4">
-            <div class="flex items-center gap-3 bg-brand-chalk border-2 border-brand-dark rounded-xl px-4 py-2 shadow-hard-sm w-full md:w-auto justify-center md:justify-start">
+    <nav class="bg-brand-blue border-b-4 border-line dark:border-slate-500 p-4 sticky top-0 z-40 shadow-hard">
+        <div class="max-w-7xl mx-auto flex justify-between items-center gap-4">
+            <div class="flex items-center gap-3 bg-card text-ink border-2 border-line dark:border-slate-500 rounded-xl px-4 py-2 shadow-hard-sm">
                 <i data-lucide="library" class="w-6 h-6 text-brand-blue"></i>
                 <h1 class="font-heading text-xl font-bold tracking-wide">KlassKit Library</h1>
             </div>
+            <button id="themeToggleBtn" type="button" onclick="toggleTheme()" aria-label="Toggle Light/Dark Mode" title="Toggle Light/Dark Mode"
+                class="btn-chunky bg-card text-ink border-2 border-line dark:border-slate-500 rounded-xl p-2.5 shadow-hard-sm flex items-center justify-center">
+                <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+                <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-brand-orange"></i>
+            </button>
         </div>
     </nav>
 
@@ -93,16 +91,16 @@
         <div class="max-w-7xl mx-auto space-y-8">
 
             <!-- Hero / Search Section -->
-            <section class="bg-white border-4 border-brand-dark rounded-2xl p-6 shadow-hard flex flex-col md:flex-row gap-6 items-center justify-between">
+            <section class="bg-card text-ink border-4 border-line dark:border-slate-500 rounded-2xl p-6 shadow-hard flex flex-col md:flex-row gap-6 items-center justify-between">
                 <div class="space-y-2 text-center md:text-left">
-                    <h2 class="font-heading text-3xl font-bold text-brand-dark">Detailed Chapter Guides</h2>
-                    <p class="text-slate-600 font-bold text-lg">Select a book to enter Reader Mode.</p>
+                    <h2 class="font-heading text-3xl font-bold text-ink">Detailed Chapter Guides</h2>
+                    <p class="text-ink-muted font-bold text-lg">Select a book to enter Reader Mode.</p>
                 </div>
                 
                 <div class="flex flex-col sm:flex-row w-full md:w-auto gap-3">
                     <div class="relative flex-grow md:w-80">
-                        <input type="text" id="searchInput" placeholder="Search title, author..." class="w-full bg-brand-chalk border-2 border-brand-dark rounded-xl py-3 pl-10 pr-4 font-bold focus:outline-none focus:ring-4 focus:ring-brand-blue/30 shadow-hard-sm transition-all">
-                        <i data-lucide="search" class="absolute left-3 top-3.5 w-5 h-5 text-slate-400"></i>
+                        <input type="text" id="searchInput" placeholder="Search title, author..." class="w-full bg-canvas text-ink border-2 border-line dark:border-slate-500 rounded-xl py-3 pl-10 pr-4 font-bold placeholder-ink-muted focus:outline-none focus:ring-4 focus:ring-brand-blue/30 shadow-hard-sm transition-all">
+                        <i data-lucide="search" class="absolute left-3 top-3.5 w-5 h-5 text-ink-muted"></i>
                     </div>
                 </div>
             </section>
@@ -116,7 +114,7 @@
             </div>
             
             <!-- Empty State -->
-            <div id="emptyState" class="hidden flex-col items-center justify-center p-12 text-center bg-white border-4 border-brand-dark border-dashed rounded-2xl">
+            <div id="emptyState" class="hidden flex-col items-center justify-center p-12 text-center bg-card text-ink border-4 border-line dark:border-slate-500 border-dashed rounded-2xl">
                 <i data-lucide="ghost" class="w-16 h-16 text-brand-pink mb-4"></i>
                 <h3 class="font-heading text-2xl font-bold">No books found!</h3>
             </div>
@@ -124,45 +122,45 @@
     </main>
 
     <!-- Footer -->
-    <footer class="bg-brand-dark text-brand-chalk p-6 mt-8 border-t-4 border-brand-pink">
+    <footer class="bg-slate-900 dark:bg-slate-950 text-white p-6 mt-8 border-t-4 border-brand-pink">
         <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
             <p class="font-bold font-heading">KlassKit</p>
-            <p class="font-body text-sm text-slate-400">&copy; 2025 Education Tools.</p>
+            <p class="font-body text-sm text-slate-400">&copy; 2026 KlassKit Education Tools.</p>
         </div>
     </footer>
 
     <!-- READER MODAL OVERLAY (Fullscreen-ish) -->
-    <div id="readerModal" class="fixed inset-0 bg-brand-dark/90 backdrop-blur-md z-50 hidden flex justify-center items-center p-2 md:p-6">
+    <div id="readerModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden flex justify-center items-center p-2 md:p-6">
         
         <!-- Reader Container -->
-        <div class="bg-brand-chalk w-full max-w-6xl h-full md:h-[90vh] border-4 border-brand-dark rounded-xl shadow-hard flex flex-col overflow-hidden relative">
+        <div class="bg-canvas text-ink w-full max-w-6xl h-full md:h-[90vh] border-4 border-line dark:border-slate-500 rounded-xl shadow-hard flex flex-col overflow-hidden relative">
             
             <!-- 1. Header Area -->
-            <div id="readerHeader" class="bg-white border-b-4 border-brand-dark p-4 flex justify-between items-center shrink-0 z-10">
+            <div id="readerHeader" class="bg-card border-b-4 border-line dark:border-slate-500 p-4 flex justify-between items-center shrink-0 z-10">
                 <div class="flex items-center gap-3 overflow-hidden">
-                    <button onclick="closeReader()" class="md:hidden p-2 hover:bg-slate-100 rounded-lg border-2 border-transparent hover:border-brand-dark transition-all">
+                    <button onclick="closeReader()" class="md:hidden p-2 hover:bg-surface-muted rounded-lg border-2 border-transparent hover:border-line transition-all">
                         <i data-lucide="arrow-left" class="w-6 h-6"></i>
                     </button>
-                    <div class="h-10 w-1 bg-brand-dark rounded-full hidden md:block"></div>
+                    <div class="h-10 w-1 bg-line dark:bg-slate-500 rounded-full hidden md:block"></div>
                     <div class="truncate">
-                        <h3 id="readerTitle" class="font-heading text-xl md:text-2xl font-bold text-brand-dark truncate">Book Title</h3>
-                        <p id="readerAuthor" class="font-body text-sm font-bold text-slate-500 hidden md:block">Author Name</p>
+                        <h3 id="readerTitle" class="font-heading text-xl md:text-2xl font-bold text-ink truncate">Book Title</h3>
+                        <p id="readerAuthor" class="font-body text-sm font-bold text-ink-muted hidden md:block">Author Name</p>
                     </div>
                 </div>
                 
                 <div class="flex gap-2">
-                    <span id="chapterProgress" class="hidden md:flex items-center px-3 bg-brand-chalk border-2 border-brand-dark rounded-lg font-bold text-sm">
+                    <span id="chapterProgress" class="hidden md:flex items-center px-3 bg-surface-muted text-ink border-2 border-line dark:border-slate-500 rounded-lg font-bold text-sm">
                         Chapter 1 of 5
                     </span>
-                    <button onclick="closeReader()" class="bg-brand-pink border-2 border-brand-dark rounded-lg p-2 text-brand-dark hover:bg-red-400 hover:text-white transition-colors shadow-hard-sm active:shadow-none active:translate-y-[2px]">
+                    <button onclick="closeReader()" class="bg-brand-pink border-2 border-line dark:border-slate-500 rounded-lg p-2 text-white hover:bg-red-500 transition-colors shadow-hard-sm active:shadow-none active:translate-y-[2px]">
                         <i data-lucide="x" class="w-6 h-6"></i>
                     </button>
                 </div>
             </div>
 
             <!-- 2. Mobile Chapter Dropdown (Visible only on mobile) -->
-            <div class="md:hidden border-b-4 border-brand-dark bg-brand-chalk p-2">
-                <select id="mobileChapterSelect" class="w-full p-2 border-2 border-brand-dark rounded-lg font-bold font-heading bg-white focus:outline-none focus:ring-2 focus:ring-brand-blue">
+            <div class="md:hidden border-b-4 border-line dark:border-slate-500 bg-surface-muted p-2">
+                <select id="mobileChapterSelect" class="w-full p-2 border-2 border-line dark:border-slate-500 rounded-lg font-bold font-heading bg-card text-ink focus:outline-none focus:ring-2 focus:ring-brand-blue">
                     <!-- Options injected via JS -->
                 </select>
             </div>
@@ -171,9 +169,9 @@
             <div class="flex flex-grow overflow-hidden relative">
                 
                 <!-- Sidebar (Table of Contents) - Desktop Only -->
-                <aside class="hidden md:flex flex-col w-1/4 lg:w-1/5 bg-white border-r-4 border-brand-dark overflow-y-auto">
-                    <div class="p-4 bg-slate-50 border-b-2 border-brand-dark sticky top-0 z-10">
-                        <span class="text-xs font-bold uppercase tracking-widest text-slate-500">Table of Contents</span>
+                <aside class="hidden md:flex flex-col w-1/4 lg:w-1/5 bg-card border-r-4 border-line dark:border-slate-500 overflow-y-auto">
+                    <div class="p-4 bg-surface-muted border-b-2 border-line dark:border-slate-500 sticky top-0 z-10">
+                        <span class="text-xs font-bold uppercase tracking-widest text-ink-muted">Table of Contents</span>
                     </div>
                     <div id="desktopChapterList" class="flex flex-col">
                         <!-- List items injected via JS -->
@@ -181,21 +179,21 @@
                 </aside>
 
                 <!-- Reading Pane -->
-                <section id="readingPane" class="flex-1 overflow-y-auto bg-white p-6 md:p-12 md:px-20 relative scroll-smooth">
+                <section id="readingPane" class="flex-1 overflow-y-auto bg-card p-6 md:p-12 md:px-20 relative scroll-smooth">
                     <div class="max-w-3xl mx-auto animate-slide-up">
                         <span id="paneChapterNumber" class="text-brand-blue font-heading font-bold text-lg uppercase tracking-wider mb-2 block">Chapter 1</span>
-                        <h2 id="paneChapterTitle" class="font-heading text-3xl md:text-4xl font-black text-brand-dark mb-8 border-b-4 border-brand-yellow pb-4 inline-block transform -rotate-1">Introduction</h2>
+                        <h2 id="paneChapterTitle" class="font-heading text-3xl md:text-4xl font-black text-ink mb-8 border-b-4 border-brand-orange pb-4 inline-block transform -rotate-1">Introduction</h2>
                         
-                        <div id="paneContent" class="prose prose-lg text-slate-700 font-medium text-lg md:text-xl leading-loose">
+                        <div id="paneContent" class="prose prose-lg text-ink font-medium text-lg md:text-xl leading-loose">
                             <!-- Long text content injected here -->
                         </div>
                         
                         <!-- Bottom Navigation -->
-                        <div class="mt-16 pt-8 border-t-4 border-brand-dark/20 flex justify-between gap-4">
-                            <button id="btnPrev" class="px-6 py-3 rounded-xl border-2 border-brand-dark font-bold hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+                        <div class="mt-16 pt-8 border-t-4 border-line-muted flex justify-between gap-4">
+                            <button id="btnPrev" class="px-6 py-3 rounded-xl border-2 border-line dark:border-slate-500 text-ink font-bold hover:bg-surface-muted disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
                                 <i data-lucide="chevron-left"></i> Previous
                             </button>
-                            <button id="btnNext" class="bg-brand-blue text-white px-6 py-3 rounded-xl border-2 border-brand-dark font-bold shadow-hard-sm hover:translate-y-[-2px] hover:shadow-hard active:translate-y-[2px] active:shadow-none transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+                            <button id="btnNext" class="bg-brand-blue text-white px-6 py-3 rounded-xl border-2 border-line dark:border-slate-500 font-bold shadow-hard-sm hover:translate-y-[-2px] hover:shadow-hard active:translate-y-[2px] active:shadow-none transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
                                 Next Chapter <i data-lucide="chevron-right"></i>
                             </button>
                         </div>
@@ -233,30 +231,86 @@
         const btnNext = document.getElementById('btnNext');
 
         // State
+        const READER_STORAGE_KEY = 'kk_library_reader_v1';
         let books = [];
         let currentBook = null;
         let currentChapterIndex = 0;
 
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            try {
+                localStorage.setItem('theme_library', isDark ? 'dark' : 'light');
+            } catch (_) {}
+        }
+
+        function loadReaderState() {
+            try {
+                const raw = localStorage.getItem(READER_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : null;
+                return parsed && typeof parsed === 'object'
+                    ? {
+                        search: typeof parsed.search === 'string' ? parsed.search : '',
+                        chaptersByBook: parsed.chaptersByBook && typeof parsed.chaptersByBook === 'object' ? parsed.chaptersByBook : {}
+                    }
+                    : { search: '', chaptersByBook: {} };
+            } catch (_) {
+                return { search: '', chaptersByBook: {} };
+            }
+        }
+
+        function saveReaderState(next) {
+            try {
+                localStorage.setItem(READER_STORAGE_KEY, JSON.stringify(next));
+            } catch (_) {}
+        }
+
+        function filterBooksList(term) {
+            const q = String(term || '').toLowerCase();
+            if (!q) return books;
+            return books.filter(book =>
+                String(book.title || '').toLowerCase().includes(q) ||
+                String(book.author || '').toLowerCase().includes(q) ||
+                String(book.category || '').toLowerCase().includes(q)
+            );
+        }
+
         // --- FETCH DATA ---
         async function fetchBooks() {
             await requirePro();
+            document.body.classList.remove('opacity-0');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+
+            const savedState = loadReaderState();
+            if (savedState.search) {
+                searchInput.value = savedState.search;
+            }
+
             try {
                 const response = await fetch('books.json');
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
                 books = await response.json();
-                renderBooks(books);
+                renderBooks(filterBooksList(searchInput.value));
             } catch (error) {
                 console.error("Could not fetch books:", error);
                 grid.innerHTML = `
                     <div class="col-span-3 flex flex-col items-center p-12 text-center">
-                         <i data-lucide="alert-triangle" class="w-12 h-12 text-red-500 mb-2"></i>
+                         <i data-lucide="triangle-alert" class="w-12 h-12 text-red-500 mb-2"></i>
                          <p class="font-bold text-red-500">Error loading library data.</p>
-                         <p class="text-sm">Please ensure "books.json" is in the same folder and you are running a local server.</p>
+                         <p class="text-sm text-ink-muted">Please ensure "books.json" is in the same folder and you are running a local server.</p>
                     </div>
                 `;
-                lucide.createIcons();
+                if (typeof lucide !== 'undefined') lucide.createIcons();
             }
         }
 
@@ -279,7 +333,7 @@
 
             bookList.forEach(book => {
                 const card = document.createElement('div');
-                card.className = `bg-white border-4 border-brand-dark rounded-2xl overflow-hidden shadow-hard flex flex-col h-full hover:translate-y-[-4px] hover:shadow-hard-hover transition-all duration-200`;
+                card.className = `bg-card text-ink border-4 border-line dark:border-slate-500 rounded-2xl overflow-hidden shadow-hard flex flex-col h-full hover:translate-y-[-4px] hover:shadow-hard transition-all duration-200`;
                 const BOOK_BG = {
                     green: 'bg-brand-green',
                     pink: 'bg-brand-pink',
@@ -289,34 +343,36 @@
                 const bgClass = BOOK_BG[book.color] || 'bg-brand-blue';
 
                 card.innerHTML = `
-                    <div class="${bgClass} border-b-4 border-brand-dark p-4 flex justify-between items-start">
-                        <span class="bg-brand-dark text-white px-2 py-1 rounded-lg text-xs font-bold font-heading uppercase tracking-wider">${book.category}</span>
-                        <i data-lucide="${book.icon}" class="w-8 h-8 text-brand-dark opacity-20"></i>
+                    <div class="${bgClass} border-b-4 border-line dark:border-slate-500 p-4 flex justify-between items-start">
+                        <span class="bg-slate-900 text-white px-2 py-1 rounded-lg text-xs font-bold font-heading uppercase tracking-wider">${escapeHtml(book.category)}</span>
+                        <i data-lucide="${escapeHtml(book.icon || 'book-open')}" class="w-8 h-8 text-white/40"></i>
                     </div>
                     <div class="p-6 flex-grow space-y-4">
-                        <h3 class="font-heading text-xl font-bold leading-tight">${book.title}</h3>
-                        <p class="text-sm font-bold text-slate-500">by ${book.author}</p>
-                        <p class="text-slate-700 text-sm line-clamp-3 font-semibold">${book.synopsis}</p>
+                        <h3 class="font-heading text-xl font-bold leading-tight text-ink">${escapeHtml(book.title)}</h3>
+                        <p class="text-sm font-bold text-ink-muted">by ${escapeHtml(book.author)}</p>
+                        <p class="text-ink-muted text-sm line-clamp-3 font-semibold">${escapeHtml(book.synopsis)}</p>
                     </div>
-                    <div class="p-4 bg-slate-50 border-t-4 border-brand-dark mt-auto">
-                        <button onclick="openReader(${book.id})" class="w-full bg-brand-blue text-white border-2 border-brand-dark rounded-xl py-3 font-heading font-bold shadow-hard-sm hover:translate-y-[1px] hover:shadow-none active:translate-y-[4px] transition-all flex justify-center gap-2">
+                    <div class="p-4 bg-surface-muted border-t-4 border-line dark:border-slate-500 mt-auto">
+                        <button type="button" data-book-id="${escapeHtml(book.id)}" class="open-reader-btn w-full bg-brand-blue text-white border-2 border-line dark:border-slate-500 rounded-xl py-3 font-heading font-bold shadow-hard-sm hover:translate-y-[1px] hover:shadow-none active:translate-y-[4px] transition-all flex justify-center gap-2">
                             <i data-lucide="book-open" class="w-5 h-5"></i> Open Reader
                         </button>
                     </div>
                 `;
                 grid.appendChild(card);
             });
-            lucide.createIcons();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
         // --- READER LOGIC ---
 
         function openReader(id) {
-            const book = books.find(b => b.id === id);
-            if (!book) return;
+            const book = books.find(b => String(b.id) === String(id));
+            if (!book || !Array.isArray(book.chapters) || book.chapters.length === 0) return;
 
             currentBook = book;
-            currentChapterIndex = 0; // Reset to start
+            const savedState = loadReaderState();
+            const savedIdx = Number(savedState.chaptersByBook[String(book.id)] || 0);
+            currentChapterIndex = Math.max(0, Math.min(book.chapters.length - 1, Number.isFinite(savedIdx) ? savedIdx : 0));
 
             // Set Header Info
             readerTitle.innerText = book.title;
@@ -325,8 +381,8 @@
             // Render Table of Contents (Sidebar & Mobile Select)
             renderTableOfContents();
             
-            // Load First Chapter
-            loadChapter(0);
+            // Load Saved / First Chapter
+            loadChapter(currentChapterIndex);
 
             // Show Modal
             modal.classList.remove('hidden');
@@ -338,26 +394,31 @@
             desktopChapterList.innerHTML = currentBook.chapters.map((chap, index) => `
                 <button onclick="loadChapter(${index})" 
                         id="toc-btn-${index}"
-                        class="text-left px-4 py-3 border-b-2 border-brand-dark/10 font-bold text-slate-600 hover:bg-slate-100 hover:text-brand-blue transition-colors flex items-center gap-3">
-                    <span class="text-xs bg-slate-200 px-2 py-1 rounded text-slate-500 font-heading">#${index + 1}</span>
-                    <span class="truncate">${chap.title}</span>
+                        class="text-left px-4 py-3 border-b-2 border-line-muted font-bold text-ink-muted hover:bg-surface-muted hover:text-brand-blue transition-colors flex items-center gap-3">
+                    <span class="text-xs bg-surface-muted border border-line-muted px-2 py-1 rounded text-ink-muted font-heading">#${index + 1}</span>
+                    <span class="truncate">${escapeHtml(chap.title)}</span>
                 </button>
             `).join('');
 
             // Mobile Dropdown
             mobileChapterSelect.innerHTML = currentBook.chapters.map((chap, index) => `
-                <option value="${index}">Chapter ${index + 1}: ${chap.title}</option>
+                <option value="${index}">Chapter ${index + 1}: ${escapeHtml(chap.title)}</option>
             `).join('');
             
             // Bind Mobile Select Event
-            mobileChapterSelect.onchange = (e) => loadChapter(parseInt(e.target.value));
+            mobileChapterSelect.onchange = (e) => loadChapter(parseInt(e.target.value, 10));
         }
 
         function loadChapter(index) {
-            if (index < 0 || index >= currentBook.chapters.length) return;
+            if (!currentBook || index < 0 || index >= currentBook.chapters.length) return;
             
             currentChapterIndex = index;
             const chapter = currentBook.chapters[index];
+
+            // Persist last chapter per book
+            const savedState = loadReaderState();
+            savedState.chaptersByBook[String(currentBook.id)] = index;
+            saveReaderState(savedState);
 
             // Update UI State for Active Chapter
             document.querySelectorAll('#desktopChapterList button').forEach(btn => {
@@ -384,6 +445,14 @@
             readingPane.scrollTop = 0;
         }
 
+        // Delegated grid click handler
+        grid.addEventListener('click', (e) => {
+            const btn = e.target.closest('.open-reader-btn');
+            if (btn && btn.dataset.bookId) {
+                openReader(btn.dataset.bookId);
+            }
+        });
+
         // Navigation Handlers
         btnPrev.addEventListener('click', () => loadChapter(currentChapterIndex - 1));
         btnNext.addEventListener('click', () => loadChapter(currentChapterIndex + 1));
@@ -395,13 +464,11 @@
 
         // Search Filter
         searchInput.addEventListener('input', (e) => {
-            const term = e.target.value.toLowerCase();
-            const filtered = books.filter(book => 
-                book.title.toLowerCase().includes(term) || 
-                book.author.toLowerCase().includes(term) ||
-                book.category.toLowerCase().includes(term)
-            );
-            renderBooks(filtered);
+            const term = e.target.value;
+            const savedState = loadReaderState();
+            savedState.search = term;
+            saveReaderState(savedState);
+            renderBooks(filterBooksList(term));
         });
 
         // Close on outside click

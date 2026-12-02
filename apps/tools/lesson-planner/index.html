@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson Planner Pro | KlassKit</title>
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+  <!-- Early Synchronous Theme Init & Hub Sync -->
+  <script src="../../../js/theme-init.js" data-theme-key="theme_lesson-planner"></script>
+
+  <!-- Core Typography: Fredoka + Nunito + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Stylesheets (?v=2) -->
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=2" />
+  <link rel="stylesheet" href="../../../css/base.css?v=2" />
+  <link rel="stylesheet" href="../../../css/components.css?v=2" />
+  <link rel="stylesheet" href="./style.css?v=2" />
+
+  <!-- Deferred Runtime Scripts -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js"></script>
+  <script defer src="./js/data.js?v=2"></script>
+  <script defer src="./js/coach.js?v=2"></script>
+  <script defer src="./js/live-teach.js?v=2"></script>
+  <script defer src="./js/binder.js?v=2"></script>
+  <script defer src="./script.js?v=2"></script>
+  <script defer src="/js/analytics.js"></script>
+</head>
+
+<body class="opacity-0 transition-opacity duration-200 font-body text-ink min-h-screen">
+
+  <!-- FLOATING GLASSMORPHIC PRO HEADER -->
+  <div class="lp-shell-wrap px-3 sm:px-4 pt-3 sm:pt-4 no-print">
+    <header class="lp-glass-panel p-4 md:p-5 flex flex-col xl:flex-row justify-between items-center gap-4 animate-slide-down">
+      <div class="flex flex-wrap items-center justify-center xl:justify-start gap-3.5 min-w-0">
+        <div class="w-12 h-12 lp-solid-blue border-3 border-line dark:border-slate-500 rounded-2xl flex items-center justify-center shadow-hard -rotate-2 shrink-0 transition-transform hover:rotate-0">
+          <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+        </div>
+        <div class="text-center sm:text-left min-w-0">
+          <p class="font-heading font-bold text-ink-muted tracking-widest uppercase text-[11px] leading-none mb-1">
+            ESL Course Binder &amp; Live Teach Pacer
+          </p>
+          <h1 class="font-heading font-bold text-2xl sm:text-3xl text-ink uppercase tracking-tight leading-none">
+            LESSON <span class="text-pink">PLANNER</span>
+          </h1>
+        </div>
+
+        <span class="lp-pro-pill lp-solid-orange">
+          <i data-lucide="crown" class="w-3.5 h-3.5"></i>
+          <span>PRO</span>
+        </span>
+
+        <span id="syncStatusBadge" class="lp-badge lp-solid-blue" title="Cloud Sync Status">
+          <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+          <span id="syncStatusText">Syncing...</span>
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-2 shrink-0">
+        <button id="undoBtn" type="button" class="lp-btn lp-btn-sm" title="Undo (Ctrl+Z)" aria-label="Undo">
+          <i data-lucide="undo-2" class="w-4 h-4"></i>
+        </button>
+        <button id="redoBtn" type="button" class="lp-btn lp-btn-sm" title="Redo (Ctrl+Y)" aria-label="Redo">
+          <i data-lucide="redo-2" class="w-4 h-4"></i>
+        </button>
+
+        <label for="sampleSelect" class="sr-only">Load sample template</label>
+        <select id="sampleSelect" class="lp-select" style="width:auto; min-width:168px; padding:0.4rem 0.65rem;">
+          <option value="">Load Sample...</option>
+          <option value="sample-job-fair">Job Fair — ESA (80m)</option>
+          <option value="sample-shopping-mall">Shopping Mall — TPR (80m)</option>
+          <option value="blank">Blank Pro Template</option>
+        </select>
+
+        <button id="openSavedBtn" type="button" class="lp-btn lp-solid-blue">
+          <i data-lucide="book-marked" class="w-4 h-4"></i>
+          <span>Binder (<span id="savedCountBadge">0</span>)</span>
+        </button>
+
+        <button id="launchLiveTeachBtn" type="button" class="lp-btn lp-solid-pink" title="Open Full-Screen Stage Timer">
+          <i data-lucide="play" class="w-4 h-4"></i>
+          <span>Live Teach</span>
+        </button>
+
+        <button id="saveLessonBtn" type="button" class="lp-btn lp-solid-green" title="Save Lesson (Ctrl+S)">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          <span>Save</span>
+        </button>
+
+        <button id="openPrintBtn" type="button" class="lp-btn lp-solid-orange">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Print / Export</span>
+        </button>
+
+        <button id="themeToggleBtn" type="button" class="lp-btn" aria-label="Toggle Light/Dark Mode" title="Toggle Light/Dark Mode">
+          <span id="themeToggleIconSlot" class="inline-flex items-center justify-center">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </span>
+          <span id="themeToggleLabel">Blackboard</span>
+        </button>
+      </div>
+    </header>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace no-print">
+
+    <!-- LEFT MAIN EDITOR -->
+    <div class="main-col">
+
+      <!-- STICKY COMMAND & LIVE TIME BUDGET BAR -->
+      <section id="secTimeBar" class="lp-command-bar" aria-label="Workspace Navigation and Time Budget">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="lp-tabs-strip" role="tablist" aria-label="Lesson Section Focus">
+            <button type="button" data-tab-btn="all" class="lp-tab-btn is-active">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+              <span>All Sections</span>
+            </button>
+            <button type="button" data-tab-btn="setup" class="lp-tab-btn">
+              <span>1-3. Setup &amp; Aim</span>
+            </button>
+            <button type="button" data-tab-btn="language" class="lp-tab-btn">
+              <span>4. Language &amp; CCQs</span>
+            </button>
+            <button type="button" data-tab-btn="stages" class="lp-tab-btn">
+              <span>5. Stages</span>
+            </button>
+            <button type="button" data-tab-btn="closure" class="lp-tab-btn">
+              <span>Closure &amp; Next</span>
+            </button>
+          </div>
+
+          <div style="min-width:190px; flex:1; max-width:255px;">
+            <div style="display:flex; justify-content:space-between; font-size:0.7rem; font-weight:800; margin-bottom:4px;">
+              <span>TTT: <span id="tttPct">0%</span></span>
+              <span>STT: <span id="sttPct">0%</span></span>
+            </div>
+            <div class="lp-progress-track">
+              <div id="tttBar" style="background:var(--color-pink); width:50%; transition:width 0.2s;"></div>
+              <div id="sttBar" style="background:var(--color-green); width:50%; transition:width 0.2s;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div>
+            <label for="fStartTime" class="lp-label" style="margin-bottom:2px;">Start Time</label>
+            <input id="fStartTime" type="time" class="lp-input" style="width:116px; padding:0.28rem 0.5rem;" value="18:00" />
+          </div>
+          <div>
+            <label for="fMinsRequired" class="lp-label" style="margin-bottom:2px;">Target Mins</label>
+            <input id="fMinsRequired" type="number" min="10" max="240" class="lp-input" style="width:88px; padding:0.28rem 0.5rem;" value="80" />
+          </div>
+
+          <div class="time-stat">
+            <span class="time-stat-label">Planned</span>
+            <span class="time-stat-val" id="statPlanned">0m</span>
+          </div>
+          <div class="time-stat" id="statLeftBox">
+            <span class="time-stat-label">Mins Left</span>
+            <span class="time-stat-val" id="statLeft">80m</span>
+          </div>
+          <div class="time-stat">
+            <span class="time-stat-label">Stages</span>
+            <span class="time-stat-val" id="statStages">0</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 1: PREVIOUS LESSON SCAFFOLDING LINK -->
+      <section id="secPrev" data-section-group="setup" class="lp-card">
+        <div class="sec-head lp-tint-pink">
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span class="lp-badge lp-solid-pink">STEP 1</span>
+            <h2 style="font-size:1rem;">Previous Lesson Scaffolding Link</h2>
+          </div>
+          <button id="prevToggleBtn" type="button" class="lp-btn lp-btn-xs">
+            <span id="prevToggleIconSlot" class="inline-flex items-center justify-center">
+              <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+            </span>
+            <span id="prevToggleLabel">Hide</span>
+          </button>
+        </div>
+        <div id="prevBody" class="sec-body">
+          <div class="grid-2" style="align-items:end;">
+            <div>
+              <label for="prevLessonSelect" class="lp-label">Link Previous Lesson (for Scaffolding Audit)</label>
+              <select id="prevLessonSelect" class="lp-select"></select>
+            </div>
+            <div style="font-size:0.78rem; color:var(--lp-muted); padding-bottom:0.3rem;">
+              <strong>Coach Tip:</strong> Linking your previous class verifies Bloom cognitive continuity and surfaces clickable language chips to recycle.
+            </div>
+          </div>
+
+          <div id="customPrevBox" class="is-hidden" style="margin-top:0.75rem; padding:0.75rem; border:2px dashed var(--lp-border); border-radius:0.9rem; background:var(--lp-subtle);">
+            <div class="grid-3">
+              <div>
+                <label for="customPrevTitle" class="lp-label">Previous Lesson Title</label>
+                <input id="customPrevTitle" class="lp-input" placeholder="e.g., Lesson 1: Food Vocab" />
+              </div>
+              <div>
+                <label for="customPrevBloom" class="lp-label">Previous Bloom's Level</label>
+                <select id="customPrevBloom" class="lp-select">
+                  <option value="1">1 - Remember</option>
+                  <option value="2">2 - Understand</option>
+                  <option value="3">3 - Apply</option>
+                  <option value="4">4 - Analyze</option>
+                  <option value="5">5 - Evaluate</option>
+                  <option value="6">6 - Create</option>
+                </select>
+              </div>
+              <div>
+                <label for="customPrevTL" class="lp-label">Prior Target Language (comma-sep)</label>
+                <input id="customPrevTL" class="lp-input" placeholder="e.g., apple, banana, I like..." />
+              </div>
+            </div>
+          </div>
+
+          <div id="prevPreviewCard" class="is-hidden" style="margin-top:0.85rem; padding:0.75rem 0.9rem; border:2px solid var(--lp-border); border-radius:0.9rem; background:var(--lp-subtle);">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem;">
+              <strong id="prevPreviewTitle" style="font-size:0.86rem;"></strong>
+              <span id="prevPreviewBloom" class="lp-badge lp-solid-blue"></span>
+            </div>
+            <div id="prevPreviewAim" style="font-size:0.78rem; margin-top:0.3rem; color:var(--lp-muted);"></div>
+            <div style="margin-top:0.6rem; display:flex; flex-wrap:wrap; align-items:center; gap:0.45rem;">
+              <span style="font-size:0.7rem; font-weight:800; text-transform:uppercase; color:var(--lp-muted);">Recycle Today:</span>
+              <div id="prevRecycleChips" style="display:flex; flex-wrap:wrap; gap:0.35rem;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 2: COURSE BINDER HEADER & CEFR -->
+      <section id="secHeader" data-section-group="setup" class="lp-card">
+        <div class="sec-head lp-tint-blue">
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span class="lp-badge lp-solid-blue">STEP 2</span>
+            <h2 style="font-size:1rem;">Course Binder Header, CEFR &amp; Methodology</h2>
+          </div>
+        </div>
+        <div class="sec-body" style="display:flex; flex-direction:column; gap:0.75rem;">
+          <div class="grid-5">
+            <div>
+              <label for="fTeacher" class="lp-label">Teacher(s)</label>
+              <input id="fTeacher" class="lp-input" placeholder="e.g., Robby & Ref" />
+            </div>
+            <div>
+              <label for="fPA" class="lp-label">PA / Co-Teacher</label>
+              <input id="fPA" class="lp-input" placeholder="e.g., Dimas" />
+            </div>
+            <div>
+              <label for="fClassCode" class="lp-label">Class Code</label>
+              <input id="fClassCode" class="lp-input" placeholder="e.g., TB3-038" />
+            </div>
+            <div>
+              <label for="fClassroom" class="lp-label">Classroom</label>
+              <input id="fClassroom" class="lp-input" placeholder="e.g., Lemon" />
+            </div>
+            <div>
+              <label for="fCefr" class="lp-label">CEFR Level</label>
+              <select id="fCefr" class="lp-select">
+                <option value="Pre-A1">Pre-A1</option>
+                <option value="A1">A1</option>
+                <option value="A2">A2</option>
+                <option value="B1">B1</option>
+                <option value="B2">B2</option>
+                <option value="C1">C1</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-5">
+            <div>
+              <label for="fAgeGroup" class="lp-label">Age Group</label>
+              <select id="fAgeGroup" class="lp-select">
+                <option value="Young Learners (5-10)">Young Learners (5-10)</option>
+                <option value="Pre-Teens (11-13)">Pre-Teens (11-13)</option>
+                <option value="Teens (14-17)">Teens (14-17)</option>
+                <option value="Adults (18+)">Adults (18+)</option>
+              </select>
+            </div>
+            <div>
+              <label for="fStudents" class="lp-label">Students</label>
+              <input id="fStudents" type="number" min="1" class="lp-input" placeholder="12" />
+            </div>
+            <div>
+              <label for="fDate" class="lp-label">Date</label>
+              <input id="fDate" type="date" class="lp-input" />
+            </div>
+            <div>
+              <label for="fLessonNo" class="lp-label">Lesson No. / ACH</label>
+              <input id="fLessonNo" class="lp-input" placeholder="e.g., Lesson 2" />
+            </div>
+            <div>
+              <label for="fTitle" class="lp-label">Lesson Title</label>
+              <input id="fTitle" class="lp-input" placeholder="e.g., Job Fair Speaking" />
+            </div>
+          </div>
+
+          <div style="padding:0.7rem; border:2px solid var(--lp-border); border-radius:0.9rem; background:var(--lp-subtle); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.65rem;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.55rem;">
+              <label for="fMethodology" class="lp-label" style="margin:0;">Methodology:</label>
+              <select id="fMethodology" class="lp-select" style="width:auto; font-weight:700;">
+                <option value="ESA">ESA (Engage - Study - Activate)</option>
+                <option value="PPP">PPP (Presentation - Practice - Production)</option>
+                <option value="TBL">TBL (Task-Based Learning)</option>
+                <option value="TPR">TPR (Total Physical Response)</option>
+                <option value="TTT">TTT (Test - Teach - Test)</option>
+                <option value="Guided Discovery">Guided Discovery</option>
+              </select>
+              <button id="toggleMethodInfoBtn" type="button" class="lp-btn lp-btn-xs lp-solid-orange" title="Explain this methodology">
+                <i data-lucide="circle-help" class="w-3.5 h-3.5"></i>
+                <span>Info</span>
+              </button>
+            </div>
+            <button id="generateStarterBtn" type="button" class="lp-btn lp-btn-sm lp-solid-green">
+              <i data-lucide="zap" class="w-4 h-4"></i>
+              <span>Generate Starter Stages</span>
+            </button>
+          </div>
+          <div id="methodologyInfoBox" class="is-hidden stage-tip-box"></div>
+        </div>
+      </section>
+
+      <!-- STEP 3: GUIDED SMART AIM BUILDER -->
+      <section id="secAim" data-section-group="setup" class="lp-card">
+        <div class="sec-head lp-tint-orange">
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span class="lp-badge lp-solid-orange">STEP 3</span>
+            <h2 style="font-size:1rem;">Guided SMART Aim Builder (Bloom's Taxonomy)</h2>
+          </div>
+          <div style="display:flex; align-items:center; gap:0.4rem;">
+            <button id="fillExampleAimBtn" type="button" class="lp-btn lp-btn-xs lp-solid-blue" title="Fill an example measurable aim for the active Bloom tab">
+              <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+              <span>Example Aim</span>
+            </button>
+            <span id="aimBloomBadge" class="lp-badge">No Verb Picked</span>
+          </div>
+        </div>
+        <div class="sec-body" style="display:flex; flex-direction:column; gap:0.75rem;">
+          <div>
+            <label class="lp-label">1. Pick a Bloom's Cognitive Level &amp; Measurable Verb</label>
+            <div id="bloomTabs" class="bloom-tabs"></div>
+            <div id="bloomVerbsBox" style="margin-top:0.55rem; padding:0.7rem; border:2px solid var(--lp-border); border-radius:0.9rem; background:var(--lp-subtle);">
+              <div id="bloomDesc" style="font-size:0.75rem; font-weight:800; margin-bottom:0.45rem;"></div>
+              <div id="bloomVerbsList" style="display:flex; flex-wrap:wrap; gap:0.4rem;"></div>
+            </div>
+          </div>
+
+          <div>
+            <label for="fAimGoal" class="lp-label">2. Complete Your Primary Measurable Aim</label>
+            <div style="display:flex; flex-wrap:wrap; gap:0.55rem; align-items:center;">
+              <select id="fAimStarter" aria-label="Aim starter phrase" class="lp-select lp-solid-orange" style="width:auto; font-weight:800;">
+                <option value="SWBAT">SWBAT</option>
+                <option value="Students will be able to">Students will be able to</option>
+              </select>
+              <span id="lockedVerbPill" class="lp-badge lp-solid-green" style="padding:0.4rem 0.85rem; font-size:0.82rem;">[pick verb]</span>
+              <input id="fAimGoal" class="lp-input" style="flex:1; min-width:220px;" placeholder="e.g., 'going to' and 'that' to talk about jobs at a job fair" />
+            </div>
+          </div>
+
+          <div>
+            <label for="fAimSecondary" class="lp-label">Secondary / Subsidiary Aim (Optional)</label>
+            <input id="fAimSecondary" class="lp-input" placeholder="e.g., Build speaking fluency during 60-second partner pitches" />
+          </div>
+
+          <div id="vagueVerbAlert" class="is-hidden lp-tint-pink" style="padding:0.65rem 0.85rem; border:2.5px solid var(--lp-border); border-radius:0.85rem; font-size:0.78rem; font-weight:700; display:flex; align-items:flex-start; gap:0.45rem;"></div>
+
+          <div style="padding:0.7rem 0.9rem; border:2.5px solid var(--lp-border); border-radius:0.9rem; background:var(--lp-subtle);">
+            <div style="font-size:0.65rem; font-weight:800; text-transform:uppercase; color:var(--lp-muted);">Full Lesson Aim Preview</div>
+            <div id="fullAimPreview" class="font-display" style="font-size:0.98rem; font-weight:700; margin-top:2px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 4: TARGET LANGUAGE, CCQS/ICQS & MATERIALS -->
+      <section id="secLang" data-section-group="language" class="lp-card">
+        <div class="sec-head lp-tint-green">
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span class="lp-badge lp-solid-green">STEP 4</span>
+            <h2 style="font-size:1rem;">Target Language, CCQs/ICQs &amp; Auto-Synced Materials</h2>
+          </div>
+        </div>
+        <div class="sec-body" style="display:flex; flex-direction:column; gap:0.85rem;">
+          <div class="grid-3">
+            <div>
+              <label for="fTLVocab" class="lp-label">Vocabulary (comma-separated)</label>
+              <input id="fTLVocab" class="lp-input" placeholder="e.g., bakery, bookshop, market" />
+            </div>
+            <div>
+              <label for="fTLGrammar" class="lp-label">Grammar / Structures</label>
+              <input id="fTLGrammar" class="lp-input" placeholder="e.g., going to, that, Can you buy...?" />
+            </div>
+            <div>
+              <label for="fTLSpeaking" class="lp-label">Speaking / Phonics</label>
+              <input id="fTLSpeaking" class="lp-input" placeholder="e.g., job fair dialogue, /sh/ sound" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="fCcqs" class="lp-label">Concept &amp; Instruction Checking Questions (CCQs / ICQs)</label>
+              <textarea id="fCcqs" class="lp-textarea" placeholder="e.g., Is 'going to' for past or future? (Future) | How many shops do you draw? (4)"></textarea>
+            </div>
+            <div>
+              <label for="fChallenges" class="lp-label">Student Challenges / Anticipated Problems &amp; Solutions</label>
+              <textarea id="fChallenges" class="lp-textarea" placeholder="e.g., SS may confuse 'going to' with 'will' -> Model future plans on board."></textarea>
+            </div>
+          </div>
+
+          <div>
+            <label for="extraMaterialInput" class="lp-label">Materials Needed (Auto-Synced from [brackets] + Extra)</label>
+            <div style="display:flex; gap:0.45rem; margin-bottom:0.45rem;">
+              <input id="extraMaterialInput" class="lp-input" placeholder="Add extra material &amp; press Enter..." />
+              <button id="addExtraMaterialBtn" type="button" class="lp-btn lp-btn-sm lp-solid-orange">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Add</span>
+              </button>
+            </div>
+            <div id="mainMaterialsChips" style="display:flex; flex-wrap:wrap; gap:0.35rem; min-height:42px; padding:0.45rem; border:2px dashed var(--lp-border); border-radius:0.85rem; background:var(--lp-subtle);"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 5: DYNAMIC STAGE CONTROL TABLE -->
+      <section id="secStages" data-section-group="stages" class="lp-card">
+        <div class="sec-head lp-tint-orange">
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span class="lp-badge lp-solid-orange">STEP 5</span>
+            <h2 style="font-size:1rem;">Dynamic Stage Control Table</h2>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.4rem;">
+            <button id="autoFitBtn" type="button" class="lp-btn lp-btn-xs lp-solid-blue" title="Proportionally adjust stage durations to fit Target Mins">
+              <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+              <span>Auto-Fit Time</span>
+            </button>
+            <button id="collapseAllBtn" type="button" class="lp-btn lp-btn-xs">
+              <i data-lucide="chevrons-up" class="w-3.5 h-3.5"></i>
+              <span id="collapseAllLabel">Collapse All</span>
+            </button>
+            <label style="display:inline-flex; align-items:center; gap:0.4rem; font-size:0.75rem; font-weight:800; cursor:pointer; background:var(--lp-surface); padding:0.25rem 0.6rem; border:2px solid var(--lp-border); border-radius:0.75rem;">
+              <input type="checkbox" id="showcaseFilterToggle" />
+              <i data-lucide="star" class="w-3.5 h-3.5 text-orange"></i>
+              <span>Showcase Only</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="sec-body">
+          <div style="font-size:0.78rem; color:var(--lp-muted); margin-bottom:0.75rem;">
+            <strong>Pro Tip:</strong> Drag stages via the handle, click <strong>Auto-Fit Time</strong> to match your class length, or wrap props like <code>[handout]</code> inside any procedure.
+          </div>
+
+          <div id="stagesList"></div>
+
+          <div id="quickAddBar" style="margin-top:0.85rem; padding:0.7rem; border:2px dashed var(--lp-border); border-radius:0.9rem; background:var(--lp-subtle);">
+            <div style="font-size:0.7rem; font-weight:800; text-transform:uppercase; margin-bottom:0.45rem; color:var(--lp-muted);">+ Quick Add Stage:</div>
+            <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+              <button type="button" data-quick-type="Opening Routine" data-quick-timing="5" data-quick-int="T-C" class="lp-btn lp-btn-xs lp-solid-blue">+ Opening Routine</button>
+              <button type="button" data-quick-type="Warmer" data-quick-timing="5" data-quick-int="S-S" class="lp-btn lp-btn-xs lp-solid-orange">+ Warmer</button>
+              <button type="button" data-quick-type="Lead-in" data-quick-timing="5" data-quick-int="T-S" class="lp-btn lp-btn-xs lp-solid-orange">+ Lead-in</button>
+              <button type="button" data-quick-type="Language Presentation" data-quick-timing="10" data-quick-int="T-S" class="lp-btn lp-btn-xs lp-solid-pink">+ Presentation</button>
+              <button type="button" data-quick-type="Controlled Practice" data-quick-timing="10" data-quick-int="Individual" class="lp-btn lp-btn-xs lp-solid-green">+ Controlled Practice</button>
+              <button type="button" data-quick-type="Freer Practice" data-quick-timing="12" data-quick-int="S-S" class="lp-btn lp-btn-xs lp-solid-green">+ Freer Practice</button>
+              <button type="button" data-quick-type="Pre-Task" data-quick-timing="8" data-quick-int="T-S,S-S" class="lp-btn lp-btn-xs lp-solid-orange">+ Pre-Task</button>
+              <button type="button" data-quick-type="Task" data-quick-timing="15" data-quick-int="S-S" class="lp-btn lp-btn-xs lp-solid-orange">+ Task</button>
+              <button type="button" data-quick-type="Post-Task" data-quick-timing="10" data-quick-int="S-C" class="lp-btn lp-btn-xs lp-solid-orange">+ Post-Task</button>
+              <button type="button" data-quick-type="Consolidation" data-quick-timing="8" data-quick-int="S-S" class="lp-btn lp-btn-xs lp-solid-blue">+ Consolidation</button>
+              <button type="button" data-quick-type="Closing Routine" data-quick-timing="5" data-quick-int="T-C" class="lp-btn lp-btn-xs lp-solid-pink">+ Closing Routine</button>
+              <button type="button" data-quick-type="Custom" data-quick-timing="5" data-quick-int="T-S" class="lp-btn lp-btn-xs">+ Blank Stage</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLOSURE COACH, REFLECTION & SEQUENCE HANDOFF -->
+      <section id="secClosure" data-section-group="closure" class="lp-card">
+        <div class="sec-head lp-tint-blue">
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span class="lp-badge lp-solid-blue">CLOSURE &amp; NEXT</span>
+            <h2 style="font-size:1rem;">Closure Coach, Reflection &amp; Next Lesson Handoff</h2>
+          </div>
+          <button id="nextSequenceBtn" type="button" class="lp-btn lp-btn-xs lp-solid-green">
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            <span>Start Next Lesson in Sequence</span>
+          </button>
+        </div>
+        <div class="sec-body" style="display:flex; flex-direction:column; gap:0.85rem;">
+          <div class="grid-3">
+            <div class="lp-card-sm" style="padding:0.7rem; background:var(--lp-subtle);">
+              <strong style="font-size:0.82rem;">1. Consolidate &amp; Verify Aim</strong>
+              <p style="font-size:0.75rem; margin:0.25rem 0 0; color:var(--lp-muted);">Verify students produced your SWBAT target language independently.</p>
+            </div>
+            <div class="lp-card-sm" style="padding:0.7rem; background:var(--lp-subtle);">
+              <strong style="font-size:0.82rem;">2. Quick Exit Game / Check</strong>
+              <p style="font-size:0.75rem; margin:0.25rem 0 0; color:var(--lp-muted);">End with final student recall (unscramble, exit ticket, 60-second recap).</p>
+            </div>
+            <div class="lp-card-sm" style="padding:0.7rem; background:var(--lp-subtle);">
+              <strong style="font-size:0.82rem;">3. Positive Closing Routine</strong>
+              <p style="font-size:0.75rem; margin:0.25rem 0 0; color:var(--lp-muted);">Homework reminder, stickers/rewards, tidy desks, and calm line-up.</p>
+            </div>
+          </div>
+
+          <div>
+            <div class="lp-label">One-Click Closure Strategies (Appends to Stage Table):</div>
+            <div id="closureButtons" style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.35rem;">
+              <button type="button" data-closure-preset="unscramble" class="lp-btn lp-btn-sm lp-solid-orange">+ Unscramble Game</button>
+              <button type="button" data-closure-preset="exit-ticket" class="lp-btn lp-btn-sm lp-solid-green">+ Exit Ticket</button>
+              <button type="button" data-closure-preset="pair-recap" class="lp-btn lp-btn-sm lp-solid-blue">+ 1-Sentence Pair Recap</button>
+              <button type="button" data-closure-preset="closing-routine" class="lp-btn lp-btn-sm lp-solid-pink">+ Line Up &amp; Stickers</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="padding-top:0.4rem; border-top:2px dashed var(--lp-border);">
+            <div>
+              <label for="fReflWell" class="lp-label">Post-Lesson Reflection: What Went Well</label>
+              <textarea id="fReflWell" class="lp-textarea" placeholder="Note activities students loved or structures they mastered cleanly..."></textarea>
+            </div>
+            <div>
+              <label for="fReflNext" class="lp-label">Next Class Carry-Over Notes (Auto-carries into Next Lesson)</label>
+              <textarea id="fReflNext" class="lp-textarea" placeholder="Note what to review first in the next class..."></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- RIGHT STICKY SIDEBAR -->
+    <aside class="sidebar-sticky">
+
+      <!-- 8-Point Pedagogy Coach -->
+      <section class="lp-card">
+        <div class="sec-head lp-tint-orange">
+          <div style="display:flex; align-items:center; gap:0.45rem;">
+            <i data-lucide="brain" class="w-4 h-4 text-orange"></i>
+            <h2 style="font-size:0.98rem;">Smart Pedagogy Coach</h2>
+          </div>
+          <span id="coachScoreBadge" class="lp-badge lp-solid-green" style="font-size:0.82rem;">0%</span>
+        </div>
+        <div class="sec-body" style="display:flex; flex-direction:column; gap:0.7rem;">
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:0.7rem; font-weight:800; margin-bottom:4px;">
+              <span>LESSON READINESS (8-PT PRO)</span>
+              <span id="coachScoreLabel">Needs Polish</span>
+            </div>
+            <div class="lp-progress-track">
+              <div id="coachScoreBar" style="width:0%; background:var(--color-green); transition:width 0.25s;"></div>
+            </div>
+          </div>
+
+          <div id="auditList" style="display:flex; flex-direction:column; gap:0.5rem; max-height:42vh; overflow-y:auto; padding-right:2px;"></div>
+        </div>
+      </section>
+
+      <!-- Stage Pacing Timeline Mini-Map -->
+      <section class="lp-card">
+        <div class="sec-head lp-tint-blue">
+          <div style="display:flex; align-items:center; gap:0.45rem;">
+            <i data-lucide="clock" class="w-4 h-4 text-blue"></i>
+            <h3 style="font-size:0.94rem;">Stage Timeline Map</h3>
+          </div>
+        </div>
+        <div class="sec-body" style="display:flex; flex-direction:column; gap:0.55rem;">
+          <div id="stageTimelineBar" class="timeline-map-track"></div>
+          <div id="stageTimelineLegend" style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--lp-muted);"></div>
+        </div>
+      </section>
+
+      <!-- Auto-Synced Materials Prep Checklist -->
+      <section class="lp-card">
+        <div class="sec-head lp-tint-green">
+          <div style="display:flex; align-items:center; gap:0.45rem;">
+            <i data-lucide="backpack" class="w-4 h-4 text-green"></i>
+            <h3 style="font-size:0.94rem;">Prep Checklist</h3>
+          </div>
+          <div style="display:flex; align-items:center; gap:0.35rem;">
+            <button id="copyMatsBtn" type="button" class="lp-btn lp-btn-xs" title="Copy Materials Checklist">
+              <i data-lucide="clipboard-copy" class="w-3.5 h-3.5"></i>
+            </button>
+            <span id="sidebarMatCount" class="lp-badge lp-solid-orange">0</span>
+          </div>
+        </div>
+        <div class="sec-body" style="max-height:240px; overflow-y:auto;">
+          <div id="sidebarMaterialsList" style="display:flex; flex-direction:column; gap:0.4rem;"></div>
+        </div>
+      </section>
+
+    </aside>
+  </main>
+
+  <!-- LIVE TEACH MODE FULL-SCREEN OVERLAY -->
+  <div id="liveTeachModal" class="live-teach-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="liveLessonTitle">
+    <div class="lp-shell-wrap w-full flex flex-col gap-4 my-auto">
+      <div class="lp-glass-panel p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="lp-badge lp-solid-pink" id="liveStageCounter">Stage 1 of 1</span>
+          <h2 id="liveLessonTitle" class="font-display text-xl sm:text-2xl truncate">Live Teach Session</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="liveChimeToggleBtn" type="button" class="lp-btn lp-btn-sm" aria-label="Toggle timer chime" title="Toggle timer end chime">
+            <span id="liveChimeIconSlot" class="inline-flex items-center justify-center">
+              <i data-lucide="volume-2" class="w-4 h-4"></i>
+            </span>
+          </button>
+          <button id="liveCloseBtn" type="button" class="lp-btn lp-btn-sm lp-solid-pink">
+            <i data-lucide="x" class="w-4 h-4"></i>
+            <span>Exit Live Teach</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="lp-card p-6 sm:p-8 flex flex-col gap-5">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b-2 pb-4" style="border-color:var(--lp-border);">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <span id="liveStageType" class="lp-badge lp-solid-blue" style="font-size:0.95rem; padding:0.35rem 0.9rem;">Stage</span>
+              <span id="liveClockWindow" class="clock-pill">18:00 - 18:05</span>
+              <span id="liveShowcaseBadge" class="is-hidden lp-badge lp-solid-orange">Showcase Stage</span>
+            </div>
+            <div id="liveStageInteractions" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="text-center sm:text-right">
+            <div id="liveTimerDisplay" class="live-timer-readout">05:00</div>
+            <div id="liveTimerStatus" style="font-size:0.78rem; font-weight:800; text-transform:uppercase; color:var(--lp-muted); margin-top:4px;">Paused</div>
+          </div>
+        </div>
+
+        <div class="lp-progress-track" style="height:18px;">
+          <div id="liveStageProgressBar" style="width:0%; background:var(--color-orange); transition:width 0.35s ease;"></div>
+        </div>
+
+        <div id="liveStageAimBox" class="is-hidden stage-tip-box" style="margin-top:0; font-size:0.9rem; font-weight:700;"></div>
+
+        <div id="liveStageProcedure" style="font-size:clamp(1.1rem, 2.2vw, 1.45rem); font-weight:700; line-height:1.55; padding:0.5rem 0;"></div>
+
+        <div class="flex flex-col gap-2">
+          <div class="lp-label">Stage Props / Materials:</div>
+          <div id="liveStageMaterials" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div id="liveCcqPeek" class="is-hidden stage-tip-box" style="font-size:0.85rem; font-weight:700;"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t-2" style="border-color:var(--lp-border);">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="livePrevStageBtn" type="button" class="lp-btn">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              <span>Prev</span>
+            </button>
+            <button id="livePlayPauseBtn" type="button" class="lp-btn lp-solid-green">
+              <span id="livePlayIconSlot" class="inline-flex items-center justify-center">
+                <i data-lucide="play" class="w-5 h-5"></i>
+              </span>
+              <span id="livePlayLabel">Start</span>
+            </button>
+            <button id="liveMinusMinBtn" type="button" class="lp-btn lp-btn-sm">-1m</button>
+            <button id="livePlusMinBtn" type="button" class="lp-btn lp-btn-sm lp-solid-orange">+1m</button>
+            <button id="liveResetTimerBtn" type="button" class="lp-btn lp-btn-sm" aria-label="Reset timer" title="Reset stage timer">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            </button>
+            <button id="liveNextStageBtn" type="button" class="lp-btn lp-solid-blue">
+              <span>Next Stage</span>
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <span id="liveNextPreview" style="font-size:0.8rem; font-weight:800; color:var(--lp-muted);"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL -->
+  <div id="confirmModal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-box animate-pop-in">
+      <div class="sec-head lp-tint-orange">
+        <h3 id="confirmTitle" style="font-size:1rem;">Confirm Action</h3>
+        <button id="confirmCloseBtn" type="button" class="lp-btn lp-btn-xs" aria-label="Close modal">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+      <div class="sec-body">
+        <p id="confirmMessage" style="font-size:0.85rem; margin:0 0 1rem; line-height:1.5;"></p>
+        <div style="display:flex; justify-content:flex-end; gap:0.55rem;">
+          <button id="confirmCancelBtn" type="button" class="lp-btn">Cancel</button>
+          <button id="confirmOkBtn" type="button" class="lp-btn lp-solid-green">Yes, Continue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVED LESSONS COURSE BINDER MODAL -->
+  <div id="savedModal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="savedModalTitle">
+    <div class="modal-box modal-box-lg animate-pop-in">
+      <div class="sec-head lp-tint-blue">
+        <div style="display:flex; align-items:center; gap:0.45rem;">
+          <i data-lucide="book-marked" class="w-4 h-4 text-blue"></i>
+          <h3 id="savedModalTitle" style="font-size:1rem;">Saved Lessons (Course Binder)</h3>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.45rem;">
+          <button id="exportSavedBtn" type="button" class="lp-btn lp-btn-xs lp-solid-green">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Export JSON</span>
+          </button>
+          <label class="lp-btn lp-btn-xs lp-solid-orange" style="margin:0;">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Import JSON</span>
+            <input id="importSavedInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="savedCloseBtn" type="button" class="lp-btn lp-btn-xs" aria-label="Close saved lessons">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            <span>Close</span>
+          </button>
+        </div>
+      </div>
+      <div class="sec-body" style="overflow-y:auto; display:flex; flex-direction:column; gap:0.75rem;">
+        <div class="grid-2">
+          <div>
+            <label for="savedSearchInput" class="lp-label">Search Saved Lessons</label>
+            <input id="savedSearchInput" type="search" class="lp-input" placeholder="Search title, vocab, grammar, teacher..." />
+          </div>
+          <div>
+            <label for="savedClassFilter" class="lp-label">Filter by Class Code</label>
+            <select id="savedClassFilter" class="lp-select">
+              <option value="">All Classes</option>
+            </select>
+          </div>
+        </div>
+        <div id="savedLessonsList" style="display:flex; flex-direction:column; gap:0.55rem;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINT / MULTI-LESSON BINDER MODAL -->
+  <div id="printModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="printModalTitle">
+    <div class="modal-box modal-box-lg animate-pop-in">
+      <div class="sec-head lp-tint-orange no-print">
+        <div style="display:flex; align-items:center; gap:0.45rem;">
+          <i data-lucide="printer" class="w-4 h-4 text-orange"></i>
+          <h3 id="printModalTitle" style="font-size:1rem;">Course Binder Print &amp; Export</h3>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.45rem;">
+          <button id="printModeCurrentBtn" type="button" class="lp-btn lp-btn-xs lp-solid-blue">Current Lesson</button>
+          <button id="printModeBinderBtn" type="button" class="lp-btn lp-btn-xs">Multi-Lesson Binder</button>
+          <button id="copyMarkdownBtn" type="button" class="lp-btn lp-btn-xs lp-solid-orange">
+            <i data-lucide="clipboard-copy" class="w-3.5 h-3.5"></i>
+            <span>Copy Markdown</span>
+          </button>
+          <button id="printTriggerBtn" type="button" class="lp-btn lp-btn-xs lp-solid-green">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Print / PDF</span>
+          </button>
+          <button id="printCloseBtn" type="button" class="lp-btn lp-btn-xs" aria-label="Close print preview">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            <span>Close</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="binderPickerWrap" class="is-hidden no-print" style="padding:0.65rem 1.15rem; border-bottom:2px solid var(--lp-border); background:var(--lp-subtle);">
+        <div class="lp-label" style="margin-bottom:0.35rem;">Include Saved Lessons in Printed Course Binder:</div>
+        <div id="binderLessonPicker" style="display:flex; flex-wrap:wrap; gap:0.4rem;"></div>
+      </div>
+
+      <div id="printContent" class="sec-body" style="overflow-y:auto; background:#ffffff; color:#18181b;"></div>
+    </div>
+  </div>
+
+  <!-- FLOATING TOAST -->
+  <div id="toast" role="status" aria-live="polite" class="toast no-print">
+    <span id="toastIconSlot" class="inline-flex items-center justify-center shrink-0">
+      <i data-lucide="info" class="w-4 h-4"></i>
+    </span>
+    <span id="toastText">Ready</span>
+  </div>
+
+</body>
+
+</html>

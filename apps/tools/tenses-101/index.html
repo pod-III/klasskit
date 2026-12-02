@@ -9,52 +9,7 @@
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
     <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
-    <script>
-        (function () {
-            function readStored(key) {
-                try {
-                    var raw = localStorage.getItem(key);
-                    if (raw == null) return null;
-                    try { return JSON.parse(raw); } catch (e) { return raw; }
-                } catch (e) { return null; }
-            }
-            function syncTheme(changedKey) {
-                var isDark;
-                if (changedKey === 'theme_hub') {
-                    var hubVal = readStored('theme_hub');
-                    isDark = hubVal ? hubVal === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                } else {
-                    var toolTheme = readStored('theme_tenses-101') || readStored('theme') || readStored('klasskit-theme');
-                    var hubTheme = readStored('theme_hub');
-                    isDark = toolTheme
-                        ? toolTheme === 'dark'
-                        : hubTheme
-                            ? hubTheme === 'dark'
-                            : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                }
-                document.documentElement.classList.toggle('dark', isDark);
-
-                var colorTheme = readStored('klasskit_colorTheme');
-                if (colorTheme && colorTheme !== 'classic') {
-                    document.documentElement.setAttribute('data-theme', colorTheme);
-                } else {
-                    document.documentElement.removeAttribute('data-theme');
-                }
-            }
-            syncTheme();
-            window.addEventListener('storage', function (e) {
-                if (
-                    e.key === 'theme_hub' ||
-                    e.key === 'theme_tenses-101' ||
-                    e.key === 'theme' ||
-                    e.key === 'klasskit-theme' ||
-                    e.key === 'klasskit_colorTheme'
-                ) {
-                    syncTheme(e.key);
-                }
-            });
-        })();
-    </script>
+    <script src="../../../js/theme-init.js" data-theme-key="theme_tenses-101"></script>
 
     <!-- Core Typography: Fredoka (Headings) + Nunito (Body) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -76,7 +31,7 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="h-screen w-screen overflow-hidden font-body text-dark dark:text-slate-100 flex flex-col">
+<body class="opacity-0 transition-opacity duration-200 h-screen w-screen overflow-hidden font-body text-dark dark:text-slate-100 flex flex-col">
 
     <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
     <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">

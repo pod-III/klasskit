@@ -7,9 +7,10 @@
     <title>Admin Dashboard — KlassKit</title>
     <link rel="icon" type="image/x-icon" href="../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../media/icon.webp" />
+    <link rel="icon" type="image/svg+xml" href="../media/icon.svg" />
     <link rel="apple-touch-icon" href="../media/icon-180.png" />
     <link rel="manifest" href="../manifest.json">
-    <meta name="theme-color" content="#1ea7fd">
+    <meta name="theme-color" content="#d43f35">
     <script src="../js/theme-init.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -49,8 +50,26 @@
         <!-- Branding -->
         <div class="p-5 border-b-[3px] border-line">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-card rounded-xl border-[3px] border-line flex items-center justify-center flex-shrink-0 shadow-[2px_2px_0_var(--border-primary)] transition-colors">
-                    <img src="../media/icon.webp" alt="KlassKit Logo" class="w-6 h-6 object-contain">
+                <div class="w-10 h-10 kk-logo-tile rounded-xl border-[3px] border-line flex items-center justify-center p-1 flex-shrink-0 shadow-[2px_2px_0_var(--border-primary)] transition-colors overflow-hidden">
+                    <svg class="kk-logo-svg" viewBox="0 0 100 100" role="img" aria-label="KlassKit Logo">
+                        <g transform="translate(2.8 2.8)" fill="var(--logo-shadow)" stroke="var(--logo-shadow)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+                            <rect x="9" y="4.5" width="26" height="89.5" rx="4.2"/>
+                            <path d="M52.3 41.7 L83 72.4 L89.04 94 L67.44 87.96 L36.74 57.26 Z"/>
+                            <path d="M24 52.94 L69.22 7.72 A11 11 0 0 1 84.78 23.28 L24 84.06 Z"/>
+                        </g>
+                        <g stroke-linejoin="round" stroke-linecap="round">
+                            <path d="M52.3 41.7 L83 72.4 L67.44 87.96 L36.74 57.26 Z" fill="var(--logo-pencil-lower)" stroke="var(--logo-stroke)" stroke-width="3"/>
+                            <path d="M53.73 57.27 L74.23 77.77 L76.71 75.29 L56.21 54.79 Z" fill="var(--logo-stripe)"/>
+                            <path d="M83 72.4 L89.04 94 L67.44 87.96 Z" fill="var(--logo-wood)"/>
+                            <path d="M86.75 85.79 L89.04 94 L80.84 91.7 Z" fill="var(--logo-tip, var(--logo-stroke))"/>
+                            <path d="M83 72.4 L89.04 94 L67.44 87.96 Z" fill="none" stroke="var(--logo-stroke)" stroke-width="3"/>
+                            <path d="M24 52.94 L65.83 11.12 L81.38 26.67 L24 84.06 Z" fill="var(--logo-pencil)" stroke="var(--logo-stroke)" stroke-width="3"/>
+                            <path d="M35.07 51.07 L68.82 17.32 L71.3 19.79 L37.55 53.54 Z" fill="var(--logo-stripe)"/>
+                            <path d="M65.83 11.12 L69.22 7.72 A11 11 0 0 1 84.78 23.28 L81.38 26.67 Z" fill="var(--logo-eraser)" stroke="var(--logo-stroke)" stroke-width="3"/>
+                            <rect x="9" y="4.5" width="26" height="89.5" rx="4.2" fill="var(--logo-ruler)" stroke="var(--logo-stroke)" stroke-width="3"/>
+                            <path d="M9 13 H19.2 M9 22.05 H14.8 M9 31.1 H19.2 M9 40.15 H14.8 M9 49.2 H19.2 M9 58.25 H14.8 M9 67.3 H19.2 M9 76.35 H14.8 M9 85.4 H19.2" stroke="var(--logo-stroke)" stroke-width="3" fill="none"/>
+                        </g>
+                    </svg>
                 </div>
                 <div>
                     <div class="font-heading text-xl text-ink leading-none">KlassKit</div>
@@ -63,11 +82,11 @@
         <div class="p-5 border-b-[3px] border-line">
             <div class="flex items-center gap-3">
                 <div id="adminAvatar"
-                    class="w-10 h-10 rounded-xl bg-blue border-[3px] border-line flex items-center justify-center font-heading text-white text-lg flex-shrink-0">
+                    class="w-10 h-10 rounded-xl bg-blue border-[3px] border-line flex items-center justify-center font-heading text-on-blue text-lg flex-shrink-0">
                     ?</div>
                 <div class="min-w-0">
                     <div id="adminName" class="font-bold text-ink text-sm truncate">Loading...</div>
-                    <div class="text-[10px] text-blue font-bold uppercase tracking-widest">Super Admin</div>
+                    <div class="text-[10px] text-blue-ink font-bold uppercase tracking-widest">Super Admin</div>
                 </div>
             </div>
         </div>
@@ -153,10 +172,10 @@
                 <div id="lastRefreshed" class="hidden lg:block text-xs text-ink-muted font-mono"></div>
                 <button type="button" id="theme-toggle" onclick="toggleAdminTheme()" title="Toggle Light/Dark theme" aria-label="Toggle theme"
                     class="neo-btn px-2.5 py-1.5 bg-card text-ink rounded-xl text-sm flex items-center gap-1.5">
-                    <span class="hidden dark:inline-flex items-center"><i data-lucide="sun" class="w-4 h-4 text-orange"></i></span>
-                    <span class="inline-flex dark:hidden items-center"><i data-lucide="moon" class="w-4 h-4 text-blue"></i></span>
+                    <span class="hidden dark:inline-flex items-center"><i data-lucide="sun" class="w-4 h-4 text-orange-ink"></i></span>
+                    <span class="inline-flex dark:hidden items-center"><i data-lucide="moon" class="w-4 h-4 text-blue-ink"></i></span>
                 </button>
-                <button type="button" onclick="fetchData()" class="neo-btn px-4 py-1.5 bg-blue text-white rounded-xl text-sm hidden md:inline-flex">
+                <button type="button" onclick="fetchData()" class="neo-btn px-4 py-1.5 bg-blue text-on-blue rounded-xl text-sm hidden md:inline-flex">
                     <i data-lucide="refresh-cw" class="w-4 h-4 refreshIcon"></i> Refresh
                 </button>
             </div>
@@ -164,7 +183,7 @@
 
         <!-- Floating Refresh Button for Mobile -->
         <button type="button" onclick="fetchData()" aria-label="Refresh dashboard data"
-            class="fixed bottom-6 right-6 z-30 neo-btn p-4 bg-blue text-white rounded-full shadow-lg md:hidden">
+            class="fixed bottom-6 right-6 z-30 neo-btn p-4 bg-blue text-on-blue rounded-full shadow-lg md:hidden">
             <i data-lucide="refresh-cw" class="w-6 h-6 refreshIcon"></i>
         </button>
 
@@ -630,7 +649,7 @@
                 <!-- Tabs -->
                 <div class="flex flex-wrap gap-2 mb-6">
                     <button type="button" onclick="setDataTab('progress')" id="datatab-progress"
-                        class="neo-btn px-4 py-2 bg-blue text-white rounded-xl text-sm font-bold">
+                        class="neo-btn px-4 py-2 bg-blue text-on-blue rounded-xl text-sm font-bold">
                         <i data-lucide="bar-chart-2" class="w-4 h-4"></i> Progress
                         <span id="datatab-count-progress" class="px-1.5 py-0.5 rounded-md bg-black/15 dark:bg-slate-950/50 text-[10px] font-mono">0</span>
                     </button>
@@ -844,7 +863,7 @@
                     <!-- Tracker Tabs -->
                     <div class="flex gap-2 mb-4">
                         <button type="button" onclick="setClassTab('admin')" id="classtab-admin"
-                            class="neo-btn px-4 py-2 bg-orange text-white rounded-xl text-sm font-bold">
+                            class="neo-btn px-4 py-2 bg-orange text-on-orange rounded-xl text-sm font-bold">
                             <i data-lucide="layout-list" class="w-4 h-4"></i> Admin Tasks
                             <span id="classtab-count-admin" class="px-1.5 py-0.5 rounded-md bg-black/15 dark:bg-slate-950/50 text-[10px] font-mono">0</span>
                         </button>
@@ -1135,7 +1154,7 @@
                                     <p class="text-ink-muted text-sm mt-1">Real-time storage orchestration across all
                                         active nodes</p>
                                 </div>
-                                <button type="button" onclick="syncAllStorage()" id="syncAllBtn" class="neo-btn px-4 py-2 bg-blue text-white rounded-xl text-sm">
+                                <button type="button" onclick="syncAllStorage()" id="syncAllBtn" class="neo-btn px-4 py-2 bg-blue text-on-blue rounded-xl text-sm">
                                     <i data-lucide="refresh-cw" class="w-4 h-4"></i> Synchronize All
                                 </button>
                             </div>
@@ -1362,7 +1381,7 @@
                                     <button type="button" onclick="resetAnnForm()"
                                         class="neo-btn flex-1 justify-center bg-surface-muted text-ink rounded-xl py-2.5 text-sm">Reset</button>
                                     <button type="submit"
-                                        class="neo-btn flex-[2] justify-center bg-blue text-white rounded-xl py-2.5 text-sm">Transmit</button>
+                                        class="neo-btn flex-[2] justify-center bg-blue text-on-blue rounded-xl py-2.5 text-sm">Transmit</button>
                                 </div>
                             </form>
                         </div>
@@ -1478,7 +1497,7 @@
                                     </div>
                                 </div>
                                 <button type="button" onclick="setView('announcements')"
-                                    class="neo-btn px-4 py-2 bg-orange text-white rounded-xl text-xs">
+                                    class="neo-btn px-4 py-2 bg-orange text-on-orange rounded-xl text-xs">
                                     Manage Announcements →
                                 </button>
                             </div>

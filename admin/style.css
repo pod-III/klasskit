@@ -60,28 +60,28 @@
 .neo-btn-blue:hover:not(:disabled) {
     background: var(--color-blue);
     border-color: var(--border-primary);
-    color: #ffffff;
+    color: var(--on-blue);
 }
 
 .neo-btn-pink,
 .neo-btn-pink:hover:not(:disabled) {
     background: var(--color-pink);
     border-color: var(--border-primary);
-    color: #ffffff;
+    color: var(--on-pink);
 }
 
 .neo-btn-green,
 .neo-btn-green:hover:not(:disabled) {
     background: var(--color-green);
     border-color: var(--border-primary);
-    color: #020617;
+    color: var(--on-green);
 }
 
 .neo-btn-orange,
 .neo-btn-orange:hover:not(:disabled) {
     background: var(--color-orange);
     border-color: var(--border-primary);
-    color: #ffffff;
+    color: var(--on-orange);
 }
 
 /* Brand solid Neo buttons keep crisp hover brightness instead of turning neutral gray */

@@ -562,13 +562,13 @@
 
 .view-toggle-btn.active {
     background: var(--surface-card);
-    color: var(--color-blue);
+    color: var(--blue-ink);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .dark .view-toggle-btn.active {
     background: var(--border-primary);
-    color: var(--color-blue);
+    color: var(--blue-ink);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
@@ -877,11 +877,11 @@
 }
 
 .filter-btn.active .icon-base {
-    color: var(--color-blue);
+    color: var(--blue-ink);
 }
 
 .filter-btn[data-category="printable"].active .icon-base {
-    color: var(--color-orange);
+    color: var(--orange-ink);
 }
 
 .pro-only-card.hidden,
@@ -1193,7 +1193,7 @@
 
 .library-filter-pill.active {
     background: var(--color-blue);
-    color: white;
+    color: var(--on-blue);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
 
@@ -1265,7 +1265,7 @@
 
 .settings-nav-btn.active {
     background: var(--surface-card);
-    color: var(--color-blue);
+    color: var(--blue-ink);
     border-color: var(--border-primary);
     box-shadow: 2px 2px 0 var(--shadow-color);
 }
@@ -1273,7 +1273,7 @@
 .dark .settings-nav-btn.active {
     background: var(--surface-card);
     border-color: var(--border-primary);
-    color: var(--color-blue);
+    color: var(--blue-ink);
     box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
@@ -1377,7 +1377,7 @@
 
 .settings-seg-btn.active {
     background: var(--color-blue);
-    color: white;
+    color: var(--on-blue);
     border-color: var(--border-primary);
     box-shadow: 2px 2px 0 var(--shadow-color);
 }
@@ -1407,7 +1407,7 @@ body.hub-reduce-motion .hub-card::before {
 .dark .pin-btn.is-pinned {
     background: var(--color-pink);
     border-color: #cbd5e1;
-    color: white;
+    color: var(--on-pink);
 }
 
 .dark .pin-btn.is-pinned:hover {
@@ -1860,7 +1860,7 @@ body.hub-reduce-motion .hub-card::before {
 
 .landing-example-tag:hover {
     background: var(--color-blue);
-    color: white;
+    color: var(--on-blue);
     border-color: var(--color-blue);
     transform: translateY(-1px);
 }
@@ -1873,7 +1873,7 @@ body.hub-reduce-motion .hub-card::before {
 
 .dark .landing-example-tag:hover {
     background: var(--color-blue);
-    color: white;
+    color: var(--on-blue);
     border-color: var(--color-blue);
 }
 
@@ -2164,7 +2164,7 @@ body.hub-reduce-motion .hub-card::before {
 
 .lp-btn--primary {
     background: var(--color-pink);
-    color: white;
+    color: var(--on-pink);
 }
 
 .lp-btn--primary:hover { filter: brightness(1.05); }
@@ -2292,11 +2292,11 @@ body.hub-reduce-motion .hub-card::before {
     margin-bottom: 1rem;
 }
 
-.dark .lp-hero-title { color: white; }
+.dark .lp-hero-title { color: var(--text-primary); }
 
 .lp-hero-title-accent {
-    color: var(--color-pink);
-    background: linear-gradient(transparent 62%, rgb(var(--color-pink-rgb) / 0.18) 62%);
+    color: rgb(var(--hero-accent-rgb));
+    background: linear-gradient(transparent 62%, rgb(var(--hero-accent-rgb) / 0.18) 62%);
     padding: 0 0.12em;
     border-radius: 0.2em;
 }
@@ -3127,4 +3127,18 @@ body.myspace-fullscreen #myspace-view > .relative.flex-1 {
     border-radius: var(--radius-2xl) !important;
     border-width: 4px !important;
     box-shadow: var(--shadow-xl) !important;
+}
+
+/* Theme-aware foreground overrides for accent icon tiles and tags */
+:is(.section-header-icon, .featured-card-action, .landing-step-number, .lp-card-head-icon, .lp-stat-icon, .lp-media-tag, .lp-app-icon, .lp-step-num, .lp-feature-icon).bg-pink {
+    color: var(--on-pink);
+}
+:is(.section-header-icon, .featured-card-action, .landing-step-number, .lp-card-head-icon, .lp-stat-icon, .lp-media-tag, .lp-app-icon, .lp-step-num, .lp-feature-icon).bg-orange {
+    color: var(--on-orange);
+}
+:is(.section-header-icon, .featured-card-action, .landing-step-number, .lp-card-head-icon, .lp-stat-icon, .lp-media-tag, .lp-app-icon, .lp-step-num, .lp-feature-icon).bg-green {
+    color: var(--on-green);
+}
+:is(.section-header-icon, .featured-card-action, .landing-step-number, .lp-card-head-icon, .lp-stat-icon, .lp-media-tag, .lp-app-icon, .lp-step-num, .lp-feature-icon).bg-blue {
+    color: var(--on-blue);
 }

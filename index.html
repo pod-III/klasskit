@@ -11,10 +11,11 @@
   <meta property="og:image" content="./media/spinwheel_preview.webp">
   <link rel="icon" type="image/x-icon" href="./media/icon.ico" />
   <link rel="icon" type="image/webp" href="./media/icon.webp" />
+  <link rel="icon" type="image/svg+xml" href="./media/icon.svg" />
 
   <link rel="apple-touch-icon" href="./media/icon-180.png" />
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#1ea7fd">
+  <meta name="theme-color" content="#d43f35">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,7 +42,7 @@
     .btn-chunky:focus-visible,
     .carousel-card:focus-visible,
     .link-focus:focus-visible {
-      outline: 3px solid var(--color-blue, #1ea7fd);
+      outline: 3px solid var(--blue-ink, #1ea7fd);
       outline-offset: 3px;
     }
 
@@ -125,8 +126,8 @@
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="min-h-screen flex flex-col p-0 pb-6 selection:bg-pink selection:text-white overflow-x-hidden">
-  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] btn-chunky bg-blue text-white px-4 py-2 rounded-xl font-heading text-sm border-3 border-line shadow-hard-sm">Skip to main content</a>
+<body class="min-h-screen flex flex-col p-0 pb-6 selection:bg-pink selection:text-on-pink overflow-x-hidden">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] btn-chunky bg-blue text-on-blue px-4 py-2 rounded-xl font-heading text-sm border-3 border-line shadow-hard-sm">Skip to main content</a>
 
   <!-- FULL-WIDTH STICKY GLASS HEADER -->
   <nav aria-label="Primary Navigation"
@@ -134,14 +135,32 @@
     <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
         <div
-          class="w-10 h-10 bg-card rounded-xl border-[3px] border-line flex items-center justify-center shadow-hard-sm dark:shadow-hard-sm-dark shrink-0">
-          <img src="./media/icon.webp" class="w-6 h-6 object-contain" alt="KlassKit Logo">
+          class="w-10 h-10 kk-logo-tile rounded-xl border-[3px] border-line flex items-center justify-center p-1 shadow-hard-sm dark:shadow-hard-sm-dark shrink-0 overflow-hidden">
+          <svg class="kk-logo-svg" viewBox="0 0 100 100" role="img" aria-label="KlassKit Logo">
+            <g transform="translate(2.8 2.8)" fill="var(--logo-shadow)" stroke="var(--logo-shadow)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <rect x="9" y="4.5" width="26" height="89.5" rx="4.2"/>
+              <path d="M52.3 41.7 L83 72.4 L89.04 94 L67.44 87.96 L36.74 57.26 Z"/>
+              <path d="M24 52.94 L69.22 7.72 A11 11 0 0 1 84.78 23.28 L24 84.06 Z"/>
+            </g>
+            <g stroke-linejoin="round" stroke-linecap="round">
+              <path d="M52.3 41.7 L83 72.4 L67.44 87.96 L36.74 57.26 Z" fill="var(--logo-pencil-lower)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M53.73 57.27 L74.23 77.77 L76.71 75.29 L56.21 54.79 Z" fill="var(--logo-stripe)"/>
+              <path d="M83 72.4 L89.04 94 L67.44 87.96 Z" fill="var(--logo-wood)"/>
+              <path d="M86.75 85.79 L89.04 94 L80.84 91.7 Z" fill="var(--logo-tip, var(--logo-stroke))"/>
+              <path d="M83 72.4 L89.04 94 L67.44 87.96 Z" fill="none" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M24 52.94 L65.83 11.12 L81.38 26.67 L24 84.06 Z" fill="var(--logo-pencil)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M35.07 51.07 L68.82 17.32 L71.3 19.79 L37.55 53.54 Z" fill="var(--logo-stripe)"/>
+              <path d="M65.83 11.12 L69.22 7.72 A11 11 0 0 1 84.78 23.28 L81.38 26.67 Z" fill="var(--logo-eraser)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <rect x="9" y="4.5" width="26" height="89.5" rx="4.2" fill="var(--logo-ruler)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M9 13 H19.2 M9 22.05 H14.8 M9 31.1 H19.2 M9 40.15 H14.8 M9 49.2 H19.2 M9 58.25 H14.8 M9 67.3 H19.2 M9 76.35 H14.8 M9 85.4 H19.2" stroke="var(--logo-stroke)" stroke-width="3" fill="none"/>
+            </g>
+          </svg>
         </div>
         <span class="font-heading font-bold text-xl sm:text-2xl text-ink uppercase tracking-tight leading-none">
           KlassKit
         </span>
         <span
-          class="hidden sm:inline-flex -rotate-2 px-2.5 py-0.5 rounded-full bg-pink/10 dark:bg-pink/15 text-pink-700 dark:text-pink-300 border-2 border-pink/30 text-[10px] font-extrabold uppercase tracking-wider">
+          class="hidden sm:inline-flex -rotate-2 px-2.5 py-0.5 rounded-full bg-pink/10 dark:bg-pink/15 text-pink-ink border-2 border-pink/30 text-[10px] font-extrabold uppercase tracking-wider">
           75+ Tools
         </span>
       </div>
@@ -149,11 +168,25 @@
       <div class="flex items-center gap-2.5">
         <a id="nav-auth-link" href="./login.html"
           class="btn-chunky px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-card/90 text-ink font-heading font-bold text-sm sm:text-base uppercase tracking-wider inline-flex items-center gap-2">
-          <i data-lucide="log-in" class="w-4 h-4 sm:w-5 sm:h-5 text-blue" aria-hidden="true"></i>
+          <i data-lucide="log-in" class="w-4 h-4 sm:w-5 sm:h-5 text-blue-ink" aria-hidden="true"></i>
           <span>Sign In</span>
         </a>
+        <div id="landing-theme-picker" class="relative">
+          <button id="palette-toggle" type="button" onclick="togglePaletteMenu()" aria-label="Change color theme" aria-haspopup="true" aria-expanded="false" aria-controls="palette-menu" title="Change color theme"
+            class="btn-chunky w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-card/90 text-ink flex items-center justify-center">
+            <i data-lucide="palette" class="w-5 h-5 text-green-ink" aria-hidden="true"></i>
+          </button>
+          <div id="palette-menu" role="menu" aria-label="Color themes"
+            class="hidden absolute right-0 mt-2.5 w-64 p-2.5 rounded-2xl bg-card/95 backdrop-blur-lg border-[3px] border-line shadow-hard dark:shadow-hard-dark z-50 animate-slide-down">
+            <div class="px-2 pt-0.5 pb-2 mb-1.5 border-b-2 border-line-muted flex items-center justify-between">
+              <span class="font-heading font-bold text-xs uppercase tracking-wider text-ink">Color Theme</span>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-ink-muted">6 Palettes</span>
+            </div>
+            <div id="palette-menu-list" class="space-y-1.5"></div>
+          </div>
+        </div>
         <button id="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode" aria-pressed="false" title="Toggle dark mode"
-          class="btn-chunky w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-card/90 text-ink dark:text-yellow-400 flex items-center justify-center">
+          class="btn-chunky w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-card/90 text-ink dark:text-green-ink flex items-center justify-center">
           <i data-lucide="moon" class="w-5 h-5 dark:hidden" aria-hidden="true"></i>
           <i data-lucide="sun" class="w-5 h-5 hidden dark:block" aria-hidden="true"></i>
         </button>
@@ -165,7 +198,7 @@
     <!-- COMPACT HERO -->
     <header class="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 text-center animate-pop-in">
       <h1 class="font-heading font-bold text-3xl sm:text-4xl md:text-5xl text-ink uppercase tracking-tight leading-tight">
-        Classroom Tools, <span class="text-blue">Ready in Seconds</span>
+        Classroom Tools, <span class="text-hero-accent">Ready in Seconds</span>
       </h1>
 
       <p class="text-sm sm:text-base font-bold text-ink-muted max-w-2xl mx-auto mt-2">
@@ -174,19 +207,19 @@
 
       <div class="flex flex-wrap justify-center gap-2 mt-3.5">
         <span
-          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-pink/10 dark:bg-pink/15 text-pink-700 dark:text-pink-300 border-2 border-pink/30 text-[11px] font-extrabold uppercase tracking-wider">
+          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-pink/10 dark:bg-pink/15 text-pink-ink border-2 border-pink/30 text-[11px] font-extrabold uppercase tracking-wider">
           <i data-lucide="gamepad-2" class="w-3 h-3" aria-hidden="true"></i> Interactive Games
         </span>
         <span
-          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-green/10 dark:bg-green/15 text-green-700 dark:text-green-300 border-2 border-green/30 text-[11px] font-extrabold uppercase tracking-wider">
+          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-green/10 dark:bg-green/15 text-green-ink border-2 border-green/30 text-[11px] font-extrabold uppercase tracking-wider">
           <i data-lucide="wrench" class="w-3 h-3" aria-hidden="true"></i> Class Tools
         </span>
         <span
-          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange/10 dark:bg-orange/15 text-orange-700 dark:text-orange-300 border-2 border-orange/30 text-[11px] font-extrabold uppercase tracking-wider">
+          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange/10 dark:bg-orange/15 text-orange-ink border-2 border-orange/30 text-[11px] font-extrabold uppercase tracking-wider">
           <i data-lucide="printer" class="w-3 h-3" aria-hidden="true"></i> Printables
         </span>
         <span
-          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue/10 dark:bg-blue/15 text-blue-700 dark:text-blue-300 border-2 border-blue/30 text-[11px] font-extrabold uppercase tracking-wider">
+          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue/10 dark:bg-blue/15 text-blue-ink border-2 border-blue/30 text-[11px] font-extrabold uppercase tracking-wider">
           <i data-lucide="check-square" class="w-3 h-3" aria-hidden="true"></i> Assessment & Sync
         </span>
       </div>
@@ -196,61 +229,61 @@
     <section class="w-full max-w-4xl mx-auto px-4 sm:px-6 mt-5 animate-pop-in" style="animation-delay: 0.06s">
       <div class="grid sm:grid-cols-2 gap-4">
         <button type="button" onclick="choosePath('sandbox')"
-          class="btn-chunky group w-full px-6 py-4 sm:px-7 sm:py-5 rounded-2xl bg-green text-white text-left flex items-center justify-between gap-4">
+          class="btn-chunky group w-full px-6 py-4 sm:px-7 sm:py-5 rounded-2xl bg-green text-on-green text-left flex items-center justify-between gap-4">
           <div class="flex items-center gap-4 min-w-0">
-            <div class="w-12 h-12 rounded-xl bg-white/20 border-2 border-white/35 flex items-center justify-center shrink-0">
-              <i data-lucide="play" class="w-6 h-6 text-white" aria-hidden="true"></i>
+            <div class="w-12 h-12 rounded-xl bg-on-green/15 border-2 border-on-green/30 flex items-center justify-center shrink-0">
+              <i data-lucide="play" class="w-6 h-6 text-on-green" aria-hidden="true"></i>
             </div>
             <div class="min-w-0">
               <span class="block font-heading font-bold text-xl sm:text-2xl uppercase tracking-wide leading-tight">
                 Launch Class Tools
               </span>
-              <span class="block text-xs sm:text-sm font-bold text-white/90 mt-0.5">
+              <span class="block text-xs sm:text-sm font-bold text-on-green/85 mt-0.5">
                 Free • Instant • No Login
               </span>
             </div>
           </div>
-          <span class="w-9 h-9 rounded-full bg-white/20 border-2 border-white/35 flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform">
+          <span class="w-9 h-9 rounded-full bg-on-green/15 border-2 border-on-green/30 flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform">
             <i data-lucide="arrow-right" class="w-5 h-5" aria-hidden="true"></i>
           </span>
         </button>
 
         <button type="button" onclick="choosePath('cloud')"
-          class="btn-chunky group w-full px-6 py-4 sm:px-7 sm:py-5 rounded-2xl bg-blue text-white text-left flex items-center justify-between gap-4">
+          class="btn-chunky group w-full px-6 py-4 sm:px-7 sm:py-5 rounded-2xl bg-blue text-on-blue text-left flex items-center justify-between gap-4">
           <div class="flex items-center gap-4 min-w-0">
-            <div class="w-12 h-12 rounded-xl bg-white/20 border-2 border-white/35 flex items-center justify-center shrink-0">
-              <i data-lucide="cloud" class="w-6 h-6 text-white" aria-hidden="true"></i>
+            <div class="w-12 h-12 rounded-xl bg-on-blue/15 border-2 border-on-blue/30 flex items-center justify-center shrink-0">
+              <i data-lucide="cloud" class="w-6 h-6 text-on-blue" aria-hidden="true"></i>
             </div>
             <div class="min-w-0">
               <span class="block font-heading font-bold text-xl sm:text-2xl uppercase tracking-wide leading-tight">
                 Save & Sync
               </span>
-              <span class="block text-xs sm:text-sm font-bold text-white/90 mt-0.5">
+              <span class="block text-xs sm:text-sm font-bold text-on-blue/85 mt-0.5">
                 Free Account • Sync Across Devices
               </span>
             </div>
           </div>
-          <span class="w-9 h-9 rounded-full bg-white/20 border-2 border-white/35 flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform">
+          <span class="w-9 h-9 rounded-full bg-on-blue/15 border-2 border-on-blue/30 flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform">
             <i data-lucide="arrow-right" class="w-5 h-5" aria-hidden="true"></i>
           </span>
         </button>
       </div>
 
-      <div class="mt-3.5 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <div class="mt-3.5 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">
         <div class="flex items-center gap-1.5">
-          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-green" aria-hidden="true"></i>
+          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-green-ink" aria-hidden="true"></i>
           <span>Private & Ad-Free</span>
         </div>
         <div class="flex items-center gap-1.5">
-          <i data-lucide="zap" class="w-3.5 h-3.5 text-orange" aria-hidden="true"></i>
+          <i data-lucide="zap" class="w-3.5 h-3.5 text-orange-ink" aria-hidden="true"></i>
           <span>Projector Optimized</span>
         </div>
         <div class="flex items-center gap-1.5">
-          <i data-lucide="monitor" class="w-3.5 h-3.5 text-blue" aria-hidden="true"></i>
+          <i data-lucide="monitor" class="w-3.5 h-3.5 text-blue-ink" aria-hidden="true"></i>
           <span>Works Offline (PWA)</span>
         </div>
         <div class="flex items-center gap-1.5">
-          <i data-lucide="keyboard" class="w-3.5 h-3.5 text-pink" aria-hidden="true"></i>
+          <i data-lucide="keyboard" class="w-3.5 h-3.5 text-pink-ink" aria-hidden="true"></i>
           <span>Chromebook Friendly</span>
         </div>
       </div>
@@ -259,13 +292,13 @@
     <!-- FULL-BLEED ABOVE-THE-FOLD TOOLKIT CAROUSEL -->
     <section class="w-full mt-6 sm:mt-7 mb-10 animate-pop-in" style="animation-delay: 0.12s">
       <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-2 flex flex-col sm:flex-row items-center justify-between gap-1.5">
-        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs font-extrabold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
+        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs font-extrabold uppercase tracking-[0.2em] text-ink-muted">
           <span>Explore the Toolkit</span>
-          <span class="hidden sm:inline text-slate-400 dark:text-slate-600">•</span>
-          <span class="normal-case tracking-normal font-bold text-slate-600 dark:text-slate-300">Click any preview to try</span>
+          <span class="hidden sm:inline opacity-60">•</span>
+          <span class="normal-case tracking-normal font-bold text-ink">Click any preview to try</span>
         </div>
         <a href="./hub.html" onclick="goToHub(); return false;"
-          class="link-focus group inline-flex items-center gap-1.5 text-sm font-extrabold text-blue hover:underline">
+          class="link-focus group inline-flex items-center gap-1.5 text-sm font-extrabold text-hero-accent hover:underline">
           <span>View full tool registry</span>
           <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
         </a>
@@ -286,7 +319,7 @@
               <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
                 <div>
                   <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Magic Cups</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-700 dark:text-pink-300">Game</span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-ink">Game</span>
                 </div>
                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
                   Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -306,7 +339,7 @@
               <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
                 <div>
                   <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Word Search</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-700 dark:text-orange-300">Printable</span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-ink">Printable</span>
                 </div>
                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
                   Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -326,7 +359,7 @@
               <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
                 <div>
                   <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Hangman</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-700 dark:text-pink-300">Game</span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-ink">Game</span>
                 </div>
                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
                   Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -346,7 +379,7 @@
               <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
                 <div>
                   <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Team Picker</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 dark:text-blue-300">Tool</span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-ink">Tool</span>
                 </div>
                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
                   Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -366,7 +399,7 @@
               <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
                 <div>
                   <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Whiteboard</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 dark:text-blue-300">Tool</span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-ink">Tool</span>
                 </div>
                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
                   Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -386,7 +419,7 @@
               <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
                 <div>
                   <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Speedy Slides</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 dark:text-blue-300">Tool</span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-ink">Tool</span>
                 </div>
                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
                   Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -406,7 +439,7 @@
               <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
                 <div>
                   <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Quiz Block</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-700 dark:text-pink-300">Game</span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-ink">Game</span>
                 </div>
                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
                   Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -426,7 +459,7 @@
               <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
                 <div>
                   <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Spin Wheel</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 dark:text-blue-300">Tool</span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-ink">Tool</span>
                 </div>
                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
                   Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -446,7 +479,7 @@
               <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
                 <div>
                   <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Four in a Row</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-700 dark:text-pink-300">Game</span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-ink">Game</span>
                 </div>
                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
                   Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -466,7 +499,7 @@
               <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
                 <div>
                   <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Card Match</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-700 dark:text-pink-300">Game</span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-ink">Game</span>
                 </div>
                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
                   Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -486,7 +519,7 @@
               <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
                 <div>
                   <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Class Tally</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 dark:text-blue-300">Tool</span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-ink">Tool</span>
                 </div>
                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
                   Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -502,7 +535,7 @@
     <section class="w-full max-w-5xl mx-auto px-4 sm:px-6 mb-10 animate-pop-in" style="animation-delay: 0.18s">
       <div class="grid sm:grid-cols-3 gap-4">
         <div class="glass-card rounded-2xl p-5 text-left hover:-translate-y-1 transition-transform duration-200">
-          <div class="w-10 h-10 rounded-xl bg-pink text-white border-2 border-line shadow-hard-sm dark:shadow-hard-sm-dark flex items-center justify-center mb-3">
+          <div class="w-10 h-10 rounded-xl bg-pink text-on-pink border-2 border-line shadow-hard-sm dark:shadow-hard-sm-dark flex items-center justify-center mb-3">
             <i data-lucide="layers" class="w-5 h-5" aria-hidden="true"></i>
           </div>
           <h2 class="font-heading font-bold text-lg text-ink uppercase tracking-tight mb-1">
@@ -514,7 +547,7 @@
         </div>
 
         <div class="glass-card rounded-2xl p-5 text-left hover:-translate-y-1 transition-transform duration-200">
-          <div class="w-10 h-10 rounded-xl bg-orange text-white border-2 border-line shadow-hard-sm dark:shadow-hard-sm-dark flex items-center justify-center mb-3">
+          <div class="w-10 h-10 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm dark:shadow-hard-sm-dark flex items-center justify-center mb-3">
             <i data-lucide="printer" class="w-5 h-5" aria-hidden="true"></i>
           </div>
           <h2 class="font-heading font-bold text-lg text-ink uppercase tracking-tight mb-1">
@@ -526,7 +559,7 @@
         </div>
 
         <div class="glass-card rounded-2xl p-5 text-left hover:-translate-y-1 transition-transform duration-200">
-          <div class="w-10 h-10 rounded-xl bg-blue text-white border-2 border-line shadow-hard-sm dark:shadow-hard-sm-dark flex items-center justify-center mb-3">
+          <div class="w-10 h-10 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm dark:shadow-hard-sm-dark flex items-center justify-center mb-3">
             <i data-lucide="sparkles" class="w-5 h-5" aria-hidden="true"></i>
           </div>
           <h2 class="font-heading font-bold text-lg text-ink uppercase tracking-tight mb-1">
@@ -544,14 +577,14 @@
   <footer class="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-2 border-t-2 border-line-muted/80 text-center text-ink-muted font-bold text-sm">
     <div class="flex flex-wrap justify-center gap-x-6 gap-y-2 mb-3">
       <a href="https://forms.gle/VRqg4f3KFHoJXFUu9" target="_blank" rel="noopener noreferrer"
-        class="link-focus hover:text-blue transition-colors">Request a Tool</a>
+        class="link-focus hover:text-hero-accent transition-colors">Request a Tool</a>
       <a href="https://forms.gle/VRqg4f3KFHoJXFUu9" target="_blank" rel="noopener noreferrer"
-        class="link-focus hover:text-blue transition-colors">Feedback</a>
+        class="link-focus hover:text-hero-accent transition-colors">Feedback</a>
       <a href="https://github.com/pod-III" target="_blank" rel="noopener noreferrer"
-        class="link-focus hover:text-blue transition-colors">GitHub</a>
+        class="link-focus hover:text-hero-accent transition-colors">GitHub</a>
       <a href="https://pod-iii.github.io/profile-web/" target="_blank" rel="noopener noreferrer"
-        class="link-focus hover:text-blue transition-colors">Portfolio</a>
-      <a href="./login.html" class="link-focus hover:text-blue transition-colors">Sign In</a>
+        class="link-focus hover:text-hero-accent transition-colors">Portfolio</a>
+      <a href="./login.html" class="link-focus hover:text-hero-accent transition-colors">Sign In</a>
     </div>
     <p>Built for teachers • Made by Fahrul Ahyan</p>
   </footer>
@@ -587,22 +620,143 @@
     }
 
     function toggleTheme() {
-      const isDark = document.documentElement.classList.toggle('dark');
-      localStorage.setItem('theme_hub', JSON.stringify(isDark ? 'dark' : 'light'));
+      const nextDark = !document.documentElement.classList.contains('dark');
+      if (window.KlassKitTheme?.setDark) {
+        window.KlassKitTheme.setDark(nextDark);
+      } else {
+        document.documentElement.classList.toggle('dark', nextDark);
+        localStorage.setItem('theme_hub', JSON.stringify(nextDark ? 'dark' : 'light'));
+      }
       syncThemeToggleState();
     }
 
-    window.addEventListener('storage', (e) => {
-      if (e.key === 'theme_hub' || e.key === 'color_theme') {
-        if (typeof window.__applyKlassKitTheme === 'function') {
-          window.__applyKlassKitTheme();
-        } else {
-          try {
-            const t = JSON.parse(localStorage.getItem('theme_hub'));
-            document.documentElement.classList.toggle('dark', t === 'dark');
-          } catch (_) {}
+    function renderPaletteMenu() {
+      const list = document.getElementById('palette-menu-list');
+      const themes = window.KlassKitTheme?.THEMES || [];
+      if (!list || !themes.length) return;
+
+      const current = window.KlassKitTheme.getColorTheme();
+      list.innerHTML = '';
+
+      themes.forEach((theme) => {
+        const isActive = theme.id === current;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'menuitemradio');
+        btn.setAttribute('aria-checked', String(isActive));
+        btn.dataset.themeId = theme.id;
+        btn.className = `link-focus w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border-2 text-left transition-all ${
+          isActive
+            ? 'border-line bg-surface-muted shadow-hard-sm'
+            : 'border-transparent hover:border-line-muted hover:bg-surface-muted/60'
+        }`;
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2.5 min-w-0';
+
+        const dots = document.createElement('div');
+        dots.className = 'flex items-center -space-x-1 shrink-0';
+        (theme.swatches || []).slice(0, 3).forEach((hex) => {
+          const dot = document.createElement('span');
+          dot.className = 'w-3.5 h-3.5 rounded-full border-[1.5px] border-line inline-block';
+          dot.style.backgroundColor = hex;
+          dots.appendChild(dot);
+        });
+
+        const textWrap = document.createElement('div');
+        textWrap.className = 'min-w-0';
+        const title = document.createElement('span');
+        title.className = 'block font-heading font-bold text-xs text-ink leading-tight truncate';
+        title.textContent = theme.label;
+        const sub = document.createElement('span');
+        sub.className = 'block text-[10px] font-bold text-ink-muted leading-tight truncate';
+        sub.textContent = theme.tagline || '';
+        textWrap.appendChild(title);
+        textWrap.appendChild(sub);
+
+        left.appendChild(dots);
+        left.appendChild(textWrap);
+
+        const checkWrap = document.createElement('span');
+        checkWrap.className = `w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
+          isActive ? 'bg-green text-on-green' : 'opacity-0'
+        }`;
+        checkWrap.innerHTML = '<i data-lucide="check" class="w-3 h-3" aria-hidden="true"></i>';
+
+        btn.appendChild(left);
+        btn.appendChild(checkWrap);
+        btn.addEventListener('click', () => {
+          window.KlassKitTheme?.setColorTheme?.(theme.id);
+        });
+        list.appendChild(btn);
+      });
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons({ root: list });
+      }
+    }
+
+    function syncPaletteMenu() {
+      const list = document.getElementById('palette-menu-list');
+      if (!list) return;
+      const current = window.KlassKitTheme?.getColorTheme?.() || 'sunset-coral';
+      list.querySelectorAll('button[data-theme-id]').forEach((btn) => {
+        const isActive = btn.dataset.themeId === current;
+        btn.setAttribute('aria-checked', String(isActive));
+        btn.className = `link-focus w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border-2 text-left transition-all ${
+          isActive
+            ? 'border-line bg-surface-muted shadow-hard-sm'
+            : 'border-transparent hover:border-line-muted hover:bg-surface-muted/60'
+        }`;
+        const checkWrap = btn.lastElementChild;
+        if (checkWrap) {
+          checkWrap.className = `w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
+            isActive ? 'bg-green text-on-green' : 'opacity-0'
+          }`;
         }
+      });
+    }
+
+    function togglePaletteMenu(forceOpen) {
+      const btn = document.getElementById('palette-toggle');
+      const menu = document.getElementById('palette-menu');
+      if (!btn || !menu) return;
+      const isOpen = !menu.classList.contains('hidden');
+      const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !isOpen;
+      menu.classList.toggle('hidden', !nextOpen);
+      btn.setAttribute('aria-expanded', String(nextOpen));
+      if (nextOpen && !document.getElementById('palette-menu-list')?.children.length) {
+        renderPaletteMenu();
+      }
+    }
+
+    window.addEventListener('klasskit:theme-change', () => {
+      syncThemeToggleState();
+      syncPaletteMenu();
+    });
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'theme_hub' || e.key === 'klasskit_colorTheme') {
         syncThemeToggleState();
+        syncPaletteMenu();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const picker = document.getElementById('landing-theme-picker');
+      const menu = document.getElementById('palette-menu');
+      if (picker && menu && !menu.classList.contains('hidden') && !picker.contains(e.target)) {
+        togglePaletteMenu(false);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const menu = document.getElementById('palette-menu');
+        if (menu && !menu.classList.contains('hidden')) {
+          togglePaletteMenu(false);
+          document.getElementById('palette-toggle')?.focus();
+        }
       }
     });
 
@@ -624,9 +778,10 @@
       const navAuthLink = document.getElementById('nav-auth-link');
       if (navAuthLink && hasLocalCloudSession()) {
         navAuthLink.href = './hub.html';
-        navAuthLink.innerHTML = '<i data-lucide="cloud" class="w-4 h-4 sm:w-5 sm:h-5 text-green" aria-hidden="true"></i><span>Cloud Ready</span>';
+        navAuthLink.innerHTML = '<i data-lucide="cloud" class="w-4 h-4 sm:w-5 sm:h-5 text-green-ink" aria-hidden="true"></i><span>Cloud Ready</span>';
       }
 
+      renderPaletteMenu();
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
       }

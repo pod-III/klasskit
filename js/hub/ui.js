@@ -496,11 +496,11 @@ const Announcements = {
   list: [],
 
   TYPE_STYLES: {
-    info:    { icon: 'info',           text: 'text-blue',   bg: 'bg-blue',   softBox: 'bg-blue/10 text-blue border-blue/20' },
-    update:  { icon: 'sparkles',       text: 'text-green',  bg: 'bg-green',  softBox: 'bg-green/10 text-green border-green/20' },
-    feature: { icon: 'sparkles',       text: 'text-green',  bg: 'bg-green',  softBox: 'bg-green/10 text-green border-green/20' },
-    alert:   { icon: 'alert-triangle', text: 'text-orange', bg: 'bg-orange', softBox: 'bg-orange/10 text-orange border-orange/20' },
-    warning: { icon: 'alert-triangle', text: 'text-pink',   bg: 'bg-pink',   softBox: 'bg-pink/10 text-pink border-pink/20' }
+    info:    { icon: 'info',           text: 'text-blue-ink',   bg: 'bg-blue',   on: 'text-on-blue',   iconBox: 'bg-on-blue/15 border-on-blue/30',     softBox: 'bg-blue/10 text-blue-ink border-blue/20' },
+    update:  { icon: 'sparkles',       text: 'text-green-ink',  bg: 'bg-green',  on: 'text-on-green',  iconBox: 'bg-on-green/15 border-on-green/30',   softBox: 'bg-green/10 text-green-ink border-green/20' },
+    feature: { icon: 'sparkles',       text: 'text-green-ink',  bg: 'bg-green',  on: 'text-on-green',  iconBox: 'bg-on-green/15 border-on-green/30',   softBox: 'bg-green/10 text-green-ink border-green/20' },
+    alert:   { icon: 'alert-triangle', text: 'text-orange-ink', bg: 'bg-orange', on: 'text-on-orange', iconBox: 'bg-on-orange/15 border-on-orange/30', softBox: 'bg-orange/10 text-orange-ink border-orange/20' },
+    warning: { icon: 'alert-triangle', text: 'text-pink-ink',   bg: 'bg-pink',   on: 'text-on-pink',   iconBox: 'bg-on-pink/15 border-on-pink/30',     softBox: 'bg-pink/10 text-pink-ink border-pink/20' }
   },
 
   async init() {
@@ -573,10 +573,10 @@ const Announcements = {
                 <div class="text-[9px] font-bold text-ink-muted uppercase tracking-widest">${date}</div>
               </div>
             </div>
-            <i data-lucide="chevron-right" class="w-4 h-4 text-ink-muted opacity-50 group-hover:text-blue group-hover:opacity-100 transition-all" aria-hidden="true"></i>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-ink-muted opacity-50 group-hover:text-blue-ink group-hover:opacity-100 transition-all" aria-hidden="true"></i>
           </div>
           
-          <h4 class="text-base font-heading font-black text-ink mb-1.5 leading-tight group-hover:text-blue transition-colors">${safeTitle}</h4>
+          <h4 class="text-base font-heading font-black text-ink mb-1.5 leading-tight group-hover:text-blue-ink transition-colors">${safeTitle}</h4>
           <p class="text-xs text-ink-muted leading-relaxed font-body font-semibold line-clamp-2">${this.formatText(ann.content).replace(/<br>/g, ' ')}</p>
         </div>
       `;
@@ -633,7 +633,7 @@ const Announcements = {
       const style = this.TYPE_STYLES[ann.type] || this.TYPE_STYLES.info;
       const isUnread = new Date(ann.created_at).getTime() > lastRead;
       const statusIcon = isUnread ? 'mail' : 'mail-open';
-      const statusColor = isUnread ? 'text-blue' : 'text-ink-muted';
+      const statusColor = isUnread ? 'text-blue-ink' : 'text-ink-muted';
       const safeId = Utils.escapeHtml(ann.id);
       const safeType = Utils.escapeHtml(ann.type);
       const safeTitle = Utils.escapeHtml(ann.title);
@@ -653,10 +653,10 @@ const Announcements = {
             <span class="text-[10px] font-bold text-ink-muted uppercase tracking-widest">${date}</span>
           </div>
           
-          <h4 class="text-lg font-heading font-black text-ink mb-2 group-hover:text-blue transition-colors leading-tight">${safeTitle}</h4>
+          <h4 class="text-lg font-heading font-black text-ink mb-2 group-hover:text-blue-ink transition-colors leading-tight">${safeTitle}</h4>
           <p class="text-sm text-ink-muted leading-relaxed font-semibold line-clamp-2">${this.formatText(ann.content).replace(/<br>/g, ' ')}</p>
           
-          <div class="mt-4 flex items-center gap-1 text-[10px] font-black text-blue uppercase tracking-widest opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
+          <div class="mt-4 flex items-center gap-1 text-[10px] font-black text-blue-ink uppercase tracking-widest opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
             <span>Read More</span>
             <i data-lucide="chevron-right" class="w-3 h-3" aria-hidden="true"></i>
           </div>
@@ -690,10 +690,13 @@ const Announcements = {
     const config = this.TYPE_STYLES[ann.type] || this.TYPE_STYLES.info;
     
     if (iconBgEl) {
+      iconBgEl.className = `w-10 h-10 sm:w-12 sm:h-12 ${config.iconBox} rounded-xl border-2 flex items-center justify-center`;
       iconBgEl.innerHTML = `<i id="ann-detail-icon" data-lucide="${config.icon}" class="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true"></i>`;
     }
     if (headerEl) {
-      headerEl.className = headerEl.className.replace(/\bbg-(blue|green|orange|pink)\b/g, config.bg);
+      headerEl.className = headerEl.className
+        .replace(/\bbg-(blue|green|orange|pink)\b/g, config.bg)
+        .replace(/\btext-on-(blue|green|orange|pink)\b/g, config.on);
     }
     
     Utils.refreshIcons(headerEl);
@@ -1013,9 +1016,9 @@ const HistoryManager = {
           </div>
           <div class="min-w-0 text-left">
             <div class="flex items-center gap-1.5">
-              <h4 class="font-heading font-bold text-sm text-ink truncate group-hover:text-blue transition-colors">${safeTitle}</h4>
-              ${game.pro ? '<span class="pro-badge px-1.5 py-0.5 bg-gradient-to-r from-orange to-pink text-[8px] font-black text-white rounded shadow-sm shrink-0">PRO</span>' : ''}
-              ${game.new ? '<span class="new-badge px-1.5 py-0.5 bg-gradient-to-r from-green to-blue text-[8px] font-black text-white rounded shadow-sm shrink-0">NEW</span>' : ''}
+              <h4 class="font-heading font-bold text-sm text-ink truncate group-hover:text-blue-ink transition-colors">${safeTitle}</h4>
+              ${game.pro ? '<span class="pro-badge px-1.5 py-0.5 bg-gradient-to-r from-orange to-pink text-[8px] font-black text-on-orange rounded shadow-sm shrink-0">PRO</span>' : ''}
+              ${game.new ? '<span class="new-badge px-1.5 py-0.5 bg-gradient-to-r from-green to-blue text-[8px] font-black text-on-green rounded shadow-sm shrink-0">NEW</span>' : ''}
             </div>
             <p class="text-[10px] font-bold text-ink-muted uppercase tracking-wider">${safeCat}</p>
           </div>
@@ -1096,8 +1099,8 @@ const PinnedGames = {
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-1.5 min-w-0">
                 <div class="text-sm font-black text-ink truncate leading-tight">${safeTitle}</div>
-                ${game.pro ? '<span class="pro-badge px-1.5 py-0.5 bg-gradient-to-r from-orange to-pink text-[8px] font-black text-white rounded shadow-sm shrink-0">PRO</span>' : ''}
-                ${game.new ? '<span class="new-badge px-1.5 py-0.5 bg-gradient-to-r from-green to-blue text-[8px] font-black text-white rounded shadow-sm shrink-0">NEW</span>' : ''}
+                ${game.pro ? '<span class="pro-badge px-1.5 py-0.5 bg-gradient-to-r from-orange to-pink text-[8px] font-black text-on-orange rounded shadow-sm shrink-0">PRO</span>' : ''}
+                ${game.new ? '<span class="new-badge px-1.5 py-0.5 bg-gradient-to-r from-green to-blue text-[8px] font-black text-on-green rounded shadow-sm shrink-0">NEW</span>' : ''}
               </div>
               <div class="text-[10px] text-ink-muted font-bold uppercase tracking-wider truncate">${catLabel}</div>
             </div>

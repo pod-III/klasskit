@@ -84,13 +84,14 @@ body.focus-mode #side-panel,
 
 .side-panel-home {
   background: var(--color-pink);
-  color: white;
+  color: var(--on-pink);
   border-color: var(--border-primary);
   box-shadow: 2px 2px 0 var(--border-primary);
 }
 
 .side-panel-home:hover {
   background: var(--color-orange);
+  color: var(--on-orange);
   transform: translateX(4px) scale(1.1);
 }
 
@@ -185,32 +186,38 @@ body.focus-mode #side-panel,
   width: 1.75rem;
   height: 1.75rem;
   flex-shrink: 0;
-  color: white;
+  color: inherit;
 }
 
 /* Tab color backgrounds */
 .side-panel-tab[data-color="text-pink"] {
   background: var(--color-pink);
+  color: var(--on-pink);
 }
 
 .side-panel-tab[data-color="text-orange"] {
   background: var(--color-orange);
+  color: var(--on-orange);
 }
 
 .side-panel-tab[data-color="text-green"] {
   background: var(--color-green);
+  color: var(--on-green);
 }
 
 .side-panel-tab[data-color="text-blue"] {
   background: var(--color-blue);
+  color: var(--on-blue);
 }
 
 .side-panel-tab[data-color="text-red-500"] {
   background: #ef4444;
+  color: white;
 }
 
 .side-panel-tab[data-color="text-slate-500"] {
   background: #64748b;
+  color: white;
 }
 
 /* ============================================
@@ -230,7 +237,7 @@ body.focus-mode #side-panel,
   height: 1.25rem;
 
   background: var(--color-pink);
-  color: white;
+  color: var(--on-pink);
 
   border: 2px solid var(--border-primary);
   border-radius: 50%;
@@ -573,7 +580,7 @@ body.focus-mode .exit-focus-btn:hover {
   height: 3.5rem;
 
   background: var(--color-blue);
-  color: white;
+  color: var(--on-blue);
 
   border: 3px solid var(--border-primary);
   border-radius: var(--radius-xl);
@@ -758,7 +765,7 @@ body.touch-dragging {
   height: 3rem;
 
   background: var(--color-blue);
-  color: white;
+  color: var(--on-blue);
 
   border: 3px solid var(--border-primary);
   border-radius: var(--radius-xl);
@@ -1319,7 +1326,7 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
 
 .timer-preset-btn:hover {
   background: var(--color-blue);
-  color: white;
+  color: var(--on-blue);
   border-color: var(--color-blue);
   transform: translateY(-1px);
   box-shadow: 1px 1px 0 var(--color-blue);
@@ -1332,7 +1339,7 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
 
 .timer-preset-btn.active {
   background: var(--color-blue);
-  color: white;
+  color: var(--on-blue);
   border-color: var(--color-blue);
   box-shadow: 1px 1px 0 var(--color-blue);
 }
@@ -1409,7 +1416,7 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
 
 .timer-set-btn {
   background: var(--color-green) !important;
-  color: white !important;
+  color: var(--on-green) !important;
   border-color: var(--color-green) !important;
   padding: 0.2rem 0.8rem !important;
 }
@@ -1457,21 +1464,21 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
 
 .timer-play:hover {
   background: var(--color-green);
-  color: white;
+  color: var(--on-green);
   border-color: var(--color-green);
   box-shadow: 2px 2px 0 var(--color-green);
 }
 
 .timer-pause:hover {
   background: var(--color-orange);
-  color: white;
+  color: var(--on-orange);
   border-color: var(--color-orange);
   box-shadow: 2px 2px 0 var(--color-orange);
 }
 
 .timer-reset:hover {
   background: var(--color-blue);
-  color: white;
+  color: var(--on-blue);
   border-color: var(--color-blue);
   box-shadow: 2px 2px 0 var(--color-blue);
 }
@@ -1502,7 +1509,7 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
 
 .timer-add-btn:hover {
   background: var(--color-green);
-  color: white;
+  color: var(--on-green);
   border-color: var(--color-green);
   box-shadow: 1px 1px 0 var(--color-green);
   transform: translateY(-1px);

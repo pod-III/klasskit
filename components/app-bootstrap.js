@@ -7,13 +7,30 @@
   'use strict';
 
   const BRAND_COLORS = {
-    pink: '#ff4785',
-    orange: '#ff7e33',
-    green: '#00d063',
-    blue: '#1ea7fd',
-    dark: '#1e293b',
-    chalk: '#f8fafc',
+    pink: '#c93456',
+    orange: '#b85612',
+    green: '#d43f35',
+    blue: '#e5a135',
+    dark: '#1f242d',
+    chalk: '#fff8ee',
   };
+
+  const DEFAULT_THEME = 'sunset-coral';
+  const LEGACY_THEME_MAP = {
+    classic: 'legacy',
+    pastel: 'berry-pop',
+    botanical: 'sunset-coral',
+    oceanic: 'cobalt-lime',
+    monochrome: 'paper',
+  };
+  const VALID_THEMES = new Set([
+    'sunset-coral',
+    'berry-pop',
+    'solaris-gold',
+    'cobalt-lime',
+    'paper',
+    'legacy',
+  ]);
 
   function readStoredTheme(key) {
     if (!key) return null;
@@ -35,13 +52,20 @@
   }
 
   function applyColorTheme(overrideTheme) {
-    const colorTheme = overrideTheme !== undefined ? overrideTheme : readStoredTheme('klasskit_colorTheme');
-    if (colorTheme && colorTheme !== 'classic') {
+    if (global.KlassKitTheme && typeof global.KlassKitTheme.applyColorTheme === 'function') {
+      return global.KlassKitTheme.applyColorTheme(overrideTheme);
+    }
+    const raw = overrideTheme !== undefined ? overrideTheme : readStoredTheme('klasskit_colorTheme');
+    let colorTheme = DEFAULT_THEME;
+    if (raw && typeof raw === 'string') {
+      colorTheme = LEGACY_THEME_MAP[raw] || (VALID_THEMES.has(raw) ? raw : DEFAULT_THEME);
+    }
+    if (colorTheme && colorTheme !== DEFAULT_THEME) {
       document.documentElement.setAttribute('data-theme', colorTheme);
     } else {
       document.documentElement.removeAttribute('data-theme');
     }
-    return colorTheme || 'classic';
+    return colorTheme;
   }
 
   function applyTheme(toolKey, overrideDark, overrideColorTheme) {
