@@ -202,6 +202,7 @@
         bonusTilesEnabled: false,
         printCutouts: true,
         fullBoardPrint: true,
+        boardBackground: 'grass',
         challengeMode: false,
         roll6ExtraTurn: true,
         exactFinish: false,
@@ -2015,6 +2016,7 @@
             bonusTiles: { ...state.bonusTiles },
             printCutouts: state.printCutouts,
             fullBoardPrint: state.fullBoardPrint,
+            boardBackground: state.boardBackground,
             fullBoardDefaultV2: true,
             challengeMode: state.challengeMode,
             roll6ExtraTurn: state.roll6ExtraTurn,
@@ -2088,6 +2090,10 @@
             : true;
         const fullBoardToggleEl = document.getElementById('toggle-full-board-print');
         if (fullBoardToggleEl) fullBoardToggleEl.checked = state.fullBoardPrint;
+        if (['grass', 'road', 'wood', 'paper'].includes(data.boardBackground)) {
+            state.boardBackground = data.boardBackground;
+            document.getElementById('board-background').value = state.boardBackground;
+        }
         if (typeof data.challengeMode === 'boolean') state.challengeMode = data.challengeMode;
         if (typeof data.roll6ExtraTurn === 'boolean') state.roll6ExtraTurn = data.roll6ExtraTurn;
         if (typeof data.exactFinish === 'boolean') state.exactFinish = data.exactFinish;
@@ -2367,6 +2373,7 @@
         const printAreaEl = document.getElementById('print-area');
         if (printAreaEl) {
             printAreaEl.classList.toggle('print-full-board', Boolean(state.fullBoardPrint) && !isKey);
+            printAreaEl.dataset.boardBackground = state.boardBackground;
         }
 
         const title = document.getElementById('custom-title').value.trim() || 'Slides & Ladders';
@@ -2899,6 +2906,10 @@
         });
         document.getElementById('toggle-full-board-print')?.addEventListener('change', (e) => {
             state.fullBoardPrint = e.target.checked;
+            persistState();
+        });
+        document.getElementById('board-background')?.addEventListener('change', (e) => {
+            state.boardBackground = e.target.value;
             persistState();
         });
 

@@ -703,6 +703,13 @@
                     <input type="checkbox" id="full-board-print" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
                     <span>Full Board on Paper (Max Board Size)</span>
                 </label>
+                <label for="board-background" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">Full-board background</label>
+                <select id="board-background" class="w-full p-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-[11px] font-bold text-dark dark:text-white">
+                    <option value="grass" selected>Grass</option>
+                    <option value="road">Road path</option>
+                    <option value="wood">Wooden floor</option>
+                    <option value="paper">Plain paper</option>
+                </select>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="seg"><input type="radio" name="page-orient" value="portrait"><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
                     <label class="seg"><input type="radio" name="page-orient" value="landscape" checked><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
@@ -1446,6 +1453,7 @@
                 printSvg: $('print-svg-container'),
                 printFooter: $('print-footer'),
                 fullBoardPrint: $('full-board-print'),
+                boardBackground: $('board-background'),
                 pageStyle: $('page-style'),
             };
 
@@ -1582,6 +1590,7 @@
                     customSubtitle: el.customSubtitle.value,
                     orient: choice('page-orient', 'landscape'),
                     fullBoardPrint: Boolean(el.fullBoardPrint?.checked),
+                    boardBackground: el.boardBackground.value,
                     fullBoardDefaultV2: true,
                     teamCount: parseInt(el.teamCount.value, 10) || 4,
                     activeSetId
@@ -1603,6 +1612,9 @@
                     el.fullBoardPrint.checked = data.fullBoardDefaultV2
                         ? Boolean(data.fullBoardPrint)
                         : true;
+                }
+                if (['grass', 'road', 'wood', 'paper'].includes(data.boardBackground)) {
+                    el.boardBackground.value = data.boardBackground;
                 }
                 if (data.teamCount) el.teamCount.value = String(data.teamCount);
                 if (data.activeSetId !== undefined) activeSetId = data.activeSetId;
@@ -1950,6 +1962,7 @@
                 const baseSub = el.customSubtitle.value.trim() || 'Roll the die, move your token, and answer the prompt on each space!';
                 el.printArea.classList.toggle('show-answers', asKey);
                 el.printArea.classList.toggle('print-full-board', Boolean(el.fullBoardPrint?.checked) && !asKey);
+                el.printArea.dataset.boardBackground = el.boardBackground.value;
                 el.printHeading.textContent = asKey ? `${baseTitle} — Teacher Key` : baseTitle;
                 el.printSubheading.textContent = asKey ? 'Teacher reference with space numbers and answers.' : baseSub;
 
@@ -2080,6 +2093,7 @@
             }));
 
             el.fullBoardPrint?.addEventListener('change', () => persistState());
+            el.boardBackground.addEventListener('change', () => persistState());
 
             el.showNumbers.addEventListener('change', () => { renderSVGOnly(); persistState(); });
             el.shufflePrompts.addEventListener('change', () => generate(true));

@@ -719,6 +719,13 @@ Act out a job and let your partner guess it! | 50</textarea>
                     <input type="checkbox" id="full-board-print" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
                     <span>Full Board on Paper (Map Only)</span>
                 </label>
+                <label for="board-background" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">Full-board background</label>
+                <select id="board-background" class="w-full p-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-[11px] font-bold text-dark dark:text-white">
+                    <option value="grass" selected>Grass</option>
+                    <option value="road">Road path</option>
+                    <option value="wood">Wooden floor</option>
+                    <option value="paper">Plain paper</option>
+                </select>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="seg"><input type="radio" name="page-orient" value="portrait" checked /><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
                     <label class="seg"><input type="radio" name="page-orient" value="landscape" /><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
@@ -1429,6 +1436,7 @@ Act out a job and let your partner guess it! | 50</textarea>
                 printSvg: $('print-svg-container'),
                 printPromptsGrid: $('print-prompts-grid'),
                 fullBoardPrint: $('full-board-print'),
+                boardBackground: $('board-background'),
                 pageStyle: $('page-style'),
                 librarySort: $('library-sort'),
                 libraryList: $('library-list'),
@@ -1706,6 +1714,7 @@ Act out a job and let your partner guess it! | 50</textarea>
                     prompts: el.promptsInput.value,
                     orient: choice('page-orient', 'portrait'),
                     fullBoardPrint: Boolean(el.fullBoardPrint?.checked),
+                    boardBackground: el.boardBackground.value,
                     activeSetId
                 };
             }
@@ -1724,6 +1733,9 @@ Act out a job and let your partner guess it! | 50</textarea>
                 if (typeof d.prompts === 'string') el.promptsInput.value = d.prompts;
                 if (d.orient) setRadio('page-orient', d.orient);
                 if (el.fullBoardPrint) el.fullBoardPrint.checked = Boolean(d.fullBoardPrint);
+                if (['grass', 'road', 'wood', 'paper'].includes(d.boardBackground)) {
+                    el.boardBackground.value = d.boardBackground;
+                }
                 if (d.activeSetId !== undefined) activeSetId = d.activeSetId;
                 updatePromptBadge();
             }
@@ -1833,6 +1845,7 @@ Act out a job and let your partner guess it! | 50</textarea>
                 const baseSub = el.customSubtitle.value.trim() || 'Find your way from START to EXIT and complete numbered prompts for points!';
                 el.printArea.classList.toggle('show-answers', asKey);
                 el.printArea.classList.toggle('print-full-board', Boolean(el.fullBoardPrint?.checked) && !asKey);
+                el.printArea.dataset.boardBackground = el.boardBackground.value;
                 el.printHeading.textContent = asKey ? `${baseTitle} — Teacher Key` : baseTitle;
                 el.printSubheading.textContent = asKey ? 'Dashed pink line shows the shortest escape route from START to EXIT.' : baseSub;
                 renderPrintPrompts(asKey);
@@ -1882,6 +1895,7 @@ Act out a job and let your partner guess it! | 50</textarea>
             }));
 
             el.fullBoardPrint?.addEventListener('change', () => persistState());
+            el.boardBackground.addEventListener('change', () => persistState());
 
             el.generate.addEventListener('click', () => {
                 generate(false);

@@ -189,6 +189,57 @@
         print-color-adjust: exact !important;
     }
 
+    #print-area {
+        position: relative !important;
+        isolation: isolate;
+    }
+
+    #print-area::before {
+        content: "";
+        display: none;
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    #print-area > * {
+        position: relative;
+        z-index: 1;
+    }
+
+    #print-area.print-full-board[data-board-background="grass"]::before {
+        display: block;
+        background-color: #c9dfa8;
+        background-image:
+            radial-gradient(ellipse at 18% 22%, rgba(255, 255, 220, 0.48), transparent 28%),
+            radial-gradient(ellipse at 82% 78%, rgba(77, 132, 66, 0.2), transparent 34%),
+            radial-gradient(rgba(63, 117, 59, 0.16) 1px, transparent 1.5px);
+        background-size: auto, auto, 12px 12px;
+    }
+
+    #print-area.print-full-board[data-board-background="road"]::before {
+        display: block;
+        background-color: #c7dda5;
+        background-image:
+            linear-gradient(90deg, transparent calc(50% - 17mm), #c5a879 calc(50% - 17mm), #c5a879 calc(50% + 17mm), transparent calc(50% + 17mm)),
+            linear-gradient(0deg, transparent calc(50% - 17mm), #c5a879 calc(50% - 17mm), #c5a879 calc(50% + 17mm), transparent calc(50% + 17mm)),
+            linear-gradient(90deg, transparent calc(50% - 15mm), #ead9b4 calc(50% - 15mm), #ead9b4 calc(50% + 15mm), transparent calc(50% + 15mm)),
+            linear-gradient(0deg, transparent calc(50% - 15mm), #ead9b4 calc(50% - 15mm), #ead9b4 calc(50% + 15mm), transparent calc(50% + 15mm)),
+            radial-gradient(rgba(63, 117, 59, 0.15) 1px, transparent 1.5px);
+        background-size: auto, auto, auto, auto, 12px 12px;
+    }
+
+    #print-area.print-full-board[data-board-background="wood"]::before {
+        display: block;
+        background-color: #c58a50;
+        background-image:
+            repeating-linear-gradient(0deg, transparent 0 24mm, rgba(89, 49, 26, 0.42) 24mm 25mm, transparent 25mm 48mm),
+            repeating-linear-gradient(90deg, #d29a5e 0 52mm, #a96f3c 52mm 53mm, #c58a50 53mm 105mm);
+    }
+
     /* Full-Board-on-Paper Mode for printable board & maze games */
     html body #print-area.print-full-board {
         padding: 7mm !important;
