@@ -242,6 +242,7 @@ const RAW_TOOL_TO_CATALOG_ID = {
     'report-helper': 'report-helper',
     'workshop_lessonparser': 'lesson-parser',
     'lesson-parser': 'lesson-parser',
+    'pdf-studio': 'pdf-studio',
 
     // My Space
     'myspace-home': 'myspace-home',

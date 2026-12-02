@@ -41,27 +41,15 @@
        CHUNKY NEO-BRUTALISM DESIGN TOKENS (LIGHT & BLACKBOARD)
        ========================================================= */
     :root {
-      --bg-page: #FFFDF7;
-      --grid-line: #E5E7EB;
-      --surface: #FFFFFF;
-      --surface-alt: #F3F4F6;
-      --border: #111827;
-      --shadow: #111827;
-      --text-main: #111827;
-      --text-muted: #4B5563;
-      --canvas-bg: #E5E7EB;
-    }
-
-    html.dark {
-      --bg-page: #14171C;
-      --grid-line: #232933;
-      --surface: #1D222B;
-      --surface-alt: #262D38;
-      --border: #F8FAFC;
-      --shadow: #000000;
-      --text-main: #F8FAFC;
-      --text-muted: #9CA3AF;
-      --canvas-bg: #0D1014;
+      --bg-page: var(--bg-primary);
+      --grid-line: var(--grid-color);
+      --surface: var(--surface-card);
+      --surface-alt: var(--bg-tertiary);
+      --border: var(--border-primary);
+      --shadow: var(--shadow-color);
+      --text-main: var(--text-primary);
+      --text-muted: var(--text-secondary);
+      --canvas-bg: var(--bg-tertiary);
     }
 
     * {
@@ -70,12 +58,7 @@
 
     body {
       font-family: 'Nunito', sans-serif;
-      background-color: var(--bg-page);
       color: var(--text-main);
-      background-image:
-        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-      background-size: 24px 24px;
       min-height: 100vh;
       margin: 0;
       transition: background-color 0.18s ease, color 0.18s ease;
@@ -154,12 +137,12 @@
       box-shadow: 1px 1px 0px var(--shadow);
     }
 
-    /* High-Contrast Accent Utilities (dark ink text in both modes) */
-    .accent-yellow   { background-color: #FACC15; color: #111827; }
-    .accent-coral    { background-color: #FB7185; color: #111827; }
-    .accent-mint     { background-color: #34D399; color: #111827; }
-    .accent-sky      { background-color: #38BDF8; color: #111827; }
-    .accent-lavender { background-color: #A78BFA; color: #111827; }
+    /* KlassKit Brand Accent Utilities */
+    .accent-yellow   { background-color: var(--color-orange, #ff7e33); color: #ffffff; }
+    .accent-coral    { background-color: var(--color-pink, #ff4785); color: #ffffff; }
+    .accent-mint     { background-color: var(--color-green, #00d063); color: #1e293b; }
+    .accent-sky      { background-color: var(--color-blue, #1ea7fd); color: #ffffff; }
+    .accent-lavender { background-color: var(--color-orange, #ff7e33); color: #ffffff; }
 
     /* Inputs */
     .brutal-input {
@@ -203,8 +186,8 @@
       transform: scale(0.97);
     }
     .drag-item.drag-over {
-      border-color: #38BDF8 !important;
-      box-shadow: 0 0 0 3px #38BDF8, 5px 5px 0px var(--shadow) !important;
+      border-color: var(--color-blue, #1ea7fd) !important;
+      box-shadow: 0 0 0 3px var(--color-blue, #1ea7fd), 5px 5px 0px var(--shadow) !important;
       transform: translateY(-2px);
     }
 
@@ -219,14 +202,9 @@
       box-shadow: 6px 6px 0px var(--shadow);
     }
     .split-card.selected {
-      background-color: #DCFCE7;
-      border-color: #111827;
-      box-shadow: 5px 5px 0px #10B981;
-    }
-    html.dark .split-card.selected {
-      background-color: #14532D;
-      border-color: #34D399;
-      box-shadow: 5px 5px 0px #34D399;
+      background-color: rgb(var(--color-green-rgb) / 0.18);
+      border-color: var(--color-green, #00d063);
+      box-shadow: 5px 5px 0px var(--color-green, #00d063);
     }
 
     /* Sign PDF Overlay Box */
@@ -235,13 +213,13 @@
       cursor: move;
       touch-action: none;
       user-select: none;
-      border: 2.5px dashed #111827;
+      border: 2.5px dashed var(--border);
       background: rgba(250, 204, 21, 0.12);
       border-radius: 6px;
     }
     .sig-overlay.active {
-      border: 2.5px solid #0284C7;
-      background: rgba(56, 189, 248, 0.18);
+      border: 2.5px solid var(--color-blue, #1ea7fd);
+      background: rgb(var(--color-blue-rgb) / 0.18);
       box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
       z-index: 30;
     }
@@ -252,10 +230,10 @@
       width: 26px;
       height: 26px;
       border-radius: 9999px;
-      background: #FB7185;
-      color: #111827;
-      border: 2.5px solid #111827;
-      box-shadow: 2px 2px 0px #111827;
+      background: var(--color-pink, #ff4785);
+      color: #ffffff;
+      border: 2.5px solid var(--border);
+      box-shadow: 2px 2px 0px var(--shadow);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -273,9 +251,10 @@
       width: 22px;
       height: 22px;
       border-radius: 6px;
-      background: #FACC15;
-      border: 2.5px solid #111827;
-      box-shadow: 2px 2px 0px #111827;
+      background: var(--color-orange, #ff7e33);
+      color: #ffffff;
+      border: 2.5px solid var(--border);
+      box-shadow: 2px 2px 0px var(--shadow);
       cursor: nwse-resize;
       z-index: 40;
       display: flex;
@@ -319,7 +298,7 @@
     }
   </style>
 </head>
-<body class="font-body text-dark dark:text-white min-h-screen p-4 md:p-6 lg:p-8">
+<body class="opacity-0 transition-opacity duration-200 font-body text-dark dark:text-white min-h-screen p-4 md:p-6 lg:p-8">
 
   <main class="w-full max-w-7xl mx-auto flex flex-col gap-4">
 
@@ -329,7 +308,7 @@
 
         <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4">
             <div
-                class="w-14 h-14 bg-yellow text-dark border-3 border-dark dark:border-slate-500 rounded-2xl flex items-center justify-center shadow-hard -rotate-2 shrink-0">
+                class="w-14 h-14 bg-orange text-white border-3 border-dark dark:border-slate-500 rounded-2xl flex items-center justify-center shadow-hard -rotate-2 shrink-0">
                 <i data-lucide="files" class="w-7 h-7"></i>
             </div>
             <div class="text-center sm:text-left">
@@ -367,7 +346,8 @@
                 class="btn-chunky px-3.5 py-2.5 bg-white dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center gap-1.5"
                 title="Toggle Blackboard Mode"
             >
-                <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
+                <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange"></i>
                 <span id="themeLabel">Blackboard Mode</span>
             </button>
         </div>
@@ -545,7 +525,7 @@
     <div id="singleDocHeaderBar" class="hidden brutal-card p-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-xl accent-sky border-2 border-[var(--border)] flex items-center justify-center shrink-0">
-          <i data-lucide="file-text" class="w-4 h-4 text-[#111827]"></i>
+          <i data-lucide="file-text" class="w-4 h-4 text-white"></i>
         </div>
         <div class="min-w-0">
           <div id="singleFileName" class="font-display font-bold text-sm sm:text-base truncate">document.pdf</div>
@@ -572,7 +552,7 @@
         class="brutal-card-lg p-7 sm:p-10 text-center cursor-pointer transition-colors hover:bg-[var(--surface-alt)]"
       >
         <div class="w-16 h-16 mx-auto mb-4 rounded-2xl accent-sky border-[3px] border-[var(--border)] shadow-[4px_4px_0px_var(--shadow)] flex items-center justify-center">
-          <i data-lucide="upload-cloud" class="w-8 h-8 text-[#111827]"></i>
+          <i data-lucide="upload-cloud" class="w-8 h-8 text-white"></i>
         </div>
         <h2 class="text-2xl sm:text-3xl font-bold mb-2">Load a PDF into the Studio</h2>
         <p class="text-sm font-bold text-[var(--text-muted)] max-w-lg mx-auto mb-6">
@@ -998,7 +978,7 @@
        ========================================================= -->
   <div id="loadingOverlay" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="brutal-card-lg px-7 py-5 flex items-center gap-4">
-      <div class="w-8 h-8 border-4 border-[var(--border)] border-t-[#FACC15] rounded-full animate-spin shrink-0"></div>
+      <div class="w-8 h-8 border-4 border-[var(--border)] border-t-[var(--color-orange)] rounded-full animate-spin shrink-0"></div>
       <div>
         <div id="loadingText" class="font-display font-bold text-base">Processing PDF...</div>
         <div class="text-xs font-bold text-[var(--text-muted)]">100% local in your browser</div>
@@ -1085,7 +1065,7 @@
       };
 
       const toast = document.createElement('div');
-      toast.className = `toast-anim pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border-[3px] border-[#111827] shadow-[4px_4px_0px_#111827] text-[#111827] text-sm font-extrabold ${colors[type] || colors.info}`;
+      toast.className = `toast-anim pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border-[3px] border-[var(--border)] shadow-[4px_4px_0px_var(--shadow)] text-sm font-extrabold ${colors[type] || colors.info}`;
       toast.innerHTML = `
         <i data-lucide="${icons[type] || 'info'}" class="w-5 h-5 shrink-0"></i>
         <span class="flex-1 leading-snug">${escapeHtml(message)}</span>
@@ -1253,11 +1233,10 @@
        ========================================================= */
     function syncThemeButtonUI() {
       const isDark = document.documentElement.classList.contains('dark');
-      const icon = document.getElementById('themeIcon');
+      const btn = document.getElementById('btnThemeToggle');
       const label = document.getElementById('themeLabel');
-      if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      if (btn) btn.setAttribute('aria-pressed', String(isDark));
       if (label) label.textContent = isDark ? 'Paper Mode' : 'Blackboard Mode';
-      if (window.lucide) lucide.createIcons();
     }
 
     function initTheme() {
@@ -1265,7 +1244,10 @@
 
       document.getElementById('btnThemeToggle').addEventListener('click', () => {
         const isDark = document.documentElement.classList.toggle('dark');
-        try { localStorage.setItem('theme_pdf-studio', isDark ? 'dark' : 'light'); } catch (_) {}
+        try {
+          localStorage.setItem('theme_pdf-studio', isDark ? 'dark' : 'light');
+          localStorage.setItem('klasskit-theme', isDark ? 'dark' : 'light');
+        } catch (_) {}
         syncThemeButtonUI();
       });
 
@@ -1287,7 +1269,7 @@
       const tabColors = {
         merge: 'accent-yellow',
         organize: 'accent-sky',
-        split: 'accent-lavender',
+        split: 'accent-mint',
         sign: 'accent-coral',
       };
 
@@ -1295,7 +1277,7 @@
         const t = btn.dataset.tab;
         const isActive = t === tabName;
         btn.setAttribute('aria-selected', String(isActive));
-        btn.classList.remove('accent-yellow', 'accent-sky', 'accent-lavender', 'accent-coral', 'bg-[var(--surface)]');
+        btn.classList.remove('accent-yellow', 'accent-sky', 'accent-mint', 'accent-lavender', 'accent-coral', 'bg-[var(--surface)]');
         if (isActive) {
           btn.classList.add(tabColors[t]);
         } else {
@@ -3702,6 +3684,7 @@
     // Boot Application
     window.addEventListener('DOMContentLoaded', async () => {
       if (typeof requireAuth === 'function') await requireAuth();
+      document.body.classList.remove('opacity-0');
       initTheme();
       initDrawPad();
       await loadSavedSignaturesFromStorage();
