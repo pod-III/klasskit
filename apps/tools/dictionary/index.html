@@ -2,373 +2,584 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Smart Dictionary | KlassKit</title>
-    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
-    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Dictionary | KlassKit</title>
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
-    <script>
-        (function () {
-            function readStored(key) {
-                try {
-                    var raw = localStorage.getItem(key);
-                    if (raw == null) return null;
-                    try { return JSON.parse(raw); } catch (e) { return raw; }
-                } catch (e) { return null; }
-            }
-            function syncTheme(changedKey) {
-                var isDark;
-                if (changedKey === 'theme_hub') {
-                    var hubVal = readStored('theme_hub');
-                    isDark = hubVal ? hubVal === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                } else {
-                    var appTheme = readStored('theme_dictionary') || readStored('theme') || readStored('klasskit-theme');
-                    var hubTheme = readStored('theme_hub');
-                    isDark = appTheme
-                        ? appTheme === 'dark'
-                        : hubTheme
-                            ? hubTheme === 'dark'
-                            : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                }
-                document.documentElement.classList.toggle('dark', isDark);
+  <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
+  <script src="../../../js/theme-init.js" data-theme-key="theme_dictionary"></script>
 
-                var colorTheme = readStored('klasskit_colorTheme');
-                if (colorTheme && colorTheme !== 'classic') {
-                    document.documentElement.setAttribute('data-theme', colorTheme);
-                } else {
-                    document.documentElement.removeAttribute('data-theme');
-                }
-            }
-            syncTheme();
-            window.addEventListener('storage', function (e) {
-                if (
-                    e.key === 'theme_hub' ||
-                    e.key === 'theme_dictionary' ||
-                    e.key === 'theme' ||
-                    e.key === 'klasskit-theme' ||
-                    e.key === 'klasskit_colorTheme'
-                ) {
-                    syncTheme(e.key);
-                }
-            });
-            window.addEventListener('message', function (e) {
-                if (e.origin !== window.location.origin || !e.data || e.data.type !== 'klasskit:theme-sync') return;
-                if (typeof e.data.dark === 'boolean') {
-                    document.documentElement.classList.toggle('dark', e.data.dark);
-                }
-                if (e.data.colorTheme !== undefined) {
-                    if (e.data.colorTheme && e.data.colorTheme !== 'classic') {
-                        document.documentElement.setAttribute('data-theme', e.data.colorTheme);
-                    } else {
-                        document.documentElement.removeAttribute('data-theme');
-                    }
-                }
-            });
-        })();
-    </script>
+  <!-- Core Typography: Fredoka + Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
 
-    <!-- Core Typography: Fredoka + Nunito -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Stylesheets (?v=4) -->
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=4" />
+  <link rel="stylesheet" href="../../../css/base.css?v=4" />
+  <link rel="stylesheet" href="../../../css/components.css?v=4" />
+  <link rel="stylesheet" href="./style.css?v=4" />
 
-    <!-- Stylesheets -->
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=3" />
-    <link rel="stylesheet" href="../../../css/base.css?v=3" />
-    <link rel="stylesheet" href="../../../css/components.css?v=3" />
-    <link rel="stylesheet" href="./style.css?v=3" />
-
-    <!-- Deferred Runtime Scripts -->
-    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script defer src="/supabase.js"></script>
-    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
-    <script defer src="../../../components/input-modal.js"></script>
-    <script defer src="./script.js?v=3"></script>
-    <script defer src="/js/analytics.js"></script>
+  <!-- Deferred Runtime Scripts -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="./js/data.js?v=4"></script>
+  <script defer src="./js/presenter.js?v=4"></script>
+  <script defer src="./js/handout.js?v=4"></script>
+  <script defer src="./script.js?v=4"></script>
+  <script defer src="/js/analytics.js"></script>
 </head>
 
 <body class="min-h-screen font-body text-slate-900 dark:text-slate-100 antialiased">
 
-    <!-- Top Bar -->
-    <header class="glass-topbar sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-green text-dark border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center flex-shrink-0">
-                    <i data-lucide="book-a" class="w-5 h-5"></i>
-                </div>
-                <div class="min-w-0">
-                    <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none text-dark dark:text-white truncate">
-                        Smart Dictionary
-                    </h1>
-                    <p class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                        Word Bank for Class
-                    </p>
-                </div>
-            </div>
+  <!-- Top Bar -->
+  <header class="glass-topbar sticky top-0 z-40 no-print">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2.5 flex-wrap">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl dict-solid-green border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center flex-shrink-0 -rotate-2">
+          <i data-lucide="book-a" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none text-dark dark:text-white truncate">
+              Smart Dictionary
+            </h1>
+            <span id="syncStatusBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-heading font-bold uppercase border border-dark dark:border-slate-500 dict-solid-blue">
+              <i data-lucide="cloud" class="w-3 h-3"></i>
+              <span id="syncStatusText">Ready</span>
+            </span>
+          </div>
+          <p class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 truncate mt-0.5">
+            Word Bank, Offline Sets &amp; Classroom Spotlight
+          </p>
+        </div>
+      </div>
 
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button id="btnCustomWord" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl dict-solid-green border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider" title="Add custom vocabulary word">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Custom Word</span>
+        </button>
+
+        <button id="btnImport" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl dict-solid-blue border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider" title="Import word bank JSON" aria-label="Import word bank">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Import</span>
+        </button>
+        <input type="file" id="fileInput" accept=".json,application/json" class="hidden" />
+
+        <button id="btnExport" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl dict-solid-orange border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider" title="Export word bank as JSON" aria-label="Export word bank">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Export</span>
+        </button>
+
+        <button id="btnClear" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl dict-solid-pink border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider" title="Clear all saved words" aria-label="Clear all data">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Clear</span>
+        </button>
+
+        <button id="themeToggle" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm rounded-xl w-9 h-9 p-0 flex items-center justify-center flex-shrink-0" aria-label="Toggle dark mode">
+          <span id="themeIconSlot" class="inline-flex items-center justify-center">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 py-4 sm:py-5 grid grid-cols-1 lg:grid-cols-5 gap-4 items-start no-print">
+
+    <!-- LEFT COLUMN: LOOKUP & WORD SETS -->
+    <div class="lg:col-span-2 flex flex-col gap-4 min-w-0">
+
+      <!-- Word Lookup -->
+      <section class="glass-surface p-4 sm:p-5 flex flex-col gap-3" aria-labelledby="lookup-title">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-heading text-sm font-bold uppercase tracking-wider text-dark dark:text-white flex items-center gap-2">
+            <i data-lucide="search" class="w-4 h-4 text-blue"></i>
+            <span id="lookup-title">Look Up a Word</span>
+          </span>
+          <span class="text-[10px] font-heading font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Online + Offline Library
+          </span>
+        </div>
+
+        <div class="relative">
+          <input type="text" id="apiSearchInput" placeholder="Type any word (e.g., 'Apple', 'Jump')..."
+            class="neo-input w-full p-3.5 pl-11 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white dark:placeholder-slate-500 font-heading text-base"
+            autocomplete="off"
+            role="combobox" aria-expanded="false" aria-controls="suggestionList" />
+          <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none"></i>
+
+          <ul id="suggestionList" class="is-hidden absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 border-2 border-dark dark:border-slate-500 rounded-xl shadow-lg max-h-60 overflow-y-auto suggestion-list z-50" role="listbox"></ul>
+        </div>
+
+        <button id="searchBtn" type="button"
+          class="btn-chunky w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl dict-solid-blue border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading font-bold text-sm uppercase tracking-wider">
+          <span>Search</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+
+        <div id="loader" class="is-hidden flex justify-center py-4">
+          <div class="loader" role="status" aria-label="Searching"></div>
+        </div>
+
+        <div id="apiResult" class="is-hidden bg-slate-50 dark:bg-slate-800/70 border-2 border-dashed border-dark dark:border-slate-600 rounded-xl p-4">
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-1.5">
+            <div class="flex items-baseline gap-2 flex-wrap">
+              <h3 id="resWord" class="font-heading text-2xl font-bold text-dark dark:text-white">Word</h3>
+              <span id="resPhonetic" class="font-body italic text-slate-500 dark:text-slate-400 text-sm">/phonetic/</span>
+            </div>
             <div class="flex items-center gap-1.5">
-                <button id="btnImport" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-blue text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider" title="Import word bank JSON" aria-label="Import word bank">
-                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Import</span>
-                </button>
-                <input type="file" id="fileInput" accept=".json" class="hidden" />
-
-                <button id="btnExport" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-orange text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider" title="Export word bank as JSON" aria-label="Export word bank">
-                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Export</span>
-                </button>
-
-                <button id="btnClear" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-red-500 text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider" title="Clear all saved words" aria-label="Clear all data">
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Clear</span>
-                </button>
-
-                <button id="themeToggle" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl w-9 h-9 p-0 flex items-center justify-center flex-shrink-0" aria-label="Toggle dark mode">
-                    <i data-lucide="moon" class="w-4 h-4" id="themeIcon"></i>
-                </button>
+              <span id="resPosBadge" class="pos-badge is-hidden">noun</span>
+              <span id="resSourceBadge" class="text-[10px] font-heading font-bold uppercase px-2 py-0.5 rounded-full border border-dark dark:border-slate-500 dict-solid-blue">Live API</span>
             </div>
+          </div>
+
+          <div id="resMeaningTabs" class="is-hidden flex flex-wrap gap-1.5 mb-2"></div>
+
+          <p id="resDefinition" class="font-body text-sm text-dark dark:text-slate-200 mb-2 leading-relaxed">Definition goes here.</p>
+          <p id="resExample" class="font-body italic text-xs text-slate-500 dark:text-slate-400 mb-2.5">"Example sentence."</p>
+
+          <div id="resSynonyms" class="is-hidden flex flex-wrap items-center gap-1.5 mb-3"></div>
+
+          <div class="flex flex-col gap-2">
+            <label for="categorySelect" class="text-[10px] font-heading font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Save to category</label>
+            <div class="relative">
+              <select id="categorySelect" class="w-full p-2 pr-8 rounded-lg border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-800 dark:text-white font-body font-bold text-sm appearance-none"></select>
+              <i data-lucide="chevron-down" class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
+            </div>
+            <div class="flex gap-2">
+              <button id="saveWordBtn" type="button"
+                class="btn-chunky flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl dict-solid-green border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading font-bold text-xs uppercase tracking-wider">
+                <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                <span>Save</span>
+              </button>
+              <button id="editLookupBtn" type="button" title="Customize definition or example before saving"
+                class="btn-chunky inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading font-bold text-xs uppercase tracking-wider">
+                <i data-lucide="pencil" class="w-3.5 h-3.5 text-orange"></i>
+                <span>Edit</span>
+              </button>
+              <button id="previewAudioBtn" type="button"
+                class="btn-chunky inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl dict-solid-orange border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading font-bold text-xs uppercase tracking-wider">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                <span id="previewAudioLabel">Listen</span>
+              </button>
+            </div>
+          </div>
         </div>
-    </header>
+      </section>
 
-    <!-- Main Workspace: Source (left) -> Word Bank (right) -->
-    <main class="max-w-7xl mx-auto px-3 sm:px-5 py-4 sm:py-5 grid grid-cols-1 lg:grid-cols-5 gap-4 items-start">
-
-        <!-- LEFT COLUMN: GET WORDS -->
-        <div class="lg:col-span-2 flex flex-col gap-4 min-w-0">
-
-            <!-- Word Lookup -->
-            <section class="glass-surface p-4 sm:p-5 flex flex-col gap-3" aria-labelledby="lookup-title">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="font-heading text-sm font-bold uppercase tracking-wider text-dark dark:text-white flex items-center gap-2">
-                        <i data-lucide="search" class="w-4 h-4 text-blue"></i>
-                        <span id="lookup-title">Look Up a Word</span>
-                    </span>
-                </div>
-
-                <div class="relative">
-                    <input type="text" id="apiSearchInput" placeholder="Type a word (e.g., 'Apple')..."
-                        class="neo-input w-full p-3.5 pl-11 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white dark:placeholder-slate-500 font-heading text-base"
-                        autocomplete="off"
-                        role="combobox" aria-expanded="false" aria-controls="suggestionList" />
-                    <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none"></i>
-
-                    <ul id="suggestionList" class="hidden absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 border-2 border-dark dark:border-slate-500 rounded-xl shadow-lg max-h-60 overflow-y-auto suggestion-list z-50" role="listbox"></ul>
-                </div>
-
-                <button id="searchBtn" type="button"
-                    class="btn-chunky w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading font-bold text-sm uppercase tracking-wider">
-                    <span>Search</span>
-                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                </button>
-
-                <div id="loader" class="hidden justify-center py-4">
-                    <div class="loader" role="status" aria-label="Searching"></div>
-                </div>
-
-                <div id="apiResult" class="hidden bg-slate-50 dark:bg-slate-800/60 border-2 border-dashed border-dark dark:border-slate-600 rounded-xl p-4">
-                    <div class="flex items-baseline gap-2 mb-1.5 flex-wrap">
-                        <h3 id="resWord" class="font-heading text-2xl font-bold text-dark dark:text-white">Word</h3>
-                        <span id="resPhonetic" class="font-body italic text-slate-500 dark:text-slate-400 text-sm">/phonetic/</span>
-                    </div>
-                    <p id="resDefinition" class="font-body text-sm text-dark dark:text-slate-200 mb-2 leading-relaxed">Definition goes here.</p>
-                    <p id="resExample" class="font-body italic text-xs text-slate-500 dark:text-slate-400 mb-3">"Example sentence."</p>
-
-                    <div class="flex flex-col gap-2">
-                        <label for="categorySelect" class="text-[10px] font-heading font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Save to category</label>
-                        <div class="relative">
-                            <select id="categorySelect" class="w-full p-2 pr-8 rounded-lg border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-800 dark:text-white font-body font-bold text-sm appearance-none"></select>
-                            <i data-lucide="chevron-down" class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
-                        </div>
-                        <div class="flex gap-2">
-                            <button id="saveWordBtn" type="button"
-                                class="btn-chunky flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-green text-dark border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading font-bold text-xs uppercase tracking-wider">
-                                <i data-lucide="save" class="w-3.5 h-3.5"></i>
-                                Save
-                            </button>
-                            <button id="previewAudioBtn" type="button"
-                                class="btn-chunky inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-orange text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading font-bold text-xs uppercase tracking-wider">
-                                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
-                                <span id="previewAudioLabel">Listen</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Word Sets Browser -->
-            <section class="glass-surface p-4 sm:p-5 flex flex-col gap-3 min-h-0" aria-labelledby="sets-title">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="font-heading text-sm font-bold uppercase tracking-wider text-dark dark:text-white flex items-center gap-2">
-                        <i data-lucide="library" class="w-4 h-4 text-orange"></i>
-                        <span id="sets-title">Word Sets</span>
-                    </span>
-                    <span id="setCountBadge" class="text-[10px] font-heading font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">0</span>
-                </div>
-
-                <div class="relative">
-                    <input type="text" id="setSearch" placeholder="Filter sets (e.g. Food)..."
-                        class="neo-input w-full p-2.5 pl-9 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-body text-sm"
-                        aria-label="Filter word sets" />
-                    <i data-lucide="filter" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
-                </div>
-
-                <div id="setList" class="flex flex-col gap-2 max-h-[420px] overflow-y-auto pr-1 -mr-1"></div>
-            </section>
+      <!-- Word Sets Browser -->
+      <section class="glass-surface p-4 sm:p-5 flex flex-col gap-3 min-h-0" aria-labelledby="sets-title">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-heading text-sm font-bold uppercase tracking-wider text-dark dark:text-white flex items-center gap-2">
+            <i data-lucide="library" class="w-4 h-4 text-orange"></i>
+            <span id="sets-title">Word Sets</span>
+          </span>
+          <span id="setCountBadge" class="text-[10px] font-heading font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">0</span>
         </div>
 
-        <!-- RIGHT COLUMN: MY WORD BANK -->
-        <section class="glass-surface p-4 sm:p-5 lg:col-span-3 flex flex-col gap-4 min-w-0" aria-labelledby="bank-title">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="font-heading text-sm font-bold uppercase tracking-wider text-dark dark:text-white flex items-center gap-2">
-                    <i data-lucide="library-big" class="w-4 h-4 text-green"></i>
-                    <span id="bank-title">My Word Bank</span>
-                    <span id="wordCount" class="text-[10px] font-body font-extrabold px-2 py-0.5 rounded-full bg-green/20 text-green border border-green/40">0</span>
-                </span>
-
-                <div class="flex items-center gap-1.5 flex-wrap">
-                    <button id="btnCopyList" type="button" title="Copy filtered words as a comma-separated list"
-                        class="btn-chunky inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider">
-                        <i data-lucide="clipboard-copy" class="w-3.5 h-3.5"></i>
-                        <span>Copy list</span>
-                    </button>
-                    <button id="btnExportCsv" type="button" title="Export word bank as CSV"
-                        class="btn-chunky inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider">
-                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-                        <span class="hidden sm:inline">CSV</span>
-                    </button>
-                    <button id="btnShuffle" type="button" title="Shuffle word order"
-                        class="btn-chunky inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider">
-                        <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
-                        <span class="hidden sm:inline">Shuffle</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Bank toolbar -->
-            <div class="flex flex-wrap items-center gap-2">
-                <div class="relative flex-1 min-w-[160px]">
-                    <input type="text" id="localSearch" placeholder="Filter words..."
-                        class="neo-input w-full p-2.5 pl-9 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-body text-sm"
-                        aria-label="Filter saved words" />
-                    <i data-lucide="filter" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
-                </div>
-
-                <div class="relative">
-                    <select id="sortSelect" class="neo-input p-2.5 pr-8 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-body font-bold text-sm appearance-none" aria-label="Sort words">
-                        <option value="newest">Newest</option>
-                        <option value="az">A – Z</option>
-                        <option value="category">By category</option>
-                    </select>
-                    <i data-lucide="arrow-up-down" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
-                </div>
-
-                <button id="btnAddCategory" type="button" title="Add new category"
-                    class="btn-chunky w-9 h-9 flex items-center justify-center rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dashed border-dark dark:border-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all">
-                    <i data-lucide="folder-plus" class="w-4 h-4"></i>
-                </button>
-            </div>
-
-            <!-- Category chips -->
-            <div class="flex items-center gap-2">
-                <div class="flex gap-2 overflow-x-auto hide-scroll py-1 flex-1" id="categoryContainer"></div>
-            </div>
-
-            <!-- Word grid -->
-            <div id="wordsGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
-
-            <!-- Empty state -->
-            <div id="emptyState" class="hidden flex-col items-center justify-center py-12 text-center">
-                <div class="bg-slate-100 dark:bg-slate-800 p-5 rounded-full mb-4 border-2 border-dashed border-slate-300 dark:border-slate-600">
-                    <i data-lucide="inbox" class="w-10 h-10 text-slate-400"></i>
-                </div>
-                <h3 id="emptyStateTitle" class="font-heading text-lg font-bold text-slate-500 dark:text-slate-400">Your bank is empty</h3>
-                <p id="emptyStateDesc" class="text-slate-400 dark:text-slate-500 text-sm mt-1">Pick a word set on the left, or look up a word!</p>
-            </div>
-        </section>
-    </main>
-
-    <!-- New Category Modal -->
-    <div id="categoryModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4 backdrop-blur-sm opacity-0 transition-opacity duration-300">
-        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl border-2 border-dark dark:border-slate-500 shadow-xl p-5 scale-95 transition-transform duration-300" id="catModalContent">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="font-heading text-xl font-bold text-dark dark:text-white">New Category</h3>
-                <button id="catModalClose" type="button" class="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">
-                    <i data-lucide="x" class="w-5 h-5 text-dark dark:text-white"></i>
-                </button>
-            </div>
-
-            <div class="mb-4">
-                <label for="newCatName" class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Category name</label>
-                <input type="text" id="newCatName" placeholder="e.g. Space, Pirates"
-                    class="neo-input w-full p-3 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-800 dark:text-white font-body font-bold" />
-            </div>
-
-            <div class="mb-5">
-                <span class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Color tag</span>
-                <div class="flex gap-2 justify-between" id="colorPicker">
-                    <button type="button" data-color="bg-pink text-white" class="color-btn w-8 h-8 rounded-full bg-pink border-2 border-transparent hover:scale-110 focus:border-dark dark:focus:border-slate-200 focus:scale-110 transition-transform"></button>
-                    <button type="button" data-color="bg-orange text-white" class="color-btn w-8 h-8 rounded-full bg-orange border-2 border-transparent hover:scale-110 focus:border-dark dark:focus:border-slate-200 focus:scale-110 transition-transform"></button>
-                    <button type="button" data-color="bg-green text-dark" class="color-btn w-8 h-8 rounded-full bg-green border-2 border-transparent hover:scale-110 focus:border-dark dark:focus:border-slate-200 focus:scale-110 transition-transform ring-2 ring-dark dark:ring-slate-200 ring-offset-2 dark:ring-offset-slate-900"></button>
-                    <button type="button" data-color="bg-blue text-white" class="color-btn w-8 h-8 rounded-full bg-blue border-2 border-transparent hover:scale-110 focus:border-dark dark:focus:border-slate-200 focus:scale-110 transition-transform"></button>
-                    <button type="button" data-color="bg-purple-500 text-white" class="color-btn w-8 h-8 rounded-full bg-purple-500 border-2 border-transparent hover:scale-110 focus:border-dark dark:focus:border-slate-200 focus:scale-110 transition-transform"></button>
-                    <button type="button" data-color="bg-dark text-white" class="color-btn w-8 h-8 rounded-full bg-dark border-2 border-transparent hover:scale-110 focus:border-dark dark:focus:border-slate-200 focus:scale-110 transition-transform"></button>
-                </div>
-                <input type="hidden" id="newCatColor" value="bg-green text-dark" />
-            </div>
-
-            <button id="addCategoryBtn" type="button"
-                class="btn-chunky w-full bg-green text-dark font-heading font-bold py-2.5 rounded-xl border-2 border-dark dark:border-slate-500 shadow-hard-sm uppercase tracking-wider text-sm">
-                Add Category
-            </button>
+        <div class="relative">
+          <input type="text" id="setSearch" placeholder="Filter sets (e.g. Food)..."
+            class="neo-input w-full p-2.5 pl-9 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-body text-sm"
+            aria-label="Filter word sets" />
+          <i data-lucide="filter" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
         </div>
+
+        <div id="setList" class="flex flex-col gap-2 max-h-[420px] overflow-y-auto pr-1 -mr-1"></div>
+      </section>
     </div>
 
-    <!-- Import Mode Modal -->
-    <div id="importModeModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4 backdrop-blur-sm opacity-0 transition-opacity duration-300" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
-        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl border-2 border-dark dark:border-slate-500 shadow-xl p-5 scale-95 transition-transform duration-300" id="importModalContent">
-            <div class="flex justify-between items-center mb-3">
-                <div class="flex items-center gap-2">
-                    <div class="w-9 h-9 rounded-xl bg-blue/15 text-blue flex items-center justify-center border-2 border-blue/30">
-                        <i data-lucide="database" class="w-5 h-5"></i>
-                    </div>
-                    <h3 id="importModalTitle" class="font-heading text-xl font-bold text-dark dark:text-white">Import Word Bank</h3>
-                </div>
-                <button id="importModalClose" type="button" class="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg" aria-label="Close import dialog">
-                    <i data-lucide="x" class="w-5 h-5 text-dark dark:text-white"></i>
-                </button>
-            </div>
-
-            <p id="importModalDesc" class="font-body text-sm text-slate-600 dark:text-slate-300 mb-5 leading-relaxed">
-                How would you like to import this word bank?
-            </p>
-
-            <div class="flex flex-col gap-2.5">
-                <button id="importMergeBtn" type="button"
-                    class="btn-chunky w-full bg-blue text-white font-heading font-bold py-2.5 rounded-xl border-2 border-dark dark:border-slate-500 shadow-hard-sm uppercase tracking-wider text-sm">
-                    Merge with Existing
-                </button>
-                <button id="importReplaceBtn" type="button"
-                    class="btn-chunky w-full bg-orange text-white font-heading font-bold py-2.5 rounded-xl border-2 border-dark dark:border-slate-500 shadow-hard-sm uppercase tracking-wider text-sm">
-                    Replace All Data
-                </button>
-                <button id="importCancelBtn" type="button"
-                    class="btn-chunky w-full bg-slate-100 dark:bg-slate-800 text-dark dark:text-white font-heading font-bold py-2.5 rounded-xl border-2 border-dark dark:border-slate-500 shadow-hard-sm uppercase tracking-wider text-sm">
-                    Cancel
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Floating Toast -->
-    <div id="toast" role="status" aria-live="polite"
-        class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 bg-dark text-white font-heading font-bold px-4 py-2.5 rounded-xl border-2 border-slate-400 shadow-hard-md text-xs sm:text-sm uppercase tracking-wide opacity-0 pointer-events-none transition-all duration-200">
-        <span id="toastIcon" class="inline-flex items-center justify-center flex-shrink-0">
-            <i data-lucide="check" class="w-4 h-4 text-green"></i>
+    <!-- RIGHT COLUMN: MY WORD BANK -->
+    <section class="glass-surface p-4 sm:p-5 lg:col-span-3 flex flex-col gap-4 min-w-0" aria-labelledby="bank-title">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-heading text-sm font-bold uppercase tracking-wider text-dark dark:text-white flex items-center gap-2">
+          <i data-lucide="library-big" class="w-4 h-4 text-green"></i>
+          <span id="bank-title">My Word Bank</span>
+          <span id="wordCount" class="text-[10px] font-body font-extrabold px-2 py-0.5 rounded-full bg-green/20 text-dark dark:text-white border border-green/40">0</span>
         </span>
-        <span id="toastMsg">Done</span>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="btnSpotlight" type="button" title="Launch Classroom Spotlight Flashcards"
+            class="btn-chunky inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl dict-solid-pink border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider">
+            <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+            <span>Spotlight</span>
+          </button>
+          <button id="btnPrintHandout" type="button" title="Print Study Sheet or Worksheet"
+            class="btn-chunky inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl dict-solid-orange border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Print</span>
+          </button>
+          <button id="btnCopyList" type="button" title="Copy filtered words as comma-separated list"
+            class="btn-chunky inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl dict-solid-blue border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider">
+            <i data-lucide="clipboard-copy" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Copy list</span>
+          </button>
+          <button id="btnExportCsv" type="button" title="Export word bank as CSV"
+            class="btn-chunky inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">CSV</span>
+          </button>
+          <button id="btnShuffle" type="button" title="Shuffle word order"
+            class="btn-chunky inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Shuffle</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bank toolbar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative flex-1 min-w-[160px]">
+          <input type="text" id="localSearch" placeholder="Filter saved words..."
+            class="neo-input w-full p-2.5 pl-9 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-body text-sm"
+            aria-label="Filter saved words" />
+          <i data-lucide="filter" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
+        </div>
+
+        <div class="relative">
+          <select id="sortSelect" class="neo-input p-2.5 pr-8 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-body font-bold text-sm appearance-none" aria-label="Sort words">
+            <option value="newest">Newest</option>
+            <option value="az">A - Z</option>
+            <option value="category">By category</option>
+          </select>
+          <i data-lucide="arrow-up-down" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
+        </div>
+
+        <button id="btnBulkMode" type="button" title="Toggle Bulk Select Mode"
+          class="btn-chunky inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider">
+          <i data-lucide="list-checks" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Select</span>
+        </button>
+
+        <button id="btnAddCategory" type="button" title="Manage Categories"
+          class="btn-chunky w-10 h-10 flex items-center justify-center rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dashed border-dark dark:border-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700" aria-label="Manage categories">
+          <i data-lucide="folder-plus" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Bulk Manage Bar -->
+      <div id="bulkActionBar" class="is-hidden flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border-2 border-dark dark:border-slate-500 bg-blue/10 dark:bg-slate-800/80">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-heading text-xs font-bold uppercase tracking-wider text-dark dark:text-white">
+            Selected: <span id="bulkSelectedCount" class="text-blue">0</span>
+          </span>
+          <button id="btnBulkSelectAll" type="button" class="text-xs font-heading font-bold uppercase text-blue hover:underline">All</button>
+          <button id="btnBulkClearSel" type="button" class="text-xs font-heading font-bold uppercase text-slate-500 hover:underline">None</button>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <select id="bulkMoveSelect" aria-label="Move selected to category" class="neo-input px-2.5 py-1.5 rounded-lg border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white text-xs font-bold"></select>
+          <button id="btnBulkMove" type="button" class="btn-chunky px-2.5 py-1.5 rounded-lg dict-solid-green border-2 border-dark dark:border-slate-500 font-heading text-xs font-bold uppercase">Move</button>
+          <button id="btnBulkCopy" type="button" class="btn-chunky px-2.5 py-1.5 rounded-lg dict-solid-blue border-2 border-dark dark:border-slate-500 font-heading text-xs font-bold uppercase">Copy</button>
+          <button id="btnBulkDelete" type="button" class="btn-chunky px-2.5 py-1.5 rounded-lg dict-solid-pink border-2 border-dark dark:border-slate-500 font-heading text-xs font-bold uppercase">Delete</button>
+        </div>
+      </div>
+
+      <!-- Category chips -->
+      <div class="flex items-center gap-2">
+        <div class="flex gap-2 overflow-x-auto hide-scroll py-1 flex-1" id="categoryContainer"></div>
+      </div>
+
+      <!-- Word grid -->
+      <div id="wordsGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+      <!-- Empty state -->
+      <div id="emptyState" class="is-hidden flex flex-col items-center justify-center py-12 text-center">
+        <div class="bg-slate-100 dark:bg-slate-800 p-5 rounded-full mb-4 border-2 border-dashed border-slate-300 dark:border-slate-600">
+          <i data-lucide="inbox" class="w-10 h-10 text-slate-400"></i>
+        </div>
+        <h3 id="emptyStateTitle" class="font-heading text-lg font-bold text-slate-500 dark:text-slate-400">Your bank is empty</h3>
+        <p id="emptyStateDesc" class="text-slate-400 dark:text-slate-500 text-sm mt-1">Pick a word set on the left, look up a word, or click Custom Word!</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ADD / EDIT WORD MODAL -->
+  <div id="wordEditorModal" class="modal-overlay no-print" role="dialog" aria-modal="true" aria-labelledby="wordEditorTitle">
+    <div class="glass-surface w-full max-w-lg p-5 sm:p-6 animate-pop-in max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="wordEditorTitle" class="font-heading text-xl font-bold text-dark dark:text-white">Add Custom Word</h3>
+        <button id="wordEditorClose" type="button" class="btn-chunky w-8 h-8 rounded-lg bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 flex items-center justify-center" aria-label="Close word editor">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="weWord" class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Word *</label>
+            <input type="text" id="weWord" class="neo-input w-full p-2.5 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-bold text-sm" placeholder="e.g. Astronaut" />
+          </div>
+          <div>
+            <label for="wePos" class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Part of Speech</label>
+            <select id="wePos" class="neo-input w-full p-2.5 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-bold text-sm">
+              <option value="">None</option>
+              <option value="noun">noun</option>
+              <option value="verb">verb</option>
+              <option value="adjective">adjective</option>
+              <option value="adverb">adverb</option>
+              <option value="pronoun">pronoun</option>
+              <option value="preposition">preposition</option>
+              <option value="conjunction">conjunction</option>
+              <option value="interjection">interjection</option>
+              <option value="phrase">phrase</option>
+              <option value="idiom">idiom</option>
+              <option value="other">other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="wePhonetic" class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Pronunciation / IPA</label>
+            <input type="text" id="wePhonetic" class="neo-input w-full p-2.5 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-bold text-sm" placeholder="/ˈæstrənɔːt/" />
+          </div>
+          <div>
+            <label for="weCategory" class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Category</label>
+            <select id="weCategory" class="neo-input w-full p-2.5 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-bold text-sm"></select>
+          </div>
+        </div>
+
+        <div>
+          <label for="weDefinition" class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Definition *</label>
+          <textarea id="weDefinition" rows="2" class="neo-input w-full p-2.5 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-semibold text-sm" placeholder="A person trained to travel in space."></textarea>
+        </div>
+
+        <div>
+          <label for="weExample" class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Example Sentence</label>
+          <input type="text" id="weExample" class="neo-input w-full p-2.5 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-semibold text-sm" placeholder="She dreams of becoming an astronaut." />
+        </div>
+
+        <div>
+          <label for="weSynonyms" class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Synonyms (comma-separated)</label>
+          <input type="text" id="weSynonyms" class="neo-input w-full p-2.5 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-semibold text-sm" placeholder="cosmonaut, space traveler" />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2.5 mt-5">
+        <button id="wordEditorCancelBtn" type="button" class="btn-chunky px-4 py-2 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 font-heading text-xs font-bold uppercase">Cancel</button>
+        <button id="wordEditorSaveBtn" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-5 py-2 rounded-xl dict-solid-green border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase">
+          <i data-lucide="save" class="w-3.5 h-3.5"></i>
+          <span>Save Word</span>
+        </button>
+      </div>
     </div>
+  </div>
+
+  <!-- CATEGORY MANAGER MODAL -->
+  <div id="categoryModal" class="modal-overlay no-print" role="dialog" aria-modal="true" aria-labelledby="catModalTitle">
+    <div class="glass-surface w-full max-w-md p-5 sm:p-6 animate-pop-in max-h-[90vh] overflow-y-auto" id="catModalContent">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="catModalTitle" class="font-heading text-xl font-bold text-dark dark:text-white">Categories</h3>
+        <button id="catModalClose" type="button" class="btn-chunky w-8 h-8 rounded-lg bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 flex items-center justify-center" aria-label="Close categories modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="mb-4">
+        <label for="newCatName" class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">New Category Name</label>
+        <input type="text" id="newCatName" placeholder="e.g. Space, Pirates"
+          class="neo-input w-full p-2.5 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white font-body font-bold text-sm" />
+      </div>
+
+      <div class="mb-4">
+        <span class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Color tag</span>
+        <div class="flex gap-2 justify-between" id="colorPicker">
+          <button type="button" data-color="dict-solid-pink" aria-label="Pink tag" class="color-btn w-8 h-8 rounded-full dict-solid-pink border-2 border-dark hover:scale-110 transition-transform"></button>
+          <button type="button" data-color="dict-solid-orange" aria-label="Orange tag" class="color-btn w-8 h-8 rounded-full dict-solid-orange border-2 border-dark hover:scale-110 transition-transform"></button>
+          <button type="button" data-color="dict-solid-green" aria-label="Green tag" class="color-btn w-8 h-8 rounded-full dict-solid-green border-2 border-dark hover:scale-110 transition-transform ring-2 ring-dark dark:ring-slate-200 ring-offset-2 dark:ring-offset-slate-900"></button>
+          <button type="button" data-color="dict-solid-blue" aria-label="Blue tag" class="color-btn w-8 h-8 rounded-full dict-solid-blue border-2 border-dark hover:scale-110 transition-transform"></button>
+          <button type="button" data-color="dict-solid-purple" aria-label="Purple tag" class="color-btn w-8 h-8 rounded-full dict-solid-purple border-2 border-dark hover:scale-110 transition-transform"></button>
+          <button type="button" data-color="dict-solid-dark" aria-label="Dark tag" class="color-btn w-8 h-8 rounded-full dict-solid-dark border-2 border-dark hover:scale-110 transition-transform"></button>
+        </div>
+        <input type="hidden" id="newCatColor" value="dict-solid-green" />
+      </div>
+
+      <button id="addCategoryBtn" type="button"
+        class="btn-chunky w-full dict-solid-green font-heading font-bold py-2.5 rounded-xl border-2 border-dark dark:border-slate-500 shadow-hard-sm uppercase tracking-wider text-sm mb-5">
+        Add Category
+      </button>
+
+      <div class="border-t-2 border-slate-200 dark:border-slate-700 pt-4">
+        <span class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Rename or Delete Existing</span>
+        <div id="manageCategoriesList" class="flex flex-col gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMPORT MODE MODAL -->
+  <div id="importModeModal" class="modal-overlay no-print" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="glass-surface w-full max-w-sm p-5 animate-pop-in" id="importModalContent">
+      <div class="flex justify-between items-center mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-blue/15 text-blue flex items-center justify-center border-2 border-blue/30">
+            <i data-lucide="database" class="w-5 h-5"></i>
+          </div>
+          <h3 id="importModalTitle" class="font-heading text-xl font-bold text-dark dark:text-white">Import Word Bank</h3>
+        </div>
+        <button id="importModalClose" type="button" class="btn-chunky w-8 h-8 rounded-lg bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 flex items-center justify-center" aria-label="Close import dialog">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p id="importModalDesc" class="font-body text-sm text-slate-600 dark:text-slate-300 mb-5 leading-relaxed">
+        How would you like to import this word bank?
+      </p>
+
+      <div class="flex flex-col gap-2.5">
+        <button id="importMergeBtn" type="button"
+          class="btn-chunky w-full dict-solid-blue font-heading font-bold py-2.5 rounded-xl border-2 border-dark dark:border-slate-500 shadow-hard-sm uppercase tracking-wider text-sm">
+          Merge with Existing
+        </button>
+        <button id="importReplaceBtn" type="button"
+          class="btn-chunky w-full dict-solid-orange font-heading font-bold py-2.5 rounded-xl border-2 border-dark dark:border-slate-500 shadow-hard-sm uppercase tracking-wider text-sm">
+          Replace All Data
+        </button>
+        <button id="importCancelBtn" type="button"
+          class="btn-chunky w-full bg-slate-100 dark:bg-slate-800 text-dark dark:text-white font-heading font-bold py-2.5 rounded-xl border-2 border-dark dark:border-slate-500 shadow-hard-sm uppercase tracking-wider text-sm">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINTABLE A4 HANDOUT MODAL -->
+  <div id="handoutModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="handoutModalTitle">
+    <div class="modal-card glass-surface w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b-2 border-dark dark:border-slate-600 flex flex-wrap items-center justify-between gap-2 no-print">
+        <div class="flex items-center gap-2">
+          <i data-lucide="printer" class="w-4 h-4 text-orange"></i>
+          <h3 id="handoutModalTitle" class="font-heading text-base font-bold uppercase text-dark dark:text-white">Printable Vocabulary Handout</h3>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="handoutModeStudyBtn" type="button" class="btn-chunky px-3 py-1.5 rounded-lg dict-solid-blue border-2 border-dark dark:border-slate-500 font-heading text-xs font-bold uppercase">Study Sheet</button>
+          <button id="handoutModeWorkBtn" type="button" class="btn-chunky px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 font-heading text-xs font-bold uppercase">Worksheet</button>
+          <button id="handoutPrintTriggerBtn" type="button" class="btn-chunky inline-flex items-center gap-1 px-3 py-1.5 rounded-lg dict-solid-green border-2 border-dark dark:border-slate-500 font-heading text-xs font-bold uppercase">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Print / PDF</span>
+          </button>
+          <button id="handoutCloseBtn" type="button" class="btn-chunky px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 font-heading text-xs font-bold uppercase" aria-label="Close handout preview">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-3 border-b-2 border-dark dark:border-slate-600 bg-slate-50 dark:bg-slate-900/60 flex flex-wrap items-center gap-3 no-print">
+        <div class="flex-1 min-w-[200px]">
+          <input type="text" id="handoutTitleInput" value="" placeholder="Classroom Vocabulary List" aria-label="Handout title" class="neo-input w-full px-3 py-1.5 rounded-lg border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 dark:text-white text-sm font-bold" />
+        </div>
+        <label class="inline-flex items-center gap-1.5 text-xs font-heading font-bold uppercase cursor-pointer text-dark dark:text-white">
+          <input type="checkbox" id="handoutShowPhonetic" checked />
+          <span>Show IPA</span>
+        </label>
+      </div>
+
+      <div id="handoutContent" class="p-5 sm:p-7 overflow-y-auto bg-white text-slate-900"></div>
+    </div>
+  </div>
+
+  <!-- CLASSROOM SPOTLIGHT FLASHCARD PRESENTER -->
+  <div id="presenterModal" class="presenter-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="presenterWord">
+    <div class="max-w-4xl w-full mx-auto my-auto flex flex-col gap-4">
+      <div class="glass-surface p-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="presenterCounter" class="px-3 py-1 rounded-full dict-solid-pink border-2 border-dark dark:border-slate-500 font-heading text-xs font-bold uppercase">Card 1 / 1</span>
+          <span id="presenterCategory" class="px-3 py-1 rounded-full dict-solid-blue border-2 border-dark dark:border-slate-500 font-heading text-xs font-bold uppercase">Category</span>
+          <span id="presenterPos" class="pos-badge is-hidden">noun</span>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="presenterQuizBtn" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 font-heading text-xs font-bold uppercase">
+            <span id="presenterQuizIconSlot" class="inline-flex items-center justify-center"><i data-lucide="eye-off" class="w-4 h-4"></i></span>
+            <span id="presenterQuizLabel">Quiz: Hidden</span>
+          </button>
+          <button id="presenterShuffleBtn" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 font-heading text-xs font-bold uppercase">
+            <i data-lucide="shuffle" class="w-4 h-4"></i>
+            <span>Shuffle</span>
+          </button>
+          <button id="presenterCloseBtn" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl dict-solid-pink border-2 border-dark dark:border-slate-500 font-heading text-xs font-bold uppercase">
+            <i data-lucide="x" class="w-4 h-4"></i>
+            <span>Exit</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="presenter-card p-8 sm:p-12 text-center flex flex-col items-center justify-center min-h-[24rem] gap-5">
+        <h2 id="presenterWord" class="presenter-word">Word</h2>
+        <p id="presenterPhonetic" class="text-xl sm:text-2xl italic font-semibold text-slate-500 dark:text-slate-400">/phonetic/</p>
+
+        <div id="presenterRevealHint" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 py-3">
+          Press <kbd class="presenter-kbd">SPACE</kbd> or click Reveal Meaning below
+        </div>
+
+        <div id="presenterRevealArea" class="is-hidden w-full max-w-2xl p-5 rounded-2xl border-3 border-dark dark:border-slate-500 bg-slate-50 dark:bg-slate-800/80 flex flex-col gap-3">
+          <p id="presenterDefinition" class="text-lg sm:text-2xl font-bold text-dark dark:text-white leading-snug"></p>
+          <p id="presenterExample" class="text-sm sm:text-base italic text-slate-600 dark:text-slate-300"></p>
+          <div id="presenterSynonyms" class="is-hidden flex flex-wrap items-center justify-center gap-1.5 pt-1"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button id="presenterPrevBtn" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 font-heading text-sm font-bold uppercase">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>Prev</span>
+          </button>
+
+          <button id="presenterAudioBtn" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl dict-solid-orange border-2 border-dark dark:border-slate-500 font-heading text-sm font-bold uppercase">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+            <span>Speak</span>
+          </button>
+
+          <button id="presenterRevealBtn" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl dict-solid-green border-2 border-dark dark:border-slate-500 font-heading text-sm font-bold uppercase">
+            <span id="presenterRevealIconSlot" class="inline-flex items-center justify-center"><i data-lucide="eye" class="w-4 h-4"></i></span>
+            <span id="presenterRevealLabel">Reveal Meaning</span>
+          </button>
+
+          <button id="presenterNextBtn" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl dict-solid-blue border-2 border-dark dark:border-slate-500 font-heading text-sm font-bold uppercase">
+            <span>Next</span>
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL -->
+  <div id="confirmModal" class="modal-overlay no-print" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="glass-surface w-full max-w-md p-5 sm:p-6 animate-pop-in">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-pink/15 text-pink border-2 border-pink/40 flex items-center justify-center shrink-0">
+            <i data-lucide="triangle-alert" class="w-5 h-5"></i>
+          </div>
+          <h3 id="confirmTitle" class="font-heading text-xl font-bold text-dark dark:text-white">Confirm Action</h3>
+        </div>
+        <button id="confirmCloseBtn" type="button" class="btn-chunky w-8 h-8 rounded-lg bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 flex items-center justify-center" aria-label="Close confirm dialog">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="confirmMessage" class="font-body text-sm text-slate-600 dark:text-slate-300 mb-5 leading-relaxed"></p>
+      <div class="flex justify-end gap-2.5">
+        <button id="confirmCancelBtn" type="button" class="btn-chunky px-4 py-2 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 font-heading text-xs font-bold uppercase">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-4 py-2 rounded-xl dict-solid-pink border-2 border-dark dark:border-slate-500 font-heading text-xs font-bold uppercase">
+          <i data-lucide="circle-check" class="w-4 h-4"></i>
+          <span>Confirm</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Toast -->
+  <div id="toast" role="status" aria-live="polite"
+    class="no-print flex items-center gap-2.5 bg-dark text-white font-heading font-bold px-4 py-2.5 rounded-xl border-2 border-slate-400 shadow-hard-md text-xs sm:text-sm uppercase tracking-wide">
+    <span id="toastIconSlot" class="inline-flex items-center justify-center flex-shrink-0">
+      <i data-lucide="check" class="w-4 h-4 text-green"></i>
+    </span>
+    <span id="toastMsg">Done</span>
+  </div>
 </body>
 
 </html>

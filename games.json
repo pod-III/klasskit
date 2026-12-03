@@ -1028,7 +1028,7 @@
       "path": "./apps/tools/dictionary/index.html",
       "icon": "book-a",
       "color": "text-blue",
-      "description": "Pro Vocabulary Reference",
+      "description": "Interactive Vocabulary Builder, Spotlight Cards & Word Bank",
       "tags": [
         "vocabulary",
         "reference",
@@ -1040,11 +1040,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "A comprehensive digital dictionary for exploring and collecting vocabulary.",
+        "short": "Look up words online or offline, build and edit custom vocabulary banks, run Classroom Spotlight flashcards, and print A4 study sheets or student worksheets.",
         "steps": [
-          "Search for any word to discover precise definitions and audio pronunciation.",
-          "Save your favorite words to a personalized digital collection.",
-          "Browse Word Sets to pick and add category-specific vocabulary to your bank."
+          "Search live or offline word definitions, phonetics, parts of speech, and synonyms, or browse 32 built-in Word Sets.",
+          "Add or edit custom words, organize categories, and manage multiple saved cards in Bulk Select mode.",
+          "Launch Classroom Spotlight flashcards for whole-class recall practice or print A4 Study Sheets & Worksheets."
         ]
       }
     },

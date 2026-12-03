@@ -1,9 +1,9 @@
 /* ============================================
-   SMART DICTIONARY - Word Bank for Class
-   KlassKit Soft Brutalism + Glassmorphism
+   SMART DICTIONARY - Word Bank & Vocabulary Studio
+   KlassKit 1.9.1 Soft Brutalism + Glassmorphism
    ============================================ */
 
-/* --- Visibility & Accessibility --- */
+/* --- Visibility & Accessibility (Never override .hidden) --- */
 .is-hidden {
   display: none !important;
 }
@@ -13,23 +13,30 @@
   outline-offset: 2px;
 }
 
+:root {
+  --dict-surface: var(--surface-card);
+  --dict-glass: rgb(var(--bg-secondary-rgb) / 0.86);
+  --dict-subtle: var(--bg-tertiary);
+  --dict-text: var(--text-primary);
+  --dict-muted: var(--text-secondary);
+  --dict-border: var(--border-primary);
+  --dict-shadow: var(--shadow-color);
+}
+
 /* --- Custom Rounded Scrollbars --- */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
   background: var(--border-secondary);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
-
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-tertiary);
   border: 2px solid transparent;
@@ -44,25 +51,33 @@
   display: none;
 }
 
+/* --- Theme-Aware Contrast-Safe Solid Accents --- */
+.dict-solid-pink   { background-color: var(--color-pink) !important;   color: var(--on-pink) !important; }
+.dict-solid-orange { background-color: var(--color-orange) !important; color: var(--on-orange) !important; }
+.dict-solid-green  { background-color: var(--color-green) !important;  color: var(--on-green) !important; }
+.dict-solid-blue   { background-color: var(--color-blue) !important;   color: var(--on-blue) !important; }
+.dict-solid-dark   { background-color: var(--border-primary) !important; color: var(--bg-primary) !important; }
+.dict-solid-purple { background-color: #7c3aed !important; color: #ffffff !important; }
+
 /* --- Glass Surfaces --- */
 .glass-topbar {
-  background: var(--bg-secondary);
+  background: var(--dict-glass);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border-bottom: 3px solid var(--border-primary);
+  border-bottom: 3px solid var(--dict-border);
 }
 
 .glass-surface {
   background: rgb(var(--surface-card-rgb) / 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 3px solid var(--border-primary);
+  border: 3px solid var(--dict-border);
   box-shadow: var(--shadow-md);
   border-radius: var(--radius-2xl);
 }
 
 .dark .glass-surface {
-  background: rgb(var(--surface-card-rgb) / 0.82);
+  background: rgb(var(--surface-card-rgb) / 0.84);
 }
 
 /* --- Neo Inputs --- */
@@ -70,7 +85,7 @@
   transition: box-shadow var(--transition-fast), transform var(--transition-fast);
 }
 .neo-input:focus {
-  box-shadow: 4px 4px 0px 0px rgba(var(--color-blue-rgb) / 0.35);
+  box-shadow: 4px 4px 0 0 rgb(var(--color-blue-rgb) / 0.35);
   transform: translate(-1px, -1px);
 }
 .neo-input:focus:not(:focus-visible) {
@@ -87,7 +102,11 @@
 }
 .btn-chunky:active:not(:disabled) {
   transform: translate(2px, 2px);
-  box-shadow: 0 0 0 0 var(--shadow-color);
+  box-shadow: 0 0 0 0 var(--dict-shadow);
+}
+.btn-chunky:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* --- Suggestion List --- */
@@ -96,17 +115,13 @@
 }
 .suggestion-item.active,
 .suggestion-item:hover {
-  background: rgb(var(--color-blue-rgb) / 0.12);
-}
-.dark .suggestion-item.active,
-.dark .suggestion-item:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgb(var(--color-blue-rgb) / 0.14);
 }
 
 /* --- Loader --- */
 .loader {
-  border: 4px solid var(--bg-tertiary);
-  border-top: 4px solid rgb(var(--color-pink-rgb));
+  border: 4px solid var(--dict-subtle);
+  border-top: 4px solid var(--color-pink);
   border-radius: 50%;
   width: 26px;
   height: 26px;
@@ -117,12 +132,70 @@
   100% { transform: rotate(360deg); }
 }
 
+/* --- Lookup Meaning Tabs, POS Badges & Synonyms --- */
+.meaning-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.24rem 0.62rem;
+  border-radius: 0.65rem;
+  border: 2px solid var(--dict-border);
+  background: var(--dict-surface);
+  color: var(--dict-text);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.meaning-tab.is-active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  box-shadow: var(--shadow-sm);
+}
+
+.pos-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.5rem;
+  border-radius: 9999px;
+  border: 2px solid var(--dict-border);
+  background: rgb(var(--color-orange-rgb) / 0.18);
+  color: var(--dict-text);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.syn-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.55rem;
+  border-radius: 9999px;
+  border: 2px solid var(--dict-border);
+  background: var(--dict-surface);
+  color: var(--dict-text);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.12s ease, transform 0.12s ease;
+}
+
+.syn-pill:hover {
+  background: rgb(var(--color-blue-rgb) / 0.16);
+  transform: translateY(-1px);
+}
+
 /* --- Word Set Accordion Rows --- */
 .set-row {
   flex-shrink: 0;
-  border: 2px solid var(--border-primary);
+  border: 2px solid var(--dict-border);
   border-radius: var(--radius-lg);
-  background: var(--surface-card);
+  background: var(--dict-surface);
   overflow: hidden;
   transition: box-shadow var(--transition-fast);
 }
@@ -140,10 +213,10 @@
   transition: background-color var(--transition-fast);
 }
 .set-row-head:hover {
-  background: var(--bg-tertiary);
+  background: var(--dict-subtle);
 }
 .set-row.open .set-row-head {
-  border-bottom: 2px solid var(--border-primary);
+  border-bottom: 2px solid var(--dict-border);
 }
 .set-row-chevron {
   transition: transform var(--transition-fast);
@@ -166,9 +239,9 @@
   gap: 0.3rem;
   padding: 0.3rem 0.6rem;
   border-radius: var(--radius-md);
-  border: 2px solid var(--border-primary);
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
+  border: 2px solid var(--dict-border);
+  background: var(--dict-subtle);
+  color: var(--dict-text);
   font-family: 'Fredoka', sans-serif;
   font-weight: 600;
   font-size: 0.8rem;
@@ -182,35 +255,40 @@
 }
 .word-chip.selected {
   background: var(--color-blue);
-  color: #ffffff;
-  border-color: var(--border-primary);
+  color: var(--on-blue);
+  border-color: var(--dict-border);
 }
 .word-chip .chip-pron {
   font-family: 'Nunito', sans-serif;
   font-style: italic;
   font-weight: 700;
   font-size: 0.68rem;
-  opacity: 0.75;
+  opacity: 0.78;
 }
 
 /* --- Bank Word Cards --- */
 .word-card {
-  transition: transform var(--transition-base), box-shadow var(--transition-base);
+  transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-fast);
 }
 .word-card:hover {
   transform: translateY(-4px);
   box-shadow: var(--shadow-lg);
 }
-.word-card .delete-btn {
-  opacity: 0;
-  transition: opacity var(--transition-fast), background-color var(--transition-fast);
+.word-card.is-bulk-selected {
+  border-color: var(--color-blue) !important;
+  box-shadow: 0 0 0 3px rgb(var(--color-blue-rgb) / 0.35), var(--shadow-md);
 }
-.word-card:hover .delete-btn,
-.word-card .delete-btn:focus-visible {
+.word-card .card-hover-actions {
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+.word-card:hover .card-hover-actions,
+.word-card:focus-within .card-hover-actions,
+.word-card.is-bulk-mode .card-hover-actions {
   opacity: 1;
 }
 @media (hover: none) {
-  .word-card .delete-btn {
+  .word-card .card-hover-actions {
     opacity: 1;
   }
 }
@@ -235,13 +313,134 @@
   box-shadow: var(--shadow-sm);
 }
 
+/* --- Modals (Clean .open state, zero hidden+flex conflict) --- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(var(--oled-rgb) / 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.modal-overlay.open {
+  display: flex;
+}
+
+/* --- Classroom Spotlight Flashcard Presenter --- */
+.presenter-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: none;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 1rem;
+  background: var(--bg-primary);
+}
+.presenter-backdrop.open {
+  display: flex;
+}
+.presenter-card {
+  background: var(--dict-surface);
+  border: 4px solid var(--dict-border);
+  box-shadow: 0 8px 0 var(--dict-shadow);
+  border-radius: 2rem;
+}
+.presenter-word {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: clamp(2.75rem, 8.5vw, 6rem);
+  line-height: 1.08;
+  color: var(--dict-text);
+  word-break: break-word;
+}
+.presenter-kbd {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  margin: 0 0.15rem;
+  border-radius: 0.45rem;
+  border: 2px solid var(--border-secondary);
+  background: var(--dict-subtle);
+  color: var(--dict-text);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* --- Printable Handout / Study Sheet --- */
+.handout-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.handout-table th,
+.handout-table td {
+  border: 1.5px solid #18181b;
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+.handout-table th {
+  background: #f4f4f0;
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.handout-blank-line {
+  height: 24px;
+  border-bottom: 1.5px dashed #94a3b8;
+  margin-top: 4px;
+}
+
 /* --- Floating Toast --- */
 #toast {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translate(-50%, 140%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 90;
   transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 #toast.open {
+  transform: translate(-50%, 0);
   opacity: 1;
   pointer-events: auto;
+}
+
+/* --- Print Media Rules --- */
+@media print {
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .modal-overlay {
+    position: static !important;
+    background: none !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+  #handoutModal .modal-card {
+    border: none !important;
+    box-shadow: none !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    padding: 0 !important;
+  }
+  #handoutContent {
+    color: #000000 !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
 }
 
 /* --- Reduced Motion --- */
