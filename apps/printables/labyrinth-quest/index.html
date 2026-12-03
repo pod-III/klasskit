@@ -48,6 +48,7 @@
     <!-- Supabase Auth & Cloud Persistence -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script src="/supabase.js"></script>
+    <script src="../../../components/bulk-import-modal.js"></script>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -844,42 +845,6 @@ Act out a job and let your partner guess it! | 50</textarea>
                 </div>
             </div>
         </main>
-    </div>
-
-    <!-- BULK IMPORT MODAL -->
-    <div id="bulkModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-blue/10 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-blue flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
-                        <i data-lucide="file-up" class="w-5 h-5 text-white"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-lg font-heading font-bold text-dark dark:text-white uppercase leading-tight">Bulk Import Prompts</h3>
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Paste your labyrinth title and point prompts</p>
-                    </div>
-                </div>
-                <button id="bulk-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 text-dark dark:text-white flex items-center justify-center">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-            <div class="p-5 space-y-4">
-                <div class="text-[11px] font-semibold bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600 rounded-xl p-3 space-y-1 text-slate-600 dark:text-slate-300">
-                    <p><span class="font-extrabold text-blue">## Title</span> &amp; <span class="font-extrabold text-blue">? Instructions</span> (optional)</p>
-                    <p><span class="font-extrabold text-green">Prompt | Points | Teacher Key</span> (points default to 10 if omitted)</p>
-                </div>
-                <textarea id="bulk-textarea" spellcheck="false"
-                    class="w-full h-44 p-3 bg-slate-50 dark:bg-slate-900 text-dark dark:text-white font-mono text-xs border-2 border-dark dark:border-slate-500 rounded-xl focus:border-blue outline-none resize-none"
-                    placeholder="## Past Tense Dungeon&#10;? Escape the maze and collect points!&#10;Change to past: go -&gt; ___ | 10 | went&#10;Fix: She don't like tea. | 20 | She doesn't like tea.&#10;Make a question with 'Did you...' | 50"></textarea>
-                <div class="flex items-center justify-between gap-2">
-                    <button id="bulk-sample-btn" type="button" class="text-xs font-extrabold text-blue hover:underline">Load Sample</button>
-                    <div class="flex gap-2">
-                        <button id="bulk-cancel-btn" type="button" class="btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white px-4 py-2 rounded-xl text-xs">Cancel</button>
-                        <button id="bulk-apply-btn" type="button" class="btn-chunky bg-green text-dark px-5 py-2 rounded-xl text-xs">Import &amp; Build</button>
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
 
     <!-- HELP MODAL -->
@@ -2174,54 +2139,122 @@ Act out a job and let your partner guess it! | 50</textarea>
             });
 
             // Bulk Import Modal
-            const closeBulk = () => { $('bulkModal').classList.add('hidden'); $('bulkModal').classList.remove('flex'); };
-            el.bulkBtn.addEventListener('click', () => {
-                $('bulkModal').classList.remove('hidden');
-                $('bulkModal').classList.add('flex');
-                setTimeout(() => $('bulk-textarea').focus(), 40);
-            });
-            $('bulk-close-btn').addEventListener('click', closeBulk);
-            $('bulk-cancel-btn').addEventListener('click', closeBulk);
-            $('bulkModal').addEventListener('click', (e) => { if (e.target === $('bulkModal')) closeBulk(); });
-            $('bulk-sample-btn').addEventListener('click', () => {
-                $('bulk-textarea').value =
-                    '## Past Tense Dungeon\n' +
-                    '? Escape the labyrinth and earn points at every star!\n' +
-                    'Change to past: go, see, eat | 10 | went, saw, ate\n' +
-                    'Fix: "Did you went to school?" | 20 | Did you go to school?\n' +
-                    'Ask a partner about their last holiday | 20\n' +
-                    'Say 3 things you didn\'t do yesterday | 30\n' +
-                    'Tell a 3-sentence past story using "suddenly" | 50';
-            });
-            $('bulk-apply-btn').addEventListener('click', () => {
-                const raw = $('bulk-textarea').value;
-                const lines = raw.replace(/\r\n/g, '\n').split('\n');
-                let title = '';
-                let subtitle = '';
-                const kept = [];
+            const lqBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
+                id: 'lq-bulk-import-overlay',
+                title: 'Labyrinth Quest Bulk Import',
+                subtitle: 'Printable point-hunting maze — copy AI template or paste prompts',
+                accentColor: 'blue',
+                unitLabel: 'prompt',
+                unitLabelPlural: 'prompts',
+                confirmText: 'Import & Build',
+                guideItems: [
+                    { label: 'Title & Guide', syntax: '## Past Tense Dungeon\n? Escape & collect points!', color: 'blue', desc: 'Optional maze title (##) and student instructions (?).' },
+                    { label: 'Prompt | Points | Key', syntax: "Fix: She don't... | 20 | She doesn't...", color: 'green', desc: 'Pipe-separated prompt, point value, and optional Teacher Key answer.' },
+                    { label: 'Simple Prompt', syntax: 'Name 3 animals | 10', color: 'orange', desc: 'Points default to 10 if omitted; Teacher Key is optional.' },
+                    { label: 'Comments', syntax: '// or # note', color: 'pink', desc: 'Lines starting with // or single # are ignored.' }
+                ],
+                tips: [
+                    '<strong>Point Tiers:</strong> Mix <code>10</code>, <code>20</code>, <code>30</code>, and <code>50</code> point prompts so harder branches reward bigger scores.',
+                    '<strong>Comments:</strong> Lines starting with <code>//</code> or single <code>#</code> are ignored.'
+                ],
+                placeholder: '## Past Tense Dungeon\n? Escape the labyrinth and earn points at every star!\nChange to past: go -> ___ | 10 | went\nFix: She don\'t like tea. | 20 | She doesn\'t like tea.\nTell a 3-sentence past story | 50',
+                template: `// ============================================================
+//  KLASSKIT LABYRINTH QUEST (PRINTABLE MAZE) BULK IMPORT TEMPLATE
+//  Printable wall-maze worksheet: students escape the labyrinth while
+//  collecting star prompts worth different point values.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Format:
+// ## Maze Title          (optional worksheet heading)
+// ? Instructions         (optional student directions)
+// Prompt | Points | Teacher Key
+// - Points default to 10 if omitted (e.g. "10", "20", "30", "50")
+// - Teacher Key is optional (shown on the Teacher Answer Key sheet)
+// Recommended: 6 to 15 prompts with varied point tiers.
 
-                for (const line of lines) {
-                    const t = line.trim();
-                    if (!t || t.startsWith('//')) continue;
-                    if (t.startsWith('##')) { title = t.slice(2).trim(); continue; }
-                    if (t.startsWith('?')) { subtitle = t.slice(1).trim(); continue; }
-                    if (t.startsWith('#')) continue;
-                    kept.push(t);
-                }
+## Past Tense Dungeon
+? Escape the labyrinth and collect points at every star!
+Change to past: go, see, eat | 10 | went, saw, ate
+Make a negative: I played tennis. | 10 | I didn't play tennis.
+Fix: "Did you went to school?" | 20 | Did you go to school?
+Ask a partner about their last holiday | 20
+Say 3 things you didn't do yesterday | 30
+Tell a 3-sentence past story using "suddenly" | 50`,
+                sample: `## Past Tense Dungeon\n? Escape the labyrinth and earn points at every star!\nChange to past: go, see, eat | 10 | went, saw, ate\nFix: "Did you went to school?" | 20 | Did you go to school?\nAsk a partner about their last holiday | 20\nSay 3 things you didn't do yesterday | 30\nTell a 3-sentence past story using "suddenly" | 50`,
+                options: [
+                    { id: 'append', label: 'Append to current quest prompts', defaultChecked: false }
+                ],
+                parse(rawText) {
+                    const lines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
+                    let title = '';
+                    let subtitle = '';
+                    const kept = [];
+                    const warnings = [];
+                    const badges = [];
 
-                if (!kept.length) {
-                    showToast('No prompt lines found', 'warning');
-                    return;
+                    lines.forEach((rawLine, idx) => {
+                        const t = rawLine.trim();
+                        if (!t || t.startsWith('//')) return;
+                        if (t.startsWith('##')) { title = t.slice(2).trim(); return; }
+                        if (t.startsWith('?')) { subtitle = t.slice(1).trim(); return; }
+                        if (t.startsWith('#')) return;
+
+                        const cleanLine = t.replace(/^(?:[-*•]|\d+[.)])\s+/, '').trim();
+                        if (!cleanLine) return;
+
+                        const parts = cleanLine.split('|').map((s) => s.trim());
+                        const prompt = parts[0] || '';
+                        if (!prompt) return;
+
+                        let pts = 10;
+                        let key = '';
+                        if (parts.length >= 2 && parts[1] !== '') {
+                            const ptsMatch = parts[1].match(/^\+?(\d+)\s*(?:pts?|points?)?$/i);
+                            const parsedPts = ptsMatch ? parseInt(ptsMatch[1], 10) : NaN;
+                            if (Number.isFinite(parsedPts) && parsedPts > 0) {
+                                pts = parsedPts;
+                                key = parts.slice(2).join(' | ').trim();
+                            } else {
+                                key = parts.slice(1).join(' | ').trim();
+                            }
+                        }
+                        const normalized = key ? `${prompt} | ${pts} | ${key}` : `${prompt} | ${pts}`;
+                        kept.push(normalized);
+
+                        badges.push({
+                            tag: `${pts}pt`,
+                            label: key ? `${prompt} -> ${key}` : prompt,
+                            tone: pts >= 40 ? 'pink' : pts >= 20 ? 'orange' : 'blue'
+                        });
+                    });
+
+                    if (kept.length > 16) {
+                        warnings.push(`${kept.length} prompts detected — Labyrinth Quest uses up to 16 star prompts per maze.`);
+                    }
+
+                    return { items: kept, title, subtitle, warnings, badges };
+                },
+                onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
+                onImport(result, opts) {
+                    const kept = result.items || [];
+                    if (!kept.length) return false;
+                    if (result.title) el.customTitle.value = result.title;
+                    if (result.subtitle) el.customSubtitle.value = result.subtitle;
+                    if (opts && opts.append && el.promptsInput.value.trim()) {
+                        el.promptsInput.value = el.promptsInput.value.trim() + '\n' + kept.join('\n');
+                    } else {
+                        el.promptsInput.value = kept.join('\n');
+                    }
+                    updatePromptBadge();
+                    generate(false);
+                    playSound('pop');
+                    showToast(`Imported ${kept.length} quest prompt(s)`, 'success');
+                    return true;
                 }
-                if (title) el.customTitle.value = title;
-                if (subtitle) el.customSubtitle.value = subtitle;
-                el.promptsInput.value = kept.join('\n');
-                updatePromptBadge();
-                closeBulk();
-                generate(false);
-                playSound('pop');
-                showToast(`Imported ${kept.length} quest prompts`, 'success');
-            });
+            }) : null;
+
+            el.bulkBtn.addEventListener('click', () => lqBulkModal?.open());
 
             // Help Modal
             const closeHelp = () => { $('helpModal').classList.add('hidden'); $('helpModal').classList.remove('flex'); };
@@ -2237,7 +2270,6 @@ Act out a job and let your partner guess it! | 50</textarea>
             // Escape closes open modals including confirmModal
             window.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
-                    closeBulk();
                     closeHelp();
                     closeSaveModal();
                     if (typeof activeConfirmCancel === 'function') activeConfirmCancel();

@@ -919,8 +919,159 @@
 
         // --- INIT ---
         document.addEventListener('DOMContentLoaded', async () => {
-            await requireAuth();
             lucide.createIcons();
+
+            // Guided Bulk Import + CEFR Presets (wired immediately before auth/cloud sync)
+            if (window.KlassKitBulkImport) {
+                const bingoBulkModal = window.KlassKitBulkImport.create({
+                    id: 'bingo-bulk-import-overlay',
+                    title: 'Bingo Maker Bulk Import',
+                    subtitle: 'Printable vocabulary bingo cards — copy AI template or paste below',
+                    accentColor: 'pink',
+                    unitLabel: 'term',
+                    unitLabelPlural: 'terms',
+                    confirmText: 'Import Terms',
+                    guideItems: [
+                        { label: 'Title (Optional)', syntax: '## Unit 2 Food Bingo', color: 'pink', desc: 'Sets the Bingo Title field.' },
+                        { label: 'Comma or Line List', syntax: 'Apple, Banana, Cherry\nDragonfruit', color: 'green', desc: 'One item per line or separated by commas.' },
+                        { label: 'Numbered / Bullets', syntax: '1. Wake up\n- Brush teeth', color: 'blue', desc: 'List prefixes are cleaned automatically.' },
+                        { label: 'Comments', syntax: '// or # Unit 2 Food', color: 'orange', desc: 'Lines starting with // or single # are ignored.' }
+                    ],
+                    tips: [
+                        '<strong>Recommended Count:</strong> <b>3×3</b> needs 8–9 terms, <b>4×4</b> needs 16 terms, and <b>5×5</b> needs 24–25 terms.',
+                        '<strong>Comments:</strong> Lines starting with <code>//</code> or single <code>#</code> are ignored.'
+                    ],
+                    placeholder: '## Food & Drinks Bingo\nApple, Banana, Bread, Cheese\n1. Coffee\n2. Orange Juice\n3. Pasta',
+                    template: `// ============================================================
+//  KLASSKIT BINGO MAKER (PRINTABLE VOCABULARY BINGO) BULK IMPORT TEMPLATE
+//  Generates printable classroom Bingo boards and a teacher caller sheet.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Format:
+// ## Bingo Title          (optional heading)
+// Paste one word/phrase per line, comma-separated, or numbered lists.
+// Recommended terms: 8–9 (3×3), 16 (4×4), or 24–25 (5×5 grid).
+
+## Food & Drinks Bingo
+Apple
+Banana
+Bread
+Butter
+Cheese
+Chicken
+Coffee
+Cookie
+Egg
+Fish
+Grape
+Honey
+Ice Cream
+Juice
+Lemon
+Milk
+Noodles
+Orange
+Pasta
+Pizza
+Rice
+Salad
+Soup
+Tea
+Tomato`,
+                    sample: 'Apple, Banana, Bread, Butter, Cheese, Chicken, Coffee, Cookie, Egg, Fish, Grape, Honey, Ice Cream, Juice, Lemon, Milk, Noodles, Orange, Pasta, Pizza, Rice, Salad, Soup, Tea, Tomato, Water',
+                    options: [
+                        { id: 'append', label: 'Append to existing word list', defaultChecked: false },
+                        { id: 'dedupe', label: 'Remove duplicates automatically', defaultChecked: true }
+                    ],
+                    onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
+                    parse(rawText, optionValues) {
+                        const lines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
+                        const items = [];
+                        const seen = new Set();
+                        const warnings = [];
+                        let title = '';
+                        const dedupe = optionValues ? optionValues.dedupe !== false : true;
+
+                        for (const line of lines) {
+                            const trimmed = line.trim();
+                            if (!trimmed || trimmed.startsWith('//')) continue;
+                            if (trimmed.startsWith('##')) {
+                                title = trimmed.slice(2).trim();
+                                continue;
+                            }
+                            if (trimmed.startsWith('#')) continue;
+                            const parts = trimmed.split(',');
+                            for (let part of parts) {
+                                part = part.trim()
+                                    .replace(/^[-*•]\s+/, '')
+                                    .replace(/^\d+[\).\]]\s+/, '');
+                                if (!part) continue;
+                                const key = part.toLowerCase();
+                                if (dedupe && seen.has(key)) continue;
+                                seen.add(key);
+                                items.push(part);
+                            }
+                        }
+
+                        const needed = (state.gridSize * state.gridSize) - (state.freeSpace === 'center' && state.gridSize % 2 !== 0 ? 1 : 0);
+                        if (items.length > 0 && items.length < needed) {
+                            warnings.push(`Need ${needed} terms for a ${state.gridSize}×${state.gridSize} card (${needed - items.length} more recommended).`);
+                        }
+
+                        return {
+                            items,
+                            title,
+                            warnings,
+                            badges: items.map(w => ({ label: w, tone: 'pink' }))
+                        };
+                    },
+                    onImport(result, optionValues) {
+                        const imported = result.items || [];
+                        if (!imported.length) return false;
+                        if (result.title) {
+                            document.getElementById('bingoTitle').value = result.title;
+                        }
+                        const inputEl = document.getElementById('wordInput');
+                        let finalList = imported;
+                        if (optionValues && optionValues.append && inputEl.value.trim()) {
+                            const existing = inputEl.value.split(/[\n,]+/).map(w => w.trim()).filter(Boolean);
+                            finalList = [...existing, ...imported];
+                            if (optionValues.dedupe !== false) {
+                                const seen = new Set();
+                                finalList = finalList.filter(w => {
+                                    const k = w.toLowerCase();
+                                    if (seen.has(k)) return false;
+                                    seen.add(k);
+                                    return true;
+                                });
+                            }
+                        }
+                        inputEl.value = finalList.join(', ');
+                        updateStateFromInputs(true);
+                        showToast(`Imported ${finalList.length} terms!`, 'success');
+                        return true;
+                    }
+                });
+
+                document.getElementById('btnBulkImport')?.addEventListener('click', () => bingoBulkModal.open());
+
+                window.KlassKitBulkImport.mountPresets({
+                    container: '#cefrPresetsSlot',
+                    url: 'presets.json',
+                    title: 'CEFR Bingo Packs',
+                    collapsible: true,
+                    getMeta: (p) => ({ icon: 'grid-3x3', label: `${(p.words || []).length} terms` }),
+                    onSelect: (preset) => {
+                        document.getElementById('bingoTitle').value = preset.title || 'Bingo';
+                        document.getElementById('wordInput').value = (preset.words || []).join(', ');
+                        updateStateFromInputs(true);
+                        showToast(`Loaded "${preset.title}" (${preset.level})`, 'success');
+                    }
+                });
+            }
+
+            await requireAuth();
 
             // 1. Load data from IndexedDB
             state.presetsList = await getAllPresets();
@@ -984,104 +1135,6 @@
 
             // 3. Initialize UI
             switchTab('setup');
-
-            // 4. Guided Bulk Import + CEFR Presets
-            if (window.KlassKitBulkImport) {
-                const bingoBulkModal = window.KlassKitBulkImport.create({
-                    id: 'bingo-bulk-import-overlay',
-                    title: 'Bingo Word Import',
-                    subtitle: 'Paste vocabulary, phrases, or numbered lists',
-                    accentColor: 'pink',
-                    unitLabel: 'term',
-                    unitLabelPlural: 'terms',
-                    confirmText: 'Import Terms',
-                    guideItems: [
-                        { label: 'Comma or Line List', syntax: 'Apple, Banana, Cherry\nDragonfruit', color: 'green', desc: 'One item per line or separated by commas.' },
-                        { label: 'Numbered / Bullets', syntax: '1. Wake up\n- Brush teeth', color: 'blue', desc: 'List prefixes are cleaned automatically.' },
-                        { label: 'Comments / Titles', syntax: '# Unit 2 Food', color: 'orange', desc: 'Lines starting with # are skipped.' }
-                    ],
-                    placeholder: '# A1 Food & Drinks\nApple, Banana, Bread, Cheese\n1. Coffee\n2. Orange Juice\n3. Pasta',
-                    template: '# Bingo Vocabulary\nApple\nBanana\nBread\nCheese\nCoffee\nEgg\nFish\nGrape\nHoney\nJuice',
-                    sample: 'Apple, Banana, Bread, Butter, Cheese, Chicken, Coffee, Cookie, Egg, Fish, Grape, Honey, Ice Cream, Juice, Lemon, Milk, Noodles, Orange, Pasta, Pizza, Rice, Salad, Soup, Tea, Tomato, Water',
-                    options: [
-                        { id: 'append', label: 'Append to existing word list', defaultChecked: false },
-                        { id: 'dedupe', label: 'Remove duplicates automatically', defaultChecked: true }
-                    ],
-                    parse(rawText, optionValues) {
-                        const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
-                        const items = [];
-                        const seen = new Set();
-                        const warnings = [];
-                        const dedupe = optionValues ? optionValues.dedupe !== false : true;
-
-                        for (const line of lines) {
-                            const trimmed = line.trim();
-                            if (!trimmed || trimmed.startsWith('#')) continue;
-                            const parts = trimmed.split(',');
-                            for (let part of parts) {
-                                part = part.trim()
-                                    .replace(/^[-*•]\s+/, '')
-                                    .replace(/^\d+[\).\]]\s+/, '');
-                                if (!part) continue;
-                                const key = part.toLowerCase();
-                                if (dedupe && seen.has(key)) continue;
-                                seen.add(key);
-                                items.push(part);
-                            }
-                        }
-
-                        const needed = (state.gridSize * state.gridSize) - (state.freeSpace === 'center' && state.gridSize % 2 !== 0 ? 1 : 0);
-                        if (items.length > 0 && items.length < needed) {
-                            warnings.push(`Need ${needed} terms for a ${state.gridSize}×${state.gridSize} card (${needed - items.length} more recommended).`);
-                        }
-
-                        return {
-                            items,
-                            warnings,
-                            badges: items.map(w => ({ label: w, tone: 'pink' }))
-                        };
-                    },
-                    onImport(result, optionValues) {
-                        const imported = result.items || [];
-                        if (!imported.length) return false;
-                        const inputEl = document.getElementById('wordInput');
-                        let finalList = imported;
-                        if (optionValues && optionValues.append && inputEl.value.trim()) {
-                            const existing = inputEl.value.split(/[\n,]+/).map(w => w.trim()).filter(Boolean);
-                            finalList = [...existing, ...imported];
-                            if (optionValues.dedupe !== false) {
-                                const seen = new Set();
-                                finalList = finalList.filter(w => {
-                                    const k = w.toLowerCase();
-                                    if (seen.has(k)) return false;
-                                    seen.add(k);
-                                    return true;
-                                });
-                            }
-                        }
-                        inputEl.value = finalList.join(', ');
-                        updateStateFromInputs(true);
-                        showToast(`Imported ${finalList.length} terms!`, 'success');
-                        return true;
-                    }
-                });
-
-                document.getElementById('btnBulkImport')?.addEventListener('click', () => bingoBulkModal.open());
-
-                window.KlassKitBulkImport.mountPresets({
-                    container: '#cefrPresetsSlot',
-                    url: 'presets.json',
-                    title: 'CEFR Bingo Packs',
-                    collapsible: true,
-                    getMeta: (p) => ({ icon: 'grid-3x3', label: `${(p.words || []).length} terms` }),
-                    onSelect: (preset) => {
-                        document.getElementById('bingoTitle').value = preset.title || 'Bingo';
-                        document.getElementById('wordInput').value = (preset.words || []).join(', ');
-                        updateStateFromInputs(true);
-                        showToast(`Loaded "${preset.title}" (${preset.level})`, 'success');
-                    }
-                });
-            }
         });
 
         function clampFontSize(val) {

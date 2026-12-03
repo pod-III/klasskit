@@ -1221,63 +1221,130 @@ async function exportToPNG() {
 // --- Bulk Import & Starter Presets ---
 let bulkImportModal = null;
 
-function initBulkImport() {
-    if (!window.KlassKitBulkImport) return;
-    bulkImportModal = window.KlassKitBulkImport.create({
-        id: "pg-bulk-import-overlay",
-        title: "Paper Grass Bulk Import",
-        subtitle: "Paste sentences (one per line) or Right | Wrong pairs for Fix Error",
-        accentColor: "green",
-        unitLabel: "sentence",
-        unitLabelPlural: "sentences",
-        confirmText: "Build Strips",
-        guideItems: [
-            { label: "One Sentence Per Line", syntax: "I wake up at seven.", color: "green", desc: "Works for Scramble, Caesar, No Vowels, Jumble, Word Glue." },
-            { label: "Fix Error Pair (Required for Fix)", syntax: "She went home. | She go home.", color: "orange", desc: "Right Sentence | Wrong Sentence — teacher enters both explicitly." },
-            { label: "Comments", syntax: "# Unit 4 Past Simple", color: "blue", desc: "Lines starting with # or // are ignored." }
-        ],
-        placeholder: "# Past Simple Fix Error Strips\nYesterday, we went to the zoo. | Yesterday, we go to the zoo.\nShe bought a blue jacket. | She buyed a blue jacket.",
-        template: "# Right | Wrong Pairs\nYesterday, we went to the park. | Yesterday, we go to the park.\nShe bought a blue jacket. | She buyed a blue jacket.",
-        sample: "Yesterday, we went to the science museum. | Yesterday, we go to the science museum.\nShe bought a new blue backpack on Saturday. | She buyed a new blue backpack on Saturday.\nThey didn't watch the movie last night. | They didn't watched the movie last night.\nWe were very tired after the long hike. | We was very tired after the long hike.\nHe forgot his umbrella on the train. | He forget his umbrella on the train.\nI wrote a postcard to my grandmother. | I writed a postcard to my grandmother.",
-        options: [
-            { id: "append", label: "Append to current sentences", defaultChecked: false }
-        ],
-        parse(rawText) {
-            const lines = parseSentenceLines(rawText);
-            const warnings = [];
-            if (state.puzzleMode === "fix") {
-                const missing = lines.filter((l) => !l.includes("|")).length;
-                if (missing > 0) {
-                    warnings.push(`${missing} line(s) do not have a "| Wrong" part for Fix Error mode.`);
-                }
-            }
-            return {
-                items: lines,
-                warnings,
-                badges: lines.map((l, idx) => {
-                    const parts = l.split("|").map((p) => p.trim());
-                    return {
-                        tag: `#${idx + 1}`,
-                        label: parts[1] ? `${parts[0]} → ${parts[1]}` : parts[0],
-                        tone: parts[1] ? "orange" : "green"
-                    };
-                })
-            };
-        },
-        onImport(result, opts) {
-            const items = result.items || [];
-            if (!items.length) return false;
-            if (opts && opts.append && sentencesInput.value.trim()) {
-                sentencesInput.value = sentencesInput.value.trim() + "\n" + items.join("\n");
-            } else {
-                sentencesInput.value = items.join("\n");
-            }
-            generateFromSentences(true);
-            showToast(`Built ${items.length} Paper Grass strips`, "success");
-            return true;
-        }
-    });
+function ensureBulkImportModal() {
+    if (!window.KlassKitBulkImport) return null;
+    if (!bulkImportModal) {
+        bulkImportModal = window.KlassKitBulkImport.create({
+            id: "pg-bulk-import-overlay",
+            title: "Paper Grass Bulk Import",
+            subtitle: "Printable tear-off sentence puzzle strips — copy AI template or paste below",
+            accentColor: "green",
+            unitLabel: "sentence",
+            unitLabelPlural: "sentences",
+            confirmText: "Build Strips",
+            guideItems: [
+                { label: "Spine & Mode", syntax: "## Past Tense Grass\n!fix", color: "blue", desc: "Optional ## Spine Title and mode: !scramble, !fix, !caesar, !vowels, !anagram, !nospaces, !mixed." },
+                { label: "Sentence Per Line", syntax: "I wake up at seven.", color: "green", desc: "Works for Scramble, Caesar, No Vowels, Jumble, Word Glue." },
+                { label: "Fix Error Pair", syntax: "She went home. | She go home.", color: "orange", desc: "Right Sentence | Wrong Sentence — required for !fix mode." }
+            ],
+            tips: [
+                "<strong>Strip Formats:</strong> Plain sentences auto-scramble; use <code>Right | Wrong</code> pairs when using Fix Error mode.",
+                "<strong>Comments:</strong> Lines starting with <code>//</code> or single <code>#</code> are ignored."
+            ],
+            placeholder: "## Past Simple Fix Error\n!fix\nYesterday, we went to the zoo. | Yesterday, we go to the zoo.\nShe bought a blue jacket. | She buyed a blue jacket.",
+            template: `// ============================================================
+//  KLASSKIT PAPER GRASS (CUT-AND-PULL SENTENCE STRIPS) BULK IMPORT TEMPLATE
+//  Generates printable tear-off classroom strips with a spine title.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Optional Directives:
+// ## Spine Title          (printed vertically along the cut spine)
+// !scramble / !fix / !caesar / !vowels / !anagram / !nospaces / !mixed
+//
+// Format per strip (one per line):
+// - For Scramble, Caesar, Vowels, Anagram, No Spaces: write one sentence per line.
+// - For Fix Error (!fix): write "Right Sentence | Wrong Sentence" per line.
+// Recommended: 6–12 sentences per sheet.
 
+## Past Simple Fix Error
+!fix
+Yesterday, we went to the park. | Yesterday, we go to the park.
+She bought a blue jacket. | She buyed a blue jacket.
+They didn't watch the movie. | They didn't watched the movie.
+We were very tired after lunch. | We was very tired after lunch.
+He forgot his umbrella on the bus. | He forget his umbrella on the bus.
+I wrote a postcard to my grandma. | I writed a postcard to my grandma.`,
+            sample: "## Past Simple Fix Error\n!fix\nYesterday, we went to the science museum. | Yesterday, we go to the science museum.\nShe bought a new blue backpack on Saturday. | She buyed a new blue backpack on Saturday.\nThey didn't watch the movie last night. | They didn't watched the movie last night.\nWe were very tired after the long hike. | We was very tired after the long hike.\nHe forgot his umbrella on the train. | He forget his umbrella on the train.\nI wrote a postcard to my grandmother. | I writed a postcard to my grandmother.",
+            options: [
+                { id: "append", label: "Append to current sentences", defaultChecked: false }
+            ],
+            onCopyTemplate: () => showToast("Template copied — paste into any AI or editor!", "success"),
+            parse(rawText) {
+                const rawLines = String(rawText || "").replace(/\r\n?/g, "\n").split("\n");
+                let title = "";
+                let mode = "";
+                const validModes = new Set(["scramble", "caesar", "fix", "vowels", "anagram", "nospaces", "mixed"]);
+                const lines = [];
+                const warnings = [];
+
+                for (const rawLine of rawLines) {
+                    const t = rawLine.trim();
+                    if (!t || t.startsWith("//")) continue;
+                    if (t.startsWith("##")) {
+                        title = t.slice(2).trim();
+                        continue;
+                    }
+                    if (t.startsWith("#")) continue;
+                    const modeMatch = t.match(/^!(scramble|caesar|fix|vowels|anagram|nospaces|mixed)$/i);
+                    if (modeMatch && validModes.has(modeMatch[1].toLowerCase())) {
+                        mode = modeMatch[1].toLowerCase();
+                        continue;
+                    }
+                    const cleaned = t.replace(/^(?:[-*•]|\d+[.)])\s+/, "").trim();
+                    if (cleaned) lines.push(cleaned);
+                }
+
+                const effectiveMode = mode || state.puzzleMode;
+                if (effectiveMode === "fix") {
+                    const missing = lines.filter((l) => !l.includes("|")).length;
+                    if (missing > 0) {
+                        warnings.push(`${missing} line(s) do not have a "| Wrong" part for Fix Error mode.`);
+                    }
+                }
+                return {
+                    items: lines,
+                    title,
+                    mode,
+                    warnings,
+                    badges: lines.map((l, idx) => {
+                        const parts = l.split("|").map((p) => p.trim());
+                        return {
+                            tag: `#${idx + 1}`,
+                            label: parts[1] ? `${parts[0]} → ${parts[1]}` : parts[0],
+                            tone: parts[1] ? "orange" : "green"
+                        };
+                    })
+                };
+            },
+            onImport(result, opts) {
+                const items = result.items || [];
+                if (!items.length) return false;
+                if (result.title) {
+                    state.spineTitle = result.title;
+                    const spineInput = document.getElementById("spineTitleInput");
+                    if (spineInput) spineInput.value = result.title;
+                }
+                if (result.mode) {
+                    setPuzzleMode(result.mode, false, false);
+                }
+                if (opts && opts.append && sentencesInput.value.trim()) {
+                    sentencesInput.value = sentencesInput.value.trim() + "\n" + items.join("\n");
+                } else {
+                    sentencesInput.value = items.join("\n");
+                }
+                generateFromSentences(true);
+                showToast(`Built ${items.length} Paper Grass strips`, "success");
+                return true;
+            }
+        });
+    }
+    return bulkImportModal;
+}
+
+function initBulkImport() {
+    ensureBulkImportModal();
+    if (!window.KlassKitBulkImport) return;
     window.KlassKitBulkImport.mountPresets({
         container: "#grassPresetsSlot",
         url: "presets.json",
@@ -1297,7 +1364,8 @@ function initBulkImport() {
 }
 
 function openBulkModal() {
-    if (bulkImportModal) bulkImportModal.open();
+    const modal = ensureBulkImportModal();
+    if (modal) modal.open();
 }
 
 function loadExampleSentences() {

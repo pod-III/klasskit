@@ -2165,21 +2165,40 @@
         // Bulk Import Modal
         const ytBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
             id: 'yt-bulk-import-overlay',
-            title: 'Bulk Import YouTube Videos',
-            subtitle: 'Paste multiple YouTube links or IDs (one per line)',
+            title: 'Video Library Bulk Import',
+            subtitle: 'YouTube classroom links — copy AI template or paste URLs below',
             accentColor: 'pink',
             unitLabel: 'video',
             unitLabelPlural: 'videos',
             confirmText: 'Import Videos',
             guideItems: [
                 { label: 'URL Only', syntax: 'https://youtu.be/dQw4w9WgXcQ', color: 'pink', desc: 'Auto-extracts video ID and ?t= start time.' },
-                { label: 'With Title & Cat', syntax: 'URL | Lesson Intro | Grammar', color: 'blue', desc: 'Optional custom title and category separated by |.' }
+                { label: 'With Title & Cat', syntax: 'URL | Lesson Intro | Grammar', color: 'blue', desc: 'Optional custom title and category separated by |.' },
+                { label: 'Comments', syntax: '// or # Listening Unit', color: 'orange', desc: 'Lines starting with // or # are ignored.' }
             ],
-            placeholder: 'https://youtu.be/VIDEO_ID_1 | Past Simple Song | Grammar\nhttps://www.youtube.com/watch?v=VIDEO_ID_2 | Phonics Chant | Listening',
-            template: 'https://youtu.be/dQw4w9WgXcQ?t=15 | Sample Video | Listening',
+            tips: [
+                '<strong>Timestamps:</strong> Include <code>?t=45</code> or <code>&amp;t=1m30s</code> in any URL to start playback at that exact moment.',
+                '<strong>Duplicate Guard:</strong> Videos already in your library are skipped automatically.'
+            ],
+            placeholder: 'https://youtu.be/VIDEO_ID_1 | Past Simple Song | Grammar\nhttps://www.youtube.com/watch?v=VIDEO_ID_2?t=30 | Phonics Chant | Listening',
+            template: `// ============================================================
+//  KLASSKIT VIDEO LIBRARY (YOUTUBE) BULK IMPORT TEMPLATE
+//  Adds distraction-free YouTube videos to your KlassKit Video Library.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Format (one video per line):
+// YouTube_URL_or_ID | Custom Title | Category Name
+// - Custom Title and Category Name are both optional.
+// - Supports ?t= seconds in URLs (e.g. ?t=15) for exact start timestamps.
+
+https://youtu.be/dQw4w9WgXcQ?t=15 | Sample Warm-Up Song | Listening
+https://www.youtube.com/watch?v=M7lc1UVf-VE | Classroom Demo Clip | Speaking`,
+            sample: 'https://youtu.be/dQw4w9WgXcQ?t=15 | Sample Warm-Up Song | Listening\nhttps://www.youtube.com/watch?v=M7lc1UVf-VE | Classroom Demo Clip | Speaking',
             options: [
                 { id: 'addToActivePlaylist', label: 'Add imported videos to active playlist (if selected)', defaultChecked: true }
             ],
+            onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
             parse(rawText) {
                 const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
                 const items = [];
@@ -2378,7 +2397,7 @@
             const openStaticModal = document.querySelector('.modal.active');
             const bulkOverlay = document.getElementById('yt-bulk-import-overlay');
             const universalModal = document.getElementById('universalInputModal');
-            const isBulkOpen = bulkOverlay && !bulkOverlay.classList.contains('hidden');
+            const isBulkOpen = Boolean(bulkOverlay && bulkOverlay.classList.contains('open'));
             const isUniversalOpen = universalModal && !universalModal.classList.contains('hidden');
 
             if (isUniversalOpen || isBulkOpen) return;

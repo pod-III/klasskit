@@ -453,27 +453,96 @@
         function saveAndPlay() { saveData(); toggleMode('play'); }
 
         // ── Bulk Import ──
-        let parsedImportQuestions = [];
-
-        function openImportModal() {
-            document.getElementById('import-textarea').value = '';
-            parsedImportQuestions = [];
-            updateImportPreview();
-            document.getElementById('import-overlay').classList.add('open');
-            lucide.createIcons();
-            setTimeout(() => document.getElementById('import-textarea').focus(), 300);
-        }
-
-        function closeImportModal() {
-            document.getElementById('import-overlay').classList.remove('open');
-        }
-
+        let quizBulkModal = null;
         const MAX_OPTIONS = 4;
+
+        const QUIZ_IMPORT_TEMPLATE = `// ============================================================
+//  KLASSKIT QUIZ MAKER (CLASSROOM BATTLE) BULK IMPORT TEMPLATE
+//  Interactive whole-class quiz game with 5 question types.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Separate each question with a blank line or --- divider.
+// Question Types: [mc] (default), [tf], [text], [fill], [order]
+// - Option *       -> marks correct choice (max 4 options for mc/fill)
+// \\*              -> literal asterisk inside option text
+// = Answer         -> accepted answer for [text] (repeatable)
+// 1. Step          -> ordered sequence items for [order]
+// *true / *false   -> answer for [tf]
+// > Note           -> optional explanation shown after answering
+
+// --- Multiple Choice ([mc] is optional) ---
+What is the capital of France?
+- London
+- Paris *
+- Berlin
+- Madrid
+> Paris has been the capital since the 10th century.
+
+---
+
+// --- True / False ---
+[tf] The sun is a star. *true
+> The sun is a G-type main-sequence star.
+
+---
+
+// --- Text Answer ---
+[text] What color do you get mixing red and blue?
+= purple
+= violet
+> Red and blue combine to make purple.
+
+---
+
+// --- Fill in the Blank ---
+[fill] She ___ to school every day.
+- walks *
+- running
+- eat
+- sleep
+
+---
+
+// --- Order / Sequence ---
+[order] Put these numbers from smallest to largest.
+1. One
+2. Five
+3. Ten
+4. Fifty`;
+
+        const QUIZ_IMPORT_SAMPLE = `What is the capital of France?
+- London
+- Paris *
+- Berlin
+- Madrid
+> Paris has been the capital since the 10th century.
+
+[tf] The sun is a star. *true
+> The sun is a G-type main-sequence star.
+
+[text] What color do you get mixing red and blue?
+= purple
+= violet
+> Red and blue combine to make purple.
+
+[fill] She ___ to school every day.
+- walks *
+- running
+- eat
+- sleep
+
+[order] Put these numbers from smallest to largest.
+1. One
+2. Five
+3. Ten
+4. Fifty`;
 
         function parseBulkImport(text) {
             const questions = [];
             const warnings = [];
-            const blocks = text.split(/\n\s*\n/); // split by blank lines
+            const normalized = String(text || '').replace(/\r\n?/g, '\n');
+            const blocks = normalized.split(/\n(?:\s*---+\s*\n|\s*\n+)/);
             const validTypes = ['mc', 'tf', 'text', 'fill', 'order'];
 
             for (let blockIdx = 0; blockIdx < blocks.length; blockIdx++) {
@@ -481,7 +550,6 @@
                 const lines = block.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//') && !l.startsWith('#'));
                 if (lines.length === 0) continue;
 
-                // First line: [type] question text  OR  just question text (defaults to mc)
                 const firstLine = lines[0];
                 const headerMatch = firstLine.match(/^\[(\w+)\]\s*(.*)$/);
                 let type = 'mc';
@@ -491,7 +559,7 @@
                     type = headerMatch[1].toLowerCase();
                     qText = headerMatch[2].trim();
                     if (!validTypes.includes(type)) {
-                        warnings.push(`Question ${questions.length + 1}: Unknown type "[${type}]" — treated as multiple choice. Valid types: mc, tf, text, fill, order`);
+                        warnings.push(`Question ${questions.length + 1}: Unknown type "[${type}]" — treated as multiple choice. Valid: mc, tf, text, fill, order`);
                     }
                 } else {
                     qText = firstLine;
@@ -506,7 +574,6 @@
                 let explanation = '';
                 let tfAnswer = 0;
 
-                // For tf: check for *true or *false at end of first line
                 if (type === 'tf') {
                     const tfMatch = qText.match(/^(.*?)\s*\*(true|false)\s*$/i);
                     if (tfMatch) {
@@ -515,51 +582,42 @@
                     }
                 }
 
-                // Parse remaining lines
                 for (let i = 1; i < lines.length; i++) {
                     const line = lines[i];
 
-                    // > explanation
                     if (line.startsWith('>')) {
                         explanation = line.slice(1).trim();
                         continue;
                     }
 
-                    // = accepted answer (text type)
                     if (line.startsWith('=')) {
                         acceptedAnswers.push(line.slice(1).trim());
                         continue;
                     }
 
-                    // - option (* marks correct; \* for literal asterisk)
                     if (line.startsWith('-')) {
                         let opt = line.slice(1).trim();
-                        // Handle escaped asterisks first: replace \* with a placeholder
                         const PLACEHOLDER = '\x00';
                         opt = opt.replace(/\\\*/g, PLACEHOLDER);
                         const isCorrect = opt.endsWith('*');
                         if (isCorrect) opt = opt.slice(0, -1).trim();
                         if (isCorrect) correctIdx = options.length;
-                        // Restore literal asterisks
                         opt = opt.replace(new RegExp(PLACEHOLDER, 'g'), '*');
                         options.push(opt);
                         continue;
                     }
 
-                    // 1. 2. 3. etc — ordered items
                     const orderMatch = line.match(/^\d+[.)]\s*(.+)$/);
                     if (orderMatch) {
                         orderItems.push(orderMatch[1].trim());
                         continue;
                     }
 
-                    // Fallback: for tf, check if line is *true/*false
                     if (type === 'tf' && /^\*(true|false)$/i.test(line)) {
                         tfAnswer = line.slice(1).toLowerCase() === 'true' ? 0 : 1;
                     }
                 }
 
-                // Build question object
                 switch (type) {
                     case 'tf':
                         questions.push({ type: 'tf', q: qText, a: tfAnswer, e: explanation });
@@ -569,7 +627,6 @@
                         questions.push({ type: 'text', q: qText, answers: acceptedAnswers, e: explanation });
                         break;
                     case 'fill': {
-                        // Check for too many options
                         if (options.length > MAX_OPTIONS) {
                             warnings.push(`Question ${questions.length + 1}: Has ${options.length} options — only first ${MAX_OPTIONS} will be used.`);
                         }
@@ -582,7 +639,6 @@
                         questions.push({ type: 'order', q: qText, items: orderItems, e: explanation });
                         break;
                     default: {
-                        // mc — pad options to 4
                         if (options.length > MAX_OPTIONS) {
                             warnings.push(`Question ${questions.length + 1}: Has ${options.length} options — only first ${MAX_OPTIONS} will be used.`);
                         }
@@ -592,132 +648,78 @@
                     }
                 }
             }
-            return { questions, warnings };
+
+            const toneMap = { mc: 'blue', tf: 'green', text: 'orange', fill: 'pink', order: 'slate' };
+            const badges = questions.map((q) => ({
+                tag: (q.type || 'mc').toUpperCase(),
+                label: q.q || '(empty question)',
+                tone: toneMap[q.type] || 'blue',
+                title: q.q || ''
+            }));
+
+            return { items: questions, questions, warnings, badges };
         }
 
-        function updateImportPreview() {
-            const text = document.getElementById('import-textarea').value;
-            const result = parseBulkImport(text);
-            parsedImportQuestions = result.questions;
-            const warnings = result.warnings;
-            const count = parsedImportQuestions.length;
-            const previewEl = document.getElementById('import-preview-count');
-            const confirmBtn = document.getElementById('import-confirm-btn');
-            const previewPanel = document.getElementById('import-preview-panel');
-            const previewList = document.getElementById('import-preview-list');
-            const warningsEl = document.getElementById('import-warnings');
+        function ensureQuizBulkModal() {
+            if (quizBulkModal || !window.KlassKitBulkImport) return quizBulkModal;
+            quizBulkModal = window.KlassKitBulkImport.create({
+                id: 'quiz-bulk-import-overlay',
+                title: 'Quiz Maker Bulk Import',
+                subtitle: 'Classroom Battle Quiz (MC, T/F, Text, Fill, Order) — copy AI template or paste below',
+                accentColor: 'orange',
+                unitLabel: 'question',
+                unitLabelPlural: 'questions',
+                confirmText: 'Import Questions',
+                guideItems: [
+                    { label: 'Question Type', syntax: '[type] Question text', color: 'blue', desc: 'Types: mc (default), tf, text, fill, order.' },
+                    { label: 'MC / Fill Options', syntax: '- Option\n- Right Option *', color: 'pink', desc: 'Max 4 options; end with * for correct (\\* for literal *).' },
+                    { label: 'Text / Order / TF', syntax: '= answer\n1. step  ·  *true/*false', color: 'green', desc: 'Use = for accepted text, 1. for order, and > for explanation.' }
+                ],
+                tips: [
+                    '<strong>Separator:</strong> Separate questions with a blank line or <code>---</code>.',
+                    '<strong>Comments:</strong> Lines starting with <code>//</code> or <code>#</code> are ignored.'
+                ],
+                placeholder: 'What is the capital of France?\n- London\n- Paris *\n- Berlin\n- Madrid\n> Paris is in northern central France.',
+                template: QUIZ_IMPORT_TEMPLATE,
+                sample: QUIZ_IMPORT_SAMPLE,
+                options: [
+                    { id: 'replaceExisting', label: 'Replace existing questions in this quiz', defaultChecked: false }
+                ],
+                parse: parseBulkImport,
+                onCopyTemplate: () => AudioEngine.playTone(600, 'sine', 0.1),
+                onImport: (result, opts) => {
+                    const items = result.items || [];
+                    if (!items.length) return false;
+                    const quiz = collections.find(c => c.id === currentCollectionId);
+                    if (!quiz) return false;
 
-            const span = previewEl.querySelector('span');
-            if (count === 0) {
-                span.textContent = '0 questions detected';
-                span.className = '';
-                confirmBtn.disabled = true;
-                previewPanel.classList.add('hidden');
-            } else {
-                let msg = `${count} question${count !== 1 ? 's' : ''} detected ✓`;
-                if (warnings.length > 0) {
-                    msg += ` (${warnings.length} warning${warnings.length !== 1 ? 's' : ''})`;
+                    const existing = opts && opts.replaceExisting ? [] : quiz.questions.filter(q => q.q.trim() !== '');
+                    quiz.questions = [...existing, ...items];
+                    currentQuestions = quiz.questions;
+
+                    saveData();
+                    renderCollections();
+                    renderEditor();
+                    AudioEngine.playTone(700, 'sine', 0.15);
+                    setTimeout(() => AudioEngine.playTone(900, 'sine', 0.15), 120);
+
+                    setTimeout(() => {
+                        const editor = document.getElementById('questions-editor');
+                        if (editor) editor.scrollTop = editor.scrollHeight;
+                    }, 100);
+                    return true;
                 }
-                span.textContent = msg;
-                span.className = warnings.length > 0 ? 'text-orange' : 'text-green';
-                confirmBtn.disabled = false;
-
-                // Show live preview badges
-                previewPanel.classList.remove('hidden');
-                const typeColors = { mc: 'bg-blue/15 text-blue', tf: 'bg-green/15 text-green', text: 'bg-orange/15 text-orange', fill: 'bg-pink/15 text-pink', order: 'bg-purple-500/15 text-purple-500' };
-                previewList.innerHTML = parsedImportQuestions.map((q, i) => {
-                    const color = typeColors[q.type] || typeColors.mc;
-                    const qText = q.q || '';
-                    const truncQ = qText.length > 30 ? qText.slice(0, 30) + '…' : qText;
-                    const displayText = truncQ || '(empty question)';
-                    return `<span class="import-badge ${color}" title="${escapeHtml(qText)}">${i + 1}. ${q.type.toUpperCase()} <span class="opacity-60 font-semibold ml-1 truncate max-w-[120px]">${escapeHtml(displayText)}</span></span>`;
-                }).join('');
-
-                // Show warnings
-                if (warnings.length > 0) {
-                    warningsEl.innerHTML = warnings.map(w => `<p class="text-[10px] font-bold text-orange flex items-center gap-1"><i data-lucide="alert-triangle" class="w-3 h-3 shrink-0"></i> ${escapeHtml(w)}</p>`).join('');
-                } else {
-                    warningsEl.innerHTML = '';
-                }
-            }
-            lucide.createIcons();
-        }
-
-        function confirmImport() {
-            if (parsedImportQuestions.length === 0) return;
-
-            const quiz = collections.find(c => c.id === currentCollectionId);
-            if (!quiz) return;
-
-            // Remove empty placeholder questions
-            const existing = quiz.questions.filter(q => q.q.trim() !== '');
-            quiz.questions = [...existing, ...parsedImportQuestions];
-            currentQuestions = quiz.questions;
-
-            saveData();
-            renderCollections();
-            renderEditor();
-            closeImportModal();
-            AudioEngine.playTone(700, 'sine', 0.15);
-            setTimeout(() => AudioEngine.playTone(900, 'sine', 0.15), 120);
-
-            // Scroll to bottom of editor
-            setTimeout(() => {
-                const editor = document.getElementById('questions-editor');
-                editor.scrollTop = editor.scrollHeight;
-            }, 100);
-        }
-
-        function copyTemplate() {
-            const template = `// ============================================================
-//  KLASSKIT QUIZ BULK IMPORT TEMPLATE
-//  Remove these comment lines (starting with // or #) before
-//  importing, or leave them — they are ignored by the parser.
-// ============================================================
-
-// --- Multiple Choice (default) ---
-// First line = question. Prefix with [mc] is optional.
-// - dash = option. Add * at the end to mark correct.
-// > greater-than = explanation (optional).
-What is the capital of France?
-- London
-- Paris *
-- Berlin
-- Madrid
-> Paris has been the capital since the 10th century.
-
-// --- True / False ---
-// Prefix question with [tf]. Append *true or *false.
-[tf] The sun is a star. *true
-> The sun is a G-type main-sequence star.
-
-// --- Text Answer ---
-// Prefix with [text]. = equals sign = accepted answer.
-// You can list multiple accepted answers.
-[text] What color do you get mixing red and blue?
-= purple
-= Purple
-> Red and blue make purple.
-
-// --- Fill in the Blank ---
-// Prefix with [fill]. Use ___ in the question for the blank.
-// - dash = option. * marks the correct option.
-[fill] She ___ to school every day.
-- walks *
-- running
-- eat
-- sleep
-
-// --- Order / Sequence ---
-// Prefix with [order]. Number items in correct order.
-[order] Put these numbers from smallest to largest.
-1. One
-2. Five
-3. Ten
-4. Fifty`;
-            navigator.clipboard.writeText(template).then(() => {
-                AudioEngine.playTone(600, 'sine', 0.1);
             });
+            return quizBulkModal;
+        }
+
+        function openImportModal() {
+            const modal = ensureQuizBulkModal();
+            if (modal) modal.open();
+        }
+
+        function closeImportModal() {
+            if (quizBulkModal) quizBulkModal.close();
         }
 
         let currentShuffledOrder = [];
@@ -1246,12 +1248,8 @@ What is the capital of France?
 
         window.addEventListener('keydown', (e) => {
             if (IS_PLAYER_WINDOW) return;
-            // Close import modal on Escape
-            if (e.key === 'Escape' && document.getElementById('import-overlay').classList.contains('open')) {
-                closeImportModal(); return;
-            }
             // Don't fire quiz hotkeys when import modal is open
-            if (document.getElementById('import-overlay').classList.contains('open')) return;
+            if (document.querySelector('.kk-import-overlay.open')) return;
             if (isSetupMode) return;
             const quizScreen = document.getElementById('quiz-screen');
             if (quizScreen.classList.contains('hidden')) return;

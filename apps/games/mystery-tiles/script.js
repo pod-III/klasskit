@@ -1909,7 +1909,29 @@
     /* =========================================================================
        BULK IMPORT INTEGRATION (KlassKitBulkImport)
     ========================================================================= */
-    const BULK_TEMPLATE = `# Unit Review Questions
+    const BULK_TEMPLATE = `// ============================================================
+//  KLASSKIT MYSTERY TILES (CLASSROOM BOARD GAME) BULK IMPORT TEMPLATE
+//  Interactive mystery-tile game: teams uncover questions & hidden surprises.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Optional Heading:
+// ## Set Title
+//
+// Format per question (mix & match freely):
+// Question | Answer       (single-line pipe, tab, or semicolon pair)
+// - Question              (followed by "= Answer" on the next line)
+// Open speaking prompt    (answer optional — becomes an open prompt)
+// Recommended: 12–25 questions per game set.
+
+## Unit Review Questions
+What is the past tense of "go"? | went
+What is the opposite of "expensive"? | cheap
+- Complete: She ___ (not like) pizza.
+= doesn't like
+Describe your favorite weekend activity.`;
+
+    const BULK_SAMPLE = `## Unit Review Questions
 What is the past tense of "go"? | went
 What is the opposite of "expensive"? | cheap
 - Complete: She ___ (not like) pizza.
@@ -1917,7 +1939,8 @@ What is the opposite of "expensive"? | cheap
 Describe your favorite weekend activity.`;
 
     function parseBulkMysteryImport(rawText) {
-        const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+        const lines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
+        const hasDoubleHashHeader = lines.some((l) => /^##+\s*\S/.test(l.trim()));
         let detectedTitle = '';
         const items = [];
         let pendingQuestion = null;
@@ -1935,8 +1958,27 @@ Describe your favorite weekend activity.`;
                 flushPending();
                 return;
             }
-            if (/^#{1,2}\s+/.test(line) && !detectedTitle && items.length === 0 && !pendingQuestion) {
-                detectedTitle = line.replace(/^#{1,2}\s+/, '').trim();
+            if (line.startsWith('//')) {
+                return;
+            }
+            if (/^##+\s*/.test(line)) {
+                const candidateTitle = line.replace(/^##+\s*/, '').trim();
+                if (!detectedTitle && items.length === 0 && !pendingQuestion && candidateTitle) {
+                    detectedTitle = candidateTitle;
+                }
+                return;
+            }
+            if (line.startsWith('#')) {
+                if (
+                    !hasDoubleHashHeader &&
+                    !detectedTitle &&
+                    items.length === 0 &&
+                    !pendingQuestion &&
+                    /^#\s+\S/.test(line) &&
+                    !/^#\s*(?:===|---|\/\/|format|lines starting|optional|klasskit)/i.test(line)
+                ) {
+                    detectedTitle = line.replace(/^#\s+/, '').trim();
+                }
                 return;
             }
             // Handle "= Answer" or "A: Answer" continuation line
@@ -2012,19 +2054,23 @@ Describe your favorite weekend activity.`;
         if (!state.bulkImportModal) {
             state.bulkImportModal = window.KlassKitBulkImport.create({
                 id: 'mt-bulk-import-overlay',
-                title: 'BULK IMPORT QUESTIONS',
-                subtitle: 'Paste Q | Answer lines, Q:/A: blocks, or AI-generated classroom lists.',
+                title: 'Mystery Tiles Bulk Import',
+                subtitle: 'Board game questions — copy AI template or paste below',
                 accentColor: 'orange',
                 unitLabel: 'question',
                 unitLabelPlural: 'questions',
                 guideItems: [
                     { label: 'Pipe Format', syntax: 'Question | Answer', color: 'blue', desc: 'Classic fast single-line format. Answer is optional.' },
                     { label: 'Two-Line Pairs', syntax: '- Question\n= Answer', color: 'green', desc: 'Use - Question and = Answer (or Q: / A:).' },
-                    { label: 'Set Title', syntax: '# Set Title', color: 'pink', desc: 'Optional heading on line 1 updates the set name.' }
+                    { label: 'Set Title', syntax: '## Set Title', color: 'pink', desc: 'Optional heading updates the active set name.' }
                 ],
-                placeholder: BULK_TEMPLATE,
+                tips: [
+                    '<strong>Open Prompts:</strong> Omit the answer to create open-ended speaking or discussion tiles.',
+                    '<strong>Comments:</strong> Lines starting with <code>//</code> or single <code>#</code> are ignored.'
+                ],
+                placeholder: BULK_SAMPLE,
                 template: BULK_TEMPLATE,
-                sample: BULK_TEMPLATE,
+                sample: BULK_SAMPLE,
                 options: [
                     { id: 'replaceExisting', label: 'Replace current questions (uncheck to append)', defaultChecked: true },
                     { id: 'saveSet', label: 'Save immediately to Your Saved Sets', defaultChecked: false }

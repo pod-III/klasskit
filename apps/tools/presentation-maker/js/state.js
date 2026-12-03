@@ -169,6 +169,25 @@
         '[HERO] (orange) Exit Check: Name 1 safety rule!'
     ].join('\n');
 
+    const BULK_IMPORT_TEMPLATE = [
+        '// ============================================================',
+        '//  KLASSKIT SLIDES (PRESENTATION MAKER) BULK IMPORT TEMPLATE',
+        '//  Builds a full classroom slide deck for smartboard presentation.',
+        '//  Lines starting with // or single # are ignored comments.',
+        '// ============================================================',
+        '//',
+        '// Block Mode (use --- between slides):',
+        '// [LAYOUT] (theme) Heading / Content',
+        '//   Layouts: [HERO], [BULLETS], [SPLIT], [CAPTION], [FULL]',
+        '//   Themes:  (blue), (pink), (orange), (green), (purple), (dark), (light)',
+        '//   Directives inside a block: IMG: https://...   |   NOTE: teacher notes',
+        '//',
+        '// Quick List Mode (no --- or tags):',
+        '//   Each line becomes a Hero slide, or "Caption | https://..." makes a Split slide.',
+        '',
+        BULK_TEMPLATE_SAMPLE
+    ].join('\n');
+
     /* ========================================================
        PURE UTILITY HELPERS
        ======================================================== */

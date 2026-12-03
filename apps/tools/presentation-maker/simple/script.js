@@ -607,7 +607,7 @@ const app = {
     isComplete: false,
     imageFullscreen: false,
     imageFitMode: 'contain',
-    colors: ['#FF6B95', '#FF8C42', '#00E676', '#2979FF'],
+    colors: ['var(--color-pink)', 'var(--color-orange)', 'var(--color-green)', 'var(--color-blue)'],
     themeOrder: ['vivid', 'chalkboard', 'paper', 'contrast'],
     multiLineStyleOrder: ['hero', 'stacked', 'cards', 'contrast', 'bullets'],
     autoPlaySpeeds: [0, 2, 3, 5, 10],

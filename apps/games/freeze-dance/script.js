@@ -16,6 +16,18 @@
         hasUploadedMedia: false,
         uploadedObjectUrl: '',
         uploadedIsVideo: false,
+        mediaUrl: '',
+        urlLoaded: false,
+        urlKind: '',
+        urlVideoId: '',
+        urlStartSeconds: 0,
+        urlIsVideo: false,
+        ytPlayer: null,
+        ytReady: false,
+        ytApiLoading: false,
+        ytPendingVideoId: '',
+        ytPendingStart: 0,
+        ytPendingAutoplay: false,
         showVideo: false,
         sfxEnabled: true,
         students: [],
@@ -254,6 +266,7 @@
             warning: ($('warningTime') && $('warningTime').value) || '4',
             students: state.students.slice(),
             audioSource: state.audioSource,
+            mediaUrl: state.mediaUrl || '',
             sfxEnabled: state.sfxEnabled,
             showVideo: state.showVideo
         };
@@ -267,7 +280,12 @@
         if (s.freezeMax && $('freezeMax')) $('freezeMax').value = s.freezeMax;
         if (s.warning !== undefined && $('warningTime')) $('warningTime').value = s.warning;
         if (Array.isArray(s.students)) state.students = s.students.map(String).filter(Boolean);
-        if (s.audioSource === 'upload' || s.audioSource === 'builtin') state.audioSource = s.audioSource;
+        if (s.audioSource === 'upload' || s.audioSource === 'builtin' || s.audioSource === 'url') {
+            state.audioSource = s.audioSource;
+        }
+        if (typeof s.mediaUrl === 'string') {
+            state.mediaUrl = s.mediaUrl.trim();
+        }
         if (typeof s.sfxEnabled === 'boolean') state.sfxEnabled = s.sfxEnabled;
         if (typeof s.showVideo === 'boolean') state.showVideo = s.showVideo;
     }
@@ -319,13 +337,25 @@
         saveSettings();
     }
 
+    function isSourceReady() {
+        if (state.audioSource === 'builtin') return true;
+        if (state.audioSource === 'upload') return state.hasUploadedMedia;
+        if (state.audioSource === 'url') return state.urlLoaded;
+        return false;
+    }
+
     function syncAudioSourceUI() {
         var isBuiltIn = state.audioSource === 'builtin';
-        if ($('srcBuiltInBtn')) $('srcBuiltInBtn').classList.toggle('is-active', isBuiltIn);
-        if ($('srcUploadBtn')) $('srcUploadBtn').classList.toggle('is-active', !isBuiltIn);
-        if ($('uploadZone')) $('uploadZone').classList.toggle('is-hidden', isBuiltIn);
+        var isUpload = state.audioSource === 'upload';
+        var isUrl = state.audioSource === 'url';
 
-        var canStart = isBuiltIn || state.hasUploadedMedia;
+        if ($('srcBuiltInBtn')) $('srcBuiltInBtn').classList.toggle('is-active', isBuiltIn);
+        if ($('srcUploadBtn')) $('srcUploadBtn').classList.toggle('is-active', isUpload);
+        if ($('srcUrlBtn')) $('srcUrlBtn').classList.toggle('is-active', isUrl);
+        if ($('uploadZone')) $('uploadZone').classList.toggle('is-hidden', !isUpload);
+        if ($('urlZone')) $('urlZone').classList.toggle('is-hidden', !isUrl);
+
+        var canStart = isSourceReady();
         var btnStart = $('btnStart');
         var hint = $('sourceStatusHint');
 
@@ -341,20 +371,43 @@
         }
 
         if (hint) {
-            hint.textContent = isBuiltIn
-                ? 'Beat Armed'
-                : (state.hasUploadedMedia ? 'File Loaded' : 'Need File');
+            if (isBuiltIn) {
+                hint.textContent = 'Beat Armed';
+            } else if (isUpload) {
+                hint.textContent = state.hasUploadedMedia ? 'File Loaded' : 'Need File';
+            } else {
+                hint.textContent = state.urlLoaded
+                    ? (state.urlKind === 'youtube' ? 'YouTube Linked' : 'URL Linked')
+                    : 'Paste URL';
+            }
             hint.className = 'text-[11px] font-extrabold uppercase ' + (canStart ? 'text-green' : 'text-orange');
         }
 
+        syncVideoBackdropUI();
         if (!state.isRunning) {
             setIdleStageCopy();
         }
     }
 
     function setAudioSource(source) {
-        if (source !== 'builtin' && source !== 'upload') return;
+        if (source !== 'builtin' && source !== 'upload' && source !== 'url') return;
+        if (state.audioSource !== source && !state.isRunning) {
+            pauseAudioSource();
+        }
         state.audioSource = source;
+        if (source === 'upload' && state.uploadedObjectUrl) {
+            var player = $('mediaPlayer');
+            if (player && player.src !== state.uploadedObjectUrl) {
+                player.src = state.uploadedObjectUrl;
+                if (typeof player.load === 'function') player.load();
+            }
+        } else if (source === 'url' && state.urlLoaded && state.urlKind === 'direct' && state.mediaUrl) {
+            var directPlayer = $('mediaPlayer');
+            if (directPlayer && directPlayer.src !== state.mediaUrl) {
+                directPlayer.src = state.mediaUrl;
+                if (typeof directPlayer.load === 'function') directPlayer.load();
+            }
+        }
         syncAudioSourceUI();
         saveSettings();
     }
@@ -363,16 +416,29 @@
         var toggleBtn = $('showVideoToggle');
         var label = $('showVideoLabel');
         var player = $('mediaPlayer');
+        var ytWrap = $('ytBackdropWrap');
+
+        var hasVideoBackdrop = (state.audioSource === 'upload' && state.uploadedIsVideo) ||
+            (state.audioSource === 'url' && state.urlLoaded && (state.urlKind === 'youtube' || state.urlIsVideo));
 
         if (toggleBtn) {
-            toggleBtn.classList.toggle('is-hidden', !state.uploadedIsVideo);
+            toggleBtn.classList.toggle('is-hidden', !hasVideoBackdrop);
         }
         if (label) {
             label.textContent = state.showVideo ? 'Video Backdrop: ON' : 'Video Backdrop: OFF';
         }
         setSlotIcon('showVideoIconSlot', state.showVideo ? 'eye' : 'eye-off', 'w-3.5 h-3.5 text-blue');
         if (player) {
-            player.classList.toggle('is-hidden', !(state.isRunning && state.audioSource === 'upload' && state.uploadedIsVideo && state.showVideo));
+            var showHtmlVideo = state.isRunning && state.showVideo && (
+                (state.audioSource === 'upload' && state.uploadedIsVideo) ||
+                (state.audioSource === 'url' && state.urlLoaded && state.urlKind === 'direct' && state.urlIsVideo)
+            );
+            player.classList.toggle('is-hidden', !showHtmlVideo);
+        }
+        if (ytWrap) {
+            var showYtVideo = state.isRunning && state.showVideo &&
+                state.audioSource === 'url' && state.urlLoaded && state.urlKind === 'youtube';
+            ytWrap.classList.toggle('is-audio-only', !showYtVideo);
         }
     }
 
@@ -382,9 +448,295 @@
         saveSettings();
     }
 
+    // --- YouTube & Internet URL Linking ---
+    function parseTimeParamSeconds(raw) {
+        if (!raw) return 0;
+        var val = String(raw).trim();
+        if (/^\d+$/.test(val)) return parseInt(val, 10) || 0;
+        var match = val.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/i);
+        if (!match) return 0;
+        var h = parseInt(match[1] || '0', 10);
+        var m = parseInt(match[2] || '0', 10);
+        var s = parseInt(match[3] || '0', 10);
+        return h * 3600 + m * 60 + s;
+    }
+
+    function parseYouTubeUrl(rawUrl) {
+        if (!rawUrl) return null;
+        var trimmed = String(rawUrl).trim();
+        if (/^[A-Za-z0-9_-]{11}$/.test(trimmed)) {
+            return { videoId: trimmed, startSeconds: 0 };
+        }
+        var urlObj;
+        try {
+            urlObj = new URL(trimmed);
+        } catch (e) {
+            return null;
+        }
+        var host = urlObj.hostname.toLowerCase().replace(/^www\./, '');
+        var videoId = '';
+
+        if (host === 'youtu.be') {
+            videoId = urlObj.pathname.split('/').filter(Boolean)[0] || '';
+        } else if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com' || host === 'youtube-nocookie.com') {
+            var parts = urlObj.pathname.split('/').filter(Boolean);
+            if (urlObj.pathname === '/watch' || urlObj.searchParams.has('v')) {
+                videoId = urlObj.searchParams.get('v') || '';
+            } else if (parts.length >= 2 && (parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live' || parts[0] === 'v')) {
+                videoId = parts[1];
+            }
+        } else {
+            return null;
+        }
+
+        if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
+        var startRaw = urlObj.searchParams.get('t') || urlObj.searchParams.get('start') || '';
+        return {
+            videoId: videoId,
+            startSeconds: parseTimeParamSeconds(startRaw)
+        };
+    }
+
+    function normalizeInternetUrl(raw) {
+        var str = String(raw || '').trim();
+        if (!str) return '';
+        if (/^[A-Za-z0-9_-]{11}$/.test(str)) {
+            return 'https://www.youtube.com/watch?v=' + str;
+        }
+        if (!/^https?:\/\//i.test(str) && /^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(str)) {
+            str = 'https://' + str;
+        }
+        try {
+            var parsed = new URL(str);
+            if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+            return parsed.toString();
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function createYouTubePlayer(videoId, startSeconds) {
+        if (!window.YT || !window.YT.Player || !$('ytPlayerHost')) return;
+        var playerVars = {
+            playsinline: 1,
+            autoplay: 0,
+            controls: 0,
+            disablekb: 1,
+            modestbranding: 1,
+            rel: 0,
+            start: Math.max(0, startSeconds || 0)
+        };
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+            playerVars.origin = window.location.origin;
+        }
+        state.ytPlayer = new window.YT.Player('ytPlayerHost', {
+            height: '100%',
+            width: '100%',
+            videoId: videoId,
+            playerVars: playerVars,
+            events: {
+                onReady: function (e) {
+                    var iframe = typeof e.target.getIframe === 'function' ? e.target.getIframe() : null;
+                    if (iframe) iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+                    state.ytReady = true;
+                    if (state.ytPendingAutoplay && state.isRunning && !state.isFrozen && state.audioSource === 'url' && state.urlKind === 'youtube') {
+                        state.ytPendingAutoplay = false;
+                        e.target.playVideo();
+                    }
+                },
+                onStateChange: function (e) {
+                    if (!window.YT || !window.YT.PlayerState) return;
+                    if (e.data === window.YT.PlayerState.ENDED && state.isRunning && !state.isFrozen && state.audioSource === 'url' && state.urlKind === 'youtube') {
+                        e.target.seekTo(state.urlStartSeconds || 0, true);
+                        e.target.playVideo();
+                    }
+                },
+                onError: function () {
+                    showToast('YouTube video cannot be embedded — try another link', 'triangle-alert');
+                }
+            }
+        });
+    }
+
+    function ensureYouTubeApi() {
+        if (window.YT && typeof window.YT.Player === 'function') {
+            if (!state.ytPlayer && state.ytPendingVideoId) {
+                createYouTubePlayer(state.ytPendingVideoId, state.ytPendingStart);
+            }
+            return;
+        }
+        if (state.ytApiLoading) return;
+        state.ytApiLoading = true;
+
+        var prevReady = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = function () {
+            state.ytApiLoading = false;
+            if (typeof prevReady === 'function') {
+                try { prevReady(); } catch (e) {}
+            }
+            if (!state.ytPlayer && state.ytPendingVideoId) {
+                createYouTubePlayer(state.ytPendingVideoId, state.ytPendingStart);
+            }
+        };
+
+        if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+            var tag = document.createElement('script');
+            tag.src = 'https://www.youtube.com/iframe_api';
+            tag.async = true;
+            document.head.appendChild(tag);
+        }
+    }
+
+    function mountYouTubeVideo(videoId, startSeconds, autoplay) {
+        state.ytPendingVideoId = videoId;
+        state.ytPendingStart = Math.max(0, startSeconds || 0);
+        state.ytPendingAutoplay = Boolean(autoplay);
+
+        if (state.ytPlayer && state.ytReady) {
+            if (autoplay) {
+                state.ytPlayer.loadVideoById({ videoId: videoId, startSeconds: state.ytPendingStart });
+            } else {
+                state.ytPlayer.cueVideoById({ videoId: videoId, startSeconds: state.ytPendingStart });
+            }
+            return;
+        }
+        ensureYouTubeApi();
+    }
+
+    function syncUrlMetaUI() {
+        var meta = $('urlMeta');
+        var badge = $('urlKindBadge');
+        var label = $('urlLabelDisplay');
+        if (!meta) return;
+
+        if (!state.urlLoaded) {
+            meta.classList.add('is-hidden');
+            return;
+        }
+
+        meta.classList.remove('is-hidden');
+        if (state.urlKind === 'youtube') {
+            if (badge) {
+                badge.textContent = 'YouTube';
+                badge.className = 'text-[10px] font-heading font-bold uppercase px-1.5 py-0.5 rounded-md bg-pink text-white flex-shrink-0';
+            }
+            if (label) label.textContent = 'youtu.be/' + state.urlVideoId;
+        } else {
+            if (badge) {
+                badge.textContent = state.urlIsVideo ? 'Video URL' : 'Audio URL';
+                badge.className = 'text-[10px] font-heading font-bold uppercase px-1.5 py-0.5 rounded-md bg-blue text-white flex-shrink-0';
+            }
+            if (label) {
+                try {
+                    var u = new URL(state.mediaUrl);
+                    var seg = u.pathname.split('/').filter(Boolean).pop() || '';
+                    label.textContent = seg ? (u.hostname + '/' + decodeURIComponent(seg)) : u.hostname;
+                } catch (e) {
+                    label.textContent = state.mediaUrl;
+                }
+            }
+        }
+    }
+
+    function handleUrlKeydown(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            loadMediaUrl(false, false);
+        }
+    }
+
+    function loadMediaUrl(silent, keepAudioSource) {
+        var input = $('mediaUrlInput');
+        var raw = input ? input.value : state.mediaUrl;
+        var normalized = normalizeInternetUrl(raw);
+
+        if (!normalized) {
+            if (!silent) showToast('Enter a valid YouTube or http(s) media URL', 'triangle-alert');
+            return;
+        }
+
+        if (input) input.value = normalized;
+        var yt = parseYouTubeUrl(normalized);
+        var player = $('mediaPlayer');
+
+        state.mediaUrl = normalized;
+        state.urlLoaded = true;
+        if (!keepAudioSource) {
+            state.audioSource = 'url';
+        }
+
+        if (yt) {
+            state.urlKind = 'youtube';
+            state.urlVideoId = yt.videoId;
+            state.urlStartSeconds = yt.startSeconds;
+            state.urlIsVideo = true;
+
+            if (player && typeof player.pause === 'function') {
+                player.pause();
+            }
+            mountYouTubeVideo(yt.videoId, yt.startSeconds, false);
+            if (!silent) showToast('YouTube track linked', 'youtube');
+        } else {
+            state.urlKind = 'direct';
+            state.urlVideoId = '';
+            state.urlStartSeconds = 0;
+            state.urlIsVideo = /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i.test(normalized);
+
+            if (state.ytPlayer && state.ytReady && typeof state.ytPlayer.pauseVideo === 'function') {
+                state.ytPlayer.pauseVideo();
+            }
+
+            if (player) {
+                player.src = normalized;
+                player.onloadedmetadata = function () {
+                    if (state.audioSource === 'url' && state.urlKind === 'direct') {
+                        state.urlIsVideo = player.videoWidth > 0 && player.videoHeight > 0;
+                        syncUrlMetaUI();
+                        syncVideoBackdropUI();
+                    }
+                };
+                player.onerror = function () {
+                    if (state.audioSource === 'url' && state.urlKind === 'direct') {
+                        showToast('Cannot play URL directly — use a YouTube or direct audio/video link', 'triangle-alert');
+                    }
+                };
+                if (typeof player.load === 'function') player.load();
+            }
+            if (!silent) showToast('Internet media URL linked', 'link');
+        }
+
+        syncUrlMetaUI();
+        syncAudioSourceUI();
+        if (!silent) saveSettings();
+    }
+
+    function clearMediaUrl() {
+        pauseAudioSource();
+        state.mediaUrl = '';
+        state.urlLoaded = false;
+        state.urlKind = '';
+        state.urlVideoId = '';
+        state.urlStartSeconds = 0;
+        state.urlIsVideo = false;
+        if ($('mediaUrlInput')) $('mediaUrlInput').value = '';
+        var player = $('mediaPlayer');
+        if (player && state.audioSource === 'url') {
+            player.removeAttribute('src');
+            if (typeof player.load === 'function') player.load();
+        }
+        syncUrlMetaUI();
+        syncAudioSourceUI();
+        saveSettings();
+        showToast('Cleared linked URL', 'trash-2');
+    }
+
     function handleFileUpload(e) {
         var file = e && e.target && e.target.files ? e.target.files[0] : null;
         if (!file) return;
+
+        if (state.ytPlayer && state.ytReady && typeof state.ytPlayer.pauseVideo === 'function') {
+            state.ytPlayer.pauseVideo();
+        }
 
         var player = $('mediaPlayer');
         if (state.uploadedObjectUrl && typeof URL.revokeObjectURL === 'function') {
@@ -397,6 +749,7 @@
         state.audioSource = 'upload';
 
         if (player) {
+            player.onerror = null;
             player.src = state.uploadedObjectUrl;
             player.onloadedmetadata = function () {
                 if ($('fileDurationDisplay')) {
@@ -521,10 +874,19 @@
     }
 
     function setIdleStageCopy() {
-        var canStart = state.audioSource === 'builtin' || state.hasUploadedMedia;
-        var msg = state.audioSource === 'builtin'
-            ? 'Built-in beat armed — press Start to dance!'
-            : (state.hasUploadedMedia ? 'Custom media loaded — press Start to begin!' : 'Switch to Built-In Beat or upload audio/video to begin.');
+        var canStart = isSourceReady();
+        var msg;
+        if (state.audioSource === 'builtin') {
+            msg = 'Built-in beat armed — press Start to dance!';
+        } else if (state.audioSource === 'upload') {
+            msg = state.hasUploadedMedia ? 'Custom media loaded — press Start to begin!' : 'Switch to Built-In Beat or upload audio/video to begin.';
+        } else {
+            if (state.urlLoaded) {
+                msg = (state.urlKind === 'youtube' ? 'YouTube track linked' : 'Internet media linked') + ' — press Start to begin!';
+            } else {
+                msg = 'Paste a YouTube or direct audio/video URL to begin.';
+            }
+        }
         setStageAppearance('stage-idle', 'hand', 'text-blue', canStart ? 'Ready!' : 'Load Media', msg);
     }
 
@@ -542,6 +904,14 @@
             BeatEngine.start();
             return;
         }
+        if (state.audioSource === 'url' && state.urlKind === 'youtube') {
+            if (state.ytPlayer && state.ytReady && typeof state.ytPlayer.playVideo === 'function') {
+                state.ytPlayer.playVideo();
+            } else if (state.urlVideoId) {
+                mountYouTubeVideo(state.urlVideoId, state.urlStartSeconds, true);
+            }
+            return;
+        }
         var player = $('mediaPlayer');
         if (player && player.src && typeof player.play === 'function') {
             var p = player.play();
@@ -555,6 +925,9 @@
         if (player && typeof player.pause === 'function') {
             player.pause();
         }
+        if (state.ytPlayer && state.ytReady && typeof state.ytPlayer.pauseVideo === 'function') {
+            try { state.ytPlayer.pauseVideo(); } catch (e) {}
+        }
     }
 
     // --- Game Loop Engine ---
@@ -564,9 +937,8 @@
     }
 
     function start() {
-        var canStart = state.audioSource === 'builtin' || state.hasUploadedMedia;
-        if (!canStart) {
-            showToast('Upload a song or switch to Built-In Beat first', 'triangle-alert');
+        if (!isSourceReady()) {
+            showToast(state.audioSource === 'url' ? 'Link a YouTube or media URL first' : 'Upload a song or switch to Built-In Beat first', 'triangle-alert');
             return;
         }
 
@@ -747,8 +1119,7 @@
                 var tag = activeEl && activeEl.tagName ? activeEl.tagName.toUpperCase() : '';
                 if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
 
-                var canStart = state.audioSource === 'builtin' || state.hasUploadedMedia;
-                if (!canStart) return;
+                if (!isSourceReady()) return;
                 e.preventDefault();
                 start();
             }
@@ -783,7 +1154,15 @@
             } catch (e) {}
         }
 
+        if (state.mediaUrl) {
+            if ($('mediaUrlInput')) $('mediaUrlInput').value = state.mediaUrl;
+            loadMediaUrl(true, true);
+        }
+
         if (state.audioSource === 'upload' && !state.hasUploadedMedia) {
+            state.audioSource = 'builtin';
+        }
+        if (state.audioSource === 'url' && !state.urlLoaded) {
             state.audioSource = 'builtin';
         }
         state.studentQueue = state.students.slice();
@@ -800,6 +1179,9 @@
         toggleSfx: toggleSfx,
         setAudioSource: setAudioSource,
         handleFileUpload: handleFileUpload,
+        handleUrlKeydown: handleUrlKeydown,
+        loadMediaUrl: loadMediaUrl,
+        clearMediaUrl: clearMediaUrl,
         toggleShowVideo: toggleShowVideo,
         handleStudentKeydown: handleStudentKeydown,
         addStudent: addStudent,

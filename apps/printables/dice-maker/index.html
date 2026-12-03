@@ -2270,21 +2270,46 @@
             const diceBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
                 id: 'dice-bulk-import-overlay',
                 title: 'Printable Dice Bulk Import',
-                subtitle: 'Paste 1–6 faces for one die, or 7–12 faces to auto-build a Die A + Die B pair',
+                subtitle: 'Foldable paper cube nets — copy AI template or paste 1–12 faces',
                 accentColor: 'orange',
                 unitLabel: 'face',
                 unitLabelPlural: 'faces',
                 confirmText: 'Apply Faces',
                 guideItems: [
                     { label: 'Title & Guide', syntax: '## Story Starter Cube\n? Roll & tell a story!', color: 'blue', desc: 'Optional handout title (##) and instructions (?).' },
-                    { label: 'Face Format', syntax: 'Emoji | Label | #Hex\n🚀 | Space\nOR: WHO?', color: 'orange', desc: 'Use Emoji | Label (optional #Hex color), or just plain text.' },
+                    { label: 'Face Format', syntax: 'Emoji | Label | #Hex\n🚀 | Space\nOR: WHO? | #fef08a', color: 'orange', desc: 'Use Emoji | Label (optional #Hex color), Label | #Hex, or plain text.' },
                     { label: 'Die A + Die B', syntax: 'Lines 1–6 = Die A\nLines 7–12 = Die B', color: 'green', desc: 'Paste 7–12 lines to automatically create a 2-die A+B sheet!' }
                 ],
+                tips: [
+                    '<strong>1 or 2 Dice:</strong> Paste <b>1–6 lines</b> for one die, or <b>7–12 lines</b> to auto-build a Die A + Die B pair.',
+                    '<strong>Comments:</strong> Lines starting with <code>//</code> or single <code>#</code> are ignored.'
+                ],
                 placeholder: '## Sentence Builder Dice (A + B)\n? Roll both cubes and build a complete sentence!\n🙋 | I\n👉 | You\n👦 | He\n👧 | She\n👫 | We\n👥 | They\n⚽ | play\n🍕 | eat\n📚 | read\n🍳 | cook\n🏃 | run\n🎬 | watch',
-                template: '## Question Word Die\n? Roll the cube and ask a classmate a question!\n👤 | WHO?\n❓ | WHAT?\n📍 | WHERE?\n⏰ | WHEN?\n🤔 | WHY?\n🛠️ | HOW?',
+                template: `// ============================================================
+//  KLASSKIT PRINTABLE DICE MAKER (PAPER CUBE NETS) BULK IMPORT TEMPLATE
+//  Generates printable foldable paper cube nets (1 die or Die A + Die B pair).
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Format:
+// ## Sheet Title          (optional heading)
+// ? Instructions          (optional student directions)
+// Emoji | Label | #Hex    (#Hex face color is optional; Emoji is optional)
+// - Paste 1–6 faces to fill a single die (or active die)
+// - Paste 7–12 faces to automatically build a 2-die (Die A + Die B) sheet
+
+## Question Word Die
+? Roll the cube and ask a classmate a question!
+👤 | WHO?
+❓ | WHAT?
+📍 | WHERE?
+⏰ | WHEN?
+🤔 | WHY?
+🛠️ | HOW?`,
                 sample: '## Daily Routine Story Die\n? Roll the die and make a sentence in Past Simple!\n☀️ | woke up\n🪥 | brushed teeth\n🚌 | took the bus\n📚 | studied English\n⚽ | played soccer\n🌙 | went to bed',
+                onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
                 parse(rawText) {
-                    const rawLines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+                    const rawLines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
                     let title = '';
                     let subtitle = '';
                     const items = [];
@@ -2292,19 +2317,30 @@
 
                     for (const line of rawLines) {
                         const t = line.trim();
-                        if (!t) continue;
+                        if (!t || t.startsWith('//')) continue;
                         if (t.startsWith('##')) { title = t.slice(2).trim(); continue; }
                         if (t.startsWith('?')) { subtitle = t.slice(1).trim(); continue; }
-                        if (t.startsWith('#') || t.startsWith('//')) continue;
+                        if (t.startsWith('#')) continue;
 
-                        const parts = t.split('|').map((p) => p.trim());
+                        const cleaned = t.replace(/^(?:[-*•]|\d+[.)])\s+/, '').trim();
+                        if (!cleaned) continue;
+
+                        const parts = cleaned.split('|').map((p) => p.trim());
                         let emoji = '';
                         let text = '';
                         let color = '';
-                        if (parts.length >= 2) {
+                        if (parts.length >= 3) {
                             emoji = parts[0];
                             text = parts[1];
-                            if (parts[2] && /^#[0-9a-f]{3,8}$/i.test(parts[2])) color = parts[2];
+                            if (/^#[0-9a-f]{3,8}$/i.test(parts[2])) color = parts[2];
+                        } else if (parts.length === 2) {
+                            if (/^#[0-9a-f]{3,8}$/i.test(parts[1])) {
+                                text = parts[0];
+                                color = parts[1];
+                            } else {
+                                emoji = parts[0];
+                                text = parts[1];
+                            }
                         } else {
                             text = parts[0];
                         }

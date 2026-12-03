@@ -48,6 +48,7 @@
     <!-- Supabase Auth & Cloud Persistence -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script src="/supabase.js"></script>
+    <script src="../../../components/bulk-import-modal.js"></script>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -778,43 +779,6 @@
                 </ul>
             </div>
         </main>
-    </div>
-
-    <!-- BULK IMPORT MODAL -->
-    <div id="bulkModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-blue/10 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-blue flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
-                        <i data-lucide="file-up" class="w-5 h-5 text-white"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-lg font-heading font-bold text-dark dark:text-white uppercase leading-tight">Maze Bulk Import</h3>
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Paste title, path words, and decoys in one block</p>
-                    </div>
-                </div>
-                <button id="bulk-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 text-dark dark:text-white flex items-center justify-center">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-            <div class="p-5 space-y-4">
-                <div class="text-[11px] font-semibold bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600 rounded-xl p-3 space-y-1 text-slate-600 dark:text-slate-300">
-                    <p><span class="font-extrabold text-blue">## Title</span> &amp; <span class="font-extrabold text-blue">? Instructions</span> (optional)</p>
-                    <p><span class="font-extrabold text-green">TARGET:</span> word1, word2, word3 (or <code class="px-1 rounded bg-slate-200 dark:bg-slate-700">word | path</code>)</p>
-                    <p><span class="font-extrabold text-pink">DECOY:</span> trap1, trap2, trap3 (or <code class="px-1 rounded bg-slate-200 dark:bg-slate-700">word | trap</code>)</p>
-                </div>
-                <textarea id="bulk-textarea" spellcheck="false"
-                    class="w-full h-40 p-3 bg-slate-50 dark:bg-slate-900 text-dark dark:text-white font-mono text-xs border-2 border-dark dark:border-slate-500 rounded-xl focus:border-blue outline-none resize-none"
-                    placeholder="## Animal Habitats Maze&#10;? Follow only the sea animals to reach the finish!&#10;TARGET: SHARK, WHALE, DOLPHIN, OCTOPUS, CRAB, SEAL, TURTLE, SQUID&#10;DECOY: LION, TIGER, ZEBRA, EAGLE, CAMEL, BEAR, WOLF, MONKEY"></textarea>
-                <div class="flex items-center justify-between gap-2">
-                    <button id="bulk-sample-btn" type="button" class="text-xs font-extrabold text-blue hover:underline">Load Sample</button>
-                    <div class="flex gap-2">
-                        <button id="bulk-cancel-btn" type="button" class="btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white px-4 py-2 rounded-xl text-xs">Cancel</button>
-                        <button id="bulk-apply-btn" type="button" class="btn-chunky bg-green text-dark px-5 py-2 rounded-xl text-xs">Import &amp; Build</button>
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
 
     <!-- HELP MODAL -->
@@ -2120,65 +2084,184 @@
             });
 
             // Bulk Import Modal
-            const closeBulk = () => { $('bulkModal').classList.add('hidden'); $('bulkModal').classList.remove('flex'); };
-            el.bulkBtn.addEventListener('click', () => {
-                $('bulkModal').classList.remove('hidden');
-                $('bulkModal').classList.add('flex');
-                setTimeout(() => $('bulk-textarea').focus(), 40);
-            });
-            $('bulk-close-btn').addEventListener('click', closeBulk);
-            $('bulk-cancel-btn').addEventListener('click', closeBulk);
-            $('bulkModal').addEventListener('click', (e) => { if (e.target === $('bulkModal')) closeBulk(); });
-            $('bulk-sample-btn').addEventListener('click', () => {
-                $('bulk-textarea').value =
-                    '## Sea Animals Maze\n' +
-                    '? Step only on SEA ANIMALS to cross from START to FINISH!\n' +
-                    'TARGET: SHARK, WHALE, DOLPHIN, OCTOPUS, CRAB, SEAL, TURTLE, SQUID, STARFISH, JELLYFISH\n' +
-                    'DECOY: LION, TIGER, ZEBRA, EAGLE, CAMEL, BEAR, WOLF, MONKEY, HORSE, PANDA, KOALA, FOX';
-            });
-            $('bulk-apply-btn').addEventListener('click', () => {
-                const raw = $('bulk-textarea').value;
-                const lines = raw.replace(/\r\n/g, '\n').split('\n');
-                const targets = [];
-                const decoys = [];
-                let title = '';
-                let subtitle = '';
+            const mazeBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
+                id: 'maze-bulk-import-overlay',
+                title: 'Maze Maker Bulk Import',
+                subtitle: 'Printable Word Path or Wall Maze — copy AI template or paste below',
+                accentColor: 'blue',
+                unitLabel: 'word',
+                unitLabelPlural: 'words',
+                confirmText: 'Import & Build',
+                guideItems: [
+                    { label: 'Title & Guide', syntax: '## Sea Animals Maze\n? Step only on sea animals!', color: 'blue', desc: 'Optional handout title (##) and instructions (?).' },
+                    { label: 'Maze Mode (Optional)', syntax: '!word-path / !wall-maze', color: 'orange', desc: 'Switch between Word Path grid and Classic Wall Maze checkpoints.' },
+                    { label: 'Path Words', syntax: 'TARGET: SHARK, WHALE, CRAB\nOR: SHARK | path', color: 'green', desc: 'Correct words students must follow from START to FINISH.' },
+                    { label: 'Decoy Traps', syntax: 'DECOY: LION, TIGER, BEAR\nOR: LION | trap', color: 'pink', desc: 'Trap/decoy words used to fill off-path tiles in Word Path mode.' }
+                ],
+                tips: [
+                    '<strong>Word Path Mode:</strong> Include both <code>TARGET:</code> (8–12 words) and <code>DECOY:</code> (8–15 trap words).',
+                    '<strong>Wall Maze Mode:</strong> Only <code>TARGET:</code> checkpoint words are needed; <code>//</code> and single <code>#</code> lines are ignored.'
+                ],
+                placeholder: '## Sea Animals Maze\n? Step only on SEA ANIMALS to cross from START to FINISH!\n!word-path\nTARGET: SHARK, WHALE, DOLPHIN, OCTOPUS, CRAB, SEAL, TURTLE, SQUID\nDECOY: LION, TIGER, ZEBRA, EAGLE, CAMEL, BEAR, WOLF, MONKEY',
+                template: `// ============================================================
+//  KLASSKIT MAZE MAKER (PRINTABLE HANDOUT) BULK IMPORT TEMPLATE
+//  Generates printable Word Path mazes (step only on TARGET words)
+//  or Classic Wall Mazes (pass through TARGET checkpoints).
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Directives:
+// ## Maze Title          (optional worksheet heading)
+// ? Instructions         (optional student prompt)
+// !word-path             (or !wall-maze — optional layout switch)
+// TARGET: word1, word2   (or "word | path" on separate lines)
+// DECOY: trap1, trap2    (or "word | trap" — used in Word Path mode)
+// Recommended: 8–12 TARGET words and 8–15 DECOY words.
 
-                for (const line of lines) {
-                    const t = line.trim();
-                    if (!t || t.startsWith('//')) continue;
-                    if (t.startsWith('##')) { title = t.slice(2).trim(); continue; }
-                    if (t.startsWith('?')) { subtitle = t.slice(1).trim(); continue; }
-                    if (t.startsWith('#')) continue;
-                    if (/^target\s*:/i.test(t)) {
-                        targets.push(...parseList(t.replace(/^target\s*:/i, '')));
-                    } else if (/^decoy\s*:/i.test(t)) {
-                        decoys.push(...parseList(t.replace(/^decoy\s*:/i, '')));
-                    } else if (t.includes('|')) {
-                        const [word, kind] = t.split('|').map((s) => s.trim());
-                        if (word) {
-                            if (/trap|decoy|false|wrong/i.test(kind || '')) decoys.push(word);
-                            else targets.push(word);
+## Sea Animals Maze
+? Step only on SEA ANIMALS to cross from START to FINISH!
+!word-path
+TARGET: SHARK, WHALE, DOLPHIN, OCTOPUS, CRAB, SEAL, TURTLE, SQUID, STARFISH, JELLYFISH
+DECOY: LION, TIGER, ZEBRA, EAGLE, CAMEL, BEAR, WOLF, MONKEY, HORSE, PANDA, KOALA, FOX`,
+                sample: `## Sea Animals Maze\n? Step only on SEA ANIMALS to cross from START to FINISH!\n!word-path\nTARGET: SHARK, WHALE, DOLPHIN, OCTOPUS, CRAB, SEAL, TURTLE, SQUID, STARFISH, JELLYFISH\nDECOY: LION, TIGER, ZEBRA, EAGLE, CAMEL, BEAR, WOLF, MONKEY, HORSE, PANDA, KOALA, FOX`,
+                options: [
+                    { id: 'append', label: 'Append to current path & decoy words', defaultChecked: false }
+                ],
+                parse(rawText) {
+                    const lines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
+                    const targets = [];
+                    const decoys = [];
+                    const seenTargets = new Set();
+                    const seenDecoys = new Set();
+                    const warnings = [];
+                    let title = '';
+                    let subtitle = '';
+                    let mode = '';
+
+                    const cleanToken = (tok) => String(tok || '')
+                        .trim()
+                        .replace(/^[-*•]\s+/, '')
+                        .replace(/^\d+[.)\]]\s+/, '')
+                        .trim();
+
+                    const pushTarget = (w) => {
+                        const c = cleanToken(w);
+                        if (!c) return;
+                        const k = c.toLowerCase();
+                        if (!seenTargets.has(k)) {
+                            seenTargets.add(k);
+                            targets.push(c);
                         }
-                    } else {
-                        targets.push(...parseList(t));
-                    }
-                }
+                    };
+                    const pushDecoy = (w) => {
+                        const c = cleanToken(w);
+                        if (!c) return;
+                        const k = c.toLowerCase();
+                        if (!seenDecoys.has(k)) {
+                            seenDecoys.add(k);
+                            decoys.push(c);
+                        }
+                    };
 
-                if (!targets.length) {
-                    showToast('No path words found in input', 'warning');
-                    return;
+                    for (const line of lines) {
+                        const t = line.trim();
+                        if (!t || t.startsWith('//')) continue;
+                        if (t.startsWith('##')) { title = t.slice(2).trim(); continue; }
+                        if (t.startsWith('?')) { subtitle = t.slice(1).trim(); continue; }
+                        if (/^!word-?path$/i.test(t)) { mode = 'word-path'; continue; }
+                        if (/^!wall-?maze$/i.test(t)) { mode = 'wall-maze'; continue; }
+                        if (t.startsWith('#')) continue;
+
+                        if (/^target\s*:/i.test(t)) {
+                            parseList(t.replace(/^target\s*:/i, '')).forEach(pushTarget);
+                        } else if (/^decoy\s*:/i.test(t)) {
+                            parseList(t.replace(/^decoy\s*:/i, '')).forEach(pushDecoy);
+                        } else if (t.includes('|')) {
+                            const [word, kind] = t.split('|').map((s) => s.trim());
+                            if (word) {
+                                if (/trap|decoy|false|wrong/i.test(kind || '')) pushDecoy(word);
+                                else pushTarget(word);
+                            }
+                        } else {
+                            parseList(t).forEach(pushTarget);
+                        }
+                    }
+
+                    const effectiveMode = mode || choice('maze-mode', 'word-path');
+                    if (targets.length > 0 && effectiveMode === 'word-path' && decoys.length === 0) {
+                        warnings.push('Word Path mode works best with DECOY trap words (add a "DECOY: ..." line or switch to !wall-maze).');
+                    }
+
+                    const badges = [];
+                    targets.slice(0, 10).forEach((w) => badges.push({ tag: 'PATH', label: w, tone: 'green' }));
+                    if (targets.length > 10) {
+                        badges.push({ tag: `+${targets.length - 10}`, label: 'more path words', tone: 'green' });
+                    }
+                    decoys.slice(0, 8).forEach((w) => badges.push({ tag: 'DECOY', label: w, tone: 'pink' }));
+                    if (decoys.length > 8) {
+                        badges.push({ tag: `+${decoys.length - 8}`, label: 'more decoys', tone: 'pink' });
+                    }
+
+                    return {
+                        items: targets,
+                        targets,
+                        decoys,
+                        title,
+                        subtitle,
+                        mode,
+                        warnings,
+                        badges
+                    };
+                },
+                onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
+                onImport(result, opts) {
+                    const targets = result.targets || [];
+                    const decoys = result.decoys || [];
+                    if (!targets.length) return false;
+
+                    if (result.mode) {
+                        setRadio('maze-mode', result.mode);
+                        syncModeLabels();
+                    }
+                    if (result.title) el.customTitle.value = result.title;
+                    if (result.subtitle) el.customSubtitle.value = result.subtitle;
+
+                    const mergeUnique = (existingList, incomingList) => {
+                        const out = [];
+                        const seen = new Set();
+                        [...existingList, ...incomingList].forEach((w) => {
+                            const k = w.toLowerCase();
+                            if (!seen.has(k)) {
+                                seen.add(k);
+                                out.push(w);
+                            }
+                        });
+                        return out;
+                    };
+
+                    if (opts && opts.append && el.targetInput.value.trim()) {
+                        el.targetInput.value = mergeUnique(parseList(el.targetInput.value), targets).join(', ');
+                    } else {
+                        el.targetInput.value = targets.join(', ');
+                    }
+
+                    if (decoys.length) {
+                        if (opts && opts.append && el.decoyInput.value.trim()) {
+                            el.decoyInput.value = mergeUnique(parseList(el.decoyInput.value), decoys).join(', ');
+                        } else {
+                            el.decoyInput.value = decoys.join(', ');
+                        }
+                    }
+
+                    updateWordBadges();
+                    generate(false);
+                    playSound('pop');
+                    showToast(`Imported ${targets.length} path word(s)${decoys.length ? ` & ${decoys.length} decoy(s)` : ''}`, 'success');
+                    return true;
                 }
-                if (title) el.customTitle.value = title;
-                if (subtitle) el.customSubtitle.value = subtitle;
-                el.targetInput.value = targets.join(', ');
-                if (decoys.length) el.decoyInput.value = decoys.join(', ');
-                updateWordBadges();
-                closeBulk();
-                generate(false);
-                playSound('pop');
-                showToast(`Imported ${targets.length} path words`, 'success');
-            });
+            }) : null;
+
+            el.bulkBtn.addEventListener('click', () => mazeBulkModal?.open());
 
             // Help Modal
             const closeHelp = () => { $('helpModal').classList.add('hidden'); $('helpModal').classList.remove('flex'); };
@@ -2194,7 +2277,6 @@
             // Escape closes open modals including confirmModal
             window.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
-                    closeBulk();
                     closeHelp();
                     closeSaveModal();
                     if (typeof activeConfirmCancel === 'function') activeConfirmCancel();

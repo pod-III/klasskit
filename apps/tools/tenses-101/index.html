@@ -227,10 +227,10 @@
                         <div class="mt-4 pt-4 border-t-2 border-slate-200 dark:border-slate-700 space-y-2.5">
                             <div>
                                 <h3 class="font-heading font-bold text-sm uppercase text-dark dark:text-white">Bulk Import</h3>
-                                <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400">One row per line: infinitive, past, past participle</p>
+                                <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400">One verb per line: infinitive, past, past participle (comma, tab, or |)</p>
                             </div>
                             <textarea id="bulkVerbInput" rows="6"
-                                placeholder="be,was/were,been&#10;teach,taught,taught&#10;go,went,gone"
+                                placeholder="be,was/were,been&#10;teach,taught,taught&#10;go | went | gone"
                                 class="word-form-input resize-y min-h-[128px] font-mono text-xs"></textarea>
                             <button type="button" onclick="App.importBulkVerbs()"
                                 class="btn-chunky w-full bg-blue text-white px-4 py-2.5 text-xs font-heading font-bold uppercase tracking-wider gap-1.5">

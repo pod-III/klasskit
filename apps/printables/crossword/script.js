@@ -1999,6 +1999,7 @@ window.onload = async () => {
         return;
     }
 
+    initCrosswordImportAndPresets();
     await requireAuth();
     await loadGameState();
     await loadFromCloud();
@@ -2009,7 +2010,6 @@ window.onload = async () => {
         const nameInput = document.getElementById('set-name-input');
         if (nameInput && activeSet) nameInput.value = activeSet.name || '';
     }
-    initCrosswordImportAndPresets();
     if (window.innerWidth < 768) toggleControlPanel(true);
 
     if (bc) {

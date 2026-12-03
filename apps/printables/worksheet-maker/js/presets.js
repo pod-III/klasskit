@@ -6,6 +6,53 @@
     let worksheetBulkModal = null;
 
     const WORKSHEET_IMPORT_TEMPLATE = [
+      '// ============================================================',
+      '//  KLASSKIT WORKSHEET MAKER (PRINTABLE EXAM / HANDOUT) BULK IMPORT TEMPLATE',
+      '//  Builds a formatted A4 printable worksheet & teacher answer key.',
+      '//  Lines starting with // or single # are ignored comments.',
+      '// ============================================================',
+      '//',
+      '// Optional Header:',
+      '// ## Worksheet Title',
+      '// ? Student Instructions',
+      '//',
+      '// Separate each question with a blank line (or ---).',
+      '// Supported Question Types:',
+      '//   [mcq]      Multiple Choice (- wrong, *- right, optional @2pt)',
+      '//   [fib]      Fill in the Blank (use ___ in prompt, = answer)',
+      '//   [tf]       True / False (*true or *false on next line)',
+      '//   [matching] Matching pairs (- Left | Right)',
+      '//   [sa]       Short Answer (= sample key)',
+      '//   [essay]    Essay (~4 sets answer line count, @5pt sets points)',
+      '',
+      '## Daily Routines & Grammar Review',
+      '? Read each question carefully. Circle or write the best answer.',
+      '',
+      '[mcq] @2pt What time does Sara usually catch the morning bus?',
+      '- At quarter to seven',
+      '*- At half past seven',
+      '- At noon',
+      '- At midnight',
+      '',
+      '[fib] Every weekday, Leo ___ (brush) his teeth after breakfast.',
+      '= brushes',
+      '',
+      '[tf] Sara and her brother walk to the train station together on Sundays.',
+      '*false',
+      '',
+      '[matching] @3pt Match each daily habit with the best room or place.',
+      '- Brush your teeth | Bathroom',
+      '- Eat dinner with family | Dining room',
+      '- Read silently before sleep | Bedroom',
+      '',
+      '[sa] Write two things you usually do after school.',
+      '= Sample: I do my homework and help set the table for dinner.',
+      '',
+      '[essay] @5pt ~4 Describe your favorite weekend morning in 3–4 complete sentences.',
+      '= Look for Present Simple verbs, clear time markers, and proper punctuation.'
+    ].join('\n');
+
+    const WORKSHEET_IMPORT_SAMPLE = [
       '## Daily Routines & Grammar Review',
       '? Read each question carefully. Circle or write the best answer.',
       '',
@@ -152,8 +199,11 @@
     }
 
     function parseWorksheetImport(rawText) {
-      const norm = String(rawText || '').replace(/\r\n/g, '\n');
-      const rawLines = norm.split('\n');
+      const norm = String(rawText || '').replace(/\r\n?/g, '\n');
+      const rawLines = norm.split('\n').filter((l) => {
+        const t = l.trim();
+        return !t.startsWith('//') && !(t.startsWith('#') && !t.startsWith('##'));
+      });
       let parsedTitle = '';
       let parsedInstructions = '';
 
@@ -465,11 +515,11 @@
           ],
           tips: [
             '<strong>Fast Shorthand:</strong> Question types are auto-detected even without <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">[type]</code> tags whenever you use <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">- choices</code>, <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">*true/*false</code>, <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">Left | Right</code>, or <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">___</code>.',
-            'Add <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">@3pt</code> on any question line to assign custom point values.'
+            'Add <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">@3pt</code> on any question line to assign custom point values. Lines starting with <code>//</code> or single <code>#</code> are ignored.'
           ],
           placeholder: '## Quick Grammar Check\n? Complete all items.\n\n[mcq] Yesterday I ___ a movie.\n- see\n*- saw\n- seen\n\n[fib] Water boils at ___ degrees Celsius.\n= 100',
           template: WORKSHEET_IMPORT_TEMPLATE,
-          sample: WORKSHEET_IMPORT_TEMPLATE,
+          sample: WORKSHEET_IMPORT_SAMPLE,
           options: [
             { id: 'appendMode', label: 'Append to current questions (instead of replacing worksheet)', defaultChecked: false },
             { id: 'saveToLibrary', label: 'Also save worksheet to Saved Worksheets library', defaultChecked: false }

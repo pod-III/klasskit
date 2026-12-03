@@ -507,15 +507,14 @@ Object.assign(app, {
                     '<b>Pipe Shortcut:</b> Write <code>Caption | https://...</code> on one line for instant Split slides.'
                 ],
                 placeholder: 'Paste one slide per line OR multi-line blocks with --- ...',
-                template: BULK_TEMPLATE_SAMPLE,
+                template: BULK_IMPORT_TEMPLATE,
                 sample: BULK_TEMPLATE_SAMPLE,
                 options: [
                     { id: 'onePerLine', label: 'Force one slide per line', defaultChecked: false },
                     { id: 'appendToDeck', label: 'Append to current slides (keep existing)', defaultChecked: true }
                 ],
-                parse: (text) => {
-                    const oneLineBox = document.querySelector('#slides-bulk-import [data-import-opt="onePerLine"]');
-                    return parseBulkSlidesText(text, { onePerLine: Boolean(oneLineBox && oneLineBox.checked) });
+                parse: (text, opts) => {
+                    return parseBulkSlidesText(text, { onePerLine: Boolean(opts && opts.onePerLine) });
                 },
                 onImport: (result, opts) => {
                     if (!result.items || !result.items.length) return false;
@@ -549,12 +548,6 @@ Object.assign(app, {
                     this.showToast('AI-ready slide template copied!', 'clipboard-check', 'blue');
                 }
             });
-
-            // Re-run preview automatically when user toggles "Force one slide per line"
-            const onePerLineCheckbox = this.bulkImportModal.overlay.querySelector('[data-import-opt="onePerLine"]');
-            if (onePerLineCheckbox) {
-                onePerLineCheckbox.addEventListener('change', () => this.bulkImportModal.refresh());
-            }
         },
 
         openBulkImport() {

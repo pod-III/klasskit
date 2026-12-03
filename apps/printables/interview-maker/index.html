@@ -1991,8 +1991,8 @@
             // ----- Bulk Import -----
             const interviewBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
                 id: 'interview-bulk-import-overlay',
-                title: 'Bulk Import Interview Sheet',
-                subtitle: 'Paste a pipe-delimited table or plain interview questions (one per line)',
+                title: 'Interview Maker Bulk Import',
+                subtitle: 'Printable A4 classroom survey / Find Someone Who — copy AI template or paste below',
                 accentColor: 'blue',
                 unitLabel: 'item',
                 unitLabelPlural: 'items',
@@ -2002,15 +2002,51 @@
                     { label: 'Pipe Table', syntax: 'Name | Food | Hobby\nMia | Tacos | Painting', color: 'green', desc: 'First pipe line sets column headers; additional pipe lines pre-fill rows.' },
                     { label: 'Question List', syntax: 'has a pet.\ncan play the piano.', color: 'orange', desc: 'One prompt per line fills rows or columns depending on the toggle below.' }
                 ],
+                tips: [
+                    '<strong>A4 Print Limits:</strong> Supports up to <b>8 columns</b> and <b>30 rows</b> per worksheet.',
+                    '<strong>Comments:</strong> Lines starting with <code>//</code> or single <code>#</code> are ignored.'
+                ],
                 placeholder: '## Weekend Survey\n? Interview 5 classmates about their weekend.\nAsk: What did you do on Saturday?\nAnswer: On Saturday, I...\n\nName | Saturday Activity | Favorite Food | Notes\nLeo (e.g.) | Visited grandma | Pizza | Fun!',
-                template: '## Find Someone Who...\n? Talk to your classmates and write their name when the sentence is true!\nAsk: Do you...?\nAnswer: Yes, I do! / No, I don\'t.\n\nName | Prompt | Extra Details\nMaya (e.g.) | ...plays a musical instrument | Guitar (4 years)\n | ...has visited another country | \n | ...woke up before 7:00 AM | \n | ...loves spicy food | \n | ...has a pet at home | ',
+                template: `// ============================================================
+//  KLASSKIT INTERVIEW MAKER (CLASSROOM SURVEY / FIND SOMEONE WHO) BULK IMPORT TEMPLATE
+//  Generates printable A4 classmate interview tables & Find-Someone-Who sheets.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Optional Header:
+// ## Survey Title         (worksheet heading)
+// ? Instructions          (student directions)
+// Ask: Question frame?    (speaking prompt box)
+// Answer: Answer frame... (response frame box)
+//
+// Mode 1 — Pipe Table (first pipe line = Column Headers; next lines = Rows):
+// Name | Prompt | Extra Details
+// Maya (e.g.) | ...plays a musical instrument | Guitar (4 years)
+//  | ...has visited another country | 
+//
+// Mode 2 — Question List (one prompt per line, without pipes):
+// Toggle "Place plain questions as Column Headers" below to switch rows vs columns.
+// Limits: Max 8 columns, max 30 rows.
+
+## Find Someone Who...
+? Talk to your classmates and write their name when the sentence is true!
+Ask: Do you...?
+Answer: Yes, I do! / No, I don't.
+
+Name | Prompt | Extra Details
+Maya (e.g.) | ...plays a musical instrument | Guitar (4 years)
+ | ...has visited another country | 
+ | ...woke up before 7:00 AM | 
+ | ...loves spicy food | 
+ | ...has a pet at home | `,
                 sample: '## Getting to Know You\n? Interview your classmates and fill in each column!\nAsk: What is your favorite...?\nAnswer: My favorite ... is ...\n\nClassmate | Favorite Season | Dream Job | Weekend Hobby\nSam (e.g.) | Autumn | Architect | Sketching\n | | | \n | | | \n | | | \n | | | ',
                 options: [
                     { id: 'asColumns', label: 'Place plain questions as Column Headers (instead of Find-Someone-Who rows)', defaultChecked: false },
                     { id: 'appendRows', label: 'Append rows to current table', defaultChecked: false }
                 ],
-                parse(rawText) {
-                    const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+                onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
+                parse(rawText, opts) {
+                    const lines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
                     let title = '';
                     let instruction = '';
                     let promptAsk = '';
@@ -2035,11 +2071,26 @@
                     let rows = [];
 
                     if (isPipeTable) {
-                        const parsedPipe = dataLines.map((l) => l.split('|').map((c) => c.trim()));
-                        headers = parsedPipe[0].slice(0, MAX_COLS).filter((h, i, a) => h || i < a.length);
-                        if (parsedPipe[0].length > MAX_COLS) warnings.push(`First row trimmed to ${MAX_COLS} columns (A4 max).`);
-                        const bodyRows = parsedPipe.slice(1, 1 + MAX_ROWS);
-                        if (parsedPipe.length - 1 > MAX_ROWS) warnings.push(`Rows trimmed to ${MAX_ROWS} maximum.`);
+                        const tableLines = dataLines.filter((l) => !/^\s*\|?(?:\s*:?-{2,}:?\s*\|)+\s*:?-{2,}:?\s*\|?\s*$/.test(l));
+                        if (!tableLines.length) {
+                            return { items: [], mode: 'table', headers: [], rows: [], title, instruction, promptAsk, promptAnswer, warnings, badges: [] };
+                        }
+                        const splitBoxed = (l) => l.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+                        const headerLine = tableLines[0];
+                        const headerBoxed = headerLine.startsWith('|') && headerLine.endsWith('|') && splitBoxed(headerLine).some(Boolean);
+                        const rawHeaders = headerBoxed ? splitBoxed(headerLine) : headerLine.split('|').map((c) => c.trim());
+                        headers = rawHeaders.slice(0, MAX_COLS).filter((h, i, a) => h || i < a.length);
+                        if (rawHeaders.length > MAX_COLS) warnings.push(`First row trimmed to ${MAX_COLS} columns (A4 max).`);
+                        const parsedBody = tableLines.slice(1).map((l) => {
+                            if (headerBoxed) return splitBoxed(l);
+                            const cells = l.split('|').map((c) => c.trim());
+                            if (cells.length === headers.length + 2 && cells[0] === '' && cells[cells.length - 1] === '') {
+                                return cells.slice(1, -1);
+                            }
+                            return cells;
+                        });
+                        const bodyRows = parsedBody.slice(0, MAX_ROWS);
+                        if (parsedBody.length > MAX_ROWS) warnings.push(`Rows trimmed to ${MAX_ROWS} maximum.`);
                         rows = bodyRows.map((r) => headers.map((_, ci) => r[ci] || ''));
                         if (rows.length === 0) rows = [headers.map(() => ''), headers.map(() => ''), headers.map(() => ''), headers.map(() => ''), headers.map(() => '')];
                         items = rows;
@@ -2060,8 +2111,14 @@
                         };
                     }
 
-                    const plain = dataLines.slice(0, MAX_ROWS);
-                    if (dataLines.length > MAX_ROWS) warnings.push(`List trimmed to ${MAX_ROWS} items.`);
+                    const asCols = Boolean(opts && opts.asColumns);
+                    const limit = asCols ? MAX_COLS : MAX_ROWS;
+                    const plain = dataLines.slice(0, limit);
+                    if (dataLines.length > limit) {
+                        warnings.push(asCols
+                            ? `Column headers trimmed to ${MAX_COLS} maximum (A4 max).`
+                            : `List trimmed to ${MAX_ROWS} items.`);
+                    }
                     return {
                         items: plain,
                         mode: 'list',
@@ -2070,7 +2127,11 @@
                         promptAsk,
                         promptAnswer,
                         warnings,
-                        badges: plain.map((q, i) => ({ tag: `#${i + 1}`, label: q, tone: 'green' }))
+                        badges: plain.map((q, i) => ({
+                            tag: asCols ? `COL ${i + 1}` : `ROW ${i + 1}`,
+                            label: q,
+                            tone: asCols ? 'blue' : 'green'
+                        }))
                     };
                 },
                 onImport(result, opts) {

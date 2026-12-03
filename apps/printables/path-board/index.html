@@ -2382,7 +2382,7 @@
             const pathBoardBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
                 id: 'pathboard-bulk-import-overlay',
                 title: 'Path Board Bulk Import',
-                subtitle: 'Paste board tile prompts (one per line) or Prompt | Answer pairs',
+                subtitle: 'Printable snaking board game — copy AI template or paste prompts',
                 accentColor: 'green',
                 unitLabel: 'prompt',
                 unitLabelPlural: 'prompts',
@@ -2390,28 +2390,59 @@
                 guideItems: [
                     { label: 'Title & Guide', syntax: '## Speaking Race\n? Answer in full sentences!', color: 'blue', desc: 'Optional board title (##) and instructions (?).' },
                     { label: 'Prompt / Key', syntax: 'Favorite food?\ngo | went', color: 'green', desc: 'One prompt per line; add | answer for Teacher Key.' },
-                    { label: 'Comments', syntax: '# Warmup Prompts', color: 'orange', desc: 'Lines starting with # or // are ignored.' }
+                    { label: 'Comments', syntax: '// or # Warmup Prompts', color: 'orange', desc: 'Lines starting with // or single # are ignored.' }
+                ],
+                tips: [
+                    '<strong>Recommended Count:</strong> <b>12–28 prompts</b> fit standard snaking board layouts cleanly.',
+                    '<strong>Teacher Key:</strong> Add <code>| Answer</code> on any line to populate the printable Teacher Answer Key.'
                 ],
                 placeholder: '## Conversation Path Game\n? Roll the die and answer using a complete sentence!\nWhat is your favorite season?\nDescribe your best friend.\nPast tense of BUY | bought',
-                template: '## ESL Speaking Adventure\n? Roll, move your token, and talk for 20 seconds!\nWhat did you eat for breakfast?\nName three animals in the ocean.\nWhat do you usually do on Sundays?\nDescribe your favorite movie.\nTalk about a place you want to visit.',
+                template: `// ============================================================
+//  KLASSKIT PATH BOARD MAKER (PRINTABLE SNAKING BOARD GAME) BULK IMPORT TEMPLATE
+//  Generates a printable snaking board game with spaces & optional Teacher Key.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Format:
+// ## Board Title          (optional heading)
+// ? Instructions          (optional student directions)
+// Prompt | Teacher Key    (one board space per line; "| Key" is optional)
+// Recommended: 12–28 prompts per board.
+
+## ESL Speaking Adventure
+? Roll, move your token, and talk for 20 seconds!
+What did you eat for breakfast?
+Name three animals in the ocean.
+What do you usually do on Sundays?
+Describe your favorite movie.
+Talk about a place you want to visit.
+Past tense of GO | went
+Past tense of EAT | ate
+Past tense of SEE | saw
+Past tense of BUY | bought
+Past tense of WRITE | wrote
+Past tense of TAKE | took
+Past tense of MAKE | made`,
                 sample: '## Past Tense Track Race\n? Say the Past Simple sentence before staying on the space!\ngo to school | went to school\neat pizza | ate pizza\nsee a movie | saw a movie\nbuy a book | bought a book\nread a story | read a story\nwrite an email | wrote an email\ntake the bus | took the bus\nmake dinner | made dinner\nhave fun | had fun\nplay soccer | played soccer',
                 options: [
                     { id: 'append', label: 'Append to current prompts', defaultChecked: false },
                     { id: 'autoResize', label: 'Auto-adjust Board Spaces slider to fit imported prompts', defaultChecked: true }
                 ],
+                onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
                 parse(rawText) {
-                    const rawLines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+                    const rawLines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
                     let title = '';
                     let subtitle = '';
                     const items = [];
 
                     for (const line of rawLines) {
                         const t = line.trim();
-                        if (!t) continue;
+                        if (!t || t.startsWith('//')) continue;
                         if (t.startsWith('##')) { title = t.slice(2).trim(); continue; }
                         if (t.startsWith('?')) { subtitle = t.slice(1).trim(); continue; }
-                        if (t.startsWith('#') || t.startsWith('//')) continue;
-                        items.push(t);
+                        if (t.startsWith('#')) continue;
+                        const cleaned = t.replace(/^(?:[-*•]|\d+[.)])\s+/, '').trim();
+                        if (cleaned) items.push(cleaned);
                     }
 
                     return {

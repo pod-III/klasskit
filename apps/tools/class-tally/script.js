@@ -575,7 +575,18 @@ const ClassTallyApp = (function () {
         addBulk: () => {
             const input = document.getElementById('bulk-import-input').value;
             if (!input.trim()) return;
-            const names = input.split('\n').map(n => n.trim()).filter(n => n.length > 0);
+            const names = [];
+            input.split(/\r?\n/).forEach((rawLine) => {
+                const t = rawLine.trim();
+                if (!t || t.startsWith('//') || t.startsWith('#')) return;
+                t.split(',').forEach((part) => {
+                    const cleaned = part.trim()
+                        .replace(/^[-*•]\s+/, '')
+                        .replace(/^\d+[.)\]]\s+/, '')
+                        .trim();
+                    if (cleaned) names.push(cleaned);
+                });
+            });
             if (names.length === 0) return;
 
             names.forEach(name => {
@@ -596,6 +607,7 @@ const ClassTallyApp = (function () {
             Persistence.save();
             UI.render();
             Audio.playGood();
+            showToast(`Imported ${names.length} student${names.length === 1 ? '' : 's'}!`, 'success');
         },
 
         autoSaveActiveSet: async () => {

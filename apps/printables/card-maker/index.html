@@ -514,63 +514,6 @@
         </div>
     </div>
 
-    <!-- Bulk Text Modal -->
-    <div id="bulkTextModal" class="hidden fixed inset-0 bg-brand-dark/60 backdrop-blur-md z-[200] items-center justify-center p-4" onclick="if(event.target===this)closeBulkTextModal()">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-[2rem] border-4 border-brand-dark dark:border-slate-500 shadow-neo animate-pop-in overflow-hidden">
-            <!-- Header -->
-            <div class="p-6 pb-4 border-b-4 border-brand-dark dark:border-slate-500 bg-gradient-to-r from-brand-blue/10 to-brand-pink/5 flex items-center gap-4">
-                <div class="w-12 h-12 rounded-2xl bg-brand-blue flex items-center justify-center border-[3px] border-brand-dark shadow-neo-sm shrink-0">
-                    <i data-lucide="align-left" class="w-6 h-6 text-white"></i>
-                </div>
-                <div>
-                    <h3 class="text-xl font-heading font-bold text-brand-dark dark:text-white leading-tight">Bulk Text Import</h3>
-                    <p class="text-xs text-slate-400 mt-0.5">Fills current page first, overflows to new pages</p>
-                </div>
-            </div>
-
-            <div class="p-6 space-y-5">
-                <!-- Textarea -->
-                <div>
-                    <div class="flex justify-between items-center mb-1.5">
-                        <label class="section-label mb-0">Content</label>
-                        <span id="bulkLineCount" class="text-[10px] font-bold text-slate-400">0 items</span>
-                    </div>
-                    <textarea id="bulkTextarea" 
-                        placeholder="Apple&#10;Banana&#10;Cherry, fruit&#10;Dog, animal"
-                        oninput="updateBulkLineCount()"
-                        class="w-full h-36 input-chunky resize-none custom-scrollbar text-sm py-3 font-body"></textarea>
-                    <p class="text-[10px] text-slate-400 mt-1.5 leading-relaxed">
-                        <span class="font-bold text-brand-blue">BULK TIP:</span> 
-                        Each word separated by <code class="bg-slate-100 dark:bg-slate-700 px-1 rounded text-[9px]">,</code> or <code class="bg-slate-100 dark:bg-slate-700 px-1 rounded text-[9px]">Enter</code> creates a separate card.
-                    </p>
-                </div>
-
-                <!-- Label Options -->
-                <div>
-                    <label class="section-label">Auto-Label Mode</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <select id="bulkLabelType" onchange="toggleBulkLabelInput()" class="input-chunky py-2 text-xs">
-                            <option value="none">None (or CSV)</option>
-                            <option value="number">Numbered (1, 2, 3…)</option>
-                            <option value="fixed">Fixed Label</option>
-                        </select>
-                        <input id="bulkLabelFixedText" type="text" placeholder="e.g. Set A" class="input-chunky py-2 text-xs hidden" />
-                    </div>
-                </div>
-                
-                <!-- Actions -->
-                <div class="flex gap-3 pt-2">
-                    <button onclick="handleBulkTextImport()" class="flex-1 btn-chunky bg-brand-blue text-white py-3 rounded-2xl flex items-center justify-center gap-2">
-                        <i data-lucide="download" class="w-4 h-4"></i> Import
-                    </button>
-                    <button onclick="closeBulkTextModal()" class="btn-chunky bg-white dark:bg-slate-700 px-5 rounded-2xl dark:text-white text-sm">
-                        Cancel
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <script src="script.js"></script>
 </body>
 

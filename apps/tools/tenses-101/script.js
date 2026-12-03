@@ -1366,12 +1366,13 @@
             let skipped = 0;
             text.split(/\r?\n/).forEach((line, index) => {
                 const trimmed = line.trim();
-                if (!trimmed) return;
+                if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('#')) return;
 
                 const normalized = trimmed
                     .replace(/^\d{1,3}\s*[\.),]\s*/, '')
                     .replace(/^\d{1,3}\s+/, '');
-                const parts = normalized.split(/\t|,/).map((part) => part.trim()).filter(Boolean);
+                const delim = normalized.includes('\t') ? '\t' : (normalized.includes('|') ? '|' : ',');
+                const parts = normalized.split(delim).map((part) => part.trim()).filter(Boolean);
 
                 if (parts.length < 3) {
                     skipped++;

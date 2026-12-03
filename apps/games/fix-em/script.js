@@ -118,7 +118,7 @@ function removeError(pIdx,eIdx){const p=currentPassages[pIdx];if(p.errors.length
 function updatePassageField(pIdx,field,val){currentPassages[pIdx][field]=val;saveData();}
 function updateErrorField(pIdx,eIdx,field,val){currentPassages[pIdx].errors[eIdx][field]=val;saveData();}
 
-function renderEditor(){const container=document.getElementById('passages-editor');container.innerHTML='';currentPassages.forEach((p,idx)=>{const card=document.createElement('div');card.className='bg-chalk dark:bg-slate-800 border-2 border-dark dark:border-slate-600 rounded-xl shadow-hard-sm relative group';card.innerHTML=`<div class="flex items-center gap-3 px-5 pt-4 pb-3 border-b-2 border-dark/10 dark:border-slate-700"><span class="w-8 h-8 rounded-lg bg-orange text-white flex items-center justify-center font-heading text-base border-2 border-dark shadow-hard-sm shrink-0">${idx+1}</span><input type="text" value="${escapeHtml(p.title)}" oninput="updatePassageField(${idx},'title',this.value)" placeholder="Passage title..." class="flex-1 bg-transparent border-b-2 border-slate-200 dark:border-slate-600 focus:border-orange outline-none font-heading text-base text-dark dark:text-white placeholder-slate-300 min-w-0"><select onchange="updatePassageField(${idx},'level',this.value)" class="type-select text-[10px] font-black uppercase tracking-widest bg-chalk dark:bg-slate-700 border-2 border-dark/15 dark:border-slate-600 rounded-lg px-2 py-1 text-dark dark:text-white cursor-pointer focus:outline-none focus:border-orange"><option value="A1" ${p.level==='A1'?'selected':''}>A1</option><option value="A2" ${p.level==='A2'?'selected':''}>A2</option><option value="B1" ${p.level==='B1'?'selected':''}>B1</option><option value="B1+" ${p.level==='B1+'?'selected':''}>B1+</option><option value="B2" ${p.level==='B2'?'selected':''}>B2</option><option value="B2+" ${p.level==='B2+'?'selected':''}>B2+</option></select><span class="flex-1"></span><div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"><button onclick="duplicatePassage(${idx})" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-blue hover:bg-blue/10 shrink-0" title="Duplicate"><i data-lucide="copy" class="w-4 h-4"></i></button><button onclick="removePassage(${idx})" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-pink hover:bg-pink/10 shrink-0" title="Remove"><i data-lucide="x" class="w-4 h-4"></i></button></div></div><div class="px-5 pt-3 pb-2"><textarea oninput="updatePassageField(${idx},'text',this.value)" placeholder="Type the passage text here..." class="w-full bg-white dark:bg-slate-900 border-2 border-dark/20 dark:border-slate-600 rounded-xl px-4 py-3 font-bold text-base text-dark dark:text-white focus:outline-none focus:border-orange dark:focus:border-orange shadow-inner resize-none transition-colors" rows="3">${escapeHtml(p.text)}</textarea></div><div class="px-5 pb-3"><p class="text-[9px] font-black text-pink uppercase tracking-[0.2em] mb-2">Errors</p><div class="space-y-2">${p.errors.map((e,eIdx)=>`<div class="flex items-center gap-2"><input type="text" value="${escapeHtml(e.errorText)}" oninput="updateErrorField(${idx},${eIdx},'errorText',this.value)" placeholder="Error text" class="flex-1 bg-white dark:bg-slate-900 border-2 border-pink/30 dark:border-pink/20 rounded-lg px-3 py-1.5 font-bold text-sm text-dark dark:text-slate-200 focus:outline-none focus:border-pink transition-colors"><span class="text-slate-400 font-black text-xs">→</span><input type="text" value="${escapeHtml(e.correction)}" oninput="updateErrorField(${idx},${eIdx},'correction',this.value)" placeholder="Correction" class="flex-1 bg-white dark:bg-slate-900 border-2 border-green/30 dark:border-green/20 rounded-lg px-3 py-1.5 font-bold text-sm text-dark dark:text-slate-200 focus:outline-none focus:border-green transition-colors">${p.errors.length>1?`<button onclick="removeError(${idx},${eIdx})" class="w-6 h-6 rounded flex items-center justify-center text-slate-400 hover:text-pink shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>`:''}</div><textarea oninput="updateErrorField(${idx},${eIdx},'explanation',this.value)" placeholder="Explanation (optional)" class="w-full bg-blue/5 dark:bg-blue/5 border-2 border-blue/20 dark:border-blue/30 rounded-lg px-3 py-1.5 font-semibold text-xs text-dark dark:text-slate-200 focus:outline-none focus:border-blue resize-none transition-colors placeholder-slate-400" rows="1">${escapeHtml(e.explanation||'')}</textarea>`).join('')}</div><button onclick="addError(${idx})" class="mt-2 text-xs font-black text-pink hover:text-pink/80 flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i> Add error</button></div>`;container.appendChild(card);});lucide.createIcons();}
+function renderEditor(){const container=document.getElementById('passages-editor');container.innerHTML='';currentPassages.forEach((p,idx)=>{const card=document.createElement('div');card.className='bg-chalk dark:bg-slate-800 border-2 border-dark dark:border-slate-600 rounded-xl shadow-hard-sm relative group';card.innerHTML=`<div class="flex items-center gap-3 px-5 pt-4 pb-3 border-b-2 border-dark/10 dark:border-slate-700"><span class="w-8 h-8 rounded-lg bg-orange text-white flex items-center justify-center font-heading text-base border-2 border-dark shadow-hard-sm shrink-0">${idx+1}</span><input type="text" value="${escapeHtml(p.title)}" oninput="updatePassageField(${idx},'title',this.value)" placeholder="Passage title..." class="flex-1 bg-transparent border-b-2 border-slate-200 dark:border-slate-600 focus:border-orange outline-none font-heading text-base text-dark dark:text-white placeholder-slate-300 min-w-0"><select onchange="updatePassageField(${idx},'level',this.value)" class="type-select text-[10px] font-black uppercase tracking-widest bg-chalk dark:bg-slate-700 border-2 border-dark/15 dark:border-slate-600 rounded-lg px-2 py-1 text-dark dark:text-white cursor-pointer focus:outline-none focus:border-orange"><option value="A1" ${p.level==='A1'?'selected':''}>A1</option><option value="A2" ${p.level==='A2'?'selected':''}>A2</option><option value="B1" ${p.level==='B1'?'selected':''}>B1</option><option value="B1+" ${p.level==='B1+'?'selected':''}>B1+</option><option value="B2" ${p.level==='B2'?'selected':''}>B2</option><option value="B2+" ${p.level==='B2+'?'selected':''}>B2+</option><option value="C1" ${p.level==='C1'?'selected':''}>C1</option><option value="C2" ${p.level==='C2'?'selected':''}>C2</option></select><span class="flex-1"></span><div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"><button onclick="duplicatePassage(${idx})" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-blue hover:bg-blue/10 shrink-0" title="Duplicate"><i data-lucide="copy" class="w-4 h-4"></i></button><button onclick="removePassage(${idx})" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-pink hover:bg-pink/10 shrink-0" title="Remove"><i data-lucide="x" class="w-4 h-4"></i></button></div></div><div class="px-5 pt-3 pb-2"><textarea oninput="updatePassageField(${idx},'text',this.value)" placeholder="Type the passage text here..." class="w-full bg-white dark:bg-slate-900 border-2 border-dark/20 dark:border-slate-600 rounded-xl px-4 py-3 font-bold text-base text-dark dark:text-white focus:outline-none focus:border-orange dark:focus:border-orange shadow-inner resize-none transition-colors" rows="3">${escapeHtml(p.text)}</textarea></div><div class="px-5 pb-3"><p class="text-[9px] font-black text-pink uppercase tracking-[0.2em] mb-2">Errors</p><div class="space-y-2">${p.errors.map((e,eIdx)=>`<div class="flex items-center gap-2"><input type="text" value="${escapeHtml(e.errorText)}" oninput="updateErrorField(${idx},${eIdx},'errorText',this.value)" placeholder="Error text" class="flex-1 bg-white dark:bg-slate-900 border-2 border-pink/30 dark:border-pink/20 rounded-lg px-3 py-1.5 font-bold text-sm text-dark dark:text-slate-200 focus:outline-none focus:border-pink transition-colors"><span class="text-slate-400 font-black text-xs">→</span><input type="text" value="${escapeHtml(e.correction)}" oninput="updateErrorField(${idx},${eIdx},'correction',this.value)" placeholder="Correction" class="flex-1 bg-white dark:bg-slate-900 border-2 border-green/30 dark:border-green/20 rounded-lg px-3 py-1.5 font-bold text-sm text-dark dark:text-slate-200 focus:outline-none focus:border-green transition-colors">${p.errors.length>1?`<button onclick="removeError(${idx},${eIdx})" class="w-6 h-6 rounded flex items-center justify-center text-slate-400 hover:text-pink shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>`:''}</div><textarea oninput="updateErrorField(${idx},${eIdx},'explanation',this.value)" placeholder="Explanation (optional)" class="w-full bg-blue/5 dark:bg-blue/5 border-2 border-blue/20 dark:border-blue/30 rounded-lg px-3 py-1.5 font-semibold text-xs text-dark dark:text-slate-200 focus:outline-none focus:border-blue resize-none transition-colors placeholder-slate-400" rows="1">${escapeHtml(e.explanation||'')}</textarea>`).join('')}</div><button onclick="addError(${idx})" class="mt-2 text-xs font-black text-pink hover:text-pink/80 flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i> Add error</button></div>`;container.appendChild(card);});lucide.createIcons();}
 
 async function saveData(){const payload={collections,lastId:currentCollectionId,updatedAt:Date.now()};localStorage.setItem('prog_fix_em',JSON.stringify(payload));if(syncTimeout)clearTimeout(syncTimeout);syncTimeout=setTimeout(async()=>{try{await saveProgress('fix_em',payload);}catch(e){console.warn('[FixEm] Cloud save failed:',e);}},2000);}
 
@@ -154,64 +154,101 @@ function showResult(){document.getElementById('game-screen').classList.add('hidd
 
 function escapeHtml(str){if(!str)return'';return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
 
-window.addEventListener('keydown',(e)=>{if(isSetupMode)return;const gameScreen=document.getElementById('game-screen');if(gameScreen.classList.contains('hidden'))return;if(!isChecking){if(e.key.toLowerCase()==='r'||e.key==='Enter'){e.preventDefault();checkAnswers();return;}}if((e.key==='Enter'||e.key===' ')&&!document.getElementById('feedback-controls').classList.contains('hidden')){e.preventDefault();nextPassage();return;}});
+window.addEventListener('keydown',(e)=>{if(document.querySelector('.kk-import-overlay.open'))return;if(isSetupMode)return;const gameScreen=document.getElementById('game-screen');if(gameScreen.classList.contains('hidden'))return;if(!isChecking){if(e.key.toLowerCase()==='r'||e.key==='Enter'){e.preventDefault();checkAnswers();return;}}if((e.key==='Enter'||e.key===' ')&&!document.getElementById('feedback-controls').classList.contains('hidden')){e.preventDefault();nextPassage();return;}});
 
 const AudioEngine={playTone(freq,type,duration,vol=0.1){try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const osc=ctx.createOscillator();const gain=ctx.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,ctx.currentTime);gain.gain.setValueAtTime(vol,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+duration);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+duration);}catch(e){}},correct(){this.playTone(600,'sine',0.2);setTimeout(()=>this.playTone(900,'sine',0.3),100);},wrong(){this.playTone(250,'sawtooth',0.3);}};
 
 // ── Bulk Import ──
-let parsedImportPassages = [];
-const VALID_LEVELS = ['A1','A2','B1','B1+','B2','B2+'];
+const VALID_LEVELS = ['A1', 'A2', 'B1', 'B1+', 'B2', 'B2+', 'C1', 'C2'];
+let fixEmBulkModal = null;
 
-function openImportModal() {
-    document.getElementById('import-textarea').value = '';
-    parsedImportPassages = [];
-    updateImportPreview();
-    document.getElementById('import-overlay').classList.add('open');
-    lucide.createIcons();
-    setTimeout(() => document.getElementById('import-textarea').focus(), 300);
-}
+const FIXEM_IMPORT_TEMPLATE = `// ============================================================
+//  KLASSKIT FIX-EM (GRAMMAR ERROR HUNT) BULK IMPORT TEMPLATE
+//  Classroom error-spotting game: students tap grammar mistakes in a passage.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Format per passage (separate passages with a blank line or ---):
+// ## Passage Title        (optional, defaults to "Imported Passage")
+// @A1                     (optional CEFR level: A1, A2, B1, B1+, B2, B2+, C1, C2)
+// Passage text line(s) containing the grammar mistakes exactly as shown.
+// - wrong text = right text
+// > Explanation note      (optional, attaches to the error line above)
 
-function closeImportModal() {
-    document.getElementById('import-overlay').classList.remove('open');
-}
+## My Daily Routine
+@A1
+Every day, I gets up at 7:00 AM. I eats breakfast with my family before school.
+- gets up = get up
+> First-person "I" takes the base verb without -s.
+- eats = eat
+> Same subject-verb agreement rule applies here.
+
+---
+
+## At the Supermarket
+@A1
+Today, Sarah and John is at the supermarket. They wants to buy fresh apples.
+- is = are
+> A plural subject ("Sarah and John") uses "are".
+- wants = want
+> "They" takes the plural verb form without -s.`;
+
+const FIXEM_IMPORT_SAMPLE = `## My Daily Routine
+@A1
+Every day, I gets up at 7:00 AM. I eats breakfast with my family before school.
+- gets up = get up
+> First-person "I" takes the base verb without -s.
+- eats = eat
+> Same subject-verb agreement rule applies here.
+
+---
+
+## At the Supermarket
+@A1
+Today, Sarah and John is at the supermarket. They wants to buy fresh apples.
+- is = are
+> A plural subject ("Sarah and John") uses "are".
+- wants = want
+> "They" takes the plural verb form without -s.`;
 
 function parseBulkImport(text) {
     const passages = [];
     const warnings = [];
-    const blocks = text.split(/\n\s*\n/);
+    const normalized = String(text || '').replace(/\r\n?/g, '\n');
+    const blocks = normalized.split(/\n(?:\s*---+\s*\n|\s*\n+)/);
 
     for (let blockIdx = 0; blockIdx < blocks.length; blockIdx++) {
         const block = blocks[blockIdx];
-        const lines = block.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//') && !l.startsWith('#'));
+        const lines = block
+            .split('\n')
+            .map(l => l.trim())
+            .filter(l => l && !l.startsWith('//') && !(l.startsWith('#') && !l.startsWith('##')));
         if (lines.length === 0) continue;
 
         let title = '';
         let level = 'A1';
         let passageText = '';
-        let errors = [];
+        const errors = [];
         let currentError = null;
 
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i];
 
-            // ## Title
             if (line.startsWith('##')) {
                 title = line.slice(2).trim();
                 continue;
             }
 
-            // @Level
             if (line.startsWith('@')) {
                 const lvl = line.slice(1).trim().toUpperCase();
                 if (VALID_LEVELS.includes(lvl)) {
                     level = lvl;
                 } else {
-                    warnings.push(`Passage ${passages.length + 1}: Unknown level "@${lvl}" — defaulted to A1. Valid: ${VALID_LEVELS.join(', ')}`);
+                    warnings.push(`Passage ${passages.length + 1}: Unknown level "@${lvl}" — defaulted to A1.`);
                 }
                 continue;
             }
 
-            // > explanation (attaches to current error)
             if (line.startsWith('>')) {
                 const expl = line.slice(1).trim();
                 if (currentError) {
@@ -222,7 +259,6 @@ function parseBulkImport(text) {
                 continue;
             }
 
-            // - errorText = correction
             if (line.startsWith('-')) {
                 const rest = line.slice(1).trim();
                 const eqIdx = rest.indexOf('=');
@@ -240,7 +276,6 @@ function parseBulkImport(text) {
                 continue;
             }
 
-            // = correction only (attaches to last error without correction)
             if (line.startsWith('=')) {
                 const corr = line.slice(1).trim();
                 if (currentError && !currentError.correction) {
@@ -251,7 +286,6 @@ function parseBulkImport(text) {
                 continue;
             }
 
-            // Otherwise: passage text
             passageText += (passageText ? ' ' : '') + line;
         }
 
@@ -267,121 +301,88 @@ function parseBulkImport(text) {
 
         passages.push({
             id: 'p_imp_' + Date.now() + '_' + passages.length,
-            title: title || 'Imported Passage',
+            title: title || `Imported Passage ${passages.length + 1}`,
             level,
             text: passageText,
             errors
         });
     }
 
-    return { passages, warnings };
-}
-
-function updateImportPreview() {
-    const text = document.getElementById('import-textarea').value;
-    const result = parseBulkImport(text);
-    parsedImportPassages = result.passages;
-    const warnings = result.warnings;
-    const count = parsedImportPassages.length;
-    const previewEl = document.getElementById('import-preview-count');
-    const confirmBtn = document.getElementById('import-confirm-btn');
-    const previewPanel = document.getElementById('import-preview-panel');
-    const previewList = document.getElementById('import-preview-list');
-    const warningsEl = document.getElementById('import-warnings');
-
-    const span = previewEl.querySelector('span');
-    if (count === 0) {
-        span.textContent = '0 passages detected';
-        span.className = '';
-        confirmBtn.disabled = true;
-        previewPanel.classList.add('hidden');
-    } else {
-        let msg = `${count} passage${count !== 1 ? 's' : ''} detected ✓`;
-        if (warnings.length > 0) {
-            msg += ` (${warnings.length} warning${warnings.length !== 1 ? 's' : ''})`;
-        }
-        span.textContent = msg;
-        span.className = warnings.length > 0 ? 'text-orange' : 'text-green';
-        confirmBtn.disabled = false;
-
-        previewPanel.classList.remove('hidden');
-        const levelColors = {
-            'A1': 'bg-blue/15 text-blue', 'A2': 'bg-green/15 text-green',
-            'B1': 'bg-orange/15 text-orange', 'B1+': 'bg-orange/15 text-orange',
-            'B2': 'bg-pink/15 text-pink', 'B2+': 'bg-pink/15 text-pink'
+    const levelTones = (window.KlassKitBulkImport && window.KlassKitBulkImport.LEVEL_TONES) || {};
+    const badges = passages.map((p) => {
+        const errCount = p.errors.filter(e => e.errorText.trim() && e.correction.trim()).length;
+        return {
+            tag: p.level,
+            label: p.title,
+            meta: `${errCount}E`,
+            tone: levelTones[p.level] || 'blue',
+            title: p.title
         };
-        previewList.innerHTML = parsedImportPassages.map((p, i) => {
-            const color = levelColors[p.level] || levelColors['A1'];
-            const truncTitle = p.title.length > 25 ? p.title.slice(0, 25) + '…' : p.title;
-            const errCount = p.errors.filter(e => e.errorText.trim() && e.correction.trim()).length;
-            return `<span class="import-badge ${color}" title="${escapeHtml(p.title)}">${i + 1}. ${p.level} <span class="opacity-60 font-semibold ml-1 truncate max-w-[120px]">${escapeHtml(truncTitle)}</span> <span class="opacity-40">${errCount}E</span></span>`;
-        }).join('');
-
-        if (warnings.length > 0) {
-            warningsEl.innerHTML = warnings.map(w => `<p class="text-[10px] font-bold text-orange flex items-center gap-1"><i data-lucide="alert-triangle" class="w-3 h-3 shrink-0"></i> ${escapeHtml(w)}</p>`).join('');
-        } else {
-            warningsEl.innerHTML = '';
-        }
-    }
-    lucide.createIcons();
-}
-
-function confirmImport() {
-    if (parsedImportPassages.length === 0) return;
-
-    const set = collections.find(c => c.id === currentCollectionId);
-    if (!set) return;
-
-    const existing = set.passages.filter(p => isPassageValid(p));
-    set.passages = [...existing, ...parsedImportPassages];
-    currentPassages = set.passages;
-
-    saveData();
-    renderCollections();
-    renderEditor();
-    closeImportModal();
-    AudioEngine.playTone(700, 'sine', 0.15);
-    setTimeout(() => AudioEngine.playTone(900, 'sine', 0.15), 120);
-
-    setTimeout(() => {
-        const editor = document.getElementById('passages-editor');
-        editor.scrollTop = editor.scrollHeight;
-    }, 100);
-}
-
-function copyTemplate() {
-    const template = `// ============================================================
-//  KLASSKIT FIX-EM BULK IMPORT TEMPLATE
-//  Remove these comment lines (starting with // or #) before
-//  importing, or leave them — they are ignored by the parser.
-// ============================================================
-
-// --- Passage format ---
-// ## Title (optional, defaults to "Imported Passage")
-// @Level (optional: A1, A2, B1, B1+, B2, B2+ — defaults to A1)
-// Passage text on the next line(s).
-// - errorText = correction (one per line)
-// > explanation (optional, after each error)
-// Separate passages with a blank line.
-
-## My Daily Routine
-@A1
-Every day, I gets up at 7:00 AM. I eats breakfast with my family.
-- gets up = get up
-> Incorrect third-person -s on a first-person pronoun.
-- eats = eat
-> Same subject-verb agreement issue.
-
-## At the Supermarket
-@A1
-Today, Sarah and John is at the supermarket. They wants to buy some fruits.
-- is = are
-> Plural subject needs 'are'.
-- wants = want
-> Incorrect third-person plural form.`;
-    navigator.clipboard.writeText(template).then(() => {
-        AudioEngine.playTone(600, 'sine', 0.1);
     });
+
+    return { items: passages, passages, warnings, badges };
+}
+
+function ensureFixEmBulkModal() {
+    if (fixEmBulkModal || !window.KlassKitBulkImport) return fixEmBulkModal;
+    fixEmBulkModal = window.KlassKitBulkImport.create({
+        id: 'fixem-bulk-import-overlay',
+        title: 'Fix-Em Bulk Import',
+        subtitle: 'Grammar error-hunt passages — copy AI template or paste below',
+        accentColor: 'orange',
+        unitLabel: 'passage',
+        unitLabelPlural: 'passages',
+        confirmText: 'Import Passages',
+        guideItems: [
+            { label: 'Passage Title', syntax: '## My Daily Routine', color: 'orange', desc: 'Optional title for the passage card.' },
+            { label: 'CEFR Level', syntax: '@A1 … @B2+', color: 'blue', desc: 'Optional level tag (defaults to A1).' },
+            { label: 'Passage & Errors', syntax: 'I gets up at 7.\n- gets up = get up\n> Rule note', color: 'green', desc: 'Exact error text = correction, plus optional > explanation.' }
+        ],
+        tips: [
+            '<strong>Separator:</strong> Leave a blank line or write <code>---</code> between passages.',
+            '<strong>Comments:</strong> Lines starting with <code>//</code> or single <code>#</code> are ignored.'
+        ],
+        placeholder: '## My Daily Routine\n@A1\nEvery day, I gets up at 7:00 AM.\n- gets up = get up\n> "I" uses the base verb.',
+        template: FIXEM_IMPORT_TEMPLATE,
+        sample: FIXEM_IMPORT_SAMPLE,
+        options: [
+            { id: 'replaceExisting', label: 'Replace existing passages in this set', defaultChecked: false }
+        ],
+        parse: parseBulkImport,
+        onCopyTemplate: () => AudioEngine.playTone(600, 'sine', 0.1),
+        onImport: (result, opts) => {
+            const items = result.items || [];
+            if (!items.length) return false;
+            const set = collections.find(c => c.id === currentCollectionId);
+            if (!set) return false;
+
+            const existing = opts && opts.replaceExisting ? [] : set.passages.filter(p => isPassageValid(p));
+            set.passages = [...existing, ...items];
+            currentPassages = set.passages;
+
+            saveData();
+            renderCollections();
+            renderEditor();
+            AudioEngine.playTone(700, 'sine', 0.15);
+            setTimeout(() => AudioEngine.playTone(900, 'sine', 0.15), 120);
+
+            setTimeout(() => {
+                const editor = document.getElementById('passages-editor');
+                if (editor) editor.scrollTop = editor.scrollHeight;
+            }, 100);
+            return true;
+        }
+    });
+    return fixEmBulkModal;
+}
+
+function openImportModal() {
+    const modal = ensureFixEmBulkModal();
+    if (modal) modal.open();
+}
+
+function closeImportModal() {
+    if (fixEmBulkModal) fixEmBulkModal.close();
 }
 
 window.onload=async()=>{

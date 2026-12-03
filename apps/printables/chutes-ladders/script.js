@@ -3101,7 +3101,7 @@
         const chutesBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
             id: 'chutes-bulk-import-overlay',
             title: 'Slides & Ladders Bulk Import',
-            subtitle: 'Paste square prompts (one per line) or Prompt | Answer pairs',
+            subtitle: 'Printable & interactive board game — copy AI template or paste prompts',
             accentColor: 'blue',
             unitLabel: 'prompt',
             unitLabelPlural: 'prompts',
@@ -3109,28 +3109,64 @@
             guideItems: [
                 { label: 'Title & Guide', syntax: '## Past Tense Adventure\n? Say the past verb!', color: 'blue', desc: 'Optional board title (##) and instructions (?).' },
                 { label: 'Prompt / Key', syntax: 'go | went\n[+2] Name 3 fruits!', color: 'green', desc: 'One prompt per line; add | answer or [+2]/[-2]/[ROLL]/[SKIP] tags.' },
-                { label: 'Comments', syntax: '# Unit 5 Review', color: 'orange', desc: 'Lines starting with # or // are ignored.' }
+                { label: 'Comments', syntax: '// or # Unit 5 Review', color: 'orange', desc: 'Lines starting with // or single # are ignored.' }
+            ],
+            tips: [
+                '<strong>Board Size:</strong> 15–30 prompts fill a standard Slides &amp; Ladders sheet without repeating.',
+                '<strong>Bonus Tags:</strong> Prefix any line with <code>[+2]</code>, <code>[-2]</code>, <code>[ROLL]</code>, or <code>[SKIP]</code> for special tiles.'
             ],
             placeholder: '## Irregular Past Race\n? Say the past tense of the verb before moving on!\ngo | went\neat | ate\nsee | saw\n[+2] take | took\nbuy | bought',
-            template: '## Speaking & Grammar Ladder\n? Roll the die, answer the square, and climb the ladders!\ngo | went\nsee | saw\nmake | made\nwrite | wrote\n[+2] Name 3 animals\n[ROLL] Say one hobby you like',
+            template: `// ============================================================
+//  KLASSKIT SLIDES & LADDERS BOARD GAME BULK IMPORT TEMPLATE
+//  Generates a printable & smartboard Snakes/Slides & Ladders game board.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Format:
+// ## Board Title          (optional heading)
+// ? Instructions          (optional student directions)
+// Prompt | Teacher Key    (one square prompt per line; "| Answer" is optional)
+// Optional special square prefixes: [+2], [-2], [ROLL], [SKIP]
+// Recommended: 15–30 prompts per board.
+
+## Speaking & Grammar Ladder
+? Roll the die, answer the square, and climb the ladders!
+go | went
+see | saw
+make | made
+write | wrote
+[+2] Name 3 animals
+eat | ate
+buy | bought
+take | took
+come | came
+speak | spoke
+read | read
+[ROLL] Say one hobby you like
+drink | drank
+sleep | slept
+swim | swam
+run | ran
+fly | flew`,
             sample: '## Irregular Verbs Challenge\n? Change each verb to Past Simple to stay on the square!\ngo | went\neat | ate\nsee | saw\nbuy | bought\n[+2] take | took\ncome | came\nwrite | wrote\nspeak | spoke\nread | read\n[ROLL] drink | drank\nsleep | slept\nswim | swam\nrun | ran\nfly | flew',
             options: [
                 { id: 'append', label: 'Append to current square prompts', defaultChecked: false },
                 { id: 'newLinks', label: 'Generate new random Ladders & Slides', defaultChecked: false }
             ],
             parse(rawText) {
-                const rawLines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+                const rawLines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
                 let title = '';
                 let subtitle = '';
                 const items = [];
 
                 for (const line of rawLines) {
                     const t = line.trim();
-                    if (!t) continue;
+                    if (!t || t.startsWith('//')) continue;
                     if (t.startsWith('##')) { title = t.slice(2).trim(); continue; }
                     if (t.startsWith('?')) { subtitle = t.slice(1).trim(); continue; }
-                    if (t.startsWith('#') || t.startsWith('//')) continue;
-                    items.push(t);
+                    if (t.startsWith('#')) continue;
+                    const cleaned = t.replace(/^(?:[-*•]|\d+[.)])\s+/, '').trim();
+                    if (cleaned) items.push(cleaned);
                 }
 
                 return {
@@ -3149,6 +3185,7 @@
                     })
                 };
             },
+            onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
             onImport(result, opts) {
                 const items = result.items || [];
                 if (!items.length) return false;
@@ -3296,7 +3333,7 @@
         // Global Keyboard Shortcuts
         document.addEventListener('keydown', (e) => {
             const bulkOverlay = document.getElementById('chutes-bulk-import-overlay');
-            const isBulkOpen = bulkOverlay && !bulkOverlay.classList.contains('hidden');
+            const isBulkOpen = Boolean(bulkOverlay && bulkOverlay.classList.contains('open'));
             const isTileOpen = !document.getElementById('tileModal').classList.contains('hidden');
             const isWinOpen = !document.getElementById('winModal').classList.contains('hidden');
             const isHelpOpen = !document.getElementById('helpModal').classList.contains('hidden');

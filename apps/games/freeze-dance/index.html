@@ -137,16 +137,21 @@
                         <span id="sourceStatusHint" class="text-[11px] font-extrabold text-green uppercase">Ready</span>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-1.5">
+                    <div class="grid grid-cols-3 gap-1.5">
                         <button type="button" id="srcBuiltInBtn" onclick="App.setAudioSource('builtin')"
-                            class="source-pill is-active px-2.5 py-2 flex items-center justify-center gap-1.5 bg-white dark:bg-slate-900 text-dark dark:text-white">
-                            <i data-lucide="music" class="w-3.5 h-3.5"></i>
-                            <span>Built-In Beat</span>
+                            class="source-pill is-active px-2 py-2 flex items-center justify-center gap-1 bg-white dark:bg-slate-900 text-dark dark:text-white">
+                            <i data-lucide="music" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                            <span class="truncate">Beat</span>
                         </button>
                         <button type="button" id="srcUploadBtn" onclick="App.setAudioSource('upload')"
-                            class="source-pill px-2.5 py-2 flex items-center justify-center gap-1.5 bg-white dark:bg-slate-900 text-dark dark:text-white">
-                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                            <span>Custom File</span>
+                            class="source-pill px-2 py-2 flex items-center justify-center gap-1 bg-white dark:bg-slate-900 text-dark dark:text-white">
+                            <i data-lucide="upload" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                            <span class="truncate">File</span>
+                        </button>
+                        <button type="button" id="srcUrlBtn" onclick="App.setAudioSource('url')"
+                            class="source-pill px-2 py-2 flex items-center justify-center gap-1 bg-white dark:bg-slate-900 text-dark dark:text-white">
+                            <i data-lucide="link" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                            <span class="truncate">YT / URL</span>
                         </button>
                     </div>
 
@@ -164,13 +169,37 @@
                             <span id="fileNameDisplay" class="text-xs font-extrabold text-green truncate">Song Name</span>
                             <span id="fileDurationDisplay" class="text-[11px] font-heading font-bold bg-white dark:bg-slate-800 px-2 py-0.5 rounded-md border border-slate-300 dark:border-slate-600">0:00</span>
                         </div>
-
-                        <button type="button" id="showVideoToggle" onclick="App.toggleShowVideo()"
-                            class="is-hidden w-full btn-chunky bg-white dark:bg-slate-900 text-dark dark:text-white rounded-xl px-3 py-1.5 text-xs flex items-center justify-center gap-1.5">
-                            <span id="showVideoIconSlot" class="inline-flex items-center justify-center"><i data-lucide="video" class="w-3.5 h-3.5 text-blue"></i></span>
-                            <span id="showVideoLabel">Video Backdrop: OFF</span>
-                        </button>
                     </div>
+
+                    <div id="urlZone" class="is-hidden space-y-2">
+                        <div class="flex gap-1.5">
+                            <input type="url" id="mediaUrlInput" placeholder="YouTube or audio/video URL..."
+                                onkeydown="App.handleUrlKeydown(event)"
+                                class="flex-1 min-w-0 px-3 py-2 rounded-xl border-2 border-dark dark:border-slate-500 bg-slate-50 dark:bg-slate-900 text-dark dark:text-white font-bold text-xs placeholder:text-slate-400" />
+                            <button type="button" id="loadUrlBtn" onclick="App.loadMediaUrl()"
+                                class="btn-chunky bg-blue text-white rounded-xl px-3 py-2 text-xs flex items-center justify-center gap-1 flex-shrink-0">
+                                <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                                <span>Link</span>
+                            </button>
+                        </div>
+
+                        <div id="urlMeta" class="is-hidden flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span id="urlKindBadge" class="text-[10px] font-heading font-bold uppercase px-1.5 py-0.5 rounded-md bg-pink text-white flex-shrink-0">YouTube</span>
+                                <span id="urlLabelDisplay" class="text-xs font-extrabold text-dark dark:text-slate-200 truncate">Linked Track</span>
+                            </div>
+                            <button type="button" onclick="App.clearMediaUrl()" aria-label="Clear linked URL"
+                                class="text-pink hover:bg-pink hover:text-white rounded-full p-0.5 transition-colors flex-shrink-0">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="button" id="showVideoToggle" onclick="App.toggleShowVideo()"
+                        class="is-hidden w-full btn-chunky bg-white dark:bg-slate-900 text-dark dark:text-white rounded-xl px-3 py-1.5 text-xs flex items-center justify-center gap-1.5">
+                        <span id="showVideoIconSlot" class="inline-flex items-center justify-center"><i data-lucide="video" class="w-3.5 h-3.5 text-blue"></i></span>
+                        <span id="showVideoLabel">Video Backdrop: OFF</span>
+                    </button>
                 </div>
 
                 <!-- 2. Dance Interval -->
@@ -255,6 +284,9 @@
         <section id="panelGame" class="stage-panel stage-idle flex-1 min-h-[300px] flex flex-col items-center justify-center p-6 text-center">
             <div class="stage-dots" aria-hidden="true"></div>
             <video id="mediaPlayer" playsinline loop class="stage-video is-hidden"></video>
+            <div id="ytBackdropWrap" class="stage-yt-wrap is-audio-only" aria-hidden="true">
+                <div id="ytPlayerHost"></div>
+            </div>
 
             <!-- Floating Immersive Top-Right HUD -->
             <div id="immersiveStageHud" class="is-hidden absolute top-4 right-4 z-20 flex items-center gap-2">

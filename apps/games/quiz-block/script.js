@@ -2066,6 +2066,66 @@ const QuizBlock = (function() {
     let bulkImportSource = 'landing';
 
     const QUIZ_BLOCK_IMPORT_TEMPLATE = [
+        '// ============================================================',
+        '//  KLASSKIT QUIZ BLOCK (JEOPARDY-STYLE CATEGORY BOARD) BULK IMPORT TEMPLATE',
+        '//  Interactive Jeopardy-style team quiz board with categories & point tiles.',
+        '//  Lines starting with // or single # are ignored comments.',
+        '// ============================================================',
+        '//',
+        '// Optional Header:',
+        '// ## Board Title',
+        '// @points 100  @timer 15  @teams 4',
+        '//',
+        '// Format per Category Column (2–6 columns, 3–6 rows recommended):',
+        '// == Category Name',
+        '// - Question prompt (add *bonus or @500 anywhere on line if desired)',
+        '// = Answer',
+        '',
+        '## Classroom Review Challenge',
+        '@points 100  @timer 15  @teams 4',
+        '',
+        '== Grammar',
+        '- Rewrite in the past simple: "She goes to school by bus."',
+        '= She went to school by bus.',
+        '- Choose the correct word: "There isn\'t ___ milk left." (many / much)',
+        '= much',
+        '- Correct the mistake: "He don\'t like spicy food."',
+        '= He doesn\'t like spicy food.',
+        '- Form a polite question using "Could you..." to ask for the menu. *bonus @500',
+        '= Could you bring me the menu, please? (or equivalent)',
+        '',
+        '== Vocabulary',
+        '- What is the opposite of "ancient"?',
+        '= Modern / new',
+        '- Name three vegetables that grow underground.',
+        '= Carrots, potatoes, onions (any 3 valid answers)',
+        '- A person whose job is to fix water pipes and sinks.',
+        '= Plumber',
+        '- Give two synonyms for "delicious". @400',
+        '= Tasty, yummy, flavorful (any 2 valid answers)',
+        '',
+        '== World & Culture',
+        '- Which continent has the most countries?',
+        '= Africa (54 countries)',
+        '- What currency is used in Japan?',
+        '= Japanese Yen',
+        '- Which planet is known as the Red Planet?',
+        '= Mars',
+        '- Name two countries that speak Portuguese as an official language. *bonus',
+        '= Brazil, Portugal, Angola, Mozambique (any 2)',
+        '',
+        '== Quick Brainteasers',
+        '- What has keys that open no locks?',
+        '= A piano / keyboard',
+        '- Spell the day of the week that comes after Tuesday.',
+        '= W-E-D-N-E-S-D-A-Y',
+        '- Unscramble the travel word: "S A P S T R O P".',
+        '= Passport',
+        '- Name four English words that start with "QU". @500',
+        '= Queen, quiet, question, quick (any 4 valid answers)'
+    ].join('\n');
+
+    const QUIZ_BLOCK_IMPORT_SAMPLE = [
         '## Classroom Review Challenge',
         '@points 100  @timer 15  @teams 4',
         '',
@@ -2162,6 +2222,9 @@ const QuizBlock = (function() {
             if (!line) {
                 // Blank line cleanly closes the open tile while staying in the same category
                 flushTile();
+                return;
+            }
+            if (line.startsWith('//') || (line.startsWith('#') && !line.startsWith('##'))) {
                 return;
             }
 
@@ -2363,7 +2426,7 @@ const QuizBlock = (function() {
             ],
             placeholder: '## Classroom Review\n\n== Grammar\n- Past tense of "go"?\n= Went\n\n== Vocabulary\n- Opposite of "hot"?\n= Cold *bonus',
             template: QUIZ_BLOCK_IMPORT_TEMPLATE,
-            sample: QUIZ_BLOCK_IMPORT_TEMPLATE,
+            sample: QUIZ_BLOCK_IMPORT_SAMPLE,
             options: [
                 { id: 'saveToLibrary', label: 'Save imported board to "My Saved Games"', defaultChecked: true },
                 { id: 'openInDesign', label: 'Open in Design Mode after importing', defaultChecked: false }

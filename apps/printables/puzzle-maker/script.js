@@ -902,24 +902,43 @@ function renderTextCardToDataUrl({ emoji = '', title = '', subtitle = '', idx = 
 const puzzleBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
   id: 'puzzle-bulk-import-overlay',
   title: 'Puzzle Maker Bulk Import',
-  subtitle: 'Generate puzzle pages from Vocabulary Cards or direct Image URLs (1 per line)',
+  subtitle: 'Printable jigsaw puzzle pages — copy AI template or paste 1 item per line',
   accentColor: 'pink',
   unitLabel: 'puzzle page',
   unitLabelPlural: 'puzzle pages',
   confirmText: 'Create Puzzle Pages',
   guideItems: [
     { label: 'Emoji Vocab Card', syntax: '🦁 | LION | King of the savanna', color: 'pink', desc: 'Renders a chunky poster card puzzle (Emoji | Title | Optional Clue).' },
-    { label: 'Plain Text Card', syntax: 'The quick brown fox jumps.', color: 'blue', desc: 'Single word, phrase, or sentence turns into a jigsaw page.' },
+    { label: 'Text Card (1 or 2 Parts)', syntax: 'LION | King of the savanna\nThe quick brown fox jumps.', color: 'blue', desc: 'Title | Subtitle or single phrase turns into a jigsaw page.' },
     { label: 'Image URL', syntax: 'Space | https://example.com/img.png', color: 'green', desc: 'Paste direct image URLs (with optional title before |).' }
   ],
+  tips: [
+    '<strong>Printable Pages:</strong> Each line creates one full jigsaw puzzle page ready to cut out.',
+    '<strong>Comments:</strong> Lines starting with <code>//</code> or single <code>#</code> are ignored.'
+  ],
   placeholder: '🦁 | LION | King of the savanna\n🐘 | ELEPHANT | Biggest land animal\n🚀 | BLAST OFF! | Count down 3-2-1',
-  template: '🍎 | APPLE | Crunchy red fruit\n🍌 | BANANA | Yellow monkey snack\n🍇 | GRAPES | Sweet purple bunch\n🍓 | STRAWBERRY | Red berry with seeds',
+  template: `// ============================================================
+//  KLASSKIT PUZZLE MAKER (PRINTABLE JIGSAW PUZZLE PAGES) BULK IMPORT TEMPLATE
+//  Generates printable jigsaw-cut classroom puzzle cards (1 page per line).
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Supported Line Formats (one puzzle page per line):
+// 1) Emoji | Title | Optional Clue   -> 🦁 | LION | King of the savanna
+// 2) Title | Subtitle  (or plain text) -> APPLE | Crunchy red fruit
+// 3) Title | Image URL                 -> Space | https://example.com/img.png
+
+🍎 | APPLE | Crunchy red fruit
+🍌 | BANANA | Yellow monkey snack
+🍇 | GRAPES | Sweet purple bunch
+🍓 | STRAWBERRY | Red berry with seeds`,
   sample: '🌞 | SUNNY | Bright clear sky\n🌧️ | RAINY | Grab your umbrella\n❄️ | SNOWY | Cold winter flakes\n💨 | WINDY | Leaves blowing fast',
   options: [
     { id: 'append', label: 'Append to current puzzle pages', defaultChecked: true }
   ],
+  onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
   parse(rawText) {
-    const rawLines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+    const rawLines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
     const items = [];
     const warnings = [];
     const isImgUrl = (s) => /^(https?:\/\/|data:image\/)/i.test((s || '').trim());
@@ -927,19 +946,41 @@ const puzzleBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.cr
     for (const line of rawLines) {
       const t = line.trim();
       if (!t || t.startsWith('#') || t.startsWith('//')) continue;
-      const parts = t.split('|').map(p => p.trim());
+      const cleaned = isImgUrl(t) ? t : t.replace(/^(?:[-*•]|\d+[.)])\s+/, '').trim();
+      if (!cleaned) continue;
+      const parts = cleaned.split('|').map(p => p.trim());
 
       if (isImgUrl(parts[0])) {
         items.push({ kind: 'url', url: parts[0], name: `Remote Puzzle ${items.length + 1}` });
       } else if (parts.length >= 2 && isImgUrl(parts[1])) {
         items.push({ kind: 'url', url: parts[1], name: parts[0] || `Remote Puzzle ${items.length + 1}` });
-      } else if (parts.length >= 2) {
+      } else if (parts.length >= 3) {
         items.push({
           kind: 'card',
           emoji: parts[0],
           title: parts[1] || parts[0],
           subtitle: parts.slice(2).join(' · ')
         });
+      } else if (parts.length === 2) {
+        const looksLikeEmoji = !/[\p{L}]/u.test(parts[0]) && (
+          /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20E3]/u.test(parts[0]) ||
+          (!/\p{N}/u.test(parts[0]) && parts[0].length <= 6)
+        );
+        if (looksLikeEmoji) {
+          items.push({
+            kind: 'card',
+            emoji: parts[0],
+            title: parts[1] || parts[0],
+            subtitle: ''
+          });
+        } else {
+          items.push({
+            kind: 'card',
+            emoji: '',
+            title: parts[0],
+            subtitle: parts[1]
+          });
+        }
       } else {
         items.push({ kind: 'card', emoji: '', title: parts[0], subtitle: '' });
       }

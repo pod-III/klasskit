@@ -194,10 +194,10 @@
                             Quick Import
                         </label>
                         <p class="text-[10px] font-bold text-slate-400 leading-tight">
-                            Paste your student list or CSV data. Names will be automatically extracted from the list.
+                            Paste student names (one per line or comma-separated). Optional gender tags: <code class="font-mono">Name (M)</code> or <code class="font-mono">Name (F)</code>.
                         </p>
                     </div>
-                    <textarea id="bulk-input" class="w-full p-4 bg-white dark:bg-slate-900 text-dark dark:text-slate-200 font-mono text-xs border-[1px] border-slate-300 dark:border-white/10 rounded-xl resize-none focus:ring-1 focus:ring-blue outline-none" rows="8" placeholder="Example:&#10;John Smith&#10;Alice, Bob, Charlie&#10;Daisy, Eve"></textarea>
+                    <textarea id="bulk-input" class="w-full p-4 bg-white dark:bg-slate-900 text-dark dark:text-slate-200 font-mono text-xs border-[1px] border-slate-300 dark:border-white/10 rounded-xl resize-none focus:ring-1 focus:ring-blue outline-none" rows="8" placeholder="Example:&#10;John Smith (M)&#10;Alice (F), Bob (M), Charlie&#10;Daisy, Eve"></textarea>
                     <button onclick="app.importStudents()" class="w-full btn-chunky bg-orange text-white py-3 rounded-xl text-xs font-bold">ADD TO ROSTER</button>
                 </div>
             </div>
@@ -857,7 +857,20 @@
                 const text = input.value.trim();
                 if (!text) return;
 
-                const names = text.split(/[,\n]+/).map(n => n.trim()).filter(n => n);
+                const names = [];
+                text.split(/\r?\n/).forEach((rawLine) => {
+                    const t = rawLine.trim();
+                    if (!t || t.startsWith('//') || t.startsWith('#')) return;
+                    // Split on commas except ", M" or ", F" gender suffix
+                    t.split(/,(?!\s*[MFmf](?:\s*$|\s*,))/).forEach((part) => {
+                        const cleaned = part.trim()
+                            .replace(/^[-*•]\s+/, '')
+                            .replace(/^\d+[.)\]]\s+/, '')
+                            .trim();
+                        if (cleaned) names.push(cleaned);
+                    });
+                });
+                if (!names.length) return;
                 const cls = this.classes[this.activeClassId];
                 names.forEach(n => {
                     const p = this.parseGender(n);

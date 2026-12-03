@@ -296,6 +296,21 @@ const App = {
         }
 
         const templateText = [
+            '// ============================================================',
+            '//  KLASSKIT POSTER STUDIO (CLASSROOM ANCHOR CHART) BULK IMPORT TEMPLATE',
+            '//  Builds a multi-block printable classroom anchor chart & study poster.',
+            '//  Lines starting with // are ignored comments.',
+            '// ============================================================',
+            '//',
+            '// Optional Poster Header (place before the first [BLOCK]):',
+            '// TITLE: POSTER TITLE   |   SUBTITLE: ...   |   BADGE: UNIT 1',
+            '// LAYOUT: landscape (or portrait / square)',
+            '// PATTERN: graph (or dots / chalkboard / cork / plain)',
+            '//',
+            '// Supported [BLOCK] Types (optional hints: (color: green, width: full)):',
+            '// [FORMULA], [VOCAB], [STEPS], [CHECKLIST], [DODONT], [DIALOGUE],',
+            '// [COMPARE], [TABLE], [TIMELINE], [QUIZ], [QUOTE], [NOTE], [TEXT], [COMIC], [IMAGE]',
+            '',
             'TITLE: LESSON ANCHOR CHART',
             'SUBTITLE: Key Vocabulary, Rules & Quick Check',
             'BADGE: UNIT 1',
@@ -397,15 +412,15 @@ const App = {
 
         App.bulkImportModal = window.KlassKitBulkImport.create({
             id: 'poster-bulk-import',
-            title: 'Poster Bulk Import',
-            subtitle: 'Turn a lesson outline into a multi-block poster',
+            title: 'Poster Studio Bulk Import',
+            subtitle: 'Printable classroom anchor chart — copy AI template or paste blocks',
             accentColor: 'pink',
             unitLabel: 'block',
             unitLabelPlural: 'blocks',
             confirmText: 'Import Poster',
             guideItems: [
-                { label: 'Poster Header', syntax: 'TITLE: ... / SUBTITLE: ...', color: 'blue', desc: 'Optional metadata lines before blocks (`BADGE:`, `LAYOUT:`, `PATTERN:`).' },
-                { label: 'Typed Block', syntax: '[VOCAB] Key Words', color: 'pink', desc: 'Supported: `VOCAB`, `FORMULA`, `STEPS`, `CHECKLIST`, `TABLE`, `COMPARE`, `DIALOGUE`, `DODONT`, `TIMELINE`, `QUIZ`, `QUOTE`, `NOTE`, `TEXT`, `COMIC`, `IMAGE`.' },
+                { label: 'Poster Header', syntax: 'TITLE: ... / SUBTITLE: ...', color: 'blue', desc: 'Optional metadata lines before blocks (<code>BADGE:</code>, <code>LAYOUT:</code>, <code>PATTERN:</code>).' },
+                { label: 'Typed Block', syntax: '[VOCAB] Key Words', color: 'pink', desc: 'Supported: <code>VOCAB</code>, <code>FORMULA</code>, <code>STEPS</code>, <code>CHECKLIST</code>, <code>TABLE</code>, <code>COMPARE</code>, <code>DIALOGUE</code>, <code>DODONT</code>, <code>TIMELINE</code>, <code>QUIZ</code>, <code>QUOTE</code>, <code>NOTE</code>, <code>TEXT</code>, <code>COMIC</code>, <code>IMAGE</code>.' },
                 { label: 'Card Styling', syntax: '(color: green, width: full)', color: 'orange', desc: 'Optional styling hints after any block title.' }
             ],
             tips: [

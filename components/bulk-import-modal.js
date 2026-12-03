@@ -222,11 +222,15 @@
         const guideHtml = (config.guideItems || []).map((item) => {
             const labelTone = ACCENTS[item.color] ? ACCENTS[item.color].badgeText : accent.badgeText;
             const codeTone = ACCENTS[item.color] ? ACCENTS[item.color].codeBg : accent.codeBg;
+            const syntaxStr = String(item.syntax || '');
+            const syntaxHtml = syntaxStr.includes('\n')
+                ? `<code class="block whitespace-pre-wrap px-2 py-1 rounded-lg font-mono text-[11px] font-bold leading-relaxed ${codeTone}">${escapeHtml(syntaxStr)}</code>`
+                : `<code class="px-1.5 py-0.5 rounded font-mono text-[11px] font-bold ${codeTone}">${escapeHtml(syntaxStr)}</code>`;
             return `
                 <div class="p-2.5 rounded-xl bg-card border-2 border-line-muted">
                     <p class="text-[10px] font-black uppercase tracking-wider mb-1 ${labelTone}">${escapeHtml(item.label)}</p>
                     <p class="text-xs text-ink-muted font-semibold leading-snug">
-                        <code class="px-1.5 py-0.5 rounded font-mono text-[11px] font-bold ${codeTone}">${escapeHtml(item.syntax)}</code>
+                        ${syntaxHtml}
                     </p>
                     ${item.desc ? `<p class="text-[11px] text-ink-muted mt-1 leading-snug">${item.desc}</p>` : ''}
                 </div>
@@ -316,7 +320,7 @@
                                     <button type="button" data-role="cancel" class="kk-import-btn bg-canvas text-ink px-5 py-2 rounded-xl text-xs">
                                         Cancel
                                     </button>
-                                    <button type="button" data-role="confirm" class="kk-import-btn bg-green text-white px-6 py-2 rounded-xl text-xs flex items-center gap-1.5" disabled>
+                                    <button type="button" data-role="confirm" class="kk-import-btn bg-green text-on-green px-6 py-2 rounded-xl text-xs flex items-center gap-1.5" disabled>
                                         <i data-lucide="check-circle" class="w-4 h-4"></i>
                                         <span>${escapeHtml(config.confirmText || 'Import')}</span>
                                     </button>
@@ -344,7 +348,7 @@
 
         function refreshPreview() {
             const raw = textarea.value || '';
-            const res = config.parse ? (config.parse(raw) || {}) : { items: [], warnings: [], badges: [] };
+            const res = config.parse ? (config.parse(raw, getOptionValues()) || {}) : { items: [], warnings: [], badges: [] };
             const items = Array.isArray(res.items) ? res.items : [];
             const warnings = Array.isArray(res.warnings) ? res.warnings : [];
             const badges = Array.isArray(res.badges) ? res.badges : [];
@@ -382,7 +386,7 @@
                     const tone = BADGE_TONES[b.tone] || BADGE_TONES.slate;
                     const titleAttr = escapeHtml(b.title || b.label || '');
                     const prefix = badges.length > 1 ? `<span class="opacity-60">${i + 1}.</span>` : '';
-                    const levelTag = b.tag ? `<span class="px-1.5 py-0.2 rounded bg-white/70 dark:bg-slate-900/50">${escapeHtml(b.tag)}</span>` : '';
+                    const levelTag = b.tag ? `<span class="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-900/50">${escapeHtml(b.tag)}</span>` : '';
                     const meta = b.meta ? `<span class="opacity-70 font-bold">${escapeHtml(b.meta)}</span>` : '';
                     return `<span class="kk-import-badge ${tone}" title="${titleAttr}">${prefix} ${levelTag} <span class="truncate max-w-[160px]">${escapeHtml(b.label || '')}</span> ${meta}</span>`;
                 }).join('');
@@ -431,6 +435,9 @@
         });
 
         textarea.addEventListener('input', refreshPreview);
+        overlay.querySelectorAll('[data-import-opt]').forEach((box) => {
+            box.addEventListener('change', refreshPreview);
+        });
 
         confirmBtn.addEventListener('click', async () => {
             if (!lastResult.items || lastResult.items.length === 0) return;

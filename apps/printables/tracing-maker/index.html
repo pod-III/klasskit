@@ -2146,22 +2146,46 @@
             const tracingBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
                 id: 'tracing-bulk-import-overlay',
                 title: 'Tracing Sheet Bulk Import',
-                subtitle: 'Paste words, letters, numbers, or short sentences (one per line)',
+                subtitle: 'Printable dotted handwriting worksheet — copy AI template or paste lines',
                 accentColor: 'orange',
                 unitLabel: 'line',
                 unitLabelPlural: 'lines',
                 confirmText: 'Build Tracing Sheet',
                 guideItems: [
                     { label: 'Title & Guide', syntax: '## Short A Words\n? Trace carefully!', color: 'blue', desc: 'Optional sheet heading (##) and instructions (?).' },
-                    { label: 'One Per Line', syntax: 'cat\ndog\nMy cat can run.', color: 'orange', desc: 'Each line creates a handwriting row (text before | kept).' },
-                    { label: 'Comments', syntax: '# Phonics Week 2', color: 'green', desc: 'Lines starting with # or // are skipped.' }
+                    { label: 'One Per Line', syntax: 'cat\ndog\nMy cat can run.', color: 'orange', desc: 'Each line creates a dotted handwriting row (text before | kept).' },
+                    { label: 'Comments', syntax: '// or # Phonics Week 2', color: 'green', desc: 'Lines starting with // or single # are ignored.' }
+                ],
+                tips: [
+                    '<strong>A4 Fit:</strong> <b>6–10 lines</b> give students comfortable room to trace and write independently.',
+                    '<strong>Numbers Kept:</strong> Number lines (like <code>1 2 3</code>) are preserved as-is for number tracing practice.'
                 ],
                 placeholder: '## CVC Short Vowel Practice\n? Start at the green dot and trace each word neatly!\ncat\nhat\nbat\nsun\nrun\nbus',
-                template: '## Phonics Tracing Practice\n? Trace each word along the dotted lines, then write it yourself!\nmap\nnap\ncap\ntap\nlap\ngap',
+                template: `// ============================================================
+//  KLASSKIT TRACING SHEET MAKER (PRINTABLE HANDWRITING PRACTICE) BULK IMPORT TEMPLATE
+//  Generates printable A4 dotted-letter handwriting & penmanship sheets.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Format:
+// ## Sheet Title          (optional worksheet heading)
+// ? Instructions          (optional student directions)
+// Write one word, phrase, number sequence, or short sentence per line.
+// Recommended: 6–10 lines per A4 page.
+
+## Phonics Tracing Practice
+? Trace each word along the dotted lines, then write it yourself!
+map
+nap
+cap
+tap
+lap
+gap`,
                 sample: '## Simple Sight Word Sentences\n? Remember finger spaces and full stops!\nI see a cat.\nWe like apples.\nThe sun is hot.\nMy dog can run.\nJump up high!',
                 options: [
                     { id: 'append', label: 'Append to current tracing lines', defaultChecked: false }
                 ],
+                onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
                 parse(rawText) {
                     const rawLines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
                     let title = '';

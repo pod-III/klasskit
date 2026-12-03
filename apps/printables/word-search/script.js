@@ -1435,8 +1435,9 @@ window.onload = async () => {
         return;
     }
 
-    if (typeof requireAuth === 'function') await requireAuth();
     await initDB();
+    if (typeof initWsBulkImportAndPresets === 'function') initWsBulkImportAndPresets();
+    if (typeof requireAuth === 'function') await requireAuth();
     const savedInput = await getSavedWordInput();
     const sid = await getCurrentPresetId();
     if (sid) {
@@ -1547,111 +1548,6 @@ window.onload = async () => {
         };
     });
 
-    // Guided Bulk Import + CEFR Presets
-    if (window.KlassKitBulkImport) {
-        const wsBulkModal = window.KlassKitBulkImport.create({
-            id: 'ws-bulk-import-overlay',
-            title: 'Word Search Bulk Import',
-            subtitle: 'Paste a word list or vocabulary table',
-            accentColor: 'orange',
-            unitLabel: 'word',
-            unitLabelPlural: 'words',
-            confirmText: 'Import & Build',
-            guideItems: [
-                { label: 'Comma or Line List', syntax: 'APPLE, BANANA\nCHERRY', color: 'green', desc: 'Paste one word per line or comma-separated.' },
-                { label: 'Word Pairs / Lists', syntax: '1. PLANET - Earth orbits\n- GRAVITY', color: 'blue', desc: 'Bullets, numbers, and descriptions after | or - are stripped automatically.' },
-                { label: 'Comments', syntax: '# Unit 4 Science', color: 'orange', desc: 'Lines starting with # are ignored.' }
-            ],
-            placeholder: '# Science Vocabulary\nGRAVITY\nECLIPSE, ORBIT\n1. GALAXY - Spiral star system\n2. COMET',
-            template: '# Vocabulary Word Search\nPLANET\nGALAXY\nORBIT\nECLIPSE\nGRAVITY\nCOMET',
-            sample: 'GRAVITY, ECLIPSE, ORBIT, GALAXY, MOLECULE, COMET, NEBULA, ENERGY, MAGNET, PRISM',
-            options: [
-                { id: 'append', label: 'Append to current vocabulary box', defaultChecked: false }
-            ],
-            parse(rawText) {
-                const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
-                const words = [];
-                const seen = new Set();
-                const warnings = [];
-
-                for (const line of lines) {
-                    const trimmed = line.trim();
-                    if (!trimmed || trimmed.startsWith('#')) continue;
-                    const parts = trimmed.split(',');
-                    for (let part of parts) {
-                        part = part.trim()
-                            .replace(/^[-*•]\s+/, '')
-                            .replace(/^\d+[\).\]]\s+/, '');
-                        const head = part.split(/\s*(?:\||::|\s+[-–—:]\s+)\s*/)[0].trim();
-                        const clean = head.toUpperCase().replace(/[^A-Z]/g, '');
-                        if (!clean) continue;
-                        if (clean.length < 2) {
-                            warnings.push(`Skipped "${head}" (too short for grid).`);
-                            continue;
-                        }
-                        if (!seen.has(clean)) {
-                            seen.add(clean);
-                            words.push(clean);
-                        }
-                    }
-                }
-
-                return {
-                    items: words,
-                    warnings: warnings.slice(0, 4),
-                    badges: words.map(w => ({ label: w, tone: 'orange' }))
-                };
-            },
-            async onImport(result, optionValues) {
-                const imported = result.items || [];
-                if (!imported.length) return false;
-                if (optionValues && optionValues.append && els.input.value.trim()) {
-                    const existing = els.input.value
-                        .split(/[,\n]+/)
-                        .map(w => w.trim().toUpperCase().replace(/[^A-Z]/g, ''))
-                        .filter(Boolean);
-                    const merged = Array.from(new Set([...existing, ...imported]));
-                    els.input.value = merged.join(', ');
-                } else {
-                    els.input.value = imported.join(', ');
-                }
-                await saveWordInput(els.input.value);
-                syncToCloud();
-                els.generateBtn?.click();
-                showToast(`Imported ${imported.length} words!`, 'success');
-                return true;
-            }
-        });
-
-        document.getElementById('btn-bulk-import')?.addEventListener('click', () => wsBulkModal.open());
-
-        window.KlassKitBulkImport.mountPresets({
-            container: '#cefr-presets-slot',
-            url: 'presets.json',
-            title: 'CEFR Word Sets',
-            collapsible: true,
-            getMeta: (p) => ({ icon: 'hash', label: `${(p.words || []).length}w` }),
-            onSelect: async (preset) => {
-                const words = (preset.words || [])
-                    .map(w => String(w).trim().toUpperCase().replace(/[^A-Z]/g, ''))
-                    .filter(Boolean);
-                if (!words.length) return;
-                currentPresetId = null;
-                await saveCurrentPresetId(null);
-                els.input.value = words.join(', ');
-                await saveWordInput(els.input.value);
-                if (els.userPresetNameInput) els.userPresetNameInput.value = preset.title || '';
-                currentSavedPuzzleId = null;
-                if (els.savedPuzzleNameInput) els.savedPuzzleNameInput.value = '';
-                if (els.savedPuzzleSelect) els.savedPuzzleSelect.value = '';
-                renderPresetSelector();
-                await initGame(parseInt(els.sizeSlider.value, 10) || 10, words);
-                if (window.innerWidth < 768) toggleControlPanel(true);
-                showToast(`Loaded "${preset.title}" (${preset.level})`, 'success');
-            }
-        });
-    }
-
     window.onresize = () => { if (State.grid.length) fitGridToDisplay(); };
 
     if (window.innerWidth < 768) toggleControlPanel(true);
@@ -1663,6 +1559,155 @@ window.onload = async () => {
         window.open(location.pathname + '?player=1', 'word-search-student', 'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
     });
 };
+
+let wsBulkModalInstance = null;
+function initWsBulkImportAndPresets() {
+    if (wsBulkModalInstance || !window.KlassKitBulkImport) return;
+    wsBulkModalInstance = window.KlassKitBulkImport.create({
+        id: 'ws-bulk-import-overlay',
+        title: 'Word Search Bulk Import',
+        subtitle: 'Printable word-search puzzle — copy AI template or paste word list',
+        accentColor: 'orange',
+        unitLabel: 'word',
+        unitLabelPlural: 'words',
+        confirmText: 'Import & Build',
+        guideItems: [
+            { label: 'Title (Optional)', syntax: '## Space Vocabulary', color: 'orange', desc: 'Updates the Set Name field automatically.' },
+            { label: 'Comma or Line List', syntax: 'APPLE, BANANA\nCHERRY', color: 'green', desc: 'Paste one word per line or comma-separated (letters A–Z, min 2 letters).' },
+            { label: 'Word Pairs / Lists', syntax: '1. PLANET : Earth orbits\n- GRAVITY', color: 'blue', desc: 'Bullets, numbers, and clues after :, |, or - are stripped automatically.' },
+            { label: 'Comments', syntax: '// or # Unit 4 Science', color: 'pink', desc: 'Lines starting with // or single # are ignored.' }
+        ],
+        tips: [
+            '<strong>Recommended Count:</strong> <b>8–15 words</b> fit cleanly into standard 10×10 to 14×14 classroom grids.',
+            '<strong>Comments:</strong> Lines starting with <code>//</code> or single <code>#</code> are ignored.'
+        ],
+        placeholder: '## Science Vocabulary\nGRAVITY\nECLIPSE, ORBIT\n1. GALAXY : Spiral star system\n2. COMET',
+        template: `// ============================================================
+//  KLASSKIT WORD SEARCH MAKER (PRINTABLE GRID PUZZLE) BULK IMPORT TEMPLATE
+//  Generates a printable & interactive Word Search puzzle + answer key.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Format:
+// ## Set Title            (optional name for your word set)
+// List one word per line, comma-separated, or WORD : Clue (clues are stripped).
+// Rules: Letters A–Z only, minimum 2 letters per word.
+// Recommended: 8–15 words per puzzle.
+
+## Space & Science
+PLANET
+GALAXY
+ORBIT
+ECLIPSE
+GRAVITY
+COMET
+NEBULA
+ASTEROID
+METEOR
+TELESCOPE`,
+        sample: 'GRAVITY, ECLIPSE, ORBIT, GALAXY, MOLECULE, COMET, NEBULA, ENERGY, MAGNET, PRISM',
+        options: [
+            { id: 'append', label: 'Append to current vocabulary box', defaultChecked: false }
+        ],
+        onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
+        parse(rawText) {
+            const lines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
+            const words = [];
+            const seen = new Set();
+            const warnings = [];
+            let title = '';
+
+            for (const line of lines) {
+                const trimmed = line.trim();
+                if (!trimmed || trimmed.startsWith('//')) continue;
+                if (trimmed.startsWith('##')) {
+                    title = trimmed.slice(2).trim();
+                    continue;
+                }
+                if (trimmed.startsWith('#')) continue;
+                const parts = trimmed.split(',');
+                for (let part of parts) {
+                    part = part.trim()
+                        .replace(/^[-*•]\s+/, '')
+                        .replace(/^\d+[\).\]]\s+/, '');
+                    const head = part.split(/\s*(?:\||::|:|\s+[-–—]\s+)\s*/)[0].trim();
+                    const clean = head.toUpperCase().replace(/[^A-Z]/g, '');
+                    if (!clean) continue;
+                    if (clean.length < 2) {
+                        warnings.push(`Skipped "${head}" (too short for grid).`);
+                        continue;
+                    }
+                    if (!seen.has(clean)) {
+                        seen.add(clean);
+                        words.push(clean);
+                    }
+                }
+            }
+
+            return {
+                items: words,
+                title,
+                warnings: warnings.slice(0, 4),
+                badges: words.map(w => ({ label: w, tone: 'orange' }))
+            };
+        },
+        async onImport(result, optionValues) {
+            const imported = result.items || [];
+            if (!imported.length) return false;
+            if (result.title && els.userPresetNameInput) {
+                els.userPresetNameInput.value = result.title;
+            }
+            let finalWords = imported;
+            if (optionValues && optionValues.append && els.input.value.trim()) {
+                const existing = els.input.value
+                    .split(/[,\n]+/)
+                    .map(w => w.trim().toUpperCase().replace(/[^A-Z]/g, ''))
+                    .filter(Boolean);
+                finalWords = Array.from(new Set([...existing, ...imported]));
+                els.input.value = finalWords.join(', ');
+            } else {
+                els.input.value = imported.join(', ');
+            }
+            await saveWordInput(els.input.value);
+            syncToCloud();
+            if (els.generateBtn?.onclick) {
+                els.generateBtn.click();
+            } else {
+                await initGame(parseInt(els.sizeSlider?.value, 10) || 10, finalWords);
+            }
+            showToast(`Imported ${imported.length} words!`, 'success');
+            return true;
+        }
+    });
+
+    document.getElementById('btn-bulk-import')?.addEventListener('click', () => wsBulkModalInstance.open());
+
+    window.KlassKitBulkImport.mountPresets({
+        container: '#cefr-presets-slot',
+        url: 'presets.json',
+        title: 'CEFR Word Sets',
+        collapsible: true,
+        getMeta: (p) => ({ icon: 'hash', label: `${(p.words || []).length}w` }),
+        onSelect: async (preset) => {
+            const words = (preset.words || [])
+                .map(w => String(w).trim().toUpperCase().replace(/[^A-Z]/g, ''))
+                .filter(Boolean);
+            if (!words.length) return;
+            currentPresetId = null;
+            await saveCurrentPresetId(null);
+            els.input.value = words.join(', ');
+            await saveWordInput(els.input.value);
+            if (els.userPresetNameInput) els.userPresetNameInput.value = preset.title || '';
+            currentSavedPuzzleId = null;
+            if (els.savedPuzzleNameInput) els.savedPuzzleNameInput.value = '';
+            if (els.savedPuzzleSelect) els.savedPuzzleSelect.value = '';
+            renderPresetSelector();
+            await initGame(parseInt(els.sizeSlider.value, 10) || 10, words);
+            if (window.innerWidth < 768) toggleControlPanel(true);
+            showToast(`Loaded "${preset.title}" (${preset.level})`, 'success');
+        }
+    });
+}
 
 // --- PRINT MODE (Vector SVG Renderer) ---
 let printingAsKey = false;

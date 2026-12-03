@@ -848,13 +848,13 @@ function applyCardBatchToPages(cardObjects, replaceAll = false) {
     if (typeof applyPreviewZoom === "function") applyPreviewZoom();
 }
 
-function initCardBulkImport() {
-    if (!window.KlassKitBulkImport) return;
+function ensureCardBulkImportModal() {
+    if (!window.KlassKitBulkImport) return null;
     if (!cardBulkImportModal) {
         cardBulkImportModal = window.KlassKitBulkImport.create({
             id: "cm-bulk-import-overlay",
-            title: "Cards Bulk Import",
-            subtitle: "Paste card text or word | label pairs",
+            title: "Cards Maker Bulk Import",
+            subtitle: "Printable flashcard decks — copy AI template or paste below",
             accentColor: "blue",
             unitLabel: "card",
             unitLabelPlural: "cards",
@@ -862,21 +862,44 @@ function initCardBulkImport() {
             guideItems: [
                 { label: "Simple Words / CSV", syntax: "Apple, Banana, Cherry\nDragonfruit", color: "green", desc: "Comma or newline separated terms create one card each." },
                 { label: "Text + Badge Label", syntax: "Jacket | Winter\nUmbrella | Rainy", color: "blue", desc: "Optional label after | adds a corner tag to the card." },
-                { label: "Comments", syntax: "# Unit 5 Clothes", color: "orange", desc: "Lines starting with # are skipped." }
+                { label: "Comments", syntax: "// or # Unit 5 Clothes", color: "orange", desc: "Lines starting with // or # are ignored." }
+            ],
+            tips: [
+                "<strong>Page Overflow:</strong> Empty card slots on the current sheet fill first, then extra cards automatically overflow onto new A4 pages.",
+                "<strong>Auto-Numbering:</strong> Check the option below to add 1, 2, 3… corner badges to unlabeled cards."
             ],
             placeholder: "# Feelings Deck\nHappy | A1\nExcited | A1\nCurious, Brave, Patient",
-            template: "# Flashcard Deck\nHappy | Mood\nTired | Mood\nExcited | Mood\nHungry | Mood",
+            template: `// ============================================================
+//  KLASSKIT CARDS MAKER (PRINTABLE FLASHCARDS) BULK IMPORT TEMPLATE
+//  Generates printable A4 grid flashcards & game card decks.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Format (one card per line, or comma-separated words):
+// Card Text | Corner Badge Label   (badge after | is optional)
+// Or plain list: Apple, Banana, Cherry
+
+Happy | Mood
+Tired | Mood
+Excited | Mood
+Hungry | Mood
+Curious | Trait
+Patient | Trait
+Generous | Trait
+Creative | Trait`,
             sample: "Happy | Mood\nExcited | Mood\nCurious | Trait\nPatient | Trait\nGenerous | Trait\nCreative | Trait",
             options: [
                 { id: "autoNumber", label: "Auto-number unlabeled cards (1, 2, 3...)", defaultChecked: false },
                 { id: "replaceAll", label: "Replace existing cards", defaultChecked: false }
             ],
-            parse(rawText) {
-                const lines = String(rawText || "").replace(/\r\n/g, "\n").split("\n");
+            onCopyTemplate: () => showToast("Template copied — paste into any AI or editor!", "success"),
+            parse(rawText, optionValues) {
+                const lines = String(rawText || "").replace(/\r\n?/g, "\n").split("\n");
                 const items = [];
+                const autoNumber = Boolean(optionValues && optionValues.autoNumber);
                 for (const line of lines) {
                     const trimmed = line.trim();
-                    if (!trimmed || trimmed.startsWith("#")) continue;
+                    if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("#")) continue;
                     if (trimmed.includes("|")) {
                         const pipeIdx = trimmed.indexOf("|");
                         const text = trimmed.slice(0, pipeIdx).trim()
@@ -897,10 +920,13 @@ function initCardBulkImport() {
                 return {
                     items,
                     warnings: [],
-                    badges: items.map(c => ({
-                        label: c.label ? `${c.text} · ${c.label}` : c.text,
-                        tone: "blue"
-                    }))
+                    badges: items.map((c, idx) => {
+                        const effectiveLabel = c.label || (autoNumber ? String(idx + 1) : "");
+                        return {
+                            label: effectiveLabel ? `${c.text} · ${effectiveLabel}` : c.text,
+                            tone: "blue"
+                        };
+                    })
                 };
             },
             onImport(result, optionValues) {
@@ -919,7 +945,12 @@ function initCardBulkImport() {
             }
         });
     }
+    return cardBulkImportModal;
+}
 
+function initCardBulkImport() {
+    ensureCardBulkImportModal();
+    if (!window.KlassKitBulkImport) return;
     window.KlassKitBulkImport.mountPresets({
         container: "#cardCefrPresetsSlot",
         url: "presets.json",
@@ -940,96 +971,12 @@ function initCardBulkImport() {
 }
 
 function openBulkTextModal() {
-    if (cardBulkImportModal) {
-        cardBulkImportModal.open();
-        return;
-    }
-    document.getElementById("bulkTextModal").classList.remove("hidden");
-    document.getElementById("bulkTextModal").classList.add("flex");
-    document.getElementById("bulkTextarea").focus();
+    const modal = ensureCardBulkImportModal();
+    if (modal) modal.open();
 }
 
 function closeBulkTextModal() {
-    document.getElementById("bulkTextModal").classList.add("hidden");
-    document.getElementById("bulkTextModal").classList.remove("flex");
-}
-
-function toggleBulkLabelInput() {
-    const type = document.getElementById("bulkLabelType").value;
-    document.getElementById("bulkLabelFixedText").classList.toggle("hidden", type !== "fixed");
-}
-
-function updateBulkLineCount() {
-    const text = document.getElementById("bulkTextarea").value;
-    const count = text.split("\n").filter(l => l.trim()).length;
-    document.getElementById("bulkLineCount").textContent = count + " items";
-}
-
-function handleBulkTextImport() {
-    const text = document.getElementById("bulkTextarea").value;
-    const lines = text
-        .split("\n")
-        .map((l) => l.trim())
-        .filter((l) => l);
-
-    if (lines.length === 0) return;
-
-    const labelType = document.getElementById("bulkLabelType").value;
-    const fixedLabel = document.getElementById("bulkLabelFixedText").value;
-    
-    saveState();
-    const cardsPerPage = state.gridCols * state.gridRows;
-
-    // Flatten all lines and comma-separated words into a single list of strings
-    const allWords = lines.flatMap(line => 
-        line.split(",").map(w => w.trim()).filter(w => w)
-    );
-
-    // Build array of new card objects from the flattened list
-    const newCards = allWords.map((word, idx) => {
-        let label = "";
-
-        if (labelType === "number") {
-            label = (idx + 1).toString();
-        } else if (labelType === "fixed") {
-            label = fixedLabel;
-        }
-
-        return { text: word, img: "", label: label };
-    });
-
-    // Fill the current page's empty slots first, then overflow to new pages
-    const lastPageIdx = state.pages.length - 1;
-    const currentPage = state.pages[lastPageIdx];
-    
-    // Find empty slots in the current page (slots with no text and no image)
-    let inserted = 0;
-    for (let i = 0; i < cardsPerPage && inserted < newCards.length; i++) {
-        if (i >= currentPage.length) {
-            // Slot doesn't exist yet, push to it
-            currentPage.push(newCards[inserted]);
-            inserted++;
-        } else if (!currentPage[i].text) {
-            // Preserve any existing picture when filling word text into the card
-            currentPage[i] = {
-                ...newCards[inserted],
-                img: currentPage[i].img || "",
-                label: newCards[inserted].label || currentPage[i].label || ""
-            };
-            inserted++;
-        }
-    }
-
-    // Overflow remaining cards into new pages
-    const remaining = newCards.slice(inserted);
-    for (let i = 0; i < remaining.length; i += cardsPerPage) {
-        state.pages.push(remaining.slice(i, i + cardsPerPage));
-    }
-
-    renderAllPages();
-    closeBulkTextModal();
-    document.getElementById("bulkTextarea").value = "";
-    showToast(`Imported ${lines.length} items into cards`, "success");
+    if (cardBulkImportModal) cardBulkImportModal.close();
 }
 
 async function handleBulkImageImport(input) {

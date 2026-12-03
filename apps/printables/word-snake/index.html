@@ -2652,24 +2652,51 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
             const wsnakeBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
                 id: 'wsnake-bulk-import-overlay',
                 title: 'Word Snake Bulk Import',
-                subtitle: 'Paste a word list, comma-separated words, or WORD : Clue pairs',
+                subtitle: 'Printable hidden-word snake — copy AI template or paste words',
                 accentColor: 'green',
                 unitLabel: 'word',
                 unitLabelPlural: 'words',
                 confirmText: 'Build Snake',
                 guideItems: [
                     { label: 'Title & Guide', syntax: '## Unit 3 Animals\n? Circle hidden words!', color: 'blue', desc: 'Optional worksheet title (##) and instructions (?).' },
-                    { label: 'Word List', syntax: 'APPLE, BANANA\nOR: TIGER | Wild cat', color: 'green', desc: 'Lines, commas, or WORD | clue pairs (text before |/: is kept).' },
-                    { label: 'Comments', syntax: '# Week 4 Vocab', color: 'orange', desc: 'Lines starting with # or // are ignored.' }
+                    { label: 'Word List', syntax: 'APPLE, BANANA\nOR: TIGER | Wild cat', color: 'green', desc: 'Lines, commas, numbered lists, or WORD | clue pairs (letters A–Z, min 2 letters).' },
+                    { label: 'Comments', syntax: '// or # Week 4 Vocab', color: 'orange', desc: 'Lines starting with // or single # are ignored.' }
+                ],
+                tips: [
+                    '<strong>Recommended Count:</strong> <b>6–15 words</b> fit cleanly along a standard classroom Word Snake.',
+                    '<strong>Comments:</strong> Lines starting with <code>//</code> or single <code>#</code> are ignored.'
                 ],
                 placeholder: '## Safari Animals\n? Circle the hidden words along the snake.\nELEPHANT\nGIRAFFE | Tall spotted animal\nPENGUIN, KANGAROO, DOLPHIN',
-                template: '## Classroom Vocabulary\n? Circle the hidden words along the snake from head to tail.\nPENCIL\nBACKPACK\nNOTEBOOK\nSCISSORS\nERASER\nRULER\nMARKER',
+                template: `// ============================================================
+//  KLASSKIT WORD SNAKE MAKER (PRINTABLE HIDDEN-WORD SNAKE) BULK IMPORT TEMPLATE
+//  Generates a printable snaking letter chain where students spot & circle hidden words.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Format:
+// ## Worksheet Title      (optional heading)
+// ? Instructions          (optional student directions)
+// List one word per line, comma-separated, or WORD | Clue (clues are stripped).
+// Rules: Letters A–Z only, minimum 2 letters per word.
+// Recommended: 6–15 words per snake.
+
+## Classroom Vocabulary
+? Circle the hidden words along the snake from head to tail.
+PENCIL
+BACKPACK
+NOTEBOOK
+SCISSORS
+ERASER
+RULER
+MARKER
+CRAYON`,
                 sample: '## Fruit Market\n? Circle all 7 fruits hidden in the snake!\nAPPLE\nBANANA\nCHERRY\nDRAGONFRUIT\nMANGO\nORANGE\nGRAPES',
                 options: [
                     { id: 'append', label: 'Append to current words (instead of replacing)', defaultChecked: false }
                 ],
+                onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
                 parse(rawText) {
-                    const rawLines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+                    const rawLines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
                     let title = '';
                     let subtitle = '';
                     const seen = new Set();
@@ -2686,7 +2713,10 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
 
                         const segments = t.split(/[,;]+/);
                         for (const seg of segments) {
-                            const head = seg.split(/[|:]/)[0].trim();
+                            const noBullet = seg.trim()
+                                .replace(/^[-*•]\s+/, '')
+                                .replace(/^(?:\d+|[A-Za-z])[.)\]]\s+/, '');
+                            const head = noBullet.split(/[|:]/)[0].trim();
                             const clean = head.toUpperCase().replace(/[^A-Z]/g, '');
                             if (!clean) continue;
                             if (clean.length < 2) { skippedShort++; continue; }
