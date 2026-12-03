@@ -45,7 +45,7 @@
 
   <!-- PWA Support -->
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#d43f35">
+  <meta name="theme-color" content="#1ea7fd">
   <script src="js/theme-init.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
@@ -290,7 +290,7 @@
 
     <!-- TOP HEADER -->
     <header
-      class="h-16 border-b-[3px] border-line bg-card flex items-center justify-between gap-3 px-3 md:px-6 z-10 flex-shrink-0">
+      class="h-16 border-b-[3px] border-line bg-card flex items-center justify-between gap-3 px-3 md:px-6 z-30 flex-shrink-0">
 
       <!-- Mobile menu button -->
       <button
@@ -319,6 +319,22 @@
           <i data-lucide="layout-template" class="w-5 h-5 text-pink-ink"></i>
           <span class="workspace-tab-badge hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-pink text-on-pink text-[10px] font-black rounded-full border-2 border-line items-center justify-center leading-none">0</span>
         </button>
+        <div id="hub-theme-picker" class="relative">
+          <button id="hub-palette-toggle" type="button" data-action="toggleThemePicker"
+            aria-label="Change color theme" aria-haspopup="true" aria-expanded="false" aria-controls="hub-palette-menu"
+            class="focus-ring w-10 h-10 bg-surface-muted rounded-lg flex items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line"
+            title="Change color theme">
+            <i data-lucide="palette" class="w-5 h-5 text-green-ink" aria-hidden="true"></i>
+          </button>
+          <div id="hub-palette-menu" role="menu" aria-label="Color themes"
+            class="hidden absolute right-0 mt-2.5 w-64 max-w-[calc(100vw-1.5rem)] p-2.5 rounded-2xl bg-card/95 backdrop-blur-lg border-[3px] border-line shadow-hard dark:shadow-hard-dark z-50 animate-slide-down">
+            <div class="px-2 pt-0.5 pb-2 mb-1.5 border-b-2 border-line-muted flex items-center justify-between">
+              <span class="font-heading font-bold text-xs uppercase tracking-wider text-ink">Color Theme</span>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-ink-muted">6 Palettes</span>
+            </div>
+            <div id="hub-palette-menu-list" class="space-y-1.5"></div>
+          </div>
+        </div>
         <button data-action="toggleTheme" aria-label="Toggle Blackboard Mode"
           class="hidden md:flex w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line"
           title="Toggle Blackboard Mode">

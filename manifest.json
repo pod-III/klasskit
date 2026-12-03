@@ -4,8 +4,8 @@
   "description": "75+ interactive classroom tools, printables, and games for teachers.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#fff8ee",
-  "theme_color": "#d43f35",
+  "background_color": "#f8fafc",
+  "theme_color": "#1ea7fd",
   "icons": [
     {
       "src": "./media/icon-192.png",

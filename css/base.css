@@ -8,22 +8,22 @@
    ============================================ */
 
 :root {
-  /* --- Color Palette (Sunset Coral Default - Light) --- */
-  --color-pink-rgb: 201 52 86;
-  --color-orange-rgb: 184 86 18;
-  --color-green-rgb: 212 63 53;
-  --color-blue-rgb: 229 161 53;
+  /* --- Color Palette (Legacy Classic Default - Light) --- */
+  --color-pink-rgb: 255 71 133;
+  --color-orange-rgb: 255 126 51;
+  --color-green-rgb: 0 208 99;
+  --color-blue-rgb: 30 167 253;
 
   --on-pink-rgb: 255 255 255;
   --on-orange-rgb: 255 255 255;
-  --on-green-rgb: 255 255 255;
-  --on-blue-rgb: 31 36 45;
+  --on-green-rgb: 15 23 42;
+  --on-blue-rgb: 255 255 255;
 
-  --pink-ink-rgb: 184 41 75;
-  --orange-ink-rgb: 173 75 11;
-  --green-ink-rgb: 201 59 43;
-  --blue-ink-rgb: 154 91 6;
-  --hero-accent-rgb: 201 59 43;
+  --pink-ink-rgb: 190 24 93;
+  --orange-ink-rgb: 194 65 12;
+  --green-ink-rgb: 21 128 61;
+  --blue-ink-rgb: 3 105 161;
+  --hero-accent-rgb: 3 105 161;
 
   --color-pink: rgb(var(--color-pink-rgb));
   --color-orange: rgb(var(--color-orange-rgb));
@@ -40,32 +40,32 @@
   --color-dark: rgb(var(--ink-rgb));
   --color-chalk: rgb(var(--bg-primary-rgb));
 
-  /* --- Dynamic Logo Tokens (Sunset Coral Default - Light) --- */
-  --logo-bg: #FFF3DE;
-  --logo-ruler: #F05A4F;
-  --logo-pencil: #E5A135;
-  --logo-pencil-lower: #F9B886;
-  --logo-eraser: #A84359;
-  --logo-wood: #FAD6B8;
-  --logo-tip: #1F242D;
-  --logo-stripe: rgba(255, 255, 255, 0.30);
-  --logo-stroke: #1F242D;
-  --logo-shadow: #1F242D;
+  /* --- Dynamic Logo Tokens (Legacy Classic Default - Light) --- */
+  --logo-bg: #FFFFFF;
+  --logo-ruler: #FF8A1E;
+  --logo-pencil: #00D063;
+  --logo-pencil-lower: #1EA7FD;
+  --logo-eraser: #FF4785;
+  --logo-wood: #E2E8F0;
+  --logo-tip: #1E293B;
+  --logo-stripe: rgba(255, 255, 255, 0.35);
+  --logo-stroke: #1E293B;
+  --logo-shadow: #1E293B;
 
   /* --- Semantic Colors (Light Mode) --- */
-  --bg-primary-rgb: 255 248 238;
-  --bg-secondary-rgb: 255 253 250;
-  --bg-tertiary-rgb: 245 235 220;
-  --surface-card-rgb: 255 253 250;
-  --oled-rgb: 20 17 15;
+  --bg-primary-rgb: 248 250 252;
+  --bg-secondary-rgb: 255 255 255;
+  --bg-tertiary-rgb: 226 232 240;
+  --surface-card-rgb: 255 255 255;
+  --oled-rgb: 2 6 23;
 
-  --text-primary-rgb: 31 36 45;
-  --text-secondary-rgb: 92 84 75;
-  --text-tertiary-rgb: 146 135 123;
-  --ink-rgb: 31 36 45;
+  --text-primary-rgb: 30 41 59;
+  --text-secondary-rgb: 71 85 105;
+  --text-tertiary-rgb: 148 163 184;
+  --ink-rgb: 30 41 59;
 
-  --border-primary-rgb: 31 36 45;
-  --border-secondary-rgb: 230 215 198;
+  --border-primary-rgb: 51 65 85;
+  --border-secondary-rgb: 203 213 225;
 
   --bg-primary: rgb(var(--bg-primary-rgb));
   --bg-secondary: rgb(var(--bg-secondary-rgb) / 0.85);
@@ -83,7 +83,7 @@
   --surface-overlay: rgb(var(--bg-secondary-rgb) / 0.95);
 
   /* --- Grid Pattern --- */
-  --grid-color: #EFE2D0;
+  --grid-color: #E2E8F0;
   --grid-size: 32px;
   /* Slightly larger, more breathable */
 
@@ -133,42 +133,42 @@
   --z-tooltip: 70;
 }
 
-/* --- Dark Mode Overrides (Sunset Coral Default - OLED Warm Espresso) --- */
+/* --- Dark Mode Overrides (Legacy Classic Default - OLED Slate) --- */
 .dark {
-  --color-pink-rgb: 251 113 133;
-  --color-orange-rgb: 251 146 60;
-  --color-green-rgb: 240 90 79;
-  --color-blue-rgb: 242 178 73;
+  --color-pink-rgb: 255 71 133;
+  --color-orange-rgb: 255 126 51;
+  --color-green-rgb: 0 208 99;
+  --color-blue-rgb: 30 167 253;
 
-  --on-pink-rgb: 20 17 15;
-  --on-orange-rgb: 20 17 15;
-  --on-green-rgb: 20 17 15;
-  --on-blue-rgb: 20 17 15;
+  --on-pink-rgb: 255 255 255;
+  --on-orange-rgb: 255 255 255;
+  --on-green-rgb: 15 23 42;
+  --on-blue-rgb: 255 255 255;
 
-  --pink-ink-rgb: 253 164 175;
+  --pink-ink-rgb: 249 168 212;
   --orange-ink-rgb: 253 186 116;
-  --green-ink-rgb: 255 133 122;
-  --blue-ink-rgb: 246 192 101;
-  --hero-accent-rgb: 255 133 122;
+  --green-ink-rgb: 134 239 172;
+  --blue-ink-rgb: 125 211 252;
+  --hero-accent-rgb: 56 189 248;
 
-  --bg-primary-rgb: 20 17 15;
-  --bg-secondary-rgb: 31 26 23;
-  --bg-tertiary-rgb: 46 38 33;
-  --surface-card-rgb: 31 26 23;
-  --oled-rgb: 20 17 15;
+  --bg-primary-rgb: 2 6 23;
+  --bg-secondary-rgb: 15 23 42;
+  --bg-tertiary-rgb: 30 41 59;
+  --surface-card-rgb: 15 23 42;
+  --oled-rgb: 2 6 23;
 
-  --text-primary-rgb: 255 247 237;
-  --text-secondary-rgb: 200 184 168;
-  --text-tertiary-rgb: 145 129 114;
-  --ink-rgb: 255 247 237;
+  --text-primary-rgb: 248 250 252;
+  --text-secondary-rgb: 148 163 184;
+  --text-tertiary-rgb: 100 116 139;
+  --ink-rgb: 248 250 252;
 
-  --border-primary-rgb: 97 80 68;
-  --border-secondary-rgb: 53 44 38;
+  --border-primary-rgb: 71 85 105;
+  --border-secondary-rgb: 30 41 59;
 
-  --bg-secondary: rgb(var(--bg-secondary-rgb) / 0.78);
+  --bg-secondary: rgb(var(--bg-secondary-rgb) / 0.75);
   --surface-overlay: rgb(var(--bg-primary-rgb) / 0.95);
 
-  --grid-color: rgba(255, 224, 194, 0.06);
+  --grid-color: rgba(255, 255, 255, 0.06);
   /* Make grid more visible in dark mode for better aesthetic */
 
   --shadow-color: #000000;
@@ -176,15 +176,15 @@
   --shadow-hard-sm: 2px 3px 0px var(--shadow-color);
   --shadow-hard-md: 4px 5px 0px var(--shadow-color);
 
-  --logo-bg: #2B211C;
-  --logo-ruler: #F05A4F;
-  --logo-pencil: #E5A135;
-  --logo-pencil-lower: #F9B886;
-  --logo-eraser: #A84359;
-  --logo-wood: #FAD6B8;
-  --logo-tip: #14110F;
-  --logo-stripe: rgba(255, 255, 255, 0.30);
-  --logo-stroke: #14110F;
+  --logo-bg: #0F172A;
+  --logo-ruler: #FF8A1E;
+  --logo-pencil: #00D063;
+  --logo-pencil-lower: #1EA7FD;
+  --logo-eraser: #FF4785;
+  --logo-wood: #E2E8F0;
+  --logo-tip: #020617;
+  --logo-stripe: rgba(255, 255, 255, 0.35);
+  --logo-stroke: #020617;
   --logo-shadow: #000000;
 }
 
@@ -557,95 +557,95 @@
   --logo-shadow: #52525B;
 }
 
-[data-theme="legacy"] {
-  --color-pink-rgb: 255 71 133;
-  --color-orange-rgb: 255 126 51;
-  --color-green-rgb: 0 208 99;
-  --color-blue-rgb: 30 167 253;
+[data-theme="sunset-coral"] {
+  --color-pink-rgb: 201 52 86;
+  --color-orange-rgb: 184 86 18;
+  --color-green-rgb: 212 63 53;
+  --color-blue-rgb: 229 161 53;
 
   --on-pink-rgb: 255 255 255;
   --on-orange-rgb: 255 255 255;
-  --on-green-rgb: 15 23 42;
-  --on-blue-rgb: 255 255 255;
+  --on-green-rgb: 255 255 255;
+  --on-blue-rgb: 31 36 45;
 
-  --pink-ink-rgb: 190 24 93;
-  --orange-ink-rgb: 194 65 12;
-  --green-ink-rgb: 21 128 61;
-  --blue-ink-rgb: 3 105 161;
-  --hero-accent-rgb: 3 105 161;
+  --pink-ink-rgb: 184 41 75;
+  --orange-ink-rgb: 173 75 11;
+  --green-ink-rgb: 201 59 43;
+  --blue-ink-rgb: 154 91 6;
+  --hero-accent-rgb: 201 59 43;
 
-  --bg-primary-rgb: 248 250 252;
-  --bg-secondary-rgb: 255 255 255;
-  --bg-tertiary-rgb: 226 232 240;
-  --surface-card-rgb: 255 255 255;
-  --oled-rgb: 2 6 23;
+  --bg-primary-rgb: 255 248 238;
+  --bg-secondary-rgb: 255 253 250;
+  --bg-tertiary-rgb: 245 235 220;
+  --surface-card-rgb: 255 253 250;
+  --oled-rgb: 20 17 15;
 
-  --text-primary-rgb: 30 41 59;
-  --text-secondary-rgb: 71 85 105;
-  --text-tertiary-rgb: 148 163 184;
-  --ink-rgb: 30 41 59;
+  --text-primary-rgb: 31 36 45;
+  --text-secondary-rgb: 92 84 75;
+  --text-tertiary-rgb: 146 135 123;
+  --ink-rgb: 31 36 45;
 
-  --border-primary-rgb: 51 65 85;
-  --border-secondary-rgb: 203 213 225;
-  --grid-color: #E2E8F0;
+  --border-primary-rgb: 31 36 45;
+  --border-secondary-rgb: 230 215 198;
+  --grid-color: #EFE2D0;
   --shadow-color: var(--border-primary);
 
-  --logo-bg: #FFFFFF;
-  --logo-ruler: #FF8A1E;
-  --logo-pencil: #00D063;
-  --logo-pencil-lower: #1EA7FD;
-  --logo-eraser: #FF4785;
-  --logo-wood: #E2E8F0;
-  --logo-tip: #1E293B;
-  --logo-stripe: rgba(255, 255, 255, 0.35);
-  --logo-stroke: #1E293B;
-  --logo-shadow: #1E293B;
+  --logo-bg: #FFF3DE;
+  --logo-ruler: #F05A4F;
+  --logo-pencil: #E5A135;
+  --logo-pencil-lower: #F9B886;
+  --logo-eraser: #A84359;
+  --logo-wood: #FAD6B8;
+  --logo-tip: #1F242D;
+  --logo-stripe: rgba(255, 255, 255, 0.30);
+  --logo-stroke: #1F242D;
+  --logo-shadow: #1F242D;
 }
 
-.dark[data-theme="legacy"] {
-  --color-pink-rgb: 255 71 133;
-  --color-orange-rgb: 255 126 51;
-  --color-green-rgb: 0 208 99;
-  --color-blue-rgb: 30 167 253;
+.dark[data-theme="sunset-coral"] {
+  --color-pink-rgb: 251 113 133;
+  --color-orange-rgb: 251 146 60;
+  --color-green-rgb: 240 90 79;
+  --color-blue-rgb: 242 178 73;
 
-  --on-pink-rgb: 255 255 255;
-  --on-orange-rgb: 255 255 255;
-  --on-green-rgb: 15 23 42;
-  --on-blue-rgb: 255 255 255;
+  --on-pink-rgb: 20 17 15;
+  --on-orange-rgb: 20 17 15;
+  --on-green-rgb: 20 17 15;
+  --on-blue-rgb: 20 17 15;
 
-  --pink-ink-rgb: 249 168 212;
+  --pink-ink-rgb: 253 164 175;
   --orange-ink-rgb: 253 186 116;
-  --green-ink-rgb: 134 239 172;
-  --blue-ink-rgb: 125 211 252;
-  --hero-accent-rgb: 56 189 248;
+  --green-ink-rgb: 255 133 122;
+  --blue-ink-rgb: 246 192 101;
+  --hero-accent-rgb: 255 133 122;
 
-  --bg-primary-rgb: 2 6 23;
-  --bg-secondary-rgb: 15 23 42;
-  --bg-tertiary-rgb: 30 41 59;
-  --surface-card-rgb: 15 23 42;
-  --oled-rgb: 2 6 23;
+  --bg-primary-rgb: 20 17 15;
+  --bg-secondary-rgb: 31 26 23;
+  --bg-tertiary-rgb: 46 38 33;
+  --surface-card-rgb: 31 26 23;
+  --oled-rgb: 20 17 15;
 
-  --text-primary-rgb: 248 250 252;
-  --text-secondary-rgb: 148 163 184;
-  --text-tertiary-rgb: 100 116 139;
-  --ink-rgb: 248 250 252;
+  --text-primary-rgb: 255 247 237;
+  --text-secondary-rgb: 200 184 168;
+  --text-tertiary-rgb: 145 129 114;
+  --ink-rgb: 255 247 237;
 
-  --border-primary-rgb: 71 85 105;
-  --border-secondary-rgb: 30 41 59;
-  --bg-secondary: rgb(var(--bg-secondary-rgb) / 0.75);
+  --border-primary-rgb: 97 80 68;
+  --border-secondary-rgb: 53 44 38;
+  --bg-secondary: rgb(var(--bg-secondary-rgb) / 0.78);
   --surface-overlay: rgb(var(--bg-primary-rgb) / 0.95);
-  --grid-color: rgba(255, 255, 255, 0.06);
+  --grid-color: rgba(255, 224, 194, 0.06);
   --shadow-color: #000000;
 
-  --logo-bg: #0F172A;
-  --logo-ruler: #FF8A1E;
-  --logo-pencil: #00D063;
-  --logo-pencil-lower: #1EA7FD;
-  --logo-eraser: #FF4785;
-  --logo-wood: #E2E8F0;
-  --logo-tip: #020617;
-  --logo-stripe: rgba(255, 255, 255, 0.35);
-  --logo-stroke: #020617;
+  --logo-bg: #2B211C;
+  --logo-ruler: #F05A4F;
+  --logo-pencil: #E5A135;
+  --logo-pencil-lower: #F9B886;
+  --logo-eraser: #A84359;
+  --logo-wood: #FAD6B8;
+  --logo-tip: #14110F;
+  --logo-stripe: rgba(255, 255, 255, 0.30);
+  --logo-stroke: #14110F;
   --logo-shadow: #000000;
 }
 
@@ -736,7 +736,7 @@ body {
 
 /* Focus visible styles (for keyboard navigation) */
 .focus-ring:focus-visible {
-  outline: 3px solid var(--color-blue);
+  outline: 3px solid var(--blue-ink, var(--color-blue));
   outline-offset: 2px;
 }
 

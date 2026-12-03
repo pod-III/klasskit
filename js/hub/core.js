@@ -347,36 +347,42 @@ const AudioEngine = {
 const Theme = {
   colorThemes: (window.KlassKitTheme?.THEMES || [
     {
+      id: 'legacy',
+      label: 'Legacy',
+      tagline: 'Classic KlassKit (Default)',
+      swatches: ['#ff4785', '#ff7e33', '#00d063', '#1ea7fd']
+    },
+    {
       id: 'sunset-coral',
       label: 'Sunset Coral',
+      tagline: 'Warm Editorial',
       swatches: ['#d43f35', '#e5a135', '#b85612', '#fff8ee']
     },
     {
       id: 'berry-pop',
       label: 'Berry Pop',
+      tagline: 'Expressive & High-Energy',
       swatches: ['#c0267d', '#6b2158', '#f472b6', '#faf5ff']
     },
     {
       id: 'solaris-gold',
       label: 'Solaris Gold',
+      tagline: 'High-Contrast Command',
       swatches: ['#facc15', '#18181b', '#f59e0b', '#f8f9fa']
     },
     {
       id: 'cobalt-lime',
       label: 'Cobalt & Lime',
+      tagline: 'Fresh Modern SaaS',
       swatches: ['#a3e635', '#0f294a', '#38bdf8', '#f4f8fb']
     },
     {
       id: 'paper',
       label: 'B&W Paper',
+      tagline: 'Ink & Worksheet Minimal',
       swatches: ['#111111', '#52525b', '#d4d4d8', '#faf9f6']
-    },
-    {
-      id: 'legacy',
-      label: 'Legacy',
-      swatches: ['#ff4785', '#ff7e33', '#00d063', '#1ea7fd']
     }
-  ]).map(({ id, label, swatches }) => ({ id, label, swatches })),
+  ]).map(({ id, label, tagline, swatches }) => ({ id, label, tagline, swatches })),
 
   load() {
     if (window.KlassKitTheme?.applyMode) {
@@ -388,6 +394,7 @@ const Theme = {
     }
     this.loadColorTheme();
     this.syncAllIframes();
+    window.ThemePicker?.sync?.();
   },
 
   setDark(isDark) {
@@ -408,7 +415,7 @@ const Theme = {
   },
 
   getColorTheme() {
-    const fallback = window.KlassKitTheme?.DEFAULT_THEME || 'sunset-coral';
+    const fallback = window.KlassKitTheme?.DEFAULT_THEME || 'legacy';
     const saved = Storage.get(CONFIG.storageKeys.colorTheme, fallback);
     if (window.KlassKitTheme?.normalizeThemeId) {
       const normalized = window.KlassKitTheme.normalizeThemeId(saved, false);
@@ -424,7 +431,7 @@ const Theme = {
     const themeId = this.getColorTheme();
     if (window.KlassKitTheme?.applyColorTheme) {
       window.KlassKitTheme.applyColorTheme(themeId);
-    } else if (themeId === 'sunset-coral') {
+    } else if (themeId === 'legacy') {
       document.documentElement.removeAttribute('data-theme');
     } else {
       document.documentElement.setAttribute('data-theme', themeId);
@@ -432,7 +439,7 @@ const Theme = {
   },
 
   setColorTheme(themeId) {
-    const fallback = window.KlassKitTheme?.DEFAULT_THEME || 'sunset-coral';
+    const fallback = window.KlassKitTheme?.DEFAULT_THEME || 'legacy';
     const valid = window.KlassKitTheme?.normalizeThemeId
       ? window.KlassKitTheme.normalizeThemeId(themeId, false)
       : (this.colorThemes.some(t => t.id === themeId) ? themeId : fallback);
@@ -444,13 +451,14 @@ const Theme = {
     }
     this.syncAllIframes();
     window.SettingsModal?.syncControls?.();
+    window.ThemePicker?.sync?.();
   },
 
   syncToIframe(iframe) {
     if (!iframe) return;
     const isDark = document.documentElement.classList.contains('dark');
     const colorTheme = this.getColorTheme();
-    const defaultTheme = window.KlassKitTheme?.DEFAULT_THEME || 'sunset-coral';
+    const defaultTheme = window.KlassKitTheme?.DEFAULT_THEME || 'legacy';
     try {
       const root = iframe.contentDocument?.documentElement;
       if (root) {
@@ -563,7 +571,7 @@ const HubSettings = {
       ViewMode.set('icons');
     }
     if (typeof Theme !== 'undefined' && Theme.setColorTheme) {
-      Theme.setColorTheme(window.KlassKitTheme?.DEFAULT_THEME || 'sunset-coral');
+      Theme.setColorTheme(window.KlassKitTheme?.DEFAULT_THEME || 'legacy');
     }
     Storage.set(CONFIG.storageKeys.timerDuration, 300);
     if (typeof Timer !== 'undefined' && !Timer.running && Timer.setDuration) {

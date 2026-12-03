@@ -7,15 +7,15 @@
   'use strict';
 
   const BRAND_COLORS = {
-    pink: '#c93456',
-    orange: '#b85612',
-    green: '#d43f35',
-    blue: '#e5a135',
-    dark: '#1f242d',
-    chalk: '#fff8ee',
+    pink: '#ff4785',
+    orange: '#ff7e33',
+    green: '#00d063',
+    blue: '#1ea7fd',
+    dark: '#1e293b',
+    chalk: '#f8fafc',
   };
 
-  const DEFAULT_THEME = 'sunset-coral';
+  const DEFAULT_THEME = 'legacy';
   const LEGACY_THEME_MAP = {
     classic: 'legacy',
     pastel: 'berry-pop',

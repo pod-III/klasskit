@@ -7,7 +7,7 @@
   var scriptEl = document.currentScript;
   var appKey = scriptEl ? scriptEl.getAttribute('data-theme-key') : null;
 
-  var DEFAULT_THEME = 'sunset-coral';
+  var DEFAULT_THEME = 'legacy';
 
   var LEGACY_THEME_MAP = {
     classic: 'legacy',
@@ -19,9 +19,41 @@
 
   var THEMES = [
     {
+      id: 'legacy',
+      label: 'Legacy',
+      tagline: 'Classic KlassKit (Default)',
+      swatches: ['#ff4785', '#ff7e33', '#00d063', '#1ea7fd'],
+      light: {
+        bg: '#FFFFFF',
+        ruler: '#FF8A1E',
+        pencil: '#00D063',
+        pencilLower: '#1EA7FD',
+        eraser: '#FF4785',
+        wood: '#E2E8F0',
+        tip: '#1E293B',
+        stripe: 'rgba(255,255,255,0.35)',
+        stroke: '#1E293B',
+        shadow: '#1E293B',
+        themeColor: '#1ea7fd'
+      },
+      dark: {
+        bg: '#0F172A',
+        ruler: '#FF8A1E',
+        pencil: '#00D063',
+        pencilLower: '#1EA7FD',
+        eraser: '#FF4785',
+        wood: '#E2E8F0',
+        tip: '#020617',
+        stripe: 'rgba(255,255,255,0.35)',
+        stroke: '#020617',
+        shadow: '#000000',
+        themeColor: '#020617'
+      }
+    },
+    {
       id: 'sunset-coral',
       label: 'Sunset Coral',
-      tagline: 'Warm Editorial (Default)',
+      tagline: 'Warm Editorial',
       swatches: ['#d43f35', '#e5a135', '#b85612', '#fff8ee'],
       light: {
         bg: '#FFF3DE',
@@ -176,38 +208,6 @@
         stroke: '#FAF9F6',
         shadow: '#52525B',
         themeColor: '#111113'
-      }
-    },
-    {
-      id: 'legacy',
-      label: 'Legacy',
-      tagline: 'Classic KlassKit',
-      swatches: ['#ff4785', '#ff7e33', '#00d063', '#1ea7fd'],
-      light: {
-        bg: '#FFFFFF',
-        ruler: '#FF8A1E',
-        pencil: '#00D063',
-        pencilLower: '#1EA7FD',
-        eraser: '#FF4785',
-        wood: '#E2E8F0',
-        tip: '#1E293B',
-        stripe: 'rgba(255,255,255,0.35)',
-        stroke: '#1E293B',
-        shadow: '#1E293B',
-        themeColor: '#1ea7fd'
-      },
-      dark: {
-        bg: '#0F172A',
-        ruler: '#FF8A1E',
-        pencil: '#00D063',
-        pencilLower: '#1EA7FD',
-        eraser: '#FF4785',
-        wood: '#E2E8F0',
-        tip: '#020617',
-        stripe: 'rgba(255,255,255,0.35)',
-        stroke: '#020617',
-        shadow: '#000000',
-        themeColor: '#020617'
       }
     }
   ];

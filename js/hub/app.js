@@ -261,6 +261,7 @@ const App = {
     try {
       FloatingTooltip.init();
       Theme.load();
+      ThemePicker.init();
       UI.showLoading();
 
       // Run independent bootstrap fetches in parallel
@@ -492,6 +493,11 @@ const App = {
         return;
       }
 
+      if (ThemePicker.isOpen()) {
+        ThemePicker.close({ restoreFocus: true });
+        return;
+      }
+
       const annPanel = document.getElementById('notification-panel');
       if (annPanel && !annPanel.classList.contains('translate-x-full')) {
         Announcements.togglePanel(false);
@@ -625,6 +631,7 @@ const App = {
     if (this._listenersAttached) return;
     const actions = {
       toggleTheme: () => Theme.toggle(),
+      toggleThemePicker: () => ThemePicker.toggle(),
       toggleSound: () => AudioEngine.toggle(),
       openGame: (param) => GameModal.open(param),
       toggleNotifications: () => Announcements.togglePanel(),
@@ -1257,7 +1264,7 @@ const SettingsModal = {
         grid.setAttribute('role', 'group');
         grid.setAttribute('aria-label', control.label);
 
-        const currentVal = String(control.get?.() ?? 'sunset-coral');
+        const currentVal = String(control.get?.() ?? 'legacy');
         (control.options || []).forEach(opt => {
           const isSelected = String(opt.id) === currentVal;
           const btn = document.createElement('button');
@@ -1353,7 +1360,7 @@ const SettingsModal = {
         const sel = content.querySelector(`select[data-control-id="${safeId}"]`);
         if (sel) sel.value = String(control.get?.() ?? '');
       } else if (control.type === 'palette') {
-        const currentVal = String(control.get?.() ?? 'sunset-coral');
+        const currentVal = String(control.get?.() ?? 'legacy');
         content.querySelectorAll(`button[data-control-id="${safeId}"]`).forEach(btn => {
           const active = btn.dataset.value === currentVal;
           btn.setAttribute('aria-pressed', String(active));
@@ -1368,6 +1375,155 @@ const SettingsModal = {
   }
 };
 
+// --- HUB HEADER THEME PICKER ---
+const ThemePicker = {
+  _bound: false,
+
+  getThemes() {
+    return window.KlassKitTheme?.THEMES || Theme.colorThemes || [];
+  },
+
+  init() {
+    this.render();
+    if (this._bound) return;
+    this._bound = true;
+
+    document.addEventListener('click', (e) => {
+      if (!this.isOpen()) return;
+      const picker = document.getElementById('hub-theme-picker');
+      if (picker && !picker.contains(e.target)) {
+        this.close();
+      }
+    });
+
+    window.addEventListener('klasskit:theme-change', () => this.sync());
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'theme_hub' || e.key === 'klasskit_colorTheme') {
+        this.sync();
+      }
+    });
+  },
+
+  isOpen() {
+    const menu = document.getElementById('hub-palette-menu');
+    return Boolean(menu && !menu.classList.contains('hidden'));
+  },
+
+  toggle(forceOpen) {
+    const btn = document.getElementById('hub-palette-toggle');
+    const menu = document.getElementById('hub-palette-menu');
+    if (!btn || !menu) return;
+    const isOpen = !menu.classList.contains('hidden');
+    const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !isOpen;
+    menu.classList.toggle('hidden', !nextOpen);
+    btn.setAttribute('aria-expanded', String(nextOpen));
+    if (nextOpen) {
+      const list = document.getElementById('hub-palette-menu-list');
+      if (list && !list.children.length) {
+        this.render();
+      } else {
+        this.sync();
+      }
+    }
+  },
+
+  close({ restoreFocus = false } = {}) {
+    const btn = document.getElementById('hub-palette-toggle');
+    const menu = document.getElementById('hub-palette-menu');
+    if (menu) menu.classList.add('hidden');
+    if (btn) {
+      btn.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) btn.focus();
+    }
+  },
+
+  render() {
+    const list = document.getElementById('hub-palette-menu-list');
+    const themes = this.getThemes();
+    if (!list || !themes.length) return;
+
+    const current = Theme.getColorTheme();
+    list.innerHTML = '';
+
+    themes.forEach((theme) => {
+      const isActive = theme.id === current;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('role', 'menuitemradio');
+      btn.setAttribute('aria-checked', String(isActive));
+      btn.dataset.themeId = theme.id;
+      btn.className = `focus-ring w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border-2 text-left transition-all ${
+        isActive
+          ? 'border-line bg-surface-muted shadow-hard-sm'
+          : 'border-transparent hover:border-line-muted hover:bg-surface-muted/60'
+      }`;
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-2.5 min-w-0';
+
+      const dots = document.createElement('div');
+      dots.className = 'flex items-center -space-x-1 shrink-0';
+      (theme.swatches || []).slice(0, 3).forEach((hex) => {
+        const dot = document.createElement('span');
+        dot.className = 'w-3.5 h-3.5 rounded-full border-[1.5px] border-line inline-block';
+        dot.style.backgroundColor = hex;
+        dots.appendChild(dot);
+      });
+
+      const textWrap = document.createElement('div');
+      textWrap.className = 'min-w-0';
+      const title = document.createElement('span');
+      title.className = 'block font-heading font-bold text-xs text-ink leading-tight truncate';
+      title.textContent = theme.label;
+      const sub = document.createElement('span');
+      sub.className = 'block text-[10px] font-bold text-ink-muted leading-tight truncate';
+      sub.textContent = theme.tagline || '';
+      textWrap.appendChild(title);
+      textWrap.appendChild(sub);
+
+      left.appendChild(dots);
+      left.appendChild(textWrap);
+
+      const checkWrap = document.createElement('span');
+      checkWrap.className = `w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
+        isActive ? 'bg-green text-on-green' : 'opacity-0'
+      }`;
+      checkWrap.innerHTML = '<i data-lucide="check" class="w-3 h-3" aria-hidden="true"></i>';
+
+      btn.appendChild(left);
+      btn.appendChild(checkWrap);
+      btn.addEventListener('click', () => {
+        Theme.setColorTheme(theme.id);
+        AudioEngine?.click?.();
+      });
+      list.appendChild(btn);
+    });
+
+    Utils.refreshIcons(list);
+  },
+
+  sync() {
+    const list = document.getElementById('hub-palette-menu-list');
+    if (!list) return;
+    const current = Theme.getColorTheme();
+    list.querySelectorAll('button[data-theme-id]').forEach((btn) => {
+      const isActive = btn.dataset.themeId === current;
+      btn.setAttribute('aria-checked', String(isActive));
+      btn.className = `focus-ring w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border-2 text-left transition-all ${
+        isActive
+          ? 'border-line bg-surface-muted shadow-hard-sm'
+          : 'border-transparent hover:border-line-muted hover:bg-surface-muted/60'
+      }`;
+      const checkWrap = btn.lastElementChild;
+      if (checkWrap) {
+        checkWrap.className = `w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
+          isActive ? 'bg-green text-on-green' : 'opacity-0'
+        }`;
+      }
+    });
+  }
+};
+
 // --- EXPORTS ---
 window.App = App;
 window.AudioEngine = AudioEngine;
@@ -1375,6 +1531,7 @@ window.GameModal = GameModal;
 window.TabManager = TabManager;
 window.ShortcutsModal = ShortcutsModal;
 window.SettingsModal = SettingsModal;
+window.ThemePicker = ThemePicker;
 window.HubSettings = HubSettings;
 window.HistoryManager = HistoryManager;
 window.Timer = Timer;
