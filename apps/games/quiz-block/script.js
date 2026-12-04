@@ -797,6 +797,7 @@ const QuizBlock = (function() {
             untitledLabel: 'Custom Quiz',
             unsavedSessionLabel: 'Unsaved Game',
             mountBar: '#sets-library-slot',
+            inlineLibrary: true,
             enableCtrlS: true,
             storageKey: 'kk_quiz_block_ws',
             libraryKey: 'kk_quiz_block_sets',

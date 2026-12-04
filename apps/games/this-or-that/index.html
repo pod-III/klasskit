@@ -475,20 +475,8 @@
                         </button>
                     </div>
 
-                    <div class="mt-6 mb-4">
-                        <div id="sets-library-slot"></div>
-                    </div>
-
-                    <h3 class="font-black text-gray-400 dark:text-slate-400 text-xs uppercase tracking-widest mt-6 mb-4">Share / Load</h3>
-                    <div class="flex flex-col gap-3">
-                        <button onclick="_totSetsLib?.exportJSON()"
-                            class="btn-chunky text-left p-3 rounded-xl border-4 border-kkdark dark:border-slate-500 bg-kkblue text-white hover:brightness-110 font-bold text-sm shadow-hard-sm flex items-center gap-3">
-                            <i data-lucide="download" class="w-5 h-5"></i> Export Game
-                        </button>
-                        <button onclick="_totSetsLib?.triggerImportJSON()"
-                            class="btn-chunky text-left p-3 rounded-xl border-4 border-kkdark dark:border-slate-500 bg-kkgreen text-kkdark hover:brightness-105 font-bold text-sm shadow-hard-sm flex items-center gap-3">
-                            <i data-lucide="upload" class="w-5 h-5"></i> Import Game
-                        </button>
+                    <div class="mt-6 mb-2">
+                        <div id="sets-library-slot" class="h-80 flex flex-col"></div>
                     </div>
                 </div>
 
@@ -831,6 +819,7 @@
                 untitledLabel: "Untitled Deck",
                 unsavedSessionLabel: "Unsaved Deck",
                 mountBar: "#sets-library-slot",
+                inlineLibrary: true,
                 enableCtrlS: true,
                 storageKey: "kk_this_or_that_workspace_v1",
                 libraryKey: TOT_SETS_LS_KEY,
@@ -1375,63 +1364,6 @@
                 }
             });
         }
-
-        // --- EXPORT / IMPORT FUNCTIONS ---
-        function exportGameData() {
-            playSound("click");
-            if (editorData.length === 0) {
-                customAlert("There is no data to export!");
-                return;
-            }
-
-            const dataStr = JSON.stringify(editorData, null, 2);
-            const blob = new Blob([dataStr], { type: "application/json" });
-            const url = URL.createObjectURL(blob);
-
-            const rawName = (document.getElementById("userPresetNameInput")?.value || "").trim();
-            const safeName = rawName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-            const filename = safeName ? `${safeName}-this-or-that.json` : "this-or-that-klasskit.json";
-
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast(`Exported ${editorData.length} slides!`);
-        }
-
-        function handleImport(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function (e) {
-                try {
-                    const importedData = JSON.parse(e.target.result);
-
-                    if (Array.isArray(importedData) && importedData.length > 0 && importedData[0] && typeof importedData[0] === "object" && Array.isArray(importedData[0].options)) {
-                        editorData = importedData;
-
-                        editorData.forEach(slide => {
-                            if (!slide.images) slide.images = [];
-                        });
-
-                        renderBuilder();
-                        showToast(`Imported ${editorData.length} slides!`);
-                    } else {
-                        customAlert("Invalid game file. Please select a correct This or That .json file.");
-                    }
-                } catch (err) {
-                    customAlert("Error reading the file. Make sure it is a valid JSON game file.");
-                }
-                event.target.value = '';
-            };
-            reader.readAsText(file);
-        }
-        // --- END EXPORT / IMPORT ---
 
         async function processImageFile(file, sIdx, oIdx) {
             if (!file || !file.type.startsWith("image/")) {
