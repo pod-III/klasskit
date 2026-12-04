@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="../../../components/sets-library.js"></script>
     
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -143,6 +144,19 @@
             backdrop-filter: blur(4px);
         }
         
+        .setup-card { max-width: 64rem; max-height: calc(100dvh - 2rem); }
+        .setup-content { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: hidden; }
+        .setup-library { display: flex; flex-direction: column; flex: 0 1 13rem; min-height: 0; padding: 1rem; }
+        #sets-library-slot { flex: 1; min-height: 0; }
+        .setup-editor { min-height: 0; overflow-y: auto; }
+        @media (min-width: 768px) {
+            .setup-card { height: min(42rem, calc(100dvh - 2rem)); }
+            .setup-content { flex-direction: row; }
+            .setup-library { flex: 0 0 20rem; border-right: 3px solid #1e293b; }
+            html.dark .setup-library { border-color: #64748b; }
+            .setup-editor { flex: 1; }
+        }
+
         /* Scrollbar */
         textarea::-webkit-scrollbar { width: 10px; }
         textarea::-webkit-scrollbar-track { background: #f1f5f9; border-left: 2px solid #1e293b; }
@@ -211,37 +225,40 @@
     </main>
 
     <div id="setup-modal" class="modal-overlay fixed inset-0 z-50 hidden flex items-center justify-center p-4">
-        <div class="neo-card w-full max-w-lg flex flex-col animate-pop bg-white dark:bg-slate-900 overflow-hidden">
+        <div class="setup-card neo-card w-full flex flex-col animate-pop bg-white dark:bg-slate-900 overflow-hidden">
             
             <div class="p-5 border-b-4 border-dark bg-chalk flex justify-between items-center">
                 <h2 class="text-2xl font-heading text-dark dark:text-white">NEW STORY</h2>
                 <div class="bg-pink px-3 py-1 border-2 border-dark rounded text-xs font-bold uppercase">Setup</div>
             </div>
 
-            <div class="p-6 space-y-4">
-                <p class="text-slate-600 dark:text-slate-300 font-bold text-sm">
-                    Enter sentences in the <span class="text-green underline decoration-2">correct order</span>. Ensure each sentence is on a new line.
-                </p>
+            <div class="setup-content">
+                <aside class="setup-library"><div id="sets-library-slot" class="min-h-0"></div></aside>
+                <div class="setup-editor p-6 space-y-4">
+                    <p class="text-slate-600 dark:text-slate-300 font-bold text-sm">
+                        Enter sentences in the <span class="text-green underline decoration-2">correct order</span>. Ensure each sentence is on a new line.
+                    </p>
 
-                <textarea id="story-input" rows="6" 
-                    class="w-full bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-xl p-4 text-dark dark:text-white focus:ring-4 focus:ring-blue/20 outline-none resize-none font-body font-bold text-lg shadow-inner leading-relaxed"
-                    placeholder="1. The sun rose.&#10;2. The bird sang.&#10;3. I woke up."></textarea>
-                
-                <p id="setup-error" class="hidden text-pink font-extrabold text-center bg-pink/10 p-2 rounded border-2 border-pink border-dashed">
-                    <i data-lucide="alert-circle" class="inline w-4 h-4 mb-1"></i> Please enter at least 3 sentences.
-                </p>
+                    <textarea id="story-input" rows="6"
+                        class="w-full bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-xl p-4 text-dark dark:text-white focus:ring-4 focus:ring-blue/20 outline-none resize-none font-body font-bold text-lg shadow-inner leading-relaxed"
+                        placeholder="1. The sun rose.&#10;2. The bird sang.&#10;3. I woke up."></textarea>
 
-                <div class="space-y-2">
-                    <label class="text-xs font-bold text-slate-400 uppercase tracking-widest">Quick Presets</label>
-                    <div class="flex gap-2 flex-wrap">
-                        <button data-story="The boy put on his jacket. He grabbed his school bag. He walked out the door and ran to the bus stop." 
-                            class="preset-btn px-3 py-1 bg-white dark:bg-slate-800 hover:bg-blue hover:text-white border-2 border-dark dark:border-slate-500 rounded font-bold text-sm transition shadow-[2px_2px_0px_0px_rgba(30,41,59,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px]">
-                            Morning Routine
-                        </button>
-                        <button data-story="First, add the flour and sugar. Next, mix in the eggs and milk. Finally, pour the batter into the pan and bake." 
-                            class="preset-btn px-3 py-1 bg-white dark:bg-slate-800 hover:bg-orange hover:text-white border-2 border-dark dark:border-slate-500 rounded font-bold text-sm transition shadow-[2px_2px_0px_0px_rgba(30,41,59,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px]">
-                            Recipe
-                        </button>
+                    <p id="setup-error" class="hidden text-pink font-extrabold text-center bg-pink/10 p-2 rounded border-2 border-pink border-dashed">
+                        <i data-lucide="alert-circle" class="inline w-4 h-4 mb-1"></i> Please enter at least 3 sentences.
+                    </p>
+
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold text-slate-400 uppercase tracking-widest">Quick Presets</label>
+                        <div class="flex gap-2 flex-wrap">
+                            <button data-story="The boy put on his jacket. He grabbed his school bag. He walked out the door and ran to the bus stop."
+                                class="preset-btn px-3 py-1 bg-white dark:bg-slate-800 hover:bg-blue hover:text-white border-2 border-dark dark:border-slate-500 rounded font-bold text-sm transition shadow-[2px_2px_0px_0px_rgba(30,41,59,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px]">
+                                Morning Routine
+                            </button>
+                            <button data-story="First, add the flour and sugar. Next, mix in the eggs and milk. Finally, pour the batter into the pan and bake."
+                                class="preset-btn px-3 py-1 bg-white dark:bg-slate-800 hover:bg-orange hover:text-white border-2 border-dark dark:border-slate-500 rounded font-bold text-sm transition shadow-[2px_2px_0px_0px_rgba(30,41,59,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px]">
+                                Recipe
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -260,17 +277,23 @@
         
         // --- CLOUD PERSISTENCE ---
         let syncTimeout = null;
+        let setsLib = null;
+        let isHydrating = false;
+        let cloudPayload = {};
         async function syncToCloud() {
             if (syncTimeout) clearTimeout(syncTimeout);
             syncTimeout = setTimeout(async () => {
                 await saveProgress('story_ordering', {
-                    storyText: storyInput.value
+                    ...cloudPayload,
+                    storyText: storyInput.value,
+                    ...(cloudPayload.workspace ? { workspace: { ...cloudPayload.workspace, storyText: storyInput.value } } : {})
                 });
             }, 1500);
         }
 
         async function loadFromCloud() {
             const cloudData = await loadProgress('story_ordering');
+            if (cloudData && typeof cloudData === 'object') cloudPayload = cloudData;
             if (cloudData && cloudData.storyText) {
                 storyInput.value = cloudData.storyText;
                 saveStory(cloudData.storyText);
@@ -299,7 +322,7 @@
 
         function saveStory(text) {
              try { localStorage.setItem(LS_KEY_STORY, text); } catch (e) {}
-             syncToCloud();
+             if (!setsLib) syncToCloud();
         }
 
         function loadStory() {
@@ -424,7 +447,7 @@
             });
         }
 
-        function initGame(sentences) {
+        function initGame(sentences, showGame = true) {
             originalOrder = sentences.map(s => s.trim()).filter(s => s.length > 0);
             
             let shuffledSentences = [...originalOrder];
@@ -436,8 +459,10 @@
 
             renderCards(shuffledSentences);
 
-            setupModal.classList.add('hidden');
-            gameSectionEl.classList.remove('hidden');
+            if (showGame) {
+                setupModal.classList.add('hidden');
+                gameSectionEl.classList.remove('hidden');
+            }
             checkBtn.disabled = false;
             updateMessageBox(`Order the ${originalOrder.length} sentences.`, 'default');
         }
@@ -511,6 +536,7 @@
         startGameBtn.addEventListener('click', () => {
             const rawSentences = storyInput.value.split('\n').map(s => s.trim()).filter(s => s.length > 0);
             saveStory(storyInput.value);
+            if (setsLib) setsLib.syncNow();
 
             if (rawSentences.length < 3) {
                 setupError.classList.remove('hidden');
@@ -528,6 +554,7 @@
                 const newStory = e.target.dataset.story.split('. ').join('.\n');
                 storyInput.value = newStory;
                 saveStory(newStory);
+                if (!isHydrating && setsLib) setsLib.markDirty();
             });
         });
 
@@ -536,9 +563,95 @@
         async function initializeApplication() {
             await requireAuth();
             loadStory();
-            await loadFromCloud();
-            storyInput.addEventListener('input', (e) => saveStory(e.target.value));
-            openSetupModal(); 
+
+            if (window.KlassKitSets && typeof window.KlassKitSets.create === 'function') {
+                let hadWorkspace = false;
+                const applyWorkspace = (workspace) => {
+                    const wasHydrating = isHydrating;
+                    isHydrating = true;
+                    try {
+                        storyInput.value = typeof workspace?.storyText === 'string' ? workspace.storyText : '';
+                        saveStory(storyInput.value);
+                        setupError.classList.add('hidden');
+                        const sentences = storyInput.value.split('\n').map(s => s.trim()).filter(Boolean);
+                        if (sentences.length >= 3) {
+                            initGame(sentences, false);
+                        } else {
+                            originalOrder = [];
+                            renderCards([]);
+                            checkBtn.disabled = true;
+                        }
+                    } finally {
+                        isHydrating = wasHydrating;
+                    }
+                };
+                setsLib = window.KlassKitSets.create({
+                    id: 'story-ordering',
+                    appId: 'story-ordering',
+                    title: 'Saved Stories',
+                    accentColor: 'orange',
+                    unitLabel: 'story',
+                    unitLabelPlural: 'stories',
+                    untitledLabel: 'Untitled Story',
+                    unsavedSessionLabel: 'Unsaved Story',
+                    mountBar: '#sets-library-slot',
+                    inlineLibrary: true,
+                    enableCtrlS: true,
+                    storageKey: 'kk_story_ordering_ws',
+                    libraryKey: 'kk_story_ordering_sets',
+                    metaKey: 'kk_story_ordering_meta',
+                    cloudToolKey: 'story_ordering',
+                    getWorkspace: () => ({ storyText: storyInput.value }),
+                    serializeSet: ws => ({ storyText: String(ws.storyText || '') }),
+                    deserializeSet: rec => ({ storyText: String(rec.storyText || '') }),
+                    getSetMeta: rec => {
+                        const count = String(rec.storyText || '').split('\n').filter(s => s.trim()).length;
+                        return `${count} ${count === 1 ? 'sentence' : 'sentences'}`;
+                    },
+                    isWorkspacePristine: ws => !String(ws?.storyText || '').trim(),
+                    applyWorkspace,
+                    createBlankWorkspace: () => applyWorkspace({ storyText: '' }),
+                    legacyImport: () => {
+                        let text = null;
+                        try { text = localStorage.getItem(LS_KEY_STORY); } catch (e) {}
+                        return { workspace: text !== null ? { storyText: text } : null };
+                    },
+                    parseCloudPayload: raw => {
+                        if (!raw || typeof raw !== 'object') return {};
+                        cloudPayload = raw;
+                        if (raw.workspace || Array.isArray(raw.sets)) {
+                            return { workspace: raw.workspace, sets: raw.sets, meta: raw.meta, deletedIds: raw.deletedIds };
+                        }
+                        return {
+                            workspace: !hadWorkspace && raw.storyText ? { storyText: raw.storyText, updatedAt: Date.now() + 1000 } : null
+                        };
+                    },
+                    buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
+                        ...cloudPayload,
+                        storyText: String(workspace?.storyText || ''),
+                        workspace, sets, meta, deletedIds
+                    })
+                });
+
+                isHydrating = true;
+                try {
+                    const boot = setsLib.initLocal();
+                    hadWorkspace = Boolean(boot?.workspace);
+                    if (boot?.workspace) applyWorkspace(boot.workspace);
+                    setsLib.renderBar();
+                    await setsLib.runLegacyImport();
+                    await setsLib.syncFromCloud();
+                } finally {
+                    isHydrating = false;
+                }
+            } else {
+                await loadFromCloud();
+            }
+            storyInput.addEventListener('input', (e) => {
+                saveStory(e.target.value);
+                if (!isHydrating && setsLib) setsLib.markDirty();
+            });
+            openSetupModal();
             lucide.createIcons();
         }
 

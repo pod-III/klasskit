@@ -239,6 +239,26 @@
   animation: fi-pop-in 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
+/* The library and editor each scroll within the fixed-height modal. */
+.editor-workspace {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.editor-library {
+  flex: 0 1 36%;
+  max-height: 36%;
+  padding: 1rem 1rem 0;
+}
+@media (min-width: 768px) {
+  .editor-workspace { flex-direction: row; }
+  .editor-library {
+    flex: 0 0 320px;
+    max-height: none;
+    padding: 1rem 0 1rem 1rem;
+  }
+}
+
 /* --- Toast Notification --- */
 #toastBanner {
   position: fixed;

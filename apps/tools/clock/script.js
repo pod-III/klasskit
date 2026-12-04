@@ -1656,30 +1656,30 @@
             // 3. Traffic Light Lamps & Progress Fill
             const gLamp = DOM.get('traffic-lamp-green');
             const yLamp = DOM.get('traffic-lamp-yellow');
-            const pLamp = DOM.get('traffic-lamp-pink');
+            const rLamp = DOM.get('traffic-lamp-red');
             const fill = DOM.get('timer-traffic-fill');
             const status = DOM.get('timer-traffic-status');
 
             let zone = 'green';
-            if (pct <= 0.15) zone = 'pink';
+            if (pct <= 0.15) zone = 'red';
             else if (pct <= 0.35) zone = 'yellow';
 
-            if (gLamp && yLamp && pLamp) {
+            if (gLamp && yLamp && rLamp) {
                 gLamp.classList.toggle('lit', zone === 'green');
                 gLamp.classList.toggle('dim', zone !== 'green');
                 yLamp.classList.toggle('lit', zone === 'yellow');
                 yLamp.classList.toggle('dim', zone !== 'yellow');
-                pLamp.classList.toggle('lit', zone === 'pink');
-                pLamp.classList.toggle('dim', zone !== 'pink');
+                rLamp.classList.toggle('lit', zone === 'red');
+                rLamp.classList.toggle('dim', zone !== 'red');
             }
             if (fill) {
                 fill.style.width = `${(pct * 100).toFixed(1)}%`;
-                fill.className = `traffic-bar-fill h-full ${zone === 'pink' ? 'bg-pink' : zone === 'yellow' ? 'bg-yellow' : 'bg-green'}`;
+                fill.className = `traffic-bar-fill h-full traffic-signal-${zone}`;
             }
             if (status) {
-                const labelText = zone === 'pink' ? 'FINAL SECONDS' : zone === 'yellow' ? 'WRAP UP SOON' : 'WORK TIME';
+                const labelText = zone === 'red' ? 'FINAL SECONDS' : zone === 'yellow' ? 'WRAP UP SOON' : 'WORK TIME';
                 status.textContent = t.task ? `${t.task.toUpperCase()} · ${labelText}` : labelText;
-                status.className = `font-heading font-bold text-xs sm:text-sm uppercase tracking-widest ${zone === 'pink' ? 'text-pink' : zone === 'yellow' ? 'text-orange' : 'text-green'}`;
+                status.className = `traffic-status-${zone} font-heading font-bold text-xs sm:text-sm uppercase tracking-widest`;
             }
         },
         toggle() {

@@ -11,6 +11,10 @@
     var THEME_KEY = 'theme_unscramble';
     var PREFS_KEY = 'kk_unscramble_prefs_v2';
     var BROADCAST_CHANNEL = 'unscramble-sync';
+    var setsLib = null;
+    var isHydrating = false;
+    var hasLibraryWorkspace = false;
+    var pendingWorkspaceMode = null;
 
     var IS_PLAYER_WINDOW = typeof location !== 'undefined' &&
         typeof location.search === 'string' &&
@@ -228,7 +232,7 @@
     }
 
     function queueCloudSync() {
-        if (IS_PLAYER_WINDOW || typeof window.saveProgress !== 'function') return;
+        if (IS_PLAYER_WINDOW || setsLib || typeof window.saveProgress !== 'function') return;
         if (state.cloudSyncTimer) clearTimeout(state.cloudSyncTimer);
         state.cloudSyncTimer = setTimeout(function () {
             try {
@@ -272,6 +276,122 @@
         } catch (e) {
             // Silent offline fallback
         }
+    }
+
+    function getWorkspace() {
+        var words = gameData.words;
+        var sentences = gameData.sentences;
+        var setup = $('setupPanel');
+        var input = $('wordInput');
+        if (setup && !setup.classList.contains('is-hidden') && input) {
+            if (state.currentMode === 'word') words = input.value;
+            else sentences = input.value;
+        }
+        return { words: words, sentences: sentences, mode: pendingWorkspaceMode || state.currentMode };
+    }
+
+    function applyWorkspace(ws, options) {
+        var setup = $('setupPanel');
+        if (options && options.source === 'cloud' && setup && setup.classList.contains('is-hidden')) {
+            gameData.words = typeof ws.words === 'string' ? ws.words : '';
+            gameData.sentences = typeof ws.sentences === 'string' ? ws.sentences : '';
+            pendingWorkspaceMode = ws.mode === 'sentence' ? 'sentence' : 'word';
+            persistLocalLists();
+            return;
+        }
+        pendingWorkspaceMode = null;
+        isHydrating = true;
+        try {
+            gameData.words = typeof ws.words === 'string' ? ws.words : '';
+            gameData.sentences = typeof ws.sentences === 'string' ? ws.sentences : '';
+            state.currentMode = ws.mode === 'sentence' ? 'sentence' : 'word';
+            var input = $('wordInput');
+            if (input) input.value = state.currentMode === 'word' ? gameData.words : gameData.sentences;
+            setMode(state.currentMode);
+            persistLocalLists();
+            state.items = [];
+            state.currentIndex = 0;
+            state.isRevealed = false;
+            broadcastState();
+        } finally {
+            isHydrating = false;
+        }
+    }
+
+    async function initSetsLibrary() {
+        if (!window.KlassKitSets || typeof window.KlassKitSets.create !== 'function') {
+            await hydrateCloudData();
+            return;
+        }
+        setsLib = window.KlassKitSets.create({
+            id: 'unscramble',
+            appId: 'unscramble',
+            title: 'Saved Lists',
+            accentColor: 'blue',
+            unitLabel: 'list',
+            unitLabelPlural: 'lists',
+            untitledLabel: 'Untitled List',
+            unsavedSessionLabel: 'Unsaved List',
+            mountBar: '#sets-library-slot',
+            inlineLibrary: true,
+            enableCtrlS: true,
+            storageKey: 'kk_unscramble_ws',
+            libraryKey: 'kk_unscramble_sets',
+            metaKey: 'kk_unscramble_meta',
+            cloudToolKey: 'unscramble',
+            getWorkspace: getWorkspace,
+            serializeSet: function (ws) {
+                return { words: ws.words, sentences: ws.sentences, mode: ws.mode };
+            },
+            deserializeSet: function (rec) {
+                return { words: rec.words, sentences: rec.sentences, mode: rec.mode };
+            },
+            getSetMeta: function (rec) {
+                var mode = rec.mode === 'sentence' ? 'sentence' : 'word';
+                var count = parseInputItems(mode === 'word' ? rec.words : rec.sentences, mode).length;
+                return count + ' ' + (mode === 'word' ? (count === 1 ? 'word' : 'words') : (count === 1 ? 'sentence' : 'sentences'));
+            },
+            isWorkspacePristine: function (ws) {
+                if (setsLib && setsLib.isDirty()) return false;
+                return (!String(ws.words || '').trim() && !String(ws.sentences || '').trim()) ||
+                    (ws.words === DEFAULT_WORDS && ws.sentences === DEFAULT_SENTENCES);
+            },
+            applyWorkspace: applyWorkspace,
+            createBlankWorkspace: function () {
+                applyWorkspace({ words: '', sentences: '', mode: state.currentMode });
+            },
+            legacyImport: function () { return {}; },
+            parseCloudPayload: function (raw) {
+                if (!raw || typeof raw !== 'object') return {};
+                var workspace = raw.workspace;
+                if (!workspace && (typeof raw.words === 'string' || typeof raw.sentences === 'string')) {
+                    var current = getWorkspace();
+                    workspace = {
+                        words: typeof raw.words === 'string' && raw.words.trim() ? raw.words : current.words,
+                        sentences: typeof raw.sentences === 'string' && raw.sentences.trim() ? raw.sentences : current.sentences,
+                        mode: current.mode,
+                        updatedAt: hasLibraryWorkspace ? 0 : Date.now()
+                    };
+                }
+                return { workspace: workspace, sets: raw.sets, meta: raw.meta, deletedIds: raw.deletedIds };
+            },
+            buildCloudPayload: function (data) {
+                return {
+                    words: data.workspace.words,
+                    sentences: data.workspace.sentences,
+                    workspace: data.workspace,
+                    sets: data.sets,
+                    meta: data.meta,
+                    deletedIds: data.deletedIds
+                };
+            }
+        });
+        var boot = setsLib.initLocal();
+        hasLibraryWorkspace = Boolean(boot && boot.workspace);
+        if (hasLibraryWorkspace) applyWorkspace(boot.workspace);
+        setsLib.renderBar();
+        await setsLib.runLegacyImport();
+        await setsLib.syncFromCloud();
     }
 
     // --- Scrambling Engine (Non-identity Guarantee) ---
@@ -440,9 +560,11 @@
         }
         persistLocalLists();
         queueCloudSync();
+        if (!isHydrating && setsLib) setsLib.markDirty();
     }
 
     function setMode(mode) {
+        var previousMode = state.currentMode;
         var inputEl = $('wordInput');
         if (inputEl && $('setupPanel') && !$('setupPanel').classList.contains('is-hidden')) {
             if (state.currentMode === 'word') gameData.words = inputEl.value;
@@ -474,6 +596,7 @@
 
         renderPresets();
         updateItemCountBadge();
+        if (!isHydrating && setsLib && previousMode !== state.currentMode) setsLib.markDirty();
         playTone('click');
     }
 
@@ -686,6 +809,13 @@
     }
 
     function returnToSetup() {
+        if (pendingWorkspaceMode) {
+            state.currentMode = pendingWorkspaceMode;
+            pendingWorkspaceMode = null;
+            var pendingInput = $('wordInput');
+            if (pendingInput) pendingInput.value = state.currentMode === 'word' ? gameData.words : gameData.sentences;
+            setMode(state.currentMode);
+        }
         showScreen('setup');
         var inputEl = $('wordInput');
         if (inputEl) {
@@ -950,6 +1080,8 @@
         }
 
         // Teacher mode setup
+        var initialInput = $('wordInput');
+        if (initialInput) initialInput.value = state.currentMode === 'word' ? gameData.words : gameData.sentences;
         setMode(state.currentMode);
         showScreen('setup');
 
@@ -978,7 +1110,7 @@
 
         initBroadcastChannel();
         refreshIcons();
-        hydrateCloudData();
+        initSetsLibrary();
     }
 
     if (document.readyState === 'loading') {

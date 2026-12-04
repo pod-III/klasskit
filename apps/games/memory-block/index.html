@@ -18,6 +18,7 @@
         rel="stylesheet">
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="../../../components/input-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
     <style>
         :root {
             --pink: #FF6B95;
@@ -135,6 +136,19 @@
         .game-card {
             max-width: 600px;
             width: 95%;
+        }
+
+        #sets-library-slot {
+            height: 180px;
+            max-height: 35%;
+        }
+
+        @media (min-width: 768px) {
+            #sets-library-slot {
+                width: 20rem;
+                height: auto;
+                max-height: none;
+            }
         }
 
         /* Animations */
@@ -333,7 +347,7 @@
     <div id="setup-modal"
         class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-[60] hidden transition-opacity duration-300">
         <div
-            class="bg-white dark:bg-slate-900 border-[3px] border-slate-900 dark:border-slate-500 rounded-[2.5rem] p-6 sm:p-8 neo-shadow max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto flex flex-col">
+            class="bg-white dark:bg-slate-900 border-[3px] border-slate-900 dark:border-slate-500 rounded-[2.5rem] p-6 sm:p-8 neo-shadow max-w-5xl w-full mx-4 h-[90vh] flex flex-col min-h-0 overflow-hidden">
             <div class="flex justify-between items-center mb-6 border-b-2 border-slate-100 dark:border-slate-700 pb-4">
                 <div>
                     <h2 class="text-2xl font-display font-bold text-slate-900 dark:text-white">Classroom Setup</h2>
@@ -344,7 +358,9 @@
                         data-lucide="x" class="w-6 h-6"></i></button>
             </div>
 
-            <div id="setup-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8 overflow-y-auto pr-2 max-h-[60vh]">
+            <div class="flex flex-col md:flex-row gap-4 flex-1 min-h-0">
+                <div id="sets-library-slot" class="shrink-0 min-h-0"></div>
+                <div id="setup-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 content-start flex-1 min-h-0 overflow-y-auto pr-2"></div>
             </div>
 
             <div class="flex flex-col sm:flex-row gap-3 mt-auto pt-4 border-t-2 border-slate-100 dark:border-slate-700">
@@ -527,15 +543,45 @@
         }
 
         async function putImg(url, blob) {
-            try {
-                const db = await initDB();
-                db.transaction(IMG_STORE, 'readwrite').objectStore(IMG_STORE).put(blob, url);
-            } catch(e) { }
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction(IMG_STORE, 'readwrite');
+                transaction.objectStore(IMG_STORE).put(blob, url);
+                transaction.oncomplete = () => resolve();
+                transaction.onerror = () => reject(transaction.error || new Error('Image storage failed'));
+                transaction.onabort = () => reject(transaction.error || new Error('Image storage was aborted'));
+            });
         }
 
         const blobCache = new Map();
 
+        const IDB_IMG_PREFIX = 'kk_idb_img:';
+        const refToData = new Map();
+        const dataToRef = new Map();
+
+        // Local (guest) images are kept in IndexedDB so saved sets only store a short reference.
+        async function externalizeImg(val) {
+            if (typeof val !== 'string' || !val.startsWith('data:')) return val || '';
+            const existing = dataToRef.get(val);
+            if (existing) return existing;
+            const ref = IDB_IMG_PREFIX + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+            await putImg(ref, val);
+            dataToRef.set(val, ref);
+            refToData.set(ref, val);
+            return ref;
+        }
+
         async function resolveAndCache(url) {
+            if (typeof url === 'string' && url.startsWith(IDB_IMG_PREFIX)) {
+                if (refToData.has(url)) return refToData.get(url);
+                const stored = await getImg(url);
+                if (typeof stored === 'string' && stored) {
+                    refToData.set(url, stored);
+                    dataToRef.set(stored, url);
+                    return stored;
+                }
+                return '';
+            }
             if (!url || !url.includes('klasskit-media')) return url;
             if (blobCache.has(url)) return blobCache.get(url);
 
@@ -564,9 +610,13 @@
         }
 
         async function saveSettings(settings) {
-            const transaction = dataBase.transaction([STORE_NAME], 'readwrite');
-            const store = transaction.objectStore(STORE_NAME);
-            store.put(settings, 'current_config');
+            return new Promise((resolve, reject) => {
+                const transaction = dataBase.transaction([STORE_NAME], 'readwrite');
+                transaction.objectStore(STORE_NAME).put(settings, 'current_config');
+                transaction.oncomplete = () => resolve();
+                transaction.onerror = () => reject(transaction.error);
+                transaction.onabort = () => reject(transaction.error);
+            });
         }
 
         function loadSettings() {
@@ -616,9 +666,16 @@
         let started = false;
         let canClick = false;
         let level = 0;
+        let gameVersion = 0;
 
         // Stores text/images. Keys match IDs in ALL_COLORS
         let customData = {};
+        let draftData = null;
+        let draftFiles = {};
+        let draftVersion = 0;
+        let pendingImages = 0;
+        let setsLib = null;
+        let isHydrating = true;
 
         // --- DOM Elements ---
         const modal = document.getElementById('modal-overlay');
@@ -634,66 +691,142 @@
         const statusBar = document.getElementById('status-bar');
         const setupGrid = document.getElementById('setup-grid');
 
+        function normalizeWorkspace(ws) {
+            const size = Number(ws?.gridSize) === 3 ? 3 : 2;
+            const data = ws?.customData && typeof ws.customData === 'object' ? ws.customData : {};
+            const modes = data['2'] || data['3'] ? data : { [size]: data };
+            const clean = JSON.parse(JSON.stringify({ 2: modes[2] || {}, 3: modes[3] || {} }));
+            return { gridSize: size, customData: clean };
+        }
+
+        async function normalizeWorkspaceImages(ws) {
+            const normalized = normalizeWorkspace(ws);
+            for (const mode of [2, 3]) {
+                for (const item of Object.values(normalized.customData[mode])) {
+                    if (item && typeof item.img === 'string') item.img = await externalizeImg(item.img);
+                }
+            }
+            return normalized;
+        }
+
+        function getWorkspace() {
+            return normalizeWorkspace({ gridSize, customData: draftData || customData });
+        }
+
+        async function applyWorkspace(ws, { source } = {}) {
+            const previousHydrating = isHydrating;
+            isHydrating = true;
+            try {
+                const normalized = await normalizeWorkspaceImages(ws);
+                if (started && normalized.gridSize !== gridSize) {
+                    gameVersion++;
+                    started = false;
+                    canClick = false;
+                    gameContainer.classList.add('hidden');
+                    modal.classList.remove('hidden');
+                }
+                customData = normalized.customData;
+                draftVersion++;
+                draftFiles = {};
+                draftData = setupModal.classList.contains('hidden') ? null : normalized.customData;
+                setMode(normalized.gridSize);
+                if (draftData) {
+                    renderSetupInputs();
+                    updateSetupModeText();
+                }
+                renderGameGrid();
+                if (source !== 'initial') await saveSettings(customData);
+            } catch (error) {
+                console.error('Could not persist workspace image', error);
+                showToast('Could not load this set because an image could not be saved locally.', 'error');
+                throw error;
+            } finally {
+                isHydrating = previousHydrating;
+            }
+        }
+
+        function legacyCloudFields() {
+            const data = normalizeWorkspace({ gridSize, customData }).customData;
+            for (const mode of [2, 3]) {
+                for (const item of Object.values(data[mode])) {
+                    item.img = typeof item.img === 'string' && item.img.startsWith('http') ? item.img : '';
+                }
+            }
+            return { gridSize, customData: data };
+        }
+
+        function cloudSafeWorkspace(workspace) {
+            const data = normalizeWorkspace(workspace);
+            for (const mode of [2, 3]) {
+                for (const item of Object.values(data.customData[mode])) {
+                    item.img = typeof item.img === 'string' && item.img.startsWith('http') ? item.img : '';
+                }
+            }
+            return data;
+        }
+
         // --- Initialization ---
         window.onload = async () => {
             await requireAuth();
-
             try {
                 await initDB();
-
                 const cloudData = await loadProgress('memory_block');
-                if (cloudData) {
-                    gridSize = cloudData.gridSize || 2;
-                    // Support legacy format and new mode-specific format
-                    if (cloudData.customData && !cloudData.customData['2']) {
-                        // Migrating legacy global data to current mode
-                        customData = { 2: {}, 3: {} };
-                        customData[gridSize] = cloudData.customData;
-                    } else {
-                        customData = cloudData.customData || { 2: {}, 3: {} };
-                    }
-                } else {
-                    const saved = await loadSettings();
-                    if (saved && !saved['2']) {
-                        customData = { 2: saved, 3: {} };
-                    } else {
-                        customData = saved || { 2: {}, 3: {} };
-                    }
+                const saved = cloudData || { gridSize: 2, customData: await loadSettings() };
+                const legacyWorkspace = normalizeWorkspace(saved);
+                await applyWorkspace(legacyWorkspace, { source: 'initial' });
+                if (window.KlassKitSets?.create) {
+                    setsLib = window.KlassKitSets.create({
+                        id: 'memory-block', appId: 'memory-block', title: 'Saved Block Sets',
+                        accentColor: 'blue', unitLabel: 'set', unitLabelPlural: 'sets',
+                        untitledLabel: 'Untitled Set', unsavedSessionLabel: 'Unsaved Set',
+                        mountBar: '#sets-library-slot', inlineLibrary: true, enableCtrlS: true,
+                        storageKey: 'kk_memory_block_ws', libraryKey: 'kk_memory_block_sets',
+                        metaKey: 'kk_memory_block_meta', cloudToolKey: 'memory_block',
+                        getWorkspace,
+                        serializeSet: (ws) => normalizeWorkspace(ws),
+                        deserializeSet: (rec) => normalizeWorkspace(rec),
+                        getSetMeta: (rec) => `${Number(rec.gridSize) === 3 ? '3×3' : '2×2'} grid`,
+                        isWorkspacePristine: (ws) => {
+                            const data = normalizeWorkspace(ws).customData;
+                            return [2, 3].every(mode => Object.values(data[mode]).every(item => !item.text && !item.img));
+                        },
+                        applyWorkspace,
+                        createBlankWorkspace: () => applyWorkspace({ gridSize: 2, customData: { 2: {}, 3: {} } }),
+                        legacyImport: async () => ({ sets: [] }),
+                        parseCloudPayload: (raw) => ({
+                            workspace: raw.workspace || null, sets: raw.sets || [],
+                            meta: raw.meta, deletedIds: raw.deletedIds
+                        }),
+                        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
+                            ...legacyCloudFields(),
+                            workspace: cloudSafeWorkspace(workspace),
+                            sets: (sets || []).map((set) => ({ ...set, ...cloudSafeWorkspace(set) })),
+                            meta,
+                            deletedIds
+                        })
+                    });
+                    const boot = setsLib.initLocal();
+                    if (boot?.workspace) await applyWorkspace(boot.workspace);
+                    setsLib.renderBar();
+                    await setsLib.runLegacyImport();
+                    await setsLib.syncFromCloud();
+                    if (!boot?.workspace) setsLib.flush();
                 }
-                
-                // Ensure both modes initialized
-                if (!customData['2']) customData['2'] = {};
-                if (!customData['3']) customData['3'] = {};
-
-                setMode(gridSize);
             } catch (err) {
-                console.error("DB Error", err);
+                console.error('DB Error', err);
+            } finally {
+                isHydrating = false;
             }
         };
 
         function syncToCloud() {
-            if (window.syncTimeout) clearTimeout(window.syncTimeout);
-            window.syncTimeout = setTimeout(() => {
-                const cloudPayload = {
-                    gridSize: gridSize,
-                    customData: {}
-                };
-                
-                // Sync all modes
-                [2, 3].forEach(mode => {
-                    cloudPayload.customData[mode] = {};
-                    const modeData = customData[mode] || {};
-                    Object.keys(modeData).forEach(k => {
-                        const data = modeData[k];
-                        cloudPayload.customData[mode][k] = { 
-                            text: data.text, 
-                            img: (data.img && data.img.startsWith('http')) ? data.img : "" 
-                        };
-                    });
-                });
-
-                saveProgress('memory_block', cloudPayload);
-            }, 2000);
+            if (isHydrating) return;
+            if (setsLib) {
+                setsLib.markDirty();
+            } else {
+                if (window.syncTimeout) clearTimeout(window.syncTimeout);
+                window.syncTimeout = setTimeout(() => saveProgress('memory_block', legacyCloudFields()), 2000);
+            }
         }
 
         // --- Mode Switching ---
@@ -761,7 +894,7 @@
                 const span = document.createElement('span');
                 span.id = `text-display-${colorKey}`;
                 span.className = "text-white font-display font-bold text-md sm:text-xl drop-shadow-md tracking-wide uppercase";
-                span.innerText = data.text;
+                span.innerText = data.text || '';
 
                 contentDiv.appendChild(img);
                 contentDiv.appendChild(span);
@@ -796,7 +929,8 @@
                     playLevelUpSound();
                     statusBar.innerHTML = `<span class="text-[#00E676] flex items-center gap-2"><i data-lucide="check-circle" class="w-5 h-5"></i> Great Job!</span>`;
                     lucide.createIcons();
-                    setTimeout(nextSequence, 1200);
+                    const version = gameVersion;
+                    setTimeout(() => { if (version === gameVersion) nextSequence(); }, 1200);
                 }
             } else {
                 handleGameOver();
@@ -816,15 +950,18 @@
 
             const speed = Math.max(300, 800 - (level * 40));
 
+            const version = gameVersion;
             setTimeout(() => {
+                if (version !== gameVersion) return;
                 let i = 0;
                 const interval = setInterval(() => {
+                    if (version !== gameVersion) { clearInterval(interval); return; }
                     flashButton(gameSequence[i]);
                     playTone(ALL_COLORS[gameSequence[i]].freq);
                     i++;
                     if (i >= gameSequence.length) {
                         clearInterval(interval);
-                        setTimeout(() => setTurn(true), speed);
+                        setTimeout(() => { if (version === gameVersion) setTurn(true); }, speed);
                     }
                 }, speed);
             }, 800);
@@ -832,20 +969,33 @@
 
         // --- Setup Logic ---
         function openSetup() {
-            // Render setup inputs based on CURRENT mode
+            draftVersion++;
+            draftData = normalizeWorkspace({ gridSize, customData }).customData;
+            draftFiles = {};
             renderSetupInputs();
-            document.getElementById('setup-mode-text').innerText = gridSize === 2 ? "2x2 Grid (Easy)" : "3x3 Grid (Hard)";
+            updateSetupModeText();
             setupModal.classList.remove('hidden');
         }
 
-        function hideSetup() { setupModal.classList.add('hidden'); }
+        function updateSetupModeText() {
+            document.getElementById('setup-mode-text').innerText = gridSize === 2 ? "2x2 Grid (Easy)" : "3x3 Grid (Hard)";
+        }
+
+        function hideSetup() {
+            const changed = draftData && JSON.stringify(draftData) !== JSON.stringify(customData);
+            draftVersion++;
+            draftData = null;
+            draftFiles = {};
+            setupModal.classList.add('hidden');
+            if (changed) syncToCloud();
+        }
 
         function renderSetupInputs() {
             setupGrid.innerHTML = '';
             // Only show inputs for the colors used in the current difficulty
             currentColors.forEach(key => {
                 const config = ALL_COLORS[key];
-                const modeData = customData[gridSize] || {};
+                const modeData = (draftData || customData)[gridSize] || {};
                 const data = modeData[key] || { text: "", img: "" };
 
                 // Card HTML
@@ -861,10 +1011,10 @@
                     </div>
                     
                     <div id="preview-${key}" class="w-full aspect-square rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600 mb-3 overflow-hidden flex items-center justify-center bg-white/50 dark:bg-slate-900/60">
-                        ${data.img ? `<img src="" data-src="${data.img}" class="w-full h-full object-cover">` : `<i data-lucide="image" class="w-8 h-8 text-slate-300 dark:text-slate-600"></i>`}
+                        ${data.img ? `<img src="" class="w-full h-full object-cover">` : `<i data-lucide="image" class="w-8 h-8 text-slate-300 dark:text-slate-600"></i>`}
                     </div>
 
-                    <input type="text" id="input-text-${key}" value="${data.text}" placeholder="e.g. Word" class="w-full border-2 border-slate-200 dark:border-slate-600 focus:border-slate-900 dark:focus:border-slate-400 rounded-xl p-2 mb-3 text-sm font-bold text-slate-700 dark:text-white focus:outline-none transition-colors bg-white dark:bg-slate-900">
+                    <input type="text" id="input-text-${key}" placeholder="e.g. Word" class="w-full border-2 border-slate-200 dark:border-slate-600 focus:border-slate-900 dark:focus:border-slate-400 rounded-xl p-2 mb-3 text-sm font-bold text-slate-700 dark:text-white focus:outline-none transition-colors bg-white dark:bg-slate-900">
                     
                     <div class="file-input-wrapper w-full">
                         <button class="w-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-600 hover:border-slate-900 dark:hover:border-slate-400 text-slate-600 dark:text-slate-300 rounded-xl py-2 text-xs font-bold flex items-center justify-center gap-2 transition-colors">
@@ -874,10 +1024,17 @@
                     </div>
                 `;
                 setupGrid.appendChild(div);
+                const textInput = div.querySelector(`#input-text-${key}`);
+                textInput.value = data.text || '';
+                textInput.addEventListener('input', () => {
+                    if (!draftData[gridSize][key]) draftData[gridSize][key] = {};
+                    draftData[gridSize][key].text = textInput.value;
+                    syncToCloud();
+                });
 
                 // Resolve preview image if exists
                 if (data.img) {
-                    const pImg = div.querySelector(`img[data-src]`);
+                    const pImg = div.querySelector('img');
                     resolveAndCache(data.img).then(url => { if (pImg) pImg.src = url; });
                 }
             });
@@ -886,72 +1043,96 @@
 
         function updateFileLabel(key) {
             const input = document.getElementById(`input-img-${key}`);
-            const label = document.getElementById(`label-${key}`);
-            if (input.files && input.files[0]) {
-                label.innerText = "New Image Selected";
-                label.parentElement.classList.add('bg-blue-50', 'text-blue-600', 'border-blue-200');
-            }
+            const file = input.files?.[0];
+            if (!file) return;
+            const version = draftVersion;
+            const mode = gridSize;
+            const reader = new FileReader();
+            pendingImages++;
+            document.getElementById('sets-library-slot').inert = true;
+            document.getElementById('save-btn').disabled = true;
+            const finish = () => {
+                pendingImages--;
+                if (!pendingImages) {
+                    document.getElementById('sets-library-slot').inert = false;
+                    document.getElementById('save-btn').disabled = false;
+                }
+            };
+            reader.onload = async () => {
+                try {
+                    if (version !== draftVersion || !draftData || input.files?.[0] !== file) return;
+                    const imageRef = await externalizeImg(reader.result);
+                    if (version !== draftVersion || !draftData || input.files?.[0] !== file) return;
+                    if (!draftData[mode][key]) draftData[mode][key] = {};
+                    draftData[mode][key].img = imageRef;
+                    draftFiles[key] = file;
+                    document.getElementById(`label-${key}`).innerText = 'New Image Selected';
+                    syncToCloud();
+                } catch (error) {
+                    console.error('Could not save image locally', error);
+                    showToast('Could not save image locally. Please try again.', 'error');
+                } finally {
+                    finish();
+                }
+            };
+            reader.onerror = () => {
+                showToast('Could not read image', 'error');
+                finish();
+            };
+            reader.onabort = () => {
+                showToast('Image reading was cancelled', 'error');
+                finish();
+            };
+            reader.readAsDataURL(file);
         }
 
         async function saveSetup() {
+            if (pendingImages || !draftData) return;
             const saveBtn = document.getElementById('save-btn');
+            const version = draftVersion;
+            const mode = gridSize;
+            const nextData = normalizeWorkspace({ gridSize, customData: draftData }).customData;
+            const files = { ...draftFiles };
+            saveBtn.disabled = true;
+            setupGrid.inert = true;
+            document.getElementById('sets-library-slot').inert = true;
             saveBtn.innerHTML = `<i data-lucide="loader-2" class="animate-spin w-5 h-5"></i> Saving...`;
             lucide.createIcons();
-
-            const user = await getCloudUser();
-            const canUpload = Boolean(user);
-
-            const promises = currentColors.map(key => {
-                return new Promise(async (resolve) => {
-                    const textVal = document.getElementById(`input-text-${key}`).value;
-                    const fileInput = document.getElementById(`input-img-${key}`);
-
-                    if (!customData[gridSize]) customData[gridSize] = {};
-                    if (!customData[gridSize][key]) customData[gridSize][key] = {};
-                    
-                    customData[gridSize][key].text = textVal;
-
-                    if (fileInput.files && fileInput.files[0]) {
-                        try {
-                            if (canUpload) {
-                                customData[gridSize][key].img = await uploadMedia(fileInput.files[0], 'memory_block', gridSize.toString());
-                                resolve();
-                            } else {
-                                const reader = new FileReader();
-                                reader.onload = function (e) {
-                                    customData[gridSize][key].img = e.target.result;
-                                    resolve();
-                                }
-                                reader.readAsDataURL(fileInput.files[0]);
-                            }
-                        } catch (err) {
-                            console.error("Image upload failed", err);
-                            resolve();
-                        }
-                    } else {
-                        resolve();
+            try {
+                const user = await getCloudUser();
+                if (user) {
+                    const uploads = await Promise.allSettled(Object.entries(files).map(
+                        ([key, file]) => uploadMedia(file, 'memory_block', setsLib?.getActiveId() || 'workspace')
+                    ));
+                    const failedUpload = uploads.find((result) => result.status === 'rejected');
+                    if (failedUpload) {
+                        console.error('Image upload failed', failedUpload.reason);
+                        showToast('Could not upload image. Please try again.', 'error');
+                        return;
                     }
-                });
-            });
-
-            await Promise.all(promises);
-            await saveSettings(customData);
-            syncToCloud();
-
-            // If inside game, refresh grid immediately
-            if (!gameContainer.classList.contains('hidden')) {
+                    Object.entries(files).forEach(([key], index) => {
+                        nextData[mode][key].img = uploads[index].value;
+                    });
+                }
+                if (version !== draftVersion) return;
+                customData = nextData;
+                draftData = normalizeWorkspace({ gridSize, customData }).customData;
+                draftFiles = {};
+                await saveSettings(customData);
                 renderGameGrid();
-            }
-
-            setTimeout(() => {
+                syncToCloud();
+                hideSetup();
+            } finally {
+                saveBtn.disabled = false;
+                setupGrid.inert = false;
+                document.getElementById('sets-library-slot').inert = false;
                 saveBtn.innerHTML = `<i data-lucide="save" class="w-5 h-5"></i> SAVE CHANGES`;
                 lucide.createIcons();
-                hideSetup();
-            }, 500);
+            }
         }
 
         async function clearData() {
-            const confirmed = await showConfirmModal("Reset all customizations for this mode (including cloud images)?", {
+            const confirmed = await showConfirmModal("Reset all customizations for this mode? Saved sets and their images will be kept.", {
                 title: "Reset Data?",
                 confirmText: "Reset",
                 cancelText: "Cancel",
@@ -959,20 +1140,17 @@
                 iconColor: "red"
             });
             if (confirmed) {
-                const user = await getCloudUser();
-                if (user) {
-                    // Purge cloud folder for this specific mode
-                    await deleteFolder(`${user.id}/memory_block/${gridSize}`).catch(e => console.warn(e));
-                }
-
+                draftVersion++;
+                draftFiles = {};
                 if (!customData[gridSize]) customData[gridSize] = {};
                 currentColors.forEach(k => {
                     customData[gridSize][k] = { text: "", img: "" };
                 });
-                
+                draftData = normalizeWorkspace({ gridSize, customData }).customData;
                 await saveSettings(customData);
                 syncToCloud();
                 renderSetupInputs();
+                renderGameGrid();
                 showToast("Cleared all data for this mode", "success");
             }
         }
@@ -1034,6 +1212,7 @@
         }
 
         function resetGame() {
+            gameVersion++;
             level = 0;
             gameSequence = [];
             started = true;

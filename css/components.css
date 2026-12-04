@@ -16,8 +16,8 @@ a:where(.btn-chunky),
   align-items: center;
   justify-content: center;
 
-  border: var(--border-width-medium) solid var(--border-primary);
-  box-shadow: 0 4px 0 var(--shadow-color);
+  border: var(--border-width-thick) solid var(--border-ink);
+  box-shadow: 4px 4px 0 var(--shadow-ink);
 
   cursor: pointer;
   user-select: none;
@@ -35,12 +35,12 @@ a:where(.btn-chunky),
 
 .btn-chunky:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 6px 0 var(--shadow-color);
+  box-shadow: 6px 6px 0 var(--shadow-ink);
 }
 
 .btn-chunky:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow: 0 0 0 var(--shadow-color);
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--shadow-ink);
 }
 
 .btn-chunky:disabled {
@@ -57,8 +57,8 @@ a:where(.btn-chunky),
 .btn-chunky.active {
   background-color: var(--border-primary);
   color: var(--bg-primary);
-  transform: translateY(4px);
-  box-shadow: 0 0 0 transparent;
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--shadow-ink);
 }
 
 /* --- Stick Buttons --- */
@@ -71,7 +71,7 @@ a:where(.btn-chunky),
   align-items: center;
   justify-content: center;
 
-  background: var(--bg-secondary);
+  background: var(--bg-glass);
   color: var(--text-primary);
   border: var(--border-width-medium) solid var(--border-primary);
   border-radius: var(--radius-md);
@@ -97,15 +97,15 @@ a:where(.btn-chunky),
 
 /* --- Glassmorphism Card --- */
 :where(.glass-card) {
-  background: var(--bg-secondary);
+  background: var(--bg-glass);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 3px solid var(--border-primary);
-  box-shadow: 6px 6px 0px var(--shadow-color), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  box-shadow: 6px 6px 0px var(--shadow-ink), inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
 html:where(.dark) :where(.glass-card) {
-  box-shadow: 6px 6px 0px var(--shadow-color), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 6px 6px 0px var(--shadow-ink), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 /* --- Hub Cards --- */

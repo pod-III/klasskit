@@ -71,6 +71,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script defer src="/supabase.js"></script>
     <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="../../../components/sets-library.js"></script>
     <script defer src="./script.js?v=2"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
@@ -236,7 +237,10 @@
                 </div>
             </div>
 
-            <div id="editorList" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4"></div>
+            <div class="editor-workspace flex-1 min-h-0">
+                <div id="sets-library-slot" class="editor-library min-h-0"></div>
+                <div id="editorList" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4"></div>
+            </div>
 
             <div class="p-4 sm:p-5 border-t-3 border-dark dark:border-slate-500 bg-white/70 dark:bg-slate-900/70 flex flex-wrap items-center gap-2.5">
                 <button type="button" onclick="App.addNewRow()"

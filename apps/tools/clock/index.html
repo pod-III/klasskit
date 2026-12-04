@@ -65,11 +65,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 
-    <!-- Global Base, Tailwind & Local Styles (Cache-busted ?v=3) -->
+    <!-- Global Base, Tailwind & Local Styles -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=3" />
     <link rel="stylesheet" href="../../../css/base.css?v=3" />
     <link rel="stylesheet" href="../../../css/components.css?v=3" />
-    <link rel="stylesheet" href="./style.css?v=3">
+    <link rel="stylesheet" href="./style.css?v=4">
     <script defer src="/js/analytics.js"></script>
 </head>
 
@@ -628,9 +628,9 @@
                     <!-- 3C. TRAFFIC LIGHT VISUAL -->
                     <div id="timer-visual-traffic" class="timer-visual-pane absolute inset-0 flex-col items-center justify-center gap-3 px-4">
                         <div class="flex items-center gap-4 px-5 py-2.5 rounded-2xl border-[3px] border-[#1e293b] dark:border-slate-600 bg-slate-900 shadow-[4px_4px_0px_0px_#1e293b]">
-                            <div id="traffic-lamp-green" class="traffic-lamp lit w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-green border-2 border-white/40"></div>
-                            <div id="traffic-lamp-yellow" class="traffic-lamp dim w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-yellow border-2 border-white/40"></div>
-                            <div id="traffic-lamp-pink" class="traffic-lamp dim w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-pink border-2 border-white/40"></div>
+                            <div id="traffic-lamp-green" class="traffic-lamp traffic-signal-green lit w-11 h-11 sm:w-14 sm:h-14 rounded-full border-2 border-white/40"></div>
+                            <div id="traffic-lamp-yellow" class="traffic-lamp traffic-signal-yellow dim w-11 h-11 sm:w-14 sm:h-14 rounded-full border-2 border-white/40"></div>
+                            <div id="traffic-lamp-red" class="traffic-lamp traffic-signal-red dim w-11 h-11 sm:w-14 sm:h-14 rounded-full border-2 border-white/40"></div>
                         </div>
 
                         <button type="button" onclick="timerEditFromStage()" id="t-traffic-display"
@@ -639,9 +639,9 @@
 
                         <div id="timer-traffic-bar-wrap" class="w-full max-w-xl flex flex-col gap-1.5">
                             <div id="timer-traffic-track" class="w-full h-5 rounded-full border-2 border-[#1e293b] dark:border-slate-600 bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                                <div id="timer-traffic-fill" class="traffic-bar-fill h-full bg-green" style="width: 100%"></div>
+                                <div id="timer-traffic-fill" class="traffic-bar-fill traffic-signal-green h-full" style="width: 100%"></div>
                             </div>
-                            <div id="timer-traffic-status" class="font-heading font-bold text-xs sm:text-sm uppercase tracking-widest text-green">
+                            <div id="timer-traffic-status" class="traffic-status-green font-heading font-bold text-xs sm:text-sm uppercase tracking-widest">
                                 WORK TIME
                             </div>
                         </div>

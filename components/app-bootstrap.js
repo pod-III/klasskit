@@ -30,6 +30,9 @@
     'cobalt-lime',
     'paper',
     'legacy',
+    'earthy',
+    'sky',
+    'forest',
   ]);
 
   function readStoredTheme(key) {

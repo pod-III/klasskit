@@ -10,6 +10,8 @@
     var SCORE_KEY = 'englishGameScore';
     var THEME_KEY = 'theme_fill-it';
     var PREFS_KEY = 'kk_fill_it_prefs_v2';
+    var setsLib = null;
+    var isHydrating = false;
 
     var ICON_FALLBACKS = {
         'edit-3': 'pen-line',
@@ -197,7 +199,9 @@
     function syncToCloud() {
         if (state.syncTimeout) clearTimeout(state.syncTimeout);
         state.syncTimeout = setTimeout(function () {
-            if (typeof window.saveProgress === 'function') {
+            if (setsLib) {
+                setsLib.syncNow();
+            } else if (typeof window.saveProgress === 'function') {
                 window.saveProgress('fill_it', {
                     questions: state.questions,
                     score: state.score,
@@ -222,6 +226,86 @@
         } catch (e) {
             // ignore
         }
+    }
+
+    function markWorkspaceDirty() {
+        if (!isHydrating && setsLib) setsLib.markDirty();
+    }
+
+    function getWorkspace() {
+        var modal = $('manageModal');
+        return {
+            questions: modal && modal.classList.contains('open') ? state.editorQuestions : state.questions
+        };
+    }
+
+    function applyWorkspace(workspace) {
+        if (!workspace || !Array.isArray(workspace.questions)) return;
+        var wasHydrating = isHydrating;
+        isHydrating = true;
+        try {
+            state.questions = workspace.questions.map(migrateOldQuestion).filter(Boolean);
+            state.editorQuestions = JSON.parse(JSON.stringify(state.questions));
+            persistLocalQuestions();
+            rebuildOrderQueue(false);
+            renderEditorList();
+            renderQuestionAtIndex(state.orderQueue[0] || 0);
+        } finally {
+            isHydrating = wasHydrating;
+        }
+    }
+
+    function initSetsLibrary() {
+        if (!window.KlassKitSets || typeof window.KlassKitSets.create !== 'function') return null;
+        setsLib = window.KlassKitSets.create({
+            id: 'fill-it',
+            appId: 'fill-it',
+            title: 'Saved Passage Sets',
+            accentColor: 'blue',
+            unitLabel: 'passage set',
+            unitLabelPlural: 'passage sets',
+            untitledLabel: 'Untitled Passage Set',
+            unsavedSessionLabel: 'Unsaved Set',
+            mountBar: '#sets-library-slot',
+            inlineLibrary: true,
+            enableCtrlS: true,
+            storageKey: 'kk_fill_it_ws',
+            libraryKey: 'kk_fill_it_sets',
+            metaKey: 'kk_fill_it_meta',
+            cloudToolKey: 'fill_it',
+            getWorkspace: getWorkspace,
+            serializeSet: function (workspace) { return { questions: workspace.questions || [] }; },
+            deserializeSet: function (record) { return { questions: record.questions || [] }; },
+            getSetMeta: function (record) {
+                var count = Array.isArray(record.questions) ? record.questions.length : 0;
+                return count + (count === 1 ? ' passage' : ' passages');
+            },
+            isWorkspacePristine: function (workspace) {
+                return !workspace || !Array.isArray(workspace.questions) || workspace.questions.length === 0 ||
+                    JSON.stringify(workspace.questions) === JSON.stringify(buildDefaultQuestions());
+            },
+            applyWorkspace: applyWorkspace,
+            createBlankWorkspace: function () { applyWorkspace({ questions: [] }); },
+            legacyImport: function (context) {
+                return { workspace: context.currentWorkspace ? null : getWorkspace() };
+            },
+            parseCloudPayload: function (raw) {
+                if (!raw || typeof raw !== 'object') return {};
+                return { workspace: raw.workspace, sets: raw.sets, meta: raw.meta, deletedIds: raw.deletedIds };
+            },
+            buildCloudPayload: function (data) {
+                return {
+                    questions: state.questions,
+                    score: state.score,
+                    theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+                    workspace: data.workspace,
+                    sets: data.sets,
+                    meta: data.meta,
+                    deletedIds: data.deletedIds
+                };
+            }
+        });
+        return setsLib;
     }
 
     // --- Theme & Mode Toggles ---
@@ -678,6 +762,10 @@
     function closeManageModal() {
         var modal = $('manageModal');
         if (modal) modal.classList.remove('open');
+        if (JSON.stringify(state.editorQuestions) !== JSON.stringify(state.questions)) {
+            state.editorQuestions = JSON.parse(JSON.stringify(state.questions));
+            markWorkspaceDirty();
+        }
     }
 
     function buildRowTokensHTML(q, rowIndex) {
@@ -762,6 +850,7 @@
             }
         });
 
+        markWorkspaceDirty();
         var tokenBox = $('rowTokens-' + qIndex);
         if (tokenBox) {
             tokenBox.innerHTML = buildRowTokensHTML(q, qIndex);
@@ -779,6 +868,7 @@
         var q = state.editorQuestions[qIndex];
         if (!q || !q.tokens[tIndex]) return;
         q.tokens[tIndex].isBlank = !q.tokens[tIndex].isBlank;
+        markWorkspaceDirty();
 
         var tokenBox = $('rowTokens-' + qIndex);
         if (tokenBox) {
@@ -796,6 +886,7 @@
     function updateTokenClue(qIndex, tIndex, newClue) {
         if (state.editorQuestions[qIndex] && state.editorQuestions[qIndex].tokens[tIndex]) {
             state.editorQuestions[qIndex].tokens[tIndex].clue = newClue;
+            markWorkspaceDirty();
         }
     }
 
@@ -806,6 +897,7 @@
             tokens: tokenizeText(sample)
         });
         renderEditorList();
+        markWorkspaceDirty();
         var listContainer = $('editorList');
         if (listContainer) {
             setTimeout(function () {
@@ -817,6 +909,7 @@
     function deleteRow(index) {
         state.editorQuestions.splice(index, 1);
         renderEditorList();
+        markWorkspaceDirty();
     }
 
     function saveAllQuestions() {
@@ -834,6 +927,7 @@
         state.questions = JSON.parse(JSON.stringify(state.editorQuestions));
         rebuildOrderQueue(false);
         persistLocalQuestions();
+        markWorkspaceDirty();
         syncToCloud();
         closeManageModal();
         renderQuestionAtIndex(state.orderQueue[0] || 0);
@@ -861,6 +955,7 @@
                 updateScoreUI();
                 renderEditorList();
                 renderQuestionAtIndex(state.orderQueue[0] || 0);
+                markWorkspaceDirty();
                 syncToCloud();
                 closeManageModal();
                 showToast('Default passages restored', 'rotate-ccw');
@@ -913,6 +1008,7 @@
                 rebuildOrderQueue(false);
                 state.editorQuestions = JSON.parse(JSON.stringify(migrated));
                 persistLocalQuestions();
+                markWorkspaceDirty();
                 syncToCloud();
                 renderEditorList();
                 renderQuestionAtIndex(state.orderQueue[0] || 0);
@@ -1049,6 +1145,19 @@
         updateScoreUI();
         rebuildOrderQueue(false);
         renderQuestionAtIndex(state.orderQueue[0] || 0);
+
+        if (initSetsLibrary()) {
+            isHydrating = true;
+            try {
+                var boot = setsLib.initLocal();
+                if (boot && boot.workspace) applyWorkspace(boot.workspace);
+                setsLib.renderBar();
+                await setsLib.runLegacyImport();
+                await setsLib.syncFromCloud();
+            } finally {
+                isHydrating = false;
+            }
+        }
     }
 
     window.App = {

@@ -298,26 +298,84 @@ function collectCmMediaUrlsFromPairs(pairsList) {
     return urls;
 }
 
-function getAllReferencedCmMediaUrls(excludeSetId) {
+function addCmPairsMediaRefs(refs, pairs) {
+    collectCmMediaUrlsFromPairs(pairs).forEach((url) => refs.add(url));
+}
+
+function addCmPayloadMediaRefs(refs, payload, excludeSetId, excludeMode, mode) {
+    if (!payload || typeof payload !== 'object') return;
+    const records = [
+        ...(Array.isArray(payload.sets) ? payload.sets : []),
+        ...(Array.isArray(payload.presets) ? payload.presets : [])
+    ];
+    records.forEach((record) => {
+        if (mode === excludeMode && excludeSetId != null && String(record?.id) === String(excludeSetId)) return;
+        addCmPairsMediaRefs(refs, record?.pairs);
+    });
+    addCmPairsMediaRefs(refs, payload.workspace?.pairs);
+    addCmPairsMediaRefs(refs, payload.pairs);
+}
+
+async function getAllReferencedCmMediaUrls(excludeSetId, excludeMode) {
     const refs = new Set();
-    if (_cmSetsLib) {
-        _cmSetsLib.getSets().forEach((s) => {
-            if (!s || (excludeSetId != null && s.id === excludeSetId)) return;
-            collectCmMediaUrlsFromPairs(s.pairs).forEach((u) => refs.add(u));
+    const readStored = (key) => {
+        const raw = localStorage.getItem(key);
+        return raw === null ? null : JSON.parse(raw);
+    };
+    const addStoredSets = (key, mode = null) => {
+        const stored = readStored(key);
+        if (stored === null) return;
+        if (!Array.isArray(stored)) throw new Error(`Invalid saved deck library: ${key}`);
+        stored.forEach((record) => {
+            if (mode === excludeMode && excludeSetId != null && String(record?.id) === String(excludeSetId)) return;
+            addCmPairsMediaRefs(refs, record?.pairs);
         });
-    }
-    collectCmMediaUrlsFromPairs(app.pairs).forEach((u) => refs.add(u));
+    };
+
+    addStoredSets(CM_LEGACY_LIBRARY_KEY);
+    addCmPairsMediaRefs(refs, readStored(CM_LEGACY_WORKSPACE_KEY)?.pairs);
+    Object.entries(CM_MODES).forEach(([mode]) => {
+        addStoredSets(`${CM_LEGACY_LIBRARY_KEY}__${mode}`, mode);
+        addCmPairsMediaRefs(refs, readStored(`${CM_LEGACY_WORKSPACE_KEY}__${mode}`)?.pairs);
+        const entry = _cmModeEntries[mode];
+        entry?.lib.getSets().forEach((record) => {
+            if (mode === excludeMode && excludeSetId != null && String(record?.id) === String(excludeSetId)) return;
+            addCmPairsMediaRefs(refs, record?.pairs);
+        });
+    });
+
+    (await getAllLegacyPresets()).forEach((record) => addCmPairsMediaRefs(refs, record?.pairs));
+    addCmPairsMediaRefs(refs, await readLegacyV2ReadOnly());
+
+    if (typeof loadProgress !== 'function') throw new Error('Cloud progress reader is unavailable');
+    const cloudKeys = [CM_LEGACY_CLOUD_KEY, ...Object.keys(CM_MODES).map((mode) => `card-match-${mode}`)];
+    const cloudPayloads = await Promise.all(cloudKeys.map((key) => loadProgress(key)));
+    cloudPayloads.forEach((payload, index) => {
+        const mode = index === 0 ? null : Object.keys(CM_MODES)[index - 1];
+        addCmPayloadMediaRefs(refs, payload, excludeSetId, excludeMode, mode);
+    });
+
+    addCmPairsMediaRefs(refs, app.pairs);
     return refs;
 }
 
-function cleanupOrphanedCmMedia(candidateUrls, excludeSetId) {
+async function cleanupOrphanedCmMedia(candidateUrls, excludeSetId, excludeMode) {
     if (!Array.isArray(candidateUrls) || candidateUrls.length === 0 || typeof deleteMediaFromUrl !== 'function') return;
-    const stillReferenced = getAllReferencedCmMediaUrls(excludeSetId);
-    Array.from(new Set(candidateUrls)).forEach((url) => {
-        if (url && url.includes('klasskit-media') && !stillReferenced.has(url)) {
-            deleteMediaFromUrl(url).catch((e) => console.warn('Cloud delete failed:', e));
+    let stillReferenced;
+    try {
+        stillReferenced = await getAllReferencedCmMediaUrls(excludeSetId, excludeMode);
+    } catch (e) {
+        console.warn('[CardMatch] Media reference scan failed; skipping cleanup:', e);
+        return;
+    }
+    await Promise.all(Array.from(new Set(candidateUrls)).map(async (url) => {
+        if (!url || !url.includes('klasskit-media') || stillReferenced.has(url)) return;
+        try {
+            await deleteMediaFromUrl(url);
+        } catch (e) {
+            console.warn('Cloud delete failed:', e);
         }
-    });
+    }));
 }
 
 function mergePresetWithLocalImages(cloudPreset, localPreset) {
@@ -388,27 +446,77 @@ function applyCmWorkspace(wsData, ctx) {
     }
 }
 
-function createCmSetsLibrary() {
+// Each game mode keeps its own deck library, workspace and cloud record.
+const CM_MODES = {
+    'text-definition': { label: 'Term & Definition', accent: 'pink' },
+    'text-text': { label: 'Word Match', accent: 'orange' },
+    'text-img': { label: 'Text to Image', accent: 'blue' },
+    'img-img': { label: 'Image Matching', accent: 'green' }
+};
+const CM_LEGACY_LIBRARY_KEY = 'kk_card_match_sets_v1';
+const CM_LEGACY_WORKSPACE_KEY = 'kk_card_match_workspace_v1';
+const CM_LEGACY_CLOUD_KEY = 'card-match';
+const _cmModeEntries = {};
+
+function inferCmMode(pairs) {
+    const list = Array.isArray(pairs) ? pairs : [];
+    if (list.length === 0) return 'text-definition';
+    const isImg = (it) => it && it.type === 'image';
+    if (list.every((p) => isImg(p?.item1) && isImg(p?.item2))) return 'img-img';
+    if (list.some((p) => isImg(p?.item1) || isImg(p?.item2))) return 'text-img';
+    if (list.every((p) => String(p?.item1?.content || '') === String(p?.item2?.content || ''))) return 'text-text';
+    return 'text-definition';
+}
+
+async function readCmLegacyUnified() {
+    const byId = new Map();
+    const add = (s, idx) => {
+        if (!s || typeof s !== 'object' || !Array.isArray(s.pairs)) return;
+        const id = s.id != null ? String(s.id) : 'legacy_cm_' + idx;
+        if (!byId.has(id)) byId.set(id, { ...s, id });
+    };
+    try {
+        const raw = localStorage.getItem(CM_LEGACY_LIBRARY_KEY);
+        (raw ? JSON.parse(raw) || [] : []).forEach(add);
+    } catch (e) {}
+    try {
+        let cloud = null;
+        if (typeof loadProgress === 'function') cloud = await loadProgress(CM_LEGACY_CLOUD_KEY);
+        if (cloud && typeof cloud === 'object') {
+            (Array.isArray(cloud.sets) ? cloud.sets : (Array.isArray(cloud.presets) ? cloud.presets : [])).forEach(add);
+        }
+    } catch (e) {}
+    (await getAllLegacyPresets()).forEach(add);
+    const v2 = await readLegacyV2ReadOnly();
+    if (v2 && v2.length > 0) add({ id: 'legacy_cm_v2_pairs', title: 'Migrated Pairs', pairs: v2 });
+    return Array.from(byId.values());
+}
+
+function createCmSetsLibrary(mode, entry) {
     if (!window.KlassKitSets) return null;
-    const LIBRARY_LS_KEY = 'kk_card_match_sets_v1';
-    return window.KlassKitSets.create({
-        id: 'card-match',
+    const modeInfo = CM_MODES[mode] || CM_MODES['text-definition'];
+    const LIBRARY_LS_KEY = `${CM_LEGACY_LIBRARY_KEY}__${mode}`;
+    let lib = null;
+    const isActive = () => _cmSetsLib === lib;
+    lib = window.KlassKitSets.create({
+        id: `card-match-${mode}`,
         appId: 'card-match',
-        title: 'Match Decks',
-        accentColor: 'blue',
+        title: `Match Decks · ${modeInfo.label}`,
+        accentColor: modeInfo.accent,
         unitLabel: 'pair',
         unitLabelPlural: 'pairs',
         untitledLabel: 'Untitled Deck',
         unsavedSessionLabel: 'Unsaved Deck',
         mountBar: '#sets-library-slot',
         barVariant: 'inline',
-        enableCtrlS: true,
-        storageKey: 'kk_card_match_workspace_v1',
+        enableCtrlS: false,
+        storageKey: `${CM_LEGACY_WORKSPACE_KEY}__${mode}`,
         libraryKey: LIBRARY_LS_KEY,
-        metaKey: 'kk_card_match_meta_v1',
-        cloudToolKey: 'card-match',
+        metaKey: `kk_card_match_meta_v1__${mode}`,
+        cloudToolKey: `card-match-${mode}`,
         onToast: (msg, type) => app.toast(msg, type === 'error' ? 'error' : type === 'success' ? 'success' : 'info'),
         onStateChange: ({ currentId, currentTitle, sets }) => {
+            if (!isActive()) return;
             app.activePresetId = currentId || 'workspace';
             const titleEl = document.getElementById('console-deck-title');
             if (titleEl) {
@@ -421,11 +529,21 @@ function createCmSetsLibrary() {
                 titleEl.textContent = displayTitle;
             }
         },
-        getWorkspace: () => ({
-            pairs: externalizeCmPairs(app.pairs)
-        }),
-        applyWorkspace: (wsData, ctx) => applyCmWorkspace(wsData, ctx),
+        getWorkspace: () => (isActive()
+            ? { pairs: externalizeCmPairs(app.pairs) }
+            : (entry.snapshot || { pairs: [] })),
+        applyWorkspace: (wsData, ctx) => {
+            if (!isActive()) {
+                entry.snapshot = { pairs: externalizeCmPairs(wsData?.pairs) };
+                return;
+            }
+            applyCmWorkspace(wsData, ctx);
+        },
         createBlankWorkspace: () => {
+            if (!isActive()) {
+                entry.snapshot = { pairs: [] };
+                return;
+            }
             applyCmWorkspace({ pairs: [] }, { source: 'blank' });
         },
         isWorkspacePristine: (ws) => !Array.isArray(ws?.pairs) || ws.pairs.length === 0,
@@ -475,46 +593,38 @@ function createCmSetsLibrary() {
             const existing = Array.isArray(currentSets) ? currentSets : [];
             const imported = [];
 
-            const legacyPresets = await getAllLegacyPresets();
-            legacyPresets.forEach((p, idx) => {
-                if (!p || typeof p !== 'object') return;
-                const legId = p.id != null ? String(p.id) : 'legacy_cm_' + idx;
-                if (delMap[legId]) return;
-                if (existing.some((cs) => cs.id === legId)) return;
+            (await readCmLegacyUnified()).forEach((p) => {
+                const legId = String(p.id);
+                if (delMap[legId] || existing.some((cs) => String(cs.id) === legId)) return;
+                const pairs = externalizeCmPairs(p.pairs);
+                if (inferCmMode(pairs) !== mode) return;
                 imported.push({
                     id: legId,
                     title: String(p.title || p.name || 'Saved Deck').trim() || 'Saved Deck',
-                    pairs: externalizeCmPairs(p.pairs),
-                    createdAt: Number(p.lastAccessed) || Date.now(),
-                    updatedAt: Number(p.lastAccessed) || Date.now(),
-                    lastUsed: Number(p.lastAccessed) || 0,
-                    usageCount: 0
+                    pairs,
+                    createdAt: Number(p.createdAt || p.updatedAt || p.lastAccessed) || Date.now(),
+                    updatedAt: Number(p.updatedAt || p.lastAccessed) || Date.now(),
+                    lastUsed: Number(p.lastUsed || p.lastAccessed) || 0,
+                    usageCount: Number(p.usageCount) || 0
                 });
             });
 
-            const legacyV2 = await readLegacyV2ReadOnly();
-            if (legacyV2 && legacyV2.length > 0) {
-                const v2Id = 'legacy_cm_v2_pairs';
-                if (!delMap[v2Id] && !existing.some((cs) => cs.id === v2Id) && !imported.some((cs) => cs.id === v2Id)) {
-                    imported.push({
-                        id: v2Id,
-                        title: 'Migrated Pairs',
-                        pairs: externalizeCmPairs(legacyV2),
-                        createdAt: Date.now(),
-                        updatedAt: Date.now(),
-                        lastUsed: Date.now(),
-                        usageCount: 0
-                    });
+            let workspace = null;
+            let activeId = null;
+            try {
+                const wsRaw = localStorage.getItem(CM_LEGACY_WORKSPACE_KEY);
+                const ws = wsRaw ? JSON.parse(wsRaw) : null;
+                if (ws && Array.isArray(ws.pairs) && ws.pairs.length > 0 && inferCmMode(ws.pairs) === mode) {
+                    workspace = { pairs: externalizeCmPairs(ws.pairs) };
+                    const metaRaw = localStorage.getItem('kk_card_match_meta_v1');
+                    const meta = metaRaw ? JSON.parse(metaRaw) : null;
+                    if (meta && meta.id != null && imported.some((s) => String(s.id) === String(meta.id))) activeId = meta.id;
                 }
-            }
+            } catch (e) {}
 
-            if (imported.length === 0) return null;
+            if (imported.length === 0 && !workspace) return null;
             imported.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-            return {
-                sets: imported,
-                workspace: { pairs: imported[0].pairs },
-                activeId: imported[0].id
-            };
+            return { sets: imported, workspace, activeId };
         },
         parseCloudPayload: (raw) => {
             if (!raw || typeof raw !== 'object') return null;
@@ -596,10 +706,22 @@ function createCmSetsLibrary() {
         },
         cloudAdapter: {
             deleteSet: async (id, rec) => {
-                cleanupOrphanedCmMedia(collectCmMediaUrlsFromPairs(rec?.pairs), id);
+                await cleanupOrphanedCmMedia(collectCmMediaUrlsFromPairs(rec?.pairs), id, mode);
             }
         }
     });
+    return lib;
+}
+
+function getCmModeLibrary(mode) {
+    if (!_cmModeEntries[mode]) {
+        const entry = { lib: null, snapshot: null };
+        entry.lib = createCmSetsLibrary(mode, entry);
+        if (!entry.lib) return null;
+        _cmModeEntries[mode] = entry;
+        entry.booted = false;
+    }
+    return _cmModeEntries[mode];
 }
 
 // --- 4. APP LOGIC ---
@@ -621,7 +743,6 @@ const app = {
     },
 
     openLibrary: function () {
-        if (!_cmSetsLib) _cmSetsLib = createCmSetsLibrary();
         if (_cmSetsLib) _cmSetsLib.openLibrary();
     },
 
@@ -632,57 +753,66 @@ const app = {
         this.updateSoundUI();
         this.setupEventListeners();
         this.toggleInputMode();
-
-        _cmSetsLib = createCmSetsLibrary();
-        if (_cmSetsLib) {
-            const boot = _cmSetsLib.initLocal();
-            if (boot && boot.workspace && Array.isArray(boot.workspace.pairs)) {
-                applyCmWorkspace(boot.workspace, { source: 'local' });
-            } else if (boot && boot.activeSet && Array.isArray(boot.activeSet.pairs)) {
-                applyCmWorkspace({ pairs: boot.activeSet.pairs }, { source: 'local' });
-            } else {
-                this.renderPairList();
-                const startBtn = document.getElementById('start-game-btn');
-                if (startBtn) startBtn.disabled = this.pairs.length < 2;
-            }
-            _cmSetsLib.renderBar();
-        } else {
-            this.renderPairList();
-            const startBtn = document.getElementById('start-game-btn');
-            if (startBtn) startBtn.disabled = this.pairs.length < 2;
-        }
+        this.renderPairList();
+        const startBtn = document.getElementById('start-game-btn');
+        if (startBtn) startBtn.disabled = this.pairs.length < 2;
         refreshLucideIcons();
 
-        try {
-            await dbPromise;
-        } catch (err) {
-            console.warn('[CardMatch] IndexedDB unavailable:', err);
+        this._ready = (async () => {
+            try {
+                await dbPromise;
+            } catch (err) {
+                console.warn('[CardMatch] IndexedDB unavailable:', err);
+            }
+            try {
+                if (typeof requireAuth === 'function') await requireAuth();
+            } catch (err) {
+                console.warn('[CardMatch] Auth check skipped:', err);
+            }
+        })();
+        await this._ready;
+    },
+
+    // Switches the deck library (sets, workspace, cloud record) to the chosen game mode.
+    activateModeLibrary: async function (mode) {
+        const entry = getCmModeLibrary(mode);
+        this.currentMode = mode;
+        if (!entry) return;
+        if (_cmSetsLib === entry.lib) {
+            entry.lib.renderBar();
+            return;
         }
 
         if (_cmSetsLib) {
-            try {
-                await _cmSetsLib.runLegacyImport();
-                _cmSetsLib.renderBar();
-            } catch (err) {
-                console.warn('[CardMatch] Legacy import failed:', err);
+            const prev = Object.values(_cmModeEntries).find((e) => e.lib === _cmSetsLib);
+            _cmSetsLib.flush();
+            if (prev) prev.snapshot = { pairs: externalizeCmPairs(this.pairs) };
+        }
+        _cmSetsLib = entry.lib;
+
+        if (!entry.booted) {
+            entry.booted = true;
+            const boot = entry.lib.initLocal();
+            if (boot && boot.workspace && Array.isArray(boot.workspace.pairs)) {
+                entry.snapshot = { pairs: externalizeCmPairs(boot.workspace.pairs) };
+            } else if (boot && boot.activeSet && Array.isArray(boot.activeSet.pairs)) {
+                entry.snapshot = { pairs: externalizeCmPairs(boot.activeSet.pairs) };
+            } else {
+                entry.snapshot = { pairs: [] };
             }
         }
+        applyCmWorkspace(entry.snapshot, { source: 'local' });
+        entry.lib.renderBar();
 
-        // Auth Guard + Cloud Sync
-        try {
-            if (typeof requireAuth === 'function') {
-                await requireAuth();
-            }
-        } catch (err) {
-            console.warn('[CardMatch] Auth check skipped:', err);
-        }
-
-        if (_cmSetsLib) {
+        if (!entry.synced) {
+            entry.synced = true;
+            await this._ready;
             try {
-                await _cmSetsLib.syncFromCloud();
-                _cmSetsLib.renderBar();
+                await entry.lib.runLegacyImport();
+                await entry.lib.syncFromCloud();
+                if (_cmSetsLib === entry.lib) entry.lib.renderBar();
             } catch (err) {
-                console.warn('[CardMatch] Cloud sync skipped:', err);
+                console.warn('[CardMatch] Library sync skipped:', err);
             }
         }
     },
@@ -732,6 +862,9 @@ const app = {
         document.getElementById('game-screen').classList.add('hidden');
         document.getElementById('win-modal').classList.add('hidden');
         document.getElementById('teacher-mode-btn').classList.add('hidden');
+        if (_cmSetsLib) _cmSetsLib.flush();
+        const libSlot = document.getElementById('sets-library-slot');
+        if (libSlot) libSlot.innerHTML = '';
     },
 
     showConsole: function () {
@@ -767,7 +900,7 @@ const app = {
             this.switchTab('image');
         }
         this.toggleInputMode();
-        if (_cmSetsLib) _cmSetsLib.renderBar();
+        this.activateModeLibrary(mode);
         refreshLucideIcons();
     },
 
@@ -796,6 +929,12 @@ const app = {
         }
 
         document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 's' && _cmSetsLib
+                && document.getElementById('mode-selection').classList.contains('hidden')) {
+                e.preventDefault();
+                _cmSetsLib.manualSave();
+                return;
+            }
             if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) {
                 return;
             }
@@ -1114,7 +1253,7 @@ const app = {
                 const mediaUrls = collectCmMediaUrlsFromPairs(this.pairs);
                 this.pairs = [];
                 this.saveAndRender();
-                cleanupOrphanedCmMedia(mediaUrls, null);
+                void cleanupOrphanedCmMedia(mediaUrls, null);
                 this.toast("All pairs have been cleared!", "success");
             }
         });
@@ -1250,7 +1389,7 @@ const app = {
         this.pairs.splice(idx, 1);
         this.saveAndRender();
         if (removedUrls.length > 0) {
-            cleanupOrphanedCmMedia(removedUrls, null);
+            void cleanupOrphanedCmMedia(removedUrls, null);
         }
     },
 

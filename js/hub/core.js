@@ -381,6 +381,24 @@ const Theme = {
       label: 'B&W Paper',
       tagline: 'Ink & Worksheet Minimal',
       swatches: ['#111111', '#52525b', '#d4d4d8', '#faf9f6']
+    },
+    {
+      id: 'earthy',
+      label: 'Earthy',
+      tagline: 'Warm Parchment & Terracotta',
+      swatches: ['#4D6B45', '#A84A32', '#C9963B', '#EFE8D8']
+    },
+    {
+      id: 'sky',
+      label: 'Sky',
+      tagline: 'Airy & High-Energy',
+      swatches: ['#1DA1F2', '#FFE066', '#8BA3E3', '#F2F8FD']
+    },
+    {
+      id: 'forest',
+      label: 'Forest',
+      tagline: 'Botanical & Calm',
+      swatches: ['#183B2B', '#108A4E', '#B5CE4B', '#F4F1E4']
     }
   ]).map(({ id, label, tagline, swatches }) => ({ id, label, tagline, swatches })),
 

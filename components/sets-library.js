@@ -507,7 +507,7 @@
             } catch (_) {
                 if (!quotaWarned) {
                     quotaWarned = true;
-                    notify('Local storage is full — export JSON or remove unused sets.', 'warning');
+                    notify('Local storage is full — remove unused sets to free up space.', 'warning');
                     setTimeout(() => { quotaWarned = false; }, 10000);
                 }
                 return false;

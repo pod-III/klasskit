@@ -60,7 +60,6 @@
             </div>
 
             <div class="flex items-center gap-2 flex-wrap justify-end">
-                <div id="sets-library-slot" class="shrink-0"></div>
                 <button id="sound-toggle-btn" onclick="app.toggleSound()" type="button"
                     class="btn-brutal w-10 h-10 bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl flex items-center justify-center"
                     title="Toggle Sound" aria-label="Toggle Sound" aria-pressed="true">
@@ -179,10 +178,7 @@
                         <h2 id="console-deck-title" class="font-heading text-lg sm:text-xl font-bold text-dark dark:text-white truncate leading-tight">Unsaved Deck</h2>
                     </div>
                 </div>
-                <button type="button" onclick="app.openLibrary()" class="btn-brutal bg-white dark:bg-slate-800 text-dark dark:text-white px-3.5 py-2 rounded-xl text-xs flex items-center gap-2 shrink-0 self-start sm:self-auto" title="Open Saved Match Decks" aria-label="Open Saved Match Decks">
-                    <i data-lucide="library" class="w-4 h-4 text-blue"></i>
-                    <span>My Library</span>
-                </button>
+                <div id="sets-library-slot" class="shrink-0 self-start sm:self-auto"></div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">

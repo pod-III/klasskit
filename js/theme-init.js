@@ -209,6 +209,102 @@
         shadow: '#52525B',
         themeColor: '#111113'
       }
+    },
+    {
+      id: 'earthy',
+      label: 'Earthy',
+      tagline: 'Warm Parchment & Terracotta',
+      swatches: ['#4D6B45', '#A84A32', '#C9963B', '#EFE8D8'],
+      light: {
+        bg: '#EFE8D8',
+        ruler: '#4D6B45',
+        pencil: '#C9963B',
+        pencilLower: '#A84A32',
+        eraser: '#A84A32',
+        wood: '#F8F4EA',
+        tip: '#2B2118',
+        stripe: 'rgba(255,255,255,0.35)',
+        stroke: '#2B2118',
+        shadow: '#2B2118',
+        themeColor: '#EFE8D8'
+      },
+      dark: {
+        bg: '#1C1713',
+        ruler: '#5E8554',
+        pencil: '#DCA84B',
+        pencilLower: '#C75B3F',
+        eraser: '#C75B3F',
+        wood: '#F4EDE1',
+        tip: '#120F0C',
+        stripe: 'rgba(255,255,255,0.35)',
+        stroke: '#4A3B2E',
+        shadow: '#000000',
+        themeColor: '#120F0C'
+      }
+    },
+    {
+      id: 'sky',
+      label: 'Sky',
+      tagline: 'Airy & High-Energy',
+      swatches: ['#1DA1F2', '#FFE066', '#8BA3E3', '#F2F8FD'],
+      light: {
+        bg: '#FFFFFF',
+        ruler: '#1DA1F2',
+        pencil: '#8BA3E3',
+        pencilLower: '#1DA1F2',
+        eraser: '#FFE066',
+        wood: '#F2F8FD',
+        tip: '#1E2D42',
+        stripe: 'rgba(255,255,255,0.45)',
+        stroke: '#1E2D42',
+        shadow: '#1E2D42',
+        themeColor: '#F2F8FD'
+      },
+      dark: {
+        bg: '#111D30',
+        ruler: '#38BDF8',
+        pencil: '#818CF8',
+        pencilLower: '#38BDF8',
+        eraser: '#FACC15',
+        wood: '#F0F6FC',
+        tip: '#09111E',
+        stripe: 'rgba(255,255,255,0.45)',
+        stroke: '#2D4566',
+        shadow: '#03070D',
+        themeColor: '#09111E'
+      }
+    },
+    {
+      id: 'forest',
+      label: 'Forest',
+      tagline: 'Botanical & Calm',
+      swatches: ['#183B2B', '#108A4E', '#B5CE4B', '#F4F1E4'],
+      light: {
+        bg: '#F4F1E4',
+        ruler: '#183B2B',
+        pencil: '#108A4E',
+        pencilLower: '#4A8C3C',
+        eraser: '#B5CE4B',
+        wood: '#FAF8F0',
+        tip: '#183B2B',
+        stripe: 'rgba(255,255,255,0.35)',
+        stroke: '#183B2B',
+        shadow: '#183B2B',
+        themeColor: '#F4F1E4'
+      },
+      dark: {
+        bg: '#122118',
+        ruler: '#108A4E',
+        pencil: '#C5DE59',
+        pencilLower: '#4A8C3C',
+        eraser: '#C5DE59',
+        wood: '#ECF5EE',
+        tip: '#0A140E',
+        stripe: 'rgba(255,255,255,0.35)',
+        stroke: '#2B5740',
+        shadow: '#030805',
+        themeColor: '#0A140E'
+      }
     }
   ];
 

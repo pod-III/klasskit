@@ -711,6 +711,39 @@ body.focus-stage-mode #countdown-progress-wrap {
 /* ========================================================
    CALENDAR & TRAFFIC LIGHT STYLES
    ======================================================== */
+#timer-visual-traffic {
+    --traffic-signal-green: #22c55e;
+    --traffic-signal-yellow: #facc15;
+    --traffic-signal-red: #ef4444;
+    --traffic-status-green: #15803d;
+    --traffic-status-yellow: #a16207;
+    --traffic-status-red: #b91c1c;
+}
+
+.traffic-signal-green {
+    background-color: var(--traffic-signal-green);
+}
+
+.traffic-signal-yellow {
+    background-color: var(--traffic-signal-yellow);
+}
+
+.traffic-signal-red {
+    background-color: var(--traffic-signal-red);
+}
+
+.traffic-status-green {
+    color: var(--traffic-status-green);
+}
+
+.traffic-status-yellow {
+    color: var(--traffic-status-yellow);
+}
+
+.traffic-status-red {
+    color: var(--traffic-status-red);
+}
+
 .cal-day {
     aspect-ratio: auto;
     height: 3rem;

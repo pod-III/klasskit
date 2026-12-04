@@ -1,6 +1,57 @@
 const { test, expect } = require('@playwright/test');
 
 test.describe('KlassKit Hub & Landing', () => {
+  test('applies Earthy, Sky, and Forest color themes with light/dark tokens', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => {
+      localStorage.setItem('kk_mode', 'sandbox');
+      localStorage.setItem('klasskit_colorTheme', JSON.stringify('earthy'));
+      localStorage.setItem('theme_hub', JSON.stringify('light'));
+    });
+
+    await page.goto('/hub.html', { waitUntil: 'domcontentloaded' });
+    await page.addStyleTag({ content: 'body { transition: none !important; }' });
+    const root = page.locator('html');
+    await expect(root).toHaveAttribute('data-theme', 'earthy');
+    await expect(root).not.toHaveClass(/dark/);
+
+    const cardColors = () => page.evaluate(() => {
+      const card = document.createElement('div');
+      card.className = 'bg-card text-ink border-2 border-line';
+      document.body.appendChild(card);
+      const styles = getComputedStyle(card);
+      const colors = {
+        background: styles.backgroundColor,
+        text: styles.color,
+        border: styles.borderTopColor
+      };
+      card.remove();
+      return colors;
+    });
+    expect(await cardColors()).toEqual({
+      background: 'rgb(248, 244, 234)',
+      text: 'rgb(43, 33, 24)',
+      border: 'rgb(43, 33, 24)'
+    });
+
+    await page.evaluate(() => window.KlassKitTheme.setDark(true));
+    expect(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor))
+      .toBe('rgb(18, 15, 12)');
+
+    await page.evaluate(() => window.KlassKitTheme.setColorTheme('sky'));
+    await expect(root).toHaveAttribute('data-theme', 'sky');
+    expect(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor))
+      .toBe('rgb(9, 17, 30)');
+
+    await page.evaluate(() => window.KlassKitTheme.setDark(false));
+    await page.evaluate(() => window.KlassKitTheme.setColorTheme('forest'));
+    await expect(root).toHaveAttribute('data-theme', 'forest');
+    expect(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor))
+      .toBe('rgb(244, 241, 228)');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('klasskit_colorTheme'))))
+      .toBe('forest');
+  });
+
   test('public landing page loads cleanly', async ({ page }) => {
     test.setTimeout(60000);
     const pageErrors = [];

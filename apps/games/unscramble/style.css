@@ -235,3 +235,29 @@
 }
 
 /* nothing needed below */
+
+/* Saved lists stay contained while the editor grows naturally. */
+.setup-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-height: 0;
+}
+
+.sets-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 15rem;
+}
+
+.setup-editor {
+  min-width: 0;
+  flex: 1;
+}
+
+@media (min-width: 768px) {
+  .setup-columns { flex-direction: row; }
+  .sets-sidebar { width: 18rem; height: 25rem; flex-shrink: 0; }
+}

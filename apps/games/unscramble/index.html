@@ -72,6 +72,7 @@
     <script defer src="/supabase.js"></script>
     <script defer src="https://unpkg.com/lucide@1.16.0"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
     <script defer src="./script.js?v=2"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
@@ -180,7 +181,12 @@
     <main class="flex-1 flex flex-col items-center justify-center w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
 
         <!-- 1. SETUP PANEL -->
-        <section id="setupPanel" class="w-full max-w-3xl glass-surface p-6 sm:p-8 animate-uw-pop">
+        <section id="setupPanel" class="w-full max-w-5xl glass-surface p-6 sm:p-8 animate-uw-pop">
+            <div class="setup-columns">
+            <aside class="sets-sidebar" aria-label="Saved lists">
+                <div id="sets-library-slot" class="flex-1 min-h-0"></div>
+            </aside>
+            <div class="setup-editor">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
                 <div class="inline-flex p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border-3 border-dark dark:border-slate-500 self-start">
                     <button
@@ -266,6 +272,8 @@
                 <i data-lucide="play" class="w-5 h-5"></i>
                 <span>Start Game</span>
             </button>
+            </div>
+            </div>
         </section>
 
         <!-- 2. GAME PANEL -->

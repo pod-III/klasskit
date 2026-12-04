@@ -16,6 +16,8 @@
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="../../../components/input-modal.js"></script>
+    <script src="https://unpkg.com/lucide@1.16.0"></script>
+    <script src="../../../components/sets-library.js"></script>
 
 
     <style>
@@ -54,6 +56,15 @@
             background-color: #0f172a;
             border-color: #475569;
             color: #f8fafc;
+        }
+
+        .setup-content { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+        #sets-library-slot { flex: 0 1 45%; min-height: 0; overflow: hidden; padding: 1rem 1rem 0; }
+        .setup-editor { flex: 1 1 0; min-height: 0; }
+        @media (min-width: 768px) {
+            .setup-content { flex-direction: row; }
+            #sets-library-slot { flex: 0 0 300px; padding: 1.5rem 0 1.5rem 1.5rem; }
+            .setup-editor { min-width: 0; }
         }
 
         /* Animations */
@@ -334,8 +345,10 @@
                 </div>
             </div>
 
+            <div class="setup-content min-h-0">
+            <div id="sets-library-slot" class="min-h-0"></div>
             <!-- Scrollable Inputs -->
-            <div class="p-6 overflow-y-auto custom-scrollbar bg-slate-50 flex-grow">
+            <div class="setup-editor p-6 overflow-y-auto custom-scrollbar bg-slate-50">
                 <div class="grid md:grid-cols-2 gap-8">
                     <!-- Yellow Inputs -->
                     <div class="bg-white p-5 rounded-2xl border-[3px] border-black shadow-sm">
@@ -359,6 +372,8 @@
                         </div>
                     </div>
                 </div>
+            </div>
+
             </div>
 
             <!-- Footer -->
@@ -416,24 +431,31 @@
 
         // --- GAME STATE & PERSISTENCE ---
         let syncTimeout = null;
-        async function syncToCloud() {
-            if (syncTimeout) clearTimeout(syncTimeout);
-            syncTimeout = setTimeout(async () => {
-                await saveProgress('role_speak', {
-                    rounds: rounds,
-                    currentRoundIdx: currentRoundIdx,
-                    scores: scores
-                });
+        let setsLib = null;
+        let isHydrating = false;
+        let isInitialCloudSync = false;
+        let cloudDataCache = {};
+        let editRounds = null;
+        const clone = (value) => JSON.parse(JSON.stringify(value));
+
+        function syncToCloud() {
+            if (isHydrating) return;
+            clearTimeout(syncTimeout);
+            syncTimeout = setTimeout(() => {
+                if (setsLib) setsLib.syncNow();
+                else saveProgress('role_speak', { ...cloudDataCache, rounds, currentRoundIdx, scores });
             }, 1500);
         }
 
         async function loadFromCloud() {
             const cloudData = await loadProgress('role_speak');
-            if (cloudData) {
-                rounds = cloudData.rounds || JSON.parse(JSON.stringify(DEFAULT_ROUNDS));
+            if (cloudData && typeof cloudData === 'object') {
+                cloudDataCache = cloudData;
+                rounds = cloudData.rounds || clone(DEFAULT_ROUNDS);
                 currentRoundIdx = cloudData.currentRoundIdx || 0;
                 scores = cloudData.scores || { 1: 0, 2: 0 };
-                saveGameState(); // Sync to local
+                saveGameState();
+                updateScoreDisplay();
             }
         }
 
@@ -481,16 +503,91 @@
                 rounds = JSON.parse(JSON.stringify(DEFAULT_ROUNDS));
             }
 
-            // Update Score UI
+            updateScoreDisplay();
+        }
+
+        function updateScoreDisplay() {
             document.getElementById('score1').textContent = scores[1];
             document.getElementById('score2').textContent = scores[2];
+        }
+
+        function getWorkspace() {
+            const content = clone(editRounds || rounds);
+            if (editRounds) {
+                document.querySelectorAll('#yellowInputs input').forEach((input, i) => content[editRoundIdx].yellow[i] = input.value);
+                document.querySelectorAll('#greenInputs input').forEach((input, i) => content[editRoundIdx].green[i] = input.value);
+            }
+            return { rounds: content };
+        }
+
+        function applyWorkspace(workspace) {
+            if (!Array.isArray(workspace?.rounds) || !workspace.rounds.length) return;
+            rounds = clone(workspace.rounds);
+            currentRoundIdx = Math.min(currentRoundIdx, rounds.length - 1);
+            if (editRounds) {
+                editRounds = clone(rounds);
+                editRoundIdx = Math.min(editRoundIdx, editRounds.length - 1);
+                renderModalInputs();
+            }
+            renderGameRound();
+        }
+
+        function markWorkspaceDirty() {
+            if (!isHydrating && setsLib) setsLib.markDirty();
+        }
+
+        async function initSetsLibrary() {
+            if (!window.KlassKitSets) return;
+            setsLib = window.KlassKitSets.create({
+                id: 'role-speak', appId: 'role-speak', title: 'Saved Round Sets',
+                accentColor: 'blue', unitLabel: 'round set', unitLabelPlural: 'round sets',
+                untitledLabel: 'Untitled Round Set', unsavedSessionLabel: 'Unsaved Round Set',
+                mountBar: '#sets-library-slot', inlineLibrary: true, enableCtrlS: true,
+                storageKey: 'kk_role_speak_ws', libraryKey: 'kk_role_speak_sets',
+                metaKey: 'kk_role_speak_meta', cloudToolKey: 'role_speak',
+                getWorkspace,
+                serializeSet: (ws) => ({ rounds: clone(ws.rounds) }),
+                deserializeSet: (record) => ({ rounds: clone(record.rounds) }),
+                getSetMeta: (record) => `${record.rounds?.length || 0} rounds`,
+                isWorkspacePristine: (ws) => isInitialCloudSync || !ws?.rounds?.length ||
+                    ws.rounds.every(round => [...round.yellow, ...round.green].every(value => !String(value).trim())) ||
+                    JSON.stringify(ws.rounds) === JSON.stringify(DEFAULT_ROUNDS),
+                applyWorkspace,
+                createBlankWorkspace: () => applyWorkspace({ rounds: [{ yellow: Array(6).fill(''), green: Array(6).fill('') }] }),
+                legacyImport: () => ({ workspace: { rounds: clone(rounds) } }),
+                parseCloudPayload: (raw) => ({
+                    workspace: raw.workspace || (Array.isArray(raw.rounds) ? { rounds: raw.rounds } : null),
+                    sets: raw.sets, meta: raw.meta, deletedIds: raw.deletedIds
+                }),
+                buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
+                    ...cloudDataCache, rounds, currentRoundIdx, scores, workspace, sets, meta, deletedIds
+                })
+            });
+            isHydrating = true;
+            try {
+                const boot = setsLib.initLocal();
+                if (boot.workspace) applyWorkspace(boot.workspace);
+                setsLib.renderBar();
+                await setsLib.runLegacyImport();
+                isInitialCloudSync = !boot.workspace;
+                await setsLib.syncFromCloud();
+            } finally {
+                isInitialCloudSync = false;
+                isHydrating = false;
+            }
         }
 
         // --- INIT ---
         async function init() {
             await requireAuth();
-            loadGameState();
-            await loadFromCloud();
+            isHydrating = true;
+            try {
+                loadGameState();
+                await loadFromCloud();
+            } finally {
+                isHydrating = false;
+            }
+            await initSetsLibrary();
             renderModalInputs();
         }
 
@@ -567,6 +664,7 @@
         function openSetupModal() {
             playSound('click');
             editRoundIdx = currentRoundIdx;
+            editRounds = clone(rounds);
             renderModalInputs();
             document.getElementById('setupModal').classList.remove('hidden');
         }
@@ -574,6 +672,11 @@
         function closeSetupModal() {
             playSound('click');
             document.getElementById('setupModal').classList.add('hidden');
+            if (editRounds) {
+                const changed = JSON.stringify(getWorkspace().rounds) !== JSON.stringify(rounds);
+                editRounds = null;
+                if (changed) markWorkspaceDirty();
+            }
         }
 
         function editPrevRound() {
@@ -586,7 +689,7 @@
         }
 
         function editNextRound() {
-            if (editRoundIdx < rounds.length - 1) {
+            if (editRoundIdx < editRounds.length - 1) {
                 saveTempInputState();
                 editRoundIdx++;
                 renderModalInputs();
@@ -597,14 +700,15 @@
         function addNewRound() {
             saveTempInputState();
             const newRound = JSON.parse(JSON.stringify(DEFAULT_ROUNDS[0]));
-            rounds.push(newRound);
-            editRoundIdx = rounds.length - 1;
+            editRounds.push(newRound);
+            editRoundIdx = editRounds.length - 1;
             renderModalInputs();
+            markWorkspaceDirty();
             playSound('click');
         }
 
         async function deleteCurrentRound() {
-            if (rounds.length <= 1) {
+            if (editRounds.length <= 1) {
                 await showAlertModal("Cannot delete the only round!", { title: "Cannot Delete", icon: "alert-circle", iconColor: "orange" });
                 return;
             }
@@ -616,16 +720,18 @@
                 iconColor: "red"
             });
             if (confirmed) {
-                rounds.splice(editRoundIdx, 1);
-                if (editRoundIdx >= rounds.length) editRoundIdx = rounds.length - 1;
+                saveTempInputState();
+                editRounds.splice(editRoundIdx, 1);
+                if (editRoundIdx >= editRounds.length) editRoundIdx = editRounds.length - 1;
                 renderModalInputs();
+                markWorkspaceDirty();
                 playSound('click');
             }
         }
 
         function renderModalInputs() {
             document.getElementById('modalRoundDisplay').innerText = `Round ${editRoundIdx + 1}`;
-            const roundData = rounds[editRoundIdx];
+            const roundData = (editRounds || rounds)[editRoundIdx];
 
             const buildInputs = (containerId, prefix, data) => {
                 const container = document.getElementById(containerId);
@@ -642,8 +748,11 @@
 
                     div.innerHTML = `
                 <div class="w-8 h-8 rounded flex items-center justify-center text-sm ${numBadgeClass} border border-gray-300">${num}</div>
-                <input id="${prefix}_${idx}" value="${val}" class="w-full p-2.5 rounded-lg border-2 border-gray-200 focus:border-kkblue focus:ring-4 focus:ring-blue-50 outline-none transition-all font-bold text-gray-700">
+                <input id="${prefix}_${idx}" class="w-full p-2.5 rounded-lg border-2 border-gray-200 focus:border-kkblue focus:ring-4 focus:ring-blue-50 outline-none transition-all font-bold text-gray-700">
             `;
+                    const input = div.querySelector('input');
+                    input.value = val;
+                    input.addEventListener('input', markWorkspaceDirty);
                     container.appendChild(div);
                 });
             };
@@ -657,15 +766,17 @@
             const gInputs = document.querySelectorAll('[id^="g_"]');
 
             yInputs.forEach((input, idx) => {
-                rounds[editRoundIdx].yellow[idx] = input.value;
+                editRounds[editRoundIdx].yellow[idx] = input.value;
             });
             gInputs.forEach((input, idx) => {
-                rounds[editRoundIdx].green[idx] = input.value;
+                editRounds[editRoundIdx].green[idx] = input.value;
             });
         }
 
         function saveAndStart() {
             saveTempInputState();
+            rounds = clone(editRounds);
+            editRounds = null;
             saveGameState(); // Permanent save
             closeSetupModal();
             renderGameRound();
@@ -681,13 +792,14 @@
             });
             if (confirmed) {
                 localStorage.removeItem('kk_role_speak_state');
-                rounds = JSON.parse(JSON.stringify(DEFAULT_ROUNDS));
+                editRounds = clone(DEFAULT_ROUNDS);
                 scores = { 1: 0, 2: 0 };
                 currentRoundIdx = 0;
                 editRoundIdx = 0;
                 document.getElementById('score1').textContent = 0;
                 document.getElementById('score2').textContent = 0;
                 renderModalInputs();
+                markWorkspaceDirty();
             }
         }
 
