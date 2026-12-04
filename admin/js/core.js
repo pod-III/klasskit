@@ -237,6 +237,8 @@ const RAW_TOOL_TO_CATALOG_ID = {
     'kk_lesson_planner_saved_v1': 'lesson-planner',
     'kk_lesson_planner_draft_v1': 'lesson-planner',
     'lesson-planner': 'lesson-planner',
+    'klasskit_roar_snore_v3': 'roar-snore',
+    'roar-snore': 'roar-snore',
 
     // Workshop
     'workshop_analyzer': 'text-workshop',

@@ -2,7 +2,7 @@
   "version": "1.9.6",
   "lastUpdated": "2026-12-04",
   "metadata": {
-    "totalGames": 83,
+    "totalGames": 84,
     "categories": [
       "printable",
       "tool",
@@ -1843,6 +1843,35 @@
           "Link a previous lesson, choose CEFR level & methodology, and craft a measurable SWBAT aim using Bloom's Taxonomy.",
           "Drag, time, and auto-fit stages while wrapping props in [brackets] to auto-build your Materials Prep Checklist and CCQs/ICQs.",
           "Review the 8-point Smart Pedagogy Coach, launch Live Teach Mode in class, or print/export single or multi-lesson Course Binders and Markdown."
+        ]
+      }
+    },
+    {
+      "id": "roar-snore",
+      "title": "Roar & Snore",
+      "category": "tool",
+      "path": "./apps/tools/roar-snore/index.html",
+      "icon": "volume-2",
+      "color": "text-blue",
+      "description": "Classroom Sound Monitor, Quiet Beast & Bouncy Lab",
+      "new": true,
+      "tags": [
+        "teacher",
+        "classroom-management",
+        "listening",
+        "interactive",
+        "tool"
+      ],
+      "difficulty": "easy",
+      "ageRange": "3-14",
+      "featured": false,
+      "active": true,
+      "guide": {
+        "short": "Interactive classroom sound monitor with 3 sleeping guardian beasts (Quiet Beast), a 10-level Loud Roar voice charger, Bouncy Lab physics balls, class timer, star rewards, and synthesized teacher soundboard.",
+        "steps": [
+          "Click Start Mic (or Demo to test without a microphone) and drag the sound meter line to set your room's Limit or Target.",
+          "Choose Quiet Beast to keep Ember, Leo, or Kira asleep, Loud Roar to shout-charge 10 levels, or Bouncy Lab for reactive physics visuals.",
+          "Open Tools (S) for voice presets, mic calibration, class countdown timer, star reward goals, attention bell, and KlassKit palettes."
         ]
       }
     },
