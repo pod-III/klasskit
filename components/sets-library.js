@@ -177,6 +177,78 @@
         };
     }
 
+    const SIGNATURE_META_KEYS = new Set([
+        'id', 'title', 'name', 'createdAt', 'created_at', 'updated', 'updatedAt',
+        'lastUsed', 'lastAccessed', 'last_used', 'usageCount', '_kkSetsV1', 'isSeed', 'sheetTitle'
+    ]);
+
+    function stableStringify(val) {
+        if (val === null || typeof val !== 'object') return JSON.stringify(val);
+        if (Array.isArray(val)) return '[' + val.map(stableStringify).join(',') + ']';
+        const keys = Object.keys(val).sort();
+        return '{' + keys.map((k) => JSON.stringify(k) + ':' + stableStringify(val[k])).join(',') + '}';
+    }
+
+    function getSetContentSignature(rec) {
+        if (!rec || typeof rec !== 'object') return '';
+        const title = String(rec.title || rec.name || '').trim().toLowerCase();
+        const payload = {};
+        for (const k of Object.keys(rec)) {
+            if (!SIGNATURE_META_KEYS.has(k) && rec[k] !== undefined) {
+                payload[k] = rec[k];
+            }
+        }
+        try {
+            return `${title}::${stableStringify(payload)}`;
+        } catch (_) {
+            return `${title}::${String(rec.id || '')}`;
+        }
+    }
+
+    function dedupeSets(list, { activeId = null } = {}) {
+        const arr = Array.isArray(list) ? list : [];
+        const bySig = new Map();
+        const removedIds = [];
+        let nextActiveId = activeId;
+
+        for (const raw of arr) {
+            if (!raw || typeof raw !== 'object') continue;
+            const sig = getSetContentSignature(raw);
+            if (!sig) continue;
+            const existing = bySig.get(sig);
+            if (!existing) {
+                bySig.set(sig, raw);
+                continue;
+            }
+            // Keep the record with higher updated timestamp (or activeId / higher usageCount)
+            const existingIsActive = activeId !== null && String(existing.id) === String(activeId);
+            const rawIsActive = activeId !== null && String(raw.id) === String(activeId);
+            const keepRaw = (!existingIsActive && rawIsActive) ||
+                (!existingIsActive && !rawIsActive && (raw.updated || 0) > (existing.updated || 0));
+
+            if (keepRaw) {
+                raw.usageCount = Math.max(raw.usageCount || 0, existing.usageCount || 0);
+                if (existingIsActive) nextActiveId = raw.id;
+                if (existing.id !== undefined && String(existing.id) !== String(raw.id)) {
+                    removedIds.push(String(existing.id));
+                }
+                bySig.set(sig, raw);
+            } else {
+                existing.usageCount = Math.max(existing.usageCount || 0, raw.usageCount || 0);
+                if (rawIsActive) nextActiveId = existing.id;
+                if (raw.id !== undefined && String(raw.id) !== String(existing.id)) {
+                    removedIds.push(String(raw.id));
+                }
+            }
+        }
+
+        return {
+            sets: Array.from(bySig.values()).sort((a, b) => (b.updated || 0) - (a.updated || 0)),
+            removedIds,
+            nextActiveId,
+        };
+    }
+
     function ensureStyles() {
         if (typeof document === 'undefined' || document.getElementById(STYLE_ID)) return;
         let hasBaseTokens = false;
@@ -1496,10 +1568,23 @@
                 if (parsedSets.length) safeLocalSet(libraryKey, JSON.stringify(parsedSets));
             }
 
-            sets = parsedSets.filter((s) => {
+            const filteredSets = parsedSets.filter((s) => {
                 const tombTs = deletedIds[String(s.id)] || 0;
                 return tombTs < (s.updated || 0);
             });
+            const dedupedLocal = dedupeSets(filteredSets, { activeId: currentId });
+            sets = dedupedLocal.sets;
+            if (dedupedLocal.removedIds.length > 0) {
+                const nowTs = Date.now();
+                for (const rid of dedupedLocal.removedIds) {
+                    deletedIds[rid] = Math.max(deletedIds[rid] || 0, nowTs);
+                }
+                if (dedupedLocal.nextActiveId !== currentId) {
+                    currentId = dedupedLocal.nextActiveId;
+                }
+                persistLibraryLocal();
+                persistMetaLocal();
+            }
 
             let parsedWorkspace = null;
             try {
@@ -1529,25 +1614,37 @@
 
         async function runLegacyImport() {
             if (typeof config.legacyImport !== 'function') return null;
+            const legacyDoneKey = `${libraryKey}__legacy_done`;
+            if (safeLocalGet(legacyDoneKey) === '1') return null;
             try {
                 const res = await config.legacyImport({
                     currentSets: sets,
                     currentWorkspace: lastSavedSnapshot,
                     deletedIds,
                 });
-                if (!res || typeof res !== 'object') return null;
+                if (!res || typeof res !== 'object') {
+                    safeLocalSet(legacyDoneKey, '1');
+                    return null;
+                }
 
                 let changed = false;
                 if (Array.isArray(res.sets) && res.sets.length > 0) {
-                    // Build deduplication keys from name::createdAt to avoid duplicating auto-increment IDB sets
                     const existingFingerprints = new Set(
-                        sets.map((s) => `${String(s.name || s.title || '').toLowerCase()}::${s.createdAt || 0}`)
+                        sets.map((s) => getSetContentSignature(s))
                     );
                     const normalizedLegacy = [];
                     for (const item of res.sets) {
-                        const rec = normalizeSetRecord(item, untitledLabel);
+                        const stableItem = item && typeof item === 'object'
+                            ? {
+                                ...item,
+                                createdAt: item.createdAt || item.created_at || item.updated || item.updatedAt || 1,
+                                updated: item.updated || item.updatedAt || item.lastUsed || item.createdAt || 1
+                            }
+                            : item;
+                        const rec = normalizeSetRecord(stableItem, untitledLabel);
                         if (!rec) continue;
-                        const fp = `${String(rec.name || '').toLowerCase()}::${rec.createdAt || 0}`;
+                        if (deletedIds[String(rec.id)]) continue;
+                        const fp = getSetContentSignature(rec);
                         const sameId = sets.some((s) => String(s.id) === String(rec.id));
                         if (!sameId && existingFingerprints.has(fp)) continue;
                         normalizedLegacy.push(rec);
@@ -1556,13 +1653,15 @@
                     if (normalizedLegacy.length) {
                         const prevSig = sets.map((s) => `${s.id}:${s.updated || 0}`).join('|');
                         const merged = mergeSets(sets, normalizedLegacy, deletedIds, { fallbackTitle: untitledLabel });
-                        const nextSig = merged.sets.map((s) => `${s.id}:${s.updated || 0}`).join('|');
+                        const deduped = dedupeSets(merged.sets, { activeId: currentId });
+                        const nextSig = deduped.sets.map((s) => `${s.id}:${s.updated || 0}`).join('|');
                         if (nextSig !== prevSig) changed = true;
-                        sets = merged.sets;
+                        sets = deduped.sets;
                         deletedIds = merged.deletedIds;
                         if (changed) persistLibraryLocal();
                     }
                 }
+                safeLocalSet(legacyDoneKey, '1');
 
                 const localIsPristine = !lastSavedSnapshot
                     || (typeof config.isWorkspacePristine === 'function' && config.isWorkspacePristine(getWorkspaceSnapshot()));
@@ -1648,10 +1747,22 @@
                     combinedDeleted[k] = Math.max(combinedDeleted[k] || 0, ts);
                 }
 
+                let pushCleanedToCloud = false;
                 if (Array.isArray(cloudSets)) {
                     const merged = mergeSets(sets, cloudSets, combinedDeleted, { fallbackTitle: untitledLabel });
-                    sets = merged.sets;
+                    const deduped = dedupeSets(merged.sets, { activeId: currentId });
+                    sets = deduped.sets;
                     deletedIds = merged.deletedIds;
+                    if (deduped.removedIds.length > 0) {
+                        const nowTs = Date.now();
+                        for (const rid of deduped.removedIds) {
+                            deletedIds[rid] = Math.max(deletedIds[rid] || 0, nowTs);
+                        }
+                        if (deduped.nextActiveId !== currentId) {
+                            currentId = deduped.nextActiveId;
+                        }
+                        pushCleanedToCloud = true;
+                    }
                     persistLibraryLocal();
                     persistMetaLocal();
                     changed = true;
@@ -1691,6 +1802,9 @@
 
                 if (changed) renderLibrary();
                 else renderBar();
+                if (pushCleanedToCloud) {
+                    syncToCloud();
+                }
                 return { changed, sets, extra };
             } catch (err) {
                 console.warn(`[KlassKitSets:${appId}] Cloud sync deferred to local mode:`, err);

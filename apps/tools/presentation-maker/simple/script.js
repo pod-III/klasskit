@@ -380,10 +380,15 @@ function applySpeedyWorkspaceData(data, ctx = {}) {
 function normalizeSpeedyLegacySet(s) {
     if (!s || typeof s !== 'object') return null;
     const title = String(s.title || s.name || 'Untitled Deck').trim() || 'Untitled Deck';
+    const created = s.createdAt || s.created_at || s.updated || s.updatedAt || s.lastUsed || 1;
+    const updated = s.updated || s.updatedAt || s.lastUsed || created;
     return {
         ...s,
         title,
         name: title,
+        createdAt: created,
+        updated,
+        updatedAt: updated,
         text: typeof s.text === 'string' ? s.text : '',
         images: Array.isArray(s.images) ? [...s.images] : [],
         imageCaptions: (s.imageCaptions && typeof s.imageCaptions === 'object') ? { ...s.imageCaptions } : {},
@@ -452,6 +457,12 @@ function initSpeedySetsLib() {
             }
         },
         legacyImport: async () => {
+            const migratedKey = 'klasskit_speedy_slides_legacy_migrated_v1';
+            try {
+                if (localStorage.getItem(migratedKey) === '1') {
+                    return { sets: [], activeId: null, workspace: null };
+                }
+            } catch (_) {}
             const [legacySets, dbText, dbImages, dbCaptions, dbSettings, savedActiveId] = await Promise.all([
                 getAllLegacySets(),
                 dbGet('presentationText'),
@@ -460,6 +471,7 @@ function initSpeedySetsLib() {
                 dbGet('presentationSettings'),
                 dbGet('activeSetId')
             ]);
+            try { localStorage.setItem(migratedKey, '1'); } catch (_) {}
             const sets = Array.isArray(legacySets)
                 ? legacySets.map(normalizeSpeedyLegacySet).filter(Boolean)
                 : [];
