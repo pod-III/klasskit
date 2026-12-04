@@ -1,0 +1,186 @@
+/**
+ * Roar & Snore — Configuration, Constants & LocalStorage Persistence
+ */
+(function (global) {
+  'use strict';
+
+  const STORAGE_KEY = 'klasskit_roar_snore_v3';
+
+  const VOICE_PRESETS = {
+    silent:  { name: 'Silent',  threshold: 22, color: 'green' },
+    whisper: { name: 'Whisper', threshold: 40, color: 'green' },
+    group:   { name: 'Group',   threshold: 60, color: 'yellow' },
+    active:  { name: 'Active',  threshold: 78, color: 'red' }
+  };
+
+  const BEAST_META = {
+    dragon: { key: 'dragon', name: 'Ember the Dragon', short: 'Ember', habitat: 'Starlit Cavern', icon: 'flame' },
+    lion:   { key: 'lion',   name: 'Leo the Lion',     short: 'Leo',   habitat: 'Twilight Savanna', icon: 'crown' },
+    tiger:  { key: 'tiger',  name: 'Kira the Tiger',   short: 'Kira',  habitat: 'Bamboo Shrine', icon: 'zap' }
+  };
+
+  const BOSS_LEVELS = [
+    { level: 1,  title: 'Grumble Blob',       archetype: 'slime',  variant: 0, target: 42, maxHp: 100, dpsBase: 32, dpsBonus: 36, regenRate: 3 },
+    { level: 2,  title: 'Rumble Imp',         archetype: 'goblin', variant: 0, target: 48, maxHp: 120, dpsBase: 30, dpsBonus: 38, regenRate: 4 },
+    { level: 3,  title: 'Frost Stomper',      archetype: 'yeti',   variant: 0, target: 54, maxHp: 145, dpsBase: 28, dpsBonus: 40, regenRate: 5 },
+    { level: 4,  title: 'Cinder Crusher',     archetype: 'golem',  variant: 0, target: 60, maxHp: 170, dpsBase: 27, dpsBonus: 42, regenRate: 6 },
+    { level: 5,  title: 'Storm Wyvern',       archetype: 'shadow', variant: 0, target: 65, maxHp: 200, dpsBase: 26, dpsBonus: 44, regenRate: 7 },
+    { level: 6,  title: 'King Mega-Slime',    archetype: 'slime',  variant: 1, target: 70, maxHp: 230, dpsBase: 25, dpsBonus: 46, regenRate: 8 },
+    { level: 7,  title: 'Warlord Snarl',      archetype: 'goblin', variant: 1, target: 75, maxHp: 260, dpsBase: 24, dpsBonus: 48, regenRate: 9 },
+    { level: 8,  title: 'Blizzard Titan',     archetype: 'yeti',   variant: 1, target: 80, maxHp: 300, dpsBase: 23, dpsBonus: 50, regenRate: 10 },
+    { level: 9,  title: 'Volcano Colossus',   archetype: 'golem',  variant: 1, target: 85, maxHp: 340, dpsBase: 22, dpsBonus: 52, regenRate: 11 },
+    { level: 10, title: 'Supernova Overlord', archetype: 'shadow', variant: 1, target: 90, maxHp: 400, dpsBase: 22, dpsBonus: 56, regenRate: 12 }
+  ];
+
+  const BELL_TONES = {
+    classic: 'Classic Desk Bell',
+    double:  'Double Attention Ding',
+    chime:   'Warm Classroom Chime'
+  };
+
+  const BELL_VFX_STYLES = {
+    'ripple-banner': 'Golden Rings + Ringing Bell',
+    'screen-pulse':  'Full-Stage Attention Glow',
+    'minimal-badge': 'Subtle Top Bell Pill'
+  };
+
+  const DEFAULT_PREFS = {
+    character: 'dragon',
+    micGain: 1.2,
+    quietThreshold: 60,
+    smoothingLevel: 2,
+    sfxVolume: 0.8,
+    stars: 0,
+    starGoal: 10,
+    autoCalm: true,
+    sfxEnabled: true,
+    alertSound: 'roar',
+    bouncyTheme: 'balls',
+    bouncyAlert: 'shhh',
+    ballCount: 30,
+    loudLevelIdx: 0,
+    timerMode: 'countdown',
+    timerInitialSec: 180,
+    timerCelebrate: true,
+    bellSoundEnabled: true,
+    bellTone: 'classic',
+    bellVolume: 0.9,
+    bellVfxEnabled: true,
+    bellVfxStyle: 'ripple-banner'
+  };
+
+  function clampNum(value, min, max, fallback) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(min, Math.min(max, n));
+  }
+
+  function loadPrefs() {
+    const merged = { ...DEFAULT_PREFS };
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          Object.assign(merged, parsed);
+        }
+      }
+    } catch (e) {
+      // Ignore storage read/parse errors and return sanitized defaults.
+    }
+
+    if (!BEAST_META[merged.character]) {
+      merged.character = DEFAULT_PREFS.character;
+    }
+
+    if (merged.bouncyTheme === 'emojis') {
+      merged.bouncyTheme = 'faces';
+    }
+    if (!['balls', 'faces', 'bubbles', 'eyes', 'abc'].includes(merged.bouncyTheme)) {
+      merged.bouncyTheme = DEFAULT_PREFS.bouncyTheme;
+    }
+    if (!['shhh', 'beep', 'off'].includes(merged.bouncyAlert)) {
+      merged.bouncyAlert = DEFAULT_PREFS.bouncyAlert;
+    }
+    if (![15, 30, 50].includes(Number(merged.ballCount))) {
+      merged.ballCount = DEFAULT_PREFS.ballCount;
+    } else {
+      merged.ballCount = Number(merged.ballCount);
+    }
+
+    merged.micGain = clampNum(merged.micGain, 0.5, 3.0, DEFAULT_PREFS.micGain);
+    merged.quietThreshold = Math.round(clampNum(merged.quietThreshold, 10, 95, DEFAULT_PREFS.quietThreshold));
+    merged.smoothingLevel = Math.round(clampNum(merged.smoothingLevel, 1, 3, DEFAULT_PREFS.smoothingLevel));
+    merged.sfxVolume = clampNum(merged.sfxVolume, 0.1, 1.0, DEFAULT_PREFS.sfxVolume);
+    merged.stars = Math.max(0, Math.round(clampNum(merged.stars, 0, 999, DEFAULT_PREFS.stars)));
+    merged.starGoal = Math.max(1, Math.round(clampNum(merged.starGoal, 1, 100, DEFAULT_PREFS.starGoal)));
+    merged.loudLevelIdx = Math.round(clampNum(merged.loudLevelIdx, 0, BOSS_LEVELS.length - 1, DEFAULT_PREFS.loudLevelIdx));
+    merged.timerInitialSec = Math.max(5, Math.round(clampNum(merged.timerInitialSec, 5, 5999, DEFAULT_PREFS.timerInitialSec)));
+    merged.timerMode = merged.timerMode === 'stopwatch' ? 'stopwatch' : 'countdown';
+
+    if (!['roar', 'shhh', 'chime', 'none'].includes(merged.alertSound)) {
+      merged.alertSound = DEFAULT_PREFS.alertSound;
+    }
+    if (!BELL_TONES[merged.bellTone]) {
+      merged.bellTone = DEFAULT_PREFS.bellTone;
+    }
+    merged.bellVolume = clampNum(merged.bellVolume, 0.1, 1.0, DEFAULT_PREFS.bellVolume);
+    if (!BELL_VFX_STYLES[merged.bellVfxStyle]) {
+      merged.bellVfxStyle = DEFAULT_PREFS.bellVfxStyle;
+    }
+
+    merged.autoCalm = Boolean(merged.autoCalm);
+    merged.sfxEnabled = Boolean(merged.sfxEnabled);
+    merged.timerCelebrate = Boolean(merged.timerCelebrate);
+    merged.bellSoundEnabled = Boolean(merged.bellSoundEnabled);
+    merged.bellVfxEnabled = Boolean(merged.bellVfxEnabled);
+
+    return merged;
+  }
+
+  function savePrefs(state) {
+    if (!state || typeof state !== 'object') return false;
+    const payload = {
+      character: state.character,
+      micGain: state.micGain,
+      quietThreshold: state.quietThreshold,
+      smoothingLevel: state.smoothingLevel,
+      sfxVolume: state.sfxVolume,
+      stars: state.stars,
+      starGoal: state.starGoal,
+      autoCalm: Boolean(state.autoCalm),
+      sfxEnabled: Boolean(state.sfxEnabled),
+      alertSound: state.alertSound,
+      bouncyTheme: state.bouncyTheme,
+      bouncyAlert: state.bouncyAlert,
+      ballCount: state.ballCount,
+      loudLevelIdx: state.loudLevelIdx,
+      timerMode: state.timerMode,
+      timerInitialSec: state.timerInitialSec,
+      timerCelebrate: Boolean(state.timerCelebrate),
+      bellSoundEnabled: Boolean(state.bellSoundEnabled),
+      bellTone: state.bellTone,
+      bellVolume: state.bellVolume,
+      bellVfxEnabled: Boolean(state.bellVfxEnabled),
+      bellVfxStyle: state.bellVfxStyle
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  global.RoarConfig = {
+    STORAGE_KEY,
+    VOICE_PRESETS,
+    BEAST_META,
+    BOSS_LEVELS,
+    BELL_TONES,
+    BELL_VFX_STYLES,
+    DEFAULT_PREFS,
+    loadPrefs,
+    savePrefs
+  };
+})(window);

@@ -7,8 +7,8 @@
   <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
   <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-  <!-- Early Synchronous Theme Init, Migration & Hub Sync -->
-  <script src="../../../js/theme-init.js" data-theme-key="theme_roar-snore"></script>
+  <!-- Passive Hub Theme & Dark Mode Sync (No per-app override key) -->
+  <script src="../../../js/theme-init.js"></script>
 
   <!-- Core Typography: Fredoka + Nunito + JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,1043 +18,22 @@
     rel="stylesheet"
   />
 
-  <!-- KlassKit Shared Stylesheets -->
-  <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-  <link rel="stylesheet" href="../../../css/base.css" />
-  <link rel="stylesheet" href="../../../css/components.css" />
+  <!-- KlassKit Shared & Modular App Stylesheets (?v=2) -->
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=2" />
+  <link rel="stylesheet" href="../../../css/base.css?v=2" />
+  <link rel="stylesheet" href="../../../css/components.css?v=2" />
+  <link rel="stylesheet" href="./style.css?v=2" />
 
-  <!-- Auth, Icons & Analytics -->
+  <!-- Auth, Icons, Modules & Analytics (?v=2) -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
   <script defer src="/supabase.js"></script>
   <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="./js/config.js?v=2"></script>
+  <script defer src="./js/audio.js?v=2"></script>
+  <script defer src="./js/art.js?v=2"></script>
+  <script defer src="./js/fx.js?v=2"></script>
+  <script defer src="./script.js?v=2"></script>
   <script defer src="/js/analytics.js"></script>
-
-  <style>
-    /* =========================================================================
-       1. ROAR & SNORE APP TOKENS (Shared 6-Theme System provided by css/base.css)
-       ========================================================================= */
-    :root {
-      --font-heading: 'Fredoka', ui-rounded, 'SF Pro Rounded', 'Quicksand', 'Trebuchet MS', system-ui, sans-serif;
-      --font-body: 'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-      /* Fixed semantic acoustics status colors */
-      --status-safe: #10B981;
-      --status-safe-ink: #0F172A;
-      --status-warn: #F59E0B;
-      --status-warn-ink: #0F172A;
-      --status-danger: #EF4444;
-      --status-danger-ink: #FFFFFF;
-    }
-
-    /* =========================================================================
-       2. BASE, LAYOUT & SCROLLBARS
-       ========================================================================= */
-    *, *::before, *::after {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    @media (min-width: 768px) {
-      html, body { overflow: hidden; }
-    }
-
-    @media (max-width: 767px) {
-      body {
-        padding-bottom: 0;
-        font-size: 16px;
-      }
-    }
-
-    :focus-visible {
-      outline: 3px solid var(--color-blue);
-      outline-offset: 2px;
-    }
-
-    .font-heading { font-family: var(--font-heading); }
-    .font-body    { font-family: var(--font-body); }
-    .font-mono    { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-    .is-hidden    { display: none !important; }
-
-    /* Subtle Ambient Floating Icons */
-    .bg-float-icon {
-      position: fixed;
-      color: var(--text-tertiary);
-      opacity: 0.08;
-      pointer-events: none;
-      z-index: 0;
-    }
-    html.dark .bg-float-icon { opacity: 0.06; color: #FFFFFF; }
-
-    /* Custom Scrollbar for drawer */
-    .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: var(--border-secondary);
-      border-radius: 999px;
-      border: 2px solid transparent;
-      background-clip: content-box;
-    }
-
-    /* =========================================================================
-       3. KLASSKIT SOFT BRUTALIST + GLASSMORPHISM PRIMITIVES
-       ========================================================================= */
-    .glass-topbar {
-      background: var(--bg-secondary);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 3px solid var(--border-primary);
-      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.04);
-    }
-
-    .glass-surface {
-      background: var(--bg-secondary);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 3px solid var(--border-primary);
-      border-radius: 1.5rem;
-      box-shadow: var(--shadow-md);
-    }
-
-    .kk-logo-tile {
-      background-color: var(--logo-bg);
-      border: 2px solid var(--border-primary);
-      border-radius: 0.75rem;
-      box-shadow: var(--shadow-hard-sm);
-    }
-    .kk-logo-svg { display: block; width: 100%; height: 100%; }
-
-    /* Chunky Button Physics */
-    .btn-chunky {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.4rem;
-      font-family: var(--font-heading);
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      border: 2px solid var(--border-primary);
-      border-radius: 0.85rem;
-      box-shadow: 0 4px 0 var(--shadow-color);
-      background: var(--surface-card);
-      color: var(--text-primary);
-      cursor: pointer;
-      user-select: none;
-      white-space: nowrap;
-      transition: transform var(--transition-fast), box-shadow var(--transition-fast), background-color 0.15s ease, color 0.15s ease;
-      transform: translateY(0);
-    }
-    .btn-chunky:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 0 var(--shadow-color);
-    }
-    .btn-chunky:active:not(:disabled),
-    .btn-chunky.is-pressed {
-      transform: translateY(4px);
-      box-shadow: 0 0 0 var(--shadow-color);
-    }
-    .btn-chunky:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    /* Brand Accent Helpers */
-    .kk-solid-pink   { background: var(--color-pink);   color: var(--on-pink); }
-    .kk-solid-orange { background: var(--color-orange); color: var(--on-orange); }
-    .kk-solid-green  { background: var(--color-green);  color: var(--on-green); }
-    .kk-solid-blue   { background: var(--color-blue);   color: var(--on-blue); }
-    .kk-solid-dark   { background: var(--border-primary); color: var(--bg-primary); }
-    .kk-solid-danger { background: #EF4444; color: #FFFFFF; }
-
-    /* Segmented Mode Switcher */
-    .mode-switcher {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px;
-      max-width: 100%;
-      overflow-x: auto;
-      background: var(--bg-tertiary);
-      border: 2px solid var(--border-primary);
-      border-radius: 1rem;
-      box-shadow: var(--shadow-sm);
-      scrollbar-width: none;
-    }
-    .mode-switcher::-webkit-scrollbar { display: none; }
-
-    .mode-tab {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      font-family: var(--font-heading);
-      font-weight: 700;
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      padding: 6px 12px;
-      border-radius: 0.72rem;
-      border: 2px solid transparent;
-      background: transparent;
-      color: var(--text-secondary);
-      cursor: pointer;
-      transition: all var(--transition-fast);
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .mode-tab:hover { color: var(--text-primary); }
-    .mode-tab.active {
-      background: var(--color-blue);
-      color: var(--on-blue);
-      border-color: var(--border-primary);
-      box-shadow: 0 2px 0 var(--shadow-color);
-    }
-
-    /* Header Pills */
-    .header-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      border: 2px solid var(--border-primary);
-      background: var(--surface-card);
-      color: var(--text-primary);
-      box-shadow: var(--shadow-sm);
-      font-family: var(--font-heading);
-      font-weight: 700;
-      font-size: 0.8rem;
-      cursor: pointer;
-      transition: transform var(--transition-fast), box-shadow var(--transition-fast), background-color 0.15s ease;
-    }
-    .header-pill:hover { transform: translateY(-1px); box-shadow: 3px 3px 0 var(--shadow-color); }
-    .header-pill:active { transform: translateY(2px); box-shadow: 0 0 0 var(--shadow-color); }
-
-    .timer-pill.running {
-      background: var(--color-blue);
-      color: var(--on-blue);
-    }
-    .star-pill {
-      background: var(--color-orange);
-      color: var(--on-orange);
-      padding-right: 5px;
-      cursor: default;
-    }
-    .star-plus-btn {
-      width: 22px;
-      height: 22px;
-      border-radius: 999px;
-      border: 2px solid var(--border-primary);
-      background: var(--surface-card);
-      color: var(--text-primary);
-      font-weight: 900;
-      font-size: 0.85rem;
-      line-height: 1;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.1s;
-    }
-    .star-plus-btn:active { transform: scale(0.88); }
-
-    /* Hub-Style Quick Theme Picker Popover */
-    .theme-popover {
-      position: absolute;
-      top: calc(100% + 10px);
-      right: 0;
-      width: 280px;
-      background: var(--surface-card);
-      border: 3px solid var(--border-primary);
-      border-radius: 1.25rem;
-      box-shadow: var(--shadow-lg);
-      padding: 10px;
-      z-index: 90;
-      animation: kk-pop-in 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-
-    .theme-option {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 8px 10px;
-      border-radius: 0.85rem;
-      border: 2px solid transparent;
-      background: transparent;
-      color: var(--text-primary);
-      cursor: pointer;
-      text-align: left;
-      transition: background-color 0.12s, border-color 0.12s;
-    }
-    .theme-option:hover { background: var(--bg-tertiary); }
-    .theme-option.active {
-      background: var(--bg-tertiary);
-      border-color: var(--border-primary);
-      box-shadow: var(--shadow-sm);
-    }
-
-    /* =========================================================================
-       4. MAIN STAGE & IMMERSIVE FOCUS MODE
-       ========================================================================= */
-    .app-workspace {
-      position: relative;
-      z-index: 10;
-      flex: 1;
-      min-height: 0;
-      max-width: 1380px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 10px 16px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .stage-panel {
-      position: relative;
-      flex: 1;
-      min-height: 310px;
-      background: var(--surface-card);
-      border: 3px solid var(--border-primary);
-      border-radius: 1.75rem;
-      box-shadow: var(--shadow-md);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      transition: background 0.25s ease, border-color 0.25s ease;
-    }
-
-    .stage-dots {
-      position: absolute;
-      inset: 0;
-      opacity: 0.08;
-      pointer-events: none;
-      background-image: radial-gradient(var(--text-primary) 1.5px, transparent 1.5px);
-      background-size: 24px 24px;
-      z-index: 1;
-    }
-
-    .stage-bg-dragon {
-      background: radial-gradient(circle at 50% 56%, rgba(99, 102, 241, 0.14), transparent 70%), var(--surface-card);
-    }
-    .stage-bg-lion {
-      background: radial-gradient(circle at 50% 56%, rgba(245, 158, 11, 0.16), transparent 70%), var(--surface-card);
-    }
-    .stage-bg-tiger {
-      background: radial-gradient(circle at 50% 56%, rgba(16, 185, 129, 0.14), transparent 70%), var(--surface-card);
-    }
-    .stage-bg-bouncy {
-      background-image:
-        linear-gradient(var(--grid-color) 1px, transparent 1px),
-        linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
-      background-size: 28px 28px;
-      background-color: var(--surface-card);
-    }
-
-    body.focus-mode .glass-topbar { display: none; }
-    body.focus-mode .app-workspace { max-width: none; padding: 10px 14px 12px; }
-    #focusExitBtn {
-      position: fixed;
-      top: 16px;
-      right: 16px;
-      z-index: 75;
-    }
-
-    #fxCanvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 18;
-    }
-
-    .stage-top-bar {
-      position: relative;
-      z-index: 25;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 14px 4px;
-      flex-wrap: wrap;
-    }
-
-    .sub-switcher {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: var(--bg-secondary);
-      backdrop-filter: blur(12px);
-      border: 2px solid var(--border-primary);
-      border-radius: 0.95rem;
-      padding: 3px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .sub-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-family: var(--font-heading);
-      font-weight: 700;
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      padding: 5px 10px;
-      border-radius: 0.65rem;
-      border: 2px solid transparent;
-      background: transparent;
-      color: var(--text-secondary);
-      cursor: pointer;
-      transition: all var(--transition-fast);
-    }
-    .sub-pill:hover { color: var(--text-primary); }
-    .sub-pill.active {
-      background: var(--color-orange);
-      color: var(--on-orange);
-      border-color: var(--border-primary);
-      box-shadow: 0 2px 0 var(--shadow-color);
-    }
-
-    .status-banner {
-      font-family: var(--font-heading);
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      font-size: clamp(0.86rem, 1.5vw, 1.15rem);
-      padding: 7px 18px;
-      border-radius: 999px;
-      border: 2px solid var(--border-primary);
-      background: var(--status-safe);
-      color: var(--status-safe-ink);
-      box-shadow: var(--shadow-sm);
-      text-align: center;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    .traffic-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--surface-card);
-      color: var(--text-primary);
-      border: 2px solid var(--border-primary);
-      border-radius: 999px;
-      padding: 6px 13px;
-      box-shadow: var(--shadow-sm);
-      font-family: var(--font-heading);
-      font-weight: 700;
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: transform var(--transition-fast), box-shadow var(--transition-fast);
-    }
-    .traffic-pill:hover { transform: translateY(-1px); box-shadow: 3px 3px 0 var(--shadow-color); }
-
-    .tl-dots { display: inline-flex; gap: 4px; }
-    .tl-dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      border: 2px solid var(--border-primary);
-      opacity: 0.25;
-      transition: opacity 0.15s, transform 0.15s;
-    }
-    .tl-dot.on { opacity: 1; transform: scale(1.1); }
-    .tl-dot.green  { background: #10B981; }
-    .tl-dot.yellow { background: #F59E0B; }
-    .tl-dot.red    { background: #EF4444; }
-
-    .nb-select {
-      font-family: var(--font-heading);
-      font-weight: 700;
-      font-size: 0.8rem;
-      padding: 6px 10px;
-      border-radius: 0.75rem;
-      border: 2px solid var(--border-primary);
-      background: var(--surface-card);
-      color: var(--text-primary);
-      box-shadow: var(--shadow-sm);
-      cursor: pointer;
-      outline: none;
-    }
-
-    /* Beast Stage */
-    .beast-stage {
-      position: relative;
-      z-index: 10;
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 2px 16px 8px;
-    }
-    .beast-wrapper {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      max-width: 720px;
-      max-height: 440px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .beast-svg {
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-    }
-
-    /* Comic Stamps */
-    .comic-stamp {
-      position: absolute;
-      z-index: 28;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--font-heading);
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      font-size: clamp(1.1rem, 2.3vw, 1.75rem);
-      padding: 7px 16px;
-      border: 3px solid var(--border-primary);
-      border-radius: 1rem;
-      box-shadow: var(--shadow-md);
-      pointer-events: none;
-    }
-    .stamp-shhh {
-      top: 15%;
-      right: 5%;
-      background: #FACC15;
-      color: #0F172A;
-      animation: kk-stamp-pop-l 0.45s ease-in-out infinite alternate;
-    }
-    .stamp-roar {
-      top: 14%;
-      left: 5%;
-      background: #EF4444;
-      color: #FFFFFF;
-      animation: kk-stamp-pop-r 0.24s ease-in-out infinite alternate;
-    }
-
-    /* =========================================================================
-       5. CHARACTER ANIMATIONS
-       ========================================================================= */
-    @keyframes kk-breathe {
-      0%, 100% { transform: scaleY(1) translateY(0px); }
-      50% { transform: scaleY(1.028) translateY(-3px); }
-    }
-    @keyframes kk-twitch {
-      0%, 100% { transform: translate(0, 0) rotate(0deg); }
-      25% { transform: translate(-2px, -1px) rotate(-0.9deg); }
-      75% { transform: translate(2px, 1px) rotate(0.9deg); }
-    }
-    @keyframes kk-roar-shake {
-      0%, 100% { transform: translate(0, 0) scale(1.03); }
-      25% { transform: translate(-4px, -3px) scale(1.06) rotate(-1.2deg); }
-      50% { transform: translate(4px, 3px) scale(1.04) rotate(1.2deg); }
-      75% { transform: translate(-3px, 2px) scale(1.07) rotate(-0.8deg); }
-    }
-    @keyframes kk-charge-bounce {
-      0%, 100% { transform: scale(1) translateY(0px); filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.65)); }
-      50% { transform: scale(1.045, 0.975) translateY(-5px); filter: drop-shadow(0 0 24px rgba(255, 107, 107, 0.9)); }
-    }
-    @keyframes kk-stage-shake {
-      0%, 100% { transform: translate(0, 0); }
-      15% { transform: translate(-6px, -3px); }
-      30% { transform: translate(6px, 3px); }
-      45% { transform: translate(-5px, 3px); }
-      60% { transform: translate(5px, -2px); }
-      75% { transform: translate(-3px, 2px); }
-    }
-    @keyframes kk-tail-sway {
-      0%, 100% { transform: rotate(-5deg); }
-      50% { transform: rotate(7deg); }
-    }
-    @keyframes kk-fire-flicker {
-      0%, 100% { transform: scale(1, 1); }
-      50% { transform: scale(1.07, 1.05); }
-    }
-    @keyframes kk-sleep-puff {
-      0% { transform: translate(0, 0) scale(0.7); opacity: 0; }
-      30% { opacity: 0.85; }
-      100% { transform: translate(18px, -26px) scale(1.3); opacity: 0; }
-    }
-    @keyframes kk-aura-pulse {
-      0%, 100% { transform: scale(0.98); opacity: 0.72; }
-      50% { transform: scale(1.04); opacity: 1; }
-    }
-    @keyframes kk-stamp-pop-l {
-      from { transform: rotate(-6deg) scale(0.96); }
-      to   { transform: rotate(-3deg) scale(1.05); }
-    }
-    @keyframes kk-stamp-pop-r {
-      from { transform: rotate(6deg) scale(0.96); }
-      to   { transform: rotate(3deg) scale(1.07); }
-    }
-    @keyframes kk-pop-in {
-      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
-    }
-
-    .anim-sleeping { transform-origin: center bottom; animation: kk-breathe 3.6s ease-in-out infinite; }
-    .anim-stirring { transform-origin: center bottom; animation: kk-twitch 0.42s ease-in-out infinite; }
-    .anim-awake    { transform-origin: center center; animation: kk-roar-shake 0.26s ease-in-out infinite; }
-    .anim-charging { transform-origin: center bottom; animation: kk-charge-bounce 0.42s ease-in-out infinite; }
-    .anim-shake    { animation: kk-stage-shake 0.45s ease-in-out; }
-    .anim-tail     { transform-origin: 210px 320px; animation: kk-tail-sway 2.9s ease-in-out infinite; }
-    .anim-fire     { transform-origin: 530px 260px; animation: kk-fire-flicker 0.16s ease-in-out infinite; }
-    .anim-puff     { transform-origin: 545px 225px; animation: kk-sleep-puff 2.8s ease-out infinite; }
-    .anim-aura     { transform-origin: 360px 255px; animation: kk-aura-pulse 0.75s ease-in-out infinite; }
-
-    /* =========================================================================
-       6. BOTTOM CONTROL DOCK
-       ========================================================================= */
-    .control-dock {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 10px 14px;
-      flex-shrink: 0;
-      flex-wrap: wrap;
-    }
-
-    .mic-btn-main {
-      padding: 10px 18px;
-      font-size: 0.92rem;
-      min-width: 170px;
-    }
-
-    .live-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      border: 2px solid currentColor;
-      background: transparent;
-    }
-    .live-dot.active {
-      background: #FFFFFF;
-      border-color: #FFFFFF;
-      animation: kk-pulse-dot 1s infinite;
-    }
-    @keyframes kk-pulse-dot {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.35); opacity: 0.65; }
-    }
-
-    .kbd-hint {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 1px 6px;
-      border-radius: 6px;
-      border: 1.5px solid currentColor;
-      opacity: 0.85;
-    }
-
-    .meter-section {
-      flex: 1.55;
-      min-width: 240px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .meter-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-      font-size: 0.74rem;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-    }
-
-    .sfx-guard-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      background: var(--color-blue);
-      color: var(--on-blue);
-      border: 2px solid var(--border-primary);
-      border-radius: 6px;
-      padding: 0 5px;
-      line-height: 1.35;
-      font-family: var(--font-mono);
-      font-size: 0.6rem;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    .meter-track {
-      position: relative;
-      height: 28px;
-      background: var(--bg-tertiary);
-      border: 2px solid var(--border-primary);
-      border-radius: 0.85rem;
-      overflow: hidden;
-      cursor: ew-resize;
-      box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.08);
-    }
-
-    .meter-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--status-safe);
-      border-right: 2px solid var(--border-primary);
-      transition: width 0.06s linear, background-color 0.14s ease;
-    }
-
-    .threshold-handle {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 4px;
-      margin-left: -2px;
-      background: var(--text-primary);
-      z-index: 10;
-      cursor: ew-resize;
-    }
-    .threshold-handle::after {
-      content: attr(data-label);
-      position: absolute;
-      top: 2px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--surface-card);
-      color: var(--text-primary);
-      border: 2px solid var(--border-primary);
-      border-radius: 6px;
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
-      font-weight: 700;
-      padding: 0 5px;
-      white-space: nowrap;
-      box-shadow: 0 1px 0 var(--shadow-color);
-    }
-
-    .mode-progress-box {
-      flex: 1.05;
-      min-width: 210px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .mini-bar-track {
-      height: 18px;
-      background: var(--bg-tertiary);
-      border: 2px solid var(--border-primary);
-      border-radius: 0.75rem;
-      overflow: hidden;
-      position: relative;
-      box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.06);
-    }
-
-    .mini-bar-fill {
-      height: 100%;
-      width: 0%;
-      transition: width 0.08s linear;
-    }
-
-    .dock-actions {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      flex-wrap: wrap;
-    }
-
-    .test-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 10px;
-      background: var(--bg-tertiary);
-      color: var(--text-primary);
-      border: 2px solid var(--border-primary);
-      border-radius: 0.9rem;
-      box-shadow: var(--shadow-sm);
-    }
-
-    /* Sliders & Switches */
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      height: 10px;
-      background: var(--bg-tertiary);
-      border: 2px solid var(--border-primary);
-      border-radius: 999px;
-      outline: none;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 20px;
-      height: 20px;
-      border-radius: 6px;
-      background: var(--color-blue);
-      border: 2px solid var(--border-primary);
-      cursor: pointer;
-      box-shadow: 0 2px 0 var(--shadow-color);
-    }
-
-    .nb-switch {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      font-weight: 700;
-      font-size: 0.84rem;
-      color: var(--text-primary);
-    }
-    .nb-switch input {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--color-blue);
-      cursor: pointer;
-    }
-
-    /* =========================================================================
-       7. SLIDE-OVER DRAWER, MODALS & TOASTS (ref/modal_toast_pattern.md)
-       ========================================================================= */
-    .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.56);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      z-index: 80;
-      display: flex;
-      justify-content: flex-end;
-    }
-
-    .side-drawer {
-      width: 396px;
-      max-width: 94vw;
-      height: 100%;
-      background: var(--bg-primary);
-      border-left: 3px solid var(--border-primary);
-      box-shadow: -8px 0 0 var(--shadow-color);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .drawer-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 16px;
-      background: var(--surface-card);
-      border-bottom: 3px solid var(--border-primary);
-    }
-
-    .drawer-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px 16px 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .drawer-section {
-      background: var(--surface-card);
-      border: 2px solid var(--border-primary);
-      border-radius: 1.15rem;
-      padding: 12px;
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .drawer-title {
-      font-family: var(--font-heading);
-      font-weight: 700;
-      font-size: 0.9rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 2px dashed var(--border-secondary);
-      padding-bottom: 6px;
-      color: var(--text-primary);
-    }
-
-    .preset-grid, .palette-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .palette-card {
-      border: 2px solid var(--border-primary);
-      border-radius: 0.9rem;
-      padding: 8px 10px;
-      background: var(--bg-tertiary);
-      color: var(--text-primary);
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      text-align: left;
-      box-shadow: var(--shadow-sm);
-      transition: transform 0.12s, background-color 0.12s;
-    }
-    .palette-card:hover { transform: translateY(-1px); }
-    .palette-card.active {
-      background: var(--surface-card);
-      box-shadow: 0 0 0 2px var(--color-blue), var(--shadow-sm);
-    }
-    .swatch-row { display: flex; gap: 5px; }
-    .swatch-dot {
-      width: 15px;
-      height: 15px;
-      border-radius: 50%;
-      border: 2px solid var(--border-primary);
-    }
-
-    .nb-input {
-      width: 66px;
-      padding: 6px 8px;
-      border: 2px solid var(--border-primary);
-      border-radius: 0.7rem;
-      background: var(--bg-primary);
-      color: var(--text-primary);
-      font-family: var(--font-mono);
-      font-weight: 700;
-      font-size: 0.85rem;
-      outline: none;
-      text-align: center;
-    }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.62);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      z-index: 100;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .stage-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 35;
-      background: rgba(2, 6, 23, 0.56);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .kk-modal-card {
-      width: 100%;
-      max-width: 440px;
-      background: var(--surface-card);
-      color: var(--text-primary);
-      border: 4px solid var(--border-primary);
-      border-radius: 2rem;
-      box-shadow: var(--shadow-lg);
-      overflow: hidden;
-      animation: kk-pop-in 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-
-    .kk-modal-emblem {
-      width: 56px;
-      height: 56px;
-      border-radius: 1.1rem;
-      border: 3px solid var(--border-primary);
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0 auto 12px;
-    }
-
-    .toast-stack {
-      position: fixed;
-      bottom: 88px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 120;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      pointer-events: none;
-    }
-
-    .kk-toast {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 18px;
-      border-radius: 1rem;
-      border: 2px solid var(--border-primary);
-      box-shadow: var(--shadow-md);
-      font-family: var(--font-heading);
-      font-weight: 700;
-      font-size: 0.85rem;
-      pointer-events: auto;
-      animation: kk-pop-in 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-
-    .shortcut-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 0;
-      border-bottom: 1.5px dashed var(--border-secondary);
-      font-size: 0.86rem;
-      font-weight: 700;
-    }
-
-    @media (max-width: 900px) {
-      .app-workspace { padding: 8px 10px 12px; gap: 8px; }
-      .mode-tab { font-size: 0.7rem; padding: 5px 9px; gap: 4px; }
-      .control-dock { padding: 9px 10px; gap: 10px; }
-      .mic-btn-main { width: 100%; }
-    }
-
-    @media (max-width: 640px) {
-      .mode-switcher { width: 100%; justify-content: space-between; }
-      .mode-tab { flex: 1; font-size: 0.67rem; padding: 5px 6px; }
-      .mode-tab svg { width: 13px; height: 13px; }
-      .toast-stack { top: 12px; bottom: auto; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-      }
-    }
-  </style>
 </head>
 <body class="opacity-0 transition-opacity duration-200 flex flex-col min-h-screen md:h-screen">
 
@@ -1062,16 +41,25 @@
   <i data-lucide="music" class="bg-float-icon w-28 h-28 top-[10%] left-[4%]" stroke-width="1.5" aria-hidden="true"></i>
   <i data-lucide="volume-2" class="bg-float-icon w-32 h-32 bottom-[14%] right-[3%]" stroke-width="1.5" aria-hidden="true"></i>
 
-  <!-- Floating Exit Fullscreen Pill (Focus Mode) -->
-  <button id="focusExitBtn" type="button" onclick="toggleFullscreen(false)"
-    class="btn-chunky is-hidden px-3.5 py-2 text-xs">
-    <i data-lucide="minimize-2" class="w-4 h-4"></i>
-    <span>Exit Focus</span>
-    <span class="kbd-hint">ESC</span>
-  </button>
+  <!-- Monster-Only Fullscreen Floating Corner Controls -->
+  <div id="fullscreenControls" class="fullscreen-controls is-hidden" role="toolbar" aria-label="Fullscreen Stage Controls">
+    <button id="btnFsMic" type="button" class="btn-chunky kk-solid-green px-3 py-1.5 text-xs" title="Start or Stop Microphone (Space)">
+      <span id="fsMicDot" class="live-dot"></span>
+      <span id="fsMicLabel">Mic</span>
+    </button>
+    <button id="btnFsBell" type="button" class="btn-chunky kk-solid-blue px-3 py-1.5 text-xs" title="Ring Classroom Attention Bell (B)">
+      <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+      <span>Bell</span>
+    </button>
+    <button id="btnFsExit" type="button" class="btn-chunky px-3 py-1.5 text-xs" title="Exit Monster Fullscreen (ESC / F)">
+      <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+      <span>Exit</span>
+      <span class="kbd-hint">ESC</span>
+    </button>
+  </div>
 
   <!-- =======================================================================
-       TOP GLASSMORPHIC HEADER BAR (Matches KlassKit Tools & Games)
+       TOP GLASSMORPHIC HEADER BAR
        ======================================================================= -->
   <header class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2 flex-none">
     <div class="max-w-[1380px] mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
@@ -1115,23 +103,23 @@
 
       <!-- Center: 3-Mode Segmented Switcher -->
       <nav class="mode-switcher" aria-label="App Modes">
-        <button id="tabQuiet" type="button" class="mode-tab active" onclick="setMode('quiet')">
+        <button id="tabQuiet" type="button" class="mode-tab active">
           <i data-lucide="moon" class="w-4 h-4"></i>
           <span>Quiet Beast</span>
         </button>
-        <button id="tabLoud" type="button" class="mode-tab" onclick="setMode('loud')">
-          <i data-lucide="flame" class="w-4 h-4"></i>
-          <span>Loud Roar</span>
+        <button id="tabLoud" type="button" class="mode-tab">
+          <i data-lucide="swords" class="w-4 h-4"></i>
+          <span>Roar Battle</span>
         </button>
-        <button id="tabBouncy" type="button" class="mode-tab" onclick="setMode('bouncy')">
+        <button id="tabBouncy" type="button" class="mode-tab">
           <i data-lucide="smile" class="w-4 h-4"></i>
           <span>Bouncy Lab</span>
         </button>
       </nav>
 
-      <!-- Right: Timer, Stars, Theme Picker, Dark Mode, Fullscreen, Tools, Help -->
+      <!-- Right: Timer, Stars, Fullscreen, Tools, Help -->
       <div class="flex items-center gap-2 flex-wrap">
-        <button id="btnTimerPill" type="button" class="header-pill timer-pill" onclick="toggleTimerQuick()" title="Click to Start/Pause Class Timer">
+        <button id="btnTimerPill" type="button" class="header-pill timer-pill" title="Click to Start/Pause Class Timer">
           <i data-lucide="timer" class="w-4 h-4"></i>
           <span id="headerTimerText" class="font-mono">03:00</span>
         </button>
@@ -1139,41 +127,21 @@
         <div class="header-pill star-pill" title="Class Star Reward Goal">
           <i data-lucide="star" class="w-4 h-4 fill-current"></i>
           <span id="headerStarText" class="font-mono">0 / 10</span>
-          <button type="button" class="star-plus-btn" onclick="addClassStars(1)" title="Add 1 Class Star" aria-label="Add 1 Class Star">+</button>
+          <button id="btnAddStarQuick" type="button" class="star-plus-btn" title="Add 1 Class Star" aria-label="Add 1 Class Star">+</button>
         </div>
 
-        <!-- Quick Theme Picker (Matches KlassKit Hub) -->
-        <div class="relative">
-          <button id="btnThemePicker" type="button" onclick="toggleThemePopover(event)"
-            aria-label="Change KlassKit color theme" aria-haspopup="true" aria-expanded="false"
-            class="btn-chunky w-9 h-9 p-0" title="Change KlassKit Color Theme">
-            <i data-lucide="palette" class="w-4 h-4"></i>
-          </button>
-          <div id="themePopover" class="theme-popover is-hidden" role="menu" aria-label="KlassKit Color Themes">
-            <div class="flex items-center justify-between px-2 pb-2 mb-1 border-b border-line-muted">
-              <span class="font-heading text-xs font-bold uppercase tracking-wider opacity-75">KlassKit Palette</span>
-              <span class="text-[10px] font-mono opacity-60">6 themes</span>
-            </div>
-            <div id="themePopoverList" class="space-y-1"></div>
-          </div>
-        </div>
-
-        <button id="btnDarkMode" type="button" class="btn-chunky w-9 h-9 p-0" onclick="toggleDarkMode()" title="Toggle Dark Mode (D)" aria-label="Toggle dark mode">
-          <span id="darkModeIconMoon" class="inline-flex"><i data-lucide="moon" class="w-4 h-4"></i></span>
-          <span id="darkModeIconSun" class="inline-flex is-hidden"><i data-lucide="sun" class="w-4 h-4"></i></span>
+        <button id="btnFullscreen" type="button" class="btn-chunky w-9 h-9 p-0" title="Monster-Only Fullscreen (F)" aria-label="Toggle monster fullscreen">
+          <span id="fullscreenIconSlot" class="inline-flex items-center justify-center">
+            <i data-lucide="maximize-2" class="w-4 h-4"></i>
+          </span>
         </button>
 
-        <button id="btnFullscreen" type="button" class="btn-chunky w-9 h-9 p-0" onclick="toggleFullscreen()" title="Fullscreen / Focus Mode (F)" aria-label="Toggle fullscreen">
-          <span id="iconFullscreenEnter" class="inline-flex"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
-          <span id="iconFullscreenExit" class="inline-flex is-hidden"><i data-lucide="minimize-2" class="w-4 h-4"></i></span>
-        </button>
-
-        <button type="button" class="btn-chunky kk-solid-orange px-3 h-9 text-xs" onclick="toggleDrawer(true)" title="Settings &amp; Classroom Tools (S)">
+        <button id="btnOpenDrawer" type="button" class="btn-chunky kk-solid-orange px-3 h-9 text-xs" title="Settings &amp; Classroom Tools (S)">
           <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Tools</span>
         </button>
 
-        <button type="button" class="btn-chunky w-9 h-9 p-0" onclick="openModal('modalHelp')" title="Help &amp; Shortcuts" aria-label="Help and keyboard shortcuts">
+        <button id="btnOpenHelp" type="button" class="btn-chunky w-9 h-9 p-0" title="Help &amp; Shortcuts" aria-label="Help and keyboard shortcuts">
           <i data-lucide="circle-help" class="w-4 h-4"></i>
         </button>
       </div>
@@ -1190,31 +158,39 @@
       <div class="stage-dots" aria-hidden="true"></div>
       <canvas id="fxCanvas"></canvas>
 
-      <!-- Stage Top Overlay Bar -->
+      <!-- Dedicated Separated Attention Bell VFX Layer (Works in Normal & Fullscreen) -->
+      <div id="bellVfxOverlay" class="bell-vfx-overlay is-hidden" aria-hidden="true"></div>
+
+      <!-- Stage Top Overlay Bar (Hidden in Monster-Only Fullscreen) -->
       <div class="stage-top-bar">
-        <!-- Left: Beast Character Switcher -->
+        <!-- Left: Beast Character Switcher (Quiet Mode) -->
         <div id="beastSwitcher" class="sub-switcher" role="group" aria-label="Choose Guardian Beast">
-          <button id="subDragon" type="button" class="sub-pill active" onclick="setCharacter('dragon')">
+          <button id="subDragon" type="button" class="sub-pill active" data-beast="dragon">
             <i data-lucide="flame" class="w-4 h-4"></i>
             <span>Ember</span>
           </button>
-          <button id="subLion" type="button" class="sub-pill" onclick="setCharacter('lion')">
+          <button id="subLion" type="button" class="sub-pill" data-beast="lion">
             <i data-lucide="crown" class="w-4 h-4"></i>
             <span>Leo</span>
           </button>
-          <button id="subTiger" type="button" class="sub-pill" onclick="setCharacter('tiger')">
+          <button id="subTiger" type="button" class="sub-pill" data-beast="tiger">
             <i data-lucide="zap" class="w-4 h-4"></i>
             <span>Kira</span>
           </button>
         </div>
 
+        <!-- Left: Roar Battle Boss Selector -->
+        <div id="battleBossInfo" class="is-hidden flex items-center gap-2">
+          <select id="levelSelect" class="nb-select" aria-label="Select Boss Monster Level"></select>
+        </div>
+
         <!-- Left: Bouncy Theme Switcher -->
         <div id="bouncySwitcher" class="sub-switcher is-hidden" role="group" aria-label="Bouncy Lab Themes">
-          <button id="bThemeBalls" type="button" class="sub-pill active" onclick="setBouncyTheme('balls')">Balls</button>
-          <button id="bThemeEmojis" type="button" class="sub-pill" onclick="setBouncyTheme('emojis')">Emojis</button>
-          <button id="bThemeBubbles" type="button" class="sub-pill" onclick="setBouncyTheme('bubbles')">Bubbles</button>
-          <button id="bThemeEyes" type="button" class="sub-pill" onclick="setBouncyTheme('eyes')">Eyes</button>
-          <button id="bThemeAbc" type="button" class="sub-pill" onclick="setBouncyTheme('abc')">ABC</button>
+          <button id="bThemeBalls" type="button" class="sub-pill active" data-btheme="balls">Balls</button>
+          <button id="bThemeFaces" type="button" class="sub-pill" data-btheme="faces">Faces</button>
+          <button id="bThemeBubbles" type="button" class="sub-pill" data-btheme="bubbles">Bubbles</button>
+          <button id="bThemeEyes" type="button" class="sub-pill" data-btheme="eyes">Eyes</button>
+          <button id="bThemeAbc" type="button" class="sub-pill" data-btheme="abc">ABC</button>
         </div>
 
         <!-- Center: Dynamic Status Banner -->
@@ -1222,8 +198,8 @@
           ZZZ... DEEP SLEEP
         </div>
 
-        <!-- Right: Traffic Light Voice Level Pill -->
-        <button id="trafficPill" type="button" class="traffic-pill" onclick="cycleVoicePreset()" title="Click to cycle Voice Level Preset">
+        <!-- Right: Traffic Light Voice Level Pill (Quiet & Bouncy) -->
+        <button id="trafficPill" type="button" class="traffic-pill" title="Click to cycle Voice Level Preset">
           <span class="tl-dots">
             <span id="tlGreen" class="tl-dot green"></span>
             <span id="tlYellow" class="tl-dot yellow on"></span>
@@ -1232,9 +208,34 @@
           <span id="trafficLabel">Group (60)</span>
         </button>
 
-        <!-- Right: Loud Mode Level Selector -->
-        <div id="loudLevelControls" class="is-hidden">
-          <select id="levelSelect" class="nb-select" aria-label="Select Loud Roar Level" onchange="selectLoudLevel(parseInt(this.value, 10))"></select>
+        <!-- Right: Quick Boss Battle Actions -->
+        <div id="battleQuickActions" class="is-hidden flex items-center gap-1.5">
+          <button id="btnQuickRematch" type="button" class="btn-chunky px-2.5 py-1.5 text-xs" title="Reset Boss HP">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Rematch</span>
+          </button>
+          <button id="btnQuickNextBoss" type="button" class="btn-chunky kk-solid-blue px-2.5 py-1.5 text-xs" title="Jump to Next Boss">
+            <i data-lucide="swords" class="w-3.5 h-3.5"></i>
+            <span>Next Boss</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Roar Battle Boss Health Bar HUD (Hidden in Fullscreen) -->
+      <div id="bossHud" class="boss-hud is-hidden" aria-live="polite">
+        <div class="boss-hud-top">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="bossLevelTag" class="px-2 py-0.5 rounded-lg border-2 border-line kk-solid-pink font-heading text-xs font-bold uppercase shrink-0">BOSS 1</span>
+            <span id="bossNameLabel" class="font-heading text-sm sm:text-base font-bold uppercase tracking-tight truncate">Grumble Blob</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="bossPhaseBadge" class="boss-phase-badge">Full Armor</span>
+            <span id="bossHpReadout" class="font-mono text-xs font-bold">100 / 100 HP</span>
+          </div>
+        </div>
+        <div class="boss-hp-track">
+          <div id="bossHpTrail" class="boss-hp-trail" style="width: 100%;"></div>
+          <div id="bossHpFill" class="boss-hp-fill" style="width: 100%;"></div>
         </div>
       </div>
 
@@ -1247,774 +248,19 @@
         <i data-lucide="zap" class="w-6 h-6"></i>
         <span>ROAR!</span>
       </div>
-
-      <!-- ===================================================================
-           STORYBOOK SOFT-BRUTALIST ANIMAL STAGE
-           =================================================================== -->
-      <div id="beastStage" class="beast-stage">
-        <div id="beastWrapper" class="beast-wrapper anim-sleeping">
-
-          <!-- ===============================================================
-               BEAST 1: EMBER THE DRAGON (Storybook Layered Vector, id="svgDragon")
-               =============================================================== -->
-          <svg id="svgDragon" class="beast-svg" viewBox="0 0 720 440" role="img" aria-label="Ember the Dragon">
-            <defs>
-              <linearGradient id="drg-cave-bg" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#4338CA" stop-opacity="0.22" />
-                <stop offset="100%" stop-color="#1E1B4B" stop-opacity="0.06" />
-              </linearGradient>
-              <radialGradient id="drg-aura-grad" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#FACC15" stop-opacity="0.55" />
-                <stop offset="65%" stop-color="#FB923C" stop-opacity="0.22" />
-                <stop offset="100%" stop-color="#EF4444" stop-opacity="0" />
-              </radialGradient>
-              <linearGradient id="drg-body-grad" x1="20%" y1="0%" x2="80%" y2="100%">
-                <stop offset="0%" stop-color="#34D399" />
-                <stop offset="55%" stop-color="#10B981" />
-                <stop offset="100%" stop-color="#047857" />
-              </linearGradient>
-              <linearGradient id="drg-head-grad" x1="15%" y1="0%" x2="85%" y2="100%">
-                <stop offset="0%" stop-color="#6EE7B7" />
-                <stop offset="50%" stop-color="#10B981" />
-                <stop offset="100%" stop-color="#059669" />
-              </linearGradient>
-              <linearGradient id="drg-belly-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#FEF3C7" />
-                <stop offset="55%" stop-color="#FDE047" />
-                <stop offset="100%" stop-color="#F59E0B" />
-              </linearGradient>
-              <linearGradient id="drg-wing-mem" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#FDE047" />
-                <stop offset="60%" stop-color="#F59E0B" />
-                <stop offset="100%" stop-color="#D97706" />
-              </linearGradient>
-              <linearGradient id="drg-horn-grad" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#D97706" />
-                <stop offset="60%" stop-color="#FBBF24" />
-                <stop offset="100%" stop-color="#FEF08A" />
-              </linearGradient>
-              <linearGradient id="drg-mound-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#FBBF24" />
-                <stop offset="55%" stop-color="#F59E0B" />
-                <stop offset="100%" stop-color="#B45309" />
-              </linearGradient>
-              <linearGradient id="drg-fire-outer" x1="0%" y1="50%" x2="100%" y2="50%">
-                <stop offset="0%" stop-color="#FB923C" />
-                <stop offset="55%" stop-color="#EF4444" />
-                <stop offset="100%" stop-color="#DC2626" />
-              </linearGradient>
-              <clipPath id="drg-body-clip">
-                <path d="M198 326 C188 256, 242 216, 326 222 C386 226, 424 260, 428 312 C432 350, 386 368, 314 368 C240 368, 204 352, 198 326 Z" />
-              </clipPath>
-            </defs>
-
-            <!-- Cave Arch & Crystal Backdrop -->
-            <path d="M68 400 C82 88, 206 34, 360 34 C514 34, 638 88, 652 400 Z"
-                  fill="url(#drg-cave-bg)" stroke="#1E293B" stroke-width="4" stroke-dasharray="14 10" />
-
-            <!-- Left Glowing Crystal Cluster -->
-            <g stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round">
-              <polygon points="84,368 74,312 96,294 114,320 112,368" fill="#38BDF8" />
-              <polygon points="96,294 102,322 96,368 112,368 114,320" fill="#0284C7" opacity="0.55" />
-              <polygon points="108,372 114,322 130,308 144,334 138,372" fill="#7DD3FC" />
-              <line x1="94" y1="305" x2="88" y2="342" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.85" />
-            </g>
-
-            <!-- Right Glowing Crystal Cluster -->
-            <g stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round">
-              <polygon points="582,372 586,324 606,300 622,326 616,372" fill="#FB7185" />
-              <polygon points="610,372 620,312 640,294 652,326 640,372" fill="#F43F5E" />
-              <line x1="604" y1="312" x2="598" y2="345" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.8" />
-            </g>
-
-            <!-- Ground Shadow & Sculpted Golden Treasure Mound -->
-            <ellipse cx="360" cy="402" rx="285" ry="18" fill="#1E293B" opacity="0.14" />
-            <path d="M92 400 Q210 318 360 330 Q510 318 628 400 Z"
-                  fill="url(#drg-mound-grad)" stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round" />
-            <path d="M135 398 Q360 358 585 398 Z" fill="#D97706" opacity="0.45" />
-
-            <!-- Treasure Details: Crown, Coins, Gems -->
-            <g stroke="#1E293B" stroke-width="3" stroke-linejoin="round">
-              <!-- Tilted Mini Crown -->
-              <g transform="translate(136 352) rotate(-14)">
-                <polygon points="0,24 4,4 16,14 26,0 36,14 48,4 52,24" fill="#FDE047" />
-                <circle cx="26" cy="15" r="3.5" fill="#EF4444" />
-              </g>
-              <!-- Gold Coins -->
-              <circle cx="196" cy="382" r="13" fill="#FDE047" />
-              <circle cx="196" cy="382" r="7" fill="none" stroke="#B45309" stroke-width="2" />
-              <circle cx="222" cy="388" r="11" fill="#FACC15" />
-              <circle cx="516" cy="378" r="13" fill="#FDE047" />
-              <circle cx="516" cy="378" r="7" fill="none" stroke="#B45309" stroke-width="2" />
-              <circle cx="546" cy="386" r="11.5" fill="#FACC15" />
-              <circle cx="484" cy="388" r="10.5" fill="#FDE047" />
-              <!-- Faceted Gems -->
-              <polygon points="242,382 256,360 270,382 256,396" fill="#38BDF8" />
-              <polygon points="256,360 262,382 256,396 270,382" fill="#0284C7" opacity="0.55" />
-              <polygon points="452,376 465,356 478,376 465,390" fill="#FB7185" />
-            </g>
-
-            <!-- Charging Power Aura -->
-            <g id="dragonAura" class="is-hidden anim-aura">
-              <ellipse cx="360" cy="252" rx="260" ry="155" fill="url(#drg-aura-grad)" />
-              <ellipse cx="360" cy="252" rx="236" ry="138" fill="none" stroke="#F59E0B" stroke-width="4.5" stroke-dasharray="18 12" />
-            </g>
-
-            <!-- Spread Wings (Awake / Charging) -->
-            <g id="dragonWingsSpread" class="is-hidden" stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
-              <!-- Left Wing -->
-              <path d="M292 232 Q196 118 86 92 C72 136, 78 184, 98 222 C132 206, 158 218, 174 244 C204 220, 232 228, 250 254 C270 236, 284 242, 294 256 Z"
-                    fill="url(#drg-wing-mem)" />
-              <path d="M292 232 Q196 118 86 92" fill="none" stroke="#059669" stroke-width="11" />
-              <path d="M292 232 Q196 118 86 92" fill="none" stroke="#1E293B" stroke-width="4" />
-              <path d="M180 128 L174 244 M136 108 L98 222 M218 158 L250 254" fill="none" stroke="#1E293B" stroke-width="3.5" />
-              <polygon points="158,116 142,96 172,108" fill="#FEF3C7" stroke-width="3" />
-
-              <!-- Right Wing (Arched above neck) -->
-              <path d="M380 220 Q462 114 584 88 C600 132, 594 180, 574 216 C540 200, 514 214, 498 238 C468 214, 442 224, 426 248 Z"
-                    fill="url(#drg-wing-mem)" />
-              <path d="M380 220 Q462 114 584 88" fill="none" stroke="#059669" stroke-width="11" />
-              <path d="M380 220 Q462 114 584 88" fill="none" stroke="#1E293B" stroke-width="4" />
-              <path d="M488 122 L498 238 M534 102 L574 216 M446 152 L426 248" fill="none" stroke="#1E293B" stroke-width="3.5" />
-              <polygon points="512,112 528,92 498,104" fill="#FEF3C7" stroke-width="3" />
-            </g>
-
-            <!-- Folded Wing (Sleeping / Stirring) -->
-            <g id="dragonWingFolded" stroke="#1E293B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-              <path d="M294 236 C254 158, 182 164, 176 252 C208 240, 228 252, 244 270 C264 252, 282 258, 298 274 Z"
-                    fill="url(#drg-wing-mem)" />
-              <path d="M294 236 C258 174, 204 166, 176 252" fill="none" stroke="#059669" stroke-width="9" />
-              <path d="M294 236 C258 174, 204 166, 176 252" fill="none" stroke="#1E293B" stroke-width="3.5" />
-              <path d="M236 188 L244 270 M206 198 L202 248" fill="none" stroke="#1E293B" stroke-width="3" />
-              <polygon points="216,180 202,160 228,172" fill="#FEF3C7" stroke-width="3" />
-            </g>
-
-            <!-- Sweeping Dragon Tail (Spaced cleanly clear of wing) -->
-            <g class="anim-tail">
-              <path d="M220 330 C130 344, 78 294, 100 242 C110 218, 130 214, 140 228 C124 240, 126 276, 152 294 C176 310, 208 308, 228 310 Z"
-                    fill="url(#drg-body-grad)" stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round" />
-              <!-- Tail Spikes -->
-              <polygon points="100,288 76,274 96,264" fill="#FF6B6B" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round" />
-              <polygon points="96,254 78,232 104,232" fill="#FF6B6B" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round" />
-              <!-- Flame Spade Tip -->
-              <path d="M134 226 C118 202, 140 184, 156 202 C166 192, 174 208, 158 226 C152 234, 140 234, 134 226 Z"
-                    fill="#FBBF24" stroke="#1E293B" stroke-width="4" stroke-linejoin="round" />
-            </g>
-
-            <!-- Back Dorsal Spikes -->
-            <g stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round">
-              <path d="M242 238 C240 212, 256 202, 266 226 Z" fill="#FF6B6B" />
-              <path d="M278 225 C280 196, 298 190, 306 220 Z" fill="#FF6B6B" />
-              <path d="M318 224 C324 196, 342 192, 346 224 Z" fill="#FF6B6B" />
-              <path d="M358 224 C366 196, 384 194, 384 224 Z" fill="#FF6B6B" />
-            </g>
-
-            <!-- Dragon Torso + Seamless S-Curved Neck (Single Continuous Silhouette) -->
-            <g>
-              <path d="M198 326
-                       C188 256, 242 216, 326 222
-                       C358 224, 376 216, 398 192
-                       L446 236
-                       C434 268, 434 294, 428 320
-                       C420 354, 382 368, 314 368
-                       C240 368, 204 352, 198 326 Z"
-                    fill="url(#drg-body-grad)" stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round" />
-
-              <!-- Highlight Rim & Subtle Haunch Scales -->
-              <path d="M236 242 Q314 220 374 240" fill="none" stroke="#A7F3D0" stroke-width="8" stroke-linecap="round" opacity="0.58" />
-              <path d="M242 276 Q254 286 266 276 M258 292 Q270 302 282 292 M234 294 Q246 304 258 294"
-                    fill="none" stroke="#047857" stroke-width="3" stroke-linecap="round" opacity="0.55" />
-
-              <!-- Continuous Segmented Golden Belly & Throat Plates -->
-              <path d="M238 338
-                       Q326 376 418 326
-                       C428 296, 432 268, 444 246
-                       L420 242
-                       C406 274, 392 312, 346 322
-                       Q292 330 246 318 Z"
-                    fill="url(#drg-belly-grad)" stroke="#1E293B" stroke-width="4" stroke-linejoin="round" />
-              <path d="M276 326 Q286 346 278 360
-                       M316 328 Q326 348 318 362
-                       M358 320 Q370 338 364 354
-                       M394 300 Q412 312 414 326
-                       M410 272 Q426 280 434 288"
-                    fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round" />
-            </g>
-
-            <!-- Hind Haunch & Resting Paw -->
-            <g stroke="#1E293B" stroke-width="4" stroke-linejoin="round">
-              <path d="M224 316 C206 318, 198 346, 218 358 L272 358 C282 346, 272 326, 250 324 Z" fill="#059669" />
-              <ellipse cx="256" cy="354" rx="28" ry="13" fill="#10B981" />
-              <polygon points="278,348 292,354 278,359" fill="#FEF3C7" stroke-width="2.5" />
-              <polygon points="274,356 287,363 272,365" fill="#FEF3C7" stroke-width="2.5" />
-            </g>
-
-            <!-- Head Group -->
-            <g id="dragonHead">
-              <!-- Back Horn -->
-              <path d="M462 178 C466 146, 488 124, 502 118 C494 140, 486 164, 482 184 Z"
-                    fill="url(#drg-horn-grad)" stroke="#1E293B" stroke-width="4" stroke-linejoin="round" />
-              <!-- Leafy Ear-Fin -->
-              <path d="M412 194 C382 178, 366 190, 374 214 C388 214, 402 210, 414 208 Z"
-                    fill="#FBBF24" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round" />
-              <path d="M408 198 L382 200" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" />
-
-              <!-- Dragon Head & Sculpted Snout -->
-              <path d="M398 228 C394 176, 442 158, 482 184 C502 194, 536 196, 542 222 C548 248, 526 266, 488 266 C452 266, 404 264, 398 228 Z"
-                    fill="url(#drg-head-grad)" stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round" />
-
-              <!-- Forehead Highlight -->
-              <path d="M424 182 Q448 172 470 184" fill="none" stroke="#A7F3D0" stroke-width="5" stroke-linecap="round" opacity="0.7" />
-
-              <!-- Front Ridged Golden Horn -->
-              <path d="M428 182 C414 146, 392 124, 376 116 C392 140, 404 166, 412 188 Z"
-                    fill="url(#drg-horn-grad)" stroke="#1E293B" stroke-width="4" stroke-linejoin="round" />
-              <path d="M404 152 L416 146 M392 135 L403 130" stroke="#B45309" stroke-width="2.5" stroke-linecap="round" />
-
-              <!-- Cute Snout Nostril Ridge & Flare -->
-              <path d="M510 202 Q522 196 530 206" fill="none" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round" />
-              <ellipse cx="520" cy="214" rx="4.5" ry="6" transform="rotate(-14 520 214)" fill="#1E293B" />
-
-              <!-- Rosy Cheek Blush -->
-              <ellipse cx="446" cy="238" rx="14" ry="8" fill="#FB7185" opacity="0.35" />
-
-              <!-- EYES: SLEEPING -->
-              <g id="dragonEyeSleep">
-                <path d="M438 208 Q456 222 474 208" fill="none" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" />
-                <path d="M468 214 L476 220 M456 216 L460 224" stroke="#1E293B" stroke-width="3" stroke-linecap="round" />
-                <g id="dragonSleepBreath" class="anim-puff">
-                  <circle cx="540" cy="210" r="7" fill="#E2E8F0" stroke="#1E293B" stroke-width="2.5" />
-                  <circle cx="552" cy="198" r="10" fill="#F8FAFC" stroke="#1E293B" stroke-width="2.5" />
-                  <circle cx="566" cy="192" r="6" fill="#E2E8F0" stroke="#1E293B" stroke-width="2" />
-                </g>
-              </g>
-
-              <!-- EYES: STIRRING -->
-              <g id="dragonEyeStir" class="is-hidden">
-                <path d="M436 210 Q456 224 476 210 Q468 198 456 198 Q444 198 436 210 Z"
-                      fill="#FEF08A" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round" />
-                <ellipse cx="458" cy="209" rx="4.5" ry="7.5" fill="#1E293B" />
-                <circle cx="455" cy="205" r="2" fill="#FFFFFF" />
-                <path d="M434 196 L478 205" stroke="#1E293B" stroke-width="5" stroke-linecap="round" />
-              </g>
-
-              <!-- EYES: AWAKE / CHARGING -->
-              <g id="dragonEyeAwake" class="is-hidden">
-                <circle cx="456" cy="208" r="16" fill="#FEF08A" stroke="#1E293B" stroke-width="4" />
-                <circle cx="457" cy="208" r="11" fill="#F59E0B" opacity="0.55" />
-                <ellipse cx="458" cy="208" rx="4.5" ry="11" fill="#1E293B" />
-                <circle cx="453" cy="202" r="3.5" fill="#FFFFFF" />
-                <circle cx="462" cy="213" r="1.8" fill="#FFFFFF" />
-                <path d="M432 190 L478 201" stroke="#1E293B" stroke-width="5.5" stroke-linecap="round" />
-              </g>
-
-              <!-- MOUTH CLOSED -->
-              <g id="dragonMouthClosed">
-                <path d="M482 246 Q510 256 536 240" fill="none" stroke="#1E293B" stroke-width="4" stroke-linecap="round" />
-                <polygon points="516,247 522,257 527,245" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round" />
-              </g>
-
-              <!-- MOUTH ROAR + MULTI-LAYERED FIRE BREATH -->
-              <g id="dragonMouthRoar" class="is-hidden">
-                <path d="M474 238 L544 226 C550 250, 536 278, 496 276 C478 275, 470 258, 474 238 Z"
-                      fill="#7F1D1D" stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round" />
-                <path d="M488 264 Q510 254 528 268 Q510 276 488 272 Z" fill="#FB7185" stroke="#1E293B" stroke-width="2.5" />
-                <polygon points="492,235 498,250 505,233" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round" />
-                <polygon points="522,230 528,246 535,228" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round" />
-                <polygon points="514,275 519,262 525,274" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round" />
-
-                <g id="dragonFireBreath" class="anim-fire">
-                  <path d="M538 242 C584 202, 646 196, 692 222 C666 238, 678 250, 698 258 C670 270, 676 286, 690 296 C640 302, 586 288, 538 264 Z"
-                        fill="url(#drg-fire-outer)" stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round" />
-                  <path d="M542 246 C580 222, 626 220, 658 242 C636 254, 644 268, 654 276 C616 282, 578 272, 542 260 Z"
-                        fill="#FBBF24" />
-                  <path d="M544 250 C570 238, 602 238, 622 254 C600 264, 572 262, 544 256 Z"
-                        fill="#FEF9C3" />
-                  <circle cx="678" cy="202" r="6" fill="#FDE047" stroke="#1E293B" stroke-width="2.5" />
-                  <circle cx="702" cy="238" r="4.5" fill="#FB7185" stroke="#1E293B" stroke-width="2" />
-                  <circle cx="662" cy="306" r="5" fill="#FBBF24" stroke="#1E293B" stroke-width="2" />
-                </g>
-              </g>
-            </g>
-
-            <!-- Front Forearm & Chunky Paw Resting on Treasure -->
-            <g stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round">
-              <path d="M348 296 C350 326, 368 352, 396 356 L414 344 C398 328, 390 310, 384 294" fill="#059669" />
-              <ellipse cx="400" cy="354" rx="30" ry="14" fill="#10B981" />
-              <polygon points="422,347 438,352 423,358" fill="#FEF3C7" stroke-width="2.5" />
-              <polygon points="416,356 430,363 414,365" fill="#FEF3C7" stroke-width="2.5" />
-            </g>
-          </svg>
-
-          <!-- ===============================================================
-               BEAST 2: LEO THE LION (Storybook Layered Vector, id="svgLion")
-               =============================================================== -->
-          <svg id="svgLion" class="beast-svg is-hidden" viewBox="0 0 720 440" role="img" aria-label="Leo the Lion">
-            <defs>
-              <radialGradient id="lio-sun-grad" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#FEF08A" />
-                <stop offset="65%" stop-color="#FACC15" />
-                <stop offset="100%" stop-color="#F59E0B" />
-              </radialGradient>
-              <radialGradient id="lio-aura-grad" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#FDE047" stop-opacity="0.6" />
-                <stop offset="65%" stop-color="#F59E0B" stop-opacity="0.22" />
-                <stop offset="100%" stop-color="#EA580C" stop-opacity="0" />
-              </radialGradient>
-              <linearGradient id="lio-mane-outer" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#C2410C" />
-                <stop offset="60%" stop-color="#9A3412" />
-                <stop offset="100%" stop-color="#7C2D12" />
-              </linearGradient>
-              <linearGradient id="lio-mane-inner" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#EA580C" />
-                <stop offset="100%" stop-color="#B45309" />
-              </linearGradient>
-              <linearGradient id="lio-fur-grad" x1="15%" y1="0%" x2="85%" y2="100%">
-                <stop offset="0%" stop-color="#FDE047" />
-                <stop offset="55%" stop-color="#FBBF24" />
-                <stop offset="100%" stop-color="#D97706" />
-              </linearGradient>
-              <linearGradient id="lio-rock-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#D97706" />
-                <stop offset="55%" stop-color="#B45309" />
-                <stop offset="100%" stop-color="#78350F" />
-              </linearGradient>
-            </defs>
-
-            <!-- Savanna Sun & Distant Acacia Horizon -->
-            <circle cx="142" cy="112" r="66" fill="#FDE047" opacity="0.22" />
-            <circle cx="142" cy="112" r="46" fill="url(#lio-sun-grad)" stroke="#1E293B" stroke-width="4.5" />
-            <!-- Distant Savanna Hills & Acacia Tree Silhouette (Right Horizon) -->
-            <path d="M40 342 Q180 286 360 318 Q540 282 680 342 Z" fill="#F59E0B" opacity="0.14" />
-            <g opacity="0.22" fill="#78350F">
-              <path d="M578 326 L584 228 L560 202 L566 198 L588 218 L608 196 L614 201 L592 228 L594 326 Z" />
-              <ellipse cx="586" cy="192" rx="60" ry="14" />
-              <ellipse cx="558" cy="200" rx="30" ry="9" />
-              <ellipse cx="616" cy="198" rx="30" ry="9" />
-            </g>
-
-            <!-- Pride Rock & Savanna Grass Tufts -->
-            <ellipse cx="360" cy="402" rx="285" ry="18" fill="#1E293B" opacity="0.14" />
-            <path d="M74 400 L122 346 Q240 316 360 326 Q480 316 598 346 L646 400 Z"
-                  fill="url(#lio-rock-grad)" stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round" />
-            <path d="M118 400 Q360 356 602 400 Z" fill="#92400E" opacity="0.55" />
-            <path d="M168 340 L185 372 M545 338 L528 370" stroke="#78350F" stroke-width="3.5" stroke-linecap="round" />
-
-            <!-- Grass Tufts -->
-            <g fill="#10B981" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round">
-              <path d="M104 374 Q94 342 114 352 Q122 324 134 354 Q148 338 144 374 Z" />
-              <path d="M578 374 Q576 342 592 354 Q604 326 614 354 Q630 340 622 374 Z" />
-            </g>
-
-            <!-- Charging Power Aura -->
-            <g id="lionAura" class="is-hidden anim-aura">
-              <ellipse cx="360" cy="252" rx="255" ry="152" fill="url(#lio-aura-grad)" />
-              <ellipse cx="360" cy="252" rx="230" ry="136" fill="none" stroke="#F59E0B" stroke-width="4.5" stroke-dasharray="18 12" />
-            </g>
-
-            <!-- Swishing Lion Tail -->
-            <g class="anim-tail">
-              <path d="M210 324 C132 332, 102 276, 134 228" fill="none" stroke="#1E293B" stroke-width="20" stroke-linecap="round" />
-              <path d="M210 324 C132 332, 102 276, 134 228" fill="none" stroke="#F59E0B" stroke-width="11" stroke-linecap="round" />
-              <path d="M134 234 C112 228, 106 202, 128 190 C140 198, 152 212, 142 232 Z"
-                    fill="#9A3412" stroke="#1E293B" stroke-width="4" stroke-linejoin="round" />
-              <path d="M132 224 C122 214, 122 204, 130 196" fill="none" stroke="#EA580C" stroke-width="3" stroke-linecap="round" />
-            </g>
-
-            <!-- Lion Lounging Body -->
-            <g stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round">
-              <path d="M196 322 C192 254, 248 228, 330 236 C386 242, 412 284, 404 334 C396 358, 352 364, 290 364 C228 364, 198 348, 196 322 Z"
-                    fill="url(#lio-fur-grad)" />
-              <path d="M236 254 Q306 238 364 256" fill="none" stroke="#FEF08A" stroke-width="7" stroke-linecap="round" opacity="0.7" />
-              <path d="M236 338 Q314 366 384 334 Q326 322 236 338 Z" fill="#FEF3C7" stroke-width="3.5" />
-            </g>
-
-            <!-- Hind Resting Paw -->
-            <g stroke="#1E293B" stroke-width="4" stroke-linejoin="round">
-              <ellipse cx="236" cy="352" rx="34" ry="15" fill="#F59E0B" />
-              <path d="M254 344 L256 360 M264 348 L264 362" stroke-width="2.5" stroke-linecap="round" />
-            </g>
-
-            <!-- Connected Front Chest, Forelegs & Chunky Paws -->
-            <g stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round">
-              <!-- Far Front Leg & Paw -->
-              <path d="M430 296 C434 322, 442 338, 456 346 L484 346 C474 324, 468 306, 464 288 Z" fill="#D97706" />
-              <ellipse cx="466" cy="354" rx="33" ry="15" fill="#FBBF24" />
-              <path d="M482 344 L484 363 M492 348 L492 363" stroke-width="3" stroke-linecap="round" />
-
-              <!-- Near Front Leg & Paw -->
-              <path d="M342 292 C340 318, 348 338, 362 346 L396 346 C386 324, 380 306, 376 286 Z" fill="#F59E0B" />
-              <ellipse cx="378" cy="354" rx="34" ry="16" fill="#FBBF24" />
-              <path d="M394 344 L396 363 M404 348 L404 363" stroke-width="3" stroke-linecap="round" />
-            </g>
-
-            <!-- Lion Head & 2-Tier Sculpted Fluffy Mane -->
-            <g id="lionHead">
-              <!-- Outer Chestnut Scalloped Mane -->
-              <path d="M438 118
-                       C456 116, 470 130, 476 144
-                       C496 134, 518 148, 514 170
-                       C538 172, 548 196, 534 214
-                       C552 230, 546 260, 524 270
-                       C530 294, 506 314, 484 304
-                       C474 326, 444 330, 434 314
-                       C416 330, 386 322, 384 300
-                       C358 308, 340 286, 352 264
-                       C330 250, 332 222, 352 210
-                       C338 188, 352 162, 374 164
-                       C372 140, 396 128, 412 140
-                       C418 124, 428 118, 438 118 Z"
-                    fill="url(#lio-mane-outer)" stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round" />
-
-              <!-- Inner Warm Rust Mane Highlights -->
-              <path d="M438 138
-                       C454 138, 466 150, 472 162
-                       C488 156, 504 170, 500 188
-                       C518 196, 520 222, 504 236
-                       C512 256, 496 280, 476 282
-                       C462 298, 422 298, 404 282
-                       C382 282, 368 258, 376 238
-                       C360 222, 364 196, 382 186
-                       C380 166, 398 154, 412 162
-                       C420 146, 428 138, 438 138 Z"
-                    fill="url(#lio-mane-inner)" opacity="0.72" />
-
-              <!-- Rounded Lion Ears -->
-              <g stroke="#1E293B" stroke-width="4">
-                <circle cx="380" cy="158" r="20" fill="#FBBF24" />
-                <circle cx="380" cy="158" r="10" fill="#7C2D12" stroke="none" />
-                <circle cx="496" cy="158" r="20" fill="#FBBF24" />
-                <circle cx="496" cy="158" r="10" fill="#7C2D12" stroke="none" />
-              </g>
-
-              <!-- Lion Face Mask -->
-              <circle cx="438" cy="224" r="59" fill="url(#lio-fur-grad)" stroke="#1E293B" stroke-width="4.5" />
-              <!-- Cute Forehead Mane Tuft -->
-              <path d="M424 166 C434 148, 452 152, 456 168 C446 174, 432 174, 424 166 Z"
-                    fill="#9A3412" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round" />
-
-              <!-- Soft Cream Brow Spots & Rosy Sleep Cheeks -->
-              <ellipse cx="408" cy="196" rx="13" ry="7" fill="#FEF3C7" opacity="0.65" />
-              <ellipse cx="468" cy="196" rx="13" ry="7" fill="#FEF3C7" opacity="0.65" />
-              <ellipse cx="394" cy="236" rx="11" ry="6.5" fill="#FB7185" opacity="0.32" />
-              <ellipse cx="482" cy="236" rx="11" ry="6.5" fill="#FB7185" opacity="0.32" />
-
-              <!-- Plump Twin Whisker Pads & Chin -->
-              <ellipse cx="438" cy="264" rx="20" ry="14" fill="#FEF3C7" stroke="#1E293B" stroke-width="3.5" />
-              <ellipse cx="420" cy="248" rx="20" ry="15" fill="#FEF3C7" stroke="#1E293B" stroke-width="3.5" />
-              <ellipse cx="456" cy="248" rx="20" ry="15" fill="#FEF3C7" stroke="#1E293B" stroke-width="3.5" />
-              <path d="M424 238 Q438 242 452 238" fill="none" stroke="#FEF3C7" stroke-width="7" />
-
-              <!-- Whisker Freckles & Whiskers -->
-              <g fill="#1E293B">
-                <circle cx="410" cy="245" r="2.2" /><circle cx="417" cy="252" r="2.2" /><circle cx="408" cy="254" r="2.2" />
-                <circle cx="466" cy="245" r="2.2" /><circle cx="459" cy="252" r="2.2" /><circle cx="468" cy="254" r="2.2" />
-              </g>
-              <g stroke="#1E293B" stroke-width="2.5" stroke-linecap="round">
-                <path d="M402 246 Q372 240 356 244" /><path d="M402 254 Q370 256 354 264" />
-                <path d="M474 246 Q504 240 520 244" /><path d="M474 254 Q506 256 522 264" />
-              </g>
-
-              <!-- Terracotta Nose with Specular Dot -->
-              <path d="M424 231 C424 226, 452 226, 452 231 C452 238, 443 246, 438 246 C433 246, 424 238, 424 231 Z"
-                    fill="#9A3412" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round" />
-              <ellipse cx="433" cy="232" rx="4" ry="2" fill="#FED7AA" opacity="0.8" />
-
-              <!-- EYES: SLEEPING -->
-              <g id="lionEyeSleep">
-                <path d="M396 212 Q410 223 424 212" fill="none" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" />
-                <path d="M452 212 Q466 223 480 212" fill="none" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" />
-                <path d="M399 216 L394 221 M477 216 L482 221" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round" />
-              </g>
-
-              <!-- EYES: STIRRING -->
-              <g id="lionEyeStir" class="is-hidden">
-                <ellipse cx="410" cy="213" rx="12" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5" />
-                <circle cx="411" cy="213" r="4" fill="#1E293B" />
-                <ellipse cx="466" cy="213" rx="12" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5" />
-                <circle cx="465" cy="213" r="4" fill="#1E293B" />
-                <line x1="392" y1="201" x2="426" y2="207" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" />
-                <line x1="484" y1="201" x2="450" y2="207" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" />
-              </g>
-
-              <!-- EYES: AWAKE / CHARGING -->
-              <g id="lionEyeAwake" class="is-hidden">
-                <circle cx="410" cy="210" r="13" fill="#FEF08A" stroke="#1E293B" stroke-width="3.8" />
-                <circle cx="410" cy="210" r="5.5" fill="#1E293B" />
-                <circle cx="407" cy="206" r="2.5" fill="#FFFFFF" />
-                <circle cx="466" cy="210" r="13" fill="#FEF08A" stroke="#1E293B" stroke-width="3.8" />
-                <circle cx="466" cy="210" r="5.5" fill="#1E293B" />
-                <circle cx="463" cy="206" r="2.5" fill="#FFFFFF" />
-                <line x1="390" y1="192" x2="426" y2="202" stroke="#1E293B" stroke-width="5" stroke-linecap="round" />
-                <line x1="486" y1="192" x2="450" y2="202" stroke="#1E293B" stroke-width="5" stroke-linecap="round" />
-              </g>
-
-              <!-- MOUTH CLOSED -->
-              <path id="lionMouthClosed" d="M424 256 Q431 264 438 256 Q445 264 452 256" fill="none" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
-
-              <!-- MOUTH ROAR + TRIPLE SONIC SHOCKWAVES -->
-              <g id="lionMouthRoar" class="is-hidden">
-                <ellipse cx="438" cy="268" rx="26" ry="21" fill="#7F1D1D" stroke="#1E293B" stroke-width="4" />
-                <ellipse cx="438" cy="280" rx="14" ry="8" fill="#FB7185" stroke="#1E293B" stroke-width="2" />
-                <polygon points="419,253 425,267 431,252" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" />
-                <polygon points="445,252 451,267 457,253" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" />
-                <!-- Triple Sonic Shockwaves -->
-                <g stroke-linecap="round" fill="none">
-                  <path d="M542 192 Q576 232 542 272" stroke="#1E293B" stroke-width="8" />
-                  <path d="M542 192 Q576 232 542 272" stroke="#FDE047" stroke-width="4" />
-                  <path d="M572 174 Q616 232 572 290" stroke="#1E293B" stroke-width="8" />
-                  <path d="M572 174 Q616 232 572 290" stroke="#FB923C" stroke-width="4" />
-                  <path d="M604 156 Q658 232 604 308" stroke="#1E293B" stroke-width="8" />
-                  <path d="M604 156 Q658 232 604 308" stroke="#EF4444" stroke-width="4" />
-                </g>
-              </g>
-            </g>
-          </svg>
-
-          <!-- ===============================================================
-               BEAST 3: KIRA THE TIGER (Storybook Layered Vector, id="svgTiger")
-               =============================================================== -->
-          <svg id="svgTiger" class="beast-svg is-hidden" viewBox="0 0 720 440" role="img" aria-label="Kira the Tiger">
-            <defs>
-              <radialGradient id="tig-aura-grad" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#34D399" stop-opacity="0.55" />
-                <stop offset="65%" stop-color="#10B981" stop-opacity="0.22" />
-                <stop offset="100%" stop-color="#059669" stop-opacity="0" />
-              </radialGradient>
-              <linearGradient id="tig-fur-grad" x1="15%" y1="0%" x2="85%" y2="100%">
-                <stop offset="0%" stop-color="#FDBA74" />
-                <stop offset="50%" stop-color="#FB923C" />
-                <stop offset="100%" stop-color="#EA580C" />
-              </linearGradient>
-              <linearGradient id="tig-bamboo-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#34D399" />
-                <stop offset="55%" stop-color="#10B981" />
-                <stop offset="100%" stop-color="#059669" />
-              </linearGradient>
-              <clipPath id="tig-body-clip">
-                <path d="M192 324 C188 256, 246 224, 326 234 C388 240, 412 284, 404 334 C396 358, 350 364, 286 364 C224 364, 194 348, 192 324 Z" />
-              </clipPath>
-            </defs>
-
-            <!-- Soft Diagonal Sunbeams -->
-            <polygon points="150,30 290,30 420,380 240,380" fill="#FDE047" opacity="0.1" />
-            <polygon points="340,30 440,30 570,380 450,380" fill="#FDE047" opacity="0.08" />
-
-            <!-- Authentic Segmented Bamboo Stalks & Leaf Clusters -->
-            <g stroke="#1E293B" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round">
-              <!-- Left Bamboo Cluster -->
-              <rect x="86" y="64" width="22" height="304" rx="5" fill="url(#tig-bamboo-grad)" />
-              <line x1="84" y1="142" x2="110" y2="142" stroke-width="4.5" />
-              <line x1="84" y1="224" x2="110" y2="224" stroke-width="4.5" />
-              <line x1="84" y1="306" x2="110" y2="306" stroke-width="4.5" />
-
-              <rect x="118" y="106" width="18" height="264" rx="4" fill="#059669" />
-              <line x1="116" y1="184" x2="138" y2="184" stroke-width="4" />
-              <line x1="116" y1="268" x2="138" y2="268" stroke-width="4" />
-
-              <!-- Left Bamboo Leaves -->
-              <path d="M108 140 Q144 114 156 130 Q130 144 108 140 Z" fill="#10B981" />
-              <path d="M88 140 Q52 118 46 136 Q68 146 88 140 Z" fill="#34D399" />
-              <path d="M136 184 Q168 164 176 178 Q154 190 136 184 Z" fill="#10B981" />
-
-              <!-- Right Bamboo Cluster -->
-              <rect x="610" y="74" width="22" height="296" rx="5" fill="url(#tig-bamboo-grad)" />
-              <line x1="608" y1="152" x2="634" y2="152" stroke-width="4.5" />
-              <line x1="608" y1="234" x2="634" y2="234" stroke-width="4.5" />
-              <line x1="608" y1="312" x2="634" y2="312" stroke-width="4.5" />
-
-              <rect x="580" y="122" width="18" height="248" rx="4" fill="#059669" />
-              <line x1="578" y1="198" x2="600" y2="198" stroke-width="4" />
-              <line x1="578" y1="278" x2="600" y2="278" stroke-width="4" />
-
-              <!-- Right Bamboo Leaves -->
-              <path d="M610 152 Q574 128 566 144 Q590 156 610 152 Z" fill="#34D399" />
-              <path d="M632 152 Q668 128 676 144 Q652 156 632 152 Z" fill="#10B981" />
-              <path d="M582 198 Q548 176 542 192 Q564 202 582 198 Z" fill="#10B981" />
-            </g>
-
-            <!-- Mossy Clearing Ground -->
-            <ellipse cx="360" cy="402" rx="285" ry="18" fill="#1E293B" opacity="0.14" />
-            <path d="M72 396 Q200 326 360 334 Q520 326 648 396 Z"
-                  fill="#10B981" stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round" />
-            <path d="M126 396 Q360 358 594 396 Z" fill="#059669" opacity="0.55" />
-
-            <!-- Jungle Fern Tufts -->
-            <g fill="#34D399" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round">
-              <path d="M110 374 Q98 340 120 350 Q128 322 140 352 Q156 336 150 374 Z" />
-              <path d="M570 374 Q566 340 584 352 Q594 324 606 352 Q624 338 614 374 Z" />
-            </g>
-
-            <!-- Charging Power Aura -->
-            <g id="tigerAura" class="is-hidden anim-aura">
-              <ellipse cx="360" cy="252" rx="255" ry="152" fill="url(#tig-aura-grad)" />
-              <ellipse cx="360" cy="252" rx="230" ry="136" fill="none" stroke="#10B981" stroke-width="4.5" stroke-dasharray="18 12" />
-            </g>
-
-            <!-- Ringed Tiger Tail -->
-            <g class="anim-tail">
-              <path d="M206 324 C132 332, 98 278, 126 232 C136 216, 152 216, 156 230 C140 246, 140 278, 166 296 C188 310, 206 310, 222 312 Z"
-                    fill="url(#tig-fur-grad)" stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round" />
-              <!-- Tail Stripe Rings & Dark Tip -->
-              <path d="M122 288 L142 282 M116 266 L136 264 M122 246 L142 248" stroke="#1E293B" stroke-width="5.5" stroke-linecap="round" />
-              <circle cx="144" cy="224" r="9" fill="#1E293B" />
-            </g>
-
-            <!-- Lounging Tiger Body + Clipped Tapered Flame Stripes -->
-            <g>
-              <path d="M192 324 C188 256, 246 224, 326 234 C388 240, 412 284, 404 334 C396 358, 350 364, 286 364 C224 364, 194 348, 192 324 Z"
-                    fill="url(#tig-fur-grad)" stroke="#1E293B" stroke-width="4.5" stroke-linejoin="round" />
-              <g clip-path="url(#tig-body-clip)">
-                <!-- Cel Highlight -->
-                <path d="M232 252 Q306 236 368 254" fill="none" stroke="#FED7AA" stroke-width="7" stroke-linecap="round" opacity="0.7" />
-                <!-- Tapered Organic Stripes -->
-                <path d="M226 232 Q242 262 230 296 Q248 264 238 232 Z" fill="#1E293B" />
-                <path d="M256 224 Q274 264 260 308 Q284 266 272 224 Z" fill="#1E293B" />
-                <path d="M292 224 Q310 262 296 306 Q320 264 308 224 Z" fill="#1E293B" />
-                <path d="M328 228 Q346 264 332 302 Q356 266 344 230 Z" fill="#1E293B" />
-                <path d="M364 238 Q380 266 368 298 Q390 268 378 242 Z" fill="#1E293B" />
-                <!-- Snowy White Belly -->
-                <path d="M234 338 Q314 368 394 332 L396 374 L222 374 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="4" />
-              </g>
-            </g>
-
-            <!-- Connected Front Chest Bib, Forelegs & White-Socked Paws -->
-            <g stroke="#1E293B" stroke-width="4.2" stroke-linejoin="round">
-              <!-- Hind Resting Paw -->
-              <ellipse cx="236" cy="352" rx="33" ry="15" fill="#FFFFFF" />
-              <path d="M254 344 L256 360 M264 348 L264 362" stroke-width="2.5" stroke-linecap="round" />
-
-              <!-- Far Front Foreleg & White Paw -->
-              <path d="M428 282 C432 314, 440 334, 456 346 L484 346 C474 322, 468 302, 462 276 Z" fill="#EA580C" />
-              <ellipse cx="466" cy="354" rx="33" ry="15" fill="#FFFFFF" />
-              <path d="M482 344 L484 363 M492 348 L492 363" stroke-width="2.8" stroke-linecap="round" />
-
-              <!-- Fluffy White Chest Bib under Chin -->
-              <path d="M396 276 C394 304, 412 326, 436 328 C456 326, 468 304, 464 276 Z" fill="#FFFFFF" stroke-width="4" />
-
-              <!-- Near Front Foreleg & White Paw -->
-              <path d="M342 288 C340 316, 348 336, 364 346 L396 346 C388 322, 382 302, 378 278 Z" fill="#FB923C" />
-              <path d="M346 306 L362 310 M348 322 L364 324" stroke="#1E293B" stroke-width="4" stroke-linecap="round" />
-              <ellipse cx="378" cy="354" rx="34" ry="16" fill="#FFFFFF" />
-              <path d="M394 344 L396 363 M404 348 L404 363" stroke-width="2.8" stroke-linecap="round" />
-            </g>
-
-            <!-- Broad Iconic Tiger Head -->
-            <g id="tigerHead">
-              <!-- Rounded Ears with Black Backs & White Ocelli Spots -->
-              <g stroke="#1E293B" stroke-width="4">
-                <circle cx="380" cy="168" r="21" fill="#1E293B" />
-                <circle cx="376" cy="163" r="6" fill="#FFFFFF" stroke="none" />
-                <circle cx="384" cy="172" r="11" fill="#FB923C" stroke="none" />
-                <circle cx="385" cy="173" r="6" fill="#FECDD3" stroke="none" />
-
-                <circle cx="496" cy="168" r="21" fill="#1E293B" />
-                <circle cx="500" cy="163" r="6" fill="#FFFFFF" stroke="none" />
-                <circle cx="492" cy="172" r="11" fill="#FB923C" stroke="none" />
-                <circle cx="491" cy="173" r="6" fill="#FECDD3" stroke="none" />
-              </g>
-
-              <!-- Fluffy Flared White Cheek Ruffs (Behind Head) -->
-              <path d="M378 214 C350 220, 344 242, 360 250 C348 260, 356 276, 384 274 Z"
-                    fill="#FFFFFF" stroke="#1E293B" stroke-width="4" stroke-linejoin="round" />
-              <path d="M498 214 C526 220, 532 242, 516 250 C528 260, 520 276, 492 274 Z"
-                    fill="#FFFFFF" stroke="#1E293B" stroke-width="4" stroke-linejoin="round" />
-
-              <!-- Head Base -->
-              <ellipse cx="438" cy="224" rx="64" ry="56" fill="url(#tig-fur-grad)" stroke="#1E293B" stroke-width="4.5" />
-
-              <!-- Cheek Ruff Stripes -->
-              <path d="M358 242 L386 244 M362 256 L388 254" stroke="#1E293B" stroke-width="4" stroke-linecap="round" />
-              <path d="M518 242 L490 244 M514 256 L488 254" stroke="#1E293B" stroke-width="4" stroke-linecap="round" />
-
-              <!-- Forehead "Wang" Crown Stripes & Side Stripes -->
-              <g stroke="#1E293B" stroke-width="4.5" stroke-linecap="round">
-                <line x1="438" y1="173" x2="438" y2="202" />
-                <path d="M422 178 Q438 182 454 178" fill="none" />
-                <path d="M425 190 Q438 194 451 190" fill="none" />
-                <path d="M388 196 L402 204 M488 196 L474 204" />
-              </g>
-
-              <!-- Crisp White Eyebrow Patches -->
-              <ellipse cx="410" cy="202" rx="13" ry="6.5" fill="#FFFFFF" opacity="0.88" />
-              <ellipse cx="466" cy="202" rx="13" ry="6.5" fill="#FFFFFF" opacity="0.88" />
-
-              <!-- Rosy Cheek Blush -->
-              <ellipse cx="392" cy="240" rx="10" ry="6" fill="#FB7185" opacity="0.32" />
-              <ellipse cx="484" cy="240" rx="10" ry="6" fill="#FB7185" opacity="0.32" />
-
-              <!-- Plump White Twin Muzzle Pads & Chin -->
-              <ellipse cx="438" cy="266" rx="20" ry="13" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5" />
-              <ellipse cx="420" cy="250" rx="20" ry="15" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5" />
-              <ellipse cx="456" cy="250" rx="20" ry="15" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5" />
-              <path d="M424 240 Q438 244 452 240" fill="none" stroke="#FFFFFF" stroke-width="7" />
-
-              <!-- Whisker Dots & Sweeping Whiskers -->
-              <g fill="#1E293B">
-                <circle cx="410" cy="247" r="2.2" /><circle cx="417" cy="254" r="2.2" /><circle cx="408" cy="256" r="2.2" />
-                <circle cx="466" cy="247" r="2.2" /><circle cx="459" cy="254" r="2.2" /><circle cx="468" cy="256" r="2.2" />
-              </g>
-              <g stroke="#1E293B" stroke-width="2.5" stroke-linecap="round">
-                <path d="M400 248 Q368 240 350 245" /><path d="M400 256 Q366 258 348 268" />
-                <path d="M476 248 Q508 240 526 245" /><path d="M476 256 Q510 258 528 268" />
-              </g>
-
-              <!-- Coral-Pink Feline Nose -->
-              <path d="M424 233 C424 228, 452 228, 452 233 C452 240, 443 248, 438 248 C433 248, 424 240, 424 233 Z"
-                    fill="#F43F5E" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round" />
-              <ellipse cx="433" cy="234" rx="4" ry="2" fill="#FFE4E6" opacity="0.85" />
-
-              <!-- EYES: SLEEPING -->
-              <g id="tigerEyeSleep">
-                <path d="M396 216 Q410 227 424 216" fill="none" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" />
-                <path d="M452 216 Q466 227 480 216" fill="none" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" />
-                <path d="M399 220 L394 225 M477 220 L482 225" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round" />
-              </g>
-
-              <!-- EYES: STIRRING -->
-              <g id="tigerEyeStir" class="is-hidden">
-                <ellipse cx="410" cy="216" rx="12" ry="7" fill="#FEF08A" stroke="#1E293B" stroke-width="3.5" />
-                <ellipse cx="410" cy="216" rx="3.2" ry="6.2" fill="#1E293B" />
-                <ellipse cx="466" cy="216" rx="12" ry="7" fill="#FEF08A" stroke="#1E293B" stroke-width="3.5" />
-                <ellipse cx="466" cy="216" rx="3.2" ry="6.2" fill="#1E293B" />
-                <line x1="392" y1="204" x2="426" y2="210" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" />
-                <line x1="484" y1="204" x2="450" y2="210" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" />
-              </g>
-
-              <!-- EYES: AWAKE / CHARGING -->
-              <g id="tigerEyeAwake" class="is-hidden">
-                <circle cx="410" cy="213" r="13" fill="#6EE7B7" stroke="#1E293B" stroke-width="3.8" />
-                <ellipse cx="410" cy="213" rx="4" ry="9" fill="#1E293B" />
-                <circle cx="407" cy="208" r="2.4" fill="#FFFFFF" />
-                <circle cx="466" cy="213" r="13" fill="#6EE7B7" stroke="#1E293B" stroke-width="3.8" />
-                <ellipse cx="466" cy="213" rx="4" ry="9" fill="#1E293B" />
-                <circle cx="463" cy="208" r="2.4" fill="#FFFFFF" />
-                <line x1="390" y1="195" x2="426" y2="205" stroke="#1E293B" stroke-width="5" stroke-linecap="round" />
-                <line x1="486" y1="195" x2="450" y2="205" stroke="#1E293B" stroke-width="5" stroke-linecap="round" />
-              </g>
-
-              <!-- MOUTH CLOSED -->
-              <path id="tigerMouthClosed" d="M424 258 Q431 266 438 258 Q445 266 452 258" fill="none" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
-
-              <!-- MOUTH ROAR + EMERALD SHOCKWAVES -->
-              <g id="tigerMouthRoar" class="is-hidden">
-                <ellipse cx="438" cy="270" rx="26" ry="21" fill="#7F1D1D" stroke="#1E293B" stroke-width="4" />
-                <ellipse cx="438" cy="282" rx="14" ry="8" fill="#FB7185" stroke="#1E293B" stroke-width="2" />
-                <polygon points="419,255 425,269 431,254" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" />
-                <polygon points="445,254 451,269 457,255" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" />
-                <!-- Jagged Sonic Roar Waves -->
-                <g stroke-linecap="round" fill="none">
-                  <path d="M542 192 Q578 232 542 272" stroke="#1E293B" stroke-width="8" />
-                  <path d="M542 192 Q578 232 542 272" stroke="#34D399" stroke-width="4" />
-                  <path d="M574 174 Q620 232 574 290" stroke="#1E293B" stroke-width="8" />
-                  <path d="M574 174 Q620 232 574 290" stroke="#FDE047" stroke-width="4" />
-                </g>
-              </g>
-            </g>
-          </svg>
-
-        </div>
+      <div id="stampCrit" class="comic-stamp stamp-crit is-hidden">
+        <i data-lucide="sparkles" class="w-6 h-6"></i>
+        <span>SONIC HIT!</span>
+      </div>
+
+      <!-- Quiet Beast Character Stage -->
+      <div id="beastStage" class="character-stage">
+        <div id="beastWrapper" class="character-wrapper"></div>
+      </div>
+
+      <!-- Roar Battle Boss Monster Stage -->
+      <div id="bossStage" class="character-stage is-hidden">
+        <div id="bossWrapper" class="character-wrapper"></div>
       </div>
 
       <!-- STAGE OVERLAY: BEAST WOKEN UP (QUIET MODE) -->
@@ -2026,27 +272,27 @@
           <h3 class="font-heading text-2xl font-bold uppercase mb-1">Too Loud!</h3>
           <p id="awakeMessage" class="font-bold text-base mb-1">You woke Ember the Dragon!</p>
           <p class="text-xs opacity-75 mb-5">Quiet down or click below to put the beast back to sleep.</p>
-          <button type="button" class="btn-chunky kk-solid-green w-full py-3 text-sm" onclick="putBackToSleep()">
+          <button id="btnPutBackToSleep" type="button" class="btn-chunky kk-solid-green w-full py-3 text-sm">
             <i data-lucide="moon" class="w-4 h-4"></i>
             <span>Put Back to Sleep</span>
           </button>
         </div>
       </div>
 
-      <!-- STAGE OVERLAY: LOUD MODE VICTORY -->
+      <!-- STAGE OVERLAY: BOSS DEFEATED K.O. VICTORY -->
       <div id="overlayVictory" class="stage-overlay is-hidden">
         <div class="kk-modal-card p-6 text-center max-w-md">
           <div class="kk-modal-emblem kk-solid-orange">
             <i data-lucide="trophy" class="w-7 h-7"></i>
           </div>
-          <h3 id="victoryTitle" class="font-heading text-2xl font-bold uppercase mb-1">Level Complete!</h3>
-          <p id="victoryMessage" class="font-bold text-sm mb-5">Awesome roar! +1 Class Star earned!</p>
+          <h3 id="victoryTitle" class="font-heading text-2xl font-bold uppercase mb-1">Boss Defeated!</h3>
+          <p id="victoryMessage" class="font-bold text-sm mb-5">Awesome classroom roar! +1 Class Star earned!</p>
           <div class="flex gap-3">
-            <button id="btnNextLevel" type="button" class="btn-chunky kk-solid-blue flex-1 py-3 text-sm" onclick="nextLoudLevel()">
-              Next Level →
+            <button id="btnNextLevel" type="button" class="btn-chunky kk-solid-blue flex-1 py-3 text-sm">
+              Next Boss →
             </button>
-            <button type="button" class="btn-chunky px-4 py-3 text-sm" onclick="replayLoudLevel()">
-              Replay
+            <button id="btnReplayLevel" type="button" class="btn-chunky px-4 py-3 text-sm">
+              Rematch
             </button>
           </div>
         </div>
@@ -2054,17 +300,15 @@
     </main>
 
     <!-- =====================================================================
-         BOTTOM CONTROL DOCK
+         BOTTOM CONTROL DOCK (Hidden in Monster-Only Fullscreen)
          ===================================================================== -->
     <footer class="glass-surface control-dock">
-      <!-- Primary Mic Toggle -->
-      <button id="btnMic" type="button" class="btn-chunky kk-solid-green mic-btn-main" onclick="toggleMic()">
+      <button id="btnMic" type="button" class="btn-chunky kk-solid-green mic-btn-main">
         <span id="micDot" class="live-dot"></span>
         <span id="micLabel">START MIC</span>
         <span class="kbd-hint">Space</span>
       </button>
 
-      <!-- Live Sound Meter with Draggable Threshold -->
       <div class="meter-section">
         <div class="meter-header">
           <div class="flex items-center gap-2">
@@ -2079,7 +323,6 @@
         </div>
       </div>
 
-      <!-- Mode-Specific Progress / Bouncy Controls -->
       <div class="mode-progress-box">
         <div id="dockQuietBox">
           <div class="meter-header">
@@ -2093,20 +336,20 @@
 
         <div id="dockLoudBox" class="is-hidden">
           <div class="meter-header">
-            <span id="loudChargeLabel">Power Charge</span>
-            <span class="font-mono" id="loudChargePct">0%</span>
+            <span id="loudChargeLabel">Boss HP Remaining</span>
+            <span class="font-mono" id="loudChargePct">100%</span>
           </div>
           <div class="mini-bar-track">
-            <div id="loudChargeFill" class="mini-bar-fill" style="background: var(--color-orange);"></div>
+            <div id="loudChargeFill" class="mini-bar-fill" style="background: #EF4444; width: 100%;"></div>
           </div>
         </div>
 
         <div id="dockBouncyBox" class="is-hidden flex items-center justify-between gap-2">
-          <button id="btnBouncyAlert" type="button" class="btn-chunky px-2.5 py-1.5 text-xs" onclick="cycleBouncyAlert()">Alert: Shhh!</button>
+          <button id="btnBouncyAlert" type="button" class="btn-chunky px-2.5 py-1.5 text-xs">Alert: Shhh!</button>
           <div class="flex gap-1.5">
-            <button id="btnBalls15" type="button" class="btn-chunky px-2.5 py-1.5 text-xs" onclick="setBallCount(15)">15</button>
-            <button id="btnBalls30" type="button" class="btn-chunky kk-solid-orange px-2.5 py-1.5 text-xs" onclick="setBallCount(30)">30</button>
-            <button id="btnBalls50" type="button" class="btn-chunky px-2.5 py-1.5 text-xs" onclick="setBallCount(50)">50</button>
+            <button id="btnBalls15" type="button" class="btn-chunky px-2.5 py-1.5 text-xs" data-ballcount="15">15</button>
+            <button id="btnBalls30" type="button" class="btn-chunky kk-solid-orange px-2.5 py-1.5 text-xs" data-ballcount="30">30</button>
+            <button id="btnBalls50" type="button" class="btn-chunky px-2.5 py-1.5 text-xs" data-ballcount="50">50</button>
           </div>
         </div>
       </div>
@@ -2115,24 +358,22 @@
       <div id="testBar" class="test-bar is-hidden">
         <span class="font-mono text-[11px] font-bold">DEMO</span>
         <input id="sliderTestVol" type="range" min="0" max="100" value="0" aria-label="Demo volume slider" style="width: 82px;" />
-        <button id="btnHoldShout" type="button" class="btn-chunky kk-solid-danger px-2.5 py-1.5 text-xs"
-          onmousedown="setHoldShout(true)" onmouseup="setHoldShout(false)" onmouseleave="setHoldShout(false)"
-          ontouchstart="event.preventDefault(); setHoldShout(true)" ontouchend="setHoldShout(false)" ontouchcancel="setHoldShout(false)">
+        <button id="btnHoldShout" type="button" class="btn-chunky kk-solid-danger px-2.5 py-1.5 text-xs">
           Hold to Shout
         </button>
       </div>
 
       <!-- Quick Teacher Buttons -->
       <div class="dock-actions">
-        <button type="button" class="btn-chunky kk-solid-blue px-3 py-2 text-xs" onclick="playClassroomCue('bell')" title="Ring Classroom Attention Bell (B)">
+        <button id="btnDockBell" type="button" class="btn-chunky kk-solid-blue px-3 py-2 text-xs" title="Ring Classroom Attention Bell (B)">
           <i data-lucide="bell" class="w-3.5 h-3.5"></i>
           <span>Bell</span>
         </button>
-        <button id="btnTestMode" type="button" class="btn-chunky px-3 py-2 text-xs" onclick="toggleTestMode()" title="Test without a microphone">
+        <button id="btnTestMode" type="button" class="btn-chunky px-3 py-2 text-xs" title="Test without a microphone">
           <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>
           <span>Demo</span>
         </button>
-        <button type="button" class="btn-chunky px-3 py-2 text-xs" onclick="resetCurrentRound()" title="Reset Round / Calm Beast (R)">
+        <button id="btnDockReset" type="button" class="btn-chunky px-3 py-2 text-xs" title="Reset Round / Rematch Boss (R)">
           <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
           <span>Reset</span>
         </button>
@@ -2143,7 +384,7 @@
   <!-- =======================================================================
        SLIDE-OVER TOOLS & CALIBRATION DRAWER
        ======================================================================= -->
-  <div id="drawerBackdrop" class="drawer-backdrop is-hidden" onclick="if(event.target === this) toggleDrawer(false)">
+  <div id="drawerBackdrop" class="drawer-backdrop is-hidden">
     <aside class="side-drawer" aria-label="Classroom Tools and Settings">
       <div class="drawer-header">
         <div class="flex items-center gap-2.5">
@@ -2167,27 +408,90 @@
           </div>
           <span class="font-heading text-lg font-bold uppercase tracking-tight">KlassKit Tools</span>
         </div>
-        <button type="button" class="btn-chunky px-3 py-1.5 text-xs" onclick="toggleDrawer(false)">Close</button>
+        <button id="btnCloseDrawer" type="button" class="btn-chunky px-3 py-1.5 text-xs">Close</button>
       </div>
 
       <div class="drawer-body custom-scrollbar">
-        <!-- 1. Voice Level Presets -->
+        <!-- 1. Attention Bell (Sound & VFX Separated) -->
         <section class="drawer-section">
-          <div class="drawer-title"><span>Voice Level Presets</span></div>
-          <div class="preset-grid">
-            <button type="button" class="btn-chunky py-2 text-xs" onclick="applyVoicePreset('silent')"><span class="tl-dot green on"></span> Silent (22)</button>
-            <button type="button" class="btn-chunky py-2 text-xs" onclick="applyVoicePreset('whisper')"><span class="tl-dot green on"></span> Whisper (40)</button>
-            <button type="button" class="btn-chunky py-2 text-xs" onclick="applyVoicePreset('group')"><span class="tl-dot yellow on"></span> Group (60)</button>
-            <button type="button" class="btn-chunky py-2 text-xs" onclick="applyVoicePreset('active')"><span class="tl-dot red on"></span> Active (78)</button>
+          <div class="drawer-title">
+            <span class="inline-flex items-center gap-1.5">
+              <i data-lucide="bell-ring" class="w-4 h-4"></i>
+              <span>Attention Bell (Sound &amp; VFX)</span>
+            </span>
+            <span class="kbd-hint">B</span>
+          </div>
+
+          <!-- Sub-panel A: Bell Sound -->
+          <div class="bell-subcard">
+            <div class="bell-subcard-header">
+              <span>A. Bell Sound</span>
+              <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+            </div>
+            <label class="nb-switch">
+              <input type="checkbox" id="chkBellSound" checked />
+              <span>Enable Attention Bell Sound</span>
+            </label>
+            <label for="selectBellTone" class="text-[11px] font-extrabold uppercase tracking-wider opacity-75">Bell Tone</label>
+            <select id="selectBellTone" class="nb-select w-full">
+              <option value="classic">Classic Desk Bell</option>
+              <option value="double">Double Attention Ding</option>
+              <option value="chime">Warm Classroom Chime</option>
+            </select>
+            <div class="flex justify-between text-xs font-extrabold">
+              <span>Bell Volume</span>
+              <span id="lblBellVol" class="font-mono">90%</span>
+            </div>
+            <input id="sliderBellVol" type="range" min="10" max="100" value="90" />
+          </div>
+
+          <!-- Sub-panel B: Bell VFX (Completely Independent) -->
+          <div class="bell-subcard">
+            <div class="bell-subcard-header">
+              <span>B. Bell Visual Effect (VFX)</span>
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            </div>
+            <label class="nb-switch">
+              <input type="checkbox" id="chkBellVfx" checked />
+              <span>Enable Bell Attention VFX</span>
+            </label>
+            <label for="selectBellVfxStyle" class="text-[11px] font-extrabold uppercase tracking-wider opacity-75">Bell VFX Style</label>
+            <select id="selectBellVfxStyle" class="nb-select w-full">
+              <option value="ripple-banner">Golden Rings + Ringing Bell</option>
+              <option value="screen-pulse">Full-Stage Attention Glow</option>
+              <option value="minimal-badge">Subtle Top Bell Pill</option>
+            </select>
+          </div>
+
+          <div class="flex gap-2">
+            <button id="btnTestBellNow" type="button" class="btn-chunky kk-solid-blue flex-1 py-2 text-xs">
+              <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+              <span>Ring Bell (B)</span>
+            </button>
+            <button id="btnTestBellVfxOnly" type="button" class="btn-chunky kk-solid-orange flex-1 py-2 text-xs">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Preview VFX</span>
+            </button>
           </div>
         </section>
 
-        <!-- 2. Audio & Mic Calibration -->
+        <!-- 2. Voice Level Presets -->
+        <section class="drawer-section">
+          <div class="drawer-title"><span>Voice Level Presets</span></div>
+          <div class="preset-grid">
+            <button type="button" class="btn-chunky py-2 text-xs" data-preset="silent"><span class="tl-dot green on"></span> Silent (22)</button>
+            <button type="button" class="btn-chunky py-2 text-xs" data-preset="whisper"><span class="tl-dot green on"></span> Whisper (40)</button>
+            <button type="button" class="btn-chunky py-2 text-xs" data-preset="group"><span class="tl-dot yellow on"></span> Group (60)</button>
+            <button type="button" class="btn-chunky py-2 text-xs" data-preset="active"><span class="tl-dot red on"></span> Active (78)</button>
+          </div>
+        </section>
+
+        <!-- 3. Audio & Mic Calibration -->
         <section class="drawer-section">
           <div class="drawer-title"><span>Audio &amp; Mic Calibration</span></div>
 
           <label for="micDeviceSelect" class="text-xs font-extrabold uppercase tracking-wider opacity-75">Microphone Input</label>
-          <select id="micDeviceSelect" class="nb-select w-full" onchange="changeMicDevice(this.value)">
+          <select id="micDeviceSelect" class="nb-select w-full">
             <option value="">Default Microphone</option>
           </select>
 
@@ -2195,38 +499,38 @@
             <span>Mic Gain</span>
             <span id="lblGainVal" class="font-mono">1.2x</span>
           </div>
-          <input id="sliderGain" type="range" min="50" max="300" value="120" oninput="setMicGain(this.value)" />
+          <input id="sliderGain" type="range" min="50" max="300" value="120" />
 
           <div class="flex justify-between text-xs font-extrabold">
             <span>Threshold / Target</span>
             <span id="lblThreshVal" class="font-mono">60</span>
           </div>
-          <input id="sliderThresh" type="range" min="10" max="95" value="60" oninput="setThreshold(this.value)" />
+          <input id="sliderThresh" type="range" min="10" max="95" value="60" />
 
           <div class="flex justify-between text-xs font-extrabold">
             <span>Smoothing</span>
             <span id="lblSmoothVal" class="font-mono">Medium</span>
           </div>
-          <input id="sliderSmooth" type="range" min="1" max="3" value="2" oninput="setSmoothing(this.value)" />
+          <input id="sliderSmooth" type="range" min="1" max="3" value="2" />
 
           <label class="nb-switch">
-            <input type="checkbox" id="chkAutoCalm" checked onchange="state.autoCalm = this.checked; savePrefs()" />
+            <input type="checkbox" id="chkAutoCalm" checked />
             <span>Auto-Calm Beast (after 3.5s quiet)</span>
           </label>
 
           <label class="nb-switch">
-            <input type="checkbox" id="chkSfx" checked onchange="state.sfxEnabled = this.checked; savePrefs()" />
-            <span>Enable Sound Effects</span>
+            <input type="checkbox" id="chkSfx" checked />
+            <span>Beast &amp; Battle Sound Effects</span>
           </label>
 
           <div class="flex justify-between text-xs font-extrabold">
-            <span>SFX Volume</span>
+            <span>Monster SFX Volume</span>
             <span id="lblSfxVol" class="font-mono">80%</span>
           </div>
-          <input id="sliderSfxVol" type="range" min="10" max="100" value="80" oninput="setSfxVolume(this.value)" />
+          <input id="sliderSfxVol" type="range" min="10" max="100" value="80" />
 
           <label for="selectAlertSound" class="text-xs font-extrabold uppercase tracking-wider opacity-75">Wake-Up Alert Sound</label>
-          <select id="selectAlertSound" class="nb-select w-full" onchange="state.alertSound = this.value; savePrefs()">
+          <select id="selectAlertSound" class="nb-select w-full">
             <option value="roar">Beast Roar</option>
             <option value="shhh">Soft "Shhh"</option>
             <option value="chime">Gentle Chime</option>
@@ -2234,37 +538,39 @@
           </select>
         </section>
 
-        <!-- 3. Classroom Timer -->
+        <!-- 4. Classroom Timer -->
         <section class="drawer-section">
           <div class="drawer-title">
             <span>Classroom Timer</span>
             <span id="drawerTimerReadout" class="font-mono">03:00</span>
           </div>
           <div class="flex gap-1.5 flex-wrap">
-            <button type="button" class="btn-chunky px-2.5 py-1.5 text-xs" onclick="setTimerPreset(60)">1m</button>
-            <button type="button" class="btn-chunky px-2.5 py-1.5 text-xs" onclick="setTimerPreset(120)">2m</button>
-            <button type="button" class="btn-chunky px-2.5 py-1.5 text-xs" onclick="setTimerPreset(180)">3m</button>
-            <button type="button" class="btn-chunky px-2.5 py-1.5 text-xs" onclick="setTimerPreset(300)">5m</button>
-            <button type="button" class="btn-chunky px-2.5 py-1.5 text-xs" onclick="setTimerPreset(600)">10m</button>
+            <button type="button" class="btn-chunky px-2.5 py-1.5 text-xs" data-timerpreset="60">1m</button>
+            <button type="button" class="btn-chunky px-2.5 py-1.5 text-xs" data-timerpreset="120">2m</button>
+            <button type="button" class="btn-chunky px-2.5 py-1.5 text-xs" data-timerpreset="180">3m</button>
+            <button type="button" class="btn-chunky px-2.5 py-1.5 text-xs" data-timerpreset="300">5m</button>
+            <button type="button" class="btn-chunky px-2.5 py-1.5 text-xs" data-timerpreset="600">10m</button>
           </div>
           <div class="flex items-center gap-2">
             <input id="inputTimerMin" class="nb-input" type="number" min="0" max="99" value="3" aria-label="Minutes" />
             <span class="font-mono font-bold">:</span>
             <input id="inputTimerSec" class="nb-input" type="number" min="0" max="59" value="0" aria-label="Seconds" />
-            <button type="button" class="btn-chunky kk-solid-blue px-3 py-1.5 text-xs" onclick="applyCustomTimer()">Set</button>
+            <button id="btnApplyCustomTimer" type="button" class="btn-chunky kk-solid-blue px-3 py-1.5 text-xs">Set</button>
           </div>
           <div class="flex gap-2">
-            <button id="btnTimerModeToggle" type="button" class="btn-chunky flex-1 py-2 text-xs" onclick="toggleTimerMode()">Mode: Countdown</button>
-            <button type="button" class="btn-chunky kk-solid-green px-3 py-2 text-xs" onclick="toggleTimerQuick()">Start/Pause</button>
-            <button type="button" class="btn-chunky px-3 py-2 text-xs" onclick="resetTimer()" title="Reset Timer" aria-label="Reset Timer"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
+            <button id="btnTimerModeToggle" type="button" class="btn-chunky flex-1 py-2 text-xs">Mode: Countdown</button>
+            <button id="btnTimerStartPause" type="button" class="btn-chunky kk-solid-green px-3 py-2 text-xs">Start/Pause</button>
+            <button id="btnTimerReset" type="button" class="btn-chunky px-3 py-2 text-xs" title="Reset Timer" aria-label="Reset Timer">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            </button>
           </div>
           <label class="nb-switch">
-            <input type="checkbox" id="chkTimerCelebrate" checked onchange="state.timerCelebrate = this.checked; savePrefs()" />
+            <input type="checkbox" id="chkTimerCelebrate" checked />
             <span>Pause Mic &amp; Celebrate on Finish</span>
           </label>
         </section>
 
-        <!-- 4. Class Star Reward Goal -->
+        <!-- 5. Class Star Reward Goal -->
         <section class="drawer-section">
           <div class="drawer-title">
             <span>Class Star Goal</span>
@@ -2272,46 +578,35 @@
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="text-xs font-extrabold uppercase mr-1">Goal:</span>
-            <button type="button" class="btn-chunky px-2.5 py-1 text-xs" onclick="setStarGoal(5)">5</button>
-            <button type="button" class="btn-chunky px-2.5 py-1 text-xs" onclick="setStarGoal(10)">10</button>
-            <button type="button" class="btn-chunky px-2.5 py-1 text-xs" onclick="setStarGoal(15)">15</button>
-            <button type="button" class="btn-chunky px-2.5 py-1 text-xs" onclick="setStarGoal(20)">20</button>
+            <button type="button" class="btn-chunky px-2.5 py-1 text-xs" data-stargoal="5">5</button>
+            <button type="button" class="btn-chunky px-2.5 py-1 text-xs" data-stargoal="10">10</button>
+            <button type="button" class="btn-chunky px-2.5 py-1 text-xs" data-stargoal="15">15</button>
+            <button type="button" class="btn-chunky px-2.5 py-1 text-xs" data-stargoal="20">20</button>
           </div>
           <div class="flex gap-2">
-            <button type="button" class="btn-chunky kk-solid-orange flex-1 py-2 text-xs" onclick="addClassStars(1)">+1 Star</button>
-            <button type="button" class="btn-chunky px-3 py-2 text-xs" onclick="addClassStars(-1)">-1</button>
-            <button type="button" class="btn-chunky kk-solid-danger px-3 py-2 text-xs" onclick="openModal('modalResetStars')">Reset</button>
+            <button id="btnDrawerStarAdd" type="button" class="btn-chunky kk-solid-orange flex-1 py-2 text-xs">+1 Star</button>
+            <button id="btnDrawerStarSub" type="button" class="btn-chunky px-3 py-2 text-xs">-1</button>
+            <button id="btnDrawerStarReset" type="button" class="btn-chunky kk-solid-danger px-3 py-2 text-xs">Reset</button>
           </div>
         </section>
 
-        <!-- 5. Teacher Soundboard -->
+        <!-- 6. Teacher Soundboard -->
         <section class="drawer-section">
           <div class="drawer-title"><span>Teacher Soundboard</span></div>
           <div class="preset-grid">
-            <button type="button" class="btn-chunky kk-solid-blue py-2 text-xs" onclick="playClassroomCue('bell')">Desk Bell</button>
-            <button type="button" class="btn-chunky kk-solid-orange py-2 text-xs" onclick="playClassroomCue('shhh')">Soft Shhh</button>
-            <button type="button" class="btn-chunky kk-solid-green py-2 text-xs" onclick="playClassroomCue('applause')">Applause</button>
-            <button type="button" class="btn-chunky kk-solid-pink py-2 text-xs" onclick="playClassroomCue('levelup')">Level Up</button>
+            <button type="button" class="btn-chunky kk-solid-orange py-2 text-xs" data-cue="shhh">Soft Shhh</button>
+            <button type="button" class="btn-chunky kk-solid-green py-2 text-xs" data-cue="applause">Applause</button>
+            <button type="button" class="btn-chunky kk-solid-pink py-2 text-xs col-span-2" data-cue="levelup">Level Up Fanfare</button>
           </div>
-        </section>
-
-        <!-- 6. KlassKit Themes & Dark Mode -->
-        <section class="drawer-section">
-          <div class="drawer-title"><span>KlassKit Theme &amp; Dark Mode</span></div>
-          <div class="palette-grid" id="drawerPaletteGrid"></div>
-          <label class="nb-switch pt-1">
-            <input type="checkbox" id="chkDarkMode" onchange="setDarkMode(this.checked)" />
-            <span>Dark Mode (OLED Slate)</span>
-          </label>
         </section>
       </div>
     </aside>
   </div>
 
   <!-- =======================================================================
-       KLASSKIT MODALS (Matches ref/modal_toast_pattern.md)
+       KLASSKIT MODALS
        ======================================================================= -->
-  <div id="modalHelp" class="modal-backdrop is-hidden" onclick="if(event.target === this) closeModal('modalHelp')">
+  <div id="modalHelp" class="modal-backdrop is-hidden">
     <div class="kk-modal-card">
       <div class="p-5 pb-4 border-b-[3px] border-line flex items-center justify-between gap-3 bg-surface-muted">
         <div class="flex items-center gap-3">
@@ -2323,24 +618,23 @@
             <p class="text-xs opacity-70">Instant projector controls</p>
           </div>
         </div>
-        <button type="button" class="btn-chunky px-3 py-1.5 text-xs" onclick="closeModal('modalHelp')">Close</button>
+        <button id="btnCloseHelp" type="button" class="btn-chunky px-3 py-1.5 text-xs">Close</button>
       </div>
       <div class="p-5 space-y-1">
         <div class="shortcut-row"><span>Start / Stop Microphone</span><span class="kbd-hint">Space</span></div>
-        <div class="shortcut-row"><span>Switch Modes (Quiet / Loud / Bouncy)</span><span class="kbd-hint">1 / 2 / 3</span></div>
-        <div class="shortcut-row"><span>Fullscreen Focus Mode</span><span class="kbd-hint">F</span></div>
-        <div class="shortcut-row"><span>Ring Classroom Attention Bell</span><span class="kbd-hint">B</span></div>
-        <div class="shortcut-row"><span>Toggle Dark Mode</span><span class="kbd-hint">D</span></div>
-        <div class="shortcut-row"><span>Reset Current Round / Calm Beast</span><span class="kbd-hint">R</span></div>
+        <div class="shortcut-row"><span>Switch Modes (Quiet / Roar Battle / Bouncy)</span><span class="kbd-hint">1 / 2 / 3</span></div>
+        <div class="shortcut-row"><span>Monster-Only Fullscreen Stage</span><span class="kbd-hint">F</span></div>
+        <div class="shortcut-row"><span>Ring Classroom Attention Bell &amp; VFX</span><span class="kbd-hint">B</span></div>
+        <div class="shortcut-row"><span>Reset Current Round / Rematch Boss</span><span class="kbd-hint">R</span></div>
         <div class="shortcut-row"><span>Open / Close Tools Drawer</span><span class="kbd-hint">S</span></div>
         <p class="text-xs opacity-75 pt-3">
-          Tip: Click or drag directly on the bottom sound meter to adjust the Limit / Target line in 1 second!
+          Tip: Click or drag directly on the bottom sound meter to adjust the Limit / Target line in 1 second! Themes &amp; dark mode sync automatically from KlassKit Hub.
         </p>
       </div>
     </div>
   </div>
 
-  <div id="modalResetStars" class="modal-backdrop is-hidden" onclick="if(event.target === this) closeModal('modalResetStars')">
+  <div id="modalResetStars" class="modal-backdrop is-hidden">
     <div class="kk-modal-card p-6 text-center max-w-sm">
       <div class="kk-modal-emblem kk-solid-pink">
         <i data-lucide="triangle-alert" class="w-7 h-7"></i>
@@ -2348,20 +642,20 @@
       <h3 class="font-heading text-xl font-bold uppercase mb-2">Reset Class Stars?</h3>
       <p class="text-sm opacity-80 mb-5">Are you sure you want to reset the class star counter back to 0?</p>
       <div class="flex gap-3">
-        <button type="button" class="btn-chunky kk-solid-pink flex-1 py-2.5 text-sm" onclick="confirmResetStars()">Yes, Reset</button>
-        <button type="button" class="btn-chunky flex-1 py-2.5 text-sm" onclick="closeModal('modalResetStars')">Cancel</button>
+        <button id="btnConfirmResetStars" type="button" class="btn-chunky kk-solid-pink flex-1 py-2.5 text-sm">Yes, Reset</button>
+        <button id="btnCancelResetStars" type="button" class="btn-chunky flex-1 py-2.5 text-sm">Cancel</button>
       </div>
     </div>
   </div>
 
-  <div id="modalReward" class="modal-backdrop is-hidden" onclick="if(event.target === this) closeModal('modalReward')">
+  <div id="modalReward" class="modal-backdrop is-hidden">
     <div class="kk-modal-card p-6 text-center max-w-sm">
       <div class="kk-modal-emblem kk-solid-green">
         <i data-lucide="star" class="w-7 h-7"></i>
       </div>
       <h3 class="font-heading text-xl font-bold uppercase mb-2">Class Reward Unlocked!</h3>
       <p id="rewardText" class="text-sm font-bold mb-5">Amazing job, class! You reached your star goal!</p>
-      <button type="button" class="btn-chunky kk-solid-orange w-full py-3 text-sm" onclick="closeModal('modalReward')">
+      <button id="btnCloseReward" type="button" class="btn-chunky kk-solid-orange w-full py-3 text-sm">
         Awesome! Keep Going
       </button>
     </div>
@@ -2370,1473 +664,5 @@
   <!-- Toast Stack -->
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
-  <script>
-    /* =========================================================================
-       1. KLASSKIT THEMES, CONFIGURATION & STATE
-       ========================================================================= */
-    const STORAGE_KEY = 'klasskit_roar_snore_v3';
-
-    const KLASSKIT_THEMES = (window.KlassKitTheme && Array.isArray(window.KlassKitTheme.THEMES))
-      ? window.KlassKitTheme.THEMES
-      : [
-          { id: 'legacy',       label: 'Legacy',        tagline: 'Classic KlassKit (Default)', swatches: ['#ff4785', '#ff7e33', '#00d063', '#1ea7fd'] },
-          { id: 'sunset-coral', label: 'Sunset Coral',  tagline: 'Warm Editorial',           swatches: ['#d43f35', '#e5a135', '#b85612', '#fff8ee'] },
-          { id: 'berry-pop',    label: 'Berry Pop',     tagline: 'Expressive & High-Energy', swatches: ['#c0267d', '#6b2158', '#f472b6', '#faf5ff'] },
-          { id: 'solaris-gold', label: 'Solaris Gold',  tagline: 'High-Contrast Command',    swatches: ['#facc15', '#18181b', '#f59e0b', '#f8f9fa'] },
-          { id: 'cobalt-lime',  label: 'Cobalt & Lime', tagline: 'Fresh Modern SaaS',        swatches: ['#a3e635', '#0f294a', '#38bdf8', '#f4f8fb'] },
-          { id: 'paper',        label: 'B&W Paper',     tagline: 'Ink & Worksheet Minimal',  swatches: ['#111111', '#52525b', '#d4d4d8', '#faf9f6'] }
-        ];
-
-    const VOICE_PRESETS = {
-      silent:  { name: 'Silent',  threshold: 22, color: 'green' },
-      whisper: { name: 'Whisper', threshold: 40, color: 'green' },
-      group:   { name: 'Group',   threshold: 60, color: 'yellow' },
-      active:  { name: 'Active',  threshold: 78, color: 'red' }
-    };
-
-    const LOUD_LEVELS = [
-      { level: 1,  title: 'Warm-Up',        target: 32, chargeRate: 36, decayRate: 8 },
-      { level: 2,  title: 'Rising Rumble',  target: 40, chargeRate: 32, decayRate: 9 },
-      { level: 3,  title: 'Echo Roar',      target: 48, chargeRate: 28, decayRate: 10 },
-      { level: 4,  title: 'Thunder Voice',  target: 54, chargeRate: 26, decayRate: 11 },
-      { level: 5,  title: 'Sonic Surge',    target: 60, chargeRate: 24, decayRate: 12 },
-      { level: 6,  title: 'Quake Cry',      target: 66, chargeRate: 22, decayRate: 13 },
-      { level: 7,  title: 'Volcano Shout',  target: 72, chargeRate: 20, decayRate: 14 },
-      { level: 8,  title: 'Mega Blast',     target: 78, chargeRate: 18, decayRate: 15 },
-      { level: 9,  title: 'Titan Howl',     target: 84, chargeRate: 17, decayRate: 16 },
-      { level: 10, title: 'Supernova Roar', target: 90, chargeRate: 15, decayRate: 17 }
-    ];
-
-    const state = {
-      mode: 'quiet',
-      character: 'dragon',
-      colorTheme: 'legacy',
-      darkMode: false,
-
-      micActive: false,
-      micDeviceId: '',
-      micGain: 1.2,
-      threshold: 60,
-      quietThreshold: 60,
-      smoothingLevel: 2,
-      autoCalm: true,
-      sfxEnabled: true,
-      sfxVolume: 0.8,
-      alertSound: 'roar',
-      micGuardUntil: 0,
-
-      testMode: false,
-      holdShout: false,
-
-      rawVol: 0,
-      smoothVol: 0,
-
-      quietState: 'sleeping',
-      wakeUpMeter: 0,
-      quietStreakSec: 0,
-      awakeQuietSec: 0,
-
-      loudLevelIdx: 0,
-      loudCharge: 0,
-      loudVictory: false,
-      isCharging: false,
-
-      bouncyTheme: 'balls',
-      bouncyAlert: 'shhh',
-      ballCount: 30,
-      lastBouncyAlertTime: 0,
-
-      stars: 0,
-      starGoal: 10,
-      timerMode: 'countdown',
-      timerInitialSec: 180,
-      timerSec: 180,
-      timerRunning: false,
-      timerCelebrate: true
-    };
-
-    /* =========================================================================
-       2. PERSISTENCE & KLASSKIT THEME SYNC
-       ========================================================================= */
-    function readStored(key) {
-      try {
-        const raw = localStorage.getItem(key);
-        if (raw == null) return null;
-        try { return JSON.parse(raw); } catch (e) { return raw; }
-      } catch (e) { return null; }
-    }
-
-    function writeStored(key, value) {
-      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
-    }
-
-    function normalizeThemeId(id) {
-      if (id === 'bw-paper') return 'paper';
-      if (window.KlassKitTheme && typeof window.KlassKitTheme.normalizeThemeId === 'function') {
-        return window.KlassKitTheme.normalizeThemeId(id, false);
-      }
-      if (id === 'monochrome') return 'paper';
-      if (id === 'classic') return 'legacy';
-      return KLASSKIT_THEMES.some(t => t.id === id) ? id : 'legacy';
-    }
-
-    function loadPrefs() {
-      state.colorTheme = (window.KlassKitTheme && typeof window.KlassKitTheme.getColorTheme === 'function')
-        ? window.KlassKitTheme.getColorTheme()
-        : normalizeThemeId(readStored('klasskit_colorTheme'));
-      state.darkMode = document.documentElement.classList.contains('dark');
-
-      const saved = readStored(STORAGE_KEY);
-      if (saved && typeof saved === 'object') {
-        if (['dragon', 'lion', 'tiger'].includes(saved.character)) state.character = saved.character;
-        if (typeof saved.micGain === 'number' && Number.isFinite(saved.micGain)) state.micGain = saved.micGain;
-        if (typeof saved.quietThreshold === 'number' && Number.isFinite(saved.quietThreshold)) {
-          const clampedThresh = Math.max(10, Math.min(95, Math.round(saved.quietThreshold)));
-          state.quietThreshold = clampedThresh;
-          state.threshold = clampedThresh;
-        }
-        if ([1, 2, 3].includes(saved.smoothingLevel)) state.smoothingLevel = saved.smoothingLevel;
-        if (typeof saved.sfxVolume === 'number' && Number.isFinite(saved.sfxVolume)) {
-          state.sfxVolume = Math.max(0.1, Math.min(1, saved.sfxVolume));
-        }
-        if (typeof saved.stars === 'number' && Number.isFinite(saved.stars)) state.stars = Math.max(0, saved.stars);
-        if (typeof saved.starGoal === 'number' && Number.isFinite(saved.starGoal)) state.starGoal = Math.max(1, saved.starGoal);
-        if (typeof saved.autoCalm === 'boolean') state.autoCalm = saved.autoCalm;
-        if (typeof saved.sfxEnabled === 'boolean') state.sfxEnabled = saved.sfxEnabled;
-        if (typeof saved.alertSound === 'string') state.alertSound = saved.alertSound;
-        if (['balls', 'emojis', 'bubbles', 'eyes', 'abc'].includes(saved.bouncyTheme)) state.bouncyTheme = saved.bouncyTheme;
-        if (['shhh', 'beep', 'off'].includes(saved.bouncyAlert)) state.bouncyAlert = saved.bouncyAlert;
-        if ([15, 30, 50].includes(saved.ballCount)) state.ballCount = saved.ballCount;
-        if (typeof saved.loudLevelIdx === 'number' && Number.isFinite(saved.loudLevelIdx)) {
-          state.loudLevelIdx = Math.max(0, Math.min(LOUD_LEVELS.length - 1, Math.round(saved.loudLevelIdx)));
-        }
-        if (saved.timerMode === 'countdown' || saved.timerMode === 'stopwatch') state.timerMode = saved.timerMode;
-        if (typeof saved.timerInitialSec === 'number' && Number.isFinite(saved.timerInitialSec)) {
-          state.timerInitialSec = Math.max(0, Math.round(saved.timerInitialSec));
-        }
-        if (typeof saved.timerCelebrate === 'boolean') state.timerCelebrate = saved.timerCelebrate;
-      }
-      state.timerSec = state.timerMode === 'countdown' ? state.timerInitialSec : 0;
-    }
-
-    function savePrefs() {
-      writeStored(STORAGE_KEY, {
-        character: state.character,
-        micGain: state.micGain,
-        quietThreshold: state.quietThreshold,
-        smoothingLevel: state.smoothingLevel,
-        sfxVolume: state.sfxVolume,
-        stars: state.stars,
-        starGoal: state.starGoal,
-        autoCalm: state.autoCalm,
-        sfxEnabled: state.sfxEnabled,
-        alertSound: state.alertSound,
-        bouncyTheme: state.bouncyTheme,
-        bouncyAlert: state.bouncyAlert,
-        ballCount: state.ballCount,
-        loudLevelIdx: state.loudLevelIdx,
-        timerMode: state.timerMode,
-        timerInitialSec: state.timerInitialSec,
-        timerCelebrate: state.timerCelebrate
-      });
-    }
-
-    function renderThemeSelectors() {
-      const popList = document.getElementById('themePopoverList');
-      const drawerGrid = document.getElementById('drawerPaletteGrid');
-
-      popList.innerHTML = KLASSKIT_THEMES.map(t => `
-        <button type="button" class="theme-option ${state.colorTheme === t.id ? 'active' : ''}"
-                onclick="setColorTheme('${t.id}'); toggleThemePopover(false);">
-          <div>
-            <div class="font-heading text-xs font-bold">${t.label}</div>
-            <div class="text-[11px] opacity-70">${t.tagline}</div>
-          </div>
-          <div class="swatch-row">
-            ${t.swatches.map(c => `<span class="swatch-dot" style="background:${c}"></span>`).join('')}
-          </div>
-        </button>
-      `).join('');
-
-      drawerGrid.innerHTML = KLASSKIT_THEMES.map(t => `
-        <button type="button" class="palette-card ${state.colorTheme === t.id ? 'active' : ''}"
-                onclick="setColorTheme('${t.id}')">
-          <span class="font-heading text-xs font-bold">${t.label}</span>
-          <span class="swatch-row">
-            ${t.swatches.map(c => `<span class="swatch-dot" style="background:${c}"></span>`).join('')}
-          </span>
-        </button>
-      `).join('');
-    }
-
-    function syncThemeUI() {
-      const chk = document.getElementById('chkDarkMode');
-      if (chk) chk.checked = state.darkMode;
-      document.getElementById('darkModeIconMoon').classList.toggle('is-hidden', state.darkMode);
-      document.getElementById('darkModeIconSun').classList.toggle('is-hidden', !state.darkMode);
-      renderThemeSelectors();
-    }
-
-    function setColorTheme(themeId, persistHub = true) {
-      const valid = normalizeThemeId(themeId);
-      if (persistHub && window.KlassKitTheme && typeof window.KlassKitTheme.setColorTheme === 'function') {
-        state.colorTheme = window.KlassKitTheme.setColorTheme(valid);
-      } else {
-        state.colorTheme = valid;
-        if (valid === 'legacy') {
-          document.documentElement.removeAttribute('data-theme');
-        } else {
-          document.documentElement.setAttribute('data-theme', valid);
-        }
-        if (persistHub) writeStored('klasskit_colorTheme', valid);
-        if (window.KlassKitTheme && typeof window.KlassKitTheme.updateFaviconAndMeta === 'function') {
-          window.KlassKitTheme.updateFaviconAndMeta(state.colorTheme, state.darkMode);
-        }
-      }
-      renderThemeSelectors();
-    }
-
-    function setDarkMode(enabled, persistHub = true) {
-      state.darkMode = Boolean(enabled);
-      if (persistHub) {
-        try { localStorage.removeItem('theme_roar-snore'); } catch (e) {}
-        if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === 'function') {
-          window.KlassKitTheme.setDark(state.darkMode);
-        } else {
-          document.documentElement.classList.toggle('dark', state.darkMode);
-          writeStored('theme_hub', state.darkMode ? 'dark' : 'light');
-        }
-      } else {
-        document.documentElement.classList.toggle('dark', state.darkMode);
-      }
-      syncThemeUI();
-    }
-
-    function toggleDarkMode() {
-      setDarkMode(!state.darkMode);
-    }
-
-    function toggleThemePopover(force) {
-      const pop = document.getElementById('themePopover');
-      const btn = document.getElementById('btnThemePicker');
-      const shouldOpen = typeof force === 'boolean' ? force : pop.classList.contains('is-hidden');
-      pop.classList.toggle('is-hidden', !shouldOpen);
-      btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
-    }
-
-    window.addEventListener('click', (e) => {
-      const pop = document.getElementById('themePopover');
-      const btn = document.getElementById('btnThemePicker');
-      if (!pop.classList.contains('is-hidden') && !pop.contains(e.target) && !btn.contains(e.target)) {
-        toggleThemePopover(false);
-      }
-    });
-
-    window.addEventListener('klasskit:theme-change', (e) => {
-      if (!e.detail) return;
-      if (e.detail.themeId) state.colorTheme = normalizeThemeId(e.detail.themeId);
-      if (typeof e.detail.isDark === 'boolean') state.darkMode = e.detail.isDark;
-      syncThemeUI();
-    });
-
-    /* =========================================================================
-       3. WEB AUDIO API: MICROPHONE & SYNTHESIZED SFX (1.6s ANTI-FEEDBACK)
-       ========================================================================= */
-    let audioCtx = null;
-    let analyser = null;
-    let micStream = null;
-    let timeData = null;
-
-    function ensureAudioCtx() {
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new Ctx();
-      }
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-    }
-
-    function triggerMicGuard(ms = 1600) {
-      state.micGuardUntil = Math.max(state.micGuardUntil, performance.now() + ms);
-    }
-
-    async function toggleMic() {
-      if (state.micActive) stopMic();
-      else await startMic();
-    }
-
-    async function startMic() {
-      try {
-        ensureAudioCtx();
-        const constraints = {
-          audio: state.micDeviceId
-            ? { deviceId: { exact: state.micDeviceId }, echoCancellation: true, noiseSuppression: false, autoGainControl: false }
-            : { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
-          video: false
-        };
-        try {
-          micStream = await navigator.mediaDevices.getUserMedia(constraints);
-        } catch (fallbackErr) {
-          micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        }
-
-        const source = audioCtx.createMediaStreamSource(micStream);
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 512;
-        analyser.smoothingTimeConstant = 0.7;
-        source.connect(analyser);
-        timeData = new Uint8Array(analyser.fftSize);
-
-        state.micActive = true;
-        updateMicButtonUI();
-        populateMicDevices();
-        showToast('Microphone listening!', 'success');
-      } catch (err) {
-        if (!state.testMode) toggleTestMode();
-        showToast('Mic unavailable — Demo Mode enabled', 'warning');
-      }
-    }
-
-    function stopMic() {
-      if (micStream) {
-        micStream.getTracks().forEach(t => t.stop());
-        micStream = null;
-      }
-      analyser = null;
-      state.micActive = false;
-      updateMicButtonUI();
-    }
-
-    async function populateMicDevices() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
-      try {
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        const inputs = devices.filter(d => d.kind === 'audioinput');
-        const sel = document.getElementById('micDeviceSelect');
-        sel.innerHTML = '<option value="">Default Microphone</option>';
-        inputs.forEach((d, idx) => {
-          const opt = document.createElement('option');
-          opt.value = d.deviceId;
-          opt.textContent = d.label || `Microphone ${idx + 1}`;
-          if (d.deviceId === state.micDeviceId) opt.selected = true;
-          sel.appendChild(opt);
-        });
-      } catch (e) {}
-    }
-
-    async function changeMicDevice(deviceId) {
-      state.micDeviceId = deviceId;
-      if (state.micActive) {
-        stopMic();
-        await startMic();
-      }
-    }
-
-    function readMicVolume() {
-      if (!state.micActive || !analyser || !timeData) return 0;
-      if (performance.now() < state.micGuardUntil) return 0;
-      analyser.getByteTimeDomainData(timeData);
-      let sum = 0;
-      for (let i = 0; i < timeData.length; i++) {
-        const n = (timeData[i] - 128) / 128;
-        sum += n * n;
-      }
-      const rms = Math.sqrt(sum / timeData.length);
-      return Math.min(100, rms * 265 * state.micGain);
-    }
-
-    function updateMicButtonUI() {
-      const btn = document.getElementById('btnMic');
-      const dot = document.getElementById('micDot');
-      const lbl = document.getElementById('micLabel');
-      if (state.micActive) {
-        btn.className = 'btn-chunky kk-solid-danger mic-btn-main';
-        dot.classList.add('active');
-        lbl.textContent = 'LISTENING';
-      } else {
-        btn.className = 'btn-chunky kk-solid-green mic-btn-main';
-        dot.classList.remove('active');
-        lbl.textContent = 'START MIC';
-      }
-    }
-
-    function playSfx(type) {
-      if (!state.sfxEnabled || type === 'none') return;
-      try {
-        ensureAudioCtx();
-        const now = audioCtx.currentTime;
-        const vol = state.sfxVolume;
-
-        if (type === 'bell') {
-          triggerMicGuard(1600);
-          [1046.5, 2093, 3136].forEach((freq, i) => {
-            const osc = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, now);
-            g.gain.setValueAtTime((0.24 / (i + 1)) * vol, now);
-            g.gain.exponentialRampToValueAtTime(0.0008, now + 1.35);
-            osc.connect(g).connect(audioCtx.destination);
-            osc.start(now);
-            osc.stop(now + 1.4);
-          });
-        } else if (type === 'shhh') {
-          triggerMicGuard(1600);
-          const len = Math.floor(audioCtx.sampleRate * 0.65);
-          const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-          const data = buf.getChannelData(0);
-          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-          const src = audioCtx.createBufferSource();
-          src.buffer = buf;
-          const flt = audioCtx.createBiquadFilter();
-          flt.type = 'bandpass';
-          flt.frequency.setValueAtTime(2800, now);
-          flt.Q.setValueAtTime(2.5, now);
-          const g = audioCtx.createGain();
-          g.gain.setValueAtTime(0.001, now);
-          g.gain.linearRampToValueAtTime(0.22 * vol, now + 0.08);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-          src.connect(flt).connect(g).connect(audioCtx.destination);
-          src.start(now);
-        } else if (type === 'chime' || type === 'beep') {
-          triggerMicGuard(1600);
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(type === 'beep' ? 660 : 587.33, now);
-          osc.frequency.exponentialRampToValueAtTime(type === 'beep' ? 520 : 880, now + 0.25);
-          g.gain.setValueAtTime(0.18 * vol, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-          osc.connect(g).connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.42);
-        } else if (type === 'roar') {
-          triggerMicGuard(1600);
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(state.character === 'dragon' ? 135 : 175, now);
-          osc.frequency.exponentialRampToValueAtTime(52, now + 0.9);
-          g.gain.setValueAtTime(0.26 * vol, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
-          osc.connect(g).connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 1.0);
-
-          const len = Math.floor(audioCtx.sampleRate * 0.85);
-          const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-          const data = buf.getChannelData(0);
-          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-          const src = audioCtx.createBufferSource();
-          src.buffer = buf;
-          const flt = audioCtx.createBiquadFilter();
-          flt.type = 'bandpass';
-          flt.frequency.setValueAtTime(750, now);
-          const ng = audioCtx.createGain();
-          ng.gain.setValueAtTime(0.2 * vol, now);
-          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
-          src.connect(flt).connect(ng).connect(audioCtx.destination);
-          src.start(now);
-        } else if (type === 'applause') {
-          triggerMicGuard(1600);
-          for (let c = 0; c < 14; c++) {
-            const t = now + c * 0.08 + Math.random() * 0.04;
-            const len = Math.floor(audioCtx.sampleRate * 0.06);
-            const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-            const data = buf.getChannelData(0);
-            for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.3));
-            const src = audioCtx.createBufferSource();
-            src.buffer = buf;
-            const flt = audioCtx.createBiquadFilter();
-            flt.type = 'bandpass';
-            flt.frequency.setValueAtTime(1100 + Math.random() * 700, t);
-            const g = audioCtx.createGain();
-            g.gain.setValueAtTime(0.18 * vol, t);
-            src.connect(flt).connect(g).connect(audioCtx.destination);
-            src.start(t);
-          }
-        } else if (type === 'levelup' || type === 'victory' || type === 'star') {
-          triggerMicGuard(1600);
-          const notes = type === 'star' ? [523.25, 659.25, 783.99] : [523.25, 659.25, 783.99, 1046.5];
-          notes.forEach((f, idx) => {
-            const osc = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(f, now + idx * 0.1);
-            g.gain.setValueAtTime(0.2 * vol, now + idx * 0.1);
-            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.38);
-            osc.connect(g).connect(audioCtx.destination);
-            osc.start(now + idx * 0.1);
-            osc.stop(now + idx * 0.1 + 0.4);
-          });
-        }
-      } catch (e) {}
-    }
-
-    function playClassroomCue(cue) {
-      playSfx(cue);
-      const labels = { bell: 'Desk Bell rung', shhh: 'Shhh cue played', applause: 'Applause!', levelup: 'Level Up fanfare!' };
-      showToast(labels[cue] || 'Sound cue played', 'info');
-    }
-
-    /* =========================================================================
-       4. HiDPI CANVAS ENGINE: PARTICLES & BOUNCY LAB PHYSICS
-       ========================================================================= */
-    const canvas = document.getElementById('fxCanvas');
-    const ctx = canvas.getContext('2d');
-    let canvasW = 640;
-    let canvasH = 380;
-    let particles = [];
-    let balls = [];
-
-    const BALL_COLORS = ['#FF4785', '#FF7E33', '#00D063', '#1EA7FD', '#FACC15', '#A855F7', '#F43F5E', '#14B8A6'];
-    const BALL_EMOJIS = ['😀', '😎', '🤩', '🥳', '🚀', '⭐', '🎨', '🎵', '🐱', '🦊', '🐼', '🌈'];
-    const BALL_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-
-    function resizeCanvas() {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvasW = Math.max(300, canvas.offsetWidth);
-      canvasH = Math.max(200, canvas.offsetHeight);
-      canvas.width = Math.round(canvasW * dpr);
-      canvas.height = Math.round(canvasH * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener('resize', resizeCanvas);
-
-    function initBalls(count) {
-      balls = [];
-      for (let i = 0; i < count; i++) {
-        const r = 18 + Math.random() * 13;
-        balls.push({
-          x: r + Math.random() * Math.max(40, canvasW - r * 2),
-          y: r + 60 + Math.random() * Math.max(40, canvasH * 0.45),
-          vx: (Math.random() - 0.5) * 3,
-          vy: (Math.random() - 0.5) * 2,
-          r,
-          rot: Math.random() * Math.PI * 2,
-          vrot: (Math.random() - 0.5) * 0.08,
-          color: BALL_COLORS[i % BALL_COLORS.length],
-          emoji: BALL_EMOJIS[i % BALL_EMOJIS.length],
-          letter: BALL_LETTERS[i % BALL_LETTERS.length]
-        });
-      }
-    }
-
-    function updateAndDrawBalls(vol) {
-      const w = canvasW;
-      const h = canvasH;
-      const gravity = 0.42;
-      const bounce = 0.72;
-      const impulse = vol > 6 ? (vol / 100) * 1.48 : 0;
-      const ink = state.darkMode ? '#0F172A' : '#1E293B';
-
-      for (let i = 0; i < balls.length; i++) {
-        const b = balls[i];
-        b.vy += gravity;
-        if (impulse > 0) {
-          b.vy -= impulse * (0.65 + Math.random() * 0.75);
-          b.vx += (Math.random() - 0.5) * impulse * 0.9;
-        }
-        b.vx *= 0.992;
-        b.x += b.vx;
-        b.y += b.vy;
-        b.rot += b.vx * 0.025 + b.vrot * 0.3;
-
-        if (b.y + b.r > h - 8) {
-          b.y = h - 8 - b.r;
-          b.vy = -Math.abs(b.vy) * bounce;
-          if (Math.abs(b.vy) < 0.8) b.vy = 0;
-        }
-        if (b.y - b.r < 64) {
-          b.y = 64 + b.r;
-          b.vy = Math.abs(b.vy) * 0.6;
-        }
-        if (b.x - b.r < 8) {
-          b.x = 8 + b.r;
-          b.vx = Math.abs(b.vx) * bounce;
-        }
-        if (b.x + b.r > w - 8) {
-          b.x = w - 8 - b.r;
-          b.vx = -Math.abs(b.vx) * bounce;
-        }
-      }
-
-      for (let i = 0; i < balls.length; i++) {
-        for (let j = i + 1; j < balls.length; j++) {
-          const a = balls[i], b = balls[j];
-          const dx = b.x - a.x;
-          const dy = b.y - a.y;
-          const dist = Math.hypot(dx, dy);
-          const minDist = a.r + b.r;
-          if (dist > 0 && dist < minDist) {
-            const overlap = (minDist - dist) * 0.35;
-            const nx = dx / dist, ny = dy / dist;
-            a.x -= nx * overlap; a.y -= ny * overlap;
-            b.x += nx * overlap; b.y += ny * overlap;
-          }
-        }
-      }
-
-      for (const b of balls) {
-        ctx.save();
-        ctx.translate(b.x, b.y);
-        if (state.bouncyTheme === 'balls') {
-          ctx.beginPath();
-          ctx.arc(0, 0, b.r, 0, Math.PI * 2);
-          ctx.fillStyle = b.color;
-          ctx.fill();
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = ink;
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(-b.r * 0.32, -b.r * 0.32, b.r * 0.2, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(255,255,255,0.75)';
-          ctx.fill();
-        } else if (state.bouncyTheme === 'emojis') {
-          ctx.rotate(b.rot);
-          ctx.font = `${Math.round(b.r * 1.5)}px sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(b.emoji, 0, 2);
-        } else if (state.bouncyTheme === 'bubbles') {
-          ctx.beginPath();
-          ctx.arc(0, 0, b.r, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
-          ctx.fill();
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = b.color;
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(-b.r * 0.35, -b.r * 0.35, b.r * 0.22, 0, Math.PI * 2);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fill();
-        } else if (state.bouncyTheme === 'eyes') {
-          ctx.beginPath();
-          ctx.arc(0, 0, b.r, 0, Math.PI * 2);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fill();
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = ink;
-          ctx.stroke();
-          const ang = Math.atan2(b.vy, b.vx);
-          const pd = Math.min(b.r * 0.36, Math.hypot(b.vx, b.vy) * 1.5);
-          ctx.beginPath();
-          ctx.arc(Math.cos(ang) * pd, Math.sin(ang) * pd, b.r * 0.4, 0, Math.PI * 2);
-          ctx.fillStyle = '#1E293B';
-          ctx.fill();
-        } else if (state.bouncyTheme === 'abc') {
-          ctx.rotate(b.rot * 0.45);
-          ctx.beginPath();
-          ctx.arc(0, 0, b.r, 0, Math.PI * 2);
-          ctx.fillStyle = b.color;
-          ctx.fill();
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = ink;
-          ctx.stroke();
-          ctx.font = `700 ${Math.round(b.r * 1.08)}px Fredoka, sans-serif`;
-          ctx.fillStyle = '#0F172A';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(b.letter, 0, 2);
-        }
-        ctx.restore();
-      }
-    }
-
-    function spawnParticle(type) {
-      const cx = canvasW * 0.58;
-      const cy = canvasH * 0.40;
-      if (type === 'zzz') {
-        particles.push({ type: 'zzz', x: cx + (Math.random() - 0.5) * 32, y: cy, vx: 0.45, vy: -1.0, size: 22 + Math.random() * 11, life: 1, decay: 0.009 });
-      } else if (type === 'sweat') {
-        particles.push({ type: 'sweat', x: cx + (Math.random() - 0.5) * 65, y: cy - 18, vx: (Math.random() - 0.5) * 2.4, vy: -1.6, size: 6.5, life: 1, decay: 0.025 });
-      } else if (type === 'energy') {
-        const ang = Math.random() * Math.PI * 2;
-        const dist = Math.min(canvasW, canvasH) * 0.4;
-        const mx = canvasW * 0.5, my = canvasH * 0.54;
-        particles.push({
-          type: 'energy',
-          x: mx + Math.cos(ang) * dist,
-          y: my + Math.sin(ang) * dist,
-          tx: mx, ty: my,
-          color: BALL_COLORS[Math.floor(Math.random() * BALL_COLORS.length)],
-          size: 5 + Math.random() * 5,
-          life: 1, decay: 0.028
-        });
-      }
-    }
-
-    function spawnConfetti(count = 85) {
-      const cx = canvasW * 0.5;
-      const cy = canvasH * 0.45;
-      for (let i = 0; i < count; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 3 + Math.random() * 9;
-        particles.push({
-          type: 'confetti',
-          x: cx, y: cy,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 4,
-          size: 7 + Math.random() * 6,
-          color: BALL_COLORS[Math.floor(Math.random() * BALL_COLORS.length)],
-          rot: Math.random() * 360,
-          vrot: (Math.random() - 0.5) * 14,
-          life: 1, decay: 0.008 + Math.random() * 0.005
-        });
-      }
-    }
-
-    function updateAndDrawParticles() {
-      const strokeCol = '#1E293B';
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.life -= p.decay;
-        if (p.life <= 0) { particles.splice(i, 1); continue; }
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.life);
-
-        if (p.type === 'zzz') {
-          p.x += p.vx; p.y += p.vy;
-          ctx.font = `700 ${p.size}px Fredoka, sans-serif`;
-          ctx.lineWidth = 4;
-          ctx.strokeStyle = strokeCol;
-          ctx.fillStyle = '#FACC15';
-          ctx.strokeText('Z', p.x, p.y);
-          ctx.fillText('Z', p.x, p.y);
-        } else if (p.type === 'sweat') {
-          p.x += p.vx; p.y += p.vy; p.vy += 0.16;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fillStyle = '#38BDF8';
-          ctx.fill();
-          ctx.lineWidth = 2.5;
-          ctx.strokeStyle = strokeCol;
-          ctx.stroke();
-        } else if (p.type === 'energy') {
-          p.x += (p.tx - p.x) * 0.1;
-          p.y += (p.ty - p.y) * 0.1;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
-          ctx.fill();
-          ctx.lineWidth = 2.5;
-          ctx.strokeStyle = strokeCol;
-          ctx.stroke();
-        } else if (p.type === 'confetti') {
-          p.x += p.vx; p.y += p.vy; p.vy += 0.18; p.rot += p.vrot;
-          ctx.translate(p.x, p.y);
-          ctx.rotate((p.rot * Math.PI) / 180);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
-          ctx.lineWidth = 1.5;
-          ctx.strokeStyle = strokeCol;
-          ctx.strokeRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
-        }
-        ctx.restore();
-      }
-    }
-
-    /* =========================================================================
-       5. MODE, CHARACTER & VISUAL CONTROLLERS
-       ========================================================================= */
-    function getBeastDisplayName() {
-      return state.character === 'dragon' ? 'Ember the Dragon'
-        : state.character === 'lion' ? 'Leo the Lion' : 'Kira the Tiger';
-    }
-
-    function setBeastVisual(vState) {
-      const wrapper = document.getElementById('beastWrapper');
-      wrapper.className = `beast-wrapper anim-${vState}`;
-
-      const c = state.character;
-      const isSleep = vState === 'sleeping';
-      const isStir  = vState === 'stirring';
-      const isRoar  = vState === 'awake' || vState === 'charging';
-
-      document.getElementById(`${c}EyeSleep`).classList.toggle('is-hidden', !isSleep);
-      document.getElementById(`${c}EyeStir`).classList.toggle('is-hidden', !isStir);
-      document.getElementById(`${c}EyeAwake`).classList.toggle('is-hidden', !isRoar);
-      document.getElementById(`${c}MouthClosed`).classList.toggle('is-hidden', isRoar);
-      document.getElementById(`${c}MouthRoar`).classList.toggle('is-hidden', !isRoar);
-      document.getElementById(`${c}Aura`).classList.toggle('is-hidden', vState !== 'charging');
-
-      if (c === 'dragon') {
-        document.getElementById('dragonWingFolded').classList.toggle('is-hidden', isRoar);
-        document.getElementById('dragonWingsSpread').classList.toggle('is-hidden', !isRoar);
-      }
-    }
-
-    function setMode(mode) {
-      state.mode = mode;
-      particles = [];
-      ['quiet', 'loud', 'bouncy'].forEach(m => {
-        document.getElementById(`tab${m[0].toUpperCase() + m.slice(1)}`).classList.toggle('active', m === mode);
-      });
-
-      const isBouncy = mode === 'bouncy';
-      const isLoud = mode === 'loud';
-
-      document.getElementById('beastSwitcher').classList.toggle('is-hidden', isBouncy);
-      document.getElementById('bouncySwitcher').classList.toggle('is-hidden', !isBouncy);
-      document.getElementById('beastStage').classList.toggle('is-hidden', isBouncy);
-      document.getElementById('trafficPill').classList.toggle('is-hidden', isLoud);
-      document.getElementById('loudLevelControls').classList.toggle('is-hidden', !isLoud);
-
-      document.getElementById('dockQuietBox').classList.toggle('is-hidden', mode !== 'quiet');
-      document.getElementById('dockLoudBox').classList.toggle('is-hidden', mode !== 'loud');
-      document.getElementById('dockBouncyBox').classList.toggle('is-hidden', mode !== 'bouncy');
-
-      document.getElementById('overlayAwake').classList.add('is-hidden');
-      document.getElementById('overlayVictory').classList.add('is-hidden');
-      document.getElementById('stampShhh').classList.add('is-hidden');
-      document.getElementById('stampRoar').classList.add('is-hidden');
-
-      updateStageBackdrop();
-
-      if (mode === 'quiet') {
-        state.threshold = state.quietThreshold;
-        putBackToSleep();
-        updateThresholdUI();
-      } else if (mode === 'loud') {
-        loadLoudLevel(state.loudLevelIdx);
-      } else if (mode === 'bouncy') {
-        state.threshold = state.quietThreshold;
-        if (balls.length !== state.ballCount) initBalls(state.ballCount);
-        updateThresholdUI();
-        setBanner('QUIET ZONE — NICE WORK!', 'var(--status-safe)', 'var(--status-safe-ink)');
-      }
-    }
-
-    function updateStageBackdrop() {
-      const sf = document.getElementById('stageFrame');
-      sf.classList.remove('stage-bg-dragon', 'stage-bg-lion', 'stage-bg-tiger', 'stage-bg-bouncy');
-      sf.classList.add(state.mode === 'bouncy' ? 'stage-bg-bouncy' : `stage-bg-${state.character}`);
-    }
-
-    function setCharacter(charKey, shouldSave = true) {
-      state.character = charKey;
-      particles = [];
-      ['dragon', 'lion', 'tiger'].forEach(k => {
-        const cap = k[0].toUpperCase() + k.slice(1);
-        document.getElementById(`svg${cap}`).classList.toggle('is-hidden', k !== charKey);
-        document.getElementById(`sub${cap}`).classList.toggle('active', k === charKey);
-      });
-      updateStageBackdrop();
-      setBeastVisual(state.mode === 'quiet' ? state.quietState : (state.isCharging ? 'charging' : 'stirring'));
-      if (shouldSave) savePrefs();
-    }
-
-    function setBouncyTheme(theme, shouldSave = true) {
-      state.bouncyTheme = theme;
-      ['Balls', 'Emojis', 'Bubbles', 'Eyes', 'Abc'].forEach(t => {
-        document.getElementById(`bTheme${t}`).classList.toggle('active', t.toLowerCase() === theme);
-      });
-      if (shouldSave) savePrefs();
-    }
-
-    function setBallCount(n, shouldSave = true) {
-      state.ballCount = n;
-      [15, 30, 50].forEach(cnt => {
-        document.getElementById(`btnBalls${cnt}`).classList.toggle('kk-solid-orange', cnt === n);
-      });
-      initBalls(n);
-      if (shouldSave) savePrefs();
-    }
-
-    function cycleBouncyAlert() {
-      const order = ['shhh', 'beep', 'off'];
-      const next = order[(order.indexOf(state.bouncyAlert) + 1) % order.length];
-      state.bouncyAlert = next;
-      const labels = { shhh: 'Alert: Shhh!', beep: 'Alert: Beep', off: 'Alert: Off' };
-      document.getElementById('btnBouncyAlert').textContent = labels[next];
-      savePrefs();
-    }
-
-    function setBanner(text, bg, color) {
-      const el = document.getElementById('statusBanner');
-      el.textContent = text;
-      el.style.background = bg;
-      el.style.color = color;
-    }
-
-    /* =========================================================================
-       6. QUIET MODE & LOUD MODE ACTIONS
-       ========================================================================= */
-    function putBackToSleep() {
-      state.quietState = 'sleeping';
-      state.wakeUpMeter = 0;
-      state.awakeQuietSec = 0;
-      document.getElementById('overlayAwake').classList.add('is-hidden');
-      document.getElementById('stampShhh').classList.add('is-hidden');
-      document.getElementById('stampRoar').classList.add('is-hidden');
-      setBeastVisual('sleeping');
-      setBanner('ZZZ... DEEP SLEEP', 'var(--status-safe)', 'var(--status-safe-ink)');
-    }
-
-    function triggerBeastWakeUp() {
-      state.quietState = 'awake';
-      state.wakeUpMeter = 100;
-      state.quietStreakSec = 0;
-      state.awakeQuietSec = 0;
-      particles = [];
-
-      setBeastVisual('awake');
-      playSfx(state.alertSound);
-
-      const sf = document.getElementById('stageFrame');
-      sf.classList.remove('anim-shake');
-      void sf.offsetWidth;
-      sf.classList.add('anim-shake');
-
-      document.getElementById('stampShhh').classList.add('is-hidden');
-      document.getElementById('stampRoar').classList.remove('is-hidden');
-      document.getElementById('awakeMessage').textContent = `You woke ${getBeastDisplayName()}!`;
-      document.getElementById('overlayAwake').classList.remove('is-hidden');
-      setBanner('ROAR! YOU WOKE IT!', '#EF4444', '#FFFFFF');
-    }
-
-    function initLoudLevels() {
-      const sel = document.getElementById('levelSelect');
-      sel.innerHTML = '';
-      LOUD_LEVELS.forEach((l, i) => {
-        const opt = document.createElement('option');
-        opt.value = i;
-        opt.textContent = `LVL ${l.level}: ${l.title}`;
-        sel.appendChild(opt);
-      });
-    }
-
-    function loadLoudLevel(idx) {
-      state.loudLevelIdx = Math.max(0, Math.min(LOUD_LEVELS.length - 1, idx));
-      const lvl = LOUD_LEVELS[state.loudLevelIdx];
-      state.loudCharge = 0;
-      state.loudVictory = false;
-      state.isCharging = false;
-
-      document.getElementById('levelSelect').value = state.loudLevelIdx;
-      document.getElementById('overlayVictory').classList.add('is-hidden');
-      document.getElementById('stampRoar').classList.add('is-hidden');
-
-      setThreshold(lvl.target, false);
-      setBeastVisual('stirring');
-      setBanner(`LEVEL ${lvl.level} — SHOUT TO CHARGE!`, 'var(--color-blue)', 'var(--on-blue)');
-    }
-
-    function selectLoudLevel(idx) {
-      loadLoudLevel(idx);
-      savePrefs();
-    }
-    function replayLoudLevel() { loadLoudLevel(state.loudLevelIdx); }
-    function nextLoudLevel() {
-      loadLoudLevel(state.loudLevelIdx < LOUD_LEVELS.length - 1 ? state.loudLevelIdx + 1 : 0);
-    }
-
-    function triggerLoudVictory() {
-      state.loudVictory = true;
-      state.loudCharge = 100;
-      setBeastVisual('awake');
-      playSfx('victory');
-      spawnConfetti(100);
-      addClassStars(1);
-
-      const lvl = LOUD_LEVELS[state.loudLevelIdx];
-      const isFinal = state.loudLevelIdx === LOUD_LEVELS.length - 1;
-      document.getElementById('victoryTitle').textContent = isFinal ? 'Supernova Champion!' : `Level ${lvl.level} Complete!`;
-      document.getElementById('victoryMessage').textContent = isFinal
-        ? `Incredible! You conquered all 10 levels with ${getBeastDisplayName()}!`
-        : `Awesome roar! +1 Class Star earned!`;
-      document.getElementById('btnNextLevel').textContent = isFinal ? 'Play Again' : 'Next Level →';
-      document.getElementById('overlayVictory').classList.remove('is-hidden');
-      setBanner('LEVEL COMPLETE!', 'var(--color-orange)', 'var(--on-orange)');
-    }
-
-    function resetCurrentRound() {
-      particles = [];
-      if (state.mode === 'quiet') putBackToSleep();
-      else if (state.mode === 'loud') loadLoudLevel(state.loudLevelIdx);
-      else if (state.mode === 'bouncy') initBalls(state.ballCount);
-      showToast('Round reset', 'info');
-    }
-
-    /* =========================================================================
-       7. CALIBRATION, DRAGGABLE METER, DRAWER, MODALS & TOASTS
-       ========================================================================= */
-    function setThreshold(val, shouldSave = true) {
-      const clamped = Math.max(10, Math.min(95, Math.round(Number(val))));
-      state.threshold = clamped;
-      if (state.mode !== 'loud' && shouldSave) {
-        state.quietThreshold = clamped;
-      }
-      updateThresholdUI();
-      if (shouldSave) savePrefs();
-    }
-
-    function updateThresholdUI() {
-      const handle = document.getElementById('thresholdHandle');
-      handle.style.left = `${state.threshold}%`;
-      const prefix = state.mode === 'loud' ? 'TARGET' : 'LIMIT';
-      handle.setAttribute('data-label', `${prefix} ${state.threshold}`);
-      document.getElementById('sliderThresh').value = state.threshold;
-      document.getElementById('lblThreshVal').textContent = state.threshold;
-
-      let preset = VOICE_PRESETS.active;
-      if (state.threshold <= 28) preset = VOICE_PRESETS.silent;
-      else if (state.threshold <= 48) preset = VOICE_PRESETS.whisper;
-      else if (state.threshold <= 68) preset = VOICE_PRESETS.group;
-      document.getElementById('trafficLabel').textContent = `${preset.name} (${state.threshold})`;
-      document.getElementById('tlGreen').classList.toggle('on', preset.color === 'green');
-      document.getElementById('tlYellow').classList.toggle('on', preset.color === 'yellow');
-      document.getElementById('tlRed').classList.toggle('on', preset.color === 'red');
-    }
-
-    (function setupDraggableMeter() {
-      const track = document.getElementById('meterTrack');
-      let dragging = false;
-      function updateFromClientX(clientX) {
-        const rect = track.getBoundingClientRect();
-        if (!rect.width) return;
-        const pct = ((clientX - rect.left) / rect.width) * 100;
-        setThreshold(pct);
-      }
-      track.addEventListener('mousedown', e => { dragging = true; updateFromClientX(e.clientX); });
-      window.addEventListener('mousemove', e => { if (dragging) updateFromClientX(e.clientX); });
-      window.addEventListener('mouseup', () => { dragging = false; });
-      track.addEventListener('touchstart', e => { dragging = true; updateFromClientX(e.touches[0].clientX); }, { passive: true });
-      window.addEventListener('touchmove', e => { if (dragging) updateFromClientX(e.touches[0].clientX); }, { passive: true });
-      window.addEventListener('touchend', () => { dragging = false; });
-    })();
-
-    function applyVoicePreset(key) {
-      const p = VOICE_PRESETS[key];
-      if (!p) return;
-      setThreshold(p.threshold, true);
-      showToast(`Preset: ${p.name} (${p.threshold})`, 'info');
-    }
-
-    function cycleVoicePreset() {
-      const keys = ['silent', 'whisper', 'group', 'active'];
-      const curIdx = state.threshold <= 28 ? 0 : state.threshold <= 48 ? 1 : state.threshold <= 68 ? 2 : 3;
-      applyVoicePreset(keys[(curIdx + 1) % keys.length]);
-    }
-
-    function setMicGain(val) {
-      state.micGain = Number(val) / 100;
-      document.getElementById('lblGainVal').textContent = `${state.micGain.toFixed(1)}x`;
-      savePrefs();
-    }
-
-    function setSmoothing(val, shouldSave = true) {
-      state.smoothingLevel = Number(val);
-      const names = { 1: 'Low (Fast)', 2: 'Medium', 3: 'High (Smooth)' };
-      document.getElementById('lblSmoothVal').textContent = names[state.smoothingLevel];
-      if (shouldSave) savePrefs();
-    }
-
-    function setSfxVolume(val, shouldSave = true) {
-      state.sfxVolume = Number(val) / 100;
-      document.getElementById('lblSfxVol').textContent = `${val}%`;
-      if (shouldSave) savePrefs();
-    }
-
-    function toggleTestMode() {
-      state.testMode = !state.testMode;
-      document.getElementById('testBar').classList.toggle('is-hidden', !state.testMode);
-      document.getElementById('btnTestMode').classList.toggle('kk-solid-orange', state.testMode);
-    }
-
-    function setHoldShout(active) { state.holdShout = active; }
-
-    function toggleDrawer(open) {
-      document.getElementById('drawerBackdrop').classList.toggle('is-hidden', !open);
-    }
-
-    function openModal(id) { document.getElementById(id).classList.remove('is-hidden'); }
-    function closeModal(id) { document.getElementById(id).classList.add('is-hidden'); }
-
-    function toggleFullscreen(forceFocus) {
-      const isFocus = document.body.classList.contains('focus-mode');
-      const nextFocus = typeof forceFocus === 'boolean' ? forceFocus : !isFocus;
-      document.body.classList.toggle('focus-mode', nextFocus);
-      document.getElementById('focusExitBtn').classList.toggle('is-hidden', !nextFocus);
-      document.getElementById('iconFullscreenEnter').classList.toggle('is-hidden', nextFocus);
-      document.getElementById('iconFullscreenExit').classList.toggle('is-hidden', !nextFocus);
-
-      if (nextFocus && !document.fullscreenElement && document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      } else if (!nextFocus && document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      }
-      setTimeout(resizeCanvas, 60);
-    }
-
-    function showToast(msg, type = 'info') {
-      const stack = document.getElementById('toastStack');
-      const el = document.createElement('div');
-      const clsMap = {
-        success: 'kk-solid-green',
-        info: 'kk-solid-blue',
-        warning: 'kk-solid-orange',
-        error: 'kk-solid-pink'
-      };
-      el.className = `kk-toast ${clsMap[type] || 'kk-solid-blue'}`;
-      el.textContent = msg;
-      stack.appendChild(el);
-      setTimeout(() => { el.remove(); }, 2500);
-    }
-
-    /* =========================================================================
-       8. CLASS STARS & CLASSROOM TIMER
-       ========================================================================= */
-    function updateStarUI() {
-      const txt = `${state.stars} / ${state.starGoal}`;
-      document.getElementById('headerStarText').textContent = txt;
-      document.getElementById('drawerStarReadout').textContent = txt;
-    }
-
-    function addClassStars(delta) {
-      const prev = state.stars;
-      state.stars = Math.max(0, state.stars + delta);
-      updateStarUI();
-      savePrefs();
-      if (delta > 0 && prev < state.starGoal && state.stars >= state.starGoal) {
-        playSfx('victory');
-        spawnConfetti(110);
-        document.getElementById('rewardText').textContent = `Amazing job, class! You reached ${state.starGoal} stars!`;
-        openModal('modalReward');
-      } else if (delta > 0) {
-        playSfx('star');
-      }
-    }
-
-    function setStarGoal(goal) {
-      state.starGoal = goal;
-      updateStarUI();
-      savePrefs();
-      showToast(`Star goal set to ${goal}`, 'info');
-    }
-
-    function confirmResetStars() {
-      state.stars = 0;
-      updateStarUI();
-      savePrefs();
-      closeModal('modalResetStars');
-      showToast('Class stars reset', 'info');
-    }
-
-    function formatTime(sec) {
-      const s = Math.max(0, Math.floor(sec));
-      const m = String(Math.floor(s / 60)).padStart(2, '0');
-      const r = String(s % 60).padStart(2, '0');
-      return `${m}:${r}`;
-    }
-
-    function updateTimerUI() {
-      const str = formatTime(state.timerSec);
-      document.getElementById('headerTimerText').textContent = str;
-      document.getElementById('drawerTimerReadout').textContent = str;
-      document.getElementById('btnTimerPill').classList.toggle('running', state.timerRunning);
-    }
-
-    function setTimerPreset(seconds) {
-      state.timerInitialSec = seconds;
-      state.timerSec = state.timerMode === 'countdown' ? seconds : 0;
-      state.timerRunning = false;
-      document.getElementById('inputTimerMin').value = Math.floor(seconds / 60);
-      document.getElementById('inputTimerSec').value = seconds % 60;
-      updateTimerUI();
-      savePrefs();
-    }
-
-    function applyCustomTimer() {
-      const m = Math.max(0, parseInt(document.getElementById('inputTimerMin').value || '0', 10));
-      const s = Math.max(0, Math.min(59, parseInt(document.getElementById('inputTimerSec').value || '0', 10)));
-      setTimerPreset(m * 60 + s);
-      showToast(`Timer set to ${formatTime(m * 60 + s)}`, 'info');
-    }
-
-    function toggleTimerMode() {
-      state.timerMode = state.timerMode === 'countdown' ? 'stopwatch' : 'countdown';
-      document.getElementById('btnTimerModeToggle').textContent =
-        state.timerMode === 'countdown' ? 'Mode: Countdown' : 'Mode: Stopwatch';
-      resetTimer();
-      savePrefs();
-    }
-
-    function toggleTimerQuick() {
-      state.timerRunning = !state.timerRunning;
-      updateTimerUI();
-    }
-
-    function resetTimer() {
-      state.timerRunning = false;
-      state.timerSec = state.timerMode === 'countdown' ? state.timerInitialSec : 0;
-      updateTimerUI();
-    }
-
-    /* =========================================================================
-       9. KEYBOARD SHORTCUTS & LAYERED ESC DISMISSAL
-       ========================================================================= */
-    window.addEventListener('keydown', e => {
-      if (e.key === 'Escape') {
-        const modalIds = ['modalReward', 'modalResetStars', 'modalHelp'];
-        for (const id of modalIds) {
-          if (!document.getElementById(id).classList.contains('is-hidden')) {
-            closeModal(id);
-            return;
-          }
-        }
-        if (!document.getElementById('drawerBackdrop').classList.contains('is-hidden')) {
-          toggleDrawer(false);
-          return;
-        }
-        if (!document.getElementById('themePopover').classList.contains('is-hidden')) {
-          toggleThemePopover(false);
-          return;
-        }
-        if (document.body.classList.contains('focus-mode')) {
-          toggleFullscreen(false);
-          return;
-        }
-      }
-
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-      if (e.code === 'Space') { e.preventDefault(); toggleMic(); }
-      else if (e.key === '1') setMode('quiet');
-      else if (e.key === '2') setMode('loud');
-      else if (e.key === '3') setMode('bouncy');
-      else if (e.key.toLowerCase() === 'f') toggleFullscreen();
-      else if (e.key.toLowerCase() === 'b') playClassroomCue('bell');
-      else if (e.key.toLowerCase() === 'd') toggleDarkMode();
-      else if (e.key.toLowerCase() === 'r') resetCurrentRound();
-      else if (e.key.toLowerCase() === 's') {
-        const isOpen = !document.getElementById('drawerBackdrop').classList.contains('is-hidden');
-        toggleDrawer(!isOpen);
-      }
-    });
-
-    /* =========================================================================
-       10. MAIN 60FPS LOOP
-       ========================================================================= */
-    let lastTime = performance.now();
-    let zzzAcc = 0;
-
-    function mainLoop(now) {
-      const dt = Math.min(0.1, (now - lastTime) / 1000);
-      lastTime = now;
-
-      // 1. Timer Tick
-      if (state.timerRunning) {
-        if (state.timerMode === 'countdown') {
-          state.timerSec -= dt;
-          if (state.timerSec <= 0) {
-            state.timerSec = 0;
-            state.timerRunning = false;
-            playSfx('bell');
-            if (state.timerCelebrate) {
-              if (state.micActive) stopMic();
-              spawnConfetti(80);
-              showToast('Time is up! Great work!', 'success');
-            }
-          }
-        } else {
-          state.timerSec += dt;
-        }
-        updateTimerUI();
-      }
-
-      // 2. SFX Guard Badge
-      document.getElementById('sfxGuardBadge').classList.toggle('is-hidden', now >= state.micGuardUntil);
-
-      // 3. Volume Read & Smoothing
-      const micVol = readMicVolume();
-      const testVol = state.testMode
-        ? (state.holdShout ? 96 : parseFloat(document.getElementById('sliderTestVol').value || '0'))
-        : 0;
-      state.rawVol = Math.max(micVol, testVol);
-
-      const alpha = state.smoothingLevel === 1 ? 0.42 : state.smoothingLevel === 2 ? 0.22 : 0.11;
-      state.smoothVol += (state.rawVol - state.smoothVol) * alpha;
-      const vol = state.smoothVol;
-
-      // 4. Sound Meter Update
-      const fill = document.getElementById('meterFill');
-      fill.style.width = `${Math.min(100, vol)}%`;
-      document.getElementById('meterReadout').textContent = `${Math.round(vol)} / 100`;
-
-      if (state.mode === 'loud') {
-        fill.style.background = vol >= state.threshold ? 'var(--status-warn)' : 'var(--color-blue)';
-      } else {
-        if (vol >= state.threshold) fill.style.background = 'var(--status-danger)';
-        else if (vol >= state.threshold * 0.68) fill.style.background = 'var(--status-warn)';
-        else fill.style.background = 'var(--status-safe)';
-      }
-
-      // 5. Mode State Machines
-      const isMonitoring = state.micActive || state.testMode;
-
-      if (state.mode === 'quiet') {
-        if (state.quietState !== 'awake') {
-          const danger = state.threshold;
-          const warn = state.threshold * 0.68;
-
-          if (vol >= danger) {
-            const excess = (vol - danger) / Math.max(10, 100 - danger);
-            state.wakeUpMeter = Math.min(100, state.wakeUpMeter + (40 + excess * 65) * dt);
-            if (state.quietState !== 'stirring') {
-              state.quietState = 'stirring';
-              setBeastVisual('stirring');
-            }
-            if (Math.random() < 0.25) spawnParticle('sweat');
-          } else if (vol >= warn) {
-            state.wakeUpMeter = Math.min(100, state.wakeUpMeter + 10 * dt);
-            if (state.quietState !== 'stirring') {
-              state.quietState = 'stirring';
-              setBeastVisual('stirring');
-            }
-            if (Math.random() < 0.1) spawnParticle('sweat');
-          } else {
-            state.wakeUpMeter = Math.max(0, state.wakeUpMeter - 24 * dt);
-            if (state.wakeUpMeter < 10 && state.quietState !== 'sleeping') {
-              state.quietState = 'sleeping';
-              setBeastVisual('sleeping');
-            }
-          }
-
-          if (state.wakeUpMeter >= 100) {
-            triggerBeastWakeUp();
-          } else if (state.quietState === 'sleeping') {
-            if (isMonitoring) {
-              state.quietStreakSec += dt;
-              if (state.quietStreakSec >= 15) {
-                state.quietStreakSec = 0;
-                addClassStars(1);
-                spawnConfetti(28);
-                showToast('Quiet Streak! +1 Class Star', 'success');
-              }
-            }
-            zzzAcc += dt;
-            if (zzzAcc > 1.1) { zzzAcc = 0; spawnParticle('zzz'); }
-            document.getElementById('stampShhh').classList.add('is-hidden');
-            setBanner('ZZZ... DEEP SLEEP', 'var(--status-safe)', 'var(--status-safe-ink)');
-          } else {
-            document.getElementById('stampShhh').classList.remove('is-hidden');
-            setBanner('SHHH! STIRRING...', 'var(--status-warn)', 'var(--status-warn-ink)');
-          }
-        } else if (state.autoCalm) {
-          if (vol < state.threshold * 0.5) {
-            state.awakeQuietSec += dt;
-            if (state.awakeQuietSec >= 3.5) putBackToSleep();
-          } else {
-            state.awakeQuietSec = 0;
-          }
-        }
-
-        document.getElementById('wakeUpFill').style.width = `${Math.round(state.wakeUpMeter)}%`;
-        document.getElementById('quietStreakReadout').textContent = isMonitoring
-          ? `★ in ${Math.max(1, Math.ceil(15 - state.quietStreakSec))}s`
-          : 'Start Mic';
-
-      } else if (state.mode === 'loud') {
-        if (!state.loudVictory) {
-          const lvl = LOUD_LEVELS[state.loudLevelIdx];
-          if (vol >= state.threshold) {
-            state.loudCharge = Math.min(100, state.loudCharge + lvl.chargeRate * dt);
-            if (!state.isCharging) {
-              state.isCharging = true;
-              setBeastVisual('charging');
-            }
-            if (Math.random() < 0.6) spawnParticle('energy');
-            setBanner(`CHARGING! KEEP ABOVE ${state.threshold}!`, 'var(--color-orange)', 'var(--on-orange)');
-          } else {
-            state.loudCharge = Math.max(0, state.loudCharge - lvl.decayRate * dt);
-            if (state.isCharging) {
-              state.isCharging = false;
-              setBeastVisual('stirring');
-            }
-            setBanner(`LEVEL ${lvl.level} — SHOUT TO CHARGE!`, 'var(--color-blue)', 'var(--on-blue)');
-          }
-          if (state.loudCharge >= 100) triggerLoudVictory();
-        }
-        document.getElementById('loudChargeFill').style.width = `${Math.round(state.loudCharge)}%`;
-        document.getElementById('loudChargePct').textContent = `${Math.round(state.loudCharge)}%`;
-
-      } else if (state.mode === 'bouncy') {
-        const tooLoud = vol >= state.threshold;
-        document.getElementById('stampShhh').classList.toggle('is-hidden', !tooLoud);
-        if (tooLoud) {
-          setBanner('TOO LOUD! SHHH!', 'var(--status-danger)', 'var(--status-danger-ink)');
-          if (state.bouncyAlert !== 'off' && now - state.lastBouncyAlertTime > 2200) {
-            playSfx(state.bouncyAlert);
-            state.lastBouncyAlertTime = now;
-          }
-        } else {
-          setBanner('QUIET ZONE — NICE WORK!', 'var(--status-safe)', 'var(--status-safe-ink)');
-        }
-      }
-
-      // 6. Canvas Render
-      ctx.clearRect(0, 0, canvasW, canvasH);
-      if (state.mode === 'bouncy') updateAndDrawBalls(vol);
-      updateAndDrawParticles();
-
-      requestAnimationFrame(mainLoop);
-    }
-
-    /* =========================================================================
-       11. INITIALIZATION & LIFECYCLE
-       ========================================================================= */
-    document.addEventListener('fullscreenchange', () => {
-      if (!document.fullscreenElement && document.body.classList.contains('focus-mode')) {
-        toggleFullscreen(false);
-      }
-    });
-    window.addEventListener('pagehide', stopMic);
-
-    window.addEventListener('DOMContentLoaded', async () => {
-      if (typeof requireAuth === 'function') {
-        await requireAuth();
-      }
-      document.body.classList.remove('opacity-0');
-
-      loadPrefs();
-      initLoudLevels();
-      if (window.lucide && typeof lucide.createIcons === 'function') {
-        lucide.createIcons();
-      }
-      resizeCanvas();
-      initBalls(state.ballCount);
-
-      syncThemeUI();
-      setCharacter(state.character, false);
-
-      document.getElementById('sliderGain').value = Math.round(state.micGain * 100);
-      document.getElementById('lblGainVal').textContent = `${state.micGain.toFixed(1)}x`;
-      document.getElementById('sliderSmooth').value = state.smoothingLevel;
-      setSmoothing(state.smoothingLevel, false);
-      document.getElementById('sliderSfxVol').value = Math.round(state.sfxVolume * 100);
-      setSfxVolume(Math.round(state.sfxVolume * 100), false);
-      document.getElementById('chkAutoCalm').checked = state.autoCalm;
-      document.getElementById('chkSfx').checked = state.sfxEnabled;
-      document.getElementById('selectAlertSound').value = state.alertSound;
-      document.getElementById('chkTimerCelebrate').checked = state.timerCelebrate;
-      document.getElementById('inputTimerMin').value = Math.floor(state.timerInitialSec / 60);
-      document.getElementById('inputTimerSec').value = state.timerInitialSec % 60;
-      document.getElementById('btnTimerModeToggle').textContent =
-        state.timerMode === 'countdown' ? 'Mode: Countdown' : 'Mode: Stopwatch';
-
-      setBouncyTheme(state.bouncyTheme, false);
-      [15, 30, 50].forEach(cnt => {
-        document.getElementById(`btnBalls${cnt}`).classList.toggle('kk-solid-orange', cnt === state.ballCount);
-      });
-      const alertLabels = { shhh: 'Alert: Shhh!', beep: 'Alert: Beep', off: 'Alert: Off' };
-      document.getElementById('btnBouncyAlert').textContent = alertLabels[state.bouncyAlert] || 'Alert: Shhh!';
-
-      setThreshold(state.threshold, false);
-      updateStarUI();
-      updateTimerUI();
-      setMode('quiet');
-
-      requestAnimationFrame(mainLoop);
-    });
-  </script>
 </body>
 </html>

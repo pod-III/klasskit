@@ -1853,7 +1853,7 @@
       "path": "./apps/tools/roar-snore/index.html",
       "icon": "volume-2",
       "color": "text-blue",
-      "description": "Classroom Sound Monitor, Quiet Beast & Bouncy Lab",
+      "description": "Classroom Sound Monitor, Quiet Beast, Roar Battle & Bouncy Lab",
       "new": true,
       "tags": [
         "teacher",
@@ -1867,11 +1867,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Interactive classroom sound monitor with 3 sleeping guardian beasts (Quiet Beast), a 10-level Loud Roar voice charger, Bouncy Lab physics balls, class timer, star rewards, and synthesized teacher soundboard.",
+        "short": "Interactive classroom sound monitor featuring 3 animated guardian beasts (Quiet Beast), a 10-stage Roar Battle boss mode where students roar to defeat monsters, monster-only fullscreen stage, Bouncy Lab physics, class timer, star rewards, and an attention bell with separated sound and VFX settings.",
         "steps": [
-          "Click Start Mic (or Demo to test without a microphone) and drag the sound meter line to set your room's Limit or Target.",
-          "Choose Quiet Beast to keep Ember, Leo, or Kira asleep, Loud Roar to shout-charge 10 levels, or Bouncy Lab for reactive physics visuals.",
-          "Open Tools (S) for voice presets, mic calibration, class countdown timer, star reward goals, attention bell, and KlassKit palettes."
+          "Click Start Mic (or Demo to test without a microphone) and drag the sound meter line to set your room's Limit or Roar threshold.",
+          "Choose Quiet Beast to keep Ember, Leo, or Kira asleep, Roar Battle to blast and defeat 10 boss monsters with sonic roars, or Bouncy Lab for physics visuals; press F for monster-only fullscreen.",
+          "Open Tools (S) for separated Attention Bell Sound & Bell VFX styles (hotkey B), voice presets, mic calibration, class timer, and star reward goals."
         ]
       }
     },
