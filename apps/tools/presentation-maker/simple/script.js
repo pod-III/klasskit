@@ -406,6 +406,7 @@ function initSpeedySetsLib() {
         libraryKey: SS_SETS_KEY,
         cloudToolKey: SS_CLOUD_KEY,
         mountBar: '#sets-library-slot',
+        inlineLibrary: true,
         enableCtrlS: false,
         getWorkspace: buildSpeedyWorkspaceSnapshot,
         applyWorkspace: applySpeedyWorkspaceData,

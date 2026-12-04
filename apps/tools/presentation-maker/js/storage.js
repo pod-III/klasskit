@@ -70,6 +70,7 @@ Object.assign(app, {
                 untitledLabel: 'Untitled Deck',
                 unsavedSessionLabel: 'Unsaved Session',
                 mountBar: '#sets-library-slot',
+                inlineLibrary: true,
                 enableCtrlS: true,
                 storageKey: STORAGE_KEY,
                 libraryKey: LIBRARY_KEY,

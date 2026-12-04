@@ -666,12 +666,107 @@
             return document.querySelector(`[data-kk-sets-sync="${instanceId}"]`);
         }
 
+        function renderInlineLibrary(target) {
+            const orderedSets = [...sets].sort((a, b) => (b.updated || 0) - (a.updated || 0));
+            const rows = orderedSets.length
+                ? orderedSets.map((set) => {
+                    const isActive = currentId !== null && String(set.id) === String(currentId);
+                    const title = set.title || set.name || untitledLabel;
+                    const customMeta = typeof config.getSetMeta === 'function'
+                        ? String(config.getSetMeta(set) || '').trim()
+                        : '';
+                    const dateLabel = new Date(set.updated || Date.now()).toLocaleDateString(undefined, {
+                        month: 'short',
+                        day: 'numeric',
+                    });
+                    const meta = [customMeta, dateLabel].filter(Boolean).join(' · ');
+                    return `
+                        <div class="rounded-xl border-2 transition-colors flex items-center gap-1 p-1 ${isActive ? accent.cardActive : 'bg-canvas border-line-muted hover:border-blue'}">
+                            <button type="button" data-kk-inline-set-id="${escapeHtml(String(set.id))}"
+                                class="min-w-0 flex-1 text-left p-1.5 rounded-lg flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-lg ${isActive ? accent.softBg : 'bg-surface-muted text-ink-muted'} flex items-center justify-center shrink-0">
+                                    <i data-lucide="${isActive ? 'check' : 'file-text'}" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-xs font-extrabold text-ink truncate">${escapeHtml(title)}</span>
+                                    <span class="block text-[10px] font-bold text-ink-muted truncate">${escapeHtml(meta)}</span>
+                                </span>
+                            </button>
+                            <button type="button" data-kk-inline-action="rename" data-set-id="${escapeHtml(String(set.id))}"
+                                title="Rename ${escapeHtml(title)}" aria-label="Rename ${escapeHtml(title)}"
+                                class="w-7 h-7 rounded-lg flex items-center justify-center text-ink-muted hover:text-blue hover:bg-blue/10 shrink-0">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" data-kk-inline-action="delete" data-set-id="${escapeHtml(String(set.id))}"
+                                title="Delete ${escapeHtml(title)}" aria-label="Delete ${escapeHtml(title)}"
+                                class="w-7 h-7 rounded-lg flex items-center justify-center text-ink-muted hover:text-pink hover:bg-pink/10 shrink-0">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    `;
+                }).join('')
+                : `
+                    <div class="p-4 rounded-xl border-2 border-dashed border-line-muted text-center">
+                        <p class="text-xs font-extrabold text-ink-muted">No saved ${escapeHtml(unitPlural)} yet.</p>
+                        <p class="text-[10px] font-bold text-ink-muted mt-1">Save your work to see it here.</p>
+                    </div>
+                `;
+
+            target.innerHTML = `
+                <section class="${withTheme('bg-card border-2 border-line rounded-2xl shadow-hard-sm flex flex-col h-full min-h-0 overflow-hidden text-ink')}">
+                    <div class="px-3 py-2.5 border-b-2 border-line-muted flex items-center justify-between gap-2 shrink-0">
+                        <div class="min-w-0">
+                            <h3 class="text-xs font-black uppercase tracking-wide text-ink truncate">${escapeHtml(drawerTitle)}</h3>
+                            <span class="text-[10px] font-bold text-ink-muted">${sets.length} ${escapeHtml(sets.length === 1 ? unitLabel : unitPlural)}</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" data-kk-inline-action="new" title="New ${escapeHtml(unitLabel)}" aria-label="New ${escapeHtml(unitLabel)}"
+                                class="kk-sets-btn bg-card text-ink h-7 px-2 rounded-lg flex items-center justify-center gap-1">
+                                <span class="text-[11px] font-extrabold">New</span>
+                                <i data-lucide="plus" class="w-3.5 h-3.5 text-blue"></i>
+                            </button>
+                            <button type="button" data-kk-inline-action="save" title="Save current ${escapeHtml(unitLabel)}" aria-label="Save current ${escapeHtml(unitLabel)}"
+                                class="kk-sets-btn bg-green text-on-green h-7 px-2 rounded-lg flex items-center justify-center gap-1">
+                                <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                                <span class="text-[11px] font-extrabold">Save</span>
+                            </button>
+                            <button type="button" data-kk-inline-action="manage" title="Manage saved ${escapeHtml(unitPlural)}"
+                                class="kk-sets-btn bg-canvas text-ink w-7 h-7 rounded-lg flex items-center justify-center" aria-label="Manage saved ${escapeHtml(unitPlural)}">
+                                <i data-lucide="ellipsis" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-2.5 space-y-1.5" data-kk-inline-list>
+                        ${rows}
+                    </div>
+                </section>
+            `;
+
+            target.querySelector('[data-kk-inline-action="new"]')?.addEventListener('click', createNew);
+            target.querySelector('[data-kk-inline-action="save"]')?.addEventListener('click', manualSave);
+            target.querySelector('[data-kk-inline-action="manage"]')?.addEventListener('click', openLibrary);
+            target.querySelectorAll('[data-kk-inline-set-id]').forEach((button) => {
+                button.addEventListener('click', () => loadSet(button.getAttribute('data-kk-inline-set-id')));
+            });
+            target.querySelectorAll('[data-kk-inline-action="rename"]').forEach((button) => {
+                button.addEventListener('click', () => openSaveModal(button.getAttribute('data-set-id')));
+            });
+            target.querySelectorAll('[data-kk-inline-action="delete"]').forEach((button) => {
+                button.addEventListener('click', () => deleteSet(button.getAttribute('data-set-id')));
+            });
+            refreshIcons();
+        }
+
         function renderBar(explicitContainer) {
             notifyStateChange();
             if (typeof document === 'undefined') return;
             const target = explicitContainer
                 || (typeof config.mountBar === 'string' ? document.querySelector(config.mountBar) : config.mountBar);
             if (!target) return;
+            if (config.inlineLibrary) {
+                renderInlineLibrary(target);
+                return;
+            }
 
             const activeRec = findActiveRecord();
             const displayTitle = activeRec

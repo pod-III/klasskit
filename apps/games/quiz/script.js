@@ -361,6 +361,7 @@
                 untitledLabel: 'Untitled Quiz',
                 unsavedSessionLabel: 'Unsaved Quiz',
                 mountBar: '#sets-library-slot',
+                inlineLibrary: true,
                 enableCtrlS: true,
                 storageKey: 'kk_quiz_maker_ws',
                 libraryKey: 'kk_quiz_maker_sets',

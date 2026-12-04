@@ -276,14 +276,14 @@
 
       <!-- STAGE OVERLAY: BEAST WOKEN UP (QUIET MODE) -->
       <div id="overlayAwake" class="stage-overlay stage-overlay-awake is-hidden">
-        <div class="kk-modal-card p-6 text-center max-w-sm">
-          <div class="kk-modal-emblem kk-solid-danger">
+        <div class="kk-modal-card awake-alert-card">
+          <div class="kk-modal-emblem kk-solid-danger awake-alert-icon">
             <i data-lucide="triangle-alert" class="w-7 h-7"></i>
           </div>
-          <h3 class="font-heading text-2xl font-bold uppercase mb-1">Too Loud!</h3>
-          <p id="awakeMessage" class="font-bold text-base mb-1">You woke Ember the Dragon!</p>
-          <p class="text-xs opacity-75 mb-5">Quiet down or click below to put the beast back to sleep.</p>
-          <button id="btnPutBackToSleep" type="button" class="btn-chunky kk-solid-green w-full py-3 text-sm">
+          <h3 class="font-heading text-2xl font-bold uppercase awake-alert-title">Too Loud!</h3>
+          <p id="awakeMessage" class="font-bold text-base awake-alert-message">You woke Ember the Dragon!</p>
+          <p class="text-xs awake-alert-hint">Quiet down or click below to put the beast back to sleep.</p>
+          <button id="btnPutBackToSleep" type="button" class="btn-chunky kk-solid-green awake-alert-action">
             <i data-lucide="moon" class="w-4 h-4"></i>
             <span>Put Back to Sleep</span>
           </button>

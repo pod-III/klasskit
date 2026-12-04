@@ -211,6 +211,13 @@
             </g>
           </g>
 
+          <g data-rig="browL" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
+            <path d="M329 147 L350 132 L375 157"/>
+          </g>
+          <g data-rig="browR" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
+            <path d="M405 157 L430 132 L451 147"/>
+          </g>
+
           <!-- Mouth States -->
           <g data-rig="mouthSleep">
             <path d="M394 230 Q434 242 478 228" fill="none" stroke="#1E293B" stroke-width="4"/>
@@ -368,6 +375,13 @@
             </g>
           </g>
 
+          <g data-rig="browL" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
+            <path d="M330 143 L350 128 L375 153"/>
+          </g>
+          <g data-rig="browR" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
+            <path d="M405 153 L430 128 L450 143"/>
+          </g>
+
           <!-- Cute Warm Triangular Nose -->
           <path d="M372 196 Q390 190 408 196 Q408 210 390 218 Q372 210 372 196 Z" fill="#FB7185" stroke-width="3.5"/>
           <ellipse cx="384" cy="200" rx="5" ry="2.5" fill="#FFFFFF" opacity="0.55" stroke="none"/>
@@ -521,6 +535,13 @@
               <ellipse cx="428" cy="172" rx="20.5" ry="22.5" fill="#EA580C" stroke="#1E293B" stroke-width="3.5"/>
               <path d="M413 176 Q428 187 443 176" fill="none" stroke="#1E293B" stroke-width="3.5"/>
             </g>
+          </g>
+
+          <g data-rig="browL" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
+            <path d="M330 147 L350 132 L375 157"/>
+          </g>
+          <g data-rig="browR" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
+            <path d="M405 157 L430 132 L450 147"/>
           </g>
 
           <!-- Cute Pink Nose -->
@@ -1007,7 +1028,7 @@
     } else if (isStir) {
       eyeCloseAmount = isBlinking ? 0.95 : Math.max(0.08, 0.55 - (wakeUpMeter / 100) * 0.45);
     } else if (isAwake) {
-      eyeCloseAmount = 0;
+      eyeCloseAmount = 0.42;
     }
 
     // Chest breathing & head bob
@@ -1036,7 +1057,7 @@
 
     // Pupils track gently when open
     const pupilDx = isStir ? Math.sin(time * 3.4) * 3.2 : isAwake ? Math.sin(time * 18) * 1.8 : 0;
-    const pupilDy = isStir ? Math.cos(time * 2.3) * 1.4 : 0;
+    const pupilDy = isStir ? Math.cos(time * 2.3) * 1.4 : isAwake ? 3 : 0;
     setRigTransform(svgEl, 'pupilL', `translate(${pupilDx.toFixed(2)}px, ${pupilDy.toFixed(2)}px)`, '50% 50%');
     setRigTransform(svgEl, 'pupilR', `translate(${pupilDx.toFixed(2)}px, ${pupilDy.toFixed(2)}px)`, '50% 50%');
 
@@ -1070,6 +1091,8 @@
     setRigDisplay(svgEl, 'mouthSleep', isSleep);
     setRigDisplay(svgEl, 'mouthStir', isStir);
     setRigDisplay(svgEl, 'mouthRoar', isAwake);
+    setRigDisplay(svgEl, 'browL', isAwake);
+    setRigDisplay(svgEl, 'browR', isAwake);
     setRigDisplay(svgEl, 'roarFx', isAwake);
     if (isAwake) {
       const fireScaleX = 1 + Math.sin(time * 26) * 0.08;

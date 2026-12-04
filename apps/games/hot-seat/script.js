@@ -159,6 +159,7 @@ async function init() {
             untitledLabel: 'Untitled Word List',
             unsavedSessionLabel: 'Unsaved List',
             mountBar: '#sets-library-slot',
+            inlineLibrary: true,
             enableCtrlS: true,
             storageKey: 'kk_hot_seat_ws',
             libraryKey: 'kk_hot_seat_sets',

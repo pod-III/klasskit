@@ -173,6 +173,7 @@ async function loadData(){
         untitledLabel: 'Untitled Grammar Set',
         unsavedSessionLabel: 'Unsaved Grammar Set',
         mountBar: '#sets-library-slot',
+        inlineLibrary: true,
         enableCtrlS: true,
         storageKey: 'kk_fix_em_ws',
         libraryKey: 'kk_fix_em_sets',

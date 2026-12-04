@@ -252,14 +252,14 @@
         <div class="game-console w-full max-w-7xl p-0 animate-pop bg-white dark:bg-slate-800 h-[90vh] md:h-[85vh] shadow-neo-lg flex flex-col md:flex-row overflow-hidden"
             style="border-color: var(--border-primary)">
 
-            <div class="w-full md:w-80 flex flex-col h-[34%] md:h-full shrink-0 z-20 relative border-b-4 md:border-b-0 md:border-r-4"
+            <div class="w-full md:w-80 flex flex-col h-[42%] md:h-full shrink-0 z-20 relative border-b-4 md:border-b-0 md:border-r-4 min-h-0"
                 style="background-color: var(--bg-tertiary); border-color: var(--border-primary)">
                 <div class="p-4 shrink-0 border-b-2"
                     style="background-color: var(--bg-tertiary); border-color: var(--border-secondary)">
                     <h3 class="text-2xl font-heading text-brand-dark dark:text-white">List Manager</h3>
                 </div>
-                <div id="sets-library-slot" class="p-3 shrink-0 border-b-2" style="border-color: var(--border-secondary)"></div>
-                <div id="content-presets" class="flex-grow overflow-y-auto custom-scrollbar p-4 min-h-0">
+                <div id="sets-library-slot" class="p-3 flex-[3] min-h-0 border-b-2" style="border-color: var(--border-secondary)"></div>
+                <div id="content-presets" class="flex-[2] overflow-y-auto custom-scrollbar p-4 min-h-0">
                     <p class="text-xs font-bold text-slate-400 uppercase mb-3">Default Starter Lists</p>
                     <button onclick="loadDefault('easy')"
                         class="w-full text-left flex items-center justify-between bg-white dark:bg-slate-800 border-2 hover:border-brand-green hover:text-brand-green px-3 py-3 rounded-xl text-brand-dark dark:text-white transition-colors mb-2 group"
@@ -276,7 +276,7 @@
                 </div>
             </div>
 
-            <div class="flex-1 flex flex-col h-[66%] md:h-full min-h-0 overflow-hidden relative z-10"
+            <div class="flex-1 flex flex-col h-[58%] md:h-full min-h-0 overflow-hidden relative z-10"
                 style="background-color: var(--surface-card)">
                 <div class="flex justify-between items-center p-5 shrink-0 border-b-2"
                     style="border-color: var(--border-secondary)">
