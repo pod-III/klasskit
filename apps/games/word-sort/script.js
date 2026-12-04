@@ -39,167 +39,261 @@ const wordColors = [
 ];
 
 // ==========================================
-// 2. DATABASE (IndexedDB)
+// 2. SAVED SETS & PERSISTENCE (KlassKitSets)
 // ==========================================
 
-function initDB() {
-    return new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, DB_VERSION);
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => {
-            dataBase = request.result;
-            resolve();
-        };
-        request.onupgradeneeded = (event) => {
+let setsLib = null;
+let isHydrating = false;
+
+function readLegacyWordSortIDB() {
+    return new Promise((resolve) => {
+        if (typeof indexedDB === "undefined") {
+            resolve([]);
+            return;
+        }
+        let req;
+        try {
+            req = indexedDB.open(DB_NAME, DB_VERSION);
+        } catch (e) {
+            resolve([]);
+            return;
+        }
+        req.onerror = () => resolve([]);
+        req.onupgradeneeded = (event) => {
             const database = event.target.result;
             if (!database.objectStoreNames.contains("presets")) {
                 const store = database.createObjectStore("presets", { keyPath: "id", autoIncrement: true });
                 store.createIndex("name", "name", { unique: false });
             }
         };
+        req.onsuccess = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains("presets")) {
+                resolve([]);
+                return;
+            }
+            try {
+                const tx = db.transaction("presets", "readonly");
+                const store = tx.objectStore("presets");
+                const getAll = store.getAll();
+                getAll.onsuccess = () => resolve(Array.isArray(getAll.result) ? getAll.result : []);
+                getAll.onerror = () => resolve([]);
+            } catch (e) {
+                resolve([]);
+            }
+        };
     });
 }
 
-async function savePreset() {
-    const name = document.getElementById("preset-name").value.trim();
-    if (!name) return showToast("Enter a preset name", "warning");
-    if (categories.length === 0) return showToast("Add categories first", "warning");
+function normalizeWordSortPayload(raw) {
+    const src = raw && typeof raw === "object" ? raw : {};
+    const cats = Array.isArray(src.categories)
+        ? src.categories.map((c) => (typeof c === "string" ? c : c && c.name ? String(c.name) : "")).map((s) => s.trim()).filter(Boolean)
+        : [];
+    const wordList = Array.isArray(src.words)
+        ? src.words
+            .filter((w) => w && typeof w.text === "string" && w.text.trim())
+            .map((w) => ({
+                text: String(w.text).trim(),
+                category: String(w.category || cats[0] || "").trim()
+            }))
+        : [];
+    const batchInput = typeof src.batchInput === "string" ? src.batchInput : "";
+    return { categories: cats, words: wordList, batchInput };
+}
 
-    const data = {
-        name,
-        categories: categories.map((c) => c.name),
-        words: words,
-        batchInput: document.getElementById("batch-input").value,
-        updatedAt: Date.now(),
-    };
-
+function applyWordSortWorkspace(wsData, ctx) {
+    isHydrating = true;
     try {
-        const tx = dataBase.transaction("presets", "readwrite");
-        const store = tx.objectStore("presets");
-        await new Promise((resolve, reject) => {
-            const request = store.add(data);
-            request.onsuccess = () => resolve();
-            request.onerror = () => reject(request.error);
-        });
+        const norm = normalizeWordSortPayload(wsData);
+        cleanupOrphanedChips();
+        categories = norm.categories.map((name, idx) => ({
+            id: Date.now() + idx,
+            name,
+            color: categoryColors[idx % 6],
+            words: []
+        }));
+        words = norm.words.map((w, i) => ({
+            id: `word-${Date.now()}-${i}`,
+            text: w.text,
+            category: w.category,
+            placed: false,
+            currentZone: null
+        }));
+        const batchEl = document.getElementById("batch-input");
+        if (batchEl) batchEl.value = norm.batchInput || "";
 
-        showToast("Preset saved!", "success");
-        document.getElementById("preset-name").value = "";
-        await loadPresets();
-        syncToCloud();
-    } catch (e) {
-        showToast("Failed to save", "error");
+        if (categories.length === 0) {
+            gameActive = false;
+            document.getElementById("game-stats")?.classList.add("opacity-0");
+            document.getElementById("check-btn")?.classList.add("hidden");
+            document.getElementById("reset-btn")?.classList.add("hidden");
+            document.getElementById("new-game-btn")?.classList.add("hidden");
+            const catCont = document.getElementById("categories-container");
+            if (catCont) {
+                catCont.innerHTML = `
+                    <div id="empty-state" class="col-span-full flex flex-col items-center justify-center h-full text-slate-400 dark:text-slate-500 space-y-4">
+                        <div class="w-24 h-24 rounded-full border-4 border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center">
+                            <i data-lucide="folder-plus" class="w-12 h-12"></i>
+                        </div>
+                        <p class="font-heading font-black text-2xl tracking-widest opacity-80 uppercase">ADD CATEGORIES TO START</p>
+                    </div>
+                `;
+            }
+            const poolEl = document.getElementById("word-pool");
+            if (poolEl) poolEl.innerHTML = "";
+            const statusEl = document.getElementById("status-display");
+            if (statusEl) statusEl.innerHTML = 'STATUS: <span class="text-slate-500 dark:text-slate-300">SETUP</span>';
+        } else {
+            const statusEl = document.getElementById("status-display");
+            if (statusEl) statusEl.innerHTML = 'STATUS: <span class="text-blue">READY</span>';
+        }
+
+        renderCategories();
+        updateCategoryCount();
+        const poolCountEl = document.getElementById("pool-count");
+        if (poolCountEl) poolCountEl.textContent = `${words.length} words`;
+        updateStartButtonVisibility();
+        lucide.createIcons();
+        if (!ctx || ctx.source !== "init") {
+            broadcastFullState();
+        }
+    } finally {
+        isHydrating = false;
     }
 }
 
-async function loadPresets() {
-    try {
-        const tx = dataBase.transaction("presets", "readonly");
-        const store = tx.objectStore("presets");
-        const presets = await new Promise((resolve, reject) => {
-            const request = store.getAll();
-            request.onsuccess = () => resolve(request.result.reverse());
-            request.onerror = () => reject(request.error);
-        });
-
-        const select = document.getElementById("preset-select");
-        select.innerHTML = '<option value="">-- Select Preset --</option>';
-        presets.forEach((p) => {
-            const option = document.createElement("option");
-            option.value = p.id;
-            option.textContent = p.name;
-            select.appendChild(option);
-        });
-    } catch (e) {
-        console.error("Failed to load presets", e);
-    }
-}
-
-async function loadPreset() {
-    const id = parseInt(document.getElementById("preset-select").value);
-    if (!id) return;
-
-    try {
-        const tx = dataBase.transaction("presets", "readonly");
-        const store = tx.objectStore("presets");
-        const preset = await new Promise((resolve, reject) => {
-            const request = store.get(id);
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
-
-        if (preset) {
-            categories = [];
-            words = [];
-
-            preset.categories.forEach((name, idx) => {
-                categories.push({
-                    id: Date.now() + idx,
-                    name,
-                    color: categoryColors[idx % 6],
-                    words: [],
+function createWordSortSetsLibrary() {
+    if (!window.KlassKitSets || IS_PLAYER_WINDOW) return null;
+    return window.KlassKitSets.create({
+        id: "word-sort",
+        appId: "word-sort",
+        title: "Word Sort Sets",
+        accentColor: "pink",
+        unitLabel: "word",
+        unitLabelPlural: "words",
+        untitledLabel: "Untitled Sort Set",
+        unsavedSessionLabel: "Unsaved Word Sort",
+        mountBar: "#sets-library-slot",
+        enableCtrlS: true,
+        storageKey: "kk_word_sort_workspace_v1",
+        libraryKey: "kk_word_sort_sets_v1",
+        metaKey: "kk_word_sort_meta_v1",
+        cloudToolKey: "word_sort",
+        onToast: (msg, type) => showToast(msg, type === "error" ? "error" : type === "success" ? "success" : "info"),
+        getWorkspace: () => ({
+            categories: categories.map((c) => c.name),
+            words: words.map((w) => ({ text: w.text, category: w.category })),
+            batchInput: document.getElementById("batch-input")?.value || ""
+        }),
+        applyWorkspace: (wsData, ctx) => applyWordSortWorkspace(wsData, ctx),
+        createBlankWorkspace: () => {
+            applyWordSortWorkspace({ categories: [], words: [], batchInput: "" }, { source: "blank" });
+        },
+        isWorkspacePristine: (ws) => {
+            const norm = normalizeWordSortPayload(ws);
+            return norm.categories.length === 0 && norm.words.length === 0 && !norm.batchInput.trim();
+        },
+        serializeSet: (payload, title) => {
+            const norm = normalizeWordSortPayload(payload);
+            return { title, ...norm };
+        },
+        deserializeSet: (rec) => normalizeWordSortPayload(rec),
+        getSetMeta: (rec) => {
+            const norm = normalizeWordSortPayload(rec);
+            return norm.words.length === 1 ? "1 word" : `${norm.words.length} words`;
+        },
+        exportSetPayload: (rawOrWs, title) => ({
+            app: "klasskit-word-sort",
+            version: 2,
+            title,
+            ...normalizeWordSortPayload(rawOrWs)
+        }),
+        importSetPayload: (parsed) => {
+            if (!parsed || typeof parsed !== "object" || (!Array.isArray(parsed.categories) && typeof parsed.batchInput !== "string")) {
+                showToast("Invalid Word Sort backup file", "error");
+                return false;
+            }
+            const norm = normalizeWordSortPayload(parsed);
+            applyWordSortWorkspace(norm, { source: "import-json" });
+            return {
+                title: String(parsed.title || parsed.name || "Imported Word Sort").trim() || "Imported Word Sort"
+            };
+        },
+        legacyImport: async ({ currentSets, deletedIds }) => {
+            const delMap = deletedIds || {};
+            const existing = Array.isArray(currentSets) ? currentSets : [];
+            const idbPresets = await readLegacyWordSortIDB();
+            const imported = [];
+            idbPresets.forEach((p, idx) => {
+                if (!p) return;
+                const legId = "legacy_ws_" + (p.id != null ? p.id : idx);
+                if (delMap[legId]) return;
+                if (existing.some((cs) => cs.id === legId)) return;
+                const norm = normalizeWordSortPayload(p);
+                imported.push({
+                    id: legId,
+                    title: String(p.name || "Saved Preset").trim() || "Saved Preset",
+                    ...norm,
+                    createdAt: Number(p.updatedAt) || Date.now(),
+                    updatedAt: Number(p.updatedAt) || Date.now(),
+                    lastUsed: Number(p.updatedAt) || 0,
+                    usageCount: 0
                 });
             });
-
-            if (preset.words && preset.words.length > 0) {
-                words = preset.words.map((w, i) => ({
-                    ...w,
-                    id: `word-${Date.now()}-${i}`,
-                    placed: false,
-                    currentZone: null,
-                }));
+            if (imported.length === 0) return null;
+            return { sets: imported, workspace: null };
+        },
+        parseCloudPayload: (raw) => {
+            if (!raw || typeof raw !== "object") return null;
+            const deletedIds = raw.deletedIds && typeof raw.deletedIds === "object" ? raw.deletedIds : {};
+            let sets = Array.isArray(raw.sets) ? raw.sets : [];
+            if (sets.length === 0 && Array.isArray(raw.presets)) {
+                sets = raw.presets
+                    .map((p, idx) => {
+                        if (!p) return null;
+                        const legId = p.id != null && String(p.id).startsWith("legacy_ws_") ? String(p.id) : "legacy_ws_" + (p.id != null ? p.id : idx);
+                        if (deletedIds[legId]) return null;
+                        const norm = normalizeWordSortPayload(p);
+                        return {
+                            id: legId,
+                            title: String(p.name || p.title || "Cloud Preset").trim() || "Cloud Preset",
+                            ...norm,
+                            createdAt: Number(p.updatedAt) || Date.now(),
+                            updatedAt: Number(p.updatedAt) || Date.now()
+                        };
+                    })
+                    .filter(Boolean);
             }
-
-            if (preset.batchInput) {
-                document.getElementById("batch-input").value = preset.batchInput;
-            }
-
-            renderCategories();
-            updateCategoryCount();
-            document.getElementById("pool-count").textContent = `${words.length} words`;
-            showToast(`Loaded "${preset.name}"`, "success");
-
-            // Set status to READY but don't start yet
-            document.getElementById("status-display").innerHTML = 'STATUS: <span class="text-blue">READY</span>';
-            updateStartButtonVisibility();
+            const ws = raw.workspace ? normalizeWordSortPayload(raw.workspace) : null;
+            return {
+                sets,
+                deletedIds,
+                meta: raw.meta || (raw.activeSetId ? { id: raw.activeSetId } : null),
+                workspace: ws
+            };
+        },
+        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+            const ws = normalizeWordSortPayload(workspace);
+            const setList = Array.isArray(sets) ? sets : [];
+            return {
+                presets: setList.map((s) => ({
+                    id: s.id,
+                    name: s.title || s.name || "Untitled",
+                    categories: s.categories || [],
+                    words: s.words || [],
+                    batchInput: s.batchInput || "",
+                    updatedAt: s.updatedAt || Date.now()
+                })),
+                activeSetId: meta?.id || null,
+                meta: meta || null,
+                sets: setList,
+                deletedIds: deletedIds || {},
+                workspace: ws,
+                v: 2
+            };
         }
-    } catch (e) {
-        showToast("Failed to load preset", "error");
-    }
-}
-
-// --- CLOUD PERSISTENCE ---
-let syncTimeout = null;
-async function syncToCloud() {
-    if (syncTimeout) clearTimeout(syncTimeout);
-    syncTimeout = setTimeout(async () => {
-        if (!dataBase) return;
-        const tx = dataBase.transaction("presets", "readonly");
-        const store = tx.objectStore("presets");
-        const presets = await new Promise((resolve) => {
-            const req = store.getAll();
-            req.onsuccess = () => resolve(req.result);
-        });
-        await saveProgress('word_sort', { presets });
-    }, 2000);
-}
-
-async function loadFromCloud() {
-    const cloudData = await loadProgress('word_sort');
-    if (cloudData && cloudData.presets) {
-        for (const p of cloudData.presets) {
-            const tx = dataBase.transaction("presets", "readwrite");
-            const store = tx.objectStore("presets");
-            const existing = await new Promise(r => {
-                const req = store.index("name").get(p.name);
-                req.onsuccess = () => r(req.result);
-            });
-            if (!existing) {
-                delete p.id;
-                store.add(p);
-            }
-        }
-        await loadPresets();
-    }
+    });
 }
 
 // ==========================================
@@ -207,11 +301,29 @@ async function loadFromCloud() {
 // ==========================================
 
 async function init() {
-    await requireAuth();
-    await initDB();
     loadTheme();
-    await loadFromCloud();
-    await loadPresets();
+
+    if (!IS_PLAYER_WINDOW) {
+        setsLib = createWordSortSetsLibrary();
+        if (setsLib) {
+            setsLib.initLocal();
+            await setsLib.runLegacyImport();
+            setsLib.renderBar();
+        }
+        const batchEl = document.getElementById("batch-input");
+        if (batchEl) {
+            batchEl.addEventListener("input", () => {
+                if (!isHydrating && setsLib) setsLib.markDirty({ syncBar: true });
+            });
+        }
+    }
+
+    await requireAuth();
+
+    if (!IS_PLAYER_WINDOW && setsLib) {
+        await setsLib.syncFromCloud();
+    }
+
     lucide.createIcons();
 
     // Setup drag handlers
@@ -242,6 +354,9 @@ function loadTheme() {
 }
 
 function autoSave() {
+    if (!isHydrating && setsLib) {
+        setsLib.markDirty({ syncBar: true });
+    }
     const indicator = document.getElementById("save-indicator");
     if (!indicator) return;
     indicator.style.opacity = "1";
@@ -674,6 +789,7 @@ function newGame() {
     updateStartButtonVisibility();
     updateCategoryCount();
     lucide.createIcons();
+    autoSave();
 }
 
 // ==========================================

@@ -6,7 +6,6 @@ const ACTIVE_LIST_KEY = 'hotseat_active_list_name';
 
 let words = [];
 let gameWords = [];
-let customLists = [];
 let currentWordIndex = 0;
 let score = 0;
 let passed = 0;
@@ -17,7 +16,8 @@ let soundEnabled = true;
 let gameMode = 'classic';
 let isIntermission = false;
 let pendingDefaultLoadType = null;
-let activeListName = 'Default (Easy)';
+let setsLib = null;
+let isHydrating = false;
 
 // Theme Management
 function initTheme() {
@@ -85,228 +85,230 @@ const Audio = {
 };
 
 // --- WORD LIST MANAGEMENT ---
-function loadUserLists() {
+function parseWordsList(rawText) {
+    return String(rawText || '').split(/[\n,]+/).map(w => w.trim()).filter(Boolean);
+}
+
+function getHotSeatWorkspace() {
+    return {
+        content: document.getElementById('word-input')?.value || '',
+        gameMode: gameMode || 'classic',
+        timer: Number(document.getElementById('time-input')?.value || 60),
+        updatedAt: Date.now()
+    };
+}
+
+async function applyHotSeatWorkspace(ws) {
+    isHydrating = true;
     try {
-        const storedLists = localStorage.getItem(CUSTOM_LISTS_KEY);
-        customLists = storedLists ? JSON.parse(storedLists) : [];
-    } catch (e) {
-        console.error("Error loading custom lists:", e);
-        customLists = [];
+        const src = ws && typeof ws === 'object' ? ws : {};
+        const content = typeof src.content === 'string'
+            ? src.content
+            : (Array.isArray(src.words) ? src.words.join(', ') : DEFAULT_WORDS_EASY);
+        const wordInput = document.getElementById('word-input');
+        if (wordInput) wordInput.value = content;
+        parseWords(content);
+        if (src.timer && document.getElementById('time-input')) {
+            document.getElementById('time-input').value = src.timer;
+        }
+        setMode(src.gameMode || gameMode || 'classic', true);
+    } finally {
+        isHydrating = false;
     }
-    renderCustomListButtons();
 }
 
-function renderCustomListButtons() {
-    const container = document.getElementById('custom-list-container');
-    const message = document.getElementById('no-lists-message');
-    container.innerHTML = '';
-
-    if (customLists.length === 0) {
-        message.classList.remove('hidden');
-    } else {
-        message.classList.add('hidden');
-        customLists.forEach(list => {
-            const button = document.createElement('div');
-            button.className = 'flex items-center justify-between p-3 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl shadow-sm hover:border-brand-blue transition-colors group cursor-pointer';
-            button.onclick = () => selectList(list.name, true);
-
-            const isActive = list.name === activeListName;
-            const activeClass = isActive ? 'text-brand-blue' : 'text-brand-dark dark:text-white';
-
-            if (isActive) {
-                button.classList.remove('border-slate-200', 'bg-white', 'dark:border-slate-700', 'dark:bg-slate-800');
-                button.classList.add('border-brand-blue', 'bg-brand-blue/5', 'dark:bg-brand-blue/10');
-            }
-
-            button.innerHTML = `
-                <div class="flex items-center gap-3 overflow-hidden">
-                    <div class="p-2 rounded-lg ${isActive ? 'bg-brand-blue text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-400 group-hover:text-brand-blue group-hover:bg-brand-blue/10'}">
-                        <i data-lucide="list" class="w-4 h-4"></i>
-                    </div>
-                    <span class="font-bold text-sm truncate ${activeClass}">${list.name}</span>
-                </div>
-                <button onclick="event.stopPropagation(); deleteCustomList('${list.name}')" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                </button>
-            `;
-            container.appendChild(button);
-        });
-    }
-    lucide.createIcons();
-}
-
-function selectList(name, isCustom = false) {
+function selectList(name) {
     const wordInput = document.getElementById('word-input');
     let content = '';
-    const isCustomResolved = isCustom || (name !== 'Default (Easy)' && name !== 'Default (Hard)' && customLists.some(l => l.name === name));
-
     if (name === 'Default (Easy)') {
         content = DEFAULT_WORDS_EASY;
     } else if (name === 'Default (Hard)') {
         content = DEFAULT_WORDS_HARD;
-    } else if (isCustomResolved) {
-        const list = customLists.find(l => l.name === name);
-        if (list) content = list.content;
     }
-
-    if (content) {
+    if (content && wordInput) {
         wordInput.value = content;
-        activeListName = name;
-        document.getElementById('active-list-name').innerText = name;
-        if (isCustomResolved) document.getElementById('save-list-name').value = name;
-        else document.getElementById('save-list-name').value = '';
-        renderCustomListButtons();
-        localStorage.setItem('hotseat_draft', content);
         parseWords(content);
+        if (setsLib) {
+            setsLib.detachActiveSet();
+            setsLib.setActive(null, name, true);
+            setsLib.markDirty();
+        }
     }
-}
-
-function saveCurrentList() {
-    const nameInput = document.getElementById('save-list-name');
-    const content = document.getElementById('word-input').value.trim();
-    let name = nameInput.value.trim();
-
-    if (!content) return;
-    if (!name) {
-        name = `Custom List ${customLists.length + 1}`;
-        nameInput.value = name;
-    }
-
-    const newList = { name: name, content: content };
-    const existingIndex = customLists.findIndex(l => l.name === name);
-    if (existingIndex >= 0) customLists[existingIndex] = newList;
-    else customLists.push(newList);
-
-    localStorage.setItem(CUSTOM_LISTS_KEY, JSON.stringify(customLists));
-    localStorage.setItem('hotseat_draft', content);
-    activeListName = name;
-    document.getElementById('active-list-name').innerText = name;
-
-    syncToCloud();
-    renderCustomListButtons();
-    parseWords(content);
-
-    const warningEl = document.getElementById('list-warning');
-    const originalContent = warningEl.innerHTML;
-    const originalClass = warningEl.className;
-
-    warningEl.className = "bg-brand-green/10 border-2 border-brand-green p-3 rounded-xl flex items-start gap-3 transition-all";
-    warningEl.innerHTML = `<i data-lucide="check-circle" class="w-5 h-5 text-brand-green shrink-0 mt-0.5"></i><p class="text-xs md:text-sm text-brand-dark dark:text-white font-bold leading-tight">List "${name}" saved successfully!</p>`;
-    lucide.createIcons();
-
-    setTimeout(() => {
-        warningEl.className = originalClass;
-        warningEl.innerHTML = originalContent;
-        lucide.createIcons();
-    }, 3000);
-}
-
-async function deleteCustomList(name) {
-    const confirmed = await showConfirmModal(`Delete list "${name}"?`, {
-        title: 'Delete List?',
-        confirmText: 'Delete',
-        cancelText: 'Keep',
-        icon: 'trash-2',
-        iconColor: 'red'
-    });
-    if (!confirmed) return;
-
-    customLists = customLists.filter(l => l.name !== name);
-    localStorage.setItem(CUSTOM_LISTS_KEY, JSON.stringify(customLists));
-
-    if (activeListName === name) selectList('Default (Easy)');
-    syncToCloud();
-    renderCustomListButtons();
-}
-
-function syncToCloud() {
-    if (window.syncTimeout) clearTimeout(window.syncTimeout);
-    window.syncTimeout = setTimeout(() => {
-        saveProgress('hot_seat', {
-            customLists,
-            activeListName,
-            gameMode,
-            timer: document.getElementById('time-input').value
-        });
-    }, 1500);
 }
 
 async function init() {
     await requireAuth();
 
-    const cloudData = await loadProgress('hot_seat');
-    if (cloudData) {
-        customLists = cloudData.customLists || [];
-        activeListName = cloudData.activeListName || 'Default (Easy)';
-        gameMode = cloudData.gameMode || 'classic';
-        if (cloudData.timer) document.getElementById('time-input').value = cloudData.timer;
-
-        // Sync local storage
-        localStorage.setItem(CUSTOM_LISTS_KEY, JSON.stringify(customLists));
-        localStorage.setItem(ACTIVE_LIST_KEY, activeListName);
-        localStorage.setItem('hotseat_mode', gameMode);
-        localStorage.setItem('hotseat_timer', document.getElementById('time-input').value);
-    } else {
-        loadUserLists();
+    const wordInput = document.getElementById('word-input');
+    if (wordInput && !wordInput.value.trim()) {
+        wordInput.value = DEFAULT_WORDS_EASY;
     }
-    const savedActiveName = localStorage.getItem(ACTIVE_LIST_KEY);
-    const savedMode = localStorage.getItem('hotseat_mode');
-    const savedTimer = localStorage.getItem('hotseat_timer');
-    const savedDraft = localStorage.getItem('hotseat_draft');
-    let initialContent = '';
-
-    if (savedActiveName && customLists.some(l => l.name === savedActiveName)) {
-        activeListName = savedActiveName;
-        initialContent = customLists.find(l => l.name === activeListName).content;
-    } else if (savedActiveName === 'Default (Hard)') {
-        activeListName = 'Default (Hard)';
-        initialContent = DEFAULT_WORDS_HARD;
-    } else {
-        activeListName = 'Default (Easy)';
-        initialContent = DEFAULT_WORDS_EASY;
-    }
-
-    document.getElementById('word-input').value = savedDraft !== null ? savedDraft : initialContent;
-    document.getElementById('active-list-name').innerText = activeListName;
-    parseWords(savedDraft !== null ? savedDraft : initialContent);
-
-    if (savedTimer) {
-        document.getElementById('time-input').value = savedTimer;
-    }
-
-    renderCustomListButtons();
-    setMode(savedMode || gameMode || 'classic', Boolean(savedTimer || cloudData?.timer));
-    showWordTab('presets');
+    parseWords(wordInput?.value || DEFAULT_WORDS_EASY);
+    setMode('classic', true);
     initTheme();
     lucide.createIcons();
 
-    document.getElementById('time-input').addEventListener('input', (e) => {
-        localStorage.setItem('hotseat_timer', e.target.value);
-        syncToCloud();
-    });
-    document.getElementById('word-input').addEventListener('input', (e) => localStorage.setItem('hotseat_draft', e.target.value));
-}
+    if (window.KlassKitSets && typeof window.KlassKitSets.create === 'function') {
+        setsLib = window.KlassKitSets.create({
+            id: 'hot-seat',
+            appId: 'hot-seat',
+            title: 'Saved Word Lists',
+            accentColor: 'orange',
+            unitLabel: 'word list',
+            unitLabelPlural: 'word lists',
+            untitledLabel: 'Untitled Word List',
+            unsavedSessionLabel: 'Unsaved List',
+            mountBar: '#sets-library-slot',
+            enableCtrlS: true,
+            storageKey: 'kk_hot_seat_ws',
+            libraryKey: 'kk_hot_seat_sets',
+            metaKey: 'kk_hot_seat_meta',
+            cloudToolKey: 'hot_seat',
+            getWorkspace: getHotSeatWorkspace,
+            serializeSet: (ws) => ({
+                content: String(ws.content || ''),
+                words: parseWordsList(ws.content || ''),
+                gameMode: ws.gameMode || 'classic',
+                timer: Number(ws.timer) || 60
+            }),
+            deserializeSet: (rec) => ({
+                content: typeof rec.content === 'string' ? rec.content : (Array.isArray(rec.words) ? rec.words.join(', ') : ''),
+                gameMode: rec.gameMode || gameMode || 'classic',
+                timer: rec.timer || Number(document.getElementById('time-input')?.value || 60)
+            }),
+            getSetMeta: (s) => {
+                const count = Array.isArray(s.words) ? s.words.length : parseWordsList(s.content || '').length;
+                return `${count} words`;
+            },
+            isWorkspacePristine: (ws) => !String(ws?.content || '').trim() || String(ws.content).trim() === DEFAULT_WORDS_EASY.trim(),
+            applyWorkspace: applyHotSeatWorkspace,
+            createBlankWorkspace: async () => {
+                isHydrating = true;
+                try {
+                    const el = document.getElementById('word-input');
+                    if (el) el.value = '';
+                    parseWords('');
+                } finally {
+                    isHydrating = false;
+                }
+            },
+            legacyImport: async () => {
+                let importedSets = [];
+                try {
+                    const raw = localStorage.getItem(CUSTOM_LISTS_KEY);
+                    const parsed = raw ? JSON.parse(raw) : [];
+                    if (Array.isArray(parsed)) {
+                        importedSets = parsed.map((l, i) => ({
+                            id: 'legacy_hs_' + (l.name || i).toString().replace(/[^a-z0-9]/gi, '_'),
+                            title: l.name || 'Untitled Word List',
+                            name: l.name || 'Untitled Word List',
+                            content: String(l.content || ''),
+                            words: parseWordsList(l.content || ''),
+                            createdAt: Date.now(),
+                            updated: Date.now(),
+                            updatedAt: Date.now()
+                        }));
+                    }
+                } catch (_) {}
 
-function showWordTab(tab) {
-    const tabs = ['presets', 'custom'];
-    tabs.forEach(t => {
-        document.getElementById(`tab-${t}`).classList.remove('tab-button-active', 'bg-white', 'dark:bg-slate-700', 'shadow-sm', 'text-brand-dark', 'dark:text-white', 'border-2');
-        document.getElementById(`tab-${t}`).classList.add('text-slate-500', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
-        document.getElementById(`tab-${t}`).style.borderColor = 'transparent';
-        document.getElementById(`content-${t}`).classList.add('hidden');
-    });
-    document.getElementById(`tab-${tab}`).classList.add('tab-button-active', 'bg-white', 'dark:bg-slate-700', 'border-2', 'shadow-sm', 'text-brand-dark', 'dark:text-white');
-    // Ensure the border color matches the primary border variable
-    document.getElementById(`tab-${tab}`).style.borderColor = 'var(--border-primary)';
+                const savedDraft = localStorage.getItem('hotseat_draft');
+                const savedMode = localStorage.getItem('hotseat_mode');
+                const savedTimer = localStorage.getItem('hotseat_timer');
+                const savedActiveName = localStorage.getItem(ACTIVE_LIST_KEY);
+                let workspace = null;
+                let activeId = null;
 
-    document.getElementById(`tab-${tab}`).classList.remove('text-slate-500', 'hover:bg-slate-100', 'dark:hover:bg-slate-800', 'border-transparent');
-    document.getElementById(`content-${tab}`).classList.remove('hidden');
+                if (savedActiveName && importedSets.length) {
+                    const match = importedSets.find(s => s.name === savedActiveName);
+                    if (match) activeId = match.id;
+                }
+
+                if (savedDraft !== null || savedMode || savedTimer) {
+                    workspace = {
+                        content: savedDraft !== null ? savedDraft : (savedActiveName === 'Default (Hard)' ? DEFAULT_WORDS_HARD : DEFAULT_WORDS_EASY),
+                        gameMode: savedMode || 'classic',
+                        timer: Number(savedTimer) || 60,
+                        updatedAt: Date.now()
+                    };
+                }
+                return { sets: importedSets, workspace, activeId };
+            },
+            parseCloudPayload: (raw) => {
+                if (!raw || typeof raw !== 'object') return {};
+                if (raw.workspace || Array.isArray(raw.sets)) {
+                    return {
+                        workspace: raw.workspace,
+                        sets: Array.isArray(raw.sets) ? raw.sets : [],
+                        meta: raw.meta,
+                        deletedIds: raw.deletedIds
+                    };
+                }
+                const legacySets = Array.isArray(raw.customLists) ? raw.customLists.map((l, i) => ({
+                    id: 'cloud_hs_' + (l.name || i).toString().replace(/[^a-z0-9]/gi, '_'),
+                    title: l.name || 'Untitled Word List',
+                    name: l.name || 'Untitled Word List',
+                    content: String(l.content || ''),
+                    words: parseWordsList(l.content || ''),
+                    createdAt: Date.now(),
+                    updated: Date.now(),
+                    updatedAt: Date.now()
+                })) : [];
+                let wsContent = null;
+                if (raw.activeListName === 'Default (Hard)') wsContent = DEFAULT_WORDS_HARD;
+                else if (raw.activeListName && legacySets.length) {
+                    wsContent = legacySets.find(s => s.name === raw.activeListName)?.content || null;
+                }
+                return {
+                    sets: legacySets,
+                    workspace: (wsContent || raw.gameMode || raw.timer) ? {
+                        content: wsContent || DEFAULT_WORDS_EASY,
+                        gameMode: raw.gameMode || 'classic',
+                        timer: Number(raw.timer) || 60,
+                        updatedAt: 0
+                    } : null,
+                    deletedIds: raw.deletedIds
+                };
+            },
+            buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
+                workspace,
+                sets,
+                meta,
+                deletedIds,
+                customLists: (sets || []).map(s => ({
+                    name: s.title || s.name || 'Untitled Word List',
+                    content: String(s.content ?? (Array.isArray(s.words) ? s.words.join(', ') : ''))
+                })),
+                activeListName: meta?.title || 'Custom',
+                gameMode: workspace?.gameMode || 'classic',
+                timer: String(workspace?.timer ?? 60)
+            })
+        });
+
+        isHydrating = true;
+        try {
+            const boot = setsLib.initLocal();
+            if (boot && boot.workspace) {
+                await applyHotSeatWorkspace(boot.workspace);
+            }
+            setsLib.renderBar();
+            await setsLib.runLegacyImport();
+            await setsLib.syncFromCloud();
+        } finally {
+            isHydrating = false;
+        }
+    }
+
+    document.getElementById('time-input').addEventListener('input', () => {
+        if (!isHydrating && setsLib) setsLib.markDirty();
+    });
+    document.getElementById('word-input').addEventListener('input', (e) => {
+        parseWords(e.target.value);
+        if (!isHydrating && setsLib) setsLib.markDirty();
+    });
 }
 
 function setMode(mode, preserveTimer = false) {
     gameMode = mode;
-    localStorage.setItem('hotseat_mode', mode);
-    if (!preserveTimer) syncToCloud();
     const btnClassic = document.getElementById('btn-mode-classic');
     const btnSingle = document.getElementById('btn-mode-single');
     const timeInput = document.getElementById('time-input');
@@ -318,27 +320,25 @@ function setMode(mode, preserveTimer = false) {
         btnClassic.classList.add('mode-button-active');
         if (!preserveTimer) {
             timeInput.value = 60;
-            localStorage.setItem('hotseat_timer', '60');
         }
     } else {
         btnSingle.classList.add('mode-button-active');
         if (!preserveTimer) {
             timeInput.value = 15;
-            localStorage.setItem('hotseat_timer', '15');
         }
     }
+    if (!preserveTimer && !isHydrating && setsLib) setsLib.markDirty();
 }
 
 function parseWords(text) {
-    words = text.split(/[\n,]+/).map(w => w.trim()).filter(w => w.length > 0);
+    words = String(text || '').split(/[\n,]+/).map(w => w.trim()).filter(w => w.length > 0);
     document.getElementById('word-count-display').innerText = words.length;
-    localStorage.setItem(ACTIVE_LIST_KEY, activeListName);
 }
 
 function saveWords() {
     const content = document.getElementById('word-input').value.trim();
-    localStorage.setItem('hotseat_draft', content);
     parseWords(content);
+    if (!isHydrating && setsLib) setsLib.markDirty();
     toggleWords();
 }
 
@@ -609,12 +609,13 @@ function toggleWords() {
     const modal = document.getElementById('modal-words');
     modal.classList.toggle('hidden');
     if (!modal.classList.contains('hidden')) {
-        renderCustomListButtons();
+        if (setsLib) setsLib.renderBar();
         setTimeout(() => document.getElementById('word-input')?.focus(), 50);
     }
 }
 
 document.addEventListener('keydown', (e) => {
+    if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
     const exitModal = document.getElementById('modal-confirm');
     const overwriteModal = document.getElementById('modal-overwrite-warning');
 

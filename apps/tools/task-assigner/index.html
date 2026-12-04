@@ -20,6 +20,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="../../../components/input-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
     
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -284,27 +285,8 @@
 
             <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-transparent relative">
                 
-                <!-- PRESET MANAGEMENT -->
-                <div class="space-y-2 pb-4 border-b-2 border-slate-200 dark:border-slate-700 border-dashed">
-                    <label for="preset-select" class="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                        <i data-lucide="folder-open" class="w-4 h-4 text-blue"></i> Presets
-                    </label>
-                    <select id="preset-select" onchange="onPresetSelect()" class="w-full p-2.5 bg-white/80 dark:bg-slate-900/70 text-dark dark:text-slate-200 text-sm font-bold border-2 border-slate-400 dark:border-slate-600 rounded-xl outline-none focus:border-blue transition-colors">
-                        <option value="">-- Select a Preset --</option>
-                    </select>
-                    <input type="text" id="preset-name" placeholder="Preset name..." aria-label="Preset Name" class="w-full p-2.5 bg-white/80 dark:bg-slate-900/70 text-dark dark:text-slate-200 font-mono text-sm border-2 border-slate-400 dark:border-slate-600 rounded-xl outline-none focus:border-blue transition-colors">
-                    <div class="flex gap-2">
-                        <button onclick="saveCurrentPreset()" type="button" class="flex-1 btn-chunky bg-green text-dark py-2 rounded-xl text-xs font-bold tracking-wider flex items-center justify-center gap-1">
-                            <i data-lucide="save" class="w-3.5 h-3.5"></i> SAVE
-                        </button>
-                        <button onclick="createNewPreset()" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 !text-blue py-2 rounded-xl text-xs font-bold tracking-wider flex items-center justify-center gap-1">
-                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> NEW
-                        </button>
-                        <button onclick="deleteCurrentPreset()" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 !text-pink py-2 rounded-xl text-xs font-bold tracking-wider flex items-center justify-center gap-1">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> DEL
-                        </button>
-                    </div>
-                </div>
+                <!-- SETS LIBRARY -->
+                <div id="sets-library-slot" class="pb-4 border-b-2 border-slate-200 dark:border-slate-700 border-dashed"></div>
 
                 <!-- SETUP INPUTS -->
                 <div class="space-y-3">
@@ -455,9 +437,12 @@
         const LS_KEY_THEME = 'theme_task-assigner';
         const LS_KEY_SOUND = 'sound_task-assigner';
         const LS_KEY_DRAFT = 'taskAssigner_draft_v1';
+        const LS_KEY_SETS = 'klasskit_task_assigner_sets_v1';
 
         let idb = null;
-        let currentPresetId = null;
+        let taSetsLib = null;
+        let taInitializing = true;
+        let taApplyingWorkspace = false;
         let currentGroupSize = 1;
         let audioEnabled = localStorage.getItem(LS_KEY_SOUND) !== 'off';
         let uploadedImages = []; // { id, url, name }
@@ -692,38 +677,8 @@
         async function initDB() {
             try {
                 idb = await openDB();
-                await migrateFromLocalStorage();
-                await loadFromCloud();
             } catch (e) {
                 console.error('Failed to initialize IndexedDB:', e);
-            }
-        }
-
-        // --- CLOUD SYNC ---
-        async function saveToCloud() {
-            try {
-                const presets = await getAllPresets();
-                await saveProgress('task_assigner_presets', { presets });
-            } catch (e) {
-                console.error("Cloud save failed", e);
-            }
-        }
-
-        async function loadFromCloud() {
-            try {
-                const data = await loadProgress('task_assigner_presets');
-                if (data && Array.isArray(data.presets)) {
-                    for (const p of data.presets) {
-                        if (!p || !p.id) continue;
-                        const local = await getPreset(p.id);
-                        if (!local || (p.updatedAt || 0) > (local.updatedAt || 0)) {
-                            await savePreset(p.name, p.content, p.id, p.updatedAt);
-                        }
-                    }
-                    await renderPresetSelector();
-                }
-            } catch (e) {
-                console.error("Cloud load failed", e);
             }
         }
 
@@ -922,214 +877,102 @@
             el.style.textAlign = 'center';
         }
 
-        async function migrateFromLocalStorage() {
-            const savedPeople = localStorage.getItem('taskAssignerPeople_v2');
-            const savedTasks = localStorage.getItem('taskAssignerTasks_v2');
-            if (savedPeople || savedTasks) {
-                const content = JSON.stringify({ people: savedPeople || '', tasks: savedTasks || '' });
-                await savePreset('My Class Setup', content);
-                localStorage.removeItem('taskAssignerPeople_v2');
-                localStorage.removeItem('taskAssignerTasks_v2');
-            }
-        }
-
-        async function savePreset(name, content, id = null, customUpdatedAt = null) {
-            if (!idb) return;
-            return new Promise((resolve, reject) => {
-                const tx = idb.transaction(STORE_PRESETS, 'readwrite');
-                const store = tx.objectStore(STORE_PRESETS);
-                const data = { name, content, updatedAt: customUpdatedAt || Date.now() };
-                if (id) data.id = id;
-                const request = id ? store.put(data) : store.add(data);
-                request.onsuccess = () => resolve(request.result);
-                request.onerror = () => reject(request.error);
-            });
-        }
-
-        async function getAllPresets() {
-            if (!idb) return [];
-            return new Promise((resolve, reject) => {
-                const tx = idb.transaction(STORE_PRESETS, 'readonly');
-                const store = tx.objectStore(STORE_PRESETS);
-                const index = store.index('updatedAt');
-                const request = index.getAll();
-                request.onsuccess = () => resolve(request.result.reverse());
-                request.onerror = () => reject(request.error);
-            });
-        }
-
-        async function getPreset(id) {
-            if (!idb) return null;
-            return new Promise((resolve, reject) => {
-                const tx = idb.transaction(STORE_PRESETS, 'readonly');
-                const store = tx.objectStore(STORE_PRESETS);
-                const request = store.get(id);
-                request.onsuccess = () => resolve(request.result);
-                request.onerror = () => reject(request.error);
-            });
-        }
-
-        async function deletePreset(id) {
-            if (!idb) return;
-            return new Promise((resolve, reject) => {
-                const tx = idb.transaction(STORE_PRESETS, 'readwrite');
-                const store = tx.objectStore(STORE_PRESETS);
-                const request = store.delete(id);
-                request.onsuccess = () => resolve();
-                request.onerror = () => reject(request.error);
-            });
-        }
-
-        async function saveCurrentPresetId(id) {
-            if (!idb) return;
-            return new Promise((resolve, reject) => {
-                const tx = idb.transaction(STORE_SETTINGS, 'readwrite');
-                const store = tx.objectStore(STORE_SETTINGS);
-                const request = store.put({ key: 'currentPresetId', value: id });
-                request.onsuccess = () => resolve();
-                request.onerror = () => reject(request.error);
-            });
-        }
-
-        async function getCurrentPresetId() {
-            if (!idb) return null;
-            return new Promise((resolve, reject) => {
-                const tx = idb.transaction(STORE_SETTINGS, 'readonly');
-                const store = tx.objectStore(STORE_SETTINGS);
-                const request = store.get('currentPresetId');
-                request.onsuccess = () => resolve(request.result?.value || null);
-                request.onerror = () => reject(request.error);
-            });
-        }
-
-        async function renderPresetSelector() {
-            const presets = await getAllPresets();
-            const select = document.getElementById('preset-select');
-            select.innerHTML = '<option value="">-- Select a Preset --</option>';
-            presets.forEach(p => {
-                const option = document.createElement('option');
-                option.value = p.id;
-                option.textContent = p.name;
-                if (p.id === currentPresetId) option.selected = true;
-                select.appendChild(option);
-            });
-        }
-
-        function saveDraft() {
-            try {
-                const draft = {
-                    people: document.getElementById('peopleInput').value,
-                    tasks: document.getElementById('taskInput').value,
-                    groupSize: currentGroupSize,
-                    isRandom: document.getElementById('sort-mode-toggle').checked,
-                    useImageMission: document.getElementById('image-mission-toggle').checked
-                };
-                localStorage.setItem(LS_KEY_DRAFT, JSON.stringify(draft));
-            } catch (_) {}
-        }
-
-        function loadDraft() {
-            try {
-                const raw = localStorage.getItem(LS_KEY_DRAFT);
-                if (!raw) return null;
-                return JSON.parse(raw);
-            } catch (_) {
-                return null;
-            }
-        }
-
-        async function onPresetSelect() {
-            const select = document.getElementById('preset-select');
-            const id = parseInt(select.value);
-            if (!id) return;
-            const preset = await getPreset(id);
-            if (preset) {
-                let data = {};
+        // Read-only legacy IDB helpers preserved solely for non-destructive migration
+        async function getAllLegacyPresets() {
+            if (!idb || !idb.objectStoreNames.contains(STORE_PRESETS)) return [];
+            return new Promise((resolve) => {
                 try {
-                    data = JSON.parse(preset.content || '{}') || {};
-                } catch (err) {
-                    console.warn('Invalid preset JSON', err);
-                    showToast('Preset data corrupted', 'error');
-                    return;
+                    const tx = idb.transaction(STORE_PRESETS, 'readonly');
+                    const store = tx.objectStore(STORE_PRESETS);
+                    const index = store.index('updatedAt');
+                    const request = index.getAll();
+                    request.onsuccess = () => resolve((request.result || []).reverse());
+                    request.onerror = () => resolve([]);
+                } catch (_) {
+                    resolve([]);
                 }
-                currentPresetId = id;
-                document.getElementById('peopleInput').value = data.people || '';
-                document.getElementById('taskInput').value = data.tasks || '';
-                document.getElementById('preset-name').value = preset.name;
-                if (data.isRandom !== undefined) {
-                    document.getElementById('sort-mode-toggle').checked = data.isRandom;
-                    updateSortIcon();
+            });
+        }
+
+        async function getLegacyCurrentPresetId() {
+            if (!idb || !idb.objectStoreNames.contains(STORE_SETTINGS)) return null;
+            return new Promise((resolve) => {
+                try {
+                    const tx = idb.transaction(STORE_SETTINGS, 'readonly');
+                    const store = tx.objectStore(STORE_SETTINGS);
+                    const request = store.get('currentPresetId');
+                    request.onsuccess = () => resolve(request.result?.value ?? null);
+                    request.onerror = () => resolve(null);
+                } catch (_) {
+                    resolve(null);
                 }
-                if (data.useImageMission !== undefined) {
-                    document.getElementById('image-mission-toggle').checked = data.useImageMission;
-                }
-                if ([1, 2, 3, 4].includes(Number(data.groupSize))) {
-                    setGroupSize(Number(data.groupSize), true);
-                }
-                syncMissionModeButtons();
-                await saveCurrentPresetId(id);
-                await renderPresetSelector();
-                updateCounts();
-                saveDraft();
+            });
+        }
+
+        function parseLegacyPresetContent(raw) {
+            if (!raw) return {};
+            if (typeof raw === 'object') return raw;
+            try {
+                const parsed = JSON.parse(raw);
+                return parsed && typeof parsed === 'object' ? parsed : {};
+            } catch (_) {
+                return {};
             }
         }
 
-        async function saveCurrentPreset() {
-            const name = document.getElementById('preset-name').value.trim() || 'Untitled';
-            const content = JSON.stringify({
+        function getTaskAssignerWorkspace() {
+            return {
                 people: document.getElementById('peopleInput').value,
                 tasks: document.getElementById('taskInput').value,
                 groupSize: currentGroupSize,
                 isRandom: document.getElementById('sort-mode-toggle').checked,
                 useImageMission: document.getElementById('image-mission-toggle').checked
-            });
-            const id = await savePreset(name, content, currentPresetId);
-            if (id !== undefined && id !== null) {
-                currentPresetId = id;
-                await saveCurrentPresetId(id);
-            }
-            saveDraft();
-            await saveToCloud();
-            await renderPresetSelector();
-            showToast('Preset saved!', 'success');
+            };
         }
 
-        async function createNewPreset() {
-            document.getElementById('preset-name').value = 'New Preset';
-            document.getElementById('peopleInput').value = '';
-            document.getElementById('taskInput').value = '';
-            currentPresetId = null;
-            await saveCurrentPresetId(null);
-            await renderPresetSelector();
-            document.getElementById('preset-select').value = '';
-            updateCounts();
-            saveDraft();
+        function applyTaskAssignerWorkspace(ws) {
+            taApplyingWorkspace = true;
+            try {
+                const d = ws && typeof ws === 'object' ? ws : {};
+                document.getElementById('peopleInput').value = typeof d.people === 'string' ? d.people : '';
+                document.getElementById('taskInput').value = typeof d.tasks === 'string' ? d.tasks : '';
+                document.getElementById('sort-mode-toggle').checked = d.isRandom !== undefined ? !!d.isRandom : true;
+                document.getElementById('image-mission-toggle').checked = !!d.useImageMission;
+                const gs = [1, 2, 3, 4].includes(Number(d.groupSize)) ? Number(d.groupSize) : 1;
+                currentGroupSize = gs;
+                updateSortIcon();
+                syncMissionModeButtons();
+                setGroupSize(gs, true);
+                updateCounts();
+            } finally {
+                taApplyingWorkspace = false;
+            }
         }
 
-        async function deleteCurrentPreset() {
-            if (!currentPresetId) {
-                showToast('No preset selected', 'error');
-                return;
-            }
-            const confirmed = await showConfirmModal('Delete this preset?', {
-                title: 'Delete Preset',
-                confirmText: 'Delete',
-                cancelText: 'Cancel',
-                icon: 'trash-2',
-                iconColor: 'pink'
-            });
-            if (!confirmed) return;
-            await deletePreset(currentPresetId);
-            currentPresetId = null;
-            document.getElementById('preset-name').value = '';
-            document.getElementById('peopleInput').value = '';
-            document.getElementById('taskInput').value = '';
-            await saveCurrentPresetId(null);
-            saveDraft();
-            await saveToCloud();
-            await renderPresetSelector();
-            updateCounts();
-            showToast('Preset deleted', 'success');
+        function serializeTaskAssignerData(data) {
+            const d = data && typeof data === 'object' ? data : {};
+            return {
+                people: typeof d.people === 'string' ? d.people : '',
+                tasks: typeof d.tasks === 'string' ? d.tasks : '',
+                groupSize: [1, 2, 3, 4].includes(Number(d.groupSize)) ? Number(d.groupSize) : 1,
+                isRandom: d.isRandom !== undefined ? !!d.isRandom : true,
+                useImageMission: !!d.useImageMission
+            };
+        }
+
+        function deserializeTaskAssignerData(payload) {
+            if (!payload || typeof payload !== 'object') return null;
+            const raw = payload.data && typeof payload.data === 'object'
+                ? payload.data
+                : (typeof payload.content === 'string' ? parseLegacyPresetContent(payload.content) : payload);
+            if (!raw || typeof raw !== 'object') return null;
+            if (raw.people === undefined && raw.tasks === undefined && raw.groupSize === undefined) return null;
+            return serializeTaskAssignerData(raw);
+        }
+
+        function saveDraft() {
+            if (taInitializing || taApplyingWorkspace || !taSetsLib) return;
+            taSetsLib.markDirty();
         }
 
         // --- DATA LOGIC ---
@@ -1432,42 +1275,164 @@
         async function initializeApp() {
             loadTheme();
             await initDB();
-            currentPresetId = await getCurrentPresetId();
-            let loadedPreset = false;
-            if (currentPresetId) {
-                const preset = await getPreset(currentPresetId);
-                if (preset) {
-                    try {
-                        const data = JSON.parse(preset.content || '{}') || {};
-                        loadedPreset = true;
-                        document.getElementById('peopleInput').value = data.people || '';
-                        document.getElementById('taskInput').value = data.tasks || '';
-                        if (data.isRandom !== undefined) document.getElementById('sort-mode-toggle').checked = data.isRandom;
-                        if (data.useImageMission !== undefined) document.getElementById('image-mission-toggle').checked = data.useImageMission;
-                        if ([1, 2, 3, 4].includes(Number(data.groupSize))) currentGroupSize = Number(data.groupSize);
-                        document.getElementById('preset-name').value = preset.name;
-                    } catch (err) {
-                        console.warn('Corrupt preset ignored', err);
+
+            taSetsLib = window.KlassKitSets.create({
+                id: 'task-assigner-sets',
+                appId: 'task-assigner',
+                title: 'My Library',
+                accentColor: 'blue',
+                unitLabel: 'preset',
+                unitLabelPlural: 'presets',
+                untitledLabel: 'Untitled Preset',
+                unsavedSessionLabel: 'Unsaved Preset',
+                mountBar: '#sets-library-slot',
+                storageKey: LS_KEY_DRAFT,
+                libraryKey: LS_KEY_SETS,
+                cloudToolKey: 'task_assigner_presets',
+                enableCtrlS: true,
+                onToast: showToast,
+                getWorkspace: getTaskAssignerWorkspace,
+                applyWorkspace: (ws) => applyTaskAssignerWorkspace(ws),
+                createBlankWorkspace: () => applyTaskAssignerWorkspace({
+                    people: '',
+                    tasks: '',
+                    groupSize: 1,
+                    isRandom: true,
+                    useImageMission: false
+                }),
+                isWorkspacePristine: (ws) => {
+                    const d = ws || {};
+                    return !String(d.people || '').trim() && !String(d.tasks || '').trim();
+                },
+                serializeSet: serializeTaskAssignerData,
+                deserializeSet: deserializeTaskAssignerData,
+                getSetMeta: (rec) => {
+                    const d = (rec && rec.data && typeof rec.data === 'object') ? rec.data : (rec || {});
+                    const pCount = String(d.people || '').split(/[\n,;]/).map(s => s.trim()).filter(Boolean).length;
+                    const tCount = String(d.tasks || '').split(/[\n,;]/).map(s => s.trim()).filter(Boolean).length;
+                    return `${pCount} student${pCount === 1 ? '' : 's'} · ${d.useImageMission ? 'Image missions' : `${tCount} mission${tCount === 1 ? '' : 's'}`}`;
+                },
+                legacyImport: async ({ currentSets, currentWorkspace, deletedIds }) => {
+                    const deleted = (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {};
+                    const existingIds = new Set((currentSets || []).map(s => String(s.id)));
+                    const importedSets = [];
+                    const legacyPresets = await getAllLegacyPresets();
+                    const legacyActiveRaw = await getLegacyCurrentPresetId();
+
+                    for (const p of legacyPresets) {
+                        if (!p || p.id == null) continue;
+                        const id = `legacy-ta-${p.id}`;
+                        if (deleted[id] || existingIds.has(id)) continue;
+                        const data = serializeTaskAssignerData(parseLegacyPresetContent(p.content));
+                        importedSets.push({
+                            id,
+                            title: p.name || 'Untitled Preset',
+                            name: p.name || 'Untitled Preset',
+                            ...data,
+                            createdAt: p.updatedAt || Date.now(),
+                            updatedAt: p.updatedAt || Date.now(),
+                            lastUsed: p.updatedAt || Date.now(),
+                            usageCount: 0
+                        });
+                        existingIds.add(id);
                     }
+
+                    // Non-destructively read legacy localStorage v2 inputs if present
+                    try {
+                        const savedPeople = localStorage.getItem('taskAssignerPeople_v2');
+                        const savedTasks = localStorage.getItem('taskAssignerTasks_v2');
+                        if ((savedPeople || savedTasks) && !deleted['legacy-ta-ls'] && !existingIds.has('legacy-ta-ls')) {
+                            const data = serializeTaskAssignerData({ people: savedPeople || '', tasks: savedTasks || '' });
+                            importedSets.push({
+                                id: 'legacy-ta-ls',
+                                title: 'My Class Setup',
+                                name: 'My Class Setup',
+                                ...data,
+                                createdAt: Date.now(),
+                                updatedAt: Date.now(),
+                                lastUsed: Date.now(),
+                                usageCount: 0
+                            });
+                            existingIds.add('legacy-ta-ls');
+                        }
+                    } catch (_) {}
+
+                    let activeId = null;
+                    let workspace = null;
+                    if (!currentWorkspace && legacyActiveRaw != null) {
+                        const candidateId = `legacy-ta-${legacyActiveRaw}`;
+                        const activeRec = [...(currentSets || []), ...importedSets].find(s => String(s.id) === candidateId);
+                        if (activeRec) {
+                            activeId = activeRec.id;
+                            workspace = serializeTaskAssignerData(activeRec.data || activeRec);
+                        }
+                    }
+
+                    if (!importedSets.length && !activeId && !workspace) return null;
+                    return { sets: importedSets, activeId, workspace };
+                },
+                buildCloudPayload: ({ sets, workspace, meta, deletedIds }) => {
+                    const legacyPresets = (sets || []).map(s => ({
+                        id: s.id,
+                        name: s.title || s.name || 'Untitled Preset',
+                        content: JSON.stringify(serializeTaskAssignerData((s && s.data && typeof s.data === 'object') ? s.data : s)),
+                        updatedAt: s.updatedAt || s.updated || Date.now()
+                    }));
+                    return {
+                        presets: legacyPresets,
+                        sets: sets || [],
+                        workspace: workspace || null,
+                        meta: meta || {},
+                        deletedIds: (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {}
+                    };
+                },
+                parseCloudPayload: (cloud) => {
+                    if (!cloud || typeof cloud !== 'object') return null;
+                    if (Array.isArray(cloud.sets)) {
+                        return {
+                            sets: cloud.sets,
+                            workspace: cloud.workspace || null,
+                            meta: cloud.meta || {},
+                            deletedIds: (cloud.deletedIds && typeof cloud.deletedIds === 'object' && !Array.isArray(cloud.deletedIds)) ? cloud.deletedIds : {}
+                        };
+                    }
+                    if (Array.isArray(cloud.presets)) {
+                        const sets = cloud.presets
+                            .filter(p => p && p.id != null)
+                            .map(p => {
+                                const data = serializeTaskAssignerData(parseLegacyPresetContent(p.content));
+                                return {
+                                    id: typeof p.id === 'number' ? `legacy-ta-${p.id}` : String(p.id),
+                                    title: p.name || 'Untitled Preset',
+                                    name: p.name || 'Untitled Preset',
+                                    ...data,
+                                    createdAt: p.updatedAt || Date.now(),
+                                    updatedAt: p.updatedAt || Date.now(),
+                                    lastUsed: p.updatedAt || Date.now(),
+                                    usageCount: 0
+                                };
+                            });
+                        return { sets, workspace: null, meta: {}, deletedIds: {} };
+                    }
+                    return null;
                 }
+            });
+
+            const boot = taSetsLib.initLocal();
+            if (boot && boot.workspace) {
+                applyTaskAssignerWorkspace(boot.workspace);
             }
-            if (!loadedPreset) {
-                const draft = loadDraft();
-                if (draft) {
-                    if (typeof draft.people === 'string') document.getElementById('peopleInput').value = draft.people;
-                    if (typeof draft.tasks === 'string') document.getElementById('taskInput').value = draft.tasks;
-                    if (draft.isRandom !== undefined) document.getElementById('sort-mode-toggle').checked = !!draft.isRandom;
-                    if (draft.useImageMission !== undefined) document.getElementById('image-mission-toggle').checked = !!draft.useImageMission;
-                    if ([1, 2, 3, 4].includes(Number(draft.groupSize))) currentGroupSize = Number(draft.groupSize);
-                }
-            }
+            taSetsLib.renderBar();
+            await taSetsLib.runLegacyImport();
+            await taSetsLib.syncFromCloud();
             syncMissionModeButtons();
             updateSortIcon();
             setGroupSize(currentGroupSize, true);
-            updateSoundButtonUI();
-            await renderPresetSelector();
+            taInitializing = false;
+
             await refreshImagePreviews();
             updateCounts();
+            updateSoundButtonUI();
             lucide.createIcons();
 
             // Listeners
@@ -1492,6 +1457,7 @@
             });
 
             document.addEventListener('keydown', (e) => {
+                if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
                 if (e.key === 'Escape') {
                     const errModal = document.getElementById('errorModal');
                     if (errModal && !errModal.classList.contains('hidden')) {

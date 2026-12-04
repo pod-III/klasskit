@@ -142,20 +142,9 @@ const QuizBlock = (function() {
     const SESSION_KEY_VIEW = 'quiz_block_active_view';
     const SESSION_KEY_EDIT = 'quiz_block_edit_mode';
 
-    let customGamesData = [];
     let presetEditsData = {};
-
-    try {
-        const parsedCustom = JSON.parse(localStorage.getItem(STORAGE_KEY_CUSTOM));
-        if (Array.isArray(parsedCustom)) {
-            customGamesData = parsedCustom.map(g => ({
-                ...g,
-                state: normalizeState(g.state)
-            }));
-        }
-    } catch (e) {
-        console.warn("Failed to parse custom games from localStorage:", e);
-    }
+    let setsLib = null;
+    let isHydrating = false;
 
     try {
         const parsedPresetEdits = JSON.parse(localStorage.getItem(STORAGE_KEY_PRESET_EDITS));
@@ -168,30 +157,7 @@ const QuizBlock = (function() {
         console.warn("Failed to parse preset edits from localStorage:", e);
     }
 
-    let state = (() => {
-        try {
-            const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY_STATE));
-            if (parsed) {
-                if (Array.isArray(parsed.customGames) && customGamesData.length === 0) {
-                    customGamesData = parsed.customGames.map(g => ({
-                        ...g,
-                        state: normalizeState(g.state)
-                    }));
-                }
-                if (parsed.presetEdits && typeof parsed.presetEdits === 'object') {
-                    Object.keys(parsed.presetEdits).forEach(k => {
-                        if (!presetEditsData[k]) {
-                            presetEditsData[k] = normalizeState(parsed.presetEdits[k]);
-                        }
-                    });
-                }
-                return normalizeState(parsed);
-            }
-        } catch (e) {
-            console.warn("Failed to parse state from localStorage:", e);
-        }
-        return createDefaultState();
-    })();
+    let state = createDefaultState();
 
     let isEditMode = sessionStorage.getItem(SESSION_KEY_EDIT) === 'true';
     let currentEdit = { r: 0, c: 0 };
@@ -262,8 +228,6 @@ const QuizBlock = (function() {
             page: document.getElementById('landing-page'),
             presetsList: document.getElementById('presets-list'),
             presetsCount: document.getElementById('presets-count'),
-            savedGamesList: document.getElementById('saved-games-list'),
-            savedGamesCount: document.getElementById('saved-games-count'),
             resumeBanner: document.getElementById('resume-game-banner'),
             resumeTitle: document.getElementById('resume-game-title'),
             resumeMeta: document.getElementById('resume-game-meta'),
@@ -708,8 +672,23 @@ const QuizBlock = (function() {
         setupKeyboardShortcuts();
         safeCreateIcons();
 
-        // Fetch presets and render UI immediately without blocking on slow cloud auth
+        // Fetch presets first
         await fetchPresets();
+
+        initSetsLibrary();
+
+        isHydrating = true;
+        try {
+            if (setsLib) {
+                const boot = setsLib.initLocal();
+                if (boot && boot.workspace) {
+                    await applyQuizBlockWorkspace(boot.workspace, { source: 'local', record: boot.activeSet });
+                }
+                setsLib.renderBar();
+            }
+        } finally {
+            isHydrating = false;
+        }
 
         // If the user refreshed the page while on the board, keep them on the board
         if (sessionStorage.getItem(SESSION_KEY_VIEW) === 'board') {
@@ -719,12 +698,15 @@ const QuizBlock = (function() {
             showLandingPage();
         }
 
-        // Run cloud auth & sync in the background
+        // Run legacy import & cloud auth/sync in background
         try {
             if (typeof requireAuth === 'function') {
                 await requireAuth();
             }
-            await loadFromCloud();
+            if (setsLib) {
+                await setsLib.runLegacyImport();
+                await setsLib.syncFromCloud();
+            }
             if (sessionStorage.getItem(SESSION_KEY_VIEW) === 'board') {
                 updateHeaderTitleAndMeta();
                 renderBoard();
@@ -750,36 +732,7 @@ const QuizBlock = (function() {
         }
     }
 
-    // --- Cloud & Local Persistence (Fixes Local + Cloud Question Edit Saving) ---
-    let syncTimeout = null;
-
-    function mergeCustomGamesLists(localList, cloudList) {
-        const map = new Map();
-        (Array.isArray(cloudList) ? cloudList : []).forEach(g => {
-            if (g && g.id) {
-                map.set(g.id, {
-                    ...g,
-                    timestamp: Number(g.timestamp) || 0,
-                    state: normalizeState(g.state)
-                });
-            }
-        });
-        (Array.isArray(localList) ? localList : []).forEach(g => {
-            if (g && g.id) {
-                const existing = map.get(g.id);
-                const localTs = Number(g.timestamp) || 0;
-                if (!existing || localTs >= existing.timestamp) {
-                    map.set(g.id, {
-                        ...g,
-                        timestamp: localTs,
-                        state: normalizeState(g.state)
-                    });
-                }
-            }
-        });
-        return Array.from(map.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-    }
-
+    // --- KlassKitSets Standardized Persistence & Cloud Sync ---
     function mergePresetEdits(localEdits, cloudEdits) {
         const merged = { ...(localEdits || {}) };
         if (cloudEdits && typeof cloudEdits === 'object') {
@@ -794,153 +747,245 @@ const QuizBlock = (function() {
         return merged;
     }
 
-    function upsertActiveGameInCustomList() {
-        if (!state.activeGameId) return;
-        const idx = customGamesData.findIndex(g => g.id === state.activeGameId);
-        const snapshot = normalizeState(JSON.parse(JSON.stringify(state)));
-        const entry = {
-            id: state.activeGameId,
-            name: state.gameName || 'My Quiz Block',
-            timestamp: state.updatedAt || Date.now(),
-            state: snapshot
-        };
-        if (idx >= 0) {
-            customGamesData[idx] = entry;
-        } else {
-            customGamesData.unshift(entry);
-        }
-        localStorage.setItem(STORAGE_KEY_CUSTOM, JSON.stringify(customGamesData));
+    function getQuizBlockWorkspace() {
+        const ws = normalizeState(JSON.parse(JSON.stringify(state)));
+        ws.presetEdits = JSON.parse(JSON.stringify(presetEditsData || {}));
+        ws.updatedAt = state.updatedAt || Date.now();
+        return ws;
     }
 
-    function buildCloudPayload() {
-        return {
-            ...JSON.parse(JSON.stringify(state)),
-            customGames: JSON.parse(JSON.stringify(customGamesData)),
-            presetEdits: JSON.parse(JSON.stringify(presetEditsData))
-        };
-    }
-
-    async function performCloudSave() {
-        if (typeof saveProgress !== 'function') {
-            updateSaveStatusUI('Saved locally', 'bg-brand-green');
-            return;
-        }
+    async function applyQuizBlockWorkspace(ws, ctx = {}) {
+        isHydrating = true;
         try {
-            updateSaveStatusUI('Syncing to cloud...', 'bg-brand-orange');
-            await saveProgress('quiz_block', buildCloudPayload());
-            updateSaveStatusUI('Saved locally & cloud', 'bg-brand-green');
-        } catch (err) {
-            console.warn("Cloud save warning (saved locally):", err);
-            updateSaveStatusUI('Saved locally', 'bg-brand-green');
-        }
-    }
-
-    function syncToCloud(immediate = false) {
-        if (syncTimeout) {
-            clearTimeout(syncTimeout);
-            syncTimeout = null;
-        }
-        if (immediate) {
-            performCloudSave();
-        } else {
-            syncTimeout = setTimeout(() => {
-                syncTimeout = null;
-                performCloudSave();
-            }, 350);
-        }
-    }
-
-    async function loadFromCloud() {
-        if (typeof loadProgress !== 'function') return;
-        const cloudData = await loadProgress('quiz_block');
-        if (!cloudData || typeof cloudData !== 'object') return;
-
-        // 1. Merge custom saved games from cloud and local so neither is ever lost
-        if (Array.isArray(cloudData.customGames)) {
-            customGamesData = mergeCustomGamesLists(customGamesData, cloudData.customGames);
-            localStorage.setItem(STORAGE_KEY_CUSTOM, JSON.stringify(customGamesData));
-        }
-
-        // 2. Merge preset edits from cloud and local
-        if (cloudData.presetEdits && typeof cloudData.presetEdits === 'object') {
-            presetEditsData = mergePresetEdits(presetEditsData, cloudData.presetEdits);
-            localStorage.setItem(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
-        }
-
-        const cloudUpdatedAt = Number(cloudData.updatedAt) || 0;
-        const localUpdatedAt = Number(state.updatedAt) || 0;
-        const normalizedCloud = normalizeState(cloudData);
-        const cloudStats = getBoardStats(normalizedCloud);
-        const localStats = getBoardStats(state);
-
-        // If cloud data is a legacy save (no updatedAt) that has real questions while local is blank, prefer the legacy cloud save
-        const isLegacyCloudWithContent = cloudUpdatedAt === 0 && cloudStats.edited > 0 && localStats.edited === 0;
-        // Replace local state with cloud state if user hasn't started editing in this tab and cloud is newer/equal (or legacy with content)
-        if (!hasUserInteracted && (cloudUpdatedAt >= localUpdatedAt || isLegacyCloudWithContent)) {
-            state = normalizedCloud;
-            if (state.activeGameId) {
-                upsertActiveGameInCustomList();
+            const src = ws && typeof ws === 'object' ? ws : {};
+            if (src.presetEdits && typeof src.presetEdits === 'object') {
+                presetEditsData = mergePresetEdits(presetEditsData, src.presetEdits);
+                localStorage.setItem(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
             }
-            const payload = buildCloudPayload();
-            localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(payload));
-        } else if (localUpdatedAt > cloudUpdatedAt) {
-            // Local has newer edits than cloud -> push local to cloud immediately
-            await performCloudSave();
+            state = normalizeState(src);
+            if (ctx?.record?.title) {
+                state.gameName = ctx.record.title;
+                state.activeGameId = ctx.record.id;
+            } else if (ctx?.source === 'library') {
+                state.activeGameId = ctx?.record?.id || state.activeGameId;
+                state.hasCustomEdits = true;
+            }
+            updateHeaderTitleAndMeta();
+            if (ctx?.source === 'library') {
+                isEditMode = false;
+                hideLandingPage();
+            } else if (sessionStorage.getItem(SESSION_KEY_VIEW) === 'board') {
+                renderBoard();
+                renderScoreboard();
+            } else {
+                renderLandingPage();
+            }
+        } finally {
+            isHydrating = false;
         }
+    }
+
+    function initSetsLibrary() {
+        if (!window.KlassKitSets || typeof window.KlassKitSets.create !== 'function') return;
+        setsLib = window.KlassKitSets.create({
+            id: 'quiz-block',
+            appId: 'quiz-block',
+            title: 'My Saved Games',
+            accentColor: 'green',
+            unitLabel: 'game',
+            unitLabelPlural: 'games',
+            untitledLabel: 'Custom Quiz',
+            unsavedSessionLabel: 'Unsaved Game',
+            mountBar: '#sets-library-slot',
+            enableCtrlS: true,
+            storageKey: 'kk_quiz_block_ws',
+            libraryKey: 'kk_quiz_block_sets',
+            metaKey: 'kk_quiz_block_meta',
+            cloudToolKey: 'quiz_block',
+            onToast: (msg, type) => showToast(msg, type === 'error' ? 'bg-brand-pink' : (type === 'info' ? 'bg-brand-blue' : 'bg-brand-green')),
+            getWorkspace: getQuizBlockWorkspace,
+            serializeSet: (ws, title) => {
+                const norm = normalizeState(JSON.parse(JSON.stringify(ws || {})));
+                norm.gameName = title;
+                norm.presetEdits = undefined;
+                delete norm.presetEdits;
+                return {
+                    ...norm,
+                    name: title,
+                    title,
+                    timestamp: Date.now()
+                };
+            },
+            deserializeSet: (rec) => {
+                const rawState = (rec && rec.state && typeof rec.state === 'object') ? rec.state : rec;
+                const norm = normalizeState(JSON.parse(JSON.stringify(rawState || {})));
+                norm.gameName = rec.title || rec.name || norm.gameName || 'Custom Quiz';
+                norm.activeGameId = rec.id || norm.activeGameId || null;
+                return norm;
+            },
+            getSetMeta: (s) => {
+                const rawState = (s && s.state && typeof s.state === 'object') ? s.state : s;
+                const stats = getBoardStats(normalizeState(rawState));
+                return `${stats.cols}×${stats.rows} board · ${stats.edited}/${stats.total} Qs`;
+            },
+            isWorkspacePristine: (ws) => {
+                const stats = getBoardStats(normalizeState(ws || {}));
+                return !ws?.hasCustomEdits && stats.edited === 0 && stats.played === 0;
+            },
+            applyWorkspace: applyQuizBlockWorkspace,
+            createBlankWorkspace: async () => {
+                isHydrating = true;
+                try {
+                    state = createDefaultState();
+                    state.hasCustomEdits = true;
+                    isEditMode = true;
+                    hideLandingPage();
+                } finally {
+                    isHydrating = false;
+                }
+            },
+            onStateChange: (st) => {
+                if (els.saveCustomBtnLabel) {
+                    const isLinked = st && st.currentId !== null && !st.hasUnsavedChanges;
+                    els.saveCustomBtnLabel.textContent = isLinked ? 'Saved ✓' : 'Save Game';
+                }
+                if (st && st.currentId !== null && st.currentTitle) {
+                    state.gameName = st.currentTitle;
+                    if (els.gameTitleText) els.gameTitleText.textContent = st.currentTitle;
+                }
+            },
+            legacyImport: async () => {
+                const importedSets = [];
+                let workspace = null;
+                let activeId = null;
+
+                const ingestList = (arr) => {
+                    if (!Array.isArray(arr)) return;
+                    for (const g of arr) {
+                        if (!g || typeof g !== 'object') continue;
+                        const norm = normalizeState(g.state || g);
+                        const title = g.name || norm.gameName || 'Custom Quiz';
+                        importedSets.push({
+                            ...norm,
+                            id: g.id || ('legacy_qb_' + importedSets.length),
+                            title,
+                            name: title,
+                            createdAt: g.timestamp || norm.updatedAt || Date.now(),
+                            updated: g.timestamp || norm.updatedAt || Date.now(),
+                            updatedAt: g.timestamp || norm.updatedAt || Date.now()
+                        });
+                    }
+                };
+
+                try {
+                    const rawCustom = localStorage.getItem(STORAGE_KEY_CUSTOM);
+                    if (rawCustom) ingestList(JSON.parse(rawCustom));
+                } catch (_) {}
+
+                try {
+                    const rawState = localStorage.getItem(STORAGE_KEY_STATE);
+                    if (rawState) {
+                        const parsed = JSON.parse(rawState);
+                        if (Array.isArray(parsed?.customGames) && importedSets.length === 0) {
+                            ingestList(parsed.customGames);
+                        }
+                        if (parsed?.presetEdits && typeof parsed.presetEdits === 'object') {
+                            presetEditsData = mergePresetEdits(presetEditsData, parsed.presetEdits);
+                            localStorage.setItem(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
+                        }
+                        const normWs = normalizeState(parsed);
+                        workspace = { ...normWs, presetEdits: presetEditsData, updatedAt: normWs.updatedAt || Date.now() };
+                        if (normWs.activeGameId && importedSets.some(s => String(s.id) === String(normWs.activeGameId))) {
+                            activeId = normWs.activeGameId;
+                        }
+                    }
+                } catch (_) {}
+
+                return { sets: importedSets, workspace, activeId };
+            },
+            parseCloudPayload: (raw) => {
+                if (!raw || typeof raw !== 'object') return {};
+                if (raw.presetEdits && typeof raw.presetEdits === 'object') {
+                    presetEditsData = mergePresetEdits(presetEditsData, raw.presetEdits);
+                    localStorage.setItem(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
+                }
+                if (raw.workspace || Array.isArray(raw.sets)) {
+                    return {
+                        workspace: raw.workspace,
+                        sets: Array.isArray(raw.sets) ? raw.sets : [],
+                        meta: raw.meta,
+                        deletedIds: raw.deletedIds
+                    };
+                }
+                const mappedSets = Array.isArray(raw.customGames) ? raw.customGames.map((g, i) => {
+                    const norm = normalizeState(g.state || g);
+                    const title = g.name || norm.gameName || 'Custom Quiz';
+                    return {
+                        ...norm,
+                        id: g.id || `cloud_qb_${i}`,
+                        title,
+                        name: title,
+                        createdAt: g.timestamp || norm.updatedAt || Date.now(),
+                        updated: g.timestamp || norm.updatedAt || Date.now(),
+                        updatedAt: g.timestamp || norm.updatedAt || Date.now()
+                    };
+                }) : [];
+                const normCloud = normalizeState(raw);
+                const cloudStats = getBoardStats(normCloud);
+                const hasWsContent = (Number(raw.updatedAt) || 0) > 0 || cloudStats.edited > 0;
+                return {
+                    sets: mappedSets,
+                    workspace: hasWsContent ? { ...normCloud, presetEdits: presetEditsData, updatedAt: Number(raw.updatedAt) || 0 } : null,
+                    meta: raw.activeGameId ? { id: raw.activeGameId } : undefined,
+                    deletedIds: raw.deletedIds
+                };
+            },
+            buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+                const ws = normalizeState(workspace || state);
+                return {
+                    ...ws,
+                    workspace: workspace || ws,
+                    sets,
+                    meta,
+                    deletedIds,
+                    customGames: (sets || []).map(s => {
+                        const norm = normalizeState(s);
+                        return {
+                            id: s.id,
+                            name: s.title || s.name || norm.gameName || 'Custom Quiz',
+                            timestamp: s.updated || s.createdAt || Date.now(),
+                            state: norm
+                        };
+                    }),
+                    presetEdits: JSON.parse(JSON.stringify(presetEditsData || {}))
+                };
+            }
+        });
     }
 
     function save(options = {}) {
         const { immediate = false, markEdited = false, toastMsg = null } = options;
+        if (isHydrating) return;
         hasUserInteracted = true;
         state.updatedAt = Date.now();
 
         if (markEdited) {
             state.hasCustomEdits = true;
-
-            // If user is editing a Built-in Preset, save their customized preset so re-clicking that preset keeps their edits
             if (state.sourcePresetId) {
                 presetEditsData[state.sourcePresetId] = normalizeState(JSON.parse(JSON.stringify(state)));
                 localStorage.setItem(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
             }
-
-            // Also ensure edited quizzes appear in "My Saved Games" so edits are accessible from the personal library too
-            if (!state.activeGameId) {
-                state.activeGameId = state.sourcePresetId ? `preset-custom-${state.sourcePresetId}` : 'custom-' + Date.now();
-                if (!state.gameName || state.gameName === 'Classroom Quiz') {
-                    state.gameName = 'Custom Quiz';
-                }
-            }
         }
-
-        if (state.activeGameId) {
-            upsertActiveGameInCustomList();
-        }
-
-        const payload = buildCloudPayload();
-        localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(payload));
-        localStorage.setItem(STORAGE_KEY_CUSTOM, JSON.stringify(customGamesData));
-        localStorage.setItem(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
 
         updateHeaderTitleAndMeta();
-        syncToCloud(immediate);
+        if (setsLib) {
+            setsLib.markDirty({ immediateCloud: Boolean(immediate) });
+        }
 
         if (toastMsg) {
             showToast(toastMsg, 'bg-brand-green');
         }
     }
-
-    // Flush any pending cloud save before page unload
-    window.addEventListener('beforeunload', () => {
-        if (syncTimeout) {
-            clearTimeout(syncTimeout);
-            syncTimeout = null;
-            if (typeof saveProgress === 'function') {
-                try {
-                    saveProgress('quiz_block', buildCloudPayload());
-                } catch (_) {}
-            }
-        }
-    });
 
     // --- Helper: Board stats ---
     function getBoardStats(targetState = state) {
@@ -969,7 +1014,8 @@ const QuizBlock = (function() {
             els.gameTitleText.textContent = state.gameName || 'Classroom Quiz';
         }
         if (els.saveCustomBtnLabel) {
-            const isLinked = state.activeGameId && customGamesData.some(g => g.id === state.activeGameId);
+            const st = setsLib ? setsLib.getState() : null;
+            const isLinked = st && st.currentId !== null && !st.hasUnsavedChanges;
             els.saveCustomBtnLabel.textContent = isLinked ? 'Saved ✓' : 'Save Game';
         }
         const stats = getBoardStats(state);
@@ -993,6 +1039,7 @@ const QuizBlock = (function() {
         els.gameWrappers.forEach(el => el.classList.add('hidden'));
         els.gameWrappers[1].classList.remove('flex');
         if (els.designToolbar) els.designToolbar.classList.add('hidden');
+        if (setsLib) setsLib.renderBar();
         broadcastState({ immediate: true });
     }
 
@@ -1088,70 +1135,17 @@ const QuizBlock = (function() {
             });
         }
 
-        // 3. Render Custom Saved Games
-        els.landing.savedGamesList.innerHTML = '';
-        if (els.landing.savedGamesCount) {
-            els.landing.savedGamesCount.textContent = String(customGamesData.length);
-        }
-        if (customGamesData.length === 0) {
-            els.landing.savedGamesList.innerHTML = `
-                <div class="text-center text-xs font-bold text-slate-400 p-6 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl">
-                    No saved games yet.<br>Create or edit any quiz and it will be saved here automatically!
-                </div>
-            `;
-        } else {
-            customGamesData.forEach(game => {
-                const wrapper = document.createElement('div');
-                wrapper.className = "flex gap-1.5 w-full min-w-0 items-stretch";
-
-                const gStats = getBoardStats(normalizeState(game.state));
-                const isCurrent = state.activeGameId === game.id;
-
-                const btn = document.createElement('button');
-                btn.className = `btn-chunky flex-1 min-w-0 text-left p-2.5 ${isCurrent ? 'bg-brand-green/15 dark:bg-slate-700' : 'bg-brand-chalk dark:bg-slate-700'} rounded-xl border-2 border-brand-dark hover:bg-brand-green hover:text-white transition-all group relative overflow-hidden`;
-                const dateStr = game.timestamp ? new Date(game.timestamp).toLocaleDateString() : 'Saved';
-                btn.innerHTML = `
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="p-2 bg-brand-green/10 rounded-lg group-hover:bg-white/20 shrink-0">
-                            <i data-lucide="play-circle" class="w-4 h-4 text-brand-green group-hover:text-white"></i>
-                        </div>
-                        <div class="min-w-0 flex-1 overflow-hidden">
-                            <div class="flex items-center justify-between gap-1.5">
-                                <h4 class="font-heading font-bold text-sm text-brand-dark dark:text-brand-chalk group-hover:text-white truncate">${escapeHtml(game.name)}</h4>
-                                <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-brand-green/15 text-brand-dark dark:text-brand-chalk group-hover:bg-white/20 group-hover:text-white shrink-0">${gStats.edited}/${gStats.total} Qs</span>
-                            </div>
-                            <p class="text-[10px] opacity-65 group-hover:opacity-100 truncate">Updated ${dateStr} • ${gStats.cols} Categories</p>
-                        </div>
-                    </div>
-                `;
-                btn.onclick = () => loadCustomGame(game.id, false);
-
-                const editBtn = document.createElement('button');
-                editBtn.className = "btn-chunky px-2.5 bg-white dark:bg-slate-700 text-brand-dark dark:text-white rounded-xl border-2 border-brand-dark hover:bg-brand-pink hover:text-white transition-colors flex items-center justify-center shrink-0";
-                editBtn.title = "Edit this game in Design Mode";
-                editBtn.innerHTML = `<i data-lucide="edit-3" class="w-4 h-4"></i>`;
-                editBtn.onclick = () => loadCustomGame(game.id, true);
-
-                const delBtn = document.createElement('button');
-                delBtn.className = "btn-chunky px-2.5 bg-brand-pink text-white rounded-xl border-2 border-brand-dark hover:bg-red-500 transition-colors flex items-center justify-center shrink-0";
-                delBtn.title = "Delete saved game";
-                delBtn.innerHTML = `<i data-lucide="trash-2" class="w-4 h-4"></i>`;
-                delBtn.onclick = () => deleteCustomGame(game.id);
-
-                wrapper.appendChild(btn);
-                wrapper.appendChild(editBtn);
-                wrapper.appendChild(delBtn);
-                els.landing.savedGamesList.appendChild(wrapper);
-            });
-        }
+        // 3. Render Sets Library Bar
+        if (setsLib) setsLib.renderBar();
         safeCreateIcons();
     }
 
     // --- Game Setup & Board Configuration Modal ---
     function startNewBlankGame() {
+        const count = setsLib ? setsLib.getSets().length : 0;
         setupConfig = {
             mode: 'new',
-            gameName: `Custom Quiz ${customGamesData.length + 1}`,
+            gameName: `Custom Quiz ${count + 1}`,
             cols: 5,
             rows: 5,
             teams: 4,
@@ -1289,11 +1283,9 @@ const QuizBlock = (function() {
             return;
         }
 
-        // New Blank Game mode: create distinct objects for every tile and link to My Saved Games immediately
-        const newGameId = 'custom-' + Date.now();
         state = {
             gameName: enteredName,
-            activeGameId: newGameId,
+            activeGameId: null,
             sourcePresetId: null,
             hasCustomEdits: true,
             updatedAt: Date.now(),
@@ -1305,6 +1297,11 @@ const QuizBlock = (function() {
             visited: createVisitedGrid(rows, cols),
             scores: Array.from({ length: teams }, () => 0)
         };
+
+        if (setsLib) {
+            setsLib.detachActiveSet();
+            setsLib.setActive(null, enteredName, true);
+        }
 
         // Open blank games directly in Design Mode so the teacher can immediately edit tiles
         isEditMode = true;
@@ -1355,13 +1352,18 @@ const QuizBlock = (function() {
         if (presetEditsData[id]) {
             state = normalizeState(JSON.parse(JSON.stringify(presetEditsData[id])));
             state.sourcePresetId = id;
-            state.activeGameId = state.activeGameId || `preset-custom-${id}`;
+            state.activeGameId = null;
         } else {
             state = normalizeState(JSON.parse(JSON.stringify(preset.state)));
             state.gameName = preset.name || state.gameName;
             state.sourcePresetId = id;
             state.activeGameId = null;
             state.hasCustomEdits = false;
+        }
+
+        if (setsLib) {
+            setsLib.detachActiveSet();
+            setsLib.setActive(null, state.gameName || preset.name, true);
         }
 
         isEditMode = Boolean(openInDesign);
@@ -1377,69 +1379,19 @@ const QuizBlock = (function() {
             onConfirm: () => {
                 delete presetEditsData[presetId];
                 localStorage.setItem(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
-                syncToCloud(true);
+                if (setsLib) setsLib.markDirty({ immediateCloud: true });
                 renderLandingPage();
                 showToast('Preset restored to default!', 'bg-brand-blue');
             }
         });
     }
 
-    function loadCustomGame(id, openInDesign = false) {
-        const game = customGamesData.find(g => g.id === id);
-        if (game) {
-            state = normalizeState(JSON.parse(JSON.stringify(game.state)));
-            state.gameName = game.name || state.gameName;
-            state.activeGameId = game.id;
-            state.hasCustomEdits = true;
-            isEditMode = Boolean(openInDesign);
-            save({ immediate: true });
-            hideLandingPage();
-        }
-    }
-
     function saveToCustomGames() {
-        const existingGame = state.activeGameId
-            ? customGamesData.find(g => g.id === state.activeGameId)
-            : null;
-
-        showSystemModal({
-            type: 'prompt',
-            title: existingGame ? 'Update or Rename Saved Game' : 'Save to My Games',
-            message: existingGame
-                ? 'Confirm or update the name for your saved game (syncs locally & to cloud):'
-                : 'Enter a name for your saved game:',
-            defaultValue: state.gameName || 'My Quiz Block',
-            onConfirm: (val) => {
-                if (val && val.trim()) {
-                    const cleanName = val.trim();
-                    state.gameName = cleanName;
-                    if (!state.activeGameId) {
-                        state.activeGameId = 'custom-' + Date.now();
-                    }
-                    state.hasCustomEdits = true;
-                    save({ immediate: true, markEdited: true, toastMsg: `Saved "${cleanName}"!` });
-                }
-            }
-        });
+        if (setsLib) setsLib.manualSave();
     }
 
-    function deleteCustomGame(id) {
-        const target = customGamesData.find(g => g.id === id);
-        showSystemModal({
-            type: 'confirm',
-            title: 'Delete Saved Game?',
-            message: `Are you sure you want to delete "${target ? target.name : 'this game'}"? This cannot be undone.`,
-            onConfirm: () => {
-                customGamesData = customGamesData.filter(g => g.id !== id);
-                if (state.activeGameId === id) {
-                    state.activeGameId = null;
-                }
-                localStorage.setItem(STORAGE_KEY_CUSTOM, JSON.stringify(customGamesData));
-                syncToCloud(true);
-                renderLandingPage();
-                showToast('Saved game deleted', 'bg-brand-pink');
-            }
-        });
+    function openLibrary() {
+        if (setsLib) setsLib.openLibrary();
     }
 
     // --- System Modal (Alert / Confirm / Prompt) ---
@@ -2484,7 +2436,7 @@ const QuizBlock = (function() {
     // --- Keyboard Shortcuts ---
     function setupKeyboardShortcuts() {
         window.addEventListener('keydown', (e) => {
-            if (document.querySelector('.kk-import-overlay.open')) return;
+            if (document.querySelector('.kk-import-overlay.open, .kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
             if (!els.modals.edit.classList.contains('hidden')) {
                 if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                     e.preventDefault();
@@ -2539,6 +2491,7 @@ const QuizBlock = (function() {
         resizeBoard,
         renameGameTitle,
         saveToCustomGames,
+        openLibrary,
         openBulkImport,
         setSetupVal,
         confirmSetup,

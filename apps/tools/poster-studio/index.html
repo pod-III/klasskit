@@ -64,6 +64,7 @@
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="../../../components/input-modal.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
@@ -109,25 +110,8 @@
                 </div>
             </div>
 
-            <!-- Center: Project Nav + Poster Title + Quick Templates + Bulk Import -->
+            <!-- Center: Poster Title + Quick Templates + Bulk Import -->
             <div class="flex-1 flex items-center justify-center gap-2 min-w-0 max-w-3xl">
-                <div class="flex items-center gap-0.5 p-1 rounded-xl border-2 border-[#1e293b] dark:border-slate-600 bg-slate-100 dark:bg-slate-800 flex-shrink-0">
-                    <button onclick="App.cyclePoster(-1)" type="button" aria-label="Previous project" title="Previous project"
-                        class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white dark:hover:bg-slate-700 text-dark dark:text-white transition-colors">
-                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                    </button>
-                    <div class="relative w-24 sm:w-32 md:w-36">
-                        <select id="project-select" aria-label="Select project" onchange="App.switchPoster(this.value)"
-                            class="w-full pl-2 pr-5 py-1 bg-transparent font-heading font-bold text-xs text-dark dark:text-white appearance-none cursor-pointer outline-none truncate"></select>
-                        <i data-lucide="chevron-down"
-                            class="absolute right-1 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none"></i>
-                    </div>
-                    <button onclick="App.cyclePoster(1)" type="button" aria-label="Next project" title="Next project"
-                        class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white dark:hover:bg-slate-700 text-dark dark:text-white transition-colors">
-                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                    </button>
-                </div>
-
                 <input type="text" id="global_title" aria-label="Poster title"
                     class="neo-input flex-1 min-w-[110px] max-w-xs" placeholder="POSTER TITLE">
 
@@ -148,18 +132,7 @@
 
             <!-- Right Primary Actions -->
             <div class="flex items-center gap-1.5 flex-shrink-0">
-                <button type="button" onclick="App.openLibrary()"
-                    class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-2.5 py-1.5 rounded-xl text-xs gap-1.5"
-                    title="My Projects">
-                    <i data-lucide="folder-open" class="w-4 h-4 text-green"></i>
-                    <span class="hidden lg:inline">Projects</span>
-                </button>
-
-                <button onclick="Store.save(true)" id="save-btn" type="button" aria-label="Save project"
-                    class="btn-chunky bg-blue text-white px-2.5 sm:px-3 py-1.5 rounded-xl text-xs gap-1.5" title="Save (Ctrl+S)">
-                    <i data-lucide="save" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">Save</span>
-                </button>
+                <div id="sets-library-slot" class="shrink-0"></div>
 
                 <button onclick="window.print()" type="button" aria-label="Print poster" title="Print Poster"
                     class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white p-1.5 rounded-xl">
@@ -422,42 +395,6 @@
                 <button onclick="App.closeBlocksModal(); App.openBulkImport()" type="button"
                     class="btn-chunky bg-pink text-white px-4 py-2 rounded-xl text-xs gap-1.5">
                     <i data-lucide="file-up" class="w-4 h-4"></i> Bulk Import Full Outline
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- PROJECTS LIBRARY MODAL -->
-    <div id="library-modal" class="modal-overlay" aria-hidden="true" onclick="if (event.target === this) App.closeLibrary()">
-        <div class="modal-card w-[92%] max-w-3xl max-h-[85vh] flex flex-col rounded-3xl overflow-hidden animate-pop-in">
-            <div class="px-6 py-4 flex justify-between items-center border-b-2 border-[#1e293b]/15 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-blue text-white border-2 border-[#1e293b] flex items-center justify-center shadow-[2px_2px_0px_0px_#1e293b]">
-                        <i data-lucide="folder-open" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h2 class="font-heading font-bold text-xl uppercase leading-none text-dark dark:text-white">My Posters</h2>
-                        <p class="text-xs font-bold text-slate-400 mt-0.5">Saved locally & synced to cloud</p>
-                    </div>
-                </div>
-                <button onclick="App.closeLibrary()" type="button" aria-label="Close projects library"
-                    class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 text-dark dark:text-white">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-            <div id="library-list" class="flex-1 overflow-y-auto p-5 space-y-2.5 custom-scrollbar"></div>
-            <div class="px-6 py-4 border-t-2 border-[#1e293b]/15 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 flex flex-wrap gap-2.5">
-                <button onclick="App.createNewPoster()" type="button"
-                    class="btn-chunky flex-1 bg-green text-white py-2.5 px-3 rounded-xl text-xs gap-1.5">
-                    <i data-lucide="plus-circle" class="w-4 h-4"></i> Blank Poster
-                </button>
-                <button onclick="App.closeLibrary(); App.openTemplatesModal()" type="button"
-                    class="btn-chunky flex-1 bg-orange text-white py-2.5 px-3 rounded-xl text-xs gap-1.5">
-                    <i data-lucide="sparkles" class="w-4 h-4"></i> Pick Template
-                </button>
-                <button onclick="App.closeLibrary(); App.openBulkImport()" type="button"
-                    class="btn-chunky flex-1 bg-pink text-white py-2.5 px-3 rounded-xl text-xs gap-1.5">
-                    <i data-lucide="file-up" class="w-4 h-4"></i> Bulk Import
                 </button>
             </div>
         </div>

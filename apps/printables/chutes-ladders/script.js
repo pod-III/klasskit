@@ -225,7 +225,7 @@
         activeTab: 'prompts'
     };
 
-    let cloudSaveTimer = null;
+    let chutesSetsLib = null;
     let liveInputTimer = null;
     let hasSavedLinks = false;
     let hasSavedBonusTiles = false;
@@ -358,35 +358,6 @@
         if (!el) return;
         el.classList.add('hidden');
         el.classList.remove('flex');
-    }
-
-    let confirmCallback = null;
-    function openConfirm(title, message, onYes) {
-        document.getElementById('confirmTitle').textContent = title;
-        document.getElementById('confirmMessage').textContent = message;
-        confirmCallback = onYes;
-        openModal('confirmModal');
-    }
-
-    function closeConfirm() {
-        closeModal('confirmModal');
-        confirmCallback = null;
-    }
-
-    function updateSyncBadge(status) {
-        const badge = document.getElementById('sync-status-badge');
-        if (!badge) return;
-        badge.classList.remove(
-            'bg-green/20', 'text-green', 'border-green/40',
-            'bg-orange/20', 'text-orange', 'border-orange/40'
-        );
-        if (status === 'saving') {
-            badge.textContent = 'SAVING...';
-            badge.classList.add('bg-orange/20', 'text-orange', 'border-orange/40');
-        } else {
-            badge.textContent = 'SAVED';
-            badge.classList.add('bg-green/20', 'text-green', 'border-green/40');
-        }
     }
 
     // ============================
@@ -2024,7 +1995,7 @@
             links: state.links.map(l => ({ ...l })),
             playerCount: state.playerCount,
             playerNames: state.players.length ? state.players.map(p => p.name) : (state.savedPlayerNames || null),
-            activeSetId: state.activeSetId
+            activeSetId: chutesSetsLib ? chutesSetsLib.getActiveId() : state.activeSetId
         };
     }
 
@@ -2108,168 +2079,98 @@
         updateRulesUI();
     }
 
-    function updateActiveSetBanner() {
-        const banner = document.getElementById('active-set-banner');
-        const saveAsBtn = document.getElementById('save-as-btn');
-        const current = state.savedSets.find(s => s.id === state.activeSetId);
-        if (current) {
-            document.getElementById('active-set-name').textContent = current.name;
-            banner.classList.remove('hidden');
-            banner.classList.add('flex');
-            if (saveAsBtn) {
-                saveAsBtn.classList.remove('hidden');
-                saveAsBtn.classList.add('inline-flex');
-            }
+    function persistState() {
+        if (chutesSetsLib) {
+            chutesSetsLib.markDirty();
         } else {
-            state.activeSetId = null;
-            banner.classList.add('hidden');
-            banner.classList.remove('flex');
-            if (saveAsBtn) {
-                saveAsBtn.classList.add('hidden');
-                saveAsBtn.classList.remove('inline-flex');
-            }
+            try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(getWorkspaceData())); } catch (e) {}
         }
     }
 
-    function persistState({ refreshLibrary = false } = {}) {
-        const ws = getWorkspaceData();
-        updateSyncBadge('saving');
-        try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(ws)); } catch (e) {}
-
-        if (state.activeSetId) {
-            const idx = state.savedSets.findIndex(s => s.id === state.activeSetId);
-            if (idx >= 0) {
-                const now = ws.updatedAt;
-                state.savedSets[idx] = {
-                    ...state.savedSets[idx],
-                    ...ws,
-                    id: state.savedSets[idx].id,
-                    name: state.savedSets[idx].name,
-                    updatedAt: now,
-                    lastUsed: now
-                };
-                try { localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify(state.savedSets)); } catch (e) {}
-                if (refreshLibrary) renderSavedSetsList();
+    function getSeedSets() {
+        return [
+            {
+                id: 'seed_past_simple',
+                name: 'Past Simple Review (30)',
+                isSeed: true,
+                updatedAt: Date.now() - 86400000,
+                gridSize: '6x5',
+                slideStyle: 'chutes',
+                colorTheme: 'vibrant',
+                ladderCount: 4,
+                chuteCount: 4,
+                orient: 'portrait',
+                title: PRESETS.past_simple.title,
+                subtitle: PRESETS.past_simple.subtitle,
+                promptsRaw: PRESETS.past_simple.prompts.join('\n')
+            },
+            {
+                id: 'seed_speaking',
+                name: 'Speaking Warm-Up (25)',
+                isSeed: true,
+                updatedAt: Date.now() - 172800000,
+                gridSize: '5x5',
+                slideStyle: 'snakes',
+                colorTheme: 'pastel',
+                ladderCount: 4,
+                chuteCount: 4,
+                orient: 'portrait',
+                title: PRESETS.speaking.title,
+                subtitle: PRESETS.speaking.subtitle,
+                promptsRaw: PRESETS.speaking.prompts.join('\n')
             }
-        }
-
-        clearTimeout(cloudSaveTimer);
-        cloudSaveTimer = setTimeout(() => {
-            if (typeof window.saveProgress === 'function') {
-                window.saveProgress(CLOUD_TOOL_KEY, {
-                    workspace: ws,
-                    sets: state.savedSets
-                }).then(() => updateSyncBadge('saved')).catch(() => updateSyncBadge('saved'));
-            } else {
-                updateSyncBadge('saved');
-            }
-        }, 700);
+        ];
     }
 
-    function mergeSavedSets(localSets, cloudSets) {
-        const map = new Map();
-        const isSeedOnly = (sets) => sets.length > 0 && sets.every(s => String(s.id || '').startsWith('seed_'));
-        const baseLocal = isSeedOnly(localSets) && cloudSets.length > 0 ? [] : localSets;
-
-        for (const s of baseLocal) {
-            if (s && s.id) map.set(s.id, s);
-        }
-        for (const cs of cloudSets) {
-            if (!cs || !cs.id) continue;
-            const existing = map.get(cs.id);
-            if (!existing || (cs.updatedAt || 0) >= (existing.updatedAt || 0)) {
-                map.set(cs.id, cs);
-            }
-        }
-        return Array.from(map.values());
-    }
-
-    async function loadPersistedState() {
-        let localSets = [];
-        try {
-            const rawSets = localStorage.getItem(SETS_STORAGE_KEY);
-            if (rawSets) {
-                const parsedSets = JSON.parse(rawSets);
-                if (Array.isArray(parsedSets)) localSets = parsedSets;
-            }
-        } catch (e) {}
-
-        if (localSets.length === 0) {
-            localSets = [
-                {
-                    id: 'seed_past_simple',
-                    name: 'Past Simple Review (30)',
-                    updatedAt: Date.now() - 86400000,
-                    gridSize: '6x5',
-                    slideStyle: 'chutes',
-                    colorTheme: 'vibrant',
-                    ladderCount: 4,
-                    chuteCount: 4,
-                    orient: 'portrait',
-                    title: PRESETS.past_simple.title,
-                    subtitle: PRESETS.past_simple.subtitle,
-                    promptsRaw: PRESETS.past_simple.prompts.join('\n')
-                },
-                {
-                    id: 'seed_speaking',
-                    name: 'Speaking Warm-Up (25)',
-                    updatedAt: Date.now() - 172800000,
-                    gridSize: '5x5',
-                    slideStyle: 'snakes',
-                    colorTheme: 'pastel',
-                    ladderCount: 4,
-                    chuteCount: 4,
-                    orient: 'portrait',
-                    title: PRESETS.speaking.title,
-                    subtitle: PRESETS.speaking.subtitle,
-                    promptsRaw: PRESETS.speaking.prompts.join('\n')
+    function initSetsLibrary() {
+        if (!window.KlassKitSets) return null;
+        return window.KlassKitSets.create({
+            id: 'cl-sets-library',
+            appId: 'chutes-ladders',
+            title: 'My Library',
+            accentColor: 'blue',
+            unitLabel: 'board',
+            unitLabelPlural: 'boards',
+            untitledLabel: 'Untitled Board',
+            mountBar: '#sets-library-slot',
+            storageKey: WS_STORAGE_KEY,
+            libraryKey: SETS_STORAGE_KEY,
+            cloudToolKey: CLOUD_TOOL_KEY,
+            getWorkspace: () => getWorkspaceData(),
+            deserializeSet: (rec) => ({
+                ...rec,
+                title: rec.sheetTitle ?? rec.title ?? rec.name ?? ''
+            }),
+            getSetMeta: (s) => `${s.gridSize || '6x5'} · ${s.slideStyle || 'chutes'}`,
+            seedSets: getSeedSets,
+            applyWorkspace(data, ctx) {
+                if (!data || typeof data !== 'object') return;
+                state.savedPlayerNames = null;
+                hasSavedLinks = Array.isArray(data.links);
+                hasSavedBonusTiles = Boolean(data.bonusTiles && typeof data.bonusTiles === 'object');
+                applyWorkspaceData(data);
+                state.activeSetId = chutesSetsLib ? chutesSetsLib.getActiveId() : (data.activeSetId ?? null);
+                initPlayers(state.playerCount, { names: state.savedPlayerNames, skipRender: true });
+                applyPage();
+                buildBoard({ keepLinks: hasSavedLinks, preserveBonus: hasSavedBonusTiles, skipPersist: true });
+                updatePromptCountPill();
+                if (ctx && ctx.source === 'library') {
+                    playSound('pop');
                 }
-            ];
-            try { localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify(localSets)); } catch (e) {}
-        }
-        state.savedSets = localSets;
-
-        let localWs = null;
-        let hasWorkspace = false;
-        try {
-            const rawWs = localStorage.getItem(WS_STORAGE_KEY);
-            if (rawWs) {
-                localWs = JSON.parse(rawWs);
-                applyWorkspaceData(localWs);
-                hasWorkspace = true;
-            }
-        } catch (e) {}
-
-        if (typeof window.loadProgress === 'function') {
-            try {
-                const cloud = await window.loadProgress(CLOUD_TOOL_KEY);
-                if (cloud) {
-                    if (Array.isArray(cloud.sets) && cloud.sets.length > 0) {
-                        state.savedSets = mergeSavedSets(state.savedSets, cloud.sets);
-                        try { localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify(state.savedSets)); } catch (e) {}
-                    }
-                    if (cloud.workspace) {
-                        const cloudTs = cloud.workspace.updatedAt || 0;
-                        const localTs = localWs?.updatedAt || 0;
-                        if (!hasWorkspace || cloudTs > localTs) {
-                            applyWorkspaceData(cloud.workspace);
-                            try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(cloud.workspace)); } catch (e) {}
-                            hasWorkspace = true;
-                        }
-                    }
-                }
-            } catch (e) {}
-        }
-
-        if (!hasWorkspace) {
-            document.getElementById('custom-title').value = PRESETS.past_simple.title;
-            document.getElementById('custom-subtitle').value = PRESETS.past_simple.subtitle;
-            document.getElementById('prompt-input').value = PRESETS.past_simple.prompts.join('\n');
-        }
-
-        updateActiveSetBanner();
-        renderSavedSetsList();
-        updateSyncBadge('saved');
+            },
+            createBlankWorkspace() {
+                state.activeSetId = null;
+                state.savedPlayerNames = null;
+                hasSavedLinks = false;
+                hasSavedBonusTiles = false;
+                document.getElementById('custom-title').value = 'New Slides & Ladders';
+                document.getElementById('custom-subtitle').value = 'Roll the die, move your counter, and complete each square!';
+                document.getElementById('prompt-input').value = '';
+                updatePromptCountPill();
+                buildBoard({ keepLinks: false, skipPersist: true });
+            },
+            onToast: (msg, type) => showToast(msg, type)
+        });
     }
 
     // ============================
@@ -2328,10 +2229,7 @@
         document.getElementById('custom-subtitle').value = p.subtitle;
         document.getElementById('prompt-input').value = p.prompts.join('\n');
         state.activeSetId = null;
-        const nameInput = document.getElementById('set-name-input');
-        if (nameInput) nameInput.value = '';
-        updateActiveSetBanner();
-        renderSavedSetsList();
+        if (chutesSetsLib) chutesSetsLib.detachActiveSet();
         buildBoard({ keepLinks: false });
         playSound('pop');
         showToast(`Loaded "${p.title}"`, 'info');
@@ -2516,135 +2414,11 @@
     }
 
     // ============================
-    // SAVED BOARDS LIBRARY UI
-    // ============================
-    function persistSavedSets() {
-        try { localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify(state.savedSets)); } catch (e) {}
-        renderSavedSetsList();
-        persistState({ refreshLibrary: false });
-    }
-
-    function renderSavedSetsList() {
-        const list = document.getElementById('library-list');
-        if (!list) return;
-        const sort = document.getElementById('library-sort')?.value || 'recent';
-        const query = (document.getElementById('library-search')?.value || '').trim().toLowerCase();
-        const searchClear = document.getElementById('library-search-clear');
-        if (searchClear) searchClear.classList.toggle('hidden', query.length === 0);
-
-        document.getElementById('saved-count').textContent = state.savedSets.length;
-        updateActiveSetBanner();
-
-        const sorted = state.savedSets.slice().sort((a, b) => {
-            if (sort === 'alpha') return (a.name || '').localeCompare(b.name || '');
-            if (sort === 'popular') return (b.usageCount || 0) - (a.usageCount || 0);
-            return (b.lastUsed || b.updatedAt || 0) - (a.lastUsed || a.updatedAt || 0);
-        });
-
-        const filtered = query
-            ? sorted.filter(s => (s.name || '').toLowerCase().includes(query) || (s.promptsRaw || '').toLowerCase().includes(query))
-            : sorted;
-
-        if (filtered.length === 0) {
-            list.innerHTML = `<p class="text-[11px] font-bold text-slate-400 text-center py-4">${query ? 'No matching saved boards.' : 'No saved boards yet.'}</p>`;
-            return;
-        }
-
-        list.innerHTML = filtered.map(item => {
-            const isActive = item.id === state.activeSetId;
-            return `
-                <div class="flex items-center gap-1.5 p-2 rounded-xl border-2 ${isActive ? 'border-blue bg-blue/10 shadow-hard-sm' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70'} hover:border-blue transition-colors">
-                    <button type="button" data-load-id="${escapeHtml(item.id)}" class="flex-1 text-left min-w-0">
-                        <p class="text-xs font-extrabold truncate text-dark dark:text-white flex items-center gap-1.5">
-                            <span class="truncate">${escapeHtml(item.name)}</span>
-                            ${isActive ? '<span class="px-1.5 py-0.5 rounded bg-blue text-white text-[9px] uppercase shrink-0">Active</span>' : ''}
-                        </p>
-                        <p class="text-[10px] font-bold text-slate-400">${escapeHtml(item.gridSize || '6x5')} &middot; ${escapeHtml(item.slideStyle || 'chutes')}</p>
-                    </button>
-                    <button type="button" data-dup-id="${escapeHtml(item.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-blue hover:bg-blue/10 transition-colors" title="Duplicate board" aria-label="Duplicate board">
-                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                    </button>
-                    <button type="button" data-delete-id="${escapeHtml(item.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-pink hover:bg-pink/10 transition-colors" title="Delete board" aria-label="Delete board">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
-            `;
-        }).join('');
-
-        hydrateIcons(list);
-
-        list.querySelectorAll('[data-load-id]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const item = state.savedSets.find(s => s.id === btn.dataset.loadId);
-                if (item) applySavedSet(item);
-            });
-        });
-
-        list.querySelectorAll('[data-dup-id]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const item = state.savedSets.find(s => s.id === btn.dataset.dupId);
-                if (!item) return;
-                const now = Date.now();
-                const copyId = 'cl_' + now;
-                const copy = {
-                    ...item,
-                    id: copyId,
-                    name: `${item.name} (Copy)`,
-                    createdAt: now,
-                    updatedAt: now,
-                    lastUsed: now,
-                    usageCount: 0
-                };
-                state.savedSets.unshift(copy);
-                persistSavedSets();
-                showToast(`Duplicated as "${copy.name}"`, 'success');
-            });
-        });
-
-        list.querySelectorAll('[data-delete-id]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const id = btn.dataset.deleteId;
-                const item = state.savedSets.find(s => s.id === id);
-                openConfirm('Delete Board?', `Remove "${item?.name || 'this board'}" from your saved library?`, () => {
-                    state.savedSets = state.savedSets.filter(s => s.id !== id);
-                    if (state.activeSetId === id) {
-                        state.activeSetId = null;
-                        const nameInput = document.getElementById('set-name-input');
-                        if (nameInput) nameInput.value = '';
-                    }
-                    persistSavedSets();
-                    showToast('Board deleted.', 'info');
-                });
-            });
-        });
-    }
-
-    function applySavedSet(item) {
-        state.savedPlayerNames = null;
-        hasSavedLinks = Array.isArray(item.links);
-        hasSavedBonusTiles = Boolean(item.bonusTiles && typeof item.bonusTiles === 'object');
-        applyWorkspaceData({ ...item, activeSetId: item.id });
-        initPlayers(state.playerCount, { names: state.savedPlayerNames, skipRender: true });
-        const now = Date.now();
-        item.updatedAt = now;
-        item.lastUsed = now;
-        item.usageCount = (item.usageCount || 0) + 1;
-        const nameInput = document.getElementById('set-name-input');
-        if (nameInput) nameInput.value = item.name || '';
-        try { localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify(state.savedSets)); } catch (e) {}
-        applyPage();
-        buildBoard({ keepLinks: hasSavedLinks, preserveBonus: hasSavedBonusTiles });
-        renderSavedSetsList();
-        playSound('pop');
-        showToast(`Loaded "${item.name}"`, 'success');
-    }
-
-    // ============================
     // TOGGLES & UI HELPERS
     // ============================
     function switchSidebarTab(tabId) {
         state.activeTab = tabId;
-        ['prompts', 'board', 'library'].forEach(t => {
+        ['prompts', 'board'].forEach(t => {
             const panel = document.getElementById(`tab-panel-${t}`);
             if (panel) panel.classList.toggle('hidden', t !== tabId);
             const tabBtn = document.querySelector(`[data-sidebar-tab="${t}"]`);
@@ -2759,25 +2533,34 @@
         preparePrint(false);
     });
 
-    document.addEventListener('DOMContentLoaded', async () => {
+    document.addEventListener('DOMContentLoaded', () => {
         syncThemeButtonAria();
         initSoundState();
-        if (typeof requireAuth === 'function') await requireAuth();
         document.body.classList.remove('opacity-0');
 
-        await loadPersistedState();
-        const initialActiveSet = state.activeSetId ? state.savedSets.find(s => s.id === state.activeSetId) : null;
-        const initialSetNameInput = document.getElementById('set-name-input');
-        if (initialSetNameInput && initialActiveSet) {
-            initialSetNameInput.value = initialActiveSet.name || '';
+        chutesSetsLib = initSetsLibrary();
+        const bootData = chutesSetsLib ? chutesSetsLib.initLocal() : null;
+        if (bootData && bootData.workspace) {
+            applyWorkspaceData(bootData.workspace);
+            state.activeSetId = chutesSetsLib.getActiveId();
+        } else {
+            document.getElementById('custom-title').value = PRESETS.past_simple.title;
+            document.getElementById('custom-subtitle').value = PRESETS.past_simple.subtitle;
+            document.getElementById('prompt-input').value = PRESETS.past_simple.prompts.join('\n');
         }
 
         applyPage();
         renderDiceFace(6);
         initPlayers(state.playerCount, { names: state.savedPlayerNames, skipRender: true });
         buildBoard({ keepLinks: hasSavedLinks, preserveBonus: hasSavedBonusTiles, skipPersist: true });
+        updatePromptCountPill();
         updateActivePromptCard(1);
         hydrateIcons(document);
+        chutesSetsLib?.renderBar();
+
+        if (chutesSetsLib) {
+            chutesSetsLib.syncFromCloud().catch(() => {});
+        }
 
         // Dark mode toggle
         document.getElementById('theme-btn').addEventListener('click', () => {
@@ -3065,38 +2848,6 @@
         document.getElementById('help-got-it-btn').addEventListener('click', () => closeModal('helpModal'));
         helpModal.addEventListener('click', (e) => { if (e.target === helpModal) closeModal('helpModal'); });
 
-        // Library Search, Sort, New, Save, Save As Copy
-        document.getElementById('library-sort').addEventListener('change', renderSavedSetsList);
-        document.getElementById('library-search').addEventListener('input', renderSavedSetsList);
-        document.getElementById('library-search-clear').addEventListener('click', () => {
-            document.getElementById('library-search').value = '';
-            renderSavedSetsList();
-        });
-
-        document.getElementById('close-set-btn').addEventListener('click', () => {
-            state.activeSetId = null;
-            const setNameInputEl = document.getElementById('set-name-input');
-            if (setNameInputEl) setNameInputEl.value = '';
-            updateActiveSetBanner();
-            renderSavedSetsList();
-            persistState();
-        });
-
-        document.getElementById('new-set-btn').addEventListener('click', () => {
-            openConfirm('Start New Board?', 'This will detach from any active saved board and start a blank workspace.', () => {
-                state.activeSetId = null;
-                const setNameInputEl = document.getElementById('set-name-input');
-                if (setNameInputEl) setNameInputEl.value = '';
-                updateActiveSetBanner();
-                document.getElementById('custom-title').value = 'New Slides & Ladders';
-                document.getElementById('custom-subtitle').value = 'Roll the die, move your counter, and complete each square!';
-                document.getElementById('prompt-input').value = '';
-                renderSavedSetsList();
-                buildBoard({ keepLinks: false });
-                showToast('Started a fresh blank board', 'info');
-            });
-        });
-
         // Bulk Import Modal
         const chutesBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
             id: 'chutes-bulk-import-overlay',
@@ -3207,142 +2958,17 @@ fly | flew`,
 
         document.getElementById('bulk-import-btn')?.addEventListener('click', () => chutesBulkModal?.open());
 
-        // Save Modal & Inline Save Controls
-        const saveModal = document.getElementById('saveModal');
-        const saveInput = document.getElementById('save-set-input');
-        const setNameInputEl = document.getElementById('set-name-input');
-
-        const confirmSave = (explicitName, { forceNew = false } = {}) => {
-            const name = (typeof explicitName === 'string' ? explicitName : saveInput.value).trim();
-            if (!name) {
-                showToast('Please enter a board name.', 'warning');
-                return;
-            }
-            const now = Date.now();
-            const ws = getWorkspaceData();
-            const existingIdx = (!forceNew && state.activeSetId) ? state.savedSets.findIndex(s => s.id === state.activeSetId) : -1;
-            const isSameName = existingIdx >= 0 && (state.savedSets[existingIdx].name || '').trim().toLowerCase() === name.toLowerCase();
-
-            if (isSameName) {
-                state.savedSets[existingIdx] = {
-                    ...state.savedSets[existingIdx],
-                    ...ws,
-                    name,
-                    updatedAt: now,
-                    lastUsed: now,
-                    usageCount: (state.savedSets[existingIdx].usageCount || 0) + 1
-                };
-                if (setNameInputEl) setNameInputEl.value = name;
-                closeModal('saveModal');
-                persistSavedSets();
-                playSound('ladder');
-                showToast(`Updated "${name}"!`, 'success');
-            } else {
-                const id = 'cl_' + now;
-                const payload = {
-                    id,
-                    name,
-                    createdAt: now,
-                    updatedAt: now,
-                    lastUsed: now,
-                    usageCount: 1,
-                    ...ws,
-                    activeSetId: id
-                };
-                state.savedSets.unshift(payload);
-                state.activeSetId = id;
-                if (setNameInputEl) setNameInputEl.value = name;
-                closeModal('saveModal');
-                persistSavedSets();
-                playSound('ladder');
-                showToast(`Saved "${name}"!`, 'success');
-            }
-        };
-
-        document.getElementById('save-set-btn').addEventListener('click', () => {
-            const inlineName = setNameInputEl ? setNameInputEl.value.trim() : '';
-            if (inlineName) {
-                confirmSave(inlineName);
-                return;
-            }
-            const existing = state.savedSets.find(s => s.id === state.activeSetId);
-            saveInput.value = existing
-                ? existing.name
-                : (document.getElementById('custom-title').value.trim() || 'My Slides & Ladders');
-            openModal('saveModal');
-            saveInput.focus();
-            saveInput.select();
-        });
-
-        document.getElementById('save-as-btn').addEventListener('click', () => {
-            const existing = state.savedSets.find(s => s.id === state.activeSetId);
-            const base = existing?.name || setNameInputEl?.value.trim() || 'My Slides & Ladders';
-            saveInput.value = `${base} (Copy)`;
-            saveModal.dataset.forceNew = 'true';
-            openModal('saveModal');
-            saveInput.focus();
-            saveInput.select();
-        });
-
-        if (setNameInputEl) {
-            setNameInputEl.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    document.getElementById('save-set-btn').click();
-                }
-            });
-        }
-
-        document.getElementById('save-modal-cancel').addEventListener('click', () => {
-            delete saveModal.dataset.forceNew;
-            closeModal('saveModal');
-        });
-        saveModal.addEventListener('click', (e) => {
-            if (e.target === saveModal) {
-                delete saveModal.dataset.forceNew;
-                closeModal('saveModal');
-            }
-        });
-        document.getElementById('save-modal-confirm').addEventListener('click', () => {
-            const forceNew = saveModal.dataset.forceNew === 'true';
-            delete saveModal.dataset.forceNew;
-            confirmSave(undefined, { forceNew });
-        });
-        saveInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                const forceNew = saveModal.dataset.forceNew === 'true';
-                delete saveModal.dataset.forceNew;
-                confirmSave(undefined, { forceNew });
-            } else if (e.key === 'Escape') {
-                e.preventDefault();
-                delete saveModal.dataset.forceNew;
-                closeModal('saveModal');
-            }
-        });
-
-        // Confirm Modal
-        const confirmModal = document.getElementById('confirmModal');
-        document.getElementById('confirmBtnNo').addEventListener('click', closeConfirm);
-        confirmModal.addEventListener('click', (e) => { if (e.target === confirmModal) closeConfirm(); });
-        document.getElementById('confirmBtnYes').addEventListener('click', () => {
-            if (typeof confirmCallback === 'function') confirmCallback();
-            closeConfirm();
-        });
-
         // Global Keyboard Shortcuts
         document.addEventListener('keydown', (e) => {
             const bulkOverlay = document.getElementById('chutes-bulk-import-overlay');
             const isBulkOpen = Boolean(bulkOverlay && bulkOverlay.classList.contains('open'));
+            const isSetsOverlayOpen = Boolean(document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open'));
             const isTileOpen = !document.getElementById('tileModal').classList.contains('hidden');
             const isWinOpen = !document.getElementById('winModal').classList.contains('hidden');
             const isHelpOpen = !document.getElementById('helpModal').classList.contains('hidden');
-            const isSaveOpen = !document.getElementById('saveModal').classList.contains('hidden');
-            const isConfirmOpen = !document.getElementById('confirmModal').classList.contains('hidden');
 
             if (e.key === 'Escape') {
-                if (isConfirmOpen) { closeConfirm(); return; }
-                if (isSaveOpen) { delete saveModal.dataset.forceNew; closeModal('saveModal'); return; }
+                if (isSetsOverlayOpen) return;
                 if (isTileOpen) { closeTileModal(); return; }
                 if (isWinOpen) { closeModal('winModal'); return; }
                 if (isHelpOpen) { closeModal('helpModal'); return; }
@@ -3351,7 +2977,7 @@ fly | flew`,
                 return;
             }
 
-            if (isBulkOpen || isTileOpen || isWinOpen || isHelpOpen || isSaveOpen || isConfirmOpen) {
+            if (isBulkOpen || isSetsOverlayOpen || isTileOpen || isWinOpen || isHelpOpen) {
                 return;
             }
 

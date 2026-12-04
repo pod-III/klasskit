@@ -333,3 +333,183 @@ html.dark body {
 .btn-chunky {
     @apply transition-all active:translate-y-1 active:shadow-none;
 }
+
+/* ========================================================
+   Class Tally Scoped Sets Library Theme (.ct-sets-theme)
+   Restores Class Tally's soft glass pill / smooth card look
+   without altering other tools or printables.
+   ======================================================== */
+.kk-sets-bar.ct-sets-theme {
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    padding: 0.3rem 0.45rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    font-family: 'Fredoka', sans-serif;
+}
+
+.dark .kk-sets-bar.ct-sets-theme {
+    background: #1e293b;
+    border-color: #334155;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.ct-sets-theme .kk-sets-btn {
+    font-family: 'Fredoka', sans-serif;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    border-radius: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.ct-sets-theme .kk-sets-btn:hover:not(:disabled) {
+    transform: none;
+    box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.1);
+}
+
+.ct-sets-theme .kk-sets-btn:active:not(:disabled) {
+    transform: scale(0.95);
+    box-shadow: none;
+}
+
+.dark .ct-sets-theme .kk-sets-btn {
+    border-color: #475569;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.ct-sets-theme [data-kk-bar="save"],
+.ct-sets-theme [data-role="save-current"],
+.ct-sets-theme [data-role="save-confirm"] {
+    background: #22c55e;
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: 0 6px 14px -3px rgba(34, 197, 94, 0.35);
+}
+
+.ct-sets-theme [data-kk-bar="save"]:hover:not(:disabled),
+.ct-sets-theme [data-role="save-current"]:hover:not(:disabled),
+.ct-sets-theme [data-role="save-confirm"]:hover:not(:disabled) {
+    background: #16a34a;
+    box-shadow: 0 8px 18px -4px rgba(34, 197, 94, 0.42);
+}
+
+.ct-sets-theme [data-role="confirm-ok"] {
+    background: #ef4444;
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 6px 14px -3px rgba(239, 68, 68, 0.35);
+}
+
+.ct-sets-theme [data-role="confirm-ok"]:hover:not(:disabled) {
+    background: #dc2626;
+    box-shadow: 0 8px 18px -4px rgba(239, 68, 68, 0.42);
+}
+
+.kk-sets-drawer-overlay.ct-sets-theme,
+.kk-sets-modal-overlay.ct-sets-theme,
+.kk-sets-confirm-overlay.ct-sets-theme {
+    background: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.kk-sets-drawer-overlay.ct-sets-theme .kk-sets-drawer-panel {
+    background: #ffffff;
+    border-left: 1px solid #e2e8f0;
+    border-radius: 2rem 0 0 2rem;
+    box-shadow: -12px 0 40px rgba(15, 23, 42, 0.14);
+    font-family: 'Fredoka', sans-serif;
+}
+
+.dark .kk-sets-drawer-overlay.ct-sets-theme .kk-sets-drawer-panel {
+    background: #1e293b;
+    border-left-color: #334155;
+    box-shadow: -12px 0 40px rgba(0, 0, 0, 0.45);
+}
+
+.ct-sets-theme .kk-sets-drawer-panel > div:first-child,
+.ct-sets-theme .kk-sets-drawer-panel > div:nth-child(2) {
+    border-bottom-width: 1px;
+    border-bottom-color: #e2e8f0;
+}
+
+.dark .ct-sets-theme .kk-sets-drawer-panel > div:first-child,
+.dark .ct-sets-theme .kk-sets-drawer-panel > div:nth-child(2) {
+    border-bottom-color: #334155;
+}
+
+.ct-sets-theme .shadow-hard-sm {
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+.ct-sets-theme .kk-sets-input,
+.ct-sets-theme [data-role="sort"],
+.ct-sets-theme [data-role="export-json"],
+.ct-sets-theme [data-role="import-json"] {
+    border-width: 1.5px;
+    border-color: #e2e8f0;
+    box-shadow: none;
+    border-radius: 0.9rem;
+}
+
+.dark .ct-sets-theme .kk-sets-input,
+.dark .ct-sets-theme [data-role="sort"],
+.dark .ct-sets-theme [data-role="export-json"],
+.dark .ct-sets-theme [data-role="import-json"] {
+    border-color: #475569;
+    background-color: #0f172a;
+}
+
+.ct-sets-theme [data-set-id] {
+    border-width: 1.5px;
+    border-color: #e2e8f0;
+    border-radius: 1.15rem;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.ct-sets-theme [data-set-id]:hover {
+    border-color: #93c5fd;
+    background: rgba(239, 246, 255, 0.6);
+}
+
+.ct-sets-theme [data-set-id].border-blue {
+    border-color: #3b82f6;
+    background: rgba(59, 130, 246, 0.08);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+.dark .ct-sets-theme [data-set-id] {
+    border-color: #334155;
+    background: rgba(15, 23, 42, 0.55);
+}
+
+.dark .ct-sets-theme [data-set-id]:hover {
+    border-color: #60a5fa;
+    background: rgba(30, 41, 59, 0.9);
+}
+
+.dark .ct-sets-theme [data-set-id].border-blue {
+    border-color: #3b82f6;
+    background: rgba(59, 130, 246, 0.16);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+}
+
+.kk-sets-modal-overlay.ct-sets-theme .kk-sets-modal-card,
+.kk-sets-confirm-overlay.ct-sets-theme .kk-sets-modal-card {
+    background: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 2rem;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+    font-family: 'Fredoka', sans-serif;
+}
+
+.dark .kk-sets-modal-overlay.ct-sets-theme .kk-sets-modal-card,
+.dark .kk-sets-confirm-overlay.ct-sets-theme .kk-sets-modal-card {
+    background: #1e293b;
+    border-color: #334155;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+}

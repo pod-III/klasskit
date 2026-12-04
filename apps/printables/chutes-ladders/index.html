@@ -72,6 +72,7 @@
     <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
 
     <!-- Shared KlassKit Styles -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=2" />
@@ -131,28 +132,11 @@
                 </div>
             </div>
 
-            <!-- Active Set Banner -->
-            <div id="active-set-banner" class="hidden animate-pop-in mx-3.5 mt-3 p-2 rounded-xl bg-blue/10 dark:bg-blue/20 border-2 border-blue items-center justify-between gap-2 shrink-0">
-                <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-7 h-7 rounded-lg bg-blue text-white flex items-center justify-center shrink-0 border-2 border-dark">
-                        <i data-lucide="bookmark-check" class="w-3.5 h-3.5"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <p class="text-[9px] font-bold uppercase tracking-wider text-blue leading-none">Active Board</p>
-                        <p id="active-set-name" class="text-xs font-extrabold truncate mt-0.5"></p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <span id="sync-status-badge" class="text-[9px] font-title font-bold uppercase px-1.5 py-0.5 rounded-md bg-green/20 text-green border border-green/40">SAVED</span>
-                    <button id="close-set-btn" type="button" title="Detach from saved board" aria-label="Detach active board"
-                        class="p-1 rounded-lg hover:bg-blue/20 text-slate-500 dark:text-slate-300 transition-colors">
-                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
-            </div>
+            <!-- Standardized Sets Library Control Bar -->
+            <div id="sets-library-slot" class="mx-3.5 mt-3 shrink-0"></div>
 
-            <!-- 3-Tab Studio Switcher -->
-            <div class="px-3.5 pt-3 pb-2 border-b-2 border-dark/15 dark:border-slate-700 grid grid-cols-3 gap-1.5 shrink-0" role="tablist" aria-label="Studio Sections">
+            <!-- 2-Tab Studio Switcher -->
+            <div class="px-3.5 pt-3 pb-2 border-b-2 border-dark/15 dark:border-slate-700 grid grid-cols-2 gap-1.5 shrink-0" role="tablist" aria-label="Studio Sections">
                 <button type="button" data-sidebar-tab="prompts" role="tab" aria-selected="true" class="sidebar-tab active">
                     <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
                     <span>Prompts</span>
@@ -160,11 +144,6 @@
                 <button type="button" data-sidebar-tab="board" role="tab" aria-selected="false" class="sidebar-tab">
                     <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
                     <span>Board</span>
-                </button>
-                <button type="button" data-sidebar-tab="library" role="tab" aria-selected="false" class="sidebar-tab">
-                    <i data-lucide="library" class="w-3.5 h-3.5"></i>
-                    <span>Library</span>
-                    <span id="saved-count" class="px-1.5 py-0.5 rounded-full bg-dark/15 dark:bg-white/15 text-[9px] font-black">0</span>
                 </button>
             </div>
 
@@ -359,50 +338,6 @@
                             <option value="paper">Plain paper</option>
                         </select>
                     </div>
-                </section>
-
-                <!-- TAB 3: SAVED BOARDS LIBRARY -->
-                <section id="tab-panel-library" class="hidden space-y-3">
-                    <!-- Search & Sort -->
-                    <div class="space-y-2">
-                        <div class="relative">
-                            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                            <input id="library-search" type="text" placeholder="Search saved boards..." aria-label="Search saved boards"
-                                class="w-full pl-8 pr-7 py-1.5 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-xs font-bold text-dark dark:text-white focus:border-blue outline-none">
-                            <button id="library-search-clear" type="button" aria-label="Clear search"
-                                class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-pink transition-colors">
-                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>
-
-                        <div class="flex items-center justify-between gap-2">
-                            <select id="library-sort" aria-label="Sort saved boards"
-                                class="flex-1 p-1.5 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-white font-bold text-xs focus:outline-none">
-                                <option value="recent">Sort: Most Recent</option>
-                                <option value="alpha">Sort: A–Z</option>
-                                <option value="popular">Sort: Most Played</option>
-                            </select>
-                            <button id="new-set-btn" type="button" title="Start a fresh blank board"
-                                class="px-2.5 py-1.5 bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all font-title font-bold text-[11px] flex items-center gap-1">
-                                <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-blue"></i> NEW
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Save Controls -->
-                    <div class="flex items-center gap-1.5 pt-2 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
-                        <input id="set-name-input" type="text" placeholder="Board name (Enter to save)..." aria-label="Board preset name"
-                            class="flex-1 min-w-0 p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-white font-bold text-xs focus:outline-none focus:border-blue" />
-                        <button id="save-set-btn" type="button" title="Save or update board" class="btn-chunky bg-pink text-white px-3 py-2 rounded-xl text-xs gap-1 shrink-0">
-                            <i data-lucide="save" class="w-3.5 h-3.5"></i> SAVE
-                        </button>
-                        <button id="save-as-btn" type="button" title="Save a separate copy" class="hidden btn-chunky bg-blue text-white px-2.5 py-2 rounded-xl text-xs gap-1 shrink-0">
-                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                        </button>
-                    </div>
-
-                    <!-- Saved Sets List -->
-                    <div id="library-list" class="space-y-2"></div>
                 </section>
             </div>
 
@@ -770,48 +705,6 @@
                 </div>
                 <div class="flex justify-end pt-1">
                     <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- SAVE SET MODAL -->
-    <div id="saveModal" class="hidden fixed inset-0 bg-dark/65 backdrop-blur-md z-[500] items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-sm rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-blue/10 flex items-center gap-3">
-                <div class="w-11 h-11 rounded-2xl bg-blue flex items-center justify-center border-[3px] border-dark shadow-hard-sm shrink-0">
-                    <i data-lucide="bookmark-plus" class="w-5 h-5 text-white"></i>
-                </div>
-                <div>
-                    <h3 class="text-lg font-heading font-bold text-dark dark:text-white uppercase leading-tight">Save Board</h3>
-                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Store this game in your library</p>
-                </div>
-            </div>
-            <div class="p-5 space-y-4">
-                <div>
-                    <label for="save-set-input" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1.5">Board Name</label>
-                    <input id="save-set-input" type="text" placeholder="e.g., Unit 4 Past Simple Review" class="input-chunky w-full px-3.5 py-2.5 text-sm font-bold bg-slate-50 dark:bg-slate-900 text-dark dark:text-white">
-                </div>
-                <div class="flex gap-3">
-                    <button id="save-modal-cancel" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-xs">Cancel</button>
-                    <button id="save-modal-confirm" type="button" class="flex-1 btn-chunky bg-green text-dark py-2.5 rounded-xl text-xs">Save Board</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- CONFIRM MODAL -->
-    <div id="confirmModal" class="hidden fixed inset-0 bg-dark/65 backdrop-blur-md z-[530] items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-sm rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-6 text-center">
-                <div class="w-14 h-14 rounded-2xl bg-pink/15 flex items-center justify-center border-[3px] border-dark mx-auto mb-3">
-                    <i data-lucide="alert-triangle" class="w-7 h-7 text-pink"></i>
-                </div>
-                <h3 id="confirmTitle" class="text-xl font-heading font-bold text-dark dark:text-white uppercase mb-1.5">Are you sure?</h3>
-                <p id="confirmMessage" class="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-5">This action cannot be undone.</p>
-                <div class="flex gap-3">
-                    <button id="confirmBtnNo" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-xs">Cancel</button>
-                    <button id="confirmBtnYes" type="button" class="flex-1 btn-chunky bg-pink text-white py-2.5 rounded-xl text-xs">Yes, Continue</button>
                 </div>
             </div>
         </div>

@@ -137,44 +137,6 @@ function showConfirmToast(message, onConfirm, onCancel) {
     };
 }
 
-function showNewSetConfirm() {
-    return new Promise((resolve, reject) => {
-        const modal = document.getElementById('ws-new-set-confirm');
-        const confirmBtn = document.getElementById('ws-new-set-confirm-yes');
-        const cancelBtn = document.getElementById('ws-new-set-cancel');
-        if (!modal || !confirmBtn || !cancelBtn) {
-            reject(new Error('New-set confirmation modal is missing required elements'));
-            return;
-        }
-
-        const previousFocus = document.activeElement;
-        const cleanup = (confirmed) => {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            confirmBtn.onclick = null;
-            cancelBtn.onclick = null;
-            modal.onclick = null;
-            document.removeEventListener('keydown', onKeydown);
-            if (previousFocus instanceof HTMLElement) previousFocus.focus();
-            resolve(confirmed);
-        };
-        const onKeydown = (event) => {
-            if (event.key === 'Escape') cleanup(false);
-        };
-
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        confirmBtn.onclick = () => cleanup(true);
-        cancelBtn.onclick = () => cleanup(false);
-        modal.onclick = (event) => {
-            if (event.target === modal) cleanup(false);
-        };
-        document.addEventListener('keydown', onKeydown);
-        if (window.lucide) lucide.createIcons();
-        confirmBtn.focus();
-    });
-}
-
 function escapeHtml(text) {
     if (text === undefined || text === null) return '';
     return String(text).replace(/[&<>"']/g, (ch) => ({
@@ -190,18 +152,29 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.lucide) lucide.createIcons();
 });
 
-// --- INDEXEDDB ---
+// --- INDEXEDDB & STANDARDIZED SETS LIBRARY ---
 const DB_NAME = 'WordSearchDB';
 const DB_VERSION = 2;
 const STORE_PRESETS = 'presets';
 const STORE_SETTINGS = 'settings';
 const STORE_PUZZLES = 'savedPuzzles';
+const WS_LOCAL_KEY = 'klasskit_word_search_workspace_v1';
+const WS_SETS_KEY = 'klasskit_word_search_sets_v1';
+const WS_CLOUD_KEY = 'word_search';
 
 let dataBase = null;
 let GRID_SIZE = 10;
 let CELL_SIZE = 45;
-let currentPresetId = null;
 let currentSavedPuzzleId = null;
+let wsSetsLib = null;
+let wsInitializing = true;
+let activePrintTitle = '';
+
+function markWsDirty() {
+    if (!wsInitializing && !IS_PLAYER_WINDOW && wsSetsLib) {
+        wsSetsLib.markDirty();
+    }
+}
 
 function openDB() {
     return new Promise((resolve, reject) => {
@@ -236,118 +209,60 @@ async function initDB() {
     }
 }
 
-async function savePreset(name, data, id = null) {
-    if (!dataBase) throw new Error('Database not initialized');
-    const existing = id !== null && id !== undefined ? await getPreset(id) : null;
-    const now = Date.now();
-    return new Promise((resolve, reject) => {
-        const tx = dataBase.transaction(STORE_PRESETS, 'readwrite');
-        const store = tx.objectStore(STORE_PRESETS);
-        const preset = {
-            name: name.trim(),
-            data: JSON.parse(JSON.stringify(data)),
-            updatedAt: now,
-            lastUsed: now,
-            usageCount: existing ? ((existing.usageCount || 0) + 1) : 1
+function readLegacyWsIDB() {
+    return new Promise((resolve) => {
+        if (!dataBase) {
+            resolve({ presets: [], wordInput: null, currentGame: null, currentPresetId: null });
+            return;
+        }
+        let presets = [];
+        let wordInput = null;
+        let currentGame = null;
+        let currentPresetId = null;
+        let pending = 0;
+        const finish = () => {
+            pending--;
+            if (pending <= 0) {
+                resolve({ presets, wordInput, currentGame, currentPresetId });
+            }
         };
-        if (existing) preset.id = existing.id;
-        const request = existing ? store.put(preset) : store.add(preset);
-        let savedId;
-        request.onsuccess = () => { savedId = request.result; };
-        request.onerror = () => reject(request.error);
-        tx.oncomplete = () => resolve(savedId);
-        tx.onerror = () => reject(tx.error);
+        if (dataBase.objectStoreNames.contains(STORE_PRESETS)) pending++;
+        if (dataBase.objectStoreNames.contains(STORE_SETTINGS)) pending += 3;
+        if (pending === 0) {
+            resolve({ presets: [], wordInput: null, currentGame: null, currentPresetId: null });
+            return;
+        }
+        if (dataBase.objectStoreNames.contains(STORE_PRESETS)) {
+            try {
+                const req = dataBase.transaction(STORE_PRESETS, 'readonly').objectStore(STORE_PRESETS).getAll();
+                req.onsuccess = () => {
+                    presets = Array.isArray(req.result) ? req.result : [];
+                    finish();
+                };
+                req.onerror = finish;
+            } catch (_) {
+                finish();
+            }
+        }
+        if (dataBase.objectStoreNames.contains(STORE_SETTINGS)) {
+            const readSetting = (key, cb) => {
+                try {
+                    const req = dataBase.transaction(STORE_SETTINGS, 'readonly').objectStore(STORE_SETTINGS).get(key);
+                    req.onsuccess = () => { cb(req.result?.value ?? null); finish(); };
+                    req.onerror = finish;
+                } catch (_) {
+                    finish();
+                }
+            };
+            readSetting('wordInput', (v) => { if (typeof v === 'string') wordInput = v; });
+            readSetting('currentGame', (v) => { if (v && typeof v === 'object') currentGame = v; });
+            readSetting('currentPresetId', (v) => { currentPresetId = v; });
+        }
     });
 }
 
-async function getAllPresets() {
-    if (!dataBase) return [];
-    return new Promise((resolve) => {
-        const tx = dataBase.transaction(STORE_PRESETS, 'readonly');
-        const store = tx.objectStore(STORE_PRESETS);
-        const index = store.index('updatedAt');
-        const request = index.getAll();
-        request.onsuccess = () => resolve((request.result || []).reverse());
-    });
-}
-
-async function getPreset(id) {
-    if (!dataBase || id === null || id === undefined) return null;
-    return new Promise((resolve) => {
-        const tx = dataBase.transaction(STORE_PRESETS, 'readonly');
-        const store = tx.objectStore(STORE_PRESETS);
-        const request = store.get(id);
-        request.onsuccess = () => resolve(request.result || null);
-        request.onerror = () => resolve(null);
-    });
-}
-
-async function markPresetUsed(id) {
-    if (!dataBase || id === null || id === undefined) return;
-    const preset = await getPreset(id);
-    if (!preset) return;
-    return new Promise((resolve) => {
-        const tx = dataBase.transaction(STORE_PRESETS, 'readwrite');
-        const store = tx.objectStore(STORE_PRESETS);
-        store.put({
-            ...preset,
-            id: preset.id,
-            lastUsed: Date.now(),
-            usageCount: (preset.usageCount || 0) + 1
-        });
-        tx.oncomplete = () => { syncToCloud(); resolve(); };
-        tx.onerror = () => resolve();
-    });
-}
-
-async function deletePreset(id) {
-    if (!dataBase) throw new Error('Database not initialized');
-    return new Promise((resolve, reject) => {
-        const tx = dataBase.transaction(STORE_PRESETS, 'readwrite');
-        const store = tx.objectStore(STORE_PRESETS);
-        const request = store.delete(id);
-        request.onsuccess = () => resolve();
-        request.onerror = () => reject(request.error);
-    });
-}
-
-async function saveCurrentPresetId(id) {
-    if (!dataBase) return;
-    return new Promise((resolve, reject) => {
-        const tx = dataBase.transaction(STORE_SETTINGS, 'readwrite');
-        tx.objectStore(STORE_SETTINGS).put({ key: 'currentPresetId', value: id });
-        tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error);
-    });
-}
-
-async function getCurrentPresetId() {
-    if (!dataBase) return null;
-    return new Promise((resolve) => {
-        const tx = dataBase.transaction(STORE_SETTINGS, 'readonly');
-        const request = tx.objectStore(STORE_SETTINGS).get('currentPresetId');
-        request.onsuccess = () => resolve(request.result?.value ?? null);
-    });
-}
-
-async function saveWordInput(value) {
-    if (!dataBase) return;
-    return new Promise((resolve, reject) => {
-        const tx = dataBase.transaction(STORE_SETTINGS, 'readwrite');
-        tx.objectStore(STORE_SETTINGS).put({ key: 'wordInput', value });
-        tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error);
-    });
-}
-
-async function getSavedWordInput() {
-    if (!dataBase) return null;
-    return new Promise((resolve, reject) => {
-        const tx = dataBase.transaction(STORE_SETTINGS, 'readonly');
-        const request = tx.objectStore(STORE_SETTINGS).get('wordInput');
-        request.onsuccess = () => resolve(request.result?.value ?? null);
-        request.onerror = () => reject(request.error);
-    });
+async function saveWordInput() {
+    markWsDirty();
 }
 
 // --- STATE ---
@@ -380,30 +295,13 @@ function getCurrentGameSnapshot() {
     };
 }
 
-async function getSavedCurrentGame() {
-    if (!dataBase) return null;
-    return new Promise((resolve, reject) => {
-        const tx = dataBase.transaction(STORE_SETTINGS, 'readonly');
-        const request = tx.objectStore(STORE_SETTINGS).get('currentGame');
-        request.onsuccess = () => resolve(request.result?.value ?? null);
-        request.onerror = () => reject(request.error);
-    });
-}
-
-async function saveCurrentGameData(game) {
-    if (!dataBase) return;
-    return new Promise((resolve, reject) => {
-        const tx = dataBase.transaction(STORE_SETTINGS, 'readwrite');
-        tx.objectStore(STORE_SETTINGS).put({ key: 'currentGame', value: game });
-        tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error);
-    });
+async function saveCurrentGameData() {
+    markWsDirty();
 }
 
 async function saveCurrentGame() {
     if (!State.grid.length) return;
-    await saveCurrentGameData(getCurrentGameSnapshot());
-    syncToCloud();
+    markWsDirty();
 }
 
 function restoreCurrentGame(game) {
@@ -504,6 +402,7 @@ function toggleDifficulty(mode) {
     }
     updateDifficultyLabel();
     Sound.click();
+    markWsDirty();
 }
 
 function updateDifficultyLabel() {
@@ -544,10 +443,6 @@ const els = {
     generateBtn: document.getElementById('generate-btn'),
     giveUpBtn: document.getElementById('give-up-btn'),
     clearBoardBtn: document.getElementById('clear-board-btn'),
-    userPresetNameInput: document.getElementById('userPresetNameInput'),
-    setsList: document.getElementById('sets-list'),
-    savedCount: document.getElementById('saved-count'),
-    setsSort: document.getElementById('sets-sort'),
     savedPuzzleSelect: document.getElementById('savedPuzzleSelect'),
     savedPuzzleNameInput: document.getElementById('savedPuzzleNameInput'),
     bankMode: document.getElementById('ws-bank-mode'),
@@ -555,264 +450,273 @@ const els = {
     emptyBankMsg: document.getElementById('empty-bank-msg')
 };
 
-// --- CLOUD PERSISTENCE ---
+// --- CLOUD PERSISTENCE & STANDARDIZED LIBRARY ---
 let syncTimeout = null;
-async function syncToCloud() {
+function syncToCloud() {
+    if (wsInitializing || IS_PLAYER_WINDOW || !wsSetsLib) return;
     if (syncTimeout) clearTimeout(syncTimeout);
-    syncTimeout = setTimeout(async () => {
-        if (typeof saveProgress !== 'function') return;
-        const presets = await getAllPresets();
-        const puzzles = await getAllSavedPuzzles();
-        await saveProgress('word_search', {
-            presets,
-            puzzles,
-            currentPresetId,
-            wordInput: els.input?.value || '',
-            currentGame: await getSavedCurrentGame()
-        });
-    }, 1500);
+    syncTimeout = setTimeout(() => {
+        wsSetsLib?.syncNow();
+    }, 1200);
 }
 
-async function loadFromCloud() {
-    if (typeof loadProgress !== 'function') return;
-    const cloudData = await loadProgress('word_search');
-    if (cloudData) {
-        const savedInput = await getSavedWordInput();
-        if (savedInput === null && typeof cloudData.wordInput === 'string') {
-            if (els.input) els.input.value = cloudData.wordInput;
-            await saveWordInput(cloudData.wordInput);
-        }
-        if (cloudData.currentGame && !(await getSavedCurrentGame())) {
-            if (restoreCurrentGame(cloudData.currentGame)) {
-                await saveCurrentGameData(cloudData.currentGame);
-            }
-        }
-        if (cloudData.presets && dataBase) {
-            for (const p of cloudData.presets) {
-                const tx = dataBase.transaction(STORE_PRESETS, 'readwrite');
-                const store = tx.objectStore(STORE_PRESETS);
-                const existing = await new Promise(r => {
-                    const req = store.index('name').get(p.name);
-                    req.onsuccess = () => r(req.result);
-                });
-                if (!existing) {
-                    delete p.id;
-                    await new Promise(r => {
-                        const req = store.add(p);
-                        req.onsuccess = () => r();
-                    });
-                }
-            }
-        }
-        if (cloudData.puzzles && dataBase) {
-            for (const p of cloudData.puzzles) {
-                const tx = dataBase.transaction(STORE_PUZZLES, 'readwrite');
-                const store = tx.objectStore(STORE_PUZZLES);
-                const existing = await new Promise(r => {
-                    const req = store.index('name').get(p.name);
-                    req.onsuccess = () => r(req.result);
-                });
-                if (!existing) {
-                    delete p.id;
-                    await new Promise(r => {
-                        const req = store.add(p);
-                        req.onsuccess = () => r();
-                    });
-                }
-            }
-        }
-        await renderPresetSelector();
-        await renderSavedPuzzleSelector();
-    }
+function getWsWorkspaceSnapshot() {
+    return {
+        words: els.input?.value || '',
+        size: String(els.sizeSlider?.value || 10),
+        allowBackwards: Boolean(Difficulty.allowBackwards),
+        allowDiagonal: Boolean(Difficulty.allowDiagonal),
+        bankMode: Settings.bankMode,
+        letterCase: Settings.letterCase,
+        printTitle: activePrintTitle || '',
+        currentGame: State.grid.length ? getCurrentGameSnapshot() : null,
+    };
 }
 
-// --- SAVED WORD SETS (Crossword-style inline card list) ---
-async function renderPresetSelector() {
-    const presets = await getAllPresets();
-    if (els.savedCount) els.savedCount.textContent = String(presets.length);
-    const list = els.setsList || document.getElementById('sets-list');
-    if (!list) return;
-
-    if (currentPresetId !== null && currentPresetId !== undefined) {
-        const stillExists = presets.some(p => String(p.id) === String(currentPresetId));
-        if (!stillExists) {
-            currentPresetId = null;
-            await saveCurrentPresetId(null);
-        }
+function normalizeWsLegacyPreset(p) {
+    if (!p || typeof p !== 'object') return null;
+    if (p._kkSetsV1 || (!p.data && typeof p.words === 'string')) {
+        return p;
     }
-
-    if (presets.length === 0) {
-        list.innerHTML = '<p class="text-slate-400 dark:text-slate-500 text-xs italic">No saved sets yet.</p>';
-        syncToCloud();
-        return;
-    }
-
-    const sort = els.setsSort ? els.setsSort.value : 'recent';
-    const sorted = presets.slice().sort((a, b) => {
-        if (sort === 'alpha') return (a.name || '').localeCompare(b.name || '');
-        if (sort === 'popular') {
-            return (b.usageCount || 0) - (a.usageCount || 0)
-                || ((b.lastUsed || b.updatedAt || 0) - (a.lastUsed || a.updatedAt || 0));
-        }
-        return (b.lastUsed || b.updatedAt || 0) - (a.lastUsed || a.updatedAt || 0);
-    });
-
-    list.innerHTML = '';
-    sorted.forEach((p) => {
-        const isActive = currentPresetId !== null && currentPresetId !== undefined && String(p.id) === String(currentPresetId);
-        const wordCount = (p.data?.words || '').split(',').map(w => w.trim()).filter(Boolean).length;
-        const sizeLabel = p.data?.size ? `${p.data.size}x${p.data.size}` : '10x10';
-
-        const item = document.createElement('div');
-        item.className = `flex items-center gap-2 p-2 rounded-lg border transition-all ${isActive
-            ? 'border-blue bg-blue/10 dark:bg-blue/20'
-            : 'bg-white/60 dark:bg-slate-800/60 border-slate-200 dark:border-slate-500/40 hover:border-blue/40'}`;
-        item.innerHTML = `
-            <button type="button" class="set-row-load flex-1 min-w-0 text-left">
-                <p class="text-sm font-bold text-dark dark:text-slate-100 truncate flex items-center gap-1.5">
-                    <span class="truncate">${escapeHtml(p.name)}</span>
-                    ${isActive ? '<span class="px-1.5 py-0.5 rounded bg-blue text-white text-[9px] font-black uppercase shrink-0">Active</span>' : ''}
-                </p>
-                <p class="text-[10px] text-slate-400 dark:text-slate-500 truncate">${wordCount} words · ${escapeHtml(sizeLabel)}</p>
-            </button>
-            <button type="button" class="set-load-btn p-1.5 bg-blue/10 dark:bg-blue/20 text-blue rounded-md border border-blue/20 hover:bg-blue hover:text-white hover:translate-y-[-1px] active:translate-y-[2px] transition-all" title="Load Set" aria-label="Load word set">
-                <i data-lucide="upload" class="w-3.5 h-3.5 pointer-events-none"></i>
-            </button>
-            <button type="button" class="set-delete-btn p-1.5 bg-pink/10 dark:bg-pink/20 text-pink rounded-md border border-pink/20 hover:bg-pink hover:text-white hover:translate-y-[-1px] active:translate-y-[2px] transition-all" title="Delete Set" aria-label="Delete word set">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>
-            </button>
-        `;
-
-        const handleLoad = async () => {
-            await loadPresetObject(p);
-            await markPresetUsed(p.id);
-            await renderPresetSelector();
-            Sound.click();
-            showToast(`Loaded "${p.name}"`, 'success');
-        };
-
-        item.querySelector('.set-row-load').addEventListener('click', handleLoad);
-        item.querySelector('.set-load-btn').addEventListener('click', handleLoad);
-        item.querySelector('.set-delete-btn').addEventListener('click', () => {
-            showConfirmToast(`Delete "${p.name}"?`, async () => {
-                await deletePreset(p.id);
-                if (String(currentPresetId) === String(p.id)) {
-                    currentPresetId = null;
-                    if (els.userPresetNameInput) els.userPresetNameInput.value = '';
-                    await saveCurrentPresetId(null);
-                }
-                Sound.back();
-                await renderPresetSelector();
-                showToast('Set deleted!', 'success');
-            });
-        });
-
-        list.appendChild(item);
-    });
-    if (window.lucide) lucide.createIcons();
-    syncToCloud();
+    const d = p.data && typeof p.data === 'object' ? p.data : {};
+    const titleStr = (typeof p.name === 'string' && p.name.trim()) || (typeof p.title === 'string' && p.title.trim()) || 'Untitled Set';
+    const createdAt = Number(p.createdAt || p.updatedAt || p.lastUsed) || Date.now();
+    const updated = Number(p.lastUsed || p.updatedAt || p.updated || createdAt) || createdAt;
+    const legacyId = p.id != null
+        ? (String(p.id).startsWith('ws_idb_') ? String(p.id) : `ws_idb_${p.id}`)
+        : `ws_legacy_${createdAt}_${titleStr.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 24)}`;
+    return {
+        id: legacyId,
+        name: titleStr,
+        title: titleStr,
+        words: typeof d.words === 'string' ? d.words : '',
+        size: String(d.size || '10'),
+        allowBackwards: Boolean(d.allowBackwards),
+        allowDiagonal: Boolean(d.allowDiagonal),
+        bankMode: d.bankMode && ['full', 'hints', 'count'].includes(d.bankMode) ? d.bankMode : 'full',
+        letterCase: d.letterCase && ['upper', 'lower'].includes(d.letterCase) ? d.letterCase : 'upper',
+        printTitle: d.printTitle || titleStr,
+        createdAt,
+        updated,
+        updatedAt: updated,
+        lastUsed: updated,
+        usageCount: Number.isFinite(Number(p.usageCount)) ? Math.max(0, Math.floor(Number(p.usageCount))) : 0,
+    };
 }
 
-async function loadPresetObject(preset) {
-    if (!preset) return;
-    currentPresetId = preset.id;
-    els.input.value = preset.data?.words || '';
-    await saveWordInput(els.input.value);
-    els.sizeSlider.value = preset.data?.size || '10';
-    els.sizeDisplay.innerText = `${els.sizeSlider.value}x${els.sizeSlider.value}`;
-    if (els.userPresetNameInput) els.userPresetNameInput.value = preset.name || '';
-    Difficulty.allowBackwards = Boolean(preset.data?.allowBackwards);
-    Difficulty.allowDiagonal = Boolean(preset.data?.allowDiagonal);
-    document.getElementById('toggle-backwards')?.classList.toggle('active', Difficulty.allowBackwards);
-    document.getElementById('toggle-diagonal')?.classList.toggle('active', Difficulty.allowDiagonal);
-    updateDifficultyLabel();
-    if (preset.data?.bankMode && ['full', 'hints', 'count'].includes(preset.data.bankMode)) {
-        Settings.bankMode = preset.data.bankMode;
-    }
-    if (preset.data?.letterCase && ['upper', 'lower'].includes(preset.data.letterCase)) {
-        Settings.letterCase = preset.data.letterCase;
-    }
-    applyPrefsToControls();
-    saveLocalPrefs();
-    await saveCurrentPresetId(preset.id);
-}
-
-async function saveCurrentUserPreset() {
-    const rawName = (els.userPresetNameInput?.value || '').trim();
-    const content = (els.input?.value || '').trim();
-    if (!rawName) {
-        els.userPresetNameInput?.focus();
-        Sound.error();
-        showToast('Enter a set name first', 'warning');
-        return;
-    }
-    if (!content) {
-        els.input?.focus();
-        Sound.error();
-        showToast('Add some words before saving', 'warning');
-        return;
-    }
+function applyWsWorkspaceData(data, ctx = {}) {
+    if (!data || typeof data !== 'object') return;
+    const src = data.data && typeof data.data === 'object' ? data.data : data;
+    const prevInit = wsInitializing;
+    wsInitializing = true;
     try {
-        const data = {
-            words: els.input.value,
-            size: els.sizeSlider.value,
-            allowBackwards: Difficulty.allowBackwards,
-            allowDiagonal: Difficulty.allowDiagonal,
-            bankMode: Settings.bankMode,
-            letterCase: Settings.letterCase
-        };
-        const id = await savePreset(rawName, data, currentPresetId);
-        currentPresetId = id;
-        if (els.userPresetNameInput) els.userPresetNameInput.value = rawName;
-        await saveCurrentPresetId(id);
-        await saveWordInput(els.input.value);
-        await renderPresetSelector();
-        Sound.success();
-        showToast(`Saved "${rawName}"!`, 'success');
-    } catch (e) {
-        Sound.error();
-        showToast('Failed to save set', 'error');
+        if (typeof src.words === 'string' && els.input) {
+            els.input.value = src.words;
+        }
+        const sizeVal = parseInt(src.size, 10);
+        if (Number.isFinite(sizeVal) && sizeVal >= 6 && sizeVal <= 20 && els.sizeSlider) {
+            els.sizeSlider.value = String(sizeVal);
+            if (els.sizeDisplay) els.sizeDisplay.innerText = `${sizeVal}x${sizeVal}`;
+        }
+        if (src.allowBackwards !== undefined) {
+            Difficulty.allowBackwards = Boolean(src.allowBackwards);
+            document.getElementById('toggle-backwards')?.classList.toggle('active', Difficulty.allowBackwards);
+        }
+        if (src.allowDiagonal !== undefined) {
+            Difficulty.allowDiagonal = Boolean(src.allowDiagonal);
+            document.getElementById('toggle-diagonal')?.classList.toggle('active', Difficulty.allowDiagonal);
+        }
+        updateDifficultyLabel();
+        if (src.bankMode && ['full', 'hints', 'count'].includes(src.bankMode)) {
+            Settings.bankMode = src.bankMode;
+        }
+        if (src.letterCase && ['upper', 'lower'].includes(src.letterCase)) {
+            Settings.letterCase = src.letterCase;
+        }
+        applyPrefsToControls();
+        saveLocalPrefs();
+        if (typeof src.printTitle === 'string') {
+            activePrintTitle = src.printTitle;
+        } else if (typeof src.sheetTitle === 'string') {
+            activePrintTitle = src.sheetTitle;
+        } else if (typeof src.title === 'string' && ctx.source === 'library') {
+            activePrintTitle = src.title;
+        }
+        if (src.currentGame && Array.isArray(src.currentGame.grid) && src.currentGame.grid.length > 0) {
+            restoreCurrentGame(src.currentGame);
+        }
+    } finally {
+        wsInitializing = prevInit;
     }
 }
 
-async function beginNewUserPreset() {
-    currentPresetId = null;
-    currentSavedPuzzleId = null;
-    if (els.input) els.input.value = '';
-    if (els.userPresetNameInput) {
-        els.userPresetNameInput.value = '';
-        els.userPresetNameInput.focus();
-    }
-    if (els.savedPuzzleNameInput) els.savedPuzzleNameInput.value = '';
-    if (els.savedPuzzleSelect) els.savedPuzzleSelect.value = '';
-    await saveCurrentPresetId(null);
-    await saveWordInput('');
-    clearCurrentGame();
-    await saveCurrentGameData(getCurrentGameSnapshot());
-    broadcastFullState();
-    syncToCloud();
-    await renderPresetSelector();
-    Sound.click();
-    showToast('Detached — type a name and click SAVE for a new set', 'info');
-}
+function initWsSetsLib() {
+    if (IS_PLAYER_WINDOW || wsSetsLib || !window.KlassKitSets) return wsSetsLib;
+    wsSetsLib = window.KlassKitSets.create({
+        id: 'word-search-sets',
+        appId: 'word-search',
+        title: 'My Library',
+        accentColor: 'orange',
+        unitLabel: 'word set',
+        unitLabelPlural: 'word sets',
+        untitledLabel: 'Untitled Set',
+        unsavedSessionLabel: 'Unsaved word list',
+        mountBar: '#sets-library-slot',
+        enableCtrlS: true,
+        storageKey: WS_LOCAL_KEY,
+        libraryKey: WS_SETS_KEY,
+        cloudToolKey: WS_CLOUD_KEY,
+        getWorkspace: () => getWsWorkspaceSnapshot(),
+        applyWorkspace: (data, ctx) => applyWsWorkspaceData(data, ctx),
+        createBlankWorkspace: () => {
+            const prevInit = wsInitializing;
+            wsInitializing = true;
+            activePrintTitle = '';
+            currentSavedPuzzleId = null;
+            if (els.input) els.input.value = '';
+            if (els.savedPuzzleNameInput) els.savedPuzzleNameInput.value = '';
+            if (els.savedPuzzleSelect) els.savedPuzzleSelect.value = '';
+            clearCurrentGame();
+            broadcastFullState();
+            wsInitializing = prevInit;
+        },
+        serializeSet: (payload, title) => {
+            const src = payload && payload.data && typeof payload.data === 'object' ? payload.data : (payload || {});
+            const printTitle = (typeof src.printTitle === 'string' && src.printTitle.trim()) ? src.printTitle.trim() : title;
+            return {
+                words: typeof src.words === 'string' ? src.words : '',
+                size: String(src.size || '10'),
+                allowBackwards: Boolean(src.allowBackwards),
+                allowDiagonal: Boolean(src.allowDiagonal),
+                bankMode: src.bankMode && ['full', 'hints', 'count'].includes(src.bankMode) ? src.bankMode : 'full',
+                letterCase: src.letterCase && ['upper', 'lower'].includes(src.letterCase) ? src.letterCase : 'upper',
+                printTitle,
+            };
+        },
+        deserializeSet: (record) => {
+            const src = record && record.data && typeof record.data === 'object' ? record.data : (record || {});
+            return {
+                words: typeof src.words === 'string' ? src.words : '',
+                size: String(src.size || '10'),
+                allowBackwards: Boolean(src.allowBackwards),
+                allowDiagonal: Boolean(src.allowDiagonal),
+                bankMode: src.bankMode || 'full',
+                letterCase: src.letterCase || 'upper',
+                printTitle: src.printTitle || record?.sheetTitle || record?.title || record?.name || '',
+            };
+        },
+        getSetMeta: (rec) => {
+            const wordsStr = rec?.data?.words ?? rec?.words ?? '';
+            const count = String(wordsStr).split(/[,\n]+/).map(w => w.trim()).filter(Boolean).length;
+            const sizeVal = rec?.data?.size ?? rec?.size ?? '10';
+            return `${count} word${count === 1 ? '' : 's'} · ${sizeVal}×${sizeVal}`;
+        },
+        legacyImport: async ({ currentSets, currentWorkspace, deletedIds }) => {
+            const legacy = await readLegacyWsIDB();
+            const importedSets = [];
+            const existingKeys = new Set((currentSets || []).map((s) => `${s.id}::${s.name || s.title || ''}`));
+            const existingNames = new Set((currentSets || []).map((s) => `${s.name || s.title || ''}::${s.createdAt || ''}`));
+            let mappedActiveId = null;
 
-async function createNewUserPreset() {
-    const content = els.input?.value || '';
-    const name = (els.userPresetNameInput?.value || '').trim();
-    let hasUnsavedChanges = Boolean(content.trim() || name);
+            for (const raw of (legacy.presets || [])) {
+                const norm = normalizeWsLegacyPreset(raw);
+                if (!norm) continue;
+                if (deletedIds && deletedIds[String(norm.id)]) continue;
+                const nameKey = `${norm.name}::${norm.createdAt || ''}`;
+                if (existingKeys.has(`${norm.id}::${norm.name}`) || existingNames.has(nameKey)) {
+                    if (legacy.currentPresetId != null && String(raw.id) === String(legacy.currentPresetId)) {
+                        mappedActiveId = norm.id;
+                    }
+                    continue;
+                }
+                importedSets.push(norm);
+                if (legacy.currentPresetId != null && String(raw.id) === String(legacy.currentPresetId)) {
+                    mappedActiveId = norm.id;
+                }
+            }
 
-    if (currentPresetId !== null && currentPresetId !== undefined) {
-        const activePreset = await getPreset(currentPresetId);
-        hasUnsavedChanges = activePreset
-            ? content !== (activePreset.data?.words || '') || name !== (activePreset.name || '').trim()
-            : Boolean(content.trim() || name);
-    }
-
-    if (hasUnsavedChanges) {
-        if (!await showNewSetConfirm()) return;
-    }
-
-    await beginNewUserPreset();
+            const result = {};
+            if (importedSets.length) result.sets = importedSets;
+            if (!currentWorkspace && (legacy.wordInput !== null || legacy.currentGame)) {
+                result.workspace = {
+                    words: legacy.wordInput || '',
+                    size: String(els.sizeSlider?.value || 10),
+                    allowBackwards: Boolean(Difficulty.allowBackwards),
+                    allowDiagonal: Boolean(Difficulty.allowDiagonal),
+                    bankMode: Settings.bankMode,
+                    letterCase: Settings.letterCase,
+                    printTitle: '',
+                    currentGame: legacy.currentGame || null,
+                };
+            }
+            if (mappedActiveId) result.activeId = mappedActiveId;
+            return result;
+        },
+        buildCloudPayload: async ({ workspace, sets, meta, deletedIds }) => {
+            const puzzles = await getAllSavedPuzzles();
+            return {
+                presets: sets,
+                puzzles,
+                currentPresetId: wsSetsLib?.getActiveId() || null,
+                wordInput: workspace?.words || '',
+                currentGame: workspace?.currentGame || null,
+                workspace,
+                sets,
+                meta,
+                deletedIds,
+            };
+        },
+        parseCloudPayload: async (cloudRaw) => {
+            if (!cloudRaw || typeof cloudRaw !== 'object') return {};
+            if (Array.isArray(cloudRaw.puzzles) && dataBase) {
+                for (const p of cloudRaw.puzzles) {
+                    if (!p || !p.name) continue;
+                    const tx = dataBase.transaction(STORE_PUZZLES, 'readwrite');
+                    const store = tx.objectStore(STORE_PUZZLES);
+                    const existing = await new Promise((r) => {
+                        const req = store.index('name').get(p.name);
+                        req.onsuccess = () => r(req.result);
+                        req.onerror = () => r(null);
+                    });
+                    if (!existing) {
+                        const copy = { ...p };
+                        delete copy.id;
+                        await new Promise((r) => {
+                            const req = store.add(copy);
+                            req.onsuccess = () => r();
+                            req.onerror = () => r();
+                        });
+                    }
+                }
+                await renderSavedPuzzleSelector(false);
+            }
+            const rawList = Array.isArray(cloudRaw.sets)
+                ? cloudRaw.sets
+                : (Array.isArray(cloudRaw.presets) ? cloudRaw.presets : []);
+            const sets = rawList.map(normalizeWsLegacyPreset).filter(Boolean);
+            let workspace = cloudRaw.workspace || null;
+            if (!workspace && (typeof cloudRaw.wordInput === 'string' || cloudRaw.currentGame)) {
+                workspace = {
+                    words: typeof cloudRaw.wordInput === 'string' ? cloudRaw.wordInput : '',
+                    size: String(els.sizeSlider?.value || 10),
+                    allowBackwards: Boolean(Difficulty.allowBackwards),
+                    allowDiagonal: Boolean(Difficulty.allowDiagonal),
+                    bankMode: Settings.bankMode,
+                    letterCase: Settings.letterCase,
+                    printTitle: '',
+                    currentGame: cloudRaw.currentGame || null,
+                };
+            }
+            return {
+                workspace,
+                sets,
+                meta: cloudRaw.meta || null,
+                deletedIds: cloudRaw.deletedIds || null,
+            };
+        },
+        onToast: (msg, type) => showToast(msg, type),
+    });
+    return wsSetsLib;
 }
 
 // --- SAVED GRIDS ---
@@ -826,7 +730,7 @@ async function getAllSavedPuzzles() {
     });
 }
 
-async function renderSavedPuzzleSelector() {
+async function renderSavedPuzzleSelector(triggerSync = false) {
     const puzzles = await getAllSavedPuzzles();
     if (!els.savedPuzzleSelect) return;
     els.savedPuzzleSelect.innerHTML = '<option value="">-- Load Saved --</option>';
@@ -837,7 +741,7 @@ async function renderSavedPuzzleSelector() {
         if (p.id === currentSavedPuzzleId) option.selected = true;
         els.savedPuzzleSelect.appendChild(option);
     });
-    syncToCloud();
+    if (triggerSync) syncToCloud();
 }
 
 async function onSavedPuzzleSelect() {
@@ -879,7 +783,7 @@ async function saveCurrentPuzzle() {
         };
         const id = await saveGeneratedPuzzle(name, puzzleData, currentSavedPuzzleId);
         currentSavedPuzzleId = id;
-        await renderSavedPuzzleSelector();
+        await renderSavedPuzzleSelector(true);
         Sound.success();
         showToast('Grid saved!', 'success');
     } catch (e) {
@@ -911,7 +815,7 @@ async function deleteCurrentSavedPuzzle() {
         currentSavedPuzzleId = null;
         if (els.savedPuzzleNameInput) els.savedPuzzleNameInput.value = '';
         if (els.savedPuzzleSelect) els.savedPuzzleSelect.value = '';
-        await renderSavedPuzzleSelector();
+        await renderSavedPuzzleSelector(true);
         Sound.back();
         showToast('Saved grid deleted!', 'success');
     });
@@ -1438,32 +1342,29 @@ window.onload = async () => {
     await initDB();
     if (typeof initWsBulkImportAndPresets === 'function') initWsBulkImportAndPresets();
     if (typeof requireAuth === 'function') await requireAuth();
-    const savedInput = await getSavedWordInput();
-    const sid = await getCurrentPresetId();
-    if (sid) {
-        const p = await getPreset(sid);
-        if (p) {
-            await loadPresetObject(p);
-        }
+
+    initWsSetsLib();
+    wsInitializing = true;
+    const boot = wsSetsLib ? wsSetsLib.initLocal() : { workspace: null };
+    if (boot && boot.workspace) {
+        applyWsWorkspaceData(boot.workspace, { source: 'local' });
     }
-    if (savedInput !== null) {
-        els.input.value = savedInput;
-        await saveWordInput(savedInput);
+    wsInitializing = false;
+    wsSetsLib?.renderBar();
+    if (wsSetsLib) {
+        await wsSetsLib.runLegacyImport();
+        await wsSetsLib.syncFromCloud();
     }
-    const savedGame = await getSavedCurrentGame();
-    if (savedGame) restoreCurrentGame(savedGame);
-    await loadFromCloud();
-    await renderPresetSelector();
-    await renderSavedPuzzleSelector();
+    await renderSavedPuzzleSelector(false);
 
     els.input?.addEventListener('input', () => {
-        saveWordInput(els.input.value).catch((error) => console.error('Failed to save word-search input:', error));
-        syncToCloud();
+        markWsDirty();
     });
 
     if (els.sizeSlider) {
         els.sizeSlider.oninput = (e) => {
             if (els.sizeDisplay) els.sizeDisplay.innerText = `${e.target.value}x${e.target.value}`;
+            markWsDirty();
         };
     }
 
@@ -1471,6 +1372,7 @@ window.onload = async () => {
         r.addEventListener('change', () => {
             Settings.letterCase = r.value === 'lower' ? 'lower' : 'upper';
             saveLocalPrefs();
+            markWsDirty();
             if (State.grid.length) {
                 renderGrid(State.grid.length);
                 renderWordBank(Array.from(State.validWords));
@@ -1482,6 +1384,7 @@ window.onload = async () => {
     els.bankMode?.addEventListener('change', () => {
         Settings.bankMode = els.bankMode.value;
         saveLocalPrefs();
+        markWsDirty();
         if (State.validWords.size) {
             renderWordBank(Array.from(State.validWords));
             broadcastFullState();
@@ -1509,21 +1412,10 @@ window.onload = async () => {
     }
 
     document.getElementById('dedupe-btn')?.addEventListener('click', dedupeWords);
-    document.getElementById('clear-words-btn')?.addEventListener('click', async () => {
+    document.getElementById('clear-words-btn')?.addEventListener('click', () => {
         if (els.input) els.input.value = '';
-        await saveWordInput('');
-        syncToCloud();
+        markWsDirty();
         Sound.back();
-    });
-
-    document.getElementById('save-set-btn')?.addEventListener('click', saveCurrentUserPreset);
-    document.getElementById('new-set-btn')?.addEventListener('click', createNewUserPreset);
-    els.setsSort?.addEventListener('change', renderPresetSelector);
-    els.userPresetNameInput?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            saveCurrentUserPreset();
-        }
     });
 
     els.clearBoardBtn?.addEventListener('click', clearBoardProgress);
@@ -1536,13 +1428,11 @@ window.onload = async () => {
     });
 
     document.querySelectorAll('.preset-btn').forEach(btn => {
-        btn.onclick = async () => {
-            currentPresetId = null;
-            await saveCurrentPresetId(null);
+        btn.onclick = () => {
+            wsSetsLib?.detachActiveSet();
+            activePrintTitle = btn.dataset.title || '';
             if (els.input) els.input.value = btn.dataset.words || '';
-            await saveWordInput(els.input.value);
-            if (els.userPresetNameInput) els.userPresetNameInput.value = btn.dataset.title || '';
-            renderPresetSelector();
+            markWsDirty();
             els.generateBtn?.click();
             Sound.click();
         };
@@ -1654,8 +1544,11 @@ TELESCOPE`,
         async onImport(result, optionValues) {
             const imported = result.items || [];
             if (!imported.length) return false;
-            if (result.title && els.userPresetNameInput) {
-                els.userPresetNameInput.value = result.title;
+            if (!(optionValues && optionValues.append)) {
+                wsSetsLib?.detachActiveSet();
+                activePrintTitle = result.title || '';
+            } else if (result.title && !activePrintTitle) {
+                activePrintTitle = result.title;
             }
             let finalWords = imported;
             if (optionValues && optionValues.append && els.input.value.trim()) {
@@ -1668,8 +1561,7 @@ TELESCOPE`,
             } else {
                 els.input.value = imported.join(', ');
             }
-            await saveWordInput(els.input.value);
-            syncToCloud();
+            markWsDirty();
             if (els.generateBtn?.onclick) {
                 els.generateBtn.click();
             } else {
@@ -1693,15 +1585,13 @@ TELESCOPE`,
                 .map(w => String(w).trim().toUpperCase().replace(/[^A-Z]/g, ''))
                 .filter(Boolean);
             if (!words.length) return;
-            currentPresetId = null;
-            await saveCurrentPresetId(null);
+            wsSetsLib?.detachActiveSet();
+            activePrintTitle = preset.title || '';
             els.input.value = words.join(', ');
-            await saveWordInput(els.input.value);
-            if (els.userPresetNameInput) els.userPresetNameInput.value = preset.title || '';
             currentSavedPuzzleId = null;
             if (els.savedPuzzleNameInput) els.savedPuzzleNameInput.value = '';
             if (els.savedPuzzleSelect) els.savedPuzzleSelect.value = '';
-            renderPresetSelector();
+            markWsDirty();
             await initGame(parseInt(els.sizeSlider.value, 10) || 10, words);
             if (window.innerWidth < 768) toggleControlPanel(true);
             showToast(`Loaded "${preset.title}" (${preset.level})`, 'success');
@@ -1929,7 +1819,8 @@ function preparePrintVersion(asKey = false) {
     const countBanner = document.getElementById('print-count-banner');
     if (!printArea || !gridContainer || !printBank) return;
 
-    const presetName = (els.userPresetNameInput?.value || '').trim();
+    const libTitle = wsSetsLib && wsSetsLib.getActiveId() ? wsSetsLib.getActiveTitle() : '';
+    const presetName = (libTitle || activePrintTitle || '').trim();
     const savedName = (els.savedPuzzleNameInput?.value || '').trim();
     const validPreset = presetName && presetName.toLowerCase() !== 'new preset' && presetName.toLowerCase() !== 'untitled' ? presetName : '';
     const validSaved = savedName && savedName.toLowerCase() !== 'new preset' && savedName.toLowerCase() !== 'untitled' ? savedName : '';

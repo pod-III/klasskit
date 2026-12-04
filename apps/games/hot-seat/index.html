@@ -17,6 +17,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="../../../components/input-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -257,18 +258,9 @@
                     style="background-color: var(--bg-tertiary); border-color: var(--border-secondary)">
                     <h3 class="text-2xl font-heading text-brand-dark dark:text-white">List Manager</h3>
                 </div>
-                <div class="p-4 pb-2 shrink-0" style="background-color: var(--bg-tertiary)">
-                    <div class="flex gap-2">
-                        <button id="tab-presets" onclick="showWordTab('presets')"
-                            class="tab-button bg-white dark:bg-slate-700 text-brand-dark dark:text-white py-2 px-4 rounded-lg text-sm font-heading border-2 shadow-sm"
-                            style="border-color: var(--border-primary)">Presets</button>
-                        <button id="tab-custom" onclick="showWordTab('custom')"
-                            class="tab-button text-slate-500 py-2 px-4 rounded-lg text-sm font-heading hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">My
-                            Lists</button>
-                    </div>
-                </div>
-                <div id="content-presets" class="flex-grow overflow-y-auto custom-scrollbar p-4 pt-0 min-h-0">
-                    <p class="text-xs font-bold text-slate-400 uppercase mb-3 mt-2">Default Lists</p>
+                <div id="sets-library-slot" class="p-3 shrink-0 border-b-2" style="border-color: var(--border-secondary)"></div>
+                <div id="content-presets" class="flex-grow overflow-y-auto custom-scrollbar p-4 min-h-0">
+                    <p class="text-xs font-bold text-slate-400 uppercase mb-3">Default Starter Lists</p>
                     <button onclick="loadDefault('easy')"
                         class="w-full text-left flex items-center justify-between bg-white dark:bg-slate-800 border-2 hover:border-brand-green hover:text-brand-green px-3 py-3 rounded-xl text-brand-dark dark:text-white transition-colors mb-2 group"
                         style="border-color: var(--border-secondary)">
@@ -281,18 +273,6 @@
                         <span class="font-bold">Default (Hard)</span>
                         <i data-lucide="chevron-right" class="w-5 h-5 text-slate-300 group-hover:text-brand-orange"></i>
                     </button>
-                </div>
-                <div id="content-custom" class="hidden flex-grow overflow-y-auto custom-scrollbar p-4 pt-0 min-h-0">
-                    <p class="text-xs font-bold text-slate-400 uppercase mb-3 mt-2">Your Saved Lists</p>
-                    <div id="custom-list-container" class="space-y-2"></div>
-                    <p id="no-lists-message" class="text-sm text-slate-400 mt-4 hidden italic">No custom lists saved
-                        yet.</p>
-                </div>
-                <div class="p-4 shrink-0 border-t-2"
-                    style="background-color: var(--surface-card); border-color: var(--border-secondary)">
-                    <p class="text-xs font-bold text-slate-400 uppercase">Current List</p>
-                    <p id="active-list-name" class="font-heading text-xl truncate text-brand-dark dark:text-white">
-                        Default (Easy)</p>
                 </div>
             </div>
 
@@ -321,19 +301,11 @@
                         style="border-color: var(--border-primary)" placeholder="Apple, Banana, Cat..."></textarea>
                 </div>
 
-                <div class="p-5 shrink-0 flex flex-col md:flex-row gap-3 border-t-2"
+                <div class="p-5 shrink-0 flex justify-end gap-3 border-t-2"
                     style="background-color: var(--bg-tertiary); border-color: var(--border-secondary)">
-                    <input type="text" id="save-list-name" placeholder="Name your list (e.g., Vocab Week 3)"
-                        class="flex-grow border-2 rounded-xl p-3 bg-white dark:bg-slate-800 text-brand-dark dark:text-white font-body text-sm outline-none focus:border-brand-blue font-bold"
-                        style="border-color: var(--border-primary)">
-                    <div class="flex gap-2">
-                        <button onclick="saveCurrentList()"
-                            class="btn-chunky bg-brand-orange text-white px-4 py-3 rounded-xl text-sm whitespace-nowrap shadow-none flex-1 md:flex-none">SAVE
-                            NEW</button>
-                        <button onclick="saveWords()"
-                            class="btn-chunky bg-brand-green text-brand-dark px-6 py-3 rounded-xl text-sm whitespace-nowrap shadow-none flex-1 md:flex-none">USE
-                            LIST</button>
-                    </div>
+                    <button onclick="saveWords()"
+                        class="btn-chunky bg-brand-green text-brand-dark px-8 py-3 rounded-xl text-sm whitespace-nowrap shadow-none">USE
+                        LIST</button>
                 </div>
             </div>
         </div>

@@ -10,6 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
   <script src="/supabase.js"></script>
   <script src="../../../components/input-modal.js"></script>
+  <script src="../../../components/sets-library.js"></script>
 
   <script src="https://unpkg.com/lucide@1.16.0"></script>
   <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
@@ -393,44 +394,12 @@
     <!-- Scrollable body -->
     <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-3">
 
-      <!-- ACTION GRID -->
-      <div class="grid grid-cols-3 gap-2">
-        <button onclick="newSet()" class="btn-chunky bg-white dark:bg-slate-800 py-3 rounded-xl flex flex-col items-center justify-center gap-1 group">
-          <div class="w-8 h-8 rounded-lg bg-blue/10 flex items-center justify-center text-blue group-hover:scale-110 transition-transform">
-            <i data-lucide="file-plus-2" class="w-5 h-5"></i>
-          </div>
-          <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">New Set</span>
-        </button>
-        <button onclick="openSaveAsModal()" class="btn-chunky bg-white dark:bg-slate-800 py-3 rounded-xl flex flex-col items-center justify-center gap-1 group">
-          <div class="w-8 h-8 rounded-lg bg-green/10 flex items-center justify-center text-green group-hover:scale-110 transition-transform">
-            <i data-lucide="save" class="w-5 h-5"></i>
-          </div>
-          <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">Save As</span>
-        </button>
-        <button onclick="clearAll()" class="btn-chunky bg-white dark:bg-slate-800 py-3 rounded-xl flex flex-col items-center justify-center gap-1 group">
-          <div class="w-8 h-8 rounded-lg bg-pink/10 flex items-center justify-center text-pink group-hover:scale-110 transition-transform">
-            <i data-lucide="trash-2" class="w-5 h-5"></i>
-          </div>
-          <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">Clear</span>
-        </button>
-      </div>
-
-      <!-- LIBRARY -->
-      <div class="panel-section space-y-2">
-        <div class="flex items-center justify-between">
-          <div class="section-label">
-            <i data-lucide="library" class="w-3.5 h-3.5 text-blue"></i> Your Library
-          </div>
-          <select id="library-sort" onchange="renderLibrary()" class="bg-transparent text-[10px] font-bold text-slate-500 outline-none cursor-pointer hover:text-blue transition-colors">
-            <option value="recent">Recent</option>
-            <option value="alpha">A-Z</option>
-            <option value="popular">Popular</option>
-          </select>
-        </div>
-        <div id="library-list" class="space-y-1 max-h-[140px] overflow-y-auto custom-scrollbar pr-1">
-          <!-- Populated by JS -->
-        </div>
-      </div>
+      <!-- SAVED SETS LIBRARY + BOARD RESET -->
+      <div id="sets-library-slot"></div>
+      <button onclick="clearAll()" class="btn-chunky w-full bg-white dark:bg-slate-800 py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest text-pink border-2 border-dark dark:border-slate-500">
+        <i data-lucide="trash-2" class="w-4 h-4"></i>
+        <span>Clear Board</span>
+      </button>
 
       <!-- DISPLAY ACTIONS -->
       <div class="panel-section space-y-2">
@@ -700,8 +669,177 @@ function hideLoading() {
 const SESSION_KEY = 'flashcard_displayer_session';
 const ACTIVE_ID_KEY = 'flashcard_displayer_activeId';
 const LIBRARY_KEY = 'flashcard_displayer_library_v2';
-// Note: Images are stored directly on card.src as cloud URLs or data URLs.
-// No IndexedDB — matching the card-maker pattern.
+
+// IndexedDB store exclusively for offline base64 images (never persisted in LocalStorage)
+const FC_IMG_DB_NAME = 'KlassKitFcPlayImgDB';
+const FC_IMG_DB_VERSION = 1;
+const FC_IMG_STORE = 'local_images';
+const FC_IDB_PREFIX = 'kk_idb_img:';
+let _fcImgDBPromise = null;
+const _fcRefToData = new Map();
+const _fcDataToRef = new Map();
+let _fcSetsLib = null;
+let _fcIsHydrating = false;
+let _fcHydrateSeq = 0;
+
+function openFcImgDB() {
+  if (_fcImgDBPromise) return _fcImgDBPromise;
+  _fcImgDBPromise = new Promise((resolve) => {
+    if (typeof indexedDB === 'undefined') { resolve(null); return; }
+    try {
+      const req = indexedDB.open(FC_IMG_DB_NAME, FC_IMG_DB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(FC_IMG_STORE)) {
+          db.createObjectStore(FC_IMG_STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (e) {
+      resolve(null);
+    }
+  });
+  return _fcImgDBPromise;
+}
+
+function putFcImgRecord(id, dataUrl) {
+  openFcImgDB().then((db) => {
+    if (!db) return;
+    try {
+      const tx = db.transaction(FC_IMG_STORE, 'readwrite');
+      tx.objectStore(FC_IMG_STORE).put({ id, dataUrl, updatedAt: Date.now() });
+    } catch (e) {}
+  });
+}
+
+function getFcImgRecord(id) {
+  return openFcImgDB().then((db) => {
+    if (!db) return '';
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(FC_IMG_STORE, 'readonly');
+        const req = tx.objectStore(FC_IMG_STORE).get(id);
+        req.onsuccess = () => resolve((req.result && req.result.dataUrl) || '');
+        req.onerror = () => resolve('');
+      } catch (e) {
+        resolve('');
+      }
+    });
+  });
+}
+
+function externalizeFcImg(val) {
+  if (typeof val !== 'string' || !val) return val || '';
+  if (val.startsWith('data:')) {
+    const existing = _fcDataToRef.get(val);
+    if (existing) return existing;
+    const ref = FC_IDB_PREFIX + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+    _fcDataToRef.set(val, ref);
+    _fcRefToData.set(ref, val);
+    putFcImgRecord(ref, val);
+    return ref;
+  }
+  return val;
+}
+
+async function hydrateFcImg(val) {
+  if (typeof val !== 'string' || !val) return '';
+  if (val.startsWith('data:')) {
+    externalizeFcImg(val);
+    return val;
+  }
+  if (!val.startsWith(FC_IDB_PREFIX)) return val;
+  const cached = _fcRefToData.get(val);
+  if (cached) return cached;
+  const fromDb = await getFcImgRecord(val);
+  if (fromDb) {
+    _fcRefToData.set(val, fromDb);
+    _fcDataToRef.set(fromDb, val);
+  }
+  return fromDb || '';
+}
+
+function externalizeFcCard(c) {
+  if (!c || typeof c !== 'object') return c;
+  let src = c.src;
+  if (typeof src === 'string' && src.startsWith('data:')) {
+    src = externalizeFcImg(src);
+  } else if (!src && c._idbRef) {
+    src = c._idbRef;
+  }
+  const clean = {
+    id: c.id,
+    type: c.type || 'word',
+    label: c.label || '',
+    src: src || null,
+    hidden: Boolean(c.hidden),
+    posX: Number(c.posX) || 0,
+    posY: Number(c.posY) || 0,
+    rot: Number(c.rot) || 0
+  };
+  return clean;
+}
+
+function externalizeFcCards(list) {
+  return Array.isArray(list) ? list.map(externalizeFcCard) : [];
+}
+
+async function hydrateFcCards(list) {
+  if (!Array.isArray(list)) return [];
+  return Promise.all(list.map(async (c) => {
+    if (!c || typeof c !== 'object') return c;
+    let src = c.src;
+    if (typeof src === 'string' && src.startsWith(FC_IDB_PREFIX)) {
+      const resolved = await hydrateFcImg(src);
+      src = resolved || '';
+    }
+    return {
+      id: c.id,
+      type: c.type || 'word',
+      label: c.label || '',
+      src: src || null,
+      hidden: Boolean(c.hidden),
+      posX: Number(c.posX) || 0,
+      posY: Number(c.posY) || 0,
+      rot: Number(c.rot) || 0
+    };
+  }));
+}
+
+function collectFcMediaUrls(obj) {
+  const urls = [];
+  const cardsList = Array.isArray(obj) ? obj : (obj && Array.isArray(obj.cards) ? obj.cards : []);
+  cardsList.forEach((c) => {
+    if (c && c.type === 'img' && typeof c.src === 'string' && c.src.includes('klasskit-media')) {
+      urls.push(c.src);
+    }
+  });
+  return urls;
+}
+
+function getAllReferencedFcMediaUrls(excludeSetId) {
+  const refs = new Set();
+  if (_fcSetsLib) {
+    _fcSetsLib.getSets().forEach((s) => {
+      if (!s || (excludeSetId != null && s.id === excludeSetId)) return;
+      collectFcMediaUrls(s).forEach((u) => refs.add(u));
+    });
+  }
+  collectFcMediaUrls(cards).forEach((u) => refs.add(u));
+  return refs;
+}
+
+function cleanupOrphanedFcMedia(candidateUrls, excludeSetId) {
+  if (!Array.isArray(candidateUrls) || candidateUrls.length === 0 || typeof deleteMediaFromUrl !== 'function') return;
+  const stillReferenced = getAllReferencedFcMediaUrls(excludeSetId);
+  const unique = Array.from(new Set(candidateUrls));
+  unique.forEach((url) => {
+    if (url && url.includes('klasskit-media') && !stillReferenced.has(url)) {
+      deleteMediaFromUrl(url).catch((e) => console.warn('Cloud media delete failed:', e));
+    }
+  });
+}
 
 // ============================================================
 // INIT
@@ -764,98 +902,299 @@ window.onload = async function () {
   }
 };
 
-async function initApp() {
-  // Migrate legacy single-session storage to new format
-  const legacyKey = 'flashcard_displayer_v1';
-  const legacy = localStorage.getItem(legacyKey);
-  if (legacy) {
-    try {
-      const s = JSON.parse(legacy);
-      if (s.cards && s.cards.length > 0) {
-        appState.data.cards = s.cards || [];
-        appState.data.nextId = s.nextId || (appState.data.cards.length + 1);
-        appState.data.viewMode = s.viewMode || 'spread';
-        appState.data.cardSize = s.cardSize || 140;
-        appState.data.cardLayout = s.cardLayout || 'portrait';
-      }
-      localStorage.removeItem(legacyKey);
-    } catch (e) {}
-  }
+function normalizeFcWorkspace(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const list = Array.isArray(src.cards) ? src.cards : (Array.isArray(raw) ? raw : []);
+  const extCards = externalizeFcCards(list);
+  const maxCardId = extCards.reduce((m, c) => Math.max(m, Number(c?.id) || 0), 0);
+  return {
+    name: typeof src.name === 'string' ? src.name : '',
+    cards: extCards,
+    viewMode: src.viewMode === 'grid' ? 'grid' : 'spread',
+    cardSize: Number(src.cardSize) || 140,
+    cardLayout: src.cardLayout === 'landscape' ? 'landscape' : 'portrait',
+    nextId: Math.max(Number(src.nextId) || 1, maxCardId + 1)
+  };
+}
 
-  // Initial cloud sync if local library is empty
-  if (getLibrary().length === 0) {
-    const cloudLibrary = await loadProgress(LIBRARY_KEY);
-    if (cloudLibrary && Array.isArray(cloudLibrary)) {
-      localStorage.setItem(LIBRARY_KEY, JSON.stringify(cloudLibrary));
+function applyFcWorkspaceSync(wsData, ctx) {
+  const norm = normalizeFcWorkspace(wsData);
+  const mySeq = ++_fcHydrateSeq;
+  _fcIsHydrating = true;
+  try {
+    unfocusCard();
+    focusedId = null;
+    appState.activeId = _fcSetsLib ? _fcSetsLib.getActiveId() : null;
+    appState.data = {
+      name: _fcSetsLib && _fcSetsLib.getActiveTitle() ? _fcSetsLib.getActiveTitle() : (norm.name || ''),
+      cards: norm.cards.map((c) => {
+        if (typeof c.src === 'string' && c.src.startsWith(FC_IDB_PREFIX)) {
+          return { ...c, src: _fcRefToData.get(c.src) || '', _idbRef: c.src };
+        }
+        return c;
+      }),
+      viewMode: norm.viewMode,
+      cardSize: norm.cardSize,
+      cardLayout: norm.cardLayout,
+      nextId: norm.nextId
+    };
+    const slider = document.getElementById('size-slider');
+    const sizeLabel = document.getElementById('size-label');
+    if (slider) slider.value = appState.data.cardSize;
+    if (sizeLabel) sizeLabel.textContent = appState.data.cardSize + 'px';
+    updateLayoutButtons();
+    updateActiveIndicator();
+    if (!ctx || ctx.source !== 'init') {
+      render();
+      broadcastFullState();
     }
+  } finally {
+    _fcIsHydrating = false;
   }
 
-  const savedActiveId = localStorage.getItem(ACTIVE_ID_KEY);
-  if (savedActiveId && savedActiveId !== 'null') {
-    await loadSet(parseInt(savedActiveId));
-  } else {
-    const session = localStorage.getItem(SESSION_KEY);
-    if (session) {
+  const hasIdbRefs = norm.cards.some((c) => typeof c.src === 'string' && c.src.startsWith(FC_IDB_PREFIX));
+  if (hasIdbRefs) {
+    hydrateFcCards(norm.cards).then((hydrated) => {
+      if (mySeq !== _fcHydrateSeq) return;
+      _fcIsHydrating = true;
       try {
-        const s = JSON.parse(session);
-        appState.data = { ...appState.data, ...s };
-      } catch (e) {}
-    }
+        appState.data.cards = hydrated;
+        render();
+        broadcastFullState();
+      } finally {
+        _fcIsHydrating = false;
+      }
+    });
   }
+}
 
-  document.getElementById('size-slider').value = cardSize;
-  document.getElementById('size-label').textContent = cardSize + 'px';
+function createFcSetsLibrary() {
+  if (!window.KlassKitSets || IS_PLAYER_WINDOW) return null;
+  return window.KlassKitSets.create({
+    id: 'fc-play',
+    appId: 'fc-play',
+    title: 'Flashcard Library',
+    accentColor: 'blue',
+    unitLabel: 'card',
+    unitLabelPlural: 'cards',
+    untitledLabel: 'Untitled Set',
+    unsavedSessionLabel: 'Unsaved Flashcards',
+    mountBar: '#sets-library-slot',
+    enableCtrlS: true,
+    storageKey: 'kk_fc_play_workspace_v1',
+    libraryKey: 'kk_fc_play_sets_v1',
+    metaKey: 'kk_fc_play_meta_v1',
+    cloudToolKey: LIBRARY_KEY,
+    onToast: (msg, type) => showToast(msg, type === 'error' ? 'error' : type === 'success' ? 'success' : 'info'),
+    onStateChange: ({ currentId, currentTitle }) => {
+      appState.activeId = currentId || null;
+      appState.data.name = currentTitle || '';
+      updateActiveIndicator();
+    },
+    getWorkspace: () => ({
+      name: appState.data.name || '',
+      cards: externalizeFcCards(appState.data.cards),
+      viewMode: appState.data.viewMode || 'spread',
+      cardSize: appState.data.cardSize || 140,
+      cardLayout: appState.data.cardLayout || 'portrait',
+      nextId: appState.data.nextId || 1
+    }),
+    applyWorkspace: (wsData, ctx) => applyFcWorkspaceSync(wsData, ctx),
+    createBlankWorkspace: () => {
+      applyFcWorkspaceSync({
+        name: '',
+        cards: [],
+        viewMode: appState.data.viewMode || 'spread',
+        cardSize: appState.data.cardSize || 140,
+        cardLayout: appState.data.cardLayout || 'portrait',
+        nextId: 1
+      }, { source: 'blank' });
+    },
+    isWorkspacePristine: (ws) => {
+      const norm = normalizeFcWorkspace(ws);
+      return norm.cards.length === 0;
+    },
+    serializeSet: (payload, title) => {
+      const norm = normalizeFcWorkspace(payload);
+      return {
+        title,
+        cards: norm.cards,
+        viewMode: norm.viewMode,
+        cardSize: norm.cardSize,
+        cardLayout: norm.cardLayout,
+        nextId: norm.nextId
+      };
+    },
+    deserializeSet: (rec) => normalizeFcWorkspace(rec),
+    getSetMeta: (rec) => {
+      const len = Array.isArray(rec?.cards) ? rec.cards.length : 0;
+      return len === 1 ? '1 card' : `${len} cards`;
+    },
+    exportSetPayload: (rawOrWs, title) => {
+      const norm = normalizeFcWorkspace(rawOrWs);
+      const exportCards = norm.cards.map((c) => {
+        if (typeof c.src === 'string' && c.src.startsWith(FC_IDB_PREFIX) && _fcRefToData.has(c.src)) {
+          return { ...c, src: _fcRefToData.get(c.src) };
+        }
+        return c;
+      });
+      return {
+        app: 'klasskit-fc-play',
+        version: 2,
+        title,
+        viewMode: norm.viewMode,
+        cardSize: norm.cardSize,
+        cardLayout: norm.cardLayout,
+        nextId: norm.nextId,
+        cards: exportCards
+      };
+    },
+    importSetPayload: (parsed) => {
+      if (!parsed || typeof parsed !== 'object') {
+        showToast('Invalid JSON backup file', 'error');
+        return false;
+      }
+      const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.cards) ? parsed.cards : null);
+      if (!list) {
+        showToast('Invalid Flashcards backup file', 'error');
+        return false;
+      }
+      applyFcWorkspaceSync(normalizeFcWorkspace(parsed), { source: 'import-json' });
+      return {
+        title: String((!Array.isArray(parsed) && (parsed.title || parsed.name)) || 'Imported Flashcards').trim() || 'Imported Flashcards'
+      };
+    },
+    legacyImport: ({ currentSets, currentWorkspace, deletedIds }) => {
+      const delMap = deletedIds || {};
+      const existing = Array.isArray(currentSets) ? currentSets : [];
+      const imported = [];
+      let workspaceUpdate = null;
+
+      try {
+        const rawLib = localStorage.getItem(LIBRARY_KEY);
+        if (rawLib) {
+          const parsedLib = JSON.parse(rawLib);
+          if (Array.isArray(parsedLib)) {
+            parsedLib.forEach((item, idx) => {
+              if (!item || typeof item !== 'object') return;
+              const legId = 'legacy_fc_' + (item.id != null ? item.id : idx);
+              if (delMap[legId]) return;
+              if (existing.some((cs) => cs.id === legId)) return;
+              const norm = normalizeFcWorkspace(item);
+              imported.push({
+                id: legId,
+                title: String(item.name || item.title || 'Saved Set').trim() || 'Saved Set',
+                cards: norm.cards,
+                viewMode: norm.viewMode,
+                cardSize: norm.cardSize,
+                cardLayout: norm.cardLayout,
+                nextId: norm.nextId,
+                createdAt: Number(item.createdAt) || Date.now(),
+                updatedAt: Number(item.lastUsed || item.createdAt) || Date.now(),
+                lastUsed: Number(item.lastUsed) || 0,
+                usageCount: Number(item.usageCount) || 0
+              });
+            });
+          }
+        }
+      } catch (e) {}
+
+      const curNorm = normalizeFcWorkspace(currentWorkspace);
+      if (curNorm.cards.length === 0) {
+        try {
+          const rawSess = localStorage.getItem(SESSION_KEY) || localStorage.getItem('flashcard_displayer_v1');
+          if (rawSess) {
+            const parsedSess = JSON.parse(rawSess);
+            const sessNorm = normalizeFcWorkspace(parsedSess);
+            if (sessNorm.cards.length > 0) {
+              workspaceUpdate = sessNorm;
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (imported.length === 0 && !workspaceUpdate) return null;
+      return { sets: imported, workspace: workspaceUpdate };
+    },
+    parseCloudPayload: (raw) => {
+      if (!raw) return null;
+      if (Array.isArray(raw)) {
+        const sets = raw.map((item, idx) => {
+          if (!item || typeof item !== 'object') return null;
+          const legId = item.id != null && String(item.id).startsWith('legacy_fc_') ? String(item.id) : 'legacy_fc_' + (item.id != null ? item.id : idx);
+          const norm = normalizeFcWorkspace(item);
+          return {
+            id: legId,
+            title: String(item.name || item.title || 'Saved Set').trim() || 'Saved Set',
+            cards: norm.cards,
+            viewMode: norm.viewMode,
+            cardSize: norm.cardSize,
+            cardLayout: norm.cardLayout,
+            nextId: norm.nextId,
+            createdAt: Number(item.createdAt) || Date.now(),
+            updatedAt: Number(item.lastUsed || item.createdAt) || Date.now()
+          };
+        }).filter(Boolean);
+        return { sets, deletedIds: {}, meta: null, workspace: null };
+      }
+      if (typeof raw !== 'object') return null;
+      const sets = Array.isArray(raw.sets)
+        ? raw.sets.map((s) => {
+            const norm = normalizeFcWorkspace(s);
+            return { ...s, cards: norm.cards, viewMode: norm.viewMode, cardSize: norm.cardSize, cardLayout: norm.cardLayout, nextId: norm.nextId };
+          })
+        : [];
+      return {
+        sets,
+        deletedIds: raw.deletedIds && typeof raw.deletedIds === 'object' ? raw.deletedIds : {},
+        meta: raw.meta || (raw.activeSetId ? { id: raw.activeSetId } : null),
+        workspace: raw.workspace ? normalizeFcWorkspace(raw.workspace) : null
+      };
+    },
+    buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+      const ws = normalizeFcWorkspace(workspace);
+      const cleanSets = (Array.isArray(sets) ? sets : []).map((s) => {
+        const norm = normalizeFcWorkspace(s);
+        return { ...s, cards: norm.cards };
+      });
+      return {
+        sets: cleanSets,
+        workspace: ws,
+        meta: meta || null,
+        activeSetId: meta?.id || null,
+        deletedIds: deletedIds || {},
+        v: 2
+      };
+    },
+    cloudAdapter: {
+      deleteSet: async (id, rec) => {
+        cleanupOrphanedFcMedia(collectFcMediaUrls(rec), id);
+      }
+    }
+  });
+}
+
+async function initApp() {
+  await openFcImgDB();
+  _fcSetsLib = createFcSetsLibrary();
+  if (_fcSetsLib) {
+    _fcSetsLib.initLocal();
+    await _fcSetsLib.runLegacyImport();
+    _fcSetsLib.renderBar();
+    await _fcSetsLib.syncFromCloud();
+  }
+  const slider = document.getElementById('size-slider');
+  const sizeLabel = document.getElementById('size-label');
+  if (slider) slider.value = cardSize;
+  if (sizeLabel) sizeLabel.textContent = cardSize + 'px';
   updateLayoutButtons();
-  renderLibrary();
   updateActiveIndicator();
 }
 
-function getLibrary() {
-  const data = localStorage.getItem(LIBRARY_KEY);
-  return data ? JSON.parse(data) : [];
-}
-
-function saveLibrary(library) {
-  localStorage.setItem(LIBRARY_KEY, JSON.stringify(library));
-  saveProgress(LIBRARY_KEY, library).catch(console.error);
-}
-
-function updateSessionPersistence() {
-  localStorage.setItem(SESSION_KEY, JSON.stringify({
-    name: appState.data.name,
-    cards: cards,
-    viewMode: appState.data.viewMode,
-    cardSize: appState.data.cardSize,
-    cardLayout: appState.data.cardLayout,
-    nextId: appState.data.nextId
-  }));
-  localStorage.setItem(ACTIVE_ID_KEY, appState.activeId);
-}
-
-function onContentChange() {
-  updateSessionPersistence();
-  if (appState.activeId) {
-    const library = getLibrary();
-    const index = library.findIndex(item => item.id === appState.activeId);
-    if (index !== -1) {
-      library[index] = {
-        ...library[index],
-        name: appState.data.name,
-        cards: cards,
-        viewMode: appState.data.viewMode,
-        cardSize: appState.data.cardSize,
-        cardLayout: appState.data.cardLayout,
-        nextId: appState.data.nextId,
-        lastUsed: Date.now()
-      };
-      saveLibrary(library);
-    }
-  }
-}
-
-// Backward-compatible session-only save
 function saveState() {
-  onContentChange();
+  if (!_fcIsHydrating && _fcSetsLib) {
+    _fcSetsLib.markDirty({ syncBar: true });
+  }
   broadcastState();
 }
 
@@ -900,134 +1239,13 @@ function broadcastFullState() {
   broadcastState({ immediate: true });
 }
 
-// ============================================================
-// SET LIFECYCLE
-// ============================================================
-function newSet() {
-  unfocusCard();
-  appState.data = {
-    name: '',
-    cards: [],
-    viewMode: appState.data.viewMode,
-    cardSize: appState.data.cardSize,
-    cardLayout: appState.data.cardLayout,
-    nextId: appState.data.nextId
-  };
-  appState.activeId = null;
-  focusedId = null;
-  updateSessionPersistence();
-  updateActiveIndicator();
-  renderLibrary();
-  render();
-  showToast('New set ready', 'info');
-}
-
-async function openSaveAsModal() {
-  const name = await quickPrompt('Enter a name for this set:', appState.data.name || '');
-  if (name === null) return;
-  if (!name.trim()) {
-    showToast('Name is required', 'error');
-    return;
-  }
-  saveAsNew(name.trim());
-}
-
-function saveAsNew(name) {
-  const library = getLibrary();
-  const newId = Date.now();
-  const newEntry = {
-    id: newId,
-    name: name,
-    cards: cards,
-    viewMode: appState.data.viewMode,
-    cardSize: appState.data.cardSize,
-    cardLayout: appState.data.cardLayout,
-    nextId: appState.data.nextId,
-    createdAt: Date.now(),
-    lastUsed: Date.now(),
-    usageCount: 1
-  };
-  library.push(newEntry);
-  saveLibrary(library);
-
-  appState.activeId = newId;
-  appState.data.name = name;
-
-  renderLibrary();
-  updateActiveIndicator();
-  showToast(`Saved as "${name}"`, 'success');
-}
-
-async function loadSet(id) {
-  const library = getLibrary();
-  const item = library.find(i => i.id === id);
-  if (!item) return;
-
-  item.usageCount = (item.usageCount || 0) + 1;
-  item.lastUsed = Date.now();
-  saveLibrary(library);
-
-  appState.activeId = id;
-  appState.data = {
-    name: item.name,
-    cards: [...item.cards],
-    viewMode: item.viewMode || 'spread',
-    cardSize: item.cardSize || 140,
-    cardLayout: item.cardLayout || 'portrait',
-    nextId: item.nextId || 1
-  };
-
-  focusedId = null;
-  document.getElementById('size-slider').value = cardSize;
-  document.getElementById('size-label').textContent = cardSize + 'px';
-  updateLayoutButtons();
-  updateActiveIndicator();
-  renderLibrary();
-  render();
-  showToast(`Loaded ${item.name}`, 'info');
-}
-
-async function deleteLibraryItem(id, event) {
-  if (event) event.stopPropagation();
-  const confirmed = await showConfirmModal('Are you sure you want to delete this set?', {
-    title: 'Delete Set?',
-    confirmText: 'Delete',
-    cancelText: 'Keep',
-    icon: 'trash-2',
-    iconColor: 'red'
-  });
-  if (!confirmed) return;
-
-  // Collect cloud URLs before removing from library
-  const library = getLibrary();
-  const item = library.find(i => i.id === id);
-  const cloudUrls = item && item.cards
-    ? item.cards.filter(c => c.type === 'img' && c.src && c.src.includes('klasskit-media')).map(c => c.src)
-    : [];
-
-  // Immediate library removal
-  const filtered = library.filter(i => i.id !== id);
-  saveLibrary(filtered);
-
-  if (appState.activeId === id) {
-    newSet();
-  } else {
-    renderLibrary();
-  }
-  showToast('Set deleted', 'info');
-
-  // Background cloud delete (fire-and-forget)
-  for (const url of cloudUrls) {
-    deleteMediaFromUrl(url).catch(console.error);
-  }
-}
-
 function updateActiveIndicator() {
   const indicator = document.getElementById('active-indicator');
   const nameEl = document.getElementById('active-set-name');
   const subtitle = document.getElementById('default-subtitle');
+  if (!indicator || !nameEl || !subtitle) return;
 
-  if (appState.activeId) {
+  if (appState.activeId && appState.data.name) {
     indicator.classList.remove('hidden');
     subtitle.classList.add('hidden');
     nameEl.textContent = appState.data.name;
@@ -1035,40 +1253,6 @@ function updateActiveIndicator() {
     indicator.classList.add('hidden');
     subtitle.classList.remove('hidden');
   }
-}
-
-function renderLibrary() {
-  const list = document.getElementById('library-list');
-  const sortBy = document.getElementById('library-sort').value;
-  let library = getLibrary();
-
-  if (library.length === 0) {
-    list.innerHTML = '<p class="text-[10px] text-slate-400 text-center py-4 italic uppercase tracking-widest">Library is empty</p>';
-    return;
-  }
-
-  if (sortBy === 'recent') library.sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0));
-  else if (sortBy === 'alpha') library.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-  else if (sortBy === 'popular') library.sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0));
-
-  list.innerHTML = library.map(item => `
-    <div onclick="loadSet(${item.id})" class="group flex items-center justify-between p-2 rounded-xl border-[1px] cursor-pointer transition-all ${appState.activeId === item.id ? 'bg-blue/10 border-blue/30' : 'border-transparent hover:bg-slate-100 dark:hover:bg-slate-800'}">
-      <div class="flex items-center gap-2 overflow-hidden">
-        <div class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-xs font-black text-slate-500 shrink-0">
-          ${(item.name || 'S').charAt(0).toUpperCase()}
-        </div>
-        <div class="flex flex-col overflow-hidden">
-          <span class="text-xs font-bold truncate text-dark dark:text-slate-200">${item.name || 'Untitled'}</span>
-          <span class="text-[9px] text-slate-400 font-bold uppercase tracking-widest">${item.cards ? item.cards.length : 0} Cards</span>
-        </div>
-      </div>
-      <button onclick="deleteLibraryItem(${item.id}, event)" class="p-1.5 text-slate-300 hover:text-pink opacity-0 group-hover:opacity-100 transition-all">
-        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-      </button>
-    </div>
-  `).join('');
-
-  lucide.createIcons();
 }
 
 // ============================================================
@@ -1189,9 +1373,9 @@ async function removeCard(id) {
   updateCount();
   updateEmptyState();
 
-  // Background cloud delete (fire-and-forget)
+  // Background orphan-safe cloud delete
   if (cloudUrl) {
-    deleteMediaFromUrl(cloudUrl).catch(e => console.error('Cloud delete failed', e));
+    cleanupOrphanedFcMedia([cloudUrl], null);
   }
 }
 
@@ -1320,10 +1504,8 @@ async function clearAll() {
   render();
   showToast('Board cleared', 'info');
 
-  // Background cloud delete (fire-and-forget)
-  for (const url of cloudUrls) {
-    deleteMediaFromUrl(url).catch(console.error);
-  }
+  // Background orphan-safe cloud delete
+  cleanupOrphanedFcMedia(cloudUrls, null);
 }
 
 function updateCardSize(val) {
@@ -1754,6 +1936,8 @@ function showToast(msg, type = 'info') {
 
 // Close focus on Escape
 document.addEventListener('keydown', e => {
+  if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
+  if (e.target?.closest?.('.kk-sets-root, .kk-sets-modal-overlay, .kk-sets-confirm-overlay, .kk-sets-drawer-overlay')) return;
   if (e.key === 'Escape') unfocusCard();
   if (e.key === 'Enter' && document.activeElement.id !== 'word-input') {} // handled by input
 });

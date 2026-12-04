@@ -195,53 +195,9 @@
     }
 
     async function exportWorksheetJSON() {
-      const embeddedImages = {};
-      const qs = state.worksheet.questions || [];
-      const collectId = async (imgId) => {
-        const clean = sanitizeImageRef(imgId);
-        if (!clean || embeddedImages[clean]) return;
-        if (/^data:image\//i.test(clean)) {
-          embeddedImages[clean] = clean;
-          return;
-        }
-        if (!/^https?:/i.test(clean)) {
-          const dataUrl = wsImageCache.get(clean) || await loadWsImageFromDB(clean);
-          if (dataUrl) embeddedImages[clean] = dataUrl;
-        }
-      };
-
-      for (const q of qs) {
-        await collectId(q.imageId);
-        if (Array.isArray(q.options)) {
-          for (const opt of q.options) await collectId(opt.imageId);
-        }
-        if (Array.isArray(q.pairs)) {
-          for (const pair of q.pairs) {
-            await collectId(pair.leftImageId);
-            await collectId(pair.rightImageId);
-          }
-        }
+      if (wsSetsLib) {
+        await wsSetsLib.exportJSON();
       }
-
-      const payload = {
-        format: 'klasskit-worksheet',
-        version: 2,
-        exportedAt: new Date().toISOString(),
-        name: activeSetName || state.worksheet.title || 'Worksheet',
-        worksheet: state.worksheet,
-        embeddedImages
-      };
-
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const slug = (state.worksheet.title || 'worksheet').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'worksheet';
-      a.href = url;
-      a.download = `${slug}.worksheet.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
     }
 
     async function handleImportJsonFile(file) {
@@ -249,39 +205,7 @@
       try {
         const text = await file.text();
         const parsed = JSON.parse(text);
-
-        if (parsed && typeof parsed === 'object' && parsed.embeddedImages && typeof parsed.embeddedImages === 'object') {
-          for (const [imgId, dataUrl] of Object.entries(parsed.embeddedImages)) {
-            if (imgId && typeof dataUrl === 'string' && /^data:image\//i.test(dataUrl)) {
-              await saveWsImageToDB(imgId, dataUrl);
-            }
-          }
-        }
-
-        const candidate = (parsed && parsed.stateData) ? parsed.stateData : parsed;
-        const normalized = normalizeWorksheetState(candidate, { forceNewIds: true });
-        if (!normalized.worksheet || normalized.worksheet.questions.length === 0) {
-          const confirmEmpty = await showConfirmModal(
-            'No questions were found inside this JSON file. Load its title and instructions anyway?',
-            { title: 'Empty Worksheet JSON', confirmText: 'Load Anyway', cancelText: 'Cancel', icon: 'alert-circle', iconColor: 'orange' }
-          );
-          if (!confirmEmpty) return;
-        }
-
-        activeSetId = null;
-        activeSetName = null;
-        loadedPresetId = null;
-        state.viewMode = 'edit';
-        state.showAnswers = false;
-        state.worksheet = normalized.worksheet;
-
-        await migrateInlineImagesToDB(state.worksheet);
-        await hydrateWorksheetImages();
-        saveState();
-        render();
-
-        const nameInput = document.getElementById('set-name-input');
-        if (nameInput) nameInput.value = parsed.name || state.worksheet.title || '';
+        await importWorksheetJsonObject(parsed, { confirmEmpty: true });
       } catch (err) {
         console.error('[WorksheetImportJSON] Failed:', err);
         alert('Could not read that JSON file. Please make sure it is a valid Worksheet Maker JSON export.');
@@ -293,22 +217,18 @@
       const prevSidebarScroll = document.getElementById('sidebar-scroll-body')?.scrollTop || 0;
       const prevRightSidebarScroll = document.getElementById('right-sidebar-scroll-body')?.scrollTop || 0;
       const prevAreaScroll = document.getElementById('previewArea')?.scrollTop || 0;
-      const prevSetsScroll = document.getElementById('sets-list')?.scrollTop || 0;
 
       document.getElementById('app').innerHTML = `${getSidebarHTML()}${getWorkspaceHTML()}${getRightSidebarHTML()}`;
       lucide.createIcons();
 
-      renderLibrary();
-      updateActiveIndicator();
+      if (wsSetsLib) wsSetsLib.renderBar();
       renderPaginatedWorksheetPreview();
 
       const sidebarScrollEl = document.getElementById('sidebar-scroll-body');
       const rightSidebarScrollEl = document.getElementById('right-sidebar-scroll-body');
       const areaEl = document.getElementById('previewArea');
-      const setsEl = document.getElementById('sets-list');
       if (sidebarScrollEl) sidebarScrollEl.scrollTop = prevSidebarScroll;
       if (rightSidebarScrollEl) rightSidebarScrollEl.scrollTop = prevRightSidebarScroll;
-      if (setsEl) setsEl.scrollTop = prevSetsScroll;
 
       if (scrollToBottom && areaEl) {
         setTimeout(() => {
@@ -798,4 +718,5 @@
         state.worksheet.settings = normalizeWorksheetSettings(state.worksheet.settings);
       }
       render();
+      if (wsSetsLib) await wsSetsLib.syncFromCloud();
     })();

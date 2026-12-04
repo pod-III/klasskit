@@ -1,5 +1,5 @@
 // Bump version whenever sw.js changes
-const CACHE_NAME = 'klasskit-v1.9.5';
+const CACHE_NAME = 'klasskit-v1.9.6';
 
 // 1. Pre-cache Core Assets (Static)
 // Note: Use clean paths or keep consistent with how your app navigates
@@ -32,6 +32,7 @@ const PRE_CACHE_ASSETS = [
   './components/input-modal.js',
   './components/bulk-import-modal.js',
   './components/media-manager.js',
+  './components/sets-library.js',
   './css/tailwind.generated.css',
   './css/base.css',
   './css/components.css',

@@ -7,23 +7,31 @@ Object.assign(app, {
             this.restoreViewPreference();
             await LocalDB.init();
 
-            // Load fast from localStorage first so Chromebook renders immediately
-            this.loadLocalState();
-            if (!this._hasImageLibraryStorage) {
-                this.syncSlidesIntoImageLibrary();
+            this.loadImageLibraryLocal();
+            this.initSetsLibrary();
+
+            const boot = this._setsLib ? this._setsLib.initLocal() : null;
+            if (boot && boot.workspace) {
+                this._applySlidesWorkspace(boot.workspace, { source: 'local', record: boot.activeSet });
             }
             if (!this.slides.length) {
                 this.slides = [sanitizeSlide({ id: createSlideId(), layout: 'hero', text: '', theme: 'auto', notes: '' }, 0)];
+            }
+            if (!this._hasImageLibraryStorage) {
+                this.syncSlidesIntoImageLibrary();
             }
 
             this.setupListeners();
             this.setupBulkImport();
             this.renderTemplatesGrid();
             this.render();
-            this.renderLibrary();
+            this._setsLib?.renderBar();
 
-            // Background cloud merge (guarded cleanly for offline / test environments)
-            await this.syncFromCloudOnInit();
+            if (this._setsLib) {
+                await this._setsLib.syncFromCloud();
+            }
+            this._setsInitializing = false;
+            this.render();
         },
 
         restoreViewPreference() {
@@ -33,117 +41,6 @@ Object.assign(app, {
                     this.viewMode = savedView;
                 }
             } catch (e) { }
-        },
-
-        loadLocalState() {
-            try {
-                const libStr = localStorage.getItem(LIBRARY_KEY);
-                if (libStr) this.library = sanitizeLibrary(JSON.parse(libStr));
-
-                const imgLibStr = localStorage.getItem(IMAGE_LIBRARY_KEY);
-                if (imgLibStr !== null) {
-                    this._hasImageLibraryStorage = true;
-                    this.imageLibrary = sanitizeImageLibrary(JSON.parse(imgLibStr));
-                }
-
-                const slidesStr = localStorage.getItem(STORAGE_KEY);
-                if (slidesStr) this.slides = sanitizeDeckSchema(JSON.parse(slidesStr));
-
-                const metaStr = localStorage.getItem(META_KEY);
-                if (metaStr) {
-                    const meta = JSON.parse(metaStr);
-                    if (meta && typeof meta === 'object') {
-                        this.currentDeckId = meta.id || null;
-                        this.currentDeckTitle = (typeof meta.title === 'string' && meta.title.trim()) ? meta.title.trim() : 'Untitled Deck';
-                        this.hasUnsavedChanges = Boolean(meta.unsaved);
-                    }
-                }
-            } catch (e) {
-                console.warn('Could not parse local deck storage:', e);
-            }
-        },
-
-        async syncFromCloudOnInit() {
-            const badge = document.getElementById('sync-badge');
-            const drawerPill = document.getElementById('library-cloud-pill');
-
-            if (typeof requireAuth !== 'function' || typeof loadProgress !== 'function') {
-                if (badge) badge.textContent = 'Local Mode';
-                if (drawerPill) drawerPill.textContent = 'Offline / Local Storage';
-                return;
-            }
-
-            try {
-                await requireAuth();
-                const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
-                if (!user) {
-                    if (badge) badge.textContent = 'Guest Local';
-                    if (drawerPill) drawerPill.textContent = 'Local Storage Ready';
-                    return;
-                }
-
-                if (badge) badge.textContent = 'Cloud Synced';
-                if (drawerPill) drawerPill.textContent = 'Synced to KlassKit Cloud';
-
-                const cloudData = await loadProgress('presentation_data');
-                if (!cloudData || typeof cloudData !== 'object') return;
-
-                let changed = false;
-
-                // Merge libraries safely by deck id, keeping newer updated timestamps
-                if (Array.isArray(cloudData.library)) {
-                    const cloudLib = sanitizeLibrary(cloudData.library);
-                    const mergedMap = new Map();
-                    this.library.forEach((d) => mergedMap.set(d.id, d));
-                    cloudLib.forEach((cd) => {
-                        const existing = mergedMap.get(cd.id);
-                        if (!existing || cd.updated > existing.updated) {
-                            mergedMap.set(cd.id, cd);
-                            changed = true;
-                        }
-                    });
-                    this.library = Array.from(mergedMap.values()).sort((a, b) => (b.updated || 0) - (a.updated || 0));
-                    this.persistLibraryLocal();
-                }
-
-                // Merge cloud images (non-local) into Image Manager
-                if (Array.isArray(cloudData.images)) {
-                    const cloudImgs = sanitizeImageLibrary(cloudData.images);
-                    cloudImgs.forEach((ci) => {
-                        if (!this.imageLibrary.some((existing) => existing.src === ci.src)) {
-                            this.imageLibrary.push(ci);
-                            changed = true;
-                        }
-                    });
-                    if (changed) this.persistImageLibraryLocal();
-                }
-
-                // Adopt cloud workspace only if local workspace is empty/pristine
-                const localIsDefaultEmpty = this.slides.length <= 1 &&
-                    !this.slides[0]?.text?.trim() &&
-                    !this.slides[0]?.image &&
-                    !this.hasUnsavedChanges;
-
-                if (localIsDefaultEmpty && Array.isArray(cloudData.slides) && cloudData.slides.length > 0) {
-                    this.slides = sanitizeDeckSchema(cloudData.slides);
-                    this.registerImagesFromSlides(this.slides, 'Cloud Slide');
-                    if (cloudData.meta) {
-                        this.currentDeckId = cloudData.meta.id || null;
-                        this.currentDeckTitle = cloudData.meta.title || 'Untitled Deck';
-                        this.hasUnsavedChanges = Boolean(cloudData.meta.unsaved);
-                    }
-                    this.persistWorkspaceLocal();
-                    changed = true;
-                }
-
-                if (changed) {
-                    this.render();
-                    this.renderLibrary();
-                }
-            } catch (e) {
-                console.warn('Cloud sync deferred to local mode:', e);
-                if (badge) badge.textContent = 'Local Sync';
-            }
         },
 
         setupListeners() {
@@ -156,11 +53,6 @@ Object.assign(app, {
                     }
                     e.target.value = '';
                 });
-            }
-
-            const importInput = document.getElementById('importInput');
-            if (importInput) {
-                importInput.addEventListener('change', (e) => this.processImport(e.target));
             }
 
             const bulkImgInput = document.getElementById('bulkImagesInput');
@@ -434,25 +326,6 @@ Object.assign(app, {
                     this.recentlyDragged = true;
                     setTimeout(() => { this.recentlyDragged = false; }, 120);
                     gridContainer.querySelectorAll('.grid-card').forEach((c) => c.classList.remove('dragging', 'drag-over'));
-                });
-            }
-
-            // Delegated Library Drawer Events
-            const deckList = document.getElementById('deck-list');
-            if (deckList) {
-                deckList.addEventListener('click', (e) => {
-                    const btn = e.target.closest('[data-deck-action]');
-                    const item = e.target.closest('[data-deck-id]');
-                    if (!item) return;
-                    const deckId = item.getAttribute('data-deck-id');
-                    if (btn) {
-                        e.stopPropagation();
-                        const action = btn.getAttribute('data-deck-action');
-                        if (action === 'delete') this.deleteDeck(deckId);
-                        else if (action === 'duplicate') this.duplicateDeck(deckId);
-                        return;
-                    }
-                    this.loadDeck(deckId);
                 });
             }
 

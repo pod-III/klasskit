@@ -691,11 +691,14 @@
       };
     }
 
-    // ── Cloud & Hybrid Local Set Management ───────────────────────────────────
-    let activeSetId = null;
-    let activeSetName = null;
-    let allSets = [];
-    let sortMode = 'recent';
+    // ── Standardized Library & Cloud Set Management ──────────────────────────
+    const WS_LOCAL_KEY = 'worksheet-maker_state';
+    const WS_PROG_KEY = 'prog_worksheet-maker';
+    const WS_SETS_KEY = 'klasskit_worksheet_maker_sets_v1';
+    const WS_CLOUD_KEY = 'worksheet-maker';
+
+    let wsSetsLib = null;
+    let wsInitializing = true;
 
     function checkValidUuid(id) {
       if (typeof id !== 'string') return false;
@@ -703,633 +706,444 @@
       return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
     }
 
-    async function migrateLegacyLocalSetsToIDB() {
-      const legacyKeys = ['worksheet-maker_sets', 'klasskit_worksheet_sets'];
-      for (const key of legacyKeys) {
-        const raw = localStorage.getItem(key);
-        if (!raw) continue;
-        try {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            const localDb = await initDB();
-            if (localDb.objectStoreNames.contains(STORE_SETS)) {
-              const tx = localDb.transaction(STORE_SETS, 'readwrite');
-              const store = tx.objectStore(STORE_SETS);
-              for (const item of parsed) {
-                if (!item || typeof item !== 'object') continue;
-                const normalizedData = normalizeWorksheetState(item.stateData || item.state || item.worksheet || item);
-                const id = String(item.id || ('ws_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8)));
-                store.put({
-                  id,
-                  name: String(item.name || normalizedData.worksheet.title || 'Imported Set').slice(0, 100),
-                  stateData: normalizedData,
-                  createdAt: item.createdAt || Date.now(),
-                  lastUsed: item.lastUsed || item.updatedAt || Date.now(),
-                  usageCount: item.usageCount || 0
-                });
-              }
-              await new Promise(r => { tx.oncomplete = r; tx.onerror = r; });
-            }
-          }
-          localStorage.removeItem(key);
-        } catch (err) {
-          console.warn('[LegacySetsMigration] skipped key:', key, err);
-        }
-      }
-    }
-
-    async function saveSetLocallyToIDB(setRecord) {
-      try {
-        const localDb = await initDB();
-        if (!localDb.objectStoreNames.contains(STORE_SETS)) return setRecord.id;
-        return new Promise((resolve) => {
-          const tx = localDb.transaction(STORE_SETS, 'readwrite');
-          const store = tx.objectStore(STORE_SETS);
-          store.put(setRecord);
-          tx.oncomplete = () => resolve(setRecord.id);
-          tx.onerror = () => resolve(setRecord.id);
-        });
-      } catch (err) {
-        console.warn('[WorksheetSet] Local IDB mirror failed:', err);
-        return setRecord.id;
-      }
-    }
-
-    async function removeSetLocallyFromIDB(id) {
-      if (!id) return;
-      try {
-        const localDb = await initDB();
-        if (!localDb.objectStoreNames.contains(STORE_SETS)) return;
-        const tx = localDb.transaction(STORE_SETS, 'readwrite');
-        tx.objectStore(STORE_SETS).delete(id);
-        await new Promise(r => { tx.oncomplete = r; tx.onerror = r; });
-      } catch (err) {}
-    }
-
-    async function saveWorksheetSetToDB(name, stateData, existingId = null) {
-      const normalizedData = normalizeWorksheetState(stateData);
-      await migrateInlineImagesToDB(normalizedData.worksheet);
-      normalizedData.updatedAt = Date.now();
-
-      if (!isSandbox() && typeof db !== 'undefined') {
-        try {
-          const user = await getCloudUser();
-          if (user) {
-            const set = {
-              user_id: user.id,
-              name,
-              state_data: typeof sanitizeCloudPayload === 'function' ? sanitizeCloudPayload(normalizedData) : normalizedData,
-              last_used: new Date().toISOString()
-            };
-
-            if (existingId && checkValidUuid(existingId)) {
-              const { data, error } = await db.from('tools_worksheetmaker')
-                .update({ name, state_data: set.state_data, last_used: set.last_used })
-                .eq('id', existingId)
-                .eq('user_id', user.id)
-                .select('id').single();
-              if (!error && data) {
-                await saveSetLocallyToIDB({
-                  id: data.id,
-                  name,
-                  stateData: normalizedData,
-                  createdAt: Date.now(),
-                  lastUsed: Date.now(),
-                  usageCount: 1
-                });
-                return data.id;
-              }
-            } else {
-              const { data, error } = await db.from('tools_worksheetmaker')
-                .insert([set])
-                .select('id').single();
-              if (!error && data) {
-                if (existingId && !checkValidUuid(existingId)) {
-                  await removeSetLocallyFromIDB(existingId);
-                }
-                await saveSetLocallyToIDB({
-                  id: data.id,
-                  name,
-                  stateData: normalizedData,
-                  createdAt: Date.now(),
-                  lastUsed: Date.now(),
-                  usageCount: 1
-                });
-                return data.id;
-              }
-            }
-          }
-        } catch (err) {
-          console.error('[WorksheetSet] Cloud save error, falling back to local IndexedDB:', err);
-        }
-      }
-
-      // Local IndexedDB fallback
-      const localDb = await initDB();
-      const tx = localDb.transaction(STORE_SETS, 'readwrite');
-      const store = tx.objectStore(STORE_SETS);
-
-      const set = {
-        name,
-        stateData: normalizedData,
-        createdAt: Date.now(),
-        lastUsed: Date.now(),
-        usageCount: 1
-      };
-
-      if (existingId) {
-        return new Promise((resolve) => {
-          const req = store.get(existingId);
-          req.onsuccess = () => {
-            const old = req.result;
-            if (old) {
-              set.id = existingId;
-              set.createdAt = old.createdAt || Date.now();
-              set.usageCount = (old.usageCount || 0) + 1;
-            } else {
-              set.id = existingId;
-            }
-            store.put(set);
-            tx.oncomplete = () => resolve(set.id);
-          };
-          req.onerror = () => {
-            set.id = existingId;
-            store.put(set);
-            tx.oncomplete = () => resolve(set.id);
-          };
-        });
-      }
-
-      set.id = 'ws_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-      const req = store.add(set);
-      return new Promise(r => {
-        req.onsuccess = () => r(set.id);
-        req.onerror = () => r(null);
-      });
-    }
-
-    async function updateWorksheetSetMetadata(id, data) {
-      const normalizedState = data.stateData ? normalizeWorksheetState(data.stateData) : null;
-      if (!isSandbox() && typeof db !== 'undefined' && checkValidUuid(id)) {
-        try {
-          const user = await getCloudUser();
-          if (user) {
-            const updateData = {};
-            if (data.lastUsed) updateData.last_used = new Date().toISOString();
-            if (normalizedState) {
-              updateData.state_data = typeof sanitizeCloudPayload === 'function' ? sanitizeCloudPayload(normalizedState) : normalizedState;
-            }
-            if (data.name) updateData.name = data.name;
-            if (data.usageCount !== undefined) {
-              updateData.usage_count = data.usageCount;
-              updateData.last_used = new Date().toISOString();
-            }
-
-            const { error } = await db.from('tools_worksheetmaker')
-              .update(updateData)
-              .eq('id', id)
-              .eq('user_id', user.id);
-            if (error) console.error('[WorksheetSet] Update metadata failed:', error);
-          }
-        } catch (err) {
-          console.error('[WorksheetSet] Update metadata exception:', err);
-        }
-      }
-
-      try {
-        const localDb = await initDB();
-        if (!localDb.objectStoreNames.contains(STORE_SETS)) return;
-        const tx = localDb.transaction(STORE_SETS, 'readwrite');
-        const store = tx.objectStore(STORE_SETS);
-
-        await new Promise((resolve) => {
-          const req = store.get(id);
-          req.onsuccess = () => {
-            const item = req.result;
-            if (item) {
-              const updated = {
-                ...item,
-                ...data,
-                ...(normalizedState ? { stateData: normalizedState } : {}),
-                lastUsed: Date.now()
-              };
-              if (data.usageCount !== undefined) updated.usageCount = data.usageCount;
-              store.put(updated);
-            }
-            resolve();
-          };
-          req.onerror = () => resolve();
-        });
-      } catch (err) {}
-    }
-
-    async function getLocalIndexedDBSets() {
+    async function readLegacyWsIndexedDBSets() {
       try {
         const localDb = await initDB();
         if (!localDb.objectStoreNames.contains(STORE_SETS)) return [];
         return new Promise((res) => {
           const r = localDb.transaction(STORE_SETS, 'readonly').objectStore(STORE_SETS).getAll();
-          r.onsuccess = () => {
-            const sets = (r.result || []).map(set => ({
-              ...set,
-              lastUsed: set.lastUsed || set.createdAt || Date.now(),
-              usageCount: set.usageCount || 0
-            }));
-            res(sets);
-          };
+          r.onsuccess = () => res(Array.isArray(r.result) ? r.result : []);
           r.onerror = () => res([]);
         });
-      } catch (e) { return []; }
+      } catch (e) {
+        return [];
+      }
     }
 
-    async function getAllWorksheetSets() {
-      await migrateLegacyLocalSetsToIDB();
-      const localSets = await getLocalIndexedDBSets();
-      let cloudSets = [];
-
-      if (!isSandbox() && typeof db !== 'undefined') {
+    function readLegacyLocalStorageWsSets() {
+      const legacyKeys = ['worksheet-maker_sets', 'klasskit_worksheet_sets'];
+      const collected = [];
+      for (const key of legacyKeys) {
         try {
-          const user = await getCloudUser();
-          if (user) {
+          const raw = localStorage.getItem(key);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) collected.push(...parsed);
+        } catch (_) {}
+      }
+      return collected;
+    }
+
+    function serializeWsSet(payload, title) {
+      const norm = normalizeWorksheetState(payload);
+      delete norm.activeSetId;
+      const wsTitle = norm.worksheet && typeof norm.worksheet.title === 'string' ? norm.worksheet.title : '';
+      const cleanPresetTitle = String(title || '').trim();
+      const sheetTitle = (wsTitle && wsTitle !== cleanPresetTitle) ? wsTitle : (wsTitle || cleanPresetTitle || 'Untitled Worksheet');
+      return {
+        ...norm,
+        sheetTitle,
+      };
+    }
+
+    function deserializeWsSet(record) {
+      const src = record && record.stateData && typeof record.stateData === 'object' ? record.stateData : (record || {});
+      const norm = normalizeWorksheetState(src);
+      if (record && typeof record.sheetTitle === 'string' && record.sheetTitle.trim()) {
+        norm.worksheet.title = record.sheetTitle;
+      }
+      delete norm.activeSetId;
+      return norm;
+    }
+
+    function normalizeWsMakerLegacySet(raw, fallbackPrefix = 'ws_idb') {
+      if (!raw || typeof raw !== 'object') return null;
+      if (raw._kkSetsV1 || (!raw.stateData && !raw.state_data && raw.worksheet)) {
+        return raw;
+      }
+      const rawPayload = (raw.stateData && typeof raw.stateData === 'object')
+        ? raw.stateData
+        : ((raw.state_data && typeof raw.state_data === 'object') ? raw.state_data : (raw.state || raw.worksheet || raw));
+      const norm = normalizeWorksheetState(rawPayload);
+      delete norm.activeSetId;
+      const setName = String(raw.name || raw.title || norm.worksheet.title || 'Untitled Worksheet').trim().slice(0, 100);
+      const wsTitle = norm.worksheet && typeof norm.worksheet.title === 'string' ? norm.worksheet.title : setName;
+      const createdAt = Number(raw.createdAt || raw.created_at) || Date.now();
+      const updated = Number(raw.lastUsed || raw.last_used || raw.updated || raw.updatedAt || createdAt) || createdAt;
+      const rawId = raw.id != null ? String(raw.id) : '';
+      const id = rawId
+        ? (checkValidUuid(rawId) ? rawId : (rawId.startsWith(`${fallbackPrefix}_`) ? rawId : `${fallbackPrefix}_${rawId}`))
+        : `${fallbackPrefix}_${createdAt}_${setName.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 24)}`;
+      return {
+        ...norm,
+        id,
+        name: setName,
+        title: setName,
+        sheetTitle: wsTitle,
+        createdAt,
+        updated,
+        updatedAt: updated,
+        lastUsed: updated,
+        usageCount: Number.isFinite(Number(raw.usageCount || raw.usage_count)) ? Math.max(0, Math.floor(Number(raw.usageCount || raw.usage_count))) : 0,
+      };
+    }
+
+    function getWsMakerSnapshot() {
+      return {
+        viewMode: state.viewMode,
+        showAnswers: state.showAnswers,
+        updatedAt: state.updatedAt || 0,
+        worksheet: state.worksheet,
+      };
+    }
+
+    async function applyWsMakerWorkspaceData(data, ctx = {}) {
+      if (!data || typeof data !== 'object') return;
+      const normalized = deserializeWsSet(data);
+      const prevInit = wsInitializing;
+      wsInitializing = true;
+      try {
+        state.viewMode = normalized.viewMode || 'edit';
+        state.showAnswers = Boolean(normalized.showAnswers);
+        state.updatedAt = normalized.updatedAt || Date.now();
+        state.worksheet = normalized.worksheet;
+        if (ctx.source === 'library' && typeof loadedPresetId !== 'undefined') {
+          loadedPresetId = null;
+        }
+        await migrateInlineImagesToDB(state.worksheet);
+        await hydrateWorksheetImages();
+      } finally {
+        wsInitializing = prevInit;
+      }
+      if (!wsInitializing && typeof render === 'function' && document.getElementById('app')?.innerHTML) {
+        render();
+      }
+    }
+
+    async function buildWorksheetExportPayload(wsOrRec, exportTitle) {
+      const deserialized = deserializeWsSet(wsOrRec || getWsMakerSnapshot());
+      const wsObj = deserialized.worksheet || state.worksheet;
+      const embeddedImages = {};
+      const qs = wsObj.questions || [];
+      const collectId = async (imgId) => {
+        const clean = sanitizeImageRef(imgId);
+        if (!clean || embeddedImages[clean]) return;
+        if (/^data:image\//i.test(clean)) {
+          embeddedImages[clean] = clean;
+          return;
+        }
+        if (!/^https?:/i.test(clean)) {
+          const dataUrl = wsImageCache.get(clean) || await loadWsImageFromDB(clean);
+          if (dataUrl) embeddedImages[clean] = dataUrl;
+        }
+      };
+
+      for (const q of qs) {
+        await collectId(q.imageId);
+        if (Array.isArray(q.options)) {
+          for (const opt of q.options) await collectId(opt.imageId);
+        }
+        if (Array.isArray(q.pairs)) {
+          for (const pair of q.pairs) {
+            await collectId(pair.leftImageId);
+            await collectId(pair.rightImageId);
+          }
+        }
+      }
+
+      return {
+        format: 'klasskit-worksheet',
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        name: exportTitle || wsObj.title || 'Worksheet',
+        worksheet: wsObj,
+        embeddedImages
+      };
+    }
+
+    async function importWorksheetJsonObject(parsed, { confirmEmpty = false, fromSetsLib = false } = {}) {
+      if (!parsed || typeof parsed !== 'object') return false;
+      if (parsed.embeddedImages && typeof parsed.embeddedImages === 'object') {
+        for (const [imgId, dataUrl] of Object.entries(parsed.embeddedImages)) {
+          if (imgId && typeof dataUrl === 'string' && /^data:image\//i.test(dataUrl)) {
+            await saveWsImageToDB(imgId, dataUrl);
+          }
+        }
+      }
+
+      const candidate = (parsed.data && typeof parsed.data === 'object')
+        ? parsed.data
+        : ((parsed.stateData && typeof parsed.stateData === 'object') ? parsed.stateData : parsed);
+      const normalized = normalizeWorksheetState(candidate, { forceNewIds: true });
+      if ((!normalized.worksheet || normalized.worksheet.questions.length === 0) && confirmEmpty && typeof showConfirmModal === 'function') {
+        const ok = await showConfirmModal(
+          'No questions were found inside this JSON file. Load its title and instructions anyway?',
+          { title: 'Empty Worksheet JSON', confirmText: 'Load Anyway', cancelText: 'Cancel', icon: 'alert-circle', iconColor: 'orange' }
+        );
+        if (!ok) return false;
+      }
+
+      const prevInit = wsInitializing;
+      wsInitializing = true;
+      try {
+        if (typeof loadedPresetId !== 'undefined') loadedPresetId = null;
+        if (!fromSetsLib && wsSetsLib) wsSetsLib.detachActiveSet();
+        state.viewMode = 'edit';
+        state.showAnswers = false;
+        state.updatedAt = Date.now();
+        state.worksheet = normalized.worksheet;
+
+        await migrateInlineImagesToDB(state.worksheet);
+        await hydrateWorksheetImages();
+      } finally {
+        wsInitializing = prevInit;
+      }
+
+      try {
+        localStorage.setItem(WS_PROG_KEY, JSON.stringify(getWsMakerSnapshot()));
+      } catch (_) {}
+
+      if (!fromSetsLib) {
+        saveState();
+      }
+      if (typeof render === 'function') render();
+
+      return {
+        title: parsed.name || parsed.title || state.worksheet.title || 'Imported Worksheet'
+      };
+    }
+
+    function initWorksheetSetsLib() {
+      if (wsSetsLib || !window.KlassKitSets) return wsSetsLib;
+      wsSetsLib = window.KlassKitSets.create({
+        id: 'worksheet-maker-sets',
+        appId: 'worksheet-maker',
+        title: 'My Library',
+        accentColor: 'pink',
+        unitLabel: 'worksheet',
+        unitLabelPlural: 'worksheets',
+        untitledLabel: 'Untitled Worksheet',
+        unsavedSessionLabel: 'Unsaved worksheet',
+        mountBar: '#sets-library-slot',
+        enableCtrlS: true,
+        storageKey: WS_LOCAL_KEY,
+        libraryKey: WS_SETS_KEY,
+        cloudToolKey: WS_CLOUD_KEY,
+        getWorkspace: () => getWsMakerSnapshot(),
+        applyWorkspace: (data, ctx) => applyWsMakerWorkspaceData(data, ctx),
+        createBlankWorkspace: () => {
+          const prevInit = wsInitializing;
+          wsInitializing = true;
+          state.worksheet = {
+            title: 'Untitled Worksheet',
+            instructions: 'Please read each question carefully and provide the best possible answer.',
+            questions: [],
+            settings: { ...DEFAULT_WS_SETTINGS }
+          };
+          state.viewMode = 'edit';
+          state.showAnswers = false;
+          state.updatedAt = Date.now();
+          if (typeof loadedPresetId !== 'undefined') loadedPresetId = null;
+          wsInitializing = prevInit;
+          if (typeof render === 'function') render();
+        },
+        isWorkspacePristine: (ws) => !ws?.worksheet?.questions?.length,
+        serializeSet: (payload, title) => serializeWsSet(payload, title),
+        deserializeSet: (record) => deserializeWsSet(record),
+        getSetMeta: (rec) => {
+          const qs = rec?.worksheet?.questions || rec?.stateData?.worksheet?.questions || [];
+          return `${qs.length} Qs`;
+        },
+        legacyImport: async ({ currentSets, currentWorkspace, deletedIds }) => {
+          const [idbSets, lsSets] = await Promise.all([
+            readLegacyWsIndexedDBSets(),
+            Promise.resolve(readLegacyLocalStorageWsSets())
+          ]);
+          const allLegacy = [...idbSets, ...lsSets];
+          const importedSets = [];
+          const existingKeys = new Set((currentSets || []).map((s) => `${s.id}::${s.name || s.title || ''}`));
+          const existingNames = new Set((currentSets || []).map((s) => `${s.name || s.title || ''}::${s.createdAt || ''}`));
+          let mappedActiveId = null;
+
+          let progNorm = null;
+          try {
+            const rawProg = localStorage.getItem(WS_PROG_KEY);
+            if (rawProg) {
+              const parsed = JSON.parse(rawProg);
+              if (parsed && typeof parsed === 'object') progNorm = normalizeWorksheetState(parsed);
+            }
+          } catch (_) {}
+
+          const legacyActiveRaw = (currentWorkspace && currentWorkspace.activeSetId != null)
+            ? currentWorkspace.activeSetId
+            : (progNorm && progNorm.activeSetId != null ? progNorm.activeSetId : null);
+
+          for (const raw of allLegacy) {
+            const norm = normalizeWsMakerLegacySet(raw, 'ws_idb');
+            if (!norm) continue;
+            if (deletedIds && deletedIds[String(norm.id)]) continue;
+            const nameKey = `${norm.name}::${norm.createdAt || ''}`;
+            if (existingKeys.has(`${norm.id}::${norm.name}`) || existingNames.has(nameKey)) {
+              if (legacyActiveRaw != null && (String(raw.id) === String(legacyActiveRaw) || String(norm.id) === String(legacyActiveRaw))) {
+                mappedActiveId = norm.id;
+              }
+              continue;
+            }
+            existingKeys.add(`${norm.id}::${norm.name}`);
+            existingNames.add(nameKey);
+            importedSets.push(norm);
+            if (legacyActiveRaw != null && (String(raw.id) === String(legacyActiveRaw) || String(norm.id) === String(legacyActiveRaw))) {
+              mappedActiveId = norm.id;
+            }
+          }
+
+          const result = {};
+          if (importedSets.length) result.sets = importedSets;
+
+          if (progNorm) {
+            const curNorm = currentWorkspace ? normalizeWorksheetState(currentWorkspace) : null;
+            const curQs = curNorm?.worksheet?.questions?.length || 0;
+            const progQs = progNorm.worksheet?.questions?.length || 0;
+            const progNewer = progNorm.updatedAt && (!curNorm || !curNorm.updatedAt || progNorm.updatedAt > curNorm.updatedAt);
+            if (!currentWorkspace || (curQs === 0 && progQs > 0) || progNewer) {
+              result.workspace = progNorm;
+            }
+          }
+
+          if (!mappedActiveId && legacyActiveRaw != null) {
+            const directMatch = [...(currentSets || []), ...importedSets].find((s) => String(s.id) === String(legacyActiveRaw));
+            if (directMatch) mappedActiveId = directMatch.id;
+          }
+          if (mappedActiveId) result.activeId = mappedActiveId;
+          return result;
+        },
+        cloudAdapter: {
+          loadAll: async () => {
+            let workspace = null;
+            if (typeof loadProgress === 'function') {
+              try {
+                const raw = await loadProgress('worksheet-maker');
+                if (raw && typeof raw === 'object') workspace = normalizeWorksheetState(raw);
+              } catch (_) {}
+            }
+            if ((typeof isSandbox === 'function' && isSandbox()) || typeof db === 'undefined') {
+              return { workspace };
+            }
+            const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
+            if (!user) return { workspace };
+
             const { data, error } = await db.from('tools_worksheetmaker')
               .select('*')
               .eq('user_id', user.id)
               .order('last_used', { ascending: false });
-            if (!error && Array.isArray(data)) {
-              cloudSets = data.map(d => ({
-                id: d.id,
-                name: d.name,
-                stateData: d.state_data,
-                usageCount: d.usage_count || 0,
-                lastUsed: new Date(d.last_used).getTime() || Date.now(),
-                createdAt: new Date(d.created_at).getTime() || Date.now()
-              }));
-            } else if (error) {
+            if (error) {
               console.error('[WorksheetSet] Cloud fetch error:', error);
+              return { workspace };
+            }
+            const sets = (data || []).map((d) => normalizeWsMakerLegacySet({
+              id: d.id,
+              name: d.name,
+              state_data: d.state_data,
+              usage_count: d.usage_count || 0,
+              last_used: new Date(d.last_used).getTime() || Date.now(),
+              created_at: new Date(d.created_at).getTime() || Date.now(),
+            }, 'ws_cloud')).filter(Boolean);
+            return { sets, workspace };
+          },
+          saveSet: async (record, existingId) => {
+            const norm = deserializeWsSet(record);
+            await migrateInlineImagesToDB(norm.worksheet);
+            norm.updatedAt = Date.now();
+            if ((typeof isSandbox === 'function' && isSandbox()) || typeof db === 'undefined') return null;
+            const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
+            if (!user) return null;
+
+            const setRow = {
+              user_id: user.id,
+              name: record.name || record.title || norm.worksheet.title || 'Untitled Worksheet',
+              state_data: typeof sanitizeCloudPayload === 'function' ? sanitizeCloudPayload(norm) : norm,
+              last_used: new Date().toISOString()
+            };
+
+            if (existingId && checkValidUuid(String(existingId))) {
+              const { data, error } = await db.from('tools_worksheetmaker')
+                .update({ name: setRow.name, state_data: setRow.state_data, last_used: setRow.last_used })
+                .eq('id', existingId)
+                .eq('user_id', user.id)
+                .select('id').single();
+              if (error) { console.error('[WorksheetSet] Cloud update failed:', error); return null; }
+              return data?.id || null;
+            }
+            const { data, error } = await db.from('tools_worksheetmaker')
+              .insert([setRow])
+              .select('id').single();
+            if (error) { console.error('[WorksheetSet] Cloud insert failed:', error); return null; }
+            return data?.id || null;
+          },
+          touchSet: async (record) => {
+            if ((typeof isSandbox === 'function' && isSandbox()) || typeof db === 'undefined') return;
+            if (!record?.id || !checkValidUuid(String(record.id))) return;
+            const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
+            if (!user) return;
+            const { error } = await db.from('tools_worksheetmaker')
+              .update({
+                usage_count: record.usageCount || 0,
+                last_used: new Date().toISOString()
+              })
+              .eq('id', record.id)
+              .eq('user_id', user.id);
+            if (error) console.error('[WorksheetSet] Update metadata failed:', error);
+          },
+          deleteSet: async (id) => {
+            if ((typeof isSandbox === 'function' && isSandbox()) || typeof db === 'undefined') return;
+            if (!checkValidUuid(String(id))) return;
+            const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
+            if (!user) return;
+            await db.from('tools_worksheetmaker').delete().eq('id', id).eq('user_id', user.id);
+          },
+          saveWorkspace: async (ws) => {
+            const payload = ws || getWsMakerSnapshot();
+            try {
+              localStorage.setItem(WS_PROG_KEY, JSON.stringify(payload));
+            } catch (_) {}
+            if (typeof saveProgress === 'function') {
+              await saveProgress('worksheet-maker', payload);
             }
           }
-        } catch (err) {
-          console.error('[WorksheetSet] Cloud fetch exception:', err);
-        }
-      }
-
-      if (cloudSets.length === 0) return localSets;
-
-      const merged = new Map();
-      localSets.forEach(s => merged.set(s.id, s));
-      cloudSets.forEach(s => {
-        const prev = merged.get(s.id);
-        merged.set(s.id, {
-          ...prev,
-          ...s,
-          usageCount: Math.max(s.usageCount || 0, prev ? (prev.usageCount || 0) : 0)
-        });
+        },
+        exportSetPayload: (wsOrRec, title) => buildWorksheetExportPayload(wsOrRec, title),
+        importSetPayload: (parsed) => importWorksheetJsonObject(parsed, { confirmEmpty: false, fromSetsLib: true }),
       });
-      return Array.from(merged.values());
+      return wsSetsLib;
     }
 
-    async function deleteWorksheetSet(id) {
-      if (!isSandbox() && typeof db !== 'undefined' && checkValidUuid(id)) {
-        try {
-          const user = await getCloudUser();
-          if (user) {
-            await db.from('tools_worksheetmaker').delete().eq('id', id).eq('user_id', user.id);
-          }
-        } catch (err) {
-          console.error('[WorksheetSet] Cloud delete error:', err);
-        }
-      }
-      await removeSetLocallyFromIDB(id);
+    function createNewSet() {
+      return wsSetsLib ? wsSetsLib.createNew() : false;
     }
 
-    let saveTimeout = null;
-    async function saveState() {
-      const now = Date.now();
-      state.updatedAt = now;
+    function saveState() {
+      state.updatedAt = Date.now();
       state.worksheet.settings = normalizeWorksheetSettings(state.worksheet.settings);
-
-      const stateToSave = {
-        activeSetId,
-        viewMode: state.viewMode,
-        showAnswers: state.showAnswers,
-        updatedAt: now,
-        worksheet: state.worksheet
-      };
-
-      const serialized = JSON.stringify(stateToSave);
       try {
-        localStorage.setItem('prog_worksheet-maker', serialized);
-        localStorage.setItem('worksheet-maker_state', serialized);
+        localStorage.setItem(WS_PROG_KEY, JSON.stringify(getWsMakerSnapshot()));
       } catch (e) {
-        console.warn('[SaveState] localStorage write failed:', e);
+        console.warn('[SaveState] prog mirror failed:', e);
       }
-
-      // Auto-save to library if active set
-      if (activeSetId) {
-        try {
-          await updateWorksheetSetMetadata(activeSetId, { stateData: stateToSave });
-        } catch (err) {
-          console.error('[SaveState] Failed to update library metadata:', err);
-        }
+      if (!wsInitializing && wsSetsLib) {
+        wsSetsLib.markDirty();
       }
-
-      clearTimeout(saveTimeout);
-      saveTimeout = setTimeout(() => {
-        if (typeof saveProgress === 'function') {
-          saveProgress('worksheet-maker', stateToSave).catch(err => {
-            console.error('[Cloud Save] Error:', err);
-          });
-        }
-      }, 1000);
     }
 
     async function loadState() {
-      allSets = await getAllWorksheetSets();
-
-      let cloudRaw = null;
-      if (typeof loadProgress === 'function') {
-        try {
-          cloudRaw = await loadProgress('worksheet-maker');
-        } catch (e) {}
+      initWorksheetSetsLib();
+      wsInitializing = true;
+      const boot = wsSetsLib ? wsSetsLib.initLocal() : { workspace: null };
+      if (boot && boot.workspace) {
+        await applyWsMakerWorkspaceData(boot.workspace, { source: 'local' });
       }
-
-      let localRaw = null;
-      const rawProg = localStorage.getItem('prog_worksheet-maker');
-      const rawLegacy = localStorage.getItem('worksheet-maker_state');
-      for (const candidate of [rawProg, rawLegacy]) {
-        if (!candidate) continue;
-        try {
-          const parsed = JSON.parse(candidate);
-          if (parsed && typeof parsed === 'object') {
-            localRaw = parsed;
-            break;
-          }
-        } catch (e) {}
-      }
-
-      const cloudNorm = cloudRaw ? normalizeWorksheetState(cloudRaw) : null;
-      const localNorm = localRaw ? normalizeWorksheetState(localRaw) : null;
-
-      let chosen = null;
-      if (cloudNorm && localNorm) {
-        const cloudQs = cloudNorm.worksheet.questions.length;
-        const localQs = localNorm.worksheet.questions.length;
-        if (cloudQs === 0 && localQs > 0) {
-          chosen = localNorm;
-        } else if (localNorm.updatedAt && cloudNorm.updatedAt && localNorm.updatedAt > cloudNorm.updatedAt) {
-          chosen = localNorm;
-        } else {
-          chosen = cloudNorm;
-        }
-      } else {
-        chosen = cloudNorm || localNorm;
-      }
-
-      if (chosen) {
-        activeSetId = chosen.activeSetId || null;
-        state.viewMode = chosen.viewMode || 'edit';
-        state.showAnswers = chosen.showAnswers || false;
-        state.updatedAt = chosen.updatedAt || Date.now();
-        state.worksheet = chosen.worksheet;
-      }
-
-      if (activeSetId) {
-        const activeSet = allSets.find(s => s.id === activeSetId);
-        if (activeSet) {
-          activeSetName = activeSet.name;
-          updateActiveIndicator();
-        } else {
-          activeSetId = null;
-        }
-      }
-
-      const migrated = await migrateInlineImagesToDB(state.worksheet);
-      await hydrateWorksheetImages();
-      if (migrated) saveState();
-      renderLibrary();
-    }
-
-    // ── Library Workflows (Following sets_management_pattern.md) ──────────────
-
-    async function createNewSet() {
-      state.worksheet = {
-        title: 'Untitled Worksheet',
-        instructions: 'Please read each question carefully and provide the best possible answer.',
-        questions: [],
-        settings: { ...DEFAULT_WS_SETTINGS }
-      };
-      state.viewMode = 'edit';
-      state.showAnswers = false;
-      activeSetId = null;
-      activeSetName = null;
-
-      const nameInput = document.getElementById('set-name-input');
-      if (nameInput) nameInput.value = '';
-
-      updateActiveIndicator();
-      render();
-      saveState();
-    }
-
-    async function saveCurrentSet() {
-      const nameInput = document.getElementById('set-name-input');
-      const typedName = nameInput ? nameInput.value.trim() : '';
-      const name = typedName || activeSetName || state.worksheet.title || '';
-      if (!name || name.length > 100) {
-        alert('Please enter a valid worksheet set name (1-100 characters)');
-        return;
-      }
-
-      const stateData = {
-        activeSetId,
-        viewMode: state.viewMode,
-        showAnswers: state.showAnswers,
-        updatedAt: Date.now(),
-        worksheet: state.worksheet
-      };
-
-      const targetExistingId = (!typedName || typedName === activeSetName) ? activeSetId : null;
-      const newId = await saveWorksheetSetToDB(name, stateData, targetExistingId);
-      if (newId) {
-        activeSetId = newId;
-        activeSetName = name;
-        if (nameInput) nameInput.value = '';
-        updateActiveIndicator();
-        allSets = await getAllWorksheetSets();
-        renderLibrary();
-        if (typeof showConfirmModal === 'function') {
-          await showConfirmModal(`Worksheet "${name}" has been saved to your library.`, {
-            title: 'Worksheet Saved',
-            confirmText: 'Nice!',
-            cancelText: '',
-            icon: 'check-circle',
-            iconColor: 'green'
-          });
-        }
-      }
-    }
-
-    async function loadSetFromList(id) {
-      let stateData = null;
-      let freshSet = null;
-
-      if (!isSandbox() && typeof db !== 'undefined' && checkValidUuid(id)) {
-        try {
-          const user = await getCloudUser();
-          if (user) {
-            const { data } = await db.from('tools_worksheetmaker')
-              .select('*')
-              .eq('id', id)
-              .eq('user_id', user.id)
-              .single();
-            if (data) {
-              stateData = data.state_data;
-              freshSet = { name: data.name, usageCount: data.usage_count || 0 };
-            }
-          }
-        } catch (e) {}
-      }
-
-      if (!stateData) {
-        const localSet = await loadSetFromLibrary(id);
-        if (localSet) {
-          stateData = localSet.stateData || localSet.state || localSet.worksheet || localSet;
-          freshSet = { name: localSet.name, usageCount: localSet.usageCount || 0 };
-        }
-      }
-
-      if (!stateData) {
-        const cachedSet = allSets.find(s => s.id === id);
-        if (cachedSet) {
-          stateData = cachedSet.stateData;
-          freshSet = { name: cachedSet.name, usageCount: cachedSet.usageCount || 0 };
-        }
-      }
-
-      if (freshSet) {
-        await updateWorksheetSetMetadata(id, { usageCount: freshSet.usageCount + 1 });
-      }
-
-      if (stateData && freshSet) {
-        await loadWorksheetSet(stateData, id, freshSet.name);
-      }
-    }
-
-    async function loadSetFromLibrary(id) {
-      try {
-        const localDb = await initDB();
-        if (!localDb.objectStoreNames.contains(STORE_SETS)) return null;
-        return new Promise((res) => {
-          const tx = localDb.transaction(STORE_SETS, 'readonly');
-          const store = tx.objectStore(STORE_SETS);
-          const req = store.get(id);
-          req.onsuccess = () => res(req.result);
-          req.onerror = () => res(null);
-        });
-      } catch (e) {
-        return null;
-      }
-    }
-
-    async function loadWorksheetSet(stateData, id = null, name = '') {
-      const normalized = normalizeWorksheetState(stateData);
-      activeSetId = id;
-      activeSetName = name;
-      state.viewMode = normalized.viewMode || 'edit';
-      state.showAnswers = normalized.showAnswers || false;
-      state.worksheet = normalized.worksheet;
-
-      const nameInput = document.getElementById('set-name-input');
-      if (nameInput) nameInput.value = '';
-
-      await migrateInlineImagesToDB(state.worksheet);
-      await hydrateWorksheetImages();
-      updateActiveIndicator();
-      render();
-      saveState();
-    }
-
-    function updateActiveIndicator() {
-      const indicator = document.getElementById('active-set-indicator');
-      const nameEl = document.getElementById('active-set-name');
-      const saveBtn = document.getElementById('save-btn');
-
-      if (indicator && nameEl) {
-        if (activeSetId && activeSetName) {
-          indicator.classList.remove('hidden');
-          nameEl.textContent = activeSetName;
-          if (saveBtn) saveBtn.innerHTML = '<i data-lucide="copy" class="w-3.5 h-3.5"></i> Save As';
-        } else {
-          indicator.classList.add('hidden');
-          if (saveBtn) saveBtn.innerHTML = '<i data-lucide="save" class="w-3.5 h-3.5"></i> Save';
-        }
-        lucide.createIcons();
-      }
-    }
-
-    function closeActiveSet() {
-      activeSetId = null;
-      activeSetName = null;
-      updateActiveIndicator();
-      renderLibrary();
-    }
-
-    function changeSetsSort() {
-      const sortSelect = document.getElementById('sets-sort');
-      if (sortSelect) {
-        sortMode = sortSelect.value;
-        renderLibrary();
-      }
-    }
-
-    function renderLibrary() {
-      const list = document.getElementById('sets-list');
-      if (!list) return;
-
-      let sorted = [...allSets];
-      if (sortMode === 'recent') sorted.sort((a, b) => b.lastUsed - a.lastUsed);
-      else if (sortMode === 'alpha') sorted.sort((a, b) => a.name.localeCompare(b.name));
-      else if (sortMode === 'popular') sorted.sort((a, b) => b.usageCount - a.usageCount);
-
-      if (sorted.length === 0) {
-        list.innerHTML = '<p class="text-slate-400 dark:text-slate-500 text-[10px] italic p-2">No saved worksheets yet.</p>';
-        return;
-      }
-
-      list.innerHTML = sorted.map(set => {
-        const isActive = activeSetId === set.id;
-        const qCount = set.stateData?.worksheet?.questions?.length || 0;
-        const date = new Date(set.lastUsed).toLocaleDateString();
-        return `
-          <div class="flex items-center justify-between gap-2 p-2 border-2 ${isActive ? 'bg-blue/10 border-blue text-blue dark:bg-blue/20' : 'bg-slate-50 dark:bg-slate-900 border-dark/10 dark:border-slate-700 hover:border-dark/30 dark:hover:border-slate-500'} rounded-xl transition-all duration-150">
-            <div class="flex items-center gap-2 cursor-pointer flex-1 min-w-0" onclick="loadSetFromList('${set.id}')">
-              <div class="w-8 h-8 rounded-lg bg-blue/20 flex items-center justify-center text-blue font-bold text-xs shrink-0">
-                ${qCount}
-              </div>
-              <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <p class="text-xs font-bold truncate ${isActive ? 'text-blue' : 'text-slate-700 dark:text-slate-300'}">${esc(set.name)}</p>
-                  ${isActive ? '<span class="px-1 py-0.5 bg-blue text-white text-[7px] font-heading font-black rounded uppercase tracking-wider">Active</span>' : ''}
-                </div>
-                <p class="text-[9px] text-slate-400 dark:text-slate-500">${date} • ${set.usageCount || 0} uses</p>
-              </div>
-            </div>
-            <button onclick="event.stopPropagation(); deleteWorksheetSetPrompt('${set.id}')" class="p-1.5 text-slate-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition-colors shrink-0">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-        `;
-      }).join('');
-
-      lucide.createIcons();
-    }
-
-    async function deleteWorksheetSetPrompt(id) {
-      if (confirm('Delete this worksheet set? This cannot be undone.')) {
-        await deleteWorksheetSet(id);
-        if (activeSetId === id) closeActiveSet();
-        allSets = await getAllWorksheetSets();
-        renderLibrary();
+      wsInitializing = false;
+      if (wsSetsLib) {
+        await wsSetsLib.runLegacyImport();
       }
     }
 

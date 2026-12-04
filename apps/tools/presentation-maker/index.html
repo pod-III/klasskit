@@ -63,6 +63,7 @@
     <!-- Icons, Bulk Import Modal & Google Fonts -->
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -135,12 +136,7 @@
 
             <!-- LEFT CONTROL RAIL (Classic 3 Columns) -->
             <aside class="lg:col-span-3 flex flex-col gap-2.5 h-full min-h-0 overflow-y-auto pr-1 custom-scrollbar pb-1">
-                <button type="button" id="btn-library" onclick="app.toggleLibraryDrawer(true)"
-                    class="btn-chunky w-full py-2.5 px-3 bg-dark dark:bg-slate-800 text-white font-heading font-bold text-sm uppercase tracking-wider gap-2">
-                    <i data-lucide="library" class="w-4 h-4 text-blue"></i>
-                    <span>My Library</span>
-                    <span id="library-count-badge" class="ml-auto px-2 py-0.5 rounded-lg bg-white/15 text-white text-[11px] font-black leading-none">0</span>
-                </button>
+                <div id="sets-library-slot"></div>
 
                 <!-- Session Info Card -->
                 <div class="glass-card p-3 flex flex-col gap-2">
@@ -191,20 +187,6 @@
                         class="btn-chunky w-full py-2 px-2 bg-white dark:bg-slate-800 text-dark dark:text-white font-heading font-bold text-xs uppercase tracking-wide gap-1.5">
                         <i data-lucide="sparkles" class="w-4 h-4 text-orange"></i>
                         <span>Templates</span>
-                    </button>
-                </div>
-
-                <!-- Save / Export -->
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" id="btn-save" onclick="app.manualSave()" title="Save to Library (Ctrl+S)"
-                        class="btn-chunky w-full py-2 px-2 bg-white dark:bg-slate-800 text-dark dark:text-white font-heading font-bold text-xs uppercase tracking-wide gap-1.5">
-                        <i data-lucide="save" class="w-4 h-4 text-green"></i>
-                        <span>Save</span>
-                    </button>
-                    <button type="button" id="btn-export" onclick="app.exportJSON()" title="Export JSON Backup"
-                        class="btn-chunky w-full py-2 px-2 bg-white dark:bg-slate-800 text-dark dark:text-white font-heading font-bold text-xs uppercase tracking-wide gap-1.5">
-                        <i data-lucide="download" class="w-4 h-4 text-blue"></i>
-                        <span>Export</span>
                     </button>
                 </div>
 
@@ -286,55 +268,6 @@
             </section>
         </div>
     </main>
-
-    <!-- SAVED DECKS DRAWER -->
-    <div id="library-drawer" class="drawer-overlay" role="dialog" aria-modal="true" aria-labelledby="library-drawer-title"
-        onclick="if (event.target === this) app.toggleLibraryDrawer(false)">
-        <aside class="drawer-panel">
-            <div class="p-4 sm:p-5 border-b-3 border-dark dark:border-slate-600 flex items-center justify-between gap-3 flex-none">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-10 h-10 rounded-xl bg-blue text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center flex-shrink-0">
-                        <i data-lucide="library" class="w-5 h-5"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <h2 id="library-drawer-title" class="font-heading font-bold text-lg uppercase tracking-tight leading-none text-dark dark:text-white">My Library</h2>
-                        <span id="library-cloud-pill" class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Local Storage Ready</span>
-                    </div>
-                </div>
-                <button type="button" onclick="app.toggleLibraryDrawer(false)" aria-label="Close library drawer"
-                    class="btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white w-9 h-9 p-0">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-
-            <div class="p-4 border-b-2 border-slate-200 dark:border-slate-700 space-y-2.5 flex-none bg-slate-50/70 dark:bg-slate-900/40">
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="app.createNewDeck()"
-                        class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white py-2 px-3 text-xs font-heading font-bold uppercase tracking-wide gap-1.5">
-                        <i data-lucide="file-plus" class="w-3.5 h-3.5 text-blue"></i>
-                        <span>New Deck</span>
-                    </button>
-                    <button type="button" onclick="app.manualSave()"
-                        class="btn-chunky bg-green text-white py-2 px-3 text-xs font-heading font-bold uppercase tracking-wide gap-1.5">
-                        <i data-lucide="save" class="w-3.5 h-3.5"></i>
-                        <span>Save Current</span>
-                    </button>
-                </div>
-                <button type="button" onclick="app.triggerImport()"
-                    class="w-full py-2 text-xs font-extrabold text-slate-500 dark:text-slate-300 hover:text-blue hover:border-blue flex items-center justify-center gap-1.5 border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl transition-colors cursor-pointer">
-                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                    <span>Import JSON Backup File</span>
-                </button>
-                <div class="relative">
-                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                    <input type="text" id="library-search" oninput="app.renderLibrary()" placeholder="Search saved decks..."
-                        class="w-full pl-9 pr-3 py-2 rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 focus:border-blue text-xs font-bold text-dark dark:text-white outline-none">
-                </div>
-            </div>
-
-            <div id="deck-list" class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-2.5"></div>
-        </aside>
-    </div>
 
     <!-- PERSISTENT IMAGE MANAGER MODAL -->
     <div id="image-manager-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="img-mgr-title"
@@ -602,37 +535,6 @@
         </div>
     </div>
 
-    <!-- SAVE / RENAME DECK MODAL -->
-    <div id="name-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="name-modal-title"
-        onclick="if (event.target === this) app.closeModal('name-modal')">
-        <div class="modal-card w-full max-w-sm bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] shadow-hard-lg overflow-hidden p-6">
-            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-green/15 text-green border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center">
-                <i data-lucide="bookmark-plus" class="w-7 h-7"></i>
-            </div>
-            <h2 id="name-modal-title" class="font-heading font-bold text-xl uppercase tracking-tight text-center text-dark dark:text-white mb-1">Save Deck</h2>
-            <p class="text-xs font-bold text-slate-500 dark:text-slate-300 text-center mb-4">Give this slide deck a clear classroom title.</p>
-
-            <input type="text" id="deck-name-input" maxlength="80" placeholder="e.g., Unit 3 Vocabulary Warmup"
-                class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border-3 border-dark dark:border-slate-500 focus:border-blue text-sm font-extrabold text-dark dark:text-white outline-none mb-3">
-
-            <label id="save-as-copy-wrap" class="is-hidden flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 mb-4 cursor-pointer select-none">
-                <input type="checkbox" id="save-as-copy-checkbox" class="w-4 h-4 rounded accent-blue cursor-pointer">
-                <span>Save as a brand-new copy in Library</span>
-            </label>
-
-            <div class="grid grid-cols-2 gap-3 mt-2">
-                <button type="button" onclick="app.closeModal('name-modal')"
-                    class="btn-chunky bg-slate-100 dark:bg-slate-700 text-dark dark:text-white py-2.5 text-xs font-heading font-bold uppercase tracking-wider">
-                    Cancel
-                </button>
-                <button type="button" onclick="app.confirmSaveDeck()"
-                    class="btn-chunky bg-green text-white py-2.5 text-xs font-heading font-bold uppercase tracking-wider">
-                    Save Deck
-                </button>
-            </div>
-        </div>
-    </div>
-
     <!-- IMAGE URL MODAL -->
     <div id="image-url-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="image-url-modal-title"
         onclick="if (event.target === this) app.closeModal('image-url-modal')">
@@ -801,7 +703,6 @@
     <!-- HIDDEN FILE INPUTS & TOASTS -->
     <input type="file" id="imageInput" accept="image/*" class="sr-only">
     <input type="file" id="bulkImagesInput" accept="image/*" multiple class="sr-only">
-    <input type="file" id="importInput" accept=".json,application/json" class="sr-only">
     <div id="toast-container" aria-live="polite" class="toast-stack"></div>
 
     <script src="./js/state.js?v=8"></script>

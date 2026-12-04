@@ -14,6 +14,7 @@
     <script src="/supabase.js"></script>
     <script src="../../../components/input-modal.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
     <link rel="stylesheet" href="style.css">
   <script defer src="/js/analytics.js"></script>
 </head>
@@ -53,28 +54,15 @@
         <!-- Setup Mode -->
         <div id="setup-mode" class="hidden animate-pop-in lg:grid-cols-12 gap-6 flex-1 overflow-hidden">
             <div class="lg:col-span-4 flex flex-col gap-4 overflow-hidden">
-                <div class="glass-panel rounded-2xl shadow-hard bg-white dark:bg-slate-900 flex flex-col min-h-0 overflow-hidden flex-1">
-                    <div class="flex items-center gap-3 px-5 pt-5 pb-3 shrink-0 border-b-2 border-dark/10 dark:border-slate-700">
-                        <div class="w-8 h-8 rounded-lg bg-orange flex items-center justify-center border-2 border-dark shadow-hard-sm">
-                            <i data-lucide="library" class="w-4 h-4 text-white"></i>
-                        </div>
-                        <h3 class="text-lg font-heading uppercase text-dark dark:text-white">Collections</h3>
-                    </div>
-                    <div id="collections-list" class="space-y-2 overflow-y-auto p-4 custom-scrollbar flex-1"></div>
-                    <div class="px-4 pb-4 shrink-0">
-                        <button onclick="createNewCollection()" class="btn-chunky w-full bg-green text-dark py-3 rounded-xl shadow-hard font-heading text-base flex items-center justify-center gap-2">
-                            <i data-lucide="plus-circle" class="w-4 h-4"></i> NEW SET
-                        </button>
-                    </div>
-                </div>
-                <div class="glass-panel rounded-2xl shadow-hard bg-blue/5 dark:bg-slate-900 border-blue shrink-0">
-                    <div class="flex items-center gap-3 px-5 pt-4 pb-3">
+                <div id="sets-library-slot" class="shrink-0"></div>
+                <div class="glass-panel rounded-2xl shadow-hard bg-blue/5 dark:bg-slate-900 border-blue flex-1 min-h-0 flex flex-col overflow-hidden">
+                    <div class="flex items-center gap-3 px-5 pt-4 pb-3 shrink-0">
                         <div class="w-7 h-7 rounded-lg bg-blue flex items-center justify-center border-2 border-dark shadow-hard-sm">
                             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-white"></i>
                         </div>
                         <h3 class="text-base font-heading uppercase text-blue">Presets</h3>
                     </div>
-                    <div class="grid grid-cols-1 gap-2 px-4 pb-4 max-h-56 overflow-y-auto custom-scrollbar">
+                    <div class="grid grid-cols-1 gap-2 px-4 pb-4 flex-1 overflow-y-auto custom-scrollbar">
                         <button onclick="loadPreset('a1_english','A1 English Starter')" class="preset-btn btn-chunky bg-white dark:bg-slate-800 p-3 rounded-xl shadow-hard-sm text-left font-black text-sm hover:bg-blue hover:text-white transition-colors group flex items-center gap-3 shrink-0">
                             <i data-lucide="book-open" class="w-4 h-4 text-blue group-hover:text-white transition-colors"></i> A1 English Starter
                         </button>
@@ -105,9 +93,6 @@
                             <label class="text-[9px] font-black text-slate-400 uppercase tracking-[0.3em] mb-1 block">Set Title</label>
                             <input type="text" id="set-name-input" oninput="updateCollectionName(this.value)" class="text-xl font-heading uppercase tracking-tight bg-transparent border-b-2 border-slate-200 dark:border-slate-600 focus:border-orange outline-none w-full pb-1 text-dark dark:text-white placeholder-slate-300" placeholder="UNTITLED SET">
                         </div>
-                        <button onclick="deleteCurrentCollection()" class="btn-chunky bg-pink/10 hover:bg-pink text-pink hover:text-white w-10 h-10 rounded-xl shadow-hard-sm flex items-center justify-center shrink-0 transition-colors" title="Delete Set">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
                     </div>
                     <div id="passages-editor" class="space-y-4 overflow-y-auto px-6 py-4 custom-scrollbar flex-1"></div>
                     <div class="px-6 py-4 border-t-2 border-dark/10 dark:border-slate-700 flex flex-wrap justify-between items-center gap-3 shrink-0 bg-slate-50 dark:bg-slate-800/50">

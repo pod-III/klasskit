@@ -18,6 +18,7 @@
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="../../../components/input-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
 
 
     <style>
@@ -169,23 +170,8 @@
                         </div>
                     </div>
 
-                    <!-- Word Sets -->
-                    <div class="mt-4 pt-4 border-t-2 border-dashed border-slate-300">
-                        <label class="block font-heading font-bold text-dark text-lg flex items-center gap-2 mb-2">
-                            <i data-lucide="folder" class="w-5 h-5 text-blue"></i>
-                            Saved Word Sets
-                        </label>
-                        <div class="flex gap-2 mb-3">
-                            <input id="set-name-input" type="text" placeholder="Set name..."
-                                class="flex-1 px-3 py-2 text-sm font-bold border-2 border-slate-300 rounded-lg focus:border-blue focus:outline-none transition-colors lined-paper" />
-                            <button onclick="saveCurrentSet()" class="btn-chunky bg-blue text-white px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1 hover:brightness-105">
-                                <i data-lucide="save" class="w-3.5 h-3.5"></i> SAVE
-                            </button>
-                        </div>
-                        <div id="sets-list" class="space-y-1.5 max-h-32 overflow-y-auto">
-                            <p class="text-slate-400 text-xs italic">No saved sets yet.</p>
-                        </div>
-                    </div>
+                    <!-- Word Sets Library -->
+                    <div id="sets-library-slot" class="mt-4 pt-4 border-t-2 border-dashed border-slate-300 dark:border-slate-600"></div>
                 </div>
 
                 <div class="flex flex-col justify-between">
@@ -319,11 +305,13 @@
             lucide.createIcons();
         }
 
-        // --- IndexedDB PERSISTENCE ---
+        // --- IndexedDB LEGACY READER (Non-destructive migration) ---
         const DB_NAME = 'HangmanDB';
         const DB_VERSION = 1;
         const STATE_STORE = 'game_state';
         const SETS_STORE = 'word_sets';
+        let setsLib = null;
+        let isHydrating = false;
 
         async function initDB() {
             return new Promise((resolve, reject) => {
@@ -337,91 +325,17 @@
                 request.onerror = (e) => reject(e.target.error);
             });
         }
-        async function dbPut(key, data) {
-            try { 
-                const db = await initDB(); 
-                const tx = db.transaction(STATE_STORE, 'readwrite'); 
-                tx.objectStore(STATE_STORE).put(data, key);
-                await new Promise(r => { tx.oncomplete = r; });
-                await syncToCloud();
-            } catch(e) { console.error(e); }
-        }
         async function dbGet(key) {
             try {
                 const db = await initDB();
                 return new Promise((res, rej) => { const r = db.transaction(STATE_STORE, 'readonly').objectStore(STATE_STORE).get(key); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
             } catch(e) { return null; }
         }
-
-        // Word Sets CRUD
-        async function saveWordSet(name, content) {
-            const db = await initDB();
-            const tx = db.transaction(SETS_STORE, 'readwrite');
-            tx.objectStore(SETS_STORE).put({ name, content, createdAt: Date.now() });
-            await new Promise(r => { tx.oncomplete = r; });
-            await syncToCloud();
-        }
         async function getAllWordSets() {
             try {
                 const db = await initDB();
                 return new Promise((res) => { const r = db.transaction(SETS_STORE, 'readonly').objectStore(SETS_STORE).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); });
             } catch(e) { return []; }
-        }
-        async function deleteWordSet(id) {
-            const db = await initDB();
-            const tx = db.transaction(SETS_STORE, 'readwrite');
-            tx.objectStore(SETS_STORE).delete(id);
-            await new Promise(r => { tx.oncomplete = r; });
-            await syncToCloud();
-        }
-
-        // --- CLOUD SYNC HELPERS ---
-        let cloudSyncTimeout = null;
-        async function syncToCloud() {
-            if (cloudSyncTimeout) clearTimeout(cloudSyncTimeout);
-            cloudSyncTimeout = setTimeout(async () => {
-                const words = await dbGet('words');
-                const word_sets = await getAllWordSets();
-                await saveProgress('hangman', { words, word_sets });
-            }, 1000);
-        }
-
-        async function renderWordSets() {
-            const list = document.getElementById('sets-list');
-            if (!list) return;
-            const sets = await getAllWordSets();
-            if (sets.length === 0) { list.innerHTML = '<p class="text-slate-400 text-xs italic">No saved sets yet.</p>'; return; }
-            list.innerHTML = '';
-            sets.forEach(set => {
-                const item = document.createElement('div');
-                item.className = 'set-item flex items-center gap-2 p-2 bg-white border-2 border-slate-200 rounded-lg';
-                item.innerHTML = `
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm font-bold text-dark truncate">${set.name}</p>
-                        <p class="text-[10px] text-slate-400 truncate">${set.content.split(',').filter(w => w.trim()).length} words</p>
-                    </div>
-                    <button class="set-load p-1.5 bg-blue/10 text-blue rounded-md border border-blue/20 hover:bg-blue hover:text-white transition-all" title="Load">
-                        <i data-lucide="upload" class="w-3.5 h-3.5 pointer-events-none"></i>
-                    </button>
-                    <button class="set-del p-1.5 bg-pink/10 text-pink rounded-md border border-pink/20 hover:bg-pink hover:text-white transition-all" title="Delete">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>
-                    </button>`;
-                item.querySelector('.set-load').onclick = () => { wordListInput.value = set.content; dbPut('words', set.content); AudioEngine.click(); };
-                item.querySelector('.set-del').onclick = async () => { await deleteWordSet(set.id); AudioEngine.click(); renderWordSets(); };
-                list.appendChild(item);
-            });
-            lucide.createIcons();
-        }
-
-        async function saveCurrentSet() {
-            const nameInput = document.getElementById('set-name-input');
-            const name = nameInput.value.trim();
-            const content = wordListInput.value.trim();
-            if (!name || !content) { AudioEngine.wrong(); return; }
-            await saveWordSet(name, content);
-            nameInput.value = '';
-            AudioEngine.correct();
-            renderWordSets();
         }
 
         // --- AUDIO ENGINE ---
@@ -561,16 +475,34 @@
 
         // --- FUNCTIONS ---
         
-        async function saveWords(wordsString) {
-            await dbPut('words', wordsString);
-        }
-        
-        async function loadWords() {
-            const saved = await dbGet('words');
-            if (saved) wordListInput.value = saved;
+        function saveWords() {
+            if (!isHydrating && setsLib) setsLib.markDirty();
         }
 
-        function selectPlayers(count) {
+        function getHangmanWorkspace() {
+            return {
+                words: wordListInput.value,
+                players: Number(document.getElementById('player-count')?.value || 2),
+                lives: Number(document.getElementById('max-lives')?.value || 5),
+                updatedAt: Date.now()
+            };
+        }
+
+        async function applyHangmanWorkspace(ws) {
+            isHydrating = true;
+            try {
+                const wordsStr = typeof ws === 'string' ? ws : (ws?.words ?? ws?.content ?? '');
+                wordListInput.value = wordsStr;
+                if (ws && typeof ws === 'object') {
+                    if ([2, 3, 4].includes(Number(ws.players))) selectPlayers(Number(ws.players), true);
+                    if ([3, 5, 7].includes(Number(ws.lives))) selectLives(Number(ws.lives), true);
+                }
+            } finally {
+                isHydrating = false;
+            }
+        }
+
+        function selectPlayers(count, silent = false) {
             document.getElementById('player-count').value = count;
             document.querySelectorAll('.player-select-btn').forEach(btn => {
                 if(parseInt(btn.dataset.count) === count) {
@@ -581,10 +513,13 @@
                     btn.classList.add('border-transparent', 'text-slate-400', 'hover:bg-white');
                 }
             });
-            AudioEngine.click();
+            if (!silent) {
+                AudioEngine.click();
+                saveWords();
+            }
         }
 
-        function selectLives(count) {
+        function selectLives(count, silent = false) {
             document.getElementById('max-lives').value = count;
             document.querySelectorAll('.life-select-btn').forEach(btn => {
                 if(parseInt(btn.dataset.count) === count) {
@@ -595,7 +530,10 @@
                     btn.classList.add('border-transparent', 'text-slate-400', 'hover:bg-white');
                 }
             });
-            AudioEngine.click();
+            if (!silent) {
+                AudioEngine.click();
+                saveWords();
+            }
         }
 
         function setTurnMode(mode) {
@@ -991,29 +929,119 @@
             await requireAuth();
             
             initTheme();
+            selectPlayers(2, true);
 
-            // Load Cloud Progress
-            const cloudData = await loadProgress('hangman');
-            if (cloudData) {
-                if (cloudData.words) {
-                    const db = await initDB();
-                    const tx = db.transaction(STATE_STORE, 'readwrite');
-                    tx.objectStore(STATE_STORE).put(cloudData.words, 'words');
-                }
-                if (cloudData.word_sets) {
-                    const db = await initDB();
-                    const tx = db.transaction(SETS_STORE, 'readwrite');
-                    const store = tx.objectStore(SETS_STORE);
-                    store.clear(); // Re-sync from cloud
-                    for (const set of cloudData.word_sets) {
-                        store.put(set);
+            if (window.KlassKitSets && typeof window.KlassKitSets.create === 'function') {
+                setsLib = window.KlassKitSets.create({
+                    id: 'hangman',
+                    appId: 'hangman',
+                    title: 'Saved Word Sets',
+                    accentColor: 'pink',
+                    unitLabel: 'word set',
+                    unitLabelPlural: 'word sets',
+                    untitledLabel: 'Untitled Word Set',
+                    unsavedSessionLabel: 'Unsaved Words',
+                    mountBar: '#sets-library-slot',
+                    enableCtrlS: true,
+                    storageKey: 'kk_hangman_ws',
+                    libraryKey: 'kk_hangman_sets',
+                    metaKey: 'kk_hangman_meta',
+                    cloudToolKey: 'hangman',
+                    getWorkspace: getHangmanWorkspace,
+                    serializeSet: (ws) => ({
+                        content: String(ws.words || ''),
+                        words: String(ws.words || ''),
+                        players: ws.players,
+                        lives: ws.lives
+                    }),
+                    deserializeSet: (rec) => ({
+                        words: String(rec.content ?? rec.words ?? ''),
+                        players: rec.players,
+                        lives: rec.lives
+                    }),
+                    getSetMeta: (s) => {
+                        const raw = String(s.content ?? s.words ?? '');
+                        const count = raw.split(/[,\n]+/).map(w => w.trim()).filter(Boolean).length;
+                        return `${count} words`;
+                    },
+                    isWorkspacePristine: (ws) => !String(ws?.words || '').trim(),
+                    applyWorkspace: applyHangmanWorkspace,
+                    createBlankWorkspace: async () => {
+                        isHydrating = true;
+                        try { wordListInput.value = ''; } finally { isHydrating = false; }
+                    },
+                    legacyImport: async () => {
+                        const [words, wordSets] = await Promise.all([dbGet('words'), getAllWordSets()]);
+                        const sets = (Array.isArray(wordSets) ? wordSets : []).map((s, idx) => ({
+                            id: s.id !== undefined ? `legacy_hm_${s.id}` : `legacy_hm_idx_${idx}`,
+                            title: s.name || 'Untitled Word Set',
+                            name: s.name || 'Untitled Word Set',
+                            content: String(s.content || ''),
+                            words: String(s.content || ''),
+                            createdAt: s.createdAt || Date.now(),
+                            updated: s.createdAt || Date.now(),
+                            updatedAt: s.createdAt || Date.now()
+                        }));
+                        return {
+                            sets,
+                            workspace: words ? { words: String(words), updatedAt: Date.now() } : null
+                        };
+                    },
+                    parseCloudPayload: (raw) => {
+                        if (!raw || typeof raw !== 'object') return {};
+                        if (Array.isArray(raw.sets) || raw.workspace) {
+                            return {
+                                workspace: raw.workspace || (raw.words ? { words: raw.words } : null),
+                                sets: Array.isArray(raw.sets) ? raw.sets : [],
+                                meta: raw.meta,
+                                deletedIds: raw.deletedIds
+                            };
+                        }
+                        const legacySets = Array.isArray(raw.word_sets) ? raw.word_sets.map((s, i) => ({
+                            id: s.id !== undefined ? s.id : `cloud_hm_${i}`,
+                            title: s.name || s.title || 'Untitled Word Set',
+                            name: s.name || s.title || 'Untitled Word Set',
+                            content: String(s.content ?? s.words ?? ''),
+                            words: String(s.content ?? s.words ?? ''),
+                            createdAt: s.createdAt || Date.now(),
+                            updated: s.updatedAt || s.createdAt || Date.now(),
+                            updatedAt: s.updatedAt || s.createdAt || Date.now()
+                        })) : [];
+                        return {
+                            workspace: raw.words ? { words: String(raw.words), updatedAt: 0 } : null,
+                            sets: legacySets,
+                            deletedIds: raw.deletedIds
+                        };
+                    },
+                    buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
+                        workspace,
+                        sets,
+                        meta,
+                        deletedIds,
+                        words: String(workspace?.words || ''),
+                        word_sets: (sets || []).map(s => ({
+                            id: s.id,
+                            name: s.title || s.name || 'Untitled Word Set',
+                            content: String(s.content ?? s.words ?? ''),
+                            createdAt: s.createdAt || Date.now()
+                        }))
+                    })
+                });
+
+                isHydrating = true;
+                try {
+                    const boot = setsLib.initLocal();
+                    if (boot && boot.workspace) {
+                        await applyHangmanWorkspace(boot.workspace);
                     }
+                    setsLib.renderBar();
+                    await setsLib.runLegacyImport();
+                    await setsLib.syncFromCloud();
+                } finally {
+                    isHydrating = false;
                 }
             }
 
-            await loadWords();
-            await renderWordSets();
-            selectPlayers(2);
             lucide.createIcons();
             teacherConsole.classList.remove('hidden');
 
@@ -1027,13 +1055,14 @@
 
         // Keyboard Listener
         document.addEventListener('keydown', (e) => {
+            if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
             if(!gameActive) return;
             const key = e.key.toUpperCase();
             if (key.match(/^[A-Z]$/)) handleGuess(key);
         });
         
         // Auto Save
-        wordListInput.addEventListener('input', (e) => saveWords(e.target.value));
+        wordListInput.addEventListener('input', () => saveWords());
 
     </script>
 

@@ -15,6 +15,7 @@
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="../../../components/input-modal.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
 
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
 
@@ -438,7 +439,6 @@
                         <div class="flex items-center gap-2 mt-1">
                             <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono uppercase tracking-widest">Setup your
                                 questions</p>
-                            <span id="active-set-badge" class="hidden text-[9px] font-bold text-green uppercase tracking-widest bg-green/10 px-2 py-0.5 rounded-full border border-green/30">Editing: —</span>
                         </div>
                     </div>
                 </div>
@@ -464,36 +464,11 @@
                 </div>
             </div>
 
-            <!-- Main body: Sets sidebar + Editor -->
-            <div class="flex-1 flex flex-col md:flex-row min-h-0">
+            <!-- Main body: Sets bar + Editor -->
+            <div class="flex-1 flex flex-col min-h-0">
 
-                <!-- Sets Library Sidebar -->
-                <div class="md:w-64 shrink-0 border-b-2 md:border-b-0 md:border-r-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 flex flex-col min-h-0">
-                    <div class="p-4 border-b border-dark/10 dark:border-slate-700 shrink-0">
-                        <div class="flex gap-2 mb-3">
-                            <button onclick="GameLogic.newWorkspace()"
-                                class="flex-1 btn-icon px-3 py-2 rounded-lg text-xs font-bold tracking-wider flex items-center justify-center gap-1 shadow-hard-sm">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> NEW
-                            </button>
-                            <button onclick="GameLogic.promptSaveAs()"
-                                class="flex-1 px-3 py-2 rounded-lg text-xs font-bold tracking-wider flex items-center justify-center gap-1 shadow-hard-sm bg-blue/10 dark:bg-blue/20 text-blue border-2 border-blue/30 hover:bg-blue hover:text-white transition">
-                                <i data-lucide="save" class="w-3.5 h-3.5"></i> SAVE AS
-                            </button>
-                        </div>
-                        <div class="relative">
-                            <select id="sets-sort" onchange="UI.renderSetsLibrary()" aria-label="Sort saved sets"
-                                class="w-full text-[10px] font-bold uppercase tracking-widest border-2 border-slate-200 dark:border-slate-600 rounded-lg py-1.5 pl-2 pr-6 bg-chalk dark:bg-slate-800 text-slate-600 dark:text-slate-300 focus:border-blue outline-none cursor-pointer appearance-none">
-                                <option value="recent">Recent</option>
-                                <option value="alpha">Alphabetical</option>
-                                <option value="popular">Popular</option>
-                            </select>
-                            <i data-lucide="chevron-down" class="w-3 h-3 absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
-                        </div>
-                    </div>
-                    <div id="sets-list" class="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar min-h-0">
-                        <!-- Populated by JS -->
-                    </div>
-                </div>
+                <!-- Unified Sets Library Bar -->
+                <div id="sets-library-slot" class="p-3 border-b-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 shrink-0"></div>
 
                 <!-- Editor Area -->
                 <div class="flex-1 flex flex-col min-h-0">
@@ -536,7 +511,7 @@
                         </div>
 
                         <div class="flex gap-2 w-full md:w-auto">
-                            <button onclick="GameLogic.saveData(false)"
+                            <button onclick="GameLogic.saveCurrentToLibrary()"
                                 class="flex-1 md:flex-none px-5 py-2 text-slate-600 dark:text-slate-300 font-bold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition border-2 border-transparent hover:border-slate-200 dark:hover:border-slate-600">
                                 SAVE
                             </button>
@@ -810,8 +785,7 @@
                 // Set Selector Value
                 document.getElementById('preset-selector').value = GameLogic.currentPresetId;
                 this.renderEditorRows();
-                this.renderSetsLibrary();
-                this.updateActiveIndicator();
+                if (GameLogic.setsLib) GameLogic.setsLib.renderBar();
             },
 
             closeEditor() {
@@ -901,72 +875,6 @@
                 const status = document.getElementById('save-status');
                 status.classList.remove('opacity-0');
                 setTimeout(() => status.classList.add('opacity-0'), 2000);
-            },
-
-            updateActiveIndicator() {
-                const badge = document.getElementById('active-set-badge');
-                if (GameLogic.activeId) {
-                    const set = GameLogic.sets.find(s => s.id == GameLogic.activeId);
-                    badge.textContent = `Editing: ${set?.name || 'Unnamed'}`;
-                    badge.classList.remove('hidden');
-                } else {
-                    badge.classList.add('hidden');
-                }
-            },
-
-            renderSetsLibrary() {
-                const container = document.getElementById('sets-list');
-                container.innerHTML = '';
-                const sort = document.getElementById('sets-sort').value;
-                let sorted = [...GameLogic.sets];
-
-                if (sort === 'recent') {
-                    sorted.sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0));
-                } else if (sort === 'alpha') {
-                    sorted.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-                } else if (sort === 'popular') {
-                    sorted.sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0));
-                }
-
-                sorted.forEach(set => {
-                    const isActive = set.id == GameLogic.activeId;
-                    const div = document.createElement('div');
-                    div.className = `set-card group relative p-3 rounded-xl border-2 cursor-pointer ${isActive ? 'active' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/70'}`;
-                    div.onclick = (e) => {
-                        if (e.target.closest('.delete-btn')) return;
-                        GameLogic.loadSet(set.id);
-                    };
-
-                    div.innerHTML = `
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <div class="w-2 h-2 rounded-full shrink-0 ${isActive ? 'bg-blue' : 'bg-slate-300 dark:bg-slate-600'}"></div>
-                                <span class="font-bold text-sm truncate ${isActive ? 'text-blue' : 'text-dark dark:text-slate-100'}">${escapeHtml(set.name || 'Unnamed')}</span>
-                            </div>
-                            ${isActive ? '<span class="text-[8px] font-black text-blue uppercase tracking-widest shrink-0">ACTIVE</span>' : ''}
-                        </div>
-                        <div class="flex items-center justify-between mt-1.5 pl-4">
-                            <span class="text-[10px] text-slate-400 font-mono">${set.questions?.length || 0} items</span>
-                            <div class="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <button onclick="GameLogic.deleteSet('${escapeHtml(set.id)}')" aria-label="Delete saved set" class="delete-btn p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50 rounded transition" title="Delete">
-                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                    container.appendChild(div);
-                });
-
-                if (sorted.length === 0) {
-                    container.innerHTML = `
-                        <div class="text-center py-8 text-slate-400 dark:text-slate-500">
-                            <i data-lucide="folder-open" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
-                            <p class="text-[10px] font-bold uppercase tracking-widest">No saved sets</p>
-                            <p class="text-[10px] mt-1">Create a new set or import questions</p>
-                        </div>
-                    `;
-                }
-                lucide.createIcons();
             },
 
             // --- Emoji Picker ---
@@ -1150,7 +1058,6 @@ Dog | 🐶🦴🎾`;
 
                     GameLogic.autoSave();
                     UI.renderEditorRows();
-                    UI.renderSetsLibrary();
                     AudioController.playPop();
                     setTimeout(() => AudioController.playPop(), 120);
 
@@ -1236,8 +1143,8 @@ Dog | 🐶🦴🎾`;
          * State management and interaction flow
          */
         const GameLogic = {
-            sets: [],
-            activeId: null,
+            setsLib: null,
+            isHydrating: false,
             questions: [],
             currentIndex: 0,
             timerDuration: 10,
@@ -1260,115 +1167,48 @@ Dog | 🐶🦴🎾`;
                 this.dirty = value;
             },
 
-            async _confirmIfDirty(action) {
-                if (!this.dirty) { action(); return; }
-                this.confirmCallback = (yes) => {
-                    if (yes) action();
+            getWorkspaceSnapshot() {
+                return {
+                    questions: JSON.parse(JSON.stringify(this.questions || [])),
+                    timer: this.timerDuration || 10,
+                    presetId: this.currentPresetId || 'world',
+                    updatedAt: Date.now()
                 };
-                document.getElementById('confirm-message').innerText = 'You have unsaved changes. Discard them?';
-                document.getElementById('confirm-modal').classList.remove('hidden');
+            },
+
+            async applyWorkspace(ws) {
+                this.isHydrating = true;
+                try {
+                    const src = ws && typeof ws === 'object' ? ws : {};
+                    this._clearTimerTimeouts();
+                    this.questions = Array.isArray(src.questions) && src.questions.length > 0
+                        ? JSON.parse(JSON.stringify(src.questions))
+                        : JSON.parse(JSON.stringify((PRESETS.find(p => p.id === 'world') || PRESETS[0]).questions));
+                    this.timerDuration = this._clampTimer(src.timer ?? src.timerDuration ?? 10);
+                    this.currentPresetId = src.presetId || 'empty';
+                    this.currentIndex = 0;
+                    this.dirty = false;
+                    const timerEl = document.getElementById('timer-setting');
+                    if (timerEl) timerEl.value = this.timerDuration;
+                    const presetEl = document.getElementById('preset-selector');
+                    if (presetEl) presetEl.value = this.currentPresetId;
+                    const editorModal = document.getElementById('editor-modal');
+                    if (editorModal && !editorModal.classList.contains('hidden')) {
+                        UI.renderEditorRows();
+                    } else if (!document.getElementById('game-view')?.classList.contains('hidden')) {
+                        this.renderCard();
+                    }
+                } finally {
+                    this.isHydrating = false;
+                }
             },
 
             async init() {
                 await requireAuth();
 
-                // 1. Try cloud data (new format first, then old format)
-                const cloudData = await loadProgress('emoji_game');
-                let loadedSets = null;
-                let loadedActiveId = null;
-                let loadedQuestions = null;
-                let loadedTimer = 10;
-                let loadedPresetId = 'world';
-
-                if (cloudData) {
-                    if (cloudData.sets) {
-                        // New format cloud data
-                        loadedSets = cloudData.sets;
-                        loadedActiveId = cloudData.activeId || null;
-                        loadedQuestions = cloudData.questions;
-                        loadedTimer = cloudData.timer || 10;
-                        loadedPresetId = cloudData.presetId || 'world';
-                    } else if (cloudData.questions) {
-                        // Old format cloud data — migrate into a set
-                        loadedSets = [{
-                            id: this._makeId(),
-                            name: 'My Questions',
-                            questions: cloudData.questions,
-                            timer: cloudData.timer || 10,
-                            presetId: cloudData.presetId || 'world',
-                            createdAt: Date.now(),
-                            lastUsed: Date.now(),
-                            usageCount: 1
-                        }];
-                        loadedActiveId = loadedSets[0].id;
-                        loadedQuestions = cloudData.questions;
-                        loadedTimer = cloudData.timer || 10;
-                        loadedPresetId = cloudData.presetId || 'world';
-                        // Persist migrated cloud data locally so it isn't lost
-                        Storage.saveSets(loadedSets);
-                        Storage.saveActiveId(loadedActiveId);
-                    }
-                }
-
-                // 2. No cloud? Try local new format
-                if (!loadedSets) {
-                    loadedSets = Storage.loadSets();
-                    if (loadedSets) {
-                        loadedActiveId = Storage.loadActiveId();
-                    } else {
-                        // 3. Try migrating old local format
-                        const migrated = Storage.migrateOldData();
-                        if (migrated) {
-                            loadedSets = [{
-                                id: this._makeId(),
-                                name: 'My Questions',
-                                questions: migrated.questions,
-                                timer: migrated.timer,
-                                presetId: migrated.presetId,
-                                createdAt: Date.now(),
-                                lastUsed: Date.now(),
-                                usageCount: 1
-                            }];
-                            loadedActiveId = loadedSets[0].id;
-                            loadedQuestions = migrated.questions;
-                            loadedTimer = migrated.timer;
-                            loadedPresetId = migrated.presetId;
-                            // Clean up old keys after migration
-                            Storage.clearOldData();
-                            // Persist migrated local data
-                            Storage.saveSets(loadedSets);
-                            Storage.saveActiveId(loadedActiveId);
-                        } else {
-                            loadedSets = [];
-                        }
-                    }
-                }
-
-                this.sets = loadedSets || [];
-                this.activeId = loadedActiveId;
-                this.timerDuration = loadedTimer;
-                this.currentPresetId = loadedPresetId;
-
-                // Load questions
-                if (loadedQuestions && loadedQuestions.length > 0) {
-                    this.questions = loadedQuestions;
-                } else if (this.activeId) {
-                    const activeSet = this.sets.find(s => s.id == this.activeId);
-                    if (activeSet) {
-                        this.questions = JSON.parse(JSON.stringify(activeSet.questions));
-                        this.timerDuration = activeSet.timer;
-                        this.currentPresetId = activeSet.presetId || 'world';
-                    }
-                } else {
-                    const def = PRESETS.find(p => p.id === 'world');
-                    this.questions = JSON.parse(JSON.stringify(def.questions));
-                }
-
+                const def = PRESETS.find(p => p.id === 'world') || PRESETS[0];
+                this.questions = JSON.parse(JSON.stringify(def.questions));
                 document.getElementById('timer-setting').value = this.timerDuration;
-
-                // Persist to localStorage
-                Storage.saveSets(this.sets);
-                Storage.saveActiveId(this.activeId);
 
                 // Setup Listeners
                 document.getElementById('sound-toggle').addEventListener('click', () => AudioController.toggle());
@@ -1388,9 +1228,154 @@ Dog | 🐶🦴🎾`;
                     if (cb) cb(false);
                 };
 
-                // Show Welcome
                 UI.init();
                 UI.showWelcome();
+
+                if (window.KlassKitSets && typeof window.KlassKitSets.create === 'function') {
+                    this.setsLib = window.KlassKitSets.create({
+                        id: 'emoji-game',
+                        appId: 'emoji-game',
+                        title: 'Saved Emoji Sets',
+                        accentColor: 'orange',
+                        unitLabel: 'emoji set',
+                        unitLabelPlural: 'emoji sets',
+                        untitledLabel: 'Untitled Emoji Set',
+                        unsavedSessionLabel: 'Unsaved Set',
+                        mountBar: '#sets-library-slot',
+                        enableCtrlS: true,
+                        storageKey: 'kk_emoji_game_ws',
+                        libraryKey: 'kk_emoji_game_sets',
+                        metaKey: 'kk_emoji_game_meta',
+                        cloudToolKey: 'emoji_game',
+                        getWorkspace: () => this.getWorkspaceSnapshot(),
+                        serializeSet: (ws, title) => ({
+                            name: title,
+                            questions: Array.isArray(ws.questions) ? ws.questions : [],
+                            timer: ws.timer || 10,
+                            presetId: ws.presetId || 'empty'
+                        }),
+                        deserializeSet: (rec) => ({
+                            questions: Array.isArray(rec.questions) ? rec.questions : [],
+                            timer: rec.timer ?? rec.timerDuration ?? 10,
+                            presetId: rec.presetId || 'empty'
+                        }),
+                        getSetMeta: (s) => `${(s.questions || []).length} items · ${s.timer ?? s.timerDuration ?? 10}s`,
+                        isWorkspacePristine: (ws) => !Array.isArray(ws?.questions) || ws.questions.length === 0 || (ws.presetId === 'world' && ws.questions.every(q => q.answer === '' && q.emojis === '')),
+                        applyWorkspace: (ws) => this.applyWorkspace(ws),
+                        createBlankWorkspace: async () => {
+                            this.isHydrating = true;
+                            try {
+                                this._clearTimerTimeouts();
+                                this.questions = [{ category: 'NEW', answer: '', emojis: '' }];
+                                this.timerDuration = 10;
+                                this.currentPresetId = 'empty';
+                                this.currentIndex = 0;
+                                this.dirty = false;
+                                document.getElementById('timer-setting').value = 10;
+                                document.getElementById('preset-selector').value = 'empty';
+                                UI.renderEditorRows();
+                            } finally {
+                                this.isHydrating = false;
+                            }
+                        },
+                        legacyImport: async () => {
+                            let importedSets = Storage.loadSets() || [];
+                            let activeId = Storage.loadActiveId();
+                            let workspace = null;
+
+                            if (!importedSets.length) {
+                                const migrated = Storage.migrateOldData();
+                                if (migrated && Array.isArray(migrated.questions) && migrated.questions.length) {
+                                    importedSets = [{
+                                        id: 'legacy_eg_' + this._makeId(),
+                                        title: 'My Questions',
+                                        name: 'My Questions',
+                                        questions: migrated.questions,
+                                        timer: migrated.timer || 10,
+                                        presetId: migrated.presetId || 'world',
+                                        createdAt: Date.now(),
+                                        updated: Date.now(),
+                                        updatedAt: Date.now()
+                                    }];
+                                    workspace = {
+                                        questions: migrated.questions,
+                                        timer: migrated.timer || 10,
+                                        presetId: migrated.presetId || 'world',
+                                        updatedAt: Date.now()
+                                    };
+                                    activeId = importedSets[0].id;
+                                }
+                            } else if (activeId) {
+                                const active = importedSets.find(s => String(s.id) === String(activeId));
+                                if (active) {
+                                    workspace = {
+                                        questions: active.questions || [],
+                                        timer: active.timer || 10,
+                                        presetId: active.presetId || 'empty',
+                                        updatedAt: active.lastUsed || Date.now()
+                                    };
+                                }
+                            }
+                            return { sets: importedSets, workspace, activeId };
+                        },
+                        parseCloudPayload: (raw) => {
+                            if (!raw || typeof raw !== 'object') return {};
+                            if (raw.workspace || Array.isArray(raw.sets)) {
+                                return {
+                                    workspace: raw.workspace || (raw.questions ? { questions: raw.questions, timer: raw.timer || 10, presetId: raw.presetId || 'world' } : null),
+                                    sets: Array.isArray(raw.sets) ? raw.sets : [],
+                                    meta: raw.meta,
+                                    deletedIds: raw.deletedIds
+                                };
+                            }
+                            if (Array.isArray(raw.questions)) {
+                                return {
+                                    workspace: {
+                                        questions: raw.questions,
+                                        timer: raw.timer || 10,
+                                        presetId: raw.presetId || 'world',
+                                        updatedAt: 0
+                                    },
+                                    sets: [{
+                                        id: 'cloud_eg_legacy',
+                                        title: 'My Questions',
+                                        name: 'My Questions',
+                                        questions: raw.questions,
+                                        timer: raw.timer || 10,
+                                        presetId: raw.presetId || 'world',
+                                        createdAt: Date.now(),
+                                        updated: Date.now(),
+                                        updatedAt: Date.now()
+                                    }]
+                                };
+                            }
+                            return {};
+                        },
+                        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
+                            workspace,
+                            sets,
+                            meta,
+                            deletedIds,
+                            activeId: meta?.id || null,
+                            questions: workspace?.questions || [],
+                            timer: workspace?.timer || 10,
+                            presetId: workspace?.presetId || 'world'
+                        })
+                    });
+
+                    this.isHydrating = true;
+                    try {
+                        const boot = this.setsLib.initLocal();
+                        if (boot && boot.workspace) {
+                            await this.applyWorkspace(boot.workspace);
+                        }
+                        this.setsLib.renderBar();
+                        await this.setsLib.runLegacyImport();
+                        await this.setsLib.syncFromCloud();
+                    } finally {
+                        this.isHydrating = false;
+                    }
+                }
 
                 // Audio Context Start on first interaction
                 document.body.addEventListener('click', () => {
@@ -1437,113 +1422,11 @@ Dog | 🐶🦴🎾`;
                 const timerInput = document.getElementById('timer-setting');
                 this.timerDuration = this._clampTimer(timerInput.value);
                 this.dirty = true;
-                if (!this.activeId) return;
-                const set = this.sets.find(s => s.id == this.activeId);
-                if (!set) return;
-                set.questions = JSON.parse(JSON.stringify(this.questions));
-                set.timer = this.timerDuration;
-                set.presetId = this.currentPresetId;
-                set.lastUsed = Date.now();
-                Storage.saveSets(this.sets);
-                if (typeof syncToCloud === 'function') syncToCloud();
+                if (!this.isHydrating && this.setsLib) this.setsLib.markDirty();
             },
 
-            newWorkspace() {
-                this._confirmIfDirty(() => {
-                    this._clearTimerTimeouts();
-                    this.activeId = null;
-                    this.questions = [{ category: 'NEW', answer: '', emojis: '' }];
-                    this.timerDuration = 10;
-                    this.currentPresetId = 'empty';
-                    this.dirty = false;
-                    Storage.saveActiveId(null);
-                    document.getElementById('timer-setting').value = 10;
-                    document.getElementById('preset-selector').value = 'empty';
-                    UI.renderEditorRows();
-                    UI.renderSetsLibrary();
-                    UI.updateActiveIndicator();
-                });
-            },
-
-            async promptSaveAs() {
-                const name = await quickPrompt('Enter name for this set', this.activeId ? (this.sets.find(s => s.id == this.activeId)?.name || '') : '');
-                if (name && name.trim()) {
-                    this.saveAsNew(name.trim());
-                }
-            },
-
-            saveAsNew(name) {
-                const timerVal = document.getElementById('timer-setting').value;
-                let finalName = name;
-                let counter = 1;
-                while (this.sets.some(s => s.name === finalName)) {
-                    finalName = `${name} (${counter++})`;
-                }
-                const clamped = this._clampTimer(timerVal);
-                this.timerDuration = clamped;
-                document.getElementById('timer-setting').value = clamped;
-                const newSet = {
-                    id: this._makeId(),
-                    name: finalName,
-                    questions: JSON.parse(JSON.stringify(this.questions)),
-                    timer: clamped,
-                    presetId: this.currentPresetId,
-                    createdAt: Date.now(),
-                    lastUsed: Date.now(),
-                    usageCount: 0
-                };
-                this.sets.push(newSet);
-                this.activeId = newSet.id;
-                this.dirty = false;
-                Storage.saveSets(this.sets);
-                Storage.saveActiveId(this.activeId);
-                UI.renderSetsLibrary();
-                UI.updateActiveIndicator();
-                UI.showSaveConfirmation();
-                if (typeof syncToCloud === 'function') syncToCloud();
-            },
-
-            loadSet(id) {
-                this._confirmIfDirty(() => {
-                    const set = this.sets.find(s => s.id == id);
-                    if (!set) return;
-                    this._clearTimerTimeouts();
-                    set.usageCount = (set.usageCount || 0) + 1;
-                    set.lastUsed = Date.now();
-                    this.activeId = id;
-                    this.questions = JSON.parse(JSON.stringify(set.questions));
-                    this.timerDuration = set.timer;
-                    this.currentPresetId = set.presetId || 'empty';
-                    this.dirty = false;
-                    Storage.saveSets(this.sets);
-                    Storage.saveActiveId(id);
-                    document.getElementById('timer-setting').value = this.timerDuration;
-                    document.getElementById('preset-selector').value = this.currentPresetId;
-                    UI.renderEditorRows();
-                    UI.renderSetsLibrary();
-                    UI.updateActiveIndicator();
-                    if (typeof syncToCloud === 'function') syncToCloud();
-                });
-            },
-
-            deleteSet(id) {
-                const set = this.sets.find(s => s.id == id);
-                if (!set) return;
-                this.confirmCallback = (yes) => {
-                    if (yes) {
-                        this.sets = this.sets.filter(s => s.id != id);
-                        if (this.activeId == id) {
-                            this.activeId = null;
-                            Storage.saveActiveId(null);
-                        }
-                        Storage.saveSets(this.sets);
-                        UI.renderSetsLibrary();
-                        UI.updateActiveIndicator();
-                        if (typeof syncToCloud === 'function') syncToCloud();
-                    }
-                };
-                document.getElementById('confirm-message').innerText = `Delete "${set.name}"? This cannot be undone.`;
-                document.getElementById('confirm-modal').classList.remove('hidden');
+            saveCurrentToLibrary() {
+                if (this.setsLib) this.setsLib.manualSave();
             },
 
             onTimerChange() {
@@ -1695,7 +1578,10 @@ Dog | 🐶🦴🎾`;
                     this._clearTimerTimeouts();
                     this.currentPresetId = id;
                     this.questions = JSON.parse(JSON.stringify(preset.questions));
-                    this.dirty = true;
+                    if (this.setsLib) {
+                        this.setsLib.detachActiveSet();
+                        this.setsLib.setActive(null, preset.name, true);
+                    }
                     this.autoSave();
                     UI.renderEditorRows();
                 };
@@ -1736,8 +1622,6 @@ Dog | 🐶🦴🎾`;
                 this.timerDuration = clamped;
                 this.autoSave();
                 this.dirty = false;
-                Storage.saveSets(this.sets);
-                Storage.saveActiveId(this.activeId);
                 if (launch) {
                     await this.startGame();
                 } else {
@@ -1750,7 +1634,7 @@ Dog | 🐶🦴🎾`;
             },
 
             handleKey(e) {
-                if (document.querySelector('.kk-import-overlay.open')) return;
+                if (document.querySelector('.kk-import-overlay.open, .kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
 
                 if (e.code === 'Escape') {
                     if (!document.getElementById('confirm-modal').classList.contains('hidden')) {
@@ -1804,21 +1688,6 @@ Dog | 🐶🦴🎾`;
                 }
             }
         };
-
-        let syncTimeout = null;
-        function syncToCloud() {
-            if (typeof saveProgress !== 'function') return;
-            if (syncTimeout) clearTimeout(syncTimeout);
-            syncTimeout = setTimeout(() => {
-                saveProgress('emoji_game', {
-                    sets: GameLogic.sets,
-                    activeId: GameLogic.activeId,
-                    questions: GameLogic.questions,
-                    timer: GameLogic.timerDuration,
-                    presetId: GameLogic.currentPresetId
-                });
-            }, 1500);
-        }
 
         // Boot
         window.onload = () => GameLogic.init();

@@ -124,7 +124,8 @@
         : filtered.map(preset => {
             const qCount = Array.isArray(preset.questions) ? preset.questions.length : 0;
             const toneCls = levelPillTones[preset.level] || 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600';
-            const isLoaded = loadedPresetId === preset.id && !activeSetId;
+            const activeLibId = wsSetsLib ? wsSetsLib.getActiveId() : null;
+            const isLoaded = loadedPresetId === preset.id && !activeLibId;
             return `
               <button data-action="load-starter-preset" data-preset-id="${esc(preset.id)}" class="w-full text-left p-2.5 rounded-xl border-2 transition-all group ${isLoaded ? 'border-blue bg-blue/5 dark:bg-blue/10' : 'border-dark/80 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/70 hover:border-blue hover:bg-blue/5'}">
                 <div class="flex items-start justify-between gap-2">
@@ -179,8 +180,7 @@
         if (!confirmed) return;
       }
 
-      activeSetId = null;
-      activeSetName = null;
+      if (wsSetsLib) wsSetsLib.detachActiveSet();
       loadedPresetId = preset.id;
 
       state.worksheet = {
@@ -193,9 +193,6 @@
       state.showAnswers = false;
       saveState();
       render();
-      updateActiveIndicator();
-      const nameInput = document.getElementById('set-name-input');
-      if (nameInput && !activeSetId) nameInput.value = preset.title || '';
     }
 
     function parseWorksheetImport(rawText) {
@@ -539,8 +536,7 @@
               }
               state.worksheet.questions = [...state.worksheet.questions, ...importedQs];
             } else {
-              activeSetId = null;
-              activeSetName = null;
+              if (wsSetsLib) wsSetsLib.detachActiveSet();
               loadedPresetId = null;
               state.worksheet = {
                 title: result.title || 'Imported Worksheet',
@@ -553,20 +549,13 @@
             state.viewMode = 'edit';
             state.showAnswers = false;
 
-            if (opts.saveToLibrary) {
+            if (opts.saveToLibrary && wsSetsLib) {
               const saveName = (state.worksheet.title || 'Imported Worksheet').slice(0, 100);
-              const stateData = {
-                activeSetId: opts.appendMode ? activeSetId : null,
-                viewMode: state.viewMode,
-                showAnswers: state.showAnswers,
-                worksheet: state.worksheet
-              };
-              const newId = await saveWorksheetSetToDB(saveName, stateData, opts.appendMode ? activeSetId : null);
-              if (newId) {
-                activeSetId = newId;
-                activeSetName = saveName;
-                allSets = await getAllWorksheetSets();
-              }
+              await wsSetsLib.saveSetWithTitle(saveName, {
+                saveAsCopy: !opts.appendMode,
+                activate: true,
+                silent: true
+              });
             }
 
             saveState();

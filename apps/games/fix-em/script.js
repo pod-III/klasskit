@@ -1,5 +1,6 @@
 let PRESETS={};
-let collections=[],currentCollectionId=null,currentPassages=[],isSetupMode=false,syncTimeout=null;
+let currentSetName='New Grammar Set',currentPassages=[],isSetupMode=false;
+let setsLib=null,isHydrating=false;
 let playPassages=[],currentStep=0,score=0,isChecking=false;
 let passageTokens=[],errorRanges=[],clickedWords=new Set();
 
@@ -95,18 +96,25 @@ function initTheme(){const rawSaved=localStorage.getItem('theme_hub');let saved=
 function toggleTheme(){const isDark=document.documentElement.classList.toggle('dark');localStorage.setItem('theme_hub',JSON.stringify(isDark?'dark':'light'));updateThemeUI();}
 function updateThemeUI(){const isDark=document.documentElement.classList.contains('dark');const icon=document.getElementById('theme-icon');if(icon){icon.outerHTML=`<i data-lucide="${isDark?'sun':'moon'}" id="theme-icon" class="w-3.5 h-3.5"></i>`;lucide.createIcons();}}
 
-function toggleMode(target){isSetupMode=target==='setup'?true:(target==='play'?false:!isSetupMode);const setup=document.getElementById('setup-mode'),play=document.getElementById('play-mode'),toggleBtn=document.getElementById('setup-toggle'),icon=toggleBtn?.querySelector('[data-lucide], svg');if(isSetupMode){setup.classList.remove('hidden');setup.classList.add('grid');play.classList.add('hidden');toggleBtn.querySelector('span').textContent='PLAY';if(icon)icon.outerHTML='<i data-lucide="play" class="w-3.5 h-3.5"></i>';renderCollections();renderEditor();}else{setup.classList.add('hidden');setup.classList.remove('grid');play.classList.remove('hidden');toggleBtn.querySelector('span').textContent='SETUP';if(icon)icon.outerHTML='<i data-lucide="settings" class="w-3.5 h-3.5"></i>';resetGameState();}lucide.createIcons();}
+function toggleMode(target){isSetupMode=target==='setup'?true:(target==='play'?false:!isSetupMode);const setup=document.getElementById('setup-mode'),play=document.getElementById('play-mode'),toggleBtn=document.getElementById('setup-toggle'),icon=toggleBtn?.querySelector('[data-lucide], svg');if(isSetupMode){setup.classList.remove('hidden');setup.classList.add('grid');play.classList.add('hidden');toggleBtn.querySelector('span').textContent='PLAY';if(icon)icon.outerHTML='<i data-lucide="play" class="w-3.5 h-3.5"></i>';if(setsLib)setsLib.renderBar();updateLandingHeader();renderEditor();}else{setup.classList.add('hidden');setup.classList.remove('grid');play.classList.remove('hidden');toggleBtn.querySelector('span').textContent='SETUP';if(icon)icon.outerHTML='<i data-lucide="settings" class="w-3.5 h-3.5"></i>';resetGameState();}lucide.createIcons();}
 
-function createNewCollection(){const id='fixem_'+Date.now();const newSet={id,name:"New Grammar Set",passages:[makeDefaultPassage()],timestamp:Date.now()};collections.push(newSet);currentCollectionId=id;currentPassages=newSet.passages;saveData();renderCollections();renderEditor();}
 function makeDefaultPassage(){return{id:'p_'+Date.now(),title:'',level:'A1',text:'',errors:[{errorText:'',correction:'',explanation:''}]};}
 
-function selectCollection(id){const set=collections.find(c=>c.id===id);if(set){currentCollectionId=id;currentPassages=set.passages;renderCollections();renderEditor();AudioEngine.playTone(600,'sine',0.1);}}
+function updateCollectionName(name){currentSetName=name;saveData();}
 
-async function deleteCurrentCollection(){if(collections.length<=1){await showAlertModal("You must have at least one set!",{title:"Cannot Delete",icon:"alert-circle",iconColor:"orange"});return;}const confirmed=await showConfirmModal("Permanently delete this set?",{title:"Delete Set?",confirmText:"Delete",cancelText:"Keep",icon:"trash-2",iconColor:"red"});if(confirmed){collections=collections.filter(c=>c.id!==currentCollectionId);currentCollectionId=collections[0].id;currentPassages=collections[0].passages;saveData();renderCollections();renderEditor();}}
-
-function updateCollectionName(name){const set=collections.find(c=>c.id===currentCollectionId);if(set){set.name=name;saveData();renderCollections();}}
-
-function renderCollections(){const list=document.getElementById('collections-list');list.innerHTML='';collections.sort((a,b)=>b.timestamp-a.timestamp).forEach(set=>{const isActive=set.id===currentCollectionId;const pCount=set.passages.filter(p=>isPassageValid(p)).length;const btn=document.createElement('button');btn.className=`collection-item w-full px-4 py-3 rounded-xl border-2 font-black text-left flex items-center gap-3 shadow-hard-sm transition-all relative overflow-hidden ${isActive?'bg-orange text-white border-dark scale-[1.01]':'bg-chalk dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-orange hover:text-orange dark:hover:text-orange'}`;btn.innerHTML=`${isActive?'<div class="collection-active-stripe"></div>':''}<div class="w-8 h-8 rounded-lg ${isActive?'bg-white/20':'bg-slate-100 dark:bg-slate-700'} flex items-center justify-center shrink-0 border border-dark/10"><i data-lucide="scroll-text" class="w-4 h-4 ${isActive?'text-white':''}"></i></div><span class="flex-1 truncate text-sm">${set.name||'Untitled Set'}</span><span class="text-xs font-black opacity-60 shrink-0">${pCount}P</span>`;btn.onclick=()=>selectCollection(set.id);list.appendChild(btn);});const activeSet=collections.find(c=>c.id===currentCollectionId);const nameInput=document.getElementById('set-name-input');if(nameInput)nameInput.value=activeSet?activeSet.name:"";const landingTitle=document.getElementById('landing-title'),landingDesc=document.getElementById('landing-desc'),startBtn=document.getElementById('start-btn');if(activeSet){landingTitle.textContent=activeSet.name.toUpperCase();const cnt=activeSet.passages.filter(p=>isPassageValid(p)).length;landingDesc.textContent=`${cnt} passage${cnt!==1?'s':''} ready. Can you spot all the errors?`;startBtn.disabled=cnt===0;}else{landingTitle.textContent="NO SET LOADED";landingDesc.textContent="Please create or select a set in SETUP.";startBtn.disabled=true;}lucide.createIcons();}
+function updateLandingHeader(){
+    const nameInput=document.getElementById('set-name-input');
+    if(nameInput&&document.activeElement!==nameInput)nameInput.value=currentSetName||'';
+    const landingTitle=document.getElementById('landing-title'),landingDesc=document.getElementById('landing-desc'),startBtn=document.getElementById('start-btn');
+    const cnt=currentPassages.filter(p=>isPassageValid(p)).length;
+    if(landingTitle)landingTitle.textContent=(currentSetName&&currentSetName.trim())?currentSetName.trim().toUpperCase():(cnt>0?'GRAMMAR BATTLE':'READY');
+    if(landingDesc){
+        landingDesc.textContent=cnt>0
+            ?`${cnt} passage${cnt!==1?'s':''} ready. Can you spot all the errors?`
+            :'Add passages in SETUP or load a saved set to begin!';
+    }
+    if(startBtn)startBtn.disabled=cnt===0;
+}
 
 function isPassageValid(p){return p.title.trim()&&p.text.trim()&&p.errors.some(e=>e.errorText.trim()&&e.correction.trim());}
 
@@ -120,11 +128,212 @@ function updateErrorField(pIdx,eIdx,field,val){currentPassages[pIdx].errors[eIdx
 
 function renderEditor(){const container=document.getElementById('passages-editor');container.innerHTML='';currentPassages.forEach((p,idx)=>{const card=document.createElement('div');card.className='bg-chalk dark:bg-slate-800 border-2 border-dark dark:border-slate-600 rounded-xl shadow-hard-sm relative group';card.innerHTML=`<div class="flex items-center gap-3 px-5 pt-4 pb-3 border-b-2 border-dark/10 dark:border-slate-700"><span class="w-8 h-8 rounded-lg bg-orange text-white flex items-center justify-center font-heading text-base border-2 border-dark shadow-hard-sm shrink-0">${idx+1}</span><input type="text" value="${escapeHtml(p.title)}" oninput="updatePassageField(${idx},'title',this.value)" placeholder="Passage title..." class="flex-1 bg-transparent border-b-2 border-slate-200 dark:border-slate-600 focus:border-orange outline-none font-heading text-base text-dark dark:text-white placeholder-slate-300 min-w-0"><select onchange="updatePassageField(${idx},'level',this.value)" class="type-select text-[10px] font-black uppercase tracking-widest bg-chalk dark:bg-slate-700 border-2 border-dark/15 dark:border-slate-600 rounded-lg px-2 py-1 text-dark dark:text-white cursor-pointer focus:outline-none focus:border-orange"><option value="A1" ${p.level==='A1'?'selected':''}>A1</option><option value="A2" ${p.level==='A2'?'selected':''}>A2</option><option value="B1" ${p.level==='B1'?'selected':''}>B1</option><option value="B1+" ${p.level==='B1+'?'selected':''}>B1+</option><option value="B2" ${p.level==='B2'?'selected':''}>B2</option><option value="B2+" ${p.level==='B2+'?'selected':''}>B2+</option><option value="C1" ${p.level==='C1'?'selected':''}>C1</option><option value="C2" ${p.level==='C2'?'selected':''}>C2</option></select><span class="flex-1"></span><div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"><button onclick="duplicatePassage(${idx})" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-blue hover:bg-blue/10 shrink-0" title="Duplicate"><i data-lucide="copy" class="w-4 h-4"></i></button><button onclick="removePassage(${idx})" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-pink hover:bg-pink/10 shrink-0" title="Remove"><i data-lucide="x" class="w-4 h-4"></i></button></div></div><div class="px-5 pt-3 pb-2"><textarea oninput="updatePassageField(${idx},'text',this.value)" placeholder="Type the passage text here..." class="w-full bg-white dark:bg-slate-900 border-2 border-dark/20 dark:border-slate-600 rounded-xl px-4 py-3 font-bold text-base text-dark dark:text-white focus:outline-none focus:border-orange dark:focus:border-orange shadow-inner resize-none transition-colors" rows="3">${escapeHtml(p.text)}</textarea></div><div class="px-5 pb-3"><p class="text-[9px] font-black text-pink uppercase tracking-[0.2em] mb-2">Errors</p><div class="space-y-2">${p.errors.map((e,eIdx)=>`<div class="flex items-center gap-2"><input type="text" value="${escapeHtml(e.errorText)}" oninput="updateErrorField(${idx},${eIdx},'errorText',this.value)" placeholder="Error text" class="flex-1 bg-white dark:bg-slate-900 border-2 border-pink/30 dark:border-pink/20 rounded-lg px-3 py-1.5 font-bold text-sm text-dark dark:text-slate-200 focus:outline-none focus:border-pink transition-colors"><span class="text-slate-400 font-black text-xs">→</span><input type="text" value="${escapeHtml(e.correction)}" oninput="updateErrorField(${idx},${eIdx},'correction',this.value)" placeholder="Correction" class="flex-1 bg-white dark:bg-slate-900 border-2 border-green/30 dark:border-green/20 rounded-lg px-3 py-1.5 font-bold text-sm text-dark dark:text-slate-200 focus:outline-none focus:border-green transition-colors">${p.errors.length>1?`<button onclick="removeError(${idx},${eIdx})" class="w-6 h-6 rounded flex items-center justify-center text-slate-400 hover:text-pink shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>`:''}</div><textarea oninput="updateErrorField(${idx},${eIdx},'explanation',this.value)" placeholder="Explanation (optional)" class="w-full bg-blue/5 dark:bg-blue/5 border-2 border-blue/20 dark:border-blue/30 rounded-lg px-3 py-1.5 font-semibold text-xs text-dark dark:text-slate-200 focus:outline-none focus:border-blue resize-none transition-colors placeholder-slate-400" rows="1">${escapeHtml(e.explanation||'')}</textarea>`).join('')}</div><button onclick="addError(${idx})" class="mt-2 text-xs font-black text-pink hover:text-pink/80 flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i> Add error</button></div>`;container.appendChild(card);});lucide.createIcons();}
 
-async function saveData(){const payload={collections,lastId:currentCollectionId,updatedAt:Date.now()};localStorage.setItem('prog_fix_em',JSON.stringify(payload));if(syncTimeout)clearTimeout(syncTimeout);syncTimeout=setTimeout(async()=>{try{await saveProgress('fix_em',payload);}catch(e){console.warn('[FixEm] Cloud save failed:',e);}},2000);}
+function getFixEmWorkspace(){
+    return {
+        name: currentSetName || 'Untitled Grammar Set',
+        passages: Array.isArray(currentPassages) ? currentPassages : [],
+        updatedAt: Date.now()
+    };
+}
 
-async function loadData(){const legacyLocal=localStorage.getItem('fix_em_collections');if(legacyLocal){const legacyId=localStorage.getItem('fix_em_last_id');const migrated={collections:JSON.parse(legacyLocal),lastId:legacyId,updatedAt:0};localStorage.setItem('prog_fix_em',JSON.stringify(migrated));localStorage.removeItem('fix_em_collections');localStorage.removeItem('fix_em_last_id');}let localData=null;const localRaw=localStorage.getItem('prog_fix_em');if(localRaw){try{localData=JSON.parse(localRaw);}catch(e){}}if(localData&&localData.collections){collections=localData.collections;currentCollectionId=localData.lastId||(collections[0]?collections[0].id:null);const active=collections.find(c=>c.id===currentCollectionId);currentPassages=active?active.passages:[];}try{const cloud=await loadProgress('fix_em');if(cloud&&cloud.collections&&cloud.collections.length>0){const cloudTime=cloud.updatedAt||0;const localTime=localData?.updatedAt||0;if(cloudTime>=localTime||collections.length===0){collections=cloud.collections;currentCollectionId=cloud.lastId||collections[0].id;const active=collections.find(c=>c.id===currentCollectionId);currentPassages=active?active.passages:(collections[0]?collections[0].passages:[]);localStorage.setItem('prog_fix_em',JSON.stringify(cloud));if(isSetupMode){renderCollections();renderEditor();}}}}catch(e){console.warn('[FixEm] Cloud load failed:',e);}if(collections.length===0)createNewCollection();}
+async function applyFixEmWorkspace(ws, ctx = {}){
+    isHydrating = true;
+    try {
+        const src = ws && typeof ws === 'object' ? ws : {};
+        currentSetName = ctx?.record?.title || src.name || src.title || 'New Grammar Set';
+        currentPassages = Array.isArray(src.passages) && src.passages.length > 0
+            ? JSON.parse(JSON.stringify(src.passages))
+            : [makeDefaultPassage()];
+        updateLandingHeader();
+        if (isSetupMode) renderEditor();
+    } finally {
+        isHydrating = false;
+    }
+}
 
-function loadPreset(key,title){if(PRESETS[key]){const id='fixem_preset_'+key+'_'+Date.now();const newSet={id,name:title||key,passages:JSON.parse(JSON.stringify(PRESETS[key])),timestamp:Date.now()};collections.push(newSet);currentCollectionId=id;currentPassages=newSet.passages;saveData();renderCollections();renderEditor();AudioEngine.playTone(800,'sine',0.1);}}
+function saveData(){
+    updateLandingHeader();
+    if (!isHydrating && setsLib) setsLib.markDirty();
+}
+
+async function loadData(){
+    if (!window.KlassKitSets || typeof window.KlassKitSets.create !== 'function') {
+        if (currentPassages.length === 0) currentPassages = [makeDefaultPassage()];
+        updateLandingHeader();
+        return;
+    }
+
+    setsLib = window.KlassKitSets.create({
+        id: 'fix-em',
+        appId: 'fix-em',
+        title: 'Saved Grammar Sets',
+        accentColor: 'orange',
+        unitLabel: 'grammar set',
+        unitLabelPlural: 'grammar sets',
+        untitledLabel: 'Untitled Grammar Set',
+        unsavedSessionLabel: 'Unsaved Grammar Set',
+        mountBar: '#sets-library-slot',
+        enableCtrlS: true,
+        storageKey: 'kk_fix_em_ws',
+        libraryKey: 'kk_fix_em_sets',
+        metaKey: 'kk_fix_em_meta',
+        cloudToolKey: 'fix_em',
+        getWorkspace: getFixEmWorkspace,
+        serializeSet: (ws, title) => ({
+            name: title,
+            passages: Array.isArray(ws.passages) ? ws.passages : [],
+            timestamp: Date.now()
+        }),
+        deserializeSet: (rec) => ({
+            name: rec.title || rec.name || 'Untitled Grammar Set',
+            passages: Array.isArray(rec.passages) && rec.passages.length > 0 ? rec.passages : [makeDefaultPassage()]
+        }),
+        getSetMeta: (s) => {
+            const cnt = Array.isArray(s.passages) ? s.passages.filter(p => isPassageValid(p)).length : 0;
+            return `${cnt} passage${cnt === 1 ? '' : 's'}`;
+        },
+        isWorkspacePristine: (ws) => !Array.isArray(ws?.passages) || ws.passages.every(p => !p.title?.trim() && !p.text?.trim()),
+        applyWorkspace: applyFixEmWorkspace,
+        createBlankWorkspace: async () => {
+            isHydrating = true;
+            try {
+                currentSetName = 'New Grammar Set';
+                currentPassages = [makeDefaultPassage()];
+                updateLandingHeader();
+                if (isSetupMode) renderEditor();
+            } finally {
+                isHydrating = false;
+            }
+        },
+        onStateChange: (st) => {
+            if (st && st.currentId !== null && st.currentTitle && document.activeElement?.id !== 'set-name-input') {
+                currentSetName = st.currentTitle;
+                updateLandingHeader();
+            }
+        },
+        legacyImport: async () => {
+            const rawLegacyCol = localStorage.getItem('fix_em_collections');
+            const legacyId = localStorage.getItem('fix_em_last_id');
+            const rawProg = localStorage.getItem('prog_fix_em');
+
+            const importedSets = [];
+            let workspace = null;
+            let activeId = null;
+
+            const ingestCollections = (cols, lastId) => {
+                if (!Array.isArray(cols)) return;
+                for (const c of cols) {
+                    if (!c || typeof c !== 'object') continue;
+                    importedSets.push({
+                        id: c.id || ('fixem_' + importedSets.length),
+                        title: c.name || 'Untitled Grammar Set',
+                        name: c.name || 'Untitled Grammar Set',
+                        passages: Array.isArray(c.passages) ? c.passages : [],
+                        createdAt: c.timestamp || Date.now(),
+                        updated: c.timestamp || Date.now(),
+                        updatedAt: c.timestamp || Date.now(),
+                        timestamp: c.timestamp || Date.now()
+                    });
+                }
+                if (lastId) activeId = lastId;
+                const active = cols.find(c => String(c.id) === String(lastId)) || cols[0];
+                if (active && !workspace) {
+                    workspace = { name: active.name || 'Untitled Grammar Set', passages: active.passages || [], updatedAt: active.timestamp || Date.now() };
+                }
+            };
+
+            if (rawProg) {
+                try {
+                    const p = JSON.parse(rawProg);
+                    ingestCollections(p?.collections, p?.lastId);
+                } catch (_) {}
+            }
+            if (rawLegacyCol) {
+                try {
+                    ingestCollections(JSON.parse(rawLegacyCol), legacyId);
+                } catch (_) {}
+            }
+            return { sets: importedSets, workspace, activeId };
+        },
+        parseCloudPayload: (raw) => {
+            if (!raw || typeof raw !== 'object') return {};
+            if (Array.isArray(raw.sets) || raw.workspace) {
+                return {
+                    workspace: raw.workspace,
+                    sets: Array.isArray(raw.sets) ? raw.sets : [],
+                    meta: raw.meta,
+                    deletedIds: raw.deletedIds
+                };
+            }
+            if (Array.isArray(raw.collections)) {
+                const mappedSets = raw.collections.map((c, idx) => ({
+                    id: c.id || `cloud_fixem_${idx}`,
+                    title: c.name || c.title || 'Untitled Grammar Set',
+                    name: c.name || c.title || 'Untitled Grammar Set',
+                    passages: Array.isArray(c.passages) ? c.passages : [],
+                    createdAt: c.timestamp || Date.now(),
+                    updated: c.timestamp || raw.updatedAt || Date.now(),
+                    updatedAt: c.timestamp || raw.updatedAt || Date.now(),
+                    timestamp: c.timestamp || Date.now()
+                }));
+                const active = raw.collections.find(c => String(c.id) === String(raw.lastId)) || raw.collections[0];
+                return {
+                    sets: mappedSets,
+                    workspace: active ? { name: active.name || 'Untitled Grammar Set', passages: active.passages || [], updatedAt: raw.updatedAt || 0 } : null,
+                    meta: raw.lastId ? { id: raw.lastId } : undefined,
+                    deletedIds: raw.deletedIds
+                };
+            }
+            return {};
+        },
+        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
+            workspace,
+            sets,
+            meta,
+            deletedIds,
+            collections: (sets || []).map(s => ({
+                id: s.id,
+                name: s.title || s.name || 'Untitled Grammar Set',
+                passages: Array.isArray(s.passages) ? s.passages : [],
+                timestamp: s.updated || s.createdAt || Date.now()
+            })),
+            lastId: meta?.id || null,
+            updatedAt: Date.now()
+        })
+    });
+
+    isHydrating = true;
+    try {
+        const boot = setsLib.initLocal();
+        if (boot && boot.workspace) {
+            await applyFixEmWorkspace(boot.workspace, { source: 'local', record: boot.activeSet });
+        } else {
+            currentSetName = 'New Grammar Set';
+            currentPassages = [makeDefaultPassage()];
+            updateLandingHeader();
+        }
+        setsLib.renderBar();
+        await setsLib.runLegacyImport();
+        await setsLib.syncFromCloud();
+    } finally {
+        isHydrating = false;
+    }
+    if (isSetupMode) renderEditor();
+}
+
+function loadPreset(key,title){
+    if(PRESETS[key]){
+        currentSetName = title || key;
+        currentPassages = JSON.parse(JSON.stringify(PRESETS[key]));
+        if(setsLib){
+            setsLib.detachActiveSet();
+            setsLib.setActive(null, currentSetName, true);
+        }
+        saveData();
+        renderEditor();
+        AudioEngine.playTone(800,'sine',0.1);
+    }
+}
 function saveAndPlay(){saveData();toggleMode('play');}
 
 function resetGameState(){currentStep=0;score=0;isChecking=false;clickedWords=new Set();document.getElementById('landing-screen').classList.remove('hidden');document.getElementById('game-screen').classList.add('hidden');document.getElementById('result-screen').classList.add('hidden');document.getElementById('feedback-controls').classList.add('hidden');document.getElementById('main-check-btn').classList.remove('hidden');const hint=document.getElementById('click-hint');if(hint)hint.classList.remove('hidden');}
@@ -154,7 +363,7 @@ function showResult(){document.getElementById('game-screen').classList.add('hidd
 
 function escapeHtml(str){if(!str)return'';return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
 
-window.addEventListener('keydown',(e)=>{if(document.querySelector('.kk-import-overlay.open'))return;if(isSetupMode)return;const gameScreen=document.getElementById('game-screen');if(gameScreen.classList.contains('hidden'))return;if(!isChecking){if(e.key.toLowerCase()==='r'||e.key==='Enter'){e.preventDefault();checkAnswers();return;}}if((e.key==='Enter'||e.key===' ')&&!document.getElementById('feedback-controls').classList.contains('hidden')){e.preventDefault();nextPassage();return;}});
+window.addEventListener('keydown',(e)=>{if(document.querySelector('.kk-import-overlay.open, .kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open'))return;if(isSetupMode)return;const gameScreen=document.getElementById('game-screen');if(gameScreen.classList.contains('hidden'))return;if(!isChecking){if(e.key.toLowerCase()==='r'||e.key==='Enter'){e.preventDefault();checkAnswers();return;}}if((e.key==='Enter'||e.key===' ')&&!document.getElementById('feedback-controls').classList.contains('hidden')){e.preventDefault();nextPassage();return;}});
 
 const AudioEngine={playTone(freq,type,duration,vol=0.1){try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const osc=ctx.createOscillator();const gain=ctx.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,ctx.currentTime);gain.gain.setValueAtTime(vol,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+duration);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+duration);}catch(e){}},correct(){this.playTone(600,'sine',0.2);setTimeout(()=>this.playTone(900,'sine',0.3),100);},wrong(){this.playTone(250,'sawtooth',0.3);}};
 
@@ -353,15 +562,11 @@ function ensureFixEmBulkModal() {
         onImport: (result, opts) => {
             const items = result.items || [];
             if (!items.length) return false;
-            const set = collections.find(c => c.id === currentCollectionId);
-            if (!set) return false;
 
-            const existing = opts && opts.replaceExisting ? [] : set.passages.filter(p => isPassageValid(p));
-            set.passages = [...existing, ...items];
-            currentPassages = set.passages;
+            const existing = opts && opts.replaceExisting ? [] : currentPassages.filter(p => isPassageValid(p));
+            currentPassages = [...existing, ...items];
 
             saveData();
-            renderCollections();
             renderEditor();
             AudioEngine.playTone(700, 'sine', 0.15);
             setTimeout(() => AudioEngine.playTone(900, 'sine', 0.15), 120);

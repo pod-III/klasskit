@@ -75,27 +75,7 @@
             </div>
 
             <div class="flex-1 p-6 overflow-y-auto custom-scrollbar space-y-6 bg-transparent">
-                <div class="space-y-3 relative z-20">
-                    <div class="flex justify-between items-center mb-1">
-                        <label class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <i data-lucide="folder-code" class="w-4 h-4 text-orange"></i> CURRENT PRESET
-                        </label>
-                        <button onclick="app.createNewPreset()" class="text-[10px] font-bold bg-orange text-white px-2 py-1 rounded shadow-neo-sm hover:translate-y-[-1px] active:translate-y-[1px] active:shadow-none transition-all uppercase tracking-wider">+ New</button>
-                    </div>
-                    <!-- Custom Preset Dropdown -->
-                    <div class="relative" id="preset-dropdown-container">
-                        <button id="preset-dropdown-btn" onclick="app.togglePresetDropdown()" class="w-full bg-white dark:bg-slate-700 border-2 border-slate-300 dark:border-slate-600 text-dark dark:text-slate-200 py-3 px-4 pr-10 rounded-xl font-body font-bold text-sm shadow-neo focus:outline-none focus:border-orange transition-all cursor-pointer flex items-center justify-between">
-                            <span id="preset-dropdown-label">Select Preset...</span>
-                            <i data-lucide="chevron-down" class="absolute right-3 w-5 h-5 text-slate-400"></i>
-                        </button>
-                        <div id="preset-dropdown-menu" class="hidden absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-700 border-2 border-slate-300 dark:border-slate-600 rounded-xl shadow-neo-lg z-50 max-h-60 overflow-y-auto">
-                            <!-- Preset items injected here -->
-                        </div>
-                    </div>
-                    <div class="flex gap-2">
-                        <input type="text" id="preset-title" class="w-full bg-white dark:bg-slate-700 border-2 border-slate-300 dark:border-slate-600 text-dark dark:text-slate-200 py-2 px-4 rounded-xl font-body font-bold text-sm focus:outline-none focus:border-orange transition-all placeholder:text-slate-400" placeholder="Preset Title" onblur="app.updatePresetTitle(this.value)" onkeydown="if(event.key === 'Enter') this.blur();">
-                    </div>
-                </div>
+                <div id="sets-library-slot" class="relative z-20"></div>
                 <div class="space-y-3">
                     <label class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
                         <i data-lucide="database" class="w-4 h-4 text-blue"></i> Add to Active Preset
@@ -226,20 +206,6 @@
                         </div>
                     </div>
                 </div>
-                <div id="delete-modal" class="fixed inset-0 z-[100] hidden items-center justify-center">
-                    <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onclick="app.closeDeleteModal()"></div>
-                    <div class="bg-white dark:bg-slate-800 border-4 border-slate-900 dark:border-slate-500 rounded-2xl p-6 md:p-8 max-w-sm w-full mx-4 relative z-10 shadow-hard transform scale-95 opacity-0 transition-all duration-200" id="delete-modal-content">
-                        <div class="w-16 h-16 bg-red-100 dark:bg-red-900/30 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-red-200 dark:border-red-800">
-                            <i data-lucide="alert-triangle" class="w-8 h-8"></i>
-                        </div>
-                        <h2 class="text-2xl font-heading font-bold text-center text-slate-900 dark:text-white mb-2">Delete Preset?</h2>
-                        <p class="text-center text-slate-500 dark:text-slate-400 font-body mb-6">This will permanently delete "<span id="delete-preset-name" class="font-bold text-slate-800 dark:text-slate-200"></span>" and all its images.</p>
-                        <div class="flex gap-3">
-                            <button onclick="app.closeDeleteModal()" class="flex-1 btn-chunky bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 py-3 rounded-xl font-bold">CANCEL</button>
-                            <button onclick="app.confirmDeletePreset()" class="flex-1 btn-chunky bg-red-500 text-white py-3 rounded-xl font-bold hover:bg-red-600 transition-colors">DELETE</button>
-                        </div>
-                    </div>
-                </div>
                 <div id="guess-modal" class="fixed inset-0 z-[100] hidden items-center justify-center">
                     <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"></div>
                     <div class="bg-white dark:bg-slate-800 border-4 border-slate-900 dark:border-slate-500 rounded-2xl p-6 md:p-8 max-w-md w-full mx-4 relative z-10 shadow-hard transform scale-95 opacity-0 transition-all duration-200" id="guess-modal-content">
@@ -262,6 +228,7 @@
         <div class="w-px h-5 bg-slate-300 dark:bg-white/20"></div>
         <span id="student-round-display" class="font-mono text-sm font-bold text-dark dark:text-slate-200">— / —</span>
     </div>
+    <script src="../../../../components/sets-library.js"></script>
     <script src="../script.js"></script>
 </body>
 </html>

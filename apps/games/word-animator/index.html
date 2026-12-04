@@ -13,6 +13,7 @@
 
     <!-- External Libraries -->
     <script src="https://unpkg.com/lucide@1.16.0"></script>
+    <script src="../../../components/sets-library.js"></script>
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
     <link rel="stylesheet" href="../../../css/base.css" />
     <link rel="stylesheet" href="../../../css/components.css" />
@@ -431,35 +432,8 @@
                     </div>
                 </div>
 
-                <!-- PRESET MANAGEMENT -->
-                <div class="space-y-3 pb-6 border-b-[1px] border-slate-200 dark:border-white/10 border-dashed">
-                    <div class="flex justify-between items-end">
-                        <label
-                            class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <i data-lucide="folder-open" class="w-4 h-4 text-blue"></i> Presets
-                        </label>
-                    </div>
-                    <select id="preset-select" onchange="onPresetSelect()"
-                        class="w-full p-3 bg-white/50 dark:bg-slate-900/50 text-dark dark:text-slate-200 text-sm border-[1px] border-slate-300 dark:border-white/10 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none shadow-inner transition-colors cursor-pointer">
-                        <option value="">-- Select a Preset --</option>
-                    </select>
-                    <input type="text" id="preset-name" placeholder="Preset name..."
-                        class="w-full p-3 bg-white/50 dark:bg-slate-900/50 text-dark dark:text-slate-200 font-mono text-sm border-[1px] border-slate-300 dark:border-white/10 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none shadow-inner transition-colors">
-                    <div class="flex gap-2">
-                        <button onclick="saveCurrentPreset()"
-                            class="flex-1 btn-chunky bg-green text-dark dark:text-dark py-2 rounded-xl text-xs font-bold tracking-wider flex items-center justify-center gap-1 hover:scale-[1.02] transition-all">
-                            <i data-lucide="save" class="w-3 h-3"></i> SAVE
-                        </button>
-                        <button onclick="createNewPreset()"
-                            class="flex-1 btn-chunky bg-white dark:bg-slate-700 !text-blue dark:!text-blue py-2 rounded-xl text-xs font-bold tracking-wider flex items-center justify-center gap-1 hover:scale-[1.02] transition-all">
-                            <i data-lucide="plus" class="w-3 h-3"></i> NEW
-                        </button>
-                        <button onclick="deleteCurrentPreset()"
-                            class="flex-1 btn-chunky bg-white dark:bg-slate-700 !text-pink dark:!text-pink py-2 rounded-xl text-xs font-bold tracking-wider flex items-center justify-center gap-1 hover:scale-[1.02] transition-all">
-                            <i data-lucide="trash-2" class="w-3 h-3"></i> DEL
-                        </button>
-                    </div>
-                </div>
+                <!-- PRESET MANAGEMENT (KlassKitSets) -->
+                <div id="sets-library-slot" class="pb-6 border-b-[1px] border-slate-200 dark:border-white/10 border-dashed"></div>
 
                 <!-- CSV FORMATTER -->
                 <div class="space-y-3 pb-6 border-b-[1px] border-slate-200 dark:border-white/10 border-dashed">
@@ -617,12 +591,20 @@ C,A,T</textarea>
         const LS_KEY_PHYSICS = 'wordAnimatorPhysics_v3';
         const LS_KEY_THEME = 'theme_word-animator';
         const DB_NAME = 'WordAnimatorDB';
-        const DB_VERSION = 1;
+        const DB_VERSION = 2; // Bumped 1 -> 2 for local_images store
         const STORE_PRESETS = 'presets';
         const STORE_SETTINGS = 'settings';
+        const STORE_LOCAL_IMAGES = 'local_images';
+        const WA_IDB_PREFIX = 'kk_idb_img:';
+        const WA_SETS_LS_KEY = 'kk_word_animator_sets_v1';
 
         let dataBase = null;
         let currentPresetId = null;
+        const _waRefToData = new Map();
+        const _waDataToRef = new Map();
+        let _waSetsLib = null;
+        let _waIsHydrating = false;
+        let _waHydrateSeq = 0;
 
         let roundsData = [];
         let currentRoundIndex = -1;
@@ -813,7 +795,7 @@ C,A,T</textarea>
             if (savedTheme === 'dark') document.documentElement.classList.add('dark');
         }
 
-        // ========== INDEXEDDB ==========
+        // ========== INDEXEDDB & SAVED SETS (KlassKitSets) ==========
         function openDB() {
             return new Promise((resolve, reject) => {
                 const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -829,175 +811,371 @@ C,A,T</textarea>
                     if (!database.objectStoreNames.contains(STORE_SETTINGS)) {
                         database.createObjectStore(STORE_SETTINGS, { keyPath: 'key' });
                     }
+                    if (!database.objectStoreNames.contains(STORE_LOCAL_IMAGES)) {
+                        database.createObjectStore(STORE_LOCAL_IMAGES, { keyPath: 'id' });
+                    }
                 };
             });
         }
 
         async function initDB() {
+            if (dataBase) return dataBase;
             try {
                 dataBase = await openDB();
-                await migrateFromLocalStorage();
             } catch (e) {
                 console.error('Failed to initialize IndexedDB:', e);
             }
+            return dataBase;
         }
 
-        async function migrateFromLocalStorage() {
-            const savedWords = localStorage.getItem(LS_KEY_WORDS);
-            if (savedWords) {
-                await savePreset('Default', savedWords, []);
-                localStorage.removeItem(LS_KEY_WORDS);
+        function putWaLocalImage(id, dataUrl) {
+            initDB().then((db) => {
+                if (!db || !db.objectStoreNames.contains(STORE_LOCAL_IMAGES)) return;
+                try {
+                    db.transaction(STORE_LOCAL_IMAGES, 'readwrite').objectStore(STORE_LOCAL_IMAGES).put({ id, dataUrl, updatedAt: Date.now() });
+                } catch (e) {}
+            });
+        }
+
+        async function getWaLocalImage(id) {
+            try {
+                const db = await initDB();
+                if (!db || !db.objectStoreNames.contains(STORE_LOCAL_IMAGES)) return '';
+                return await new Promise((resolve) => {
+                    const req = db.transaction(STORE_LOCAL_IMAGES, 'readonly').objectStore(STORE_LOCAL_IMAGES).get(id);
+                    req.onsuccess = () => resolve((req.result && req.result.dataUrl) || '');
+                    req.onerror = () => resolve('');
+                });
+            } catch (e) {
+                return '';
             }
         }
 
-        async function savePreset(name, content, images = [], id = null) {
-            if (!dataBase) return;
-            const result = await new Promise((resolve, reject) => {
-                const tx = dataBase.transaction(STORE_PRESETS, 'readwrite');
-                const store = tx.objectStore(STORE_PRESETS);
-                const data = { name, content, images, updatedAt: Date.now() };
-                if (id) data.id = id;
-                const request = id ? store.put(data) : store.add(data);
-                request.onsuccess = () => resolve(request.result);
-                request.onerror = () => reject(request.error);
+        function externalizeWaImg(val) {
+            if (typeof val !== 'string' || !val) return '';
+            if (val.startsWith('data:')) {
+                const existing = _waDataToRef.get(val);
+                if (existing) return existing;
+                const ref = WA_IDB_PREFIX + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+                _waDataToRef.set(val, ref);
+                _waRefToData.set(ref, val);
+                putWaLocalImage(ref, val);
+                return ref;
+            }
+            return val;
+        }
+
+        async function hydrateWaImg(val) {
+            if (typeof val !== 'string' || !val) return '';
+            if (val.startsWith('data:')) {
+                externalizeWaImg(val);
+                return val;
+            }
+            if (!val.startsWith(WA_IDB_PREFIX)) return val;
+            const cached = _waRefToData.get(val);
+            if (cached) return cached;
+            const fromDb = await getWaLocalImage(val);
+            if (fromDb) {
+                _waRefToData.set(val, fromDb);
+                _waDataToRef.set(fromDb, val);
+            }
+            return fromDb || '';
+        }
+
+        function externalizeWaImages(list) {
+            if (!Array.isArray(list)) return [];
+            return list.map(externalizeWaImg).filter(Boolean);
+        }
+
+        async function hydrateWaImages(list) {
+            if (!Array.isArray(list)) return [];
+            const out = await Promise.all(list.map(hydrateWaImg));
+            return out.filter(Boolean);
+        }
+
+        function collectWaMediaUrls(list) {
+            const urls = [];
+            (Array.isArray(list) ? list : []).forEach((u) => {
+                if (typeof u === 'string' && u.includes('klasskit-media')) urls.push(u);
             });
-            await syncToCloud();
-            return result;
+            return urls;
         }
 
-        async function getAllPresets() {
-            if (!dataBase) return [];
-            return new Promise((resolve, reject) => {
-                const tx = dataBase.transaction(STORE_PRESETS, 'readonly');
-                const store = tx.objectStore(STORE_PRESETS);
-                const index = store.index('updatedAt');
-                const request = index.getAll();
-                request.onsuccess = () => resolve(request.result.reverse());
-                request.onerror = () => reject(request.error);
-            });
+        function getAllReferencedWaMediaUrls(excludeSetId) {
+            const refs = new Set();
+            if (_waSetsLib) {
+                _waSetsLib.getSets().forEach((s) => {
+                    if (!s || (excludeSetId != null && s.id === excludeSetId)) return;
+                    collectWaMediaUrls(s.images).forEach((u) => refs.add(u));
+                });
+            }
+            collectWaMediaUrls(uploadedImages).forEach((u) => refs.add(u));
+            return refs;
         }
 
-        async function getPreset(id) {
-            if (!dataBase) return null;
-            return new Promise((resolve, reject) => {
-                const tx = dataBase.transaction(STORE_PRESETS, 'readonly');
-                const store = tx.objectStore(STORE_PRESETS);
-                const request = store.get(id);
-                request.onsuccess = () => resolve(request.result);
-                request.onerror = () => reject(request.error);
-            });
-        }
-
-        async function deletePreset(id) {
-            if (!dataBase) return;
-            await new Promise((resolve, reject) => {
-                const tx = dataBase.transaction(STORE_PRESETS, 'readwrite');
-                const store = tx.objectStore(STORE_PRESETS);
-                const request = store.delete(id);
-                request.onsuccess = () => resolve();
-                request.onerror = () => reject(request.error);
-            });
-            await syncToCloud();
-        }
-
-        async function saveCurrentPresetId(id) {
-            if (!dataBase) return;
-            await new Promise((resolve, reject) => {
-                const tx = dataBase.transaction(STORE_SETTINGS, 'readwrite');
-                const store = tx.objectStore(STORE_SETTINGS);
-                const request = store.put({ key: 'currentPresetId', value: id });
-                request.onsuccess = () => resolve();
-                request.onerror = () => reject(request.error);
-            });
-            await syncToCloud();
-        }
-
-        // --- CLOUD SYNC HELPERS ---
-        let cloudSyncTimeout = null;
-        async function syncToCloud() {
-            if (cloudSyncTimeout) clearTimeout(cloudSyncTimeout);
-            cloudSyncTimeout = setTimeout(async () => {
-                const presets = await getAllPresets();
-                const currentPresetId = await getCurrentPresetId();
-                await saveProgress('word-animator', { presets, currentPresetId });
-            }, 1000);
-        }
-
-        async function getCurrentPresetId() {
-            if (!dataBase) return null;
-            return new Promise((resolve, reject) => {
-                const tx = dataBase.transaction(STORE_SETTINGS, 'readonly');
-                const store = tx.objectStore(STORE_SETTINGS);
-                const request = store.get('currentPresetId');
-                request.onsuccess = () => resolve(request.result?.value || null);
-                request.onerror = () => reject(request.error);
+        function cleanupOrphanedWaMedia(candidateUrls, excludeSetId) {
+            if (!Array.isArray(candidateUrls) || candidateUrls.length === 0 || typeof deleteMediaFromUrl !== 'function') return;
+            const stillReferenced = getAllReferencedWaMediaUrls(excludeSetId);
+            Array.from(new Set(candidateUrls)).forEach((url) => {
+                if (url && url.includes('klasskit-media') && !stillReferenced.has(url)) {
+                    deleteMediaFromUrl(url).catch((e) => console.warn('Cloud delete failed:', e));
+                }
             });
         }
 
-        async function renderPresetSelector() {
-            const presets = await getAllPresets();
-            const select = document.getElementById('preset-select');
-            select.innerHTML = '<option value="">-- Select a Preset --</option>';
-            presets.forEach(p => {
-                const option = document.createElement('option');
-                option.value = p.id;
-                option.textContent = p.name;
-                if (p.id === currentPresetId) option.selected = true;
-                select.appendChild(option);
+        async function readAllLegacyWaPresets() {
+            const db = await initDB();
+            if (!db || !db.objectStoreNames.contains(STORE_PRESETS)) return [];
+            return new Promise((resolve) => {
+                try {
+                    const req = db.transaction(STORE_PRESETS, 'readonly').objectStore(STORE_PRESETS).getAll();
+                    req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+                    req.onerror = () => resolve([]);
+                } catch (e) {
+                    resolve([]);
+                }
             });
         }
 
-        async function onPresetSelect() {
-            const select = document.getElementById('preset-select');
-            const id = parseInt(select.value);
-            if (!id) return;
-            const preset = await getPreset(id);
-            if (preset) {
-                currentPresetId = id;
-                wordInput.value = preset.content;
-                document.getElementById('preset-name').value = preset.name;
-                uploadedImages = await resolvePresetImages(preset.images);
+        async function readLegacyWaCurrentId() {
+            const db = await initDB();
+            if (!db || !db.objectStoreNames.contains(STORE_SETTINGS)) return null;
+            return new Promise((resolve) => {
+                try {
+                    const req = db.transaction(STORE_SETTINGS, 'readonly').objectStore(STORE_SETTINGS).get('currentPresetId');
+                    req.onsuccess = () => resolve(req.result?.value ?? null);
+                    req.onerror = () => resolve(null);
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        }
+
+        function normalizeWaWorkspace(raw) {
+            const src = raw && typeof raw === 'object' ? raw : {};
+            return {
+                content: typeof src.content === 'string' ? src.content : '',
+                images: externalizeWaImages(src.images)
+            };
+        }
+
+        function applyWaWorkspace(wsData) {
+            const norm = normalizeWaWorkspace(wsData);
+            const mySeq = ++_waHydrateSeq;
+            _waIsHydrating = true;
+            try {
+                currentPresetId = _waSetsLib ? (_waSetsLib.getActiveId() || null) : null;
+                if (wordInput) wordInput.value = norm.content || '';
+                uploadedImages = norm.images.map((u) => (u.startsWith(WA_IDB_PREFIX) ? (_waRefToData.get(u) || '') : u)).filter(Boolean);
                 renderImageThumbs();
-                await saveCurrentPresetId(id);
-                await renderPresetSelector();
+            } finally {
+                _waIsHydrating = false;
+            }
+
+            const needsAsync = norm.images.some((u) => u.startsWith(WA_IDB_PREFIX) || u.includes('klasskit-media'));
+            if (needsAsync) {
+                hydrateWaImages(norm.images)
+                    .then((idbHydrated) => resolvePresetImages(idbHydrated))
+                    .then((resolved) => {
+                        if (mySeq !== _waHydrateSeq) return;
+                        _waIsHydrating = true;
+                        try {
+                            uploadedImages = resolved.filter(Boolean);
+                            renderImageThumbs();
+                        } finally {
+                            _waIsHydrating = false;
+                        }
+                    });
             }
         }
 
-        async function saveCurrentPreset() {
-            const name = document.getElementById('preset-name').value.trim() || 'Untitled';
-            const content = wordInput.value;
-            const id = await savePreset(name, content, uploadedImages, currentPresetId);
-            currentPresetId = id;
-            await saveCurrentPresetId(id);
-            await renderPresetSelector();
-        }
+        function createWaSetsLibrary() {
+            if (!window.KlassKitSets || IS_PLAYER_WINDOW) return null;
+            return window.KlassKitSets.create({
+                id: 'word-animator',
+                appId: 'word-animator',
+                title: 'Animator Presets',
+                accentColor: 'blue',
+                unitLabel: 'round',
+                unitLabelPlural: 'rounds',
+                untitledLabel: 'Untitled Preset',
+                unsavedSessionLabel: 'Unsaved Animator',
+                mountBar: '#sets-library-slot',
+                enableCtrlS: true,
+                storageKey: 'kk_word_animator_workspace_v1',
+                libraryKey: WA_SETS_LS_KEY,
+                metaKey: 'kk_word_animator_meta_v1',
+                cloudToolKey: 'word-animator',
+                onToast: (msg, type) => showToast(msg, type === 'error' ? 'error' : type === 'success' ? 'success' : 'info'),
+                onStateChange: ({ currentId }) => {
+                    currentPresetId = currentId || null;
+                },
+                getWorkspace: () => ({
+                    content: wordInput ? wordInput.value : '',
+                    images: externalizeWaImages(uploadedImages)
+                }),
+                applyWorkspace: (wsData) => applyWaWorkspace(wsData),
+                createBlankWorkspace: () => {
+                    applyWaWorkspace({
+                        content: '',
+                        images: []
+                    });
+                },
+                isWorkspacePristine: (ws) => {
+                    const content = String(ws?.content || '').trim();
+                    const imgs = Array.isArray(ws?.images) ? ws.images : [];
+                    return !content && imgs.length === 0;
+                },
+                serializeSet: (payload, title) => {
+                    const norm = normalizeWaWorkspace(payload);
+                    return {
+                        title,
+                        content: norm.content,
+                        images: norm.images
+                    };
+                },
+                deserializeSet: (rec) => normalizeWaWorkspace(rec),
+                getSetMeta: (rec) => {
+                    const lines = String(rec?.content || '').split('\n').map((l) => l.trim()).filter(Boolean).length;
+                    const imgs = Array.isArray(rec?.images) ? rec.images.length : 0;
+                    if (lines === 0 && imgs > 0) return imgs === 1 ? '1 image' : `${imgs} images`;
+                    return lines === 1 ? '1 round' : `${lines} rounds`;
+                },
+                exportSetPayload: (rawOrWs, title) => {
+                    const norm = normalizeWaWorkspace(rawOrWs);
+                    const exportImgs = norm.images.map((u) => (u.startsWith(WA_IDB_PREFIX) && _waRefToData.has(u) ? _waRefToData.get(u) : u));
+                    return {
+                        app: 'klasskit-word-animator',
+                        version: 2,
+                        title,
+                        content: norm.content,
+                        images: exportImgs
+                    };
+                },
+                importSetPayload: (parsed) => {
+                    if (!parsed || typeof parsed !== 'object' || (typeof parsed.content !== 'string' && !Array.isArray(parsed.images))) {
+                        showToast('Invalid Word Animator backup file', 'error');
+                        return false;
+                    }
+                    applyWaWorkspace(normalizeWaWorkspace(parsed));
+                    return {
+                        title: String(parsed.title || parsed.name || 'Imported Preset').trim() || 'Imported Preset'
+                    };
+                },
+                legacyImport: async ({ currentSets, deletedIds }) => {
+                    const delMap = deletedIds || {};
+                    const existing = Array.isArray(currentSets) ? currentSets : [];
+                    const imported = [];
 
-        async function createNewPreset() {
-            document.getElementById('preset-name').value = 'New Preset';
-            wordInput.value = '';
-            uploadedImages = [];
-            renderImageThumbs();
-            currentPresetId = null;
-            await saveCurrentPresetId(null);
-            await renderPresetSelector();
-            document.getElementById('preset-select').value = '';
-        }
+                    const oldPresets = await readAllLegacyWaPresets();
+                    oldPresets.forEach((p, idx) => {
+                        if (!p || typeof p !== 'object') return;
+                        const legId = 'legacy_wa_' + (p.id != null ? p.id : idx);
+                        if (delMap[legId]) return;
+                        if (existing.some((cs) => cs.id === legId)) return;
+                        const norm = normalizeWaWorkspace(p);
+                        imported.push({
+                            id: legId,
+                            title: String(p.name || p.title || 'Saved Preset').trim() || 'Saved Preset',
+                            content: norm.content,
+                            images: norm.images,
+                            createdAt: Number(p.updatedAt) || Date.now(),
+                            updatedAt: Number(p.updatedAt) || Date.now(),
+                            lastUsed: Number(p.updatedAt) || 0,
+                            usageCount: 0
+                        });
+                    });
 
-        async function deleteCurrentPreset() {
-            if (!currentPresetId) {
-                showToast('No preset selected', 'error');
-                return;
-            }
-            showConfirmToast('Delete this preset?', async () => {
-                await deletePreset(currentPresetId);
-                currentPresetId = null;
-                document.getElementById('preset-name').value = '';
-                wordInput.value = '';
-                uploadedImages = [];
-                renderImageThumbs();
-                await saveCurrentPresetId(null);
-                await renderPresetSelector();
-                showToast('Preset deleted', 'success');
+                    try {
+                        const savedLsWords = localStorage.getItem(LS_KEY_WORDS);
+                        if (savedLsWords) {
+                            const lsId = 'legacy_wa_ls_default';
+                            if (!delMap[lsId] && !existing.some((cs) => cs.id === lsId) && !imported.some((cs) => cs.id === lsId)) {
+                                imported.push({
+                                    id: lsId,
+                                    title: 'Default',
+                                    content: String(savedLsWords),
+                                    images: [],
+                                    createdAt: Date.now(),
+                                    updatedAt: Date.now(),
+                                    lastUsed: Date.now(),
+                                    usageCount: 0
+                                });
+                            }
+                        }
+                    } catch (e) {}
+
+                    if (imported.length === 0) return null;
+                    const oldActive = await readLegacyWaCurrentId();
+                    const targetLegId = oldActive != null ? ('legacy_wa_' + oldActive) : null;
+                    const activeMatch = (targetLegId && imported.find((s) => s.id === targetLegId)) || imported[0];
+                    return {
+                        sets: imported,
+                        workspace: activeMatch ? normalizeWaWorkspace(activeMatch) : null,
+                        activeId: activeMatch ? activeMatch.id : null
+                    };
+                },
+                parseCloudPayload: (raw) => {
+                    if (!raw || typeof raw !== 'object') return null;
+                    const deletedIds = raw.deletedIds && typeof raw.deletedIds === 'object' ? raw.deletedIds : {};
+                    if (Array.isArray(raw.sets)) {
+                        return {
+                            sets: raw.sets.map((s) => ({ ...s, ...normalizeWaWorkspace(s) })),
+                            deletedIds,
+                            meta: raw.meta || (raw.activeSetId ? { id: raw.activeSetId } : null),
+                            workspace: raw.workspace ? normalizeWaWorkspace(raw.workspace) : null
+                        };
+                    }
+                    if (Array.isArray(raw.presets)) {
+                        const sets = raw.presets.map((p, idx) => {
+                            if (!p || typeof p !== 'object') return null;
+                            const id = p.id != null ? 'legacy_wa_' + p.id : 'legacy_wa_' + idx;
+                            return {
+                                id,
+                                title: String(p.name || p.title || 'Saved Preset').trim() || 'Saved Preset',
+                                ...normalizeWaWorkspace(p),
+                                createdAt: Number(p.updatedAt) || Date.now(),
+                                updatedAt: Number(p.updatedAt) || Date.now()
+                            };
+                        }).filter(Boolean);
+                        const activeId = raw.currentPresetId != null ? 'legacy_wa_' + raw.currentPresetId : null;
+                        return {
+                            sets,
+                            deletedIds,
+                            meta: activeId ? { id: activeId } : null,
+                            workspace: null
+                        };
+                    }
+                    return null;
+                },
+                buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+                    const ws = normalizeWaWorkspace(workspace);
+                    const cleanSets = (Array.isArray(sets) ? sets : []).map((s) => ({
+                        ...s,
+                        ...normalizeWaWorkspace(s)
+                    }));
+                    return {
+                        presets: cleanSets.map((s) => ({
+                            id: s.id,
+                            name: s.title || 'Untitled Preset',
+                            content: s.content || '',
+                            images: (s.images || []).filter((img) => typeof img === 'string' && !img.startsWith('data:')),
+                            updatedAt: s.updatedAt || Date.now()
+                        })),
+                        currentPresetId: meta?.id || null,
+                        sets: cleanSets,
+                        workspace: ws,
+                        meta: meta || null,
+                        activeSetId: meta?.id || null,
+                        deletedIds: deletedIds || {},
+                        v: 2
+                    };
+                },
+                cloudAdapter: {
+                    deleteSet: async (id, rec) => {
+                        cleanupOrphanedWaMedia(collectWaMediaUrls(rec?.images), id);
+                    }
+                }
             });
         }
 
@@ -1061,32 +1239,21 @@ C,A,T</textarea>
             };
         }
 
-        function saveWords(wordsString) {
-            saveCurrentPreset();
+        function saveWords() {
+            if (!_waIsHydrating && _waSetsLib) {
+                _waSetsLib.markDirty({ syncBar: true });
+            }
         }
 
         async function loadWords() {
             await initDB();
-            const savedId = await getCurrentPresetId();
-            const presets = await getAllPresets();
-            if (savedId && presets.find(p => p.id === savedId)) {
-                currentPresetId = savedId;
-                const preset = await getPreset(savedId);
-                if (preset) {
-                    wordInput.value = preset.content;
-                    document.getElementById('preset-name').value = preset.name;
-                    uploadedImages = await resolvePresetImages(preset.images);
-                    renderImageThumbs();
-                }
-            } else if (presets.length > 0) {
-                currentPresetId = presets[0].id;
-                wordInput.value = presets[0].content;
-                document.getElementById('preset-name').value = presets[0].name;
-                uploadedImages = await resolvePresetImages(presets[0].images);
-                renderImageThumbs();
-                await saveCurrentPresetId(currentPresetId);
+            _waSetsLib = createWaSetsLibrary();
+            if (_waSetsLib) {
+                _waSetsLib.initLocal();
+                await _waSetsLib.runLegacyImport();
+                _waSetsLib.renderBar();
+                await _waSetsLib.syncFromCloud();
             }
-            await renderPresetSelector();
             const savedPhysics = localStorage.getItem(LS_KEY_PHYSICS);
             if (savedPhysics !== null) {
                 collisionsEnabled = savedPhysics === 'true';
@@ -1129,16 +1296,23 @@ C,A,T</textarea>
         async function handleImageUpload(files) {
             if (!files || files.length === 0) return;
 
-            // Ensure we have a preset ID to group images by set
-            if (!currentPresetId) {
-                await saveCurrentPreset();
-            }
-
-            showToast('Uploading images...', 'info');
+            const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
+            const canUpload = Boolean(user) && (typeof isSandbox !== 'function' || !isSandbox());
+            showToast(canUpload ? 'Uploading images...' : 'Adding images...', 'info');
             for (const file of files) {
                 try {
-                    const url = await uploadMedia(file, 'word-animator', currentPresetId);
-                    uploadedImages.push(url);
+                    if (canUpload) {
+                        const url = await uploadMedia(file, 'word-animator', currentPresetId || 'workspace');
+                        uploadedImages.push(url);
+                    } else {
+                        const dataUrl = await new Promise((resolve, reject) => {
+                            const reader = new FileReader();
+                            reader.onload = (e) => resolve(e.target.result);
+                            reader.onerror = reject;
+                            reader.readAsDataURL(file);
+                        });
+                        uploadedImages.push(dataUrl);
+                    }
                 } catch (e) {
                     console.error('Image upload failed:', e);
                     showToast('Upload failed: ' + e.message, 'error');
@@ -1146,16 +1320,15 @@ C,A,T</textarea>
             }
             renderImageThumbs();
             document.getElementById('img-upload').value = '';
-            await saveCurrentPreset();
+            saveWords();
         }
 
         async function clearImages() {
-            for (const url of uploadedImages) {
-                try { await deleteMediaFromUrl(url); } catch (e) { /* ignore */ }
-            }
+            const oldUrls = collectWaMediaUrls(uploadedImages);
             uploadedImages = [];
             renderImageThumbs();
-            await saveCurrentPreset();
+            saveWords();
+            cleanupOrphanedWaMedia(oldUrls, null);
         }
 
         function renderImageThumbs() {
@@ -1634,28 +1807,6 @@ C,A,T</textarea>
             await requireAuth();
 
             loadTheme();
-
-            // Load Cloud Progress
-            try {
-                const cloudData = await loadProgress('word-animator');
-                if (cloudData) {
-                    await initDB();
-                    if (cloudData.presets) {
-                        const tx = dataBase.transaction(STORE_PRESETS, 'readwrite');
-                        const store = tx.objectStore(STORE_PRESETS);
-                        store.clear();
-                        for (const p of cloudData.presets) {
-                            store.put(p);
-                        }
-                    }
-                    if (cloudData.currentPresetId !== undefined) {
-                        const tx = dataBase.transaction(STORE_SETTINGS, 'readwrite');
-                        tx.objectStore(STORE_SETTINGS).put({ key: 'currentPresetId', value: cloudData.currentPresetId });
-                    }
-                }
-            } catch (e) {
-                console.error("Cloud load failed", e);
-            }
 
             await loadWords();
             wordInput.addEventListener('input', (e) => saveWords(e.target.value));

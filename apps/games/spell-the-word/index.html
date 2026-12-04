@@ -71,6 +71,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script defer src="/supabase.js"></script>
     <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="../../../components/sets-library.js"></script>
     <script defer src="./script.js?v=2"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
@@ -225,7 +226,7 @@
                     </div>
                     <div class="min-w-0">
                         <h2 class="font-heading text-xl sm:text-2xl font-bold uppercase text-dark dark:text-white">Word Sets</h2>
-                        <p id="smActiveLabel" class="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">No saved set loaded</p>
+                        <p class="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Manage &amp; Play Custom Word Lists</p>
                     </div>
                 </div>
                 <button type="button" onclick="App.closeSettings()" aria-label="Close word sets modal"
@@ -234,43 +235,22 @@
                 </button>
             </div>
 
-            <div class="p-4 sm:p-5 border-b-3 border-dark dark:border-slate-500 space-y-3 flex-none">
-                <div class="flex flex-wrap gap-2">
-                    <input id="smSetName" type="text" placeholder="Set name (e.g. Grade 3 Animals)"
-                        class="flex-1 min-w-[160px] bg-white dark:bg-slate-900 border-2 border-dark dark:border-slate-500 rounded-xl px-3.5 py-2 font-body text-sm font-bold text-dark dark:text-white" />
-                    <button type="button" onclick="App.smSaveAsNew()"
-                        class="btn-chunky bg-green text-white rounded-xl px-3.5 py-2 text-xs flex items-center gap-1">
-                        <i data-lucide="plus" class="w-4 h-4"></i>
-                        <span>Save New</span>
-                    </button>
-                    <button type="button" onclick="App.smSaveCurrent()"
-                        class="btn-chunky bg-blue text-white rounded-xl px-3.5 py-2 text-xs flex items-center gap-1">
-                        <i data-lucide="save" class="w-4 h-4"></i>
-                        <span>Update</span>
+            <div class="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
+                <div id="sets-library-slot"></div>
+
+                <div class="space-y-3">
+                    <label for="wordsInput" class="block font-heading font-bold text-xs uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                        Words in Active List (comma or new line separated)
+                    </label>
+                    <textarea id="wordsInput" rows="4" placeholder="e.g. ENGLISH, KLASSKIT, CODING (comma or new line separated)"
+                        class="w-full bg-white dark:bg-slate-900 border-2 border-dark dark:border-slate-500 rounded-2xl p-3 font-heading text-base uppercase font-bold text-dark dark:text-white resize-y"></textarea>
+
+                    <button type="button" onclick="App.smPlayCurrent()"
+                        class="btn-chunky bg-pink text-white rounded-xl py-2.5 px-5 text-sm w-full flex items-center justify-center gap-2">
+                        <i data-lucide="play" class="w-4 h-4"></i>
+                        <span>Play This List Now</span>
                     </button>
                 </div>
-
-                <textarea id="wordsInput" rows="3" placeholder="e.g. ENGLISH, KLASSKIT, CODING (comma or new line separated)"
-                    class="w-full bg-white dark:bg-slate-900 border-2 border-dark dark:border-slate-500 rounded-2xl p-3 font-heading text-base uppercase font-bold text-dark dark:text-white resize-y"></textarea>
-
-                <button type="button" onclick="App.smPlayCurrent()"
-                    class="btn-chunky bg-pink text-white rounded-xl py-2.5 px-5 text-sm w-full flex items-center justify-center gap-2">
-                    <i data-lucide="play" class="w-4 h-4"></i>
-                    <span>Play This List Now</span>
-                </button>
-            </div>
-
-            <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="font-heading font-bold text-xs uppercase tracking-widest text-slate-500 dark:text-slate-400">Saved Sets</span>
-                    <select id="smSort" onchange="App.smRenderLibrary()" aria-label="Sort saved sets"
-                        class="text-xs font-bold bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 rounded-xl px-2.5 py-1">
-                        <option value="recent">Recent</option>
-                        <option value="alpha">A–Z</option>
-                        <option value="popular">Popular</option>
-                    </select>
-                </div>
-                <div id="smLibrary" class="flex flex-col gap-2"></div>
             </div>
         </div>
     </div>

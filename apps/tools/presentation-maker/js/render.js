@@ -104,7 +104,6 @@ Object.assign(app, {
             const dotEl = document.getElementById('save-status-dot');
             const countEl = document.getElementById('stat-count');
             const timeEl = document.getElementById('stat-time');
-            const badgeEl = document.getElementById('library-count-badge');
             const activePill = document.getElementById('active-slide-pill');
             const deckImgBadge = document.getElementById('deck-img-count-badge');
 
@@ -119,7 +118,6 @@ Object.assign(app, {
 
             if (countEl) countEl.textContent = String(this.slides.length);
             if (timeEl) timeEl.textContent = `${mins}m`;
-            if (badgeEl) badgeEl.textContent = String(this.library.length);
             if (activePill) {
                 activePill.textContent = this.slides.length
                     ? `Slide ${Math.min(this.activeSlideIndex + 1, this.slides.length)} / ${this.slides.length}`

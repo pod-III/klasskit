@@ -49,6 +49,7 @@
     <!-- Libraries -->
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
 
     <!-- Shared KlassKit Styles -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
@@ -704,22 +705,8 @@
             </div>
         </div>
 
-        <!-- Active Set Indicator -->
-        <div id="active-set-banner" class="hidden mb-6 animate-pop-in">
-            <div class="bg-brand-blue/10 border-2 border-brand-blue/30 rounded-xl p-3 flex items-center gap-3">
-                <div class="w-8 h-8 rounded-lg bg-brand-blue flex items-center justify-center text-white shrink-0 shadow-neo-sm">
-                    <i data-lucide="layers" class="w-4 h-4"></i>
-                </div>
-                <div class="min-w-0">
-                    <p class="text-[10px] font-bold text-brand-blue uppercase tracking-wider leading-none mb-1">Active Handout</p>
-                    <p id="active-set-name" class="text-sm font-bold truncate dark:text-white"></p>
-                </div>
-                <button id="close-set-btn" type="button" title="Detach from saved handout" aria-label="Detach from saved handout"
-                    class="ml-auto text-slate-400 hover:text-brand-pink transition-colors">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-        </div>
+        <!-- Standardized Sets Library Control Bar -->
+        <div id="sets-library-slot" class="mb-5 shrink-0"></div>
 
         <!-- Scrollable Controls -->
         <div class="space-y-6 flex-1 overflow-y-auto pr-2 custom-scrollbar">
@@ -817,28 +804,11 @@
                 </div>
             </section>
 
-            <!-- Library -->
             <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4">
-                <div class="flex items-center justify-between mb-2">
-                    <label class="section-label mb-0">Library</label>
-                    <select id="library-sort" aria-label="Sort saved handouts"
-                        class="bg-transparent text-[10px] font-bold text-slate-400 outline-none cursor-pointer hover:text-brand-blue transition-colors uppercase tracking-widest">
-                        <option value="recent">Recent</option>
-                        <option value="alpha">Alpha</option>
-                        <option value="popular">Popular</option>
-                    </select>
-                </div>
-                <div class="grid grid-cols-2 gap-2 mb-3">
-                    <button id="save-set-btn" type="button"
-                        class="btn-chunky bg-brand-pink text-white py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1">
-                        <i data-lucide="save" class="w-3 h-3"></i> SAVE AS
-                    </button>
-                    <button id="reset-btn" type="button"
-                        class="btn-chunky bg-white dark:bg-slate-700 py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1 dark:text-white">
-                        <i data-lucide="rotate-ccw" class="w-3 h-3"></i> RESET
-                    </button>
-                </div>
-                <div id="library-list" class="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar"></div>
+                <button id="reset-btn" type="button"
+                    class="btn-chunky w-full bg-white dark:bg-slate-700 py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 dark:text-white">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> RESET TO EXAMPLE
+                </button>
             </section>
         </div>
 
@@ -1001,49 +971,6 @@
                 </div>
                 <div class="flex justify-end pt-1">
                     <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It!</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- SAVE AS MODAL -->
-    <div id="saveModal" class="no-print hidden fixed inset-0 bg-dark/60 glass z-[500] items-center justify-center p-4" role="dialog" aria-modal="true">
-        <div class="bg-white/95 dark:bg-slate-800/95 glass w-full max-w-sm rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-orange/15 flex items-center gap-3">
-                <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
-                    <i data-lucide="bookmark-plus" class="w-5 h-5 text-dark"></i>
-                </div>
-                <div>
-                    <h3 class="text-lg font-heading font-bold text-dark dark:text-white uppercase leading-tight">Save Handout</h3>
-                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Save this interview sheet to your library</p>
-                </div>
-            </div>
-            <div class="p-5 space-y-4">
-                <div>
-                    <label for="save-set-input" class="field-label block mb-1.5">Handout Name</label>
-                    <input id="save-set-input" type="text" placeholder="e.g., Landmark Speaking Survey"
-                        class="input-chunky w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 text-dark dark:text-white" />
-                </div>
-                <div class="flex gap-3">
-                    <button id="save-modal-cancel" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-xs">Cancel</button>
-                    <button id="save-modal-confirm" type="button" class="flex-1 btn-chunky bg-green text-dark py-2.5 rounded-xl text-xs">Save Handout</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- CONFIRM MODAL -->
-    <div id="confirmModal" class="no-print hidden fixed inset-0 bg-dark/60 glass z-[600] items-center justify-center p-4" role="alertdialog" aria-modal="true">
-        <div class="bg-white/95 dark:bg-slate-800/95 glass w-full max-w-sm rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-6 text-center">
-                <div class="w-14 h-14 rounded-2xl bg-pink/15 flex items-center justify-center border-3 border-dark mx-auto mb-3 rotate-2">
-                    <i data-lucide="alert-triangle" class="w-7 h-7 text-pink"></i>
-                </div>
-                <h3 id="confirmTitle" class="text-xl font-heading font-bold text-dark dark:text-white uppercase mb-1.5">Are you sure?</h3>
-                <p id="confirmMessage" class="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-5">This action cannot be undone.</p>
-                <div class="flex gap-3">
-                    <button id="confirmBtnNo" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-xs">Cancel</button>
-                    <button id="confirmBtnYes" type="button" class="flex-1 btn-chunky bg-pink text-white py-2.5 rounded-xl text-xs">Yes, Continue</button>
                 </div>
             </div>
         </div>
@@ -1224,17 +1151,10 @@
                 hint: $('col-hint'),
                 pageStyle: $('page-style'),
                 newBlank: $('new-blank-btn'),
-                saveSet: $('save-set-btn'),
-                librarySort: $('library-sort'),
-                libraryList: $('library-list'),
-                activeSetBanner: $('active-set-banner'),
-                activeSetName: $('active-set-name'),
-                closeSet: $('close-set-btn'),
             };
 
             let state = null;
-            let activeSetId = null;
-            let cloudSaveTimer = null;
+            let imSetsLib = null;
 
             const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
             const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -1278,28 +1198,10 @@
             }
 
             function showConfirm(title, message, yesLabel = 'Yes, Continue') {
-                return new Promise((resolve) => {
-                    const modal = $('confirmModal');
-                    $('confirmTitle').textContent = title;
-                    $('confirmMessage').textContent = message;
-                    $('confirmBtnYes').textContent = yesLabel;
-                    modal.classList.remove('hidden');
-                    modal.classList.add('flex');
-                    icons();
-                    setTimeout(() => $('confirmBtnYes').focus(), 30);
-
-                    const cleanup = (val) => {
-                        modal.classList.add('hidden');
-                        modal.classList.remove('flex');
-                        $('confirmBtnYes').onclick = null;
-                        $('confirmBtnNo').onclick = null;
-                        modal.onclick = null;
-                        resolve(val);
-                    };
-                    $('confirmBtnYes').onclick = () => cleanup(true);
-                    $('confirmBtnNo').onclick = () => cleanup(false);
-                    modal.onclick = (e) => { if (e.target === modal) cleanup(false); };
-                });
+                if (imSetsLib) {
+                    return imSetsLib.confirm(title, message, yesLabel, 'triangle-alert', 'pink');
+                }
+                return Promise.resolve(window.confirm(`${title}\n\n${message}`));
             }
 
             const openModal = (id) => { const m = $(id); m.classList.remove('hidden'); m.classList.add('flex'); };
@@ -1340,7 +1242,7 @@
                 ...state,
                 headers: state.headers.slice(),
                 rows: state.rows.map((r) => r.slice()),
-                activeSetId,
+                activeSetId: imSetsLib ? imSetsLib.getActiveId() : null,
             });
 
             // ----- Rendering -----
@@ -1526,142 +1428,48 @@
             }
 
             // ----- Persistence -----
-            function readSets() {
-                try {
-                    const raw = localStorage.getItem(SETS_KEY);
-                    const sets = raw ? JSON.parse(raw) : [];
-                    return Array.isArray(sets) ? sets : [];
-                } catch (e) { return []; }
-            }
-
-            function writeSets(sets) {
-                try { localStorage.setItem(SETS_KEY, JSON.stringify(sets)); } catch (e) { /* ignore */ }
-            }
-
             function persistState() {
                 if (!state) return;
-                const ws = serializeHandout();
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(ws)); } catch (e) { /* ignore */ }
-
-                if (activeSetId) {
-                    const sets = readSets();
-                    const idx = sets.findIndex((s) => s.id === activeSetId);
-                    if (idx !== -1) {
-                        sets[idx] = { ...sets[idx], ...ws, lastUsed: Date.now() };
-                        writeSets(sets);
-                        scheduleLibraryRender();
-                    }
-                }
-
-                clearTimeout(cloudSaveTimer);
-                cloudSaveTimer = setTimeout(() => {
-                    if (typeof window.saveProgress === 'function') {
-                        try {
-                            const p = window.saveProgress(CLOUD_TOOL_KEY, { workspace: serializeHandout(), sets: readSets() });
-                            if (p && typeof p.catch === 'function') p.catch(() => {});
-                        } catch (e) { /* ignore */ }
-                    }
-                }, 700);
-            }
-
-            let libTimer = null;
-            function scheduleLibraryRender() {
-                clearTimeout(libTimer);
-                libTimer = setTimeout(renderLibrary, 400);
-            }
-
-            async function loadPersistedState() {
-                let loaded = false;
-                try {
-                    const localRaw = localStorage.getItem(STORAGE_KEY);
-                    if (localRaw) {
-                        const parsed = JSON.parse(localRaw);
-                        if (parsed && Array.isArray(parsed.headers) && parsed.headers.length) {
-                            activeSetId = parsed.activeSetId || null;
-                            loadHandout(parsed, true);
-                            loaded = true;
-                        }
-                    }
-                } catch (e) { /* ignore */ }
-
-                if (typeof window.loadProgress === 'function') {
-                    try {
-                        const cloud = await window.loadProgress(CLOUD_TOOL_KEY);
-                        if (cloud) {
-                            if (cloud.workspace && Array.isArray(cloud.workspace.headers) && cloud.workspace.headers.length) {
-                                activeSetId = cloud.workspace.activeSetId || null;
-                                loadHandout(cloud.workspace, true);
-                                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeHandout())); } catch (e) { /* ignore */ }
-                                loaded = true;
-                            }
-                            if (Array.isArray(cloud.sets) && cloud.sets.length > 0 && readSets().length === 0) {
-                                writeSets(cloud.sets);
-                            }
-                        }
-                    } catch (e) { /* ignore */ }
-                }
-
-                if (!loaded) {
-                    loadHandout(TEMPLATES.fsw, false);
-                }
-            }
-
-            // ----- Library -----
-            function updateActiveSetBanner() {
-                const current = readSets().find((s) => s.id === activeSetId);
-                if (current) {
-                    el.activeSetBanner.classList.remove('hidden');
-                    el.activeSetName.textContent = current.name;
+                if (imSetsLib) {
+                    imSetsLib.markDirty();
                 } else {
-                    activeSetId = null;
-                    el.activeSetBanner.classList.add('hidden');
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeHandout())); } catch (e) { /* ignore */ }
                 }
             }
 
-            function renderLibrary() {
-                const sets = readSets();
-                const sort = el.librarySort.value;
-                if (sort === 'recent') sets.sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0));
-                else if (sort === 'alpha') sets.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-                else if (sort === 'popular') sets.sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0));
-
-                updateActiveSetBanner();
-
-                if (!sets.length) {
-                    el.libraryList.innerHTML = `
-                        <div class="flex flex-col items-center text-center gap-1 py-4 px-3 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-600">
-                            <i data-lucide="folder-open" class="w-6 h-6 text-slate-400"></i>
-                            <p class="text-xs font-extrabold text-slate-500 dark:text-slate-400">No saved handouts yet</p>
-                            <p class="text-[11px] font-semibold text-slate-400">Click “Save Current Sheet As…” to keep this one for later.</p>
-                        </div>`;
-                    icons();
-                    return;
-                }
-
-                el.libraryList.replaceChildren(...sets.map((s) => {
-                    const isActive = s.id === activeSetId;
-                    const cCount = Array.isArray(s.headers) ? s.headers.length : 0;
-                    const rCount = Array.isArray(s.rows) ? s.rows.length : 0;
-                    const row = document.createElement('div');
-                    row.className = `flex items-center gap-2 p-2 rounded-xl border-2 ${isActive ? 'border-blue bg-blue/10' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60'} hover:border-blue transition-colors`;
-                    row.innerHTML = `
-                        <button type="button" data-load-id="" class="flex-1 text-left min-w-0 rounded-lg">
-                            <p class="text-xs font-extrabold truncate flex items-center gap-1.5">
-                                <span class="truncate"></span>
-                                ${isActive ? '<span class="shrink-0 px-1.5 rounded bg-blue text-white text-[9px] uppercase">Active</span>' : ''}
-                            </p>
-                            <p class="text-[10px] font-bold text-slate-400">${plural(cCount, 'col')} · ${plural(rCount, 'row')}</p>
-                        </button>
-                        <button type="button" data-delete-id="" class="p-1.5 rounded-lg text-slate-400 hover:text-pink hover:bg-pink/10 transition-colors" title="Delete handout" aria-label="Delete handout">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                        </button>`;
-                    row.querySelector('[data-load-id]').dataset.loadId = s.id;
-                    row.querySelector('[data-delete-id]').dataset.deleteId = s.id;
-                    row.querySelector('p span').textContent = s.name || 'Untitled';
-                    return row;
-                }));
-
-                icons();
+            function initInterviewSetsLibrary() {
+                if (!window.KlassKitSets) return null;
+                return window.KlassKitSets.create({
+                    id: 'interview-sets-library',
+                    appId: 'interview-maker',
+                    title: 'My Library',
+                    accentColor: 'blue',
+                    unitLabel: 'handout',
+                    unitLabelPlural: 'handouts',
+                    untitledLabel: 'Untitled Handout',
+                    mountBar: '#sets-library-slot',
+                    storageKey: STORAGE_KEY,
+                    libraryKey: SETS_KEY,
+                    cloudToolKey: CLOUD_TOOL_KEY,
+                    getWorkspace: () => (state ? serializeHandout() : null),
+                    deserializeSet: (rec) => ({
+                        ...rec,
+                        title: rec.sheetTitle ?? rec.title ?? rec.name ?? ''
+                    }),
+                    getSetMeta: (s) => {
+                        const cCount = Array.isArray(s.headers) ? s.headers.length : 0;
+                        const rCount = Array.isArray(s.rows) ? s.rows.length : 0;
+                        return `${plural(cCount, 'col')} · ${plural(rCount, 'row')}`;
+                    },
+                    applyWorkspace(data) {
+                        if (!data || !Array.isArray(data.headers) || !data.headers.length) return;
+                        loadHandout(data, true);
+                    },
+                    createBlankWorkspace() {
+                        loadHandout({ ...BLANK, date: todayString() }, true);
+                    },
+                    onToast: (msg, type) => showToast(msg, type)
+                });
             }
 
             // ----- Table actions -----
@@ -1849,9 +1657,8 @@
                     if (!tpl) return;
                     const ok = await showConfirm('Load Starter Template?', `Replace the current sheet with "${tpl.title}"? Your current content will be overwritten (save it first if you need it).`, 'Load Template');
                     if (!ok) return;
-                    activeSetId = null;
+                    if (imSetsLib) imSetsLib.detachActiveSet();
                     loadHandout({ ...tpl, date: todayString() });
-                    renderLibrary();
                     showToast(`Loaded "${tpl.title}"`, 'success');
                 });
             });
@@ -1859,18 +1666,16 @@
             el.newBlank.addEventListener('click', async () => {
                 const ok = await showConfirm('Start Blank Sheet?', 'Replace the current sheet with a clean blank interview table?', 'Start Blank');
                 if (!ok) return;
-                activeSetId = null;
+                if (imSetsLib) imSetsLib.detachActiveSet();
                 loadHandout({ ...BLANK, date: todayString() });
-                renderLibrary();
                 showToast('Blank sheet ready', 'success');
             });
 
             el.reset.addEventListener('click', async () => {
                 const ok = await showConfirm('Reset to Example?', 'Replace the current sheet with the "Find Someone Who" example?', 'Reset');
                 if (!ok) return;
-                activeSetId = null;
+                if (imSetsLib) imSetsLib.detachActiveSet();
                 loadHandout({ ...TEMPLATES.fsw, date: todayString() });
-                renderLibrary();
                 showToast('Reset to example handout', 'info');
             });
 
@@ -1902,90 +1707,11 @@
             $('help-got-it-btn').addEventListener('click', () => closeModal('helpModal'));
             $('helpModal').addEventListener('click', (e) => { if (e.target === $('helpModal')) closeModal('helpModal'); });
 
-            // ----- Save As modal -----
-            el.saveSet.addEventListener('click', () => {
-                const input = $('save-set-input');
-                const current = readSets().find((s) => s.id === activeSetId);
-                input.value = current ? current.name : ((state.title || '').trim());
-                openModal('saveModal');
-                setTimeout(() => { input.focus(); input.select(); }, 50);
-            });
-
-            $('save-modal-cancel').addEventListener('click', () => closeModal('saveModal'));
-            $('saveModal').addEventListener('click', (e) => { if (e.target === $('saveModal')) closeModal('saveModal'); });
-
-            const confirmSaveSet = () => {
-                const name = $('save-set-input').value.trim();
-                if (!name) {
-                    showToast('Please enter a handout name', 'warning');
-                    $('save-set-input').focus();
-                    return;
-                }
-                const sets = readSets();
-                const now = Date.now();
-                const id = 'im_' + now;
-                sets.push({ ...serializeHandout(), id, name, createdAt: now, lastUsed: now, usageCount: 1 });
-                activeSetId = id;
-                writeSets(sets);
-                closeModal('saveModal');
-                persistState();
-                renderLibrary();
-                showToast(`Saved "${name}"`, 'success');
-            };
-
-            $('save-modal-confirm').addEventListener('click', confirmSaveSet);
-            $('save-set-input').addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') { e.preventDefault(); confirmSaveSet(); }
-            });
-
-            // Escape closes whichever modal is on top
+            // Escape closes help modal when no library modal/drawer is open
             document.addEventListener('keydown', (e) => {
                 if (e.key !== 'Escape') return;
-                if (isOpen('confirmModal')) $('confirmBtnNo').click();
-                else if (isOpen('saveModal')) closeModal('saveModal');
-                else if (isOpen('helpModal')) closeModal('helpModal');
-            });
-
-            el.closeSet.addEventListener('click', () => {
-                activeSetId = null;
-                persistState();
-                renderLibrary();
-                showToast('Detached — edits no longer update the saved copy', 'info');
-            });
-
-            el.librarySort.addEventListener('change', renderLibrary);
-
-            el.libraryList.addEventListener('click', async (e) => {
-                const loadBtn = e.target.closest('[data-load-id]');
-                if (loadBtn) {
-                    const id = loadBtn.dataset.loadId;
-                    const sets = readSets();
-                    const item = sets.find((s) => s.id === id);
-                    if (!item) return;
-                    item.lastUsed = Date.now();
-                    item.usageCount = (item.usageCount || 0) + 1;
-                    writeSets(sets);
-                    activeSetId = id;
-                    loadHandout(item, false);
-                    renderLibrary();
-                    showToast(`Loaded "${item.name}"`, 'success');
-                    return;
-                }
-
-                const delBtn = e.target.closest('[data-delete-id]');
-                if (delBtn) {
-                    const id = delBtn.dataset.deleteId;
-                    const sets = readSets();
-                    const item = sets.find((s) => s.id === id);
-                    if (!item) return;
-                    const ok = await showConfirm('Delete Saved Handout?', `Delete "${item.name}" from your saved handouts? The sheet on screen stays as it is.`, 'Delete');
-                    if (!ok) return;
-                    writeSets(sets.filter((s) => s.id !== id));
-                    if (activeSetId === id) activeSetId = null;
-                    persistState();
-                    renderLibrary();
-                    showToast('Handout deleted', 'info');
-                }
+                if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
+                if (isOpen('helpModal')) closeModal('helpModal');
             });
 
             // ----- Bulk Import -----
@@ -2177,9 +1903,8 @@ Maya (e.g.) | ...plays a musical instrument | Guitar (4 years)
                             : newRows.slice(0, MAX_ROWS);
                     }
 
-                    activeSetId = null;
+                    if (imSetsLib) imSetsLib.detachActiveSet();
                     loadHandout(nextData, false);
-                    renderLibrary();
                     showToast(`Imported ${result.items.length} item(s) into Interview Maker`, 'success');
                     return true;
                 }
@@ -2226,13 +1951,22 @@ Maya (e.g.) | ...plays a musical instrument | Guitar (4 years)
             });
 
             // ----- Startup -----
-            (async function init() {
-                if (typeof requireAuth === 'function') await requireAuth();
-                await loadPersistedState();
+            (function init() {
+                imSetsLib = initInterviewSetsLibrary();
+                const boot = imSetsLib ? imSetsLib.initLocal() : null;
+                if (boot && boot.workspace && Array.isArray(boot.workspace.headers) && boot.workspace.headers.length) {
+                    loadHandout(boot.workspace, true);
+                } else {
+                    loadHandout(TEMPLATES.fsw, true);
+                }
                 el.theme.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
-                renderLibrary();
                 applyPreviewZoom();
                 icons();
+                imSetsLib?.renderBar();
+
+                if (imSetsLib) {
+                    imSetsLib.syncFromCloud().catch(() => {});
+                }
             })();
         })();
     </script>

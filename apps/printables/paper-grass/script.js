@@ -74,32 +74,10 @@ function showToast(message, type = "info") {
 }
 
 function showConfirm(title, message) {
-    return new Promise((resolve) => {
-        const modal = document.getElementById("confirmModal");
-        const titleEl = document.getElementById("confirmTitle");
-        const msgEl = document.getElementById("confirmMessage");
-        const yesBtn = document.getElementById("confirmBtnYes");
-        const noBtn = document.getElementById("confirmBtnNo");
-
-        titleEl.textContent = title;
-        msgEl.textContent = message;
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
-        if (window.lucide) lucide.createIcons();
-
-        const cleanup = (val) => {
-            modal.classList.add("hidden");
-            modal.classList.remove("flex");
-            yesBtn.onclick = null;
-            noBtn.onclick = null;
-            modal.onclick = null;
-            resolve(val);
-        };
-
-        yesBtn.onclick = () => cleanup(true);
-        noBtn.onclick = () => cleanup(false);
-        modal.onclick = (e) => { if (e.target === modal) cleanup(false); };
-    });
+    if (pgSetsLib && typeof pgSetsLib.confirm === "function") {
+        return pgSetsLib.confirm(title, message, "Confirm", "triangle-alert", "pink");
+    }
+    return Promise.resolve(window.confirm(message || title));
 }
 
 // --- Theme ---
@@ -418,313 +396,297 @@ function removeFixPair(idx) {
     generateFromSentences(true);
 }
 
-// --- IndexedDB & Cloud Library ---
-const DB_NAME = "PaperGrassDB";
-const DB_VER = 1;
-const STATE_STORE = "game_state";
-const SETS_STORE = "grass_sets";
-
-async function initDB() {
-    return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, DB_VER);
-        req.onupgradeneeded = (e) => {
-            const db = e.target.result;
-            if (!db.objectStoreNames.contains(STATE_STORE)) db.createObjectStore(STATE_STORE);
-            if (!db.objectStoreNames.contains(SETS_STORE)) db.createObjectStore(SETS_STORE, { keyPath: "id", autoIncrement: true });
-        };
-        req.onsuccess = (e) => resolve(e.target.result);
-        req.onerror = (e) => reject(e.target.error);
-    });
-}
-
-async function dbPut(key, data) {
-    try {
-        const db = await initDB();
-        db.transaction(STATE_STORE, "readwrite").objectStore(STATE_STORE).put(data, key);
-    } catch (e) { console.error(e); }
-}
-
-async function saveSetToDB(name, stateData, existingId = null) {
-    const localDb = await initDB();
-    const tx = localDb.transaction(SETS_STORE, "readwrite");
-    const store = tx.objectStore(SETS_STORE);
-
-    const set = {
-        name,
-        stateData,
-        createdAt: Date.now(),
-        lastUsed: Date.now(),
-        usageCount: 1
-    };
-
-    if (existingId) {
-        return new Promise((resolve) => {
-            const req = store.get(existingId);
-            req.onsuccess = () => {
-                const old = req.result;
-                if (old) {
-                    set.id = existingId;
-                    set.createdAt = old.createdAt || Date.now();
-                    set.usageCount = (old.usageCount || 0) + 1;
-                }
-                store.put(set);
-                tx.oncomplete = () => resolve(set.id || existingId);
-            };
-            req.onerror = () => resolve(existingId);
-        });
-    }
-
-    const req = store.add(set);
-    return new Promise((resolve) => {
-        req.onsuccess = (e) => resolve(e.target.result);
-        req.onerror = () => resolve(null);
-    });
-}
-
-async function getAllSets() {
-    try {
-        const localDb = await initDB();
-        return new Promise((resolve) => {
-            const req = localDb.transaction(SETS_STORE, "readonly").objectStore(SETS_STORE).getAll();
-            req.onsuccess = () => {
-                const sets = req.result || [];
-                sets.forEach((s) => {
-                    if (!s.lastUsed) s.lastUsed = s.createdAt || Date.now();
-                    if (!s.usageCount) s.usageCount = 0;
-                });
-                resolve(sets);
-            };
-            req.onerror = () => resolve([]);
-        });
-    } catch (e) { return []; }
-}
-
-async function restoreCloudSetsIfNeeded(cloudSets) {
-    if (!Array.isArray(cloudSets) || !cloudSets.length) return;
-    const localSets = await getAllSets();
-    const existingKeys = new Set(localSets.map((s) => `${s.name}::${s.createdAt || ""}`));
-    const localDb = await initDB();
-    const tx = localDb.transaction(SETS_STORE, "readwrite");
-    const store = tx.objectStore(SETS_STORE);
-    let added = false;
-
-    cloudSets.forEach((s) => {
-        const key = `${s.name}::${s.createdAt || ""}`;
-        if (!existingKeys.has(key) && s.name && s.stateData) {
-            const { id, ...rest } = s;
-            store.add(rest);
-            added = true;
-        }
-    });
-
-    if (added) {
-        await new Promise((resolve) => {
-            tx.oncomplete = resolve;
-            tx.onerror = resolve;
-        });
-    }
-}
-
-async function deleteSetById(id) {
-    const localDb = await initDB();
-    const tx = localDb.transaction(SETS_STORE, "readwrite");
-    tx.objectStore(SETS_STORE).delete(id);
-    return new Promise((resolve) => { tx.oncomplete = resolve; });
-}
-
-async function renderSetsLibrary() {
-    const list = document.getElementById("sets-list");
-    if (!list) return;
-    const sets = await getAllSets();
-    if (!sets.length) {
-        list.innerHTML = '<p class="text-slate-400 text-[10px] italic">No saved sets yet.</p>';
-        return;
-    }
-
-    if (state.sortMode === "recent") sets.sort((a, b) => b.lastUsed - a.lastUsed);
-    else if (state.sortMode === "alpha") sets.sort((a, b) => a.name.localeCompare(b.name));
-    else if (state.sortMode === "popular") sets.sort((a, b) => b.usageCount - a.usageCount);
-
-    list.innerHTML = "";
-    sets.forEach((set) => {
-        const isActive = state.activeId === set.id;
-        const rowCount = (set.stateData?.pages || []).reduce((acc, p) => acc + p.length, 0);
-        const item = document.createElement("div");
-        item.className = `flex items-center gap-2 p-2 border-2 rounded-lg transition-all ${
-            isActive
-                ? "bg-brand-blue/5 border-brand-blue/40 shadow-neo-sm"
-                : "bg-slate-50 dark:bg-slate-800 border-brand-dark/10 dark:border-slate-600 hover:border-brand-blue/40"
-        }`;
-
-        item.innerHTML = `
-            <div class="flex-1 min-w-0 cursor-pointer">
-                <div class="flex items-center gap-1.5">
-                    <p class="text-xs font-bold text-brand-dark dark:text-white truncate"></p>
-                    ${isActive ? '<span class="px-1 py-0.5 rounded bg-brand-blue text-white text-[7px] font-bold uppercase shrink-0">Active</span>' : ""}
-                </div>
-                <p class="text-[9px] text-slate-400 truncate">${rowCount} strip(s) · ${MODE_LABELS[set.stateData?.puzzleMode] || "Puzzle"}</p>
-            </div>
-            <button type="button" class="set-load p-1.5 bg-brand-blue/10 text-brand-blue rounded-md border border-brand-blue/20 hover:bg-brand-blue hover:text-white transition-all" title="Load">
-                <i data-lucide="upload" class="w-3 h-3 pointer-events-none"></i>
-            </button>
-            <button type="button" class="set-del p-1.5 bg-brand-pink/10 text-brand-pink rounded-md border border-brand-pink/20 hover:bg-brand-pink hover:text-white transition-all" title="Delete">
-                <i data-lucide="trash-2" class="w-3 h-3 pointer-events-none"></i>
-            </button>`;
-
-        item.querySelector("p.text-xs").textContent = set.name;
-        const loadSet = async () => {
-            const localDb = await initDB();
-            const tx = localDb.transaction(SETS_STORE, "readwrite");
-            const store = tx.objectStore(SETS_STORE);
-            const r = store.get(set.id);
-            r.onsuccess = () => {
-                const rec = r.result;
-                if (!rec) return;
-                rec.usageCount = (rec.usageCount || 0) + 1;
-                rec.lastUsed = Date.now();
-                store.put(rec);
-                applyLoadedState(rec.stateData, rec.id, rec.name);
-                showToast(`Loaded "${rec.name}"`, "success");
-            };
-        };
-
-        item.querySelector(".flex-1").onclick = loadSet;
-        item.querySelector(".set-load").onclick = loadSet;
-        item.querySelector(".set-del").onclick = async (e) => {
-            e.stopPropagation();
-            const ok = await showConfirm("Delete Set", `Delete "${set.name}"?`);
-            if (!ok) return;
-            await deleteSetById(set.id);
-            if (state.activeId === set.id) closeActiveSet();
-            renderSetsLibrary();
-            syncToCloud();
-        };
-        list.appendChild(item);
-    });
-    if (window.lucide) lucide.createIcons();
-}
-
-function applyLoadedState(loaded, id = null, name = "") {
-    state = { ...state, ...loaded, activeId: id };
-    syncControlsToState();
-    renderAllPages(false);
-    updateActiveIndicator(name);
-    renderSetsLibrary();
-    saveState(false);
-}
-
-async function saveCurrentSet() {
-    const input = document.getElementById("set-name-input");
-    const name = input.value.trim();
-    if (!name) {
-        showToast("Please enter a set name", "warning");
-        return;
-    }
-    saveState(false);
-    const clone = JSON.parse(JSON.stringify(state));
-    const newId = await saveSetToDB(name, clone, state.activeId);
-    state.activeId = newId;
-    input.value = "";
-    updateActiveIndicator(name);
-    renderSetsLibrary();
-    syncToCloud();
-    showToast(`Set "${name}" saved`, "success");
-}
-
-function updateActiveIndicator(name) {
-    const indicator = document.getElementById("active-set-indicator");
-    const nameEl = document.getElementById("active-set-name");
-    const saveBtn = document.getElementById("save-btn");
-
-    if (state.activeId && name) {
-        indicator.classList.remove("hidden");
-        nameEl.textContent = name;
-        if (saveBtn) saveBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> SAVE AS';
-    } else {
-        indicator.classList.add("hidden");
-        if (saveBtn) saveBtn.innerHTML = '<i data-lucide="save" class="w-3 h-3"></i> SAVE';
-    }
-    if (window.lucide) lucide.createIcons();
-}
-
-function closeActiveSet() {
-    state.activeId = null;
-    updateActiveIndicator();
-    renderSetsLibrary();
-    saveState();
-}
-
-function changeSetsSort() {
-    state.sortMode = document.getElementById("sets-sort").value;
-    renderSetsLibrary();
-}
-
-// --- Persistence ---
+// --- Legacy IndexedDB Reader (non-destructive) & Standardized Library ---
 const LOCAL_KEY = "klasskit_paper_grass_v1";
-let cloudSyncTimer = null;
+const SETS_KEY = "klasskit_paper_grass_sets_v1";
+const CLOUD_KEY = "paper_grass";
+const LEGACY_DB_NAME = "PaperGrassDB";
+const LEGACY_DB_VER = 1;
+const LEGACY_STATE_STORE = "game_state";
+const LEGACY_SETS_STORE = "grass_sets";
 
-function syncToCloud() {
-    clearTimeout(cloudSyncTimer);
-    cloudSyncTimer = setTimeout(async () => {
-        if (typeof saveProgress !== "function") return;
-        try {
-            const sets = await getAllSets();
-            await saveProgress("paper_grass", { state, sets });
-        } catch (e) { /* ignore */ }
-    }, 1200);
-}
+let pgSetsLib = null;
+let pgInitializing = true;
 
-function saveState(triggerCloud = true) {
-    try {
-        localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
-    } catch (e) { /* ignore */ }
-    dbPut("paperGrassState", state);
-
-    if (state.activeId) {
-        saveSetToDB(document.getElementById("active-set-name")?.textContent || "Untitled", JSON.parse(JSON.stringify(state)), state.activeId).catch(() => {});
-    }
-    if (triggerCloud) syncToCloud();
-}
-
-async function loadState() {
-    let loaded = false;
-    try {
-        const raw = localStorage.getItem(LOCAL_KEY);
-        if (raw) {
-            state = { ...state, ...JSON.parse(raw) };
-            loaded = true;
+function readLegacyPaperGrassDB() {
+    return new Promise((resolve) => {
+        if (typeof indexedDB === "undefined") {
+            resolve({ sets: [], workspace: null });
+            return;
         }
-    } catch (e) { /* ignore */ }
-
-    if (typeof loadProgress === "function") {
         try {
-            const cloud = await loadProgress("paper_grass");
-            if (cloud) {
-                if (cloud.state) {
-                    state = { ...state, ...cloud.state };
-                    loaded = true;
+            const req = indexedDB.open(LEGACY_DB_NAME, LEGACY_DB_VER);
+            req.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains(LEGACY_STATE_STORE)) db.createObjectStore(LEGACY_STATE_STORE);
+                if (!db.objectStoreNames.contains(LEGACY_SETS_STORE)) {
+                    db.createObjectStore(LEGACY_SETS_STORE, { keyPath: "id", autoIncrement: true });
                 }
-                if (Array.isArray(cloud.sets)) {
-                    await restoreCloudSetsIfNeeded(cloud.sets);
+            };
+            req.onsuccess = (e) => {
+                const db = e.target.result;
+                let sets = [];
+                let workspace = null;
+                let pending = 0;
+                const finish = () => {
+                    pending--;
+                    if (pending <= 0) {
+                        try { db.close(); } catch (_) {}
+                        resolve({ sets, workspace });
+                    }
+                };
+                if (db.objectStoreNames.contains(LEGACY_SETS_STORE)) pending++;
+                if (db.objectStoreNames.contains(LEGACY_STATE_STORE)) pending++;
+                if (pending === 0) {
+                    try { db.close(); } catch (_) {}
+                    resolve({ sets: [], workspace: null });
+                    return;
                 }
-            }
-        } catch (e) { /* ignore */ }
-    }
+                if (db.objectStoreNames.contains(LEGACY_SETS_STORE)) {
+                    try {
+                        const r = db.transaction(LEGACY_SETS_STORE, "readonly").objectStore(LEGACY_SETS_STORE).getAll();
+                        r.onsuccess = () => {
+                            sets = Array.isArray(r.result) ? r.result : [];
+                            finish();
+                        };
+                        r.onerror = finish;
+                    } catch (_) {
+                        finish();
+                    }
+                }
+                if (db.objectStoreNames.contains(LEGACY_STATE_STORE)) {
+                    try {
+                        const r = db.transaction(LEGACY_STATE_STORE, "readonly").objectStore(LEGACY_STATE_STORE).get("paperGrassState");
+                        r.onsuccess = () => {
+                            if (r.result && typeof r.result === "object") workspace = r.result;
+                            finish();
+                        };
+                        r.onerror = finish;
+                    } catch (_) {
+                        finish();
+                    }
+                }
+            };
+            req.onerror = () => resolve({ sets: [], workspace: null });
+        } catch (_) {
+            resolve({ sets: [], workspace: null });
+        }
+    });
+}
 
+function buildPgWorkspaceSnapshot() {
+    const clone = JSON.parse(JSON.stringify(state));
+    delete clone.activeId;
+    delete clone.sortMode;
+    return clone;
+}
+
+function normalizePgLegacySet(s) {
+    if (!s || typeof s !== "object") return null;
+    if (s._kkSetsV1 || (!s.stateData && (s.rawSentences !== undefined || Array.isArray(s.pages)))) {
+        return s;
+    }
+    const sd = s.stateData && typeof s.stateData === "object" ? s.stateData : {};
+    const clean = JSON.parse(JSON.stringify(sd));
+    delete clean.activeId;
+    delete clean.sortMode;
+    const setName = (typeof s.name === "string" && s.name.trim()) || (typeof s.title === "string" && s.title.trim()) || clean.spineTitle || "Untitled Set";
+    const createdAt = Number(s.createdAt) || Date.now();
+    const updated = Number(s.lastUsed || s.updated || s.updatedAt || createdAt) || createdAt;
+    const legacyId = s.id != null ? `pg_idb_${s.id}` : `pg_legacy_${createdAt}_${setName.toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 24)}`;
+    return {
+        ...clean,
+        id: legacyId,
+        name: setName,
+        title: setName,
+        sheetTitle: clean.spineTitle || "PAPER GRASS",
+        createdAt,
+        updated,
+        updatedAt: updated,
+        lastUsed: updated,
+        usageCount: Number.isFinite(Number(s.usageCount)) ? Math.max(0, Math.floor(Number(s.usageCount))) : 0,
+    };
+}
+
+function applyPgWorkspaceData(data, ctx = {}) {
+    if (!data || typeof data !== "object") return;
+    const src = data.stateData && typeof data.stateData === "object" ? data.stateData : data;
+    const clean = JSON.parse(JSON.stringify(src));
+    delete clean.activeId;
+    delete clean.sortMode;
+    const prevInit = pgInitializing;
+    pgInitializing = true;
+    state = {
+        ...state,
+        ...clean,
+        activeId: null,
+    };
     syncControlsToState();
-    if (!loaded || !Array.isArray(state.pages) || !state.pages.length || state.pages[0].length === 0) {
+    if (!Array.isArray(state.pages) || !state.pages.length || state.pages[0].length === 0) {
         generateFromSentences(false);
     } else {
         renderAllPages(false);
     }
-
-    if (state.activeId) {
-        const sets = await getAllSets();
-        const active = sets.find((s) => s.id === state.activeId);
-        if (active) updateActiveIndicator(active.name);
-        else state.activeId = null;
+    pgInitializing = prevInit;
+    if (ctx.source === "library" || ctx.source === "import-json") {
+        saveState(false);
     }
-    renderSetsLibrary();
+}
+
+function initPgSetsLib() {
+    if (pgSetsLib || !window.KlassKitSets) return pgSetsLib;
+    pgSetsLib = window.KlassKitSets.create({
+        id: "paper-grass-sets",
+        appId: "paper-grass",
+        title: "My Library",
+        accentColor: "green",
+        unitLabel: "set",
+        unitLabelPlural: "sets",
+        untitledLabel: "Untitled Set",
+        unsavedSessionLabel: "Unsaved strips",
+        mountBar: "#sets-library-slot",
+        enableCtrlS: true,
+        storageKey: LOCAL_KEY,
+        libraryKey: SETS_KEY,
+        cloudToolKey: CLOUD_KEY,
+        getWorkspace: () => buildPgWorkspaceSnapshot(),
+        applyWorkspace: (data, ctx) => applyPgWorkspaceData(data, ctx),
+        createBlankWorkspace: () => {
+            const prevInit = pgInitializing;
+            pgInitializing = true;
+            state.activeId = null;
+            state.puzzleMode = "mixed";
+            state.caesarShift = 3;
+            state.rowsPerPage = 8;
+            state.orientation = "portrait";
+            state.spineSide = "left";
+            state.spineWidth = 22;
+            state.spineTitle = "PAPER GRASS";
+            state.fontSize = 1.35;
+            state.showBadges = true;
+            state.showNumbers = true;
+            state.showAnswerLine = false;
+            state.showAnswerKey = true;
+            state.rawSentences = EXAMPLE_SENTENCES;
+            syncControlsToState();
+            generateFromSentences(false);
+            pgInitializing = prevInit;
+            saveState(false);
+        },
+        serializeSet: (payload, title) => {
+            const src = payload && payload.stateData && typeof payload.stateData === "object" ? payload.stateData : (payload || {});
+            const clean = JSON.parse(JSON.stringify(src));
+            delete clean.activeId;
+            delete clean.sortMode;
+            const spine = typeof clean.spineTitle === "string" && clean.spineTitle.trim() ? clean.spineTitle : (title || "PAPER GRASS");
+            return {
+                ...clean,
+                sheetTitle: spine,
+                spineTitle: spine,
+            };
+        },
+        deserializeSet: (record) => {
+            const base = record && record.stateData && typeof record.stateData === "object" ? record.stateData : (record || {});
+            const clean = JSON.parse(JSON.stringify(base));
+            delete clean.activeId;
+            delete clean.sortMode;
+            if (!clean.spineTitle && record?.sheetTitle) clean.spineTitle = record.sheetTitle;
+            return clean;
+        },
+        getSetMeta: (rec) => {
+            const pages = Array.isArray(rec?.pages) ? rec.pages : (rec?.stateData?.pages || []);
+            const strips = pages.reduce((acc, p) => acc + (Array.isArray(p) ? p.length : 0), 0);
+            const mode = rec?.puzzleMode || rec?.stateData?.puzzleMode || "mixed";
+            return `${strips} strip${strips === 1 ? "" : "s"} · ${MODE_LABELS[mode] || "Puzzle"}`;
+        },
+        legacyImport: async ({ currentSets, currentWorkspace, deletedIds }) => {
+            const legacy = await readLegacyPaperGrassDB();
+            const importedSets = [];
+            const existingKeys = new Set((currentSets || []).map((s) => `${s.id}::${s.name || s.title || ""}`));
+            const existingNames = new Set((currentSets || []).map((s) => `${s.name || s.title || ""}::${s.createdAt || ""}`));
+            let mappedActiveId = null;
+            const legacyActiveRaw = currentWorkspace && currentWorkspace.activeId != null ? currentWorkspace.activeId : null;
+
+            for (const raw of (legacy.sets || [])) {
+                const norm = normalizePgLegacySet(raw);
+                if (!norm) continue;
+                if (deletedIds && deletedIds[String(norm.id)]) continue;
+                const nameKey = `${norm.name}::${norm.createdAt || ""}`;
+                if (existingKeys.has(`${norm.id}::${norm.name}`) || existingNames.has(nameKey)) {
+                    if (legacyActiveRaw != null && String(raw.id) === String(legacyActiveRaw)) {
+                        mappedActiveId = norm.id;
+                    }
+                    continue;
+                }
+                importedSets.push(norm);
+                if (legacyActiveRaw != null && String(raw.id) === String(legacyActiveRaw)) {
+                    mappedActiveId = norm.id;
+                }
+            }
+
+            const result = {};
+            if (importedSets.length) result.sets = importedSets;
+            if (!currentWorkspace && legacy.workspace) {
+                result.workspace = legacy.workspace;
+            }
+            if (mappedActiveId) {
+                result.activeId = mappedActiveId;
+            }
+            return result;
+        },
+        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
+            state: workspace,
+            workspace,
+            sets,
+            meta,
+            deletedIds,
+        }),
+        parseCloudPayload: (cloudRaw) => {
+            if (!cloudRaw || typeof cloudRaw !== "object") return {};
+            const workspace = cloudRaw.workspace || cloudRaw.state || null;
+            const sets = Array.isArray(cloudRaw.sets)
+                ? cloudRaw.sets.map(normalizePgLegacySet).filter(Boolean)
+                : [];
+            return {
+                workspace,
+                sets,
+                meta: cloudRaw.meta || null,
+                deletedIds: cloudRaw.deletedIds || null,
+            };
+        },
+        onToast: (msg, type) => showToast(msg, type),
+    });
+    return pgSetsLib;
+}
+
+// --- Persistence ---
+function saveState(triggerCloud = true) {
+    if (pgInitializing || !pgSetsLib) return;
+    if (triggerCloud) {
+        pgSetsLib.markDirty();
+        return;
+    }
+    try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(buildPgWorkspaceSnapshot()));
+    } catch (e) { /* ignore */ }
+}
+
+async function loadState() {
+    initPgSetsLib();
+    pgInitializing = true;
+    const boot = pgSetsLib ? pgSetsLib.initLocal() : { workspace: null };
+    if (boot && boot.workspace) {
+        applyPgWorkspaceData(boot.workspace, { source: "local" });
+    } else {
+        syncControlsToState();
+        generateFromSentences(false);
+    }
+    pgInitializing = false;
+    pgSetsLib?.renderBar();
+    if (pgSetsLib) {
+        await pgSetsLib.runLegacyImport();
+        await pgSetsLib.syncFromCloud();
+    }
 }
 
 // --- Controls Sync & Setters ---
@@ -1382,6 +1344,7 @@ function clearSentences() {
 async function resetTool() {
     const ok = await showConfirm("Reset Workspace", "Load the default Paper Grass example and reset settings?");
     if (!ok) return;
+    pgSetsLib?.detachActiveSet();
     state.activeId = null;
     state.puzzleMode = "mixed";
     state.caesarShift = 3;
@@ -1396,10 +1359,8 @@ async function resetTool() {
     state.showAnswerLine = false;
     state.showAnswerKey = true;
     state.rawSentences = EXAMPLE_SENTENCES;
-    updateActiveIndicator();
     syncControlsToState();
     generateFromSentences(true);
-    renderSetsLibrary();
     showToast("Workspace reset", "success");
 }
 
@@ -1482,5 +1443,8 @@ window.onresize = () => {
 };
 
 window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeHelpModal();
+    if (e.key === "Escape") {
+        if (document.querySelector(".kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open")) return;
+        closeHelpModal();
+    }
 });

@@ -16,6 +16,7 @@
 
     var state = {
         wordList: DEFAULT_WORDS.slice(),
+        draftText: '',
         currentWordIndex: 0,
         targetWord: '',
         letterTiles: [],
@@ -34,13 +35,10 @@
         bcLastSent: 0,
         playerRetryInterval: null,
         audioCache: new Map(),
-        sm: {
-            activeId: null,
-            activeName: null,
-            db: null,
-            setsCache: []
-        }
+        isHydrating: false
     };
+
+    var setsLib = null;
 
     var bc = typeof window.BroadcastChannel === 'function'
         ? new window.BroadcastChannel('spell-the-word-sync')
@@ -203,7 +201,7 @@
     }
 
     // --- Persistence & Theme ---
-    function saveToCloud() {
+    function saveLocalPrefsAndWords() {
         if (IS_PLAYER_WINDOW) return;
         try {
             localStorage.setItem(WORDS_KEY, JSON.stringify(state.wordList));
@@ -211,7 +209,16 @@
             localStorage.setItem(THEME_KEY, document.documentElement.classList.contains('dark') ? 'dark' : 'light');
             localStorage.setItem(PREFS_KEY, JSON.stringify({ sfxEnabled: state.sfxEnabled }));
         } catch (e) {}
+    }
 
+    function saveToCloud(options) {
+        if (IS_PLAYER_WINDOW) return;
+        saveLocalPrefsAndWords();
+        if (state.isHydrating) return;
+        if (setsLib) {
+            setsLib.markDirty({ immediateCloud: Boolean(options && options.immediate), syncBar: true });
+            return;
+        }
         if (state.syncTimeout) clearTimeout(state.syncTimeout);
         state.syncTimeout = setTimeout(function () {
             if (typeof window.saveProgress === 'function') {
@@ -591,131 +598,30 @@
         if (typeof fn === 'function') fn();
     }
 
-    // --- IndexedDB Word Sets Manager ---
+    // --- Word Sets Manager (KlassKitSets) ---
+    function parseWordsFromText(rawText) {
+        return String(rawText || '')
+            .split(/[,\n]+/)
+            .map(function (w) { return w.trim().toUpperCase().replace(/[^A-Z]/g, ''); })
+            .filter(function (w) { return w.length > 0; });
+    }
+
     function openSettings() {
-        if ($('wordsInput')) $('wordsInput').value = state.wordList.join(', ');
-        if ($('smSetName')) $('smSetName').value = state.sm.activeId ? (state.sm.activeName || '') : '';
-        smUpdateActiveLabel();
-        smRenderLibrary();
+        if ($('wordsInput')) {
+            $('wordsInput').value = state.draftText || state.wordList.join(', ');
+        }
+        if (setsLib) setsLib.renderBar();
         if ($('settingsModal')) $('settingsModal').classList.add('open');
+        refreshIcons();
     }
 
     function closeSettings() {
         if ($('settingsModal')) $('settingsModal').classList.remove('open');
     }
 
-    function smOpenDB() {
-        if (state.sm.db) return Promise.resolve(state.sm.db);
-        return new Promise(function (resolve, reject) {
-            if (typeof window.indexedDB === 'undefined') {
-                reject(new Error('IndexedDB unavailable'));
-                return;
-            }
-            var req = window.indexedDB.open('spell_sets_db', 1);
-            req.onupgradeneeded = function (e) {
-                var db = e.target.result;
-                if (!db.objectStoreNames.contains('sets')) {
-                    db.createObjectStore('sets', { keyPath: 'id', autoIncrement: true });
-                }
-            };
-            req.onsuccess = function (e) {
-                state.sm.db = e.target.result;
-                resolve(state.sm.db);
-            };
-            req.onerror = function (e) {
-                reject(e);
-            };
-        });
-    }
-
-    async function smGetAll() {
-        var db = await smOpenDB();
-        return new Promise(function (resolve, reject) {
-            var tx = db.transaction('sets', 'readonly');
-            var req = tx.objectStore('sets').getAll();
-            req.onsuccess = function () { resolve(req.result || []); };
-            req.onerror = function (e) { reject(e); };
-        });
-    }
-
-    async function smPut(setObj) {
-        var db = await smOpenDB();
-        return new Promise(function (resolve, reject) {
-            var tx = db.transaction('sets', 'readwrite');
-            var req = tx.objectStore('sets').put(setObj);
-            req.onsuccess = function () { resolve(req.result); };
-            req.onerror = function (e) { reject(e); };
-        });
-    }
-
-    async function smDelete(id) {
-        var db = await smOpenDB();
-        return new Promise(function (resolve, reject) {
-            var tx = db.transaction('sets', 'readwrite');
-            var req = tx.objectStore('sets').delete(id);
-            req.onsuccess = function () { resolve(); };
-            req.onerror = function (e) { reject(e); };
-        });
-    }
-
     function smParseWords() {
         var raw = ($('wordsInput') && $('wordsInput').value) || '';
-        return raw.split(/[,\n]+/)
-            .map(function (w) { return w.trim().toUpperCase().replace(/[^A-Z]/g, ''); })
-            .filter(function (w) { return w.length > 0; });
-    }
-
-    function smUpdateActiveLabel() {
-        var el = $('smActiveLabel');
-        if (el) {
-            el.textContent = state.sm.activeId ? 'Editing: ' + state.sm.activeName : 'No saved set loaded';
-        }
-    }
-
-    async function smSaveAsNew() {
-        var nameInput = $('smSetName');
-        var name = (nameInput && nameInput.value.trim()) || 'Untitled Set';
-        var words = smParseWords();
-        if (words.length === 0) {
-            showToast('Enter at least one A–Z word first', 'triangle-alert');
-            return;
-        }
-        var now = Date.now();
-        var rawText = ($('wordsInput') && $('wordsInput').value) || '';
-        var id = await smPut({ name: name, text: rawText, createdAt: now, lastUsed: now, usageCount: 0 });
-        state.sm.activeId = id;
-        state.sm.activeName = name;
-        smUpdateActiveLabel();
-        await smRenderLibrary();
-        showToast('Saved "' + name + '"', 'circle-check');
-    }
-
-    async function smSaveCurrent() {
-        var words = smParseWords();
-        if (words.length === 0) {
-            showToast('Enter at least one A–Z word first', 'triangle-alert');
-            return;
-        }
-        if (!state.sm.activeId) {
-            await smSaveAsNew();
-            return;
-        }
-        var existing = state.sm.setsCache.find(function (s) { return s.id === state.sm.activeId; });
-        var nameInput = $('smSetName');
-        var name = (nameInput && nameInput.value.trim()) || state.sm.activeName || 'Untitled Set';
-        var rawText = ($('wordsInput') && $('wordsInput').value) || '';
-        await smPut({
-            id: state.sm.activeId,
-            name: name,
-            text: rawText,
-            createdAt: existing && existing.createdAt ? existing.createdAt : Date.now(),
-            lastUsed: Date.now(),
-            usageCount: existing && typeof existing.usageCount === 'number' ? existing.usageCount : 0
-        });
-        state.sm.activeName = name;
-        smUpdateActiveLabel();
-        await smRenderLibrary();
-        showToast('Updated "' + name + '"', 'circle-check');
+        return parseWordsFromText(raw);
     }
 
     function smPlayCurrent() {
@@ -725,113 +631,270 @@
             return;
         }
         state.wordList = words;
+        state.draftText = ($('wordsInput') && $('wordsInput').value) || words.join(', ');
         state.currentWordIndex = 0;
-        saveToCloud();
+        saveToCloud({ immediate: true });
         closeSettings();
         loadCurrentWord();
         broadcastState({ immediate: true });
         showToast('Loaded ' + words.length + ' words!', 'play');
     }
 
-    async function smLoadSet(id) {
-        var set = state.sm.setsCache.find(function (s) { return s.id === id; });
-        if (!set) return;
-
-        state.sm.activeId = set.id;
-        state.sm.activeName = set.name;
-        if ($('wordsInput')) $('wordsInput').value = set.text || '';
-        if ($('smSetName')) $('smSetName').value = set.name || '';
-        smUpdateActiveLabel();
-
-        set.usageCount = (set.usageCount || 0) + 1;
-        set.lastUsed = Date.now();
-        await smPut(set);
-        await smRenderLibrary();
-    }
-
-    async function smLoadAndPlaySet(id) {
-        await smLoadSet(id);
-        smPlayCurrent();
-    }
-
-    function smPromptDeleteSet(id) {
-        var set = state.sm.setsCache.find(function (s) { return s.id === id; });
-        if (!set) return;
-        openConfirmModal(
-            'Delete Word Set?',
-            'Permanently remove "' + set.name + '" from saved word sets?',
-            async function () {
-                await smDelete(set.id);
-                if (state.sm.activeId === set.id) {
-                    state.sm.activeId = null;
-                    state.sm.activeName = null;
-                    smUpdateActiveLabel();
-                }
-                await smRenderLibrary();
-                showToast('Deleted "' + set.name + '"', 'trash-2');
+    function readLegacySpellIDB() {
+        return new Promise(function (resolve) {
+            if (typeof window.indexedDB === 'undefined') {
+                resolve([]);
+                return;
             }
-        );
+            var req;
+            try {
+                req = window.indexedDB.open('spell_sets_db', 1);
+            } catch (e) {
+                resolve([]);
+                return;
+            }
+            req.onupgradeneeded = function (e) {
+                var db = e.target.result;
+                if (!db.objectStoreNames.contains('sets')) {
+                    db.createObjectStore('sets', { keyPath: 'id', autoIncrement: true });
+                }
+            };
+            req.onsuccess = function (e) {
+                var db = e.target.result;
+                if (!db.objectStoreNames.contains('sets')) {
+                    resolve([]);
+                    return;
+                }
+                try {
+                    var tx = db.transaction('sets', 'readonly');
+                    var getAll = tx.objectStore('sets').getAll();
+                    getAll.onsuccess = function () { resolve(Array.isArray(getAll.result) ? getAll.result : []); };
+                    getAll.onerror = function () { resolve([]); };
+                } catch (err) {
+                    resolve([]);
+                }
+            };
+            req.onerror = function () { resolve([]); };
+        });
     }
 
-    async function smRenderLibrary() {
-        var container = $('smLibrary');
-        if (!container) return;
+    function normalizeSpellSetPayload(raw) {
+        if (!raw) return { text: DEFAULT_WORDS.join(', '), wordList: DEFAULT_WORDS.slice() };
+        var text = '';
+        var list = [];
+        if (typeof raw === 'string') {
+            text = raw;
+            list = parseWordsFromText(raw);
+        } else if (Array.isArray(raw)) {
+            list = raw.map(function (w) { return String(w || '').trim().toUpperCase().replace(/[^A-Z]/g, ''); }).filter(Boolean);
+            text = list.join(', ');
+        } else if (typeof raw === 'object') {
+            text = typeof raw.text === 'string' ? raw.text : '';
+            if (Array.isArray(raw.wordList) && raw.wordList.length > 0) {
+                list = raw.wordList.map(function (w) { return String(w || '').trim().toUpperCase().replace(/[^A-Z]/g, ''); }).filter(Boolean);
+            } else if (Array.isArray(raw.words) && raw.words.length > 0) {
+                list = raw.words.map(function (w) { return String(w || '').trim().toUpperCase().replace(/[^A-Z]/g, ''); }).filter(Boolean);
+            } else if (text) {
+                list = parseWordsFromText(text);
+            }
+            if (!text && list.length > 0) text = list.join(', ');
+        }
+        return {
+            text: text,
+            wordList: list.length > 0 ? list : DEFAULT_WORDS.slice()
+        };
+    }
 
-        var sets = [];
+    function applySpellWorkspace(wsData, ctx) {
+        state.isHydrating = true;
         try {
-            sets = await smGetAll();
-        } catch (e) {
-            container.innerHTML = '<p class="text-center text-xs font-bold text-slate-400 py-6">IndexedDB unavailable in this context.</p>';
-            return;
+            var norm = normalizeSpellSetPayload(wsData);
+            state.wordList = norm.wordList.slice();
+            state.draftText = norm.text;
+            state.currentWordIndex = 0;
+            if ($('wordsInput')) $('wordsInput').value = norm.text || norm.wordList.join(', ');
+            saveLocalPrefsAndWords();
+            if (!ctx || ctx.source !== 'init') {
+                loadCurrentWord();
+                broadcastState({ immediate: true });
+            }
+        } finally {
+            state.isHydrating = false;
         }
+    }
 
-        var sortVal = ($('smSort') && $('smSort').value) || 'recent';
-        if (sortVal === 'recent') sets.sort(function (a, b) { return (b.lastUsed || 0) - (a.lastUsed || 0); });
-        else if (sortVal === 'alpha') sets.sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
-        else if (sortVal === 'popular') sets.sort(function (a, b) { return (b.usageCount || 0) - (a.usageCount || 0); });
+    function createSpellSetsLibrary() {
+        if (!window.KlassKitSets || IS_PLAYER_WINDOW) return null;
+        return window.KlassKitSets.create({
+            id: 'spell-the-word',
+            appId: 'spell-the-word',
+            title: 'Word Sets',
+            accentColor: 'blue',
+            unitLabel: 'word',
+            unitLabelPlural: 'words',
+            untitledLabel: 'Untitled Set',
+            unsavedSessionLabel: 'Unsaved Word List',
+            mountBar: '#sets-library-slot',
+            enableCtrlS: true,
+            storageKey: 'kk_spell_word_workspace_v1',
+            libraryKey: 'kk_spell_word_sets_v1',
+            metaKey: 'kk_spell_word_meta_v1',
+            cloudToolKey: 'spell_word',
+            onToast: function (msg, type) {
+                var icon = type === 'error' ? 'triangle-alert' : type === 'success' ? 'circle-check' : 'info';
+                showToast(msg, icon);
+            },
+            getWorkspace: function () {
+                var modalOpen = $('settingsModal') && $('settingsModal').classList.contains('open');
+                var rawText = modalOpen && $('wordsInput') ? $('wordsInput').value : (state.draftText || state.wordList.join(', '));
+                var parsed = parseWordsFromText(rawText);
+                var wordList = parsed.length > 0 ? parsed : state.wordList.slice();
+                return {
+                    text: rawText || wordList.join(', '),
+                    wordList: wordList
+                };
+            },
+            applyWorkspace: function (wsData, ctx) {
+                applySpellWorkspace(wsData, ctx);
+            },
+            createBlankWorkspace: function () {
+                applySpellWorkspace({
+                    text: DEFAULT_WORDS.join(', '),
+                    wordList: DEFAULT_WORDS.slice()
+                }, { source: 'blank' });
+            },
+            isWorkspacePristine: function (ws) {
+                var norm = normalizeSpellSetPayload(ws);
+                return norm.wordList.join(',') === DEFAULT_WORDS.join(',');
+            },
+            serializeSet: function (payload, title) {
+                var norm = normalizeSpellSetPayload(payload);
+                return {
+                    title: title,
+                    text: norm.text,
+                    wordList: norm.wordList
+                };
+            },
+            deserializeSet: function (rec) {
+                return normalizeSpellSetPayload(rec);
+            },
+            getSetMeta: function (rec) {
+                var norm = normalizeSpellSetPayload(rec);
+                return norm.wordList.length === 1 ? '1 word' : norm.wordList.length + ' words';
+            },
+            exportSetPayload: function (rawOrWs, title) {
+                var norm = normalizeSpellSetPayload(rawOrWs);
+                return {
+                    app: 'klasskit-spell-it',
+                    version: 2,
+                    title: title,
+                    text: norm.text,
+                    wordList: norm.wordList
+                };
+            },
+            importSetPayload: function (parsed) {
+                if (!parsed || typeof parsed !== 'object') {
+                    showToast('Invalid JSON backup file', 'triangle-alert');
+                    return false;
+                }
+                var hasWordsField = Array.isArray(parsed) || typeof parsed.text === 'string' || Array.isArray(parsed.wordList) || Array.isArray(parsed.words);
+                if (!hasWordsField) {
+                    showToast('Invalid Spell It backup file', 'triangle-alert');
+                    return false;
+                }
+                var norm = normalizeSpellSetPayload(parsed);
+                if (!norm.wordList || norm.wordList.length === 0) {
+                    showToast('Backup file contains no valid words', 'triangle-alert');
+                    return false;
+                }
+                applySpellWorkspace(norm, { source: 'import-json' });
+                return {
+                    title: String((!Array.isArray(parsed) && (parsed.title || parsed.name)) || 'Imported Word Set').trim() || 'Imported Word Set'
+                };
+            },
+            legacyImport: async function (ctx) {
+                var currentSets = ctx && Array.isArray(ctx.currentSets) ? ctx.currentSets : [];
+                var deletedIds = (ctx && ctx.deletedIds) || {};
+                var currentWs = ctx ? ctx.currentWorkspace : null;
+                var importedSets = [];
+                var idbSets = await readLegacySpellIDB();
+                idbSets.forEach(function (s) {
+                    if (!s) return;
+                    var legId = 'legacy_idb_' + s.id;
+                    if (deletedIds[legId]) return;
+                    if (currentSets.some(function (cs) { return cs.id === legId; })) return;
+                    var norm = normalizeSpellSetPayload({ text: s.text || '' });
+                    importedSets.push({
+                        id: legId,
+                        title: String(s.name || 'Untitled Set').trim() || 'Untitled Set',
+                        text: norm.text,
+                        wordList: norm.wordList,
+                        createdAt: Number(s.createdAt) || Date.now(),
+                        updatedAt: Number(s.lastUsed || s.createdAt) || Date.now(),
+                        lastUsed: Number(s.lastUsed) || 0,
+                        usageCount: Number(s.usageCount) || 0
+                    });
+                });
 
-        state.sm.setsCache = sets;
+                var workspaceUpdate = null;
+                if (!currentWs || !Array.isArray(currentWs.wordList) || currentWs.wordList.join(',') === DEFAULT_WORDS.join(',')) {
+                    try {
+                        var savedWords = localStorage.getItem(WORDS_KEY);
+                        if (savedWords) {
+                            var parsedWords = JSON.parse(savedWords);
+                            if (Array.isArray(parsedWords) && parsedWords.length > 0) {
+                                workspaceUpdate = normalizeSpellSetPayload(parsedWords);
+                            }
+                        }
+                    } catch (e) {}
+                }
 
-        if (sets.length === 0) {
-            container.innerHTML = '<div class="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-600 p-6 text-center text-xs font-bold text-slate-400">No saved sets yet. Save your current word list above!</div>';
-            return;
-        }
-
-        container.innerHTML = '';
-        sets.forEach(function (s) {
-            var isActive = s.id === state.sm.activeId;
-            var wordCount = String(s.text || '').split(/[,\n]+/).map(function (w) { return w.trim(); }).filter(Boolean).length;
-
-            var row = document.createElement('div');
-            row.className = 'flex items-center gap-3 p-3 rounded-2xl border-2 cursor-pointer transition-colors ' +
-                (isActive ? 'border-blue bg-blue/10' : 'border-dark dark:border-slate-500 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700');
-            row.onclick = function (e) {
-                if (e && e.target && e.target.closest && e.target.closest('.sm-del-btn')) return;
-                smLoadSet(s.id);
-            };
-
-            row.innerHTML =
-                '<div class="flex-1 min-w-0">' +
-                    '<p class="font-heading font-bold text-sm sm:text-base flex items-center gap-2 ' + (isActive ? 'text-blue' : 'text-dark dark:text-white') + '">' +
-                        '<span class="truncate">' + escapeHTML(s.name) + '</span>' +
-                        (isActive ? '<span class="text-[10px] bg-blue text-white px-2 py-0.5 rounded-full uppercase">Active</span>' : '') +
-                    '</p>' +
-                    '<p class="text-xs font-bold text-slate-500 dark:text-slate-400 mt-0.5">' + wordCount + ' word' + (wordCount !== 1 ? 's' : '') + ' · Used ' + (s.usageCount || 0) + 'x</p>' +
-                '</div>' +
-                '<div class="flex items-center gap-1.5 flex-shrink-0">' +
-                    '<button type="button" onclick="event.stopPropagation(); App.smLoadAndPlaySet(' + Number(s.id) + ')" aria-label="Play set ' + escapeHTML(s.name) + '" ' +
-                        'class="sm-play-btn btn-chunky bg-green text-white rounded-xl px-2.5 h-8 text-xs flex items-center gap-1">' +
-                        '<i data-lucide="play" class="w-3.5 h-3.5"></i><span>Play</span>' +
-                    '</button>' +
-                    '<button type="button" onclick="event.stopPropagation(); App.smPromptDeleteSet(' + Number(s.id) + ')" aria-label="Delete set ' + escapeHTML(s.name) + '" ' +
-                        'class="sm-del-btn btn-chunky bg-pink text-white rounded-xl w-8 h-8 p-0 flex-shrink-0">' +
-                        '<i data-lucide="trash-2" class="w-4 h-4"></i>' +
-                    '</button>' +
-                '</div>';
-
-            container.appendChild(row);
+                if (importedSets.length === 0 && !workspaceUpdate) return null;
+                return { sets: importedSets, workspace: workspaceUpdate };
+            },
+            parseCloudPayload: function (raw) {
+                if (!raw || typeof raw !== 'object') return null;
+                if (raw.theme) {
+                    var hasLocalTheme = false;
+                    try {
+                        hasLocalTheme = Boolean(localStorage.getItem(THEME_KEY) || localStorage.getItem('theme_hub'));
+                    } catch (e) {}
+                    if (!hasLocalTheme) {
+                        document.documentElement.classList.toggle('dark', raw.theme === 'dark');
+                    }
+                }
+                if (typeof raw.reachMode === 'boolean') {
+                    state.isReachMode = raw.reachMode;
+                }
+                var sets = Array.isArray(raw.sets) ? raw.sets : [];
+                var deletedIds = raw.deletedIds && typeof raw.deletedIds === 'object' ? raw.deletedIds : {};
+                var ws = raw.workspace ? normalizeSpellSetPayload(raw.workspace) : null;
+                if ((!ws || !ws.wordList || ws.wordList.length === 0) && Array.isArray(raw.wordList) && raw.wordList.length > 0) {
+                    ws = normalizeSpellSetPayload(raw.wordList);
+                }
+                return {
+                    sets: sets,
+                    deletedIds: deletedIds,
+                    meta: raw.meta || (raw.activeSetId ? { id: raw.activeSetId } : null),
+                    workspace: ws
+                };
+            },
+            buildCloudPayload: function (arg) {
+                var ws = normalizeSpellSetPayload(arg.workspace);
+                var activeId = arg.meta && arg.meta.id ? arg.meta.id : null;
+                return {
+                    theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+                    reachMode: state.isReachMode,
+                    wordList: ws.wordList,
+                    activeSetId: activeId,
+                    meta: arg.meta || null,
+                    sets: Array.isArray(arg.sets) ? arg.sets : [],
+                    deletedIds: arg.deletedIds || {},
+                    workspace: ws,
+                    v: 2
+                };
+            }
         });
-        refreshIcons();
     }
 
     // --- Dual-Window Broadcast Sync ---
@@ -956,7 +1019,24 @@
 
     // --- Keyboard Support & Boot ---
     function bindGlobalEvents() {
+        var wordsInputEl = $('wordsInput');
+        if (wordsInputEl) {
+            wordsInputEl.addEventListener('input', function () {
+                state.draftText = wordsInputEl.value;
+                var parsed = parseWordsFromText(wordsInputEl.value);
+                if (parsed.length > 0) state.wordList = parsed;
+                if (setsLib && !state.isHydrating) setsLib.markDirty({ syncBar: true });
+            });
+        }
+
         document.addEventListener('keydown', function (e) {
+            if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) {
+                return;
+            }
+            if (e.target && e.target.closest && e.target.closest('.kk-sets-root, .kk-sets-modal-overlay, .kk-sets-confirm-overlay, .kk-sets-drawer-overlay')) {
+                return;
+            }
+
             if (e.key === 'Escape') {
                 if ($('confirmModal') && $('confirmModal').classList.contains('open')) {
                     cancelConfirm();
@@ -1029,50 +1109,23 @@
                 var prefs = JSON.parse(prefsRaw);
                 if (prefs && typeof prefs.sfxEnabled === 'boolean') state.sfxEnabled = prefs.sfxEnabled;
             }
+            var savedReach = localStorage.getItem(REACH_KEY);
+            if (savedReach !== null) state.isReachMode = savedReach === 'true';
         } catch (e) {}
+
+        setsLib = createSpellSetsLibrary();
+        if (setsLib) {
+            setsLib.initLocal();
+            await setsLib.runLegacyImport();
+            setsLib.renderBar();
+        }
 
         if (typeof window.requireAuth === 'function') {
             await window.requireAuth();
         }
 
-        var cloudData = null;
-        if (typeof window.loadProgress === 'function') {
-            try {
-                cloudData = await window.loadProgress('spell_word');
-            } catch (e) {
-                cloudData = null;
-            }
-        }
-
-        if (cloudData) {
-            if (cloudData.theme) {
-                var hasLocalTheme = false;
-                try {
-                    hasLocalTheme = Boolean(localStorage.getItem(THEME_KEY) || localStorage.getItem('theme_hub'));
-                } catch (e) {}
-                if (!hasLocalTheme) {
-                    var isDark = cloudData.theme === 'dark';
-                    document.documentElement.classList.toggle('dark', isDark);
-                }
-            }
-            state.isReachMode = Boolean(cloudData.reachMode);
-            if (Array.isArray(cloudData.wordList) && cloudData.wordList.length > 0) {
-                state.wordList = cloudData.wordList.map(function (w) { return String(w).toUpperCase(); });
-            }
-        } else {
-            try {
-                var savedReach = localStorage.getItem(REACH_KEY);
-                if (savedReach !== null) state.isReachMode = savedReach === 'true';
-
-                var savedWords = localStorage.getItem(WORDS_KEY);
-                if (savedWords) {
-                    var parsed = JSON.parse(savedWords);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        state.wordList = parsed.map(function (w) { return String(w).toUpperCase(); });
-                    }
-                }
-            } catch (e) {}
-            saveToCloud();
+        if (setsLib) {
+            await setsLib.syncFromCloud();
         }
 
         syncThemeIcon();
@@ -1100,12 +1153,7 @@
         handleSlotClick: handleSlotClick,
         openSettings: openSettings,
         closeSettings: closeSettings,
-        smSaveAsNew: smSaveAsNew,
-        smSaveCurrent: smSaveCurrent,
         smPlayCurrent: smPlayCurrent,
-        smLoadAndPlaySet: smLoadAndPlaySet,
-        smPromptDeleteSet: smPromptDeleteSet,
-        smRenderLibrary: smRenderLibrary,
         handleFeedbackAction: handleFeedbackAction,
         cancelConfirm: cancelConfirm,
         executeConfirm: executeConfirm,

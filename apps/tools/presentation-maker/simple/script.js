@@ -237,28 +237,17 @@ async function resolveAndCache(src) {
     }
 }
 
-const SYNCED_STATE_KEYS = new Set([
-    'presentationText',
-    'presentationImages',
-    'presentationImageCaptions',
-    'presentationSettings',
-    'presentationUpdatedAt'
-]);
+// --- Standardized Sets Library & Cloud Persistence ---
+const SS_WS_KEY = 'klasskit_speedy_slides_workspace_v1';
+const SS_SETS_KEY = 'klasskit_speedy_slides_sets_v1';
+const SS_CLOUD_KEY = 'speedy_slides_data';
 
-async function dbPut(key, data, { sync = true } = {}) {
-    try {
-        const database = await initDB();
-        await new Promise((resolve, reject) => {
-            const tx = database.transaction(STATE_STORE, 'readwrite');
-            tx.objectStore(STATE_STORE).put(data, key);
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-        });
-        if (sync && SYNCED_STATE_KEYS.has(key)) {
-            scheduleCloudSave();
-        }
-    } catch (e) {
-        console.error('dbPut failed:', e);
+let ssSetsLib = null;
+let ssInitializing = true;
+
+function markSsDirty() {
+    if (!ssInitializing && ssSetsLib) {
+        ssSetsLib.markDirty();
     }
 }
 
@@ -275,45 +264,7 @@ async function dbGet(key) {
     }
 }
 
-async function saveSetToDB(payload, { sync = true } = {}) {
-    const database = await initDB();
-    return new Promise((resolve, reject) => {
-        const tx = database.transaction(SETS_STORE, 'readwrite');
-        const store = tx.objectStore(SETS_STORE);
-        const cleanPayload = { ...payload };
-        if (cleanPayload.id === null || cleanPayload.id === undefined) {
-            delete cleanPayload.id;
-        }
-        const req = store.put(cleanPayload);
-        let savedId = cleanPayload.id;
-        req.onsuccess = () => {
-            if (req.result !== undefined && req.result !== null) {
-                savedId = req.result;
-            }
-        };
-        tx.oncomplete = () => {
-            if (sync) scheduleCloudSave();
-            resolve({ ...cleanPayload, id: savedId });
-        };
-        tx.onerror = () => reject(tx.error);
-    });
-}
-
-async function getSetById(id) {
-    if (id === null || id === undefined) return null;
-    try {
-        const database = await initDB();
-        return new Promise((res) => {
-            const r = database.transaction(SETS_STORE, 'readonly').objectStore(SETS_STORE).get(id);
-            r.onsuccess = () => res(r.result || null);
-            r.onerror = () => res(null);
-        });
-    } catch (e) {
-        return null;
-    }
-}
-
-async function getAllSets() {
+async function getAllLegacySets() {
     try {
         const database = await initDB();
         return new Promise((res) => {
@@ -326,24 +277,11 @@ async function getAllSets() {
     }
 }
 
-async function deleteSet(id) {
-    const database = await initDB();
-    return new Promise((resolve, reject) => {
-        const tx = database.transaction(SETS_STORE, 'readwrite');
-        tx.objectStore(SETS_STORE).delete(id);
-        tx.oncomplete = () => {
-            flushCloudSave();
-            resolve();
-        };
-        tx.onerror = () => reject(tx.error);
-    });
-}
-
 // --- Safe Orphan Asset Cleanup ---
 async function isImageReferencedAnywhere(src, { excludeSetId = null } = {}) {
     if (!src) return false;
     if (app.images.includes(src)) return true;
-    const allSets = await getAllSets();
+    const allSets = ssSetsLib ? ssSetsLib.getSets() : [];
     for (const s of allSets) {
         if (excludeSetId !== null && String(s.id) === String(excludeSetId)) continue;
         if (Array.isArray(s.images) && s.images.includes(src)) {
@@ -373,62 +311,6 @@ async function safeDeleteImageAsset(src, { excludeSetId = null } = {}) {
     }
 }
 
-// --- Debounced Cloud Sync ---
-let cloudSaveTimer = null;
-let isCloudSaving = false;
-let hasPendingCloudSave = false;
-
-function updateSyncBadge(status) {
-    const badge = document.getElementById('sync-status-badge');
-    if (!badge) return;
-    badge.classList.remove(
-        'text-green', 'bg-green/15',
-        'text-orange', 'bg-orange/15',
-        'text-pink', 'bg-pink/15'
-    );
-    if (status === 'saving') {
-        badge.textContent = 'SAVING...';
-        badge.classList.add('text-orange', 'bg-orange/15');
-    } else if (status === 'error') {
-        badge.textContent = 'LOCAL ONLY';
-        badge.classList.add('text-pink', 'bg-pink/15');
-    } else {
-        badge.textContent = 'AUTO-SAVED';
-        badge.classList.add('text-green', 'bg-green/15');
-    }
-}
-
-function scheduleCloudSave(delayMs = 1200) {
-    updateSyncBadge('saving');
-    clearTimeout(cloudSaveTimer);
-    cloudSaveTimer = setTimeout(() => {
-        flushCloudSave();
-    }, delayMs);
-}
-
-async function flushCloudSave() {
-    clearTimeout(cloudSaveTimer);
-    cloudSaveTimer = null;
-    if (isCloudSaving) {
-        hasPendingCloudSave = true;
-        return;
-    }
-    isCloudSaving = true;
-    try {
-        await saveToCloud();
-        updateSyncBadge('saved');
-    } catch (e) {
-        console.error('Cloud flush failed:', e);
-        updateSyncBadge('error');
-    } finally {
-        isCloudSaving = false;
-        if (hasPendingCloudSave) {
-            hasPendingCloudSave = false;
-            flushCloudSave();
-        }
-    }
-}
-
 function filterCloudImages(images) {
     return (Array.isArray(images) ? images : []).filter(
         img => typeof img === 'string' && /^https?:\/\//i.test(img)
@@ -447,147 +329,210 @@ function filterCloudCaptions(captions, validImages) {
     return out;
 }
 
-async function saveToCloud() {
-    const text = (await dbGet('presentationText')) ?? '';
-    const rawImages = (await dbGet('presentationImages')) || [];
-    const rawCaptions = (await dbGet('presentationImageCaptions')) || {};
-    const settings = (await dbGet('presentationSettings')) || app.settings;
-    const localUpdatedAt = (await dbGet('presentationUpdatedAt')) || Date.now();
-    const rawSets = await getAllSets();
-
-    const cleanImages = filterCloudImages(rawImages);
-    const cleanCaptions = filterCloudCaptions(rawCaptions, cleanImages);
-
-    const cleanSets = rawSets.map(s => {
-        const sImgs = filterCloudImages(s.images);
-        return {
-            name: s.name,
-            text: s.text || '',
-            images: sImgs,
-            imageCaptions: filterCloudCaptions(s.imageCaptions, sImgs),
-            settings: s.settings && typeof s.settings === 'object' ? { ...s.settings } : undefined,
-            createdAt: s.createdAt || Date.now(),
-            updatedAt: s.updatedAt || s.lastUsed || s.createdAt || Date.now(),
-            lastUsed: s.lastUsed || s.createdAt || Date.now(),
-            usageCount: s.usageCount || 0
-        };
-    });
-
-    await saveProgress('speedy_slides_data', {
+function buildSpeedyWorkspaceSnapshot() {
+    const text = document.getElementById('word-input')?.value || '';
+    const images = [...app.images];
+    const imageCaptions = app.collectActiveCaptions();
+    return {
         text,
-        images: cleanImages,
-        imageCaptions: cleanCaptions,
-        sets: cleanSets,
-        settings,
-        updatedAt: localUpdatedAt
-    });
+        images,
+        imageCaptions,
+        settings: { ...app.settings },
+        updatedAt: Date.now()
+    };
 }
 
-async function loadFromCloud() {
+function applySpeedyWorkspaceData(data, ctx = {}) {
+    if (!data || typeof data !== 'object') return;
+    const prevInit = ssInitializing;
+    ssInitializing = true;
     try {
-        const data = await loadProgress('speedy_slides_data');
-        if (!data) return;
+        const textarea = document.getElementById('word-input');
+        const nextText = typeof data.text === 'string' ? data.text : '';
+        if (textarea) textarea.value = nextText;
+        try { localStorage.setItem('kk_rapid_text', nextText); } catch (_) {}
 
-        const localUpdatedAt = (await dbGet('presentationUpdatedAt')) || 0;
-        const cloudUpdatedAt = typeof data.updatedAt === 'number' ? data.updatedAt : 0;
+        app.images = Array.isArray(data.images) ? [...data.images] : [];
+        app.imageCaptions = (data.imageCaptions && typeof data.imageCaptions === 'object')
+            ? { ...data.imageCaptions }
+            : {};
 
-        // 1. Merge settings (only overwrite if cloud is newer or local has no timestamp)
-        if (data.settings && typeof data.settings === 'object' && (!localUpdatedAt || cloudUpdatedAt > localUpdatedAt)) {
+        if (data.settings && typeof data.settings === 'object') {
             const localAdv = localStorage.getItem('speedy_show_advanced');
             app.settings = { ...DEFAULT_SETTINGS, ...data.settings };
             if (localAdv === 'true' || localAdv === 'false') {
                 app.settings.showAdvanced = localAdv === 'true';
             }
+            if (app.settings.autoPlaySec > 0) {
+                app.lastAutoPlaySec = app.settings.autoPlaySec;
+            }
             try { localStorage.setItem('speedy_settings_v1', JSON.stringify(app.settings)); } catch (_) {}
-            await dbPut('presentationSettings', app.settings, { sync: false });
             app.applySettingsToUI();
-        }
-
-        // 2. Merge text (without overwriting newer local edits or active typing)
-        const localText = (await dbGet('presentationText')) || '';
-        const textarea = document.getElementById('word-input');
-        const liveText = textarea ? textarea.value : localText;
-
-        if (typeof data.text === 'string' && data.text !== '' && !app.textSaveTimer) {
-            if (!liveText.trim() || (cloudUpdatedAt > localUpdatedAt && data.text !== localText)) {
-                await dbPut('presentationText', data.text, { sync: false });
-                localStorage.setItem('kk_rapid_text', data.text);
-                if (textarea) textarea.value = data.text;
-            }
-        }
-
-        // 3. Merge images & captions without clobbering local sandbox images
-        if (Array.isArray(data.images) && data.images.length > 0) {
-            const localImages = (await dbGet('presentationImages')) || [];
-            const merged = [...localImages];
-            for (const img of data.images) {
-                if (img && !merged.includes(img)) merged.push(img);
-            }
-            app.images = merged;
-            await dbPut('presentationImages', merged, { sync: false });
-        }
-
-        if (data.imageCaptions && typeof data.imageCaptions === 'object') {
-            const mergedCaptions = { ...data.imageCaptions, ...app.imageCaptions };
-            app.imageCaptions = mergedCaptions;
-            await dbPut('presentationImageCaptions', mergedCaptions, { sync: false });
-        }
-
-        // 4. Merge sets by case-insensitive name
-        if (Array.isArray(data.sets) && data.sets.length > 0) {
-            const existing = await getAllSets();
-            for (const s of data.sets) {
-                if (!s || !s.name) continue;
-                const normName = s.name.trim().toLowerCase();
-                const match = existing.find(es => (es.name || '').trim().toLowerCase() === normName);
-                if (match) {
-                    const cloudSetTime = s.updatedAt || s.lastUsed || s.createdAt || 0;
-                    const localSetTime = match.updatedAt || match.lastUsed || match.createdAt || 0;
-                    const localOnlyImgs = (match.images || []).filter(img => img && !img.startsWith('http'));
-                    const mergedImgs = [...(s.images || [])];
-                    for (const li of localOnlyImgs) {
-                        if (!mergedImgs.includes(li)) mergedImgs.push(li);
-                    }
-                    const nextText = cloudSetTime >= localSetTime ? (s.text ?? match.text) : match.text;
-                    const nextImages = cloudSetTime >= localSetTime ? mergedImgs : (match.images || []);
-                    const nextCaptions = {
-                        ...(s.imageCaptions || {}),
-                        ...(match.imageCaptions || {})
-                    };
-                    await saveSetToDB({
-                        id: match.id,
-                        name: match.name,
-                        text: nextText,
-                        images: nextImages,
-                        imageCaptions: nextCaptions,
-                        settings: cloudSetTime >= localSetTime ? (s.settings || match.settings) : (match.settings || s.settings),
-                        createdAt: match.createdAt || s.createdAt || Date.now(),
-                        updatedAt: Math.max(localSetTime, cloudSetTime) || Date.now(),
-                        lastUsed: Math.max(match.lastUsed || 0, s.lastUsed || 0) || Date.now(),
-                        usageCount: Math.max(match.usageCount || 0, s.usageCount || 0)
-                    }, { sync: false });
-                } else {
-                    await saveSetToDB({
-                        name: s.name,
-                        text: s.text || '',
-                        images: Array.isArray(s.images) ? s.images : [],
-                        imageCaptions: s.imageCaptions || {},
-                        createdAt: s.createdAt || Date.now(),
-                        updatedAt: s.updatedAt || s.lastUsed || s.createdAt || Date.now(),
-                        lastUsed: s.lastUsed || Date.now(),
-                        usageCount: s.usageCount || 0
-                    }, { sync: false });
-                }
-            }
         }
 
         app.updateImageUI();
         app.updateCount();
-        await app.renderSets();
-        updateSyncBadge('saved');
-    } catch (e) {
-        console.error('Cloud load failed:', e);
+    } finally {
+        ssInitializing = prevInit;
     }
+}
+
+function normalizeSpeedyLegacySet(s) {
+    if (!s || typeof s !== 'object') return null;
+    const title = String(s.title || s.name || 'Untitled Deck').trim() || 'Untitled Deck';
+    return {
+        ...s,
+        title,
+        name: title,
+        text: typeof s.text === 'string' ? s.text : '',
+        images: Array.isArray(s.images) ? [...s.images] : [],
+        imageCaptions: (s.imageCaptions && typeof s.imageCaptions === 'object') ? { ...s.imageCaptions } : {},
+        settings: s.settings && typeof s.settings === 'object' ? { ...s.settings } : undefined
+    };
+}
+
+function initSpeedySetsLib() {
+    if (ssSetsLib || !window.KlassKitSets) return ssSetsLib;
+    ssSetsLib = window.KlassKitSets.create({
+        id: 'speedy-slides-sets',
+        appId: 'speedy_slides',
+        title: 'Saved Slides',
+        unitLabel: 'deck',
+        unitLabelPlural: 'decks',
+        untitledLabel: 'Untitled Deck',
+        unsavedSessionLabel: 'Scratchpad',
+        accentColor: 'orange',
+        storageKey: SS_WS_KEY,
+        libraryKey: SS_SETS_KEY,
+        cloudToolKey: SS_CLOUD_KEY,
+        mountBar: '#sets-library-slot',
+        enableCtrlS: false,
+        getWorkspace: buildSpeedyWorkspaceSnapshot,
+        applyWorkspace: applySpeedyWorkspaceData,
+        isWorkspacePristine: (ws) => !ws || (!String(ws.text || '').trim() && (!Array.isArray(ws.images) || ws.images.length === 0)),
+        serializeSet: (ws, title) => ({
+            text: typeof ws.text === 'string' ? ws.text : '',
+            images: Array.isArray(ws.images) ? [...ws.images] : [],
+            imageCaptions: (ws.imageCaptions && typeof ws.imageCaptions === 'object') ? { ...ws.imageCaptions } : {},
+            settings: ws.settings && typeof ws.settings === 'object' ? { ...ws.settings } : { ...app.settings }
+        }),
+        deserializeSet: (rec) => ({
+            text: typeof rec.text === 'string' ? rec.text : '',
+            images: Array.isArray(rec.images) ? [...rec.images] : [],
+            imageCaptions: (rec.imageCaptions && typeof rec.imageCaptions === 'object') ? { ...rec.imageCaptions } : {},
+            settings: rec.settings && typeof rec.settings === 'object' ? { ...rec.settings } : undefined
+        }),
+        getSetMeta: (s) => {
+            const textItems = s.text ? String(s.text).split(/[;\n]+/).filter(w => w.trim()).length : 0;
+            const imgItems = Array.isArray(s.images) ? s.images.length : 0;
+            const total = textItems + imgItems;
+            return `${total} slide${total !== 1 ? 's' : ''}${imgItems > 0 ? ` (${imgItems} img)` : ''}`;
+        },
+        createBlankWorkspace: async () => {
+            const prevInit = ssInitializing;
+            ssInitializing = true;
+            try {
+                app.cancelPendingTextSave();
+                const oldImages = [...app.images];
+                const textarea = document.getElementById('word-input');
+                if (textarea) textarea.value = '';
+                try { localStorage.removeItem('kk_rapid_text'); } catch (_) {}
+                app.images = [];
+                for (const src of oldImages) {
+                    delete app.imageCaptions[src];
+                }
+                for (const src of oldImages) {
+                    await safeDeleteImageAsset(src);
+                }
+                app.updateImageUI();
+                app.updateCount();
+            } finally {
+                ssInitializing = prevInit;
+            }
+        },
+        legacyImport: async () => {
+            const [legacySets, dbText, dbImages, dbCaptions, dbSettings, savedActiveId] = await Promise.all([
+                getAllLegacySets(),
+                dbGet('presentationText'),
+                dbGet('presentationImages'),
+                dbGet('presentationImageCaptions'),
+                dbGet('presentationSettings'),
+                dbGet('activeSetId')
+            ]);
+            const sets = Array.isArray(legacySets)
+                ? legacySets.map(normalizeSpeedyLegacySet).filter(Boolean)
+                : [];
+            const hasLegacyWs = (typeof dbText === 'string' && dbText !== '')
+                || (Array.isArray(dbImages) && dbImages.length > 0)
+                || (dbSettings && typeof dbSettings === 'object');
+            return {
+                sets,
+                activeId: savedActiveId ?? null,
+                workspace: hasLegacyWs ? {
+                    text: typeof dbText === 'string' ? dbText : '',
+                    images: Array.isArray(dbImages) ? dbImages : [],
+                    imageCaptions: (dbCaptions && typeof dbCaptions === 'object') ? dbCaptions : {},
+                    settings: (dbSettings && typeof dbSettings === 'object') ? dbSettings : undefined
+                } : null
+            };
+        },
+        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+            const cleanImages = filterCloudImages(workspace?.images);
+            const cleanCaptions = filterCloudCaptions(workspace?.imageCaptions, cleanImages);
+            const cleanSets = (Array.isArray(sets) ? sets : []).map(s => {
+                const sImgs = filterCloudImages(s.images);
+                return {
+                    ...s,
+                    name: s.title || s.name || 'Untitled Deck',
+                    title: s.title || s.name || 'Untitled Deck',
+                    text: s.text || '',
+                    images: sImgs,
+                    imageCaptions: filterCloudCaptions(s.imageCaptions, sImgs),
+                    settings: s.settings && typeof s.settings === 'object' ? { ...s.settings } : undefined
+                };
+            });
+            return {
+                text: workspace?.text || '',
+                images: cleanImages,
+                imageCaptions: cleanCaptions,
+                settings: workspace?.settings || app.settings,
+                updatedAt: workspace?.updatedAt || Date.now(),
+                workspace: {
+                    ...workspace,
+                    images: cleanImages,
+                    imageCaptions: cleanCaptions
+                },
+                sets: cleanSets,
+                meta,
+                deletedIds
+            };
+        },
+        parseCloudPayload: (cloudRaw) => {
+            if (!cloudRaw || typeof cloudRaw !== 'object') return {};
+            const workspace = cloudRaw.workspace && typeof cloudRaw.workspace === 'object'
+                ? cloudRaw.workspace
+                : ((typeof cloudRaw.text === 'string' || Array.isArray(cloudRaw.images) || cloudRaw.settings)
+                    ? {
+                        text: typeof cloudRaw.text === 'string' ? cloudRaw.text : '',
+                        images: Array.isArray(cloudRaw.images) ? cloudRaw.images : [],
+                        imageCaptions: (cloudRaw.imageCaptions && typeof cloudRaw.imageCaptions === 'object') ? cloudRaw.imageCaptions : {},
+                        settings: cloudRaw.settings,
+                        updatedAt: cloudRaw.updatedAt || 0
+                    }
+                    : null);
+            const sets = Array.isArray(cloudRaw.sets)
+                ? cloudRaw.sets.map(normalizeSpeedyLegacySet).filter(Boolean)
+                : undefined;
+            return {
+                workspace,
+                sets,
+                meta: cloudRaw.meta || null,
+                deletedIds: cloudRaw.deletedIds || {}
+            };
+        },
+        onToast: (msg, type) => showToast(msg, type)
+    });
+    return ssSetsLib;
 }
 
 const app = {
@@ -631,9 +576,10 @@ const app = {
     touchStartY: null,
 
     async init() {
+        ssInitializing = true;
         this.renderStarterPacksMenu();
 
-        // Fast sync of saved settings & Simple/Options toggle from localStorage before IDB resolves
+        // Fast sync of saved settings & Simple/Options toggle from localStorage before library init
         try {
             const rawLsSettings = localStorage.getItem('speedy_settings_v1');
             if (rawLsSettings) {
@@ -649,90 +595,49 @@ const app = {
         }
         this.applySettingsToUI();
 
-        // Hydrate saved settings from IndexedDB
-        const savedSettings = await dbGet('presentationSettings');
-        if (savedSettings && typeof savedSettings === 'object') {
-            this.settings = { ...DEFAULT_SETTINGS, ...savedSettings };
-            if (localAdv === 'true' || localAdv === 'false') {
-                this.settings.showAdvanced = localAdv === 'true';
-            }
-            if (this.settings.autoPlaySec > 0) {
-                this.lastAutoPlaySec = this.settings.autoPlaySec;
-            }
-            try { localStorage.setItem('speedy_settings_v1', JSON.stringify(this.settings)); } catch (_) {}
-        }
-        this.applySettingsToUI();
+        initSpeedySetsLib();
+        const boot = ssSetsLib ? ssSetsLib.initLocal() : { workspace: null };
 
-        // Hydrate saved text
-        const textarea = document.getElementById('word-input');
-        const dbText = await dbGet('presentationText');
-        if (typeof dbText === 'string' && dbText !== '') {
-            textarea.value = dbText;
-            localStorage.setItem('kk_rapid_text', dbText);
+        if (boot && boot.workspace) {
+            applySpeedyWorkspaceData(boot.workspace, { source: 'local' });
         } else {
+            const textarea = document.getElementById('word-input');
             const savedLs = localStorage.getItem('kk_rapid_text');
-            if (savedLs) {
+            if (savedLs && textarea) {
                 textarea.value = savedLs;
             }
         }
 
-        // Hydrate saved images & captions
-        const dbImages = await dbGet('presentationImages');
-        if (Array.isArray(dbImages)) {
-            this.images = dbImages;
-        }
-        const dbCaptions = await dbGet('presentationImageCaptions');
-        if (dbCaptions && typeof dbCaptions === 'object') {
-            this.imageCaptions = dbCaptions;
-        }
-
-        // Hydrate activeSetId & sync name input on startup only
-        const savedActiveId = await dbGet('activeSetId');
-        if (savedActiveId !== undefined && savedActiveId !== null) {
-            const activeSet = await getSetById(savedActiveId);
-            if (activeSet) {
-                this.activeSetId = activeSet.id;
-                const nameInput = document.getElementById('set-name-input');
-                if (nameInput) nameInput.value = activeSet.name || '';
-            } else {
-                await dbPut('activeSetId', null, { sync: false });
-            }
+        if (ssSetsLib) {
+            await ssSetsLib.runLegacyImport();
+            ssSetsLib.renderBar();
         }
 
         this.updateImageUI();
         this.updateCount();
-        await this.renderSets();
 
         this.bindEvents();
+        ssInitializing = false;
 
-        // Initial cloud hydration (never loops back to save)
-        await loadFromCloud();
+        // Initial cloud hydration
+        if (ssSetsLib) {
+            await ssSetsLib.syncFromCloud();
+        }
     },
 
     bindEvents() {
         const textarea = document.getElementById('word-input');
-        const setNameInput = document.getElementById('set-name-input');
         const stage = document.getElementById('presentation-mode');
         const dropzone = document.getElementById('editor-dropzone');
         const dropOverlay = document.getElementById('drop-overlay');
 
-        // Typing auto-save (debounced IDB + cloud, instant strip update)
+        // Typing auto-save (debounced LocalStorage + cloud, instant strip update)
         textarea.addEventListener('input', (e) => {
             const val = e.target.value;
             localStorage.setItem('kk_rapid_text', val);
             this.updateCount();
             this.scheduleTextPersist(val);
         });
-
-        // Enter key in Set Name Input triggers Smart Save
-        if (setNameInput) {
-            setNameInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    this.saveCurrentSet();
-                }
-            });
-        }
 
         // Flush pending writes on unload
         window.addEventListener('beforeunload', () => {
@@ -878,6 +783,12 @@ const app = {
     },
 
     handleKeyDown(e) {
+        if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) {
+            return;
+        }
+        if (e.target && e.target.closest && e.target.closest('.kk-sets-root, .kk-sets-modal-overlay, .kk-sets-confirm-overlay, .kk-sets-drawer-overlay')) {
+            return;
+        }
         const shortcutsModal = document.getElementById('shortcuts-modal');
         const imgManagerModal = document.getElementById('image-manager-modal');
         const universalModal = document.getElementById('universalInputModal');
@@ -1035,15 +946,9 @@ const app = {
 
     scheduleTextPersist(val) {
         clearTimeout(this.textSaveTimer);
-        updateSyncBadge('saving');
-        this.textSaveTimer = setTimeout(async () => {
+        this.textSaveTimer = setTimeout(() => {
             this.textSaveTimer = null;
-            const now = Date.now();
-            await dbPut('presentationUpdatedAt', now, { sync: false });
-            await dbPut('presentationText', val);
-            if (this.activeSetId) {
-                await this.autoSaveActiveSet();
-            }
+            markSsDirty();
         }, 280);
     },
 
@@ -1064,18 +969,13 @@ const app = {
         clearTimeout(this.captionSaveTimer);
         this.captionSaveTimer = null;
 
-        await dbPut('presentationUpdatedAt', Date.now(), { sync: false });
-
         if (hadTextTimer) {
             const val = document.getElementById('word-input')?.value || '';
-            localStorage.setItem('kk_rapid_text', val);
-            await dbPut('presentationText', val, { sync });
+            try { localStorage.setItem('kk_rapid_text', val); } catch (_) {}
         }
-        if (hadCaptionTimer) {
-            await dbPut('presentationImageCaptions', this.imageCaptions, { sync });
-        }
-        if (this.activeSetId) {
-            await this.autoSaveActiveSet();
+        if (sync) {
+            markSsDirty();
+            if (ssSetsLib) ssSetsLib.flush();
         }
     },
 
@@ -1125,9 +1025,6 @@ const app = {
         ) {
             this.updateCount();
         }
-        if (this.activeSetId) {
-            this.autoSaveActiveSet();
-        }
         if (this.isPresenting()) {
             this.renderSlide();
         }
@@ -1139,8 +1036,7 @@ const app = {
 
     persistSettings() {
         try { localStorage.setItem('speedy_settings_v1', JSON.stringify(this.settings)); } catch (_) {}
-        dbPut('presentationUpdatedAt', Date.now(), { sync: false });
-        dbPut('presentationSettings', { ...this.settings });
+        markSsDirty();
     },
 
     applySettingsToUI() {
@@ -1275,24 +1171,17 @@ const app = {
             if (!confirmed) return;
         }
 
-        // Save pending edits to previously active set before detaching, or cancel stale timers
-        if (this.activeSetId) {
+        // Detach active set before loading starter pack so saved deck remains untouched
+        if (ssSetsLib && ssSetsLib.getActiveId() !== null) {
             await this.flushPendingTextSave({ sync: false });
-            this.activeSetId = null;
-            await dbPut('activeSetId', null, { sync: false });
-            const nameInput = document.getElementById('set-name-input');
-            if (nameInput) nameInput.value = pack.name;
-            this.renderSets();
+            ssSetsLib.detachActiveSet();
         } else {
             this.cancelPendingTextSave();
-            const nameInput = document.getElementById('set-name-input');
-            if (nameInput && !nameInput.value.trim()) nameInput.value = pack.name;
         }
 
         textarea.value = pack.text;
         localStorage.setItem('kk_rapid_text', pack.text);
-        await dbPut('presentationUpdatedAt', Date.now(), { sync: false });
-        await dbPut('presentationText', pack.text);
+        markSsDirty();
         this.updateCount();
         showToast(`Loaded "${pack.name}"`, 'success');
     },
@@ -1528,7 +1417,8 @@ const app = {
             showToast('Add some text lines first!', 'error');
             return;
         }
-        const nameVal = document.getElementById('set-name-input')?.value.trim() || 'speedy-slides';
+        const activeTitle = ssSetsLib ? ssSetsLib.getActiveTitle() : '';
+        const nameVal = (activeTitle && activeTitle !== 'Untitled Deck') ? activeTitle : 'speedy-slides';
         const safeName = nameVal.toLowerCase().replace(/[^a-z0-9-_]+/g, '-').replace(/^-|-$/g, '') || 'speedy-slides';
         const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -1764,11 +1654,9 @@ const app = {
         }
 
         if (successCount > 0) {
-            await dbPut('presentationUpdatedAt', Date.now(), { sync: false });
-            await dbPut('presentationImages', this.images);
+            markSsDirty();
             this.updateImageUI();
             this.updateCount();
-            if (this.activeSetId) await this.autoSaveActiveSet();
             const imgModal = document.getElementById('image-manager-modal');
             if (imgModal && !imgModal.classList.contains('hidden')) {
                 this.renderImageManagerList();
@@ -1804,13 +1692,7 @@ const app = {
         const input = document.getElementById('image-input');
         if (input) input.value = '';
 
-        await dbPut('presentationUpdatedAt', Date.now(), { sync: false });
-        await dbPut('presentationImages', this.images);
-        await dbPut('presentationImageCaptions', this.imageCaptions);
-
-        if (this.activeSetId) {
-            await this.autoSaveActiveSet();
-        }
+        markSsDirty();
 
         for (const src of removed) {
             await safeDeleteImageAsset(src);
@@ -1938,9 +1820,7 @@ const app = {
         const [item] = this.images.splice(index, 1);
         this.images.splice(target, 0, item);
 
-        await dbPut('presentationUpdatedAt', Date.now(), { sync: false });
-        await dbPut('presentationImages', this.images);
-        if (this.activeSetId) await this.autoSaveActiveSet();
+        markSsDirty();
         this.updateImageUI();
         this.updateCount();
         this.renderImageManagerList();
@@ -1954,16 +1834,11 @@ const app = {
         } else {
             this.imageCaptions[src] = caption;
         }
-        updateSyncBadge('saving');
         this.scheduleSlideStripRender();
         clearTimeout(this.captionSaveTimer);
-        this.captionSaveTimer = setTimeout(async () => {
+        this.captionSaveTimer = setTimeout(() => {
             this.captionSaveTimer = null;
-            await dbPut('presentationUpdatedAt', Date.now(), { sync: false });
-            await dbPut('presentationImageCaptions', this.imageCaptions);
-            if (this.activeSetId) {
-                await this.autoSaveActiveSet();
-            }
+            markSsDirty();
         }, 250);
     },
 
@@ -1976,13 +1851,7 @@ const app = {
             delete this.imageCaptions[src];
         }
 
-        await dbPut('presentationUpdatedAt', Date.now(), { sync: false });
-        await dbPut('presentationImages', this.images);
-        await dbPut('presentationImageCaptions', this.imageCaptions);
-
-        if (this.activeSetId) {
-            await this.autoSaveActiveSet();
-        }
+        markSsDirty();
         await safeDeleteImageAsset(src);
 
         this.updateImageUI();
@@ -2013,10 +1882,6 @@ const app = {
             showToast('Add words or images first!', 'error');
             document.getElementById('word-input')?.focus();
             return;
-        }
-
-        if (this.activeSetId) {
-            this.updateSetStats(this.activeSetId).then(() => this.renderSets());
         }
 
         this.deck = shuffle ? this.shuffleArray([...slides]) : slides;
@@ -3001,21 +2866,15 @@ const app = {
 
         this.cancelPendingTextSave();
         // Detach any active saved set BEFORE clearing workspace so library sets & their images remain untouched
-        this.activeSetId = null;
-        await dbPut('activeSetId', null, { sync: false });
-        const nameInput = document.getElementById('set-name-input');
-        if (nameInput) nameInput.value = '';
+        if (ssSetsLib) ssSetsLib.detachActiveSet();
 
         const textarea = document.getElementById('word-input');
         if (textarea) textarea.value = '';
         localStorage.removeItem('kk_rapid_text');
-        await dbPut('presentationUpdatedAt', Date.now(), { sync: false });
-        await dbPut('presentationText', '');
 
         await this.clearImages({ skipConfirm: true });
 
         this.updateCount();
-        await this.renderSets();
         showToast('Workspace cleared', 'info');
     },
 
@@ -3047,480 +2906,17 @@ const app = {
 
     async saveCurrentSet() {
         await this.flushPendingTextSave({ sync: false });
-        const nameInput = document.getElementById('set-name-input');
-        const name = nameInput?.value.trim() || '';
-        const text = document.getElementById('word-input')?.value || '';
-
-        if (!text.trim() && this.images.length === 0) {
-            showToast('Add text or images before saving!', 'error');
-            return;
-        }
-
-        if (!name) {
-            showInputModal({
-                title: 'Save Slide Set',
-                description: 'Give this slide deck a name to save it to your library.',
-                placeholder: 'e.g. Phonics CVC Unit 1',
-                defaultValue: '',
-                confirmText: 'Save Set',
-                icon: 'save',
-                iconColor: 'orange',
-                validation: (val) => (val ? null : 'Please enter a set name'),
-                onConfirm: (val) => {
-                    if (nameInput) nameInput.value = val;
-                    this.saveCurrentSet();
-                }
-            });
-            return;
-        }
-
-        const now = Date.now();
-        const allSets = await getAllSets();
-        const normName = name.toLowerCase();
-        const captions = this.collectActiveCaptions();
-
-        // Check if updating currently active set with matching name
-        if (this.activeSetId !== null && this.activeSetId !== undefined) {
-            const activeSet = allSets.find(s => String(s.id) === String(this.activeSetId));
-            if (activeSet && (activeSet.name || '').trim().toLowerCase() === normName) {
-                const updated = await saveSetToDB({
-                    ...activeSet,
-                    id: activeSet.id,
-                    name,
-                    text,
-                    images: [...this.images],
-                    imageCaptions: captions,
-                    settings: { ...this.settings },
-                    updatedAt: now,
-                    lastUsed: now
-                });
-                this.activeSetId = updated.id;
-                await dbPut('activeSetId', this.activeSetId, { sync: false });
-                if (nameInput) nameInput.value = updated.name;
-                await this.renderSets();
-                showToast(`Updated "${updated.name}"`, 'success');
-                return;
-            }
-        }
-
-        // Check for duplicate set name
-        const duplicate = allSets.find(s => (s.name || '').trim().toLowerCase() === normName);
-        if (duplicate) {
-            const overwrite = await showConfirmModal(
-                `A saved set named "${duplicate.name}" already exists. Overwrite it with the current slides?`,
-                {
-                    title: 'Overwrite Existing Set?',
-                    confirmText: 'Overwrite',
-                    cancelText: 'Cancel',
-                    icon: 'save',
-                    iconColor: 'orange'
-                }
-            );
-            if (!overwrite) return;
-
-            const updated = await saveSetToDB({
-                ...duplicate,
-                id: duplicate.id,
-                name,
-                text,
-                images: [...this.images],
-                imageCaptions: captions,
-                settings: { ...this.settings },
-                updatedAt: now,
-                lastUsed: now
-            });
-            this.activeSetId = updated.id;
-            await dbPut('activeSetId', this.activeSetId, { sync: false });
-            if (nameInput) nameInput.value = updated.name;
-            await this.renderSets();
-            showToast(`Updated "${updated.name}"`, 'success');
-            return;
-        }
-
-        // Create brand new set
-        const created = await saveSetToDB({
-            name,
-            text,
-            images: [...this.images],
-            imageCaptions: captions,
-            settings: { ...this.settings },
-            createdAt: now,
-            updatedAt: now,
-            lastUsed: now,
-            usageCount: 1
-        });
-        this.activeSetId = created.id;
-        await dbPut('activeSetId', this.activeSetId, { sync: false });
-        if (nameInput) nameInput.value = created.name;
-        await this.renderSets();
-        showToast(`Saved as "${created.name}"`, 'success');
-    },
-
-    async saveSetAs() {
-        await this.flushPendingTextSave({ sync: false });
-        const text = document.getElementById('word-input')?.value || '';
-        if (!text.trim() && this.images.length === 0) {
-            showToast('Add text or images first!', 'error');
-            return;
-        }
-
-        const currentSet = this.activeSetId ? await getSetById(this.activeSetId) : null;
-        const baseName = currentSet?.name || document.getElementById('set-name-input')?.value.trim() || 'My Slide Set';
-
-        showInputModal({
-            title: 'Save Copy As',
-            description: 'Save a snapshot under a new name without changing the original set.',
-            placeholder: 'New set name...',
-            defaultValue: `${baseName} (Copy)`,
-            confirmText: 'Save Copy',
-            icon: 'copy',
-            iconColor: 'blue',
-            validation: (val) => (val ? null : 'Please enter a set name'),
-            onConfirm: async (newName) => {
-                const allSets = await getAllSets();
-                const duplicate = allSets.find(s => (s.name || '').trim().toLowerCase() === newName.toLowerCase());
-                if (duplicate) {
-                    const overwrite = await showConfirmModal(
-                        `Overwrite existing set "${duplicate.name}"?`,
-                        {
-                            title: 'Overwrite Existing Set?',
-                            confirmText: 'Overwrite',
-                            cancelText: 'Cancel',
-                            icon: 'save',
-                            iconColor: 'orange'
-                        }
-                    );
-                    if (!overwrite) return;
-                }
-
-                const now = Date.now();
-                const saved = await saveSetToDB({
-                    ...(duplicate || {}),
-                    id: duplicate ? duplicate.id : undefined,
-                    name: newName,
-                    text,
-                    images: [...this.images],
-                    imageCaptions: this.collectActiveCaptions(),
-                    settings: { ...this.settings },
-                    createdAt: duplicate?.createdAt || now,
-                    updatedAt: now,
-                    lastUsed: now,
-                    usageCount: duplicate ? (duplicate.usageCount || 0) : 1
-                });
-                this.activeSetId = saved.id;
-                await dbPut('activeSetId', this.activeSetId, { sync: false });
-                const nameInput = document.getElementById('set-name-input');
-                if (nameInput) nameInput.value = saved.name;
-                await this.renderSets();
-                showToast(`Saved copy "${saved.name}"`, 'success');
-            }
-        });
-    },
-
-    async autoSaveActiveSet() {
-        if (this.activeSetId === null || this.activeSetId === undefined) return;
-        const existing = await getSetById(this.activeSetId);
-        if (!existing) return;
-
-        const text = document.getElementById('word-input')?.value || '';
-        const now = Date.now();
-        await saveSetToDB({
-            ...existing,
-            text,
-            images: [...this.images],
-            imageCaptions: this.collectActiveCaptions(),
-            settings: { ...this.settings },
-            updatedAt: now,
-            lastUsed: now
-        });
-    },
-
-    async loadSet(set) {
-        await this.flushPendingTextSave({ sync: false });
-        const freshSet = (await getSetById(set.id)) || set;
-        const textarea = document.getElementById('word-input');
-        const nameInput = document.getElementById('set-name-input');
-        const nextText = freshSet.text || '';
-
-        if (textarea) textarea.value = nextText;
-        localStorage.setItem('kk_rapid_text', nextText);
-        await dbPut('presentationUpdatedAt', Date.now(), { sync: false });
-        await dbPut('presentationText', nextText);
-
-        this.images = [...(freshSet.images || [])];
-        this.imageCaptions = (freshSet.imageCaptions && typeof freshSet.imageCaptions === 'object')
-            ? { ...freshSet.imageCaptions }
-            : {};
-        await dbPut('presentationImages', this.images);
-        await dbPut('presentationImageCaptions', this.imageCaptions);
-
-        if (freshSet.settings && typeof freshSet.settings === 'object') {
-            const currentAdv = this.settings.showAdvanced;
-            this.settings = { ...DEFAULT_SETTINGS, ...freshSet.settings, showAdvanced: currentAdv };
-            this.persistSettings();
-            this.applySettingsToUI();
-        }
-
-        this.activeSetId = freshSet.id;
-        await dbPut('activeSetId', this.activeSetId, { sync: false });
-        if (nameInput) nameInput.value = freshSet.name || '';
-
-        await this.updateSetStats(freshSet.id);
-
-        this.updateImageUI();
-        this.updateCount();
-        await this.renderSets();
-        showToast(`Loaded "${freshSet.name}"`, 'success');
-    },
-
-    async quickPlaySet(set) {
-        await this.loadSet(set);
-        this.startPresentation(false, 0);
-    },
-
-    async duplicateSet(set) {
-        await this.flushPendingTextSave({ sync: false });
-        const freshSet = (await getSetById(set.id)) || set;
-        const allSets = await getAllSets();
-        const existingNames = new Set(allSets.map(s => (s.name || '').trim().toLowerCase()));
-        let candidate = `${freshSet.name} (Copy)`;
-        let n = 2;
-        while (existingNames.has(candidate.toLowerCase())) {
-            candidate = `${freshSet.name} (Copy ${n++})`;
-        }
-
-        const now = Date.now();
-        await saveSetToDB({
-            name: candidate,
-            text: freshSet.text || '',
-            images: [...(freshSet.images || [])],
-            imageCaptions: { ...(freshSet.imageCaptions || {}) },
-            settings: freshSet.settings && typeof freshSet.settings === 'object' ? { ...freshSet.settings } : { ...this.settings },
-            createdAt: now,
-            updatedAt: now,
-            lastUsed: now,
-            usageCount: 0
-        });
-        await this.renderSets();
-        showToast(`Duplicated as "${candidate}"`, 'success');
-    },
-
-    async updateSetStats(id) {
-        const set = await getSetById(id);
-        if (!set) return;
-        await saveSetToDB({
-            ...set,
-            lastUsed: Date.now(),
-            usageCount: (set.usageCount || 0) + 1
-        });
+        if (ssSetsLib) await ssSetsLib.manualSave();
     },
 
     async detachActiveSet() {
         await this.flushPendingTextSave({ sync: false });
-        this.activeSetId = null;
-        await dbPut('activeSetId', null, { sync: false });
-        const nameInput = document.getElementById('set-name-input');
-        if (nameInput) nameInput.value = '';
-        await this.renderSets();
-        showToast('Detached — editing scratchpad', 'info');
+        if (ssSetsLib) ssSetsLib.detachActiveSet();
     },
 
     async newSet() {
-        const textarea = document.getElementById('word-input');
-        const hasScratchContent = !this.activeSetId && (textarea?.value.trim() || this.images.length > 0);
-        if (hasScratchContent) {
-            const confirmed = await showConfirmModal(
-                'Clear your unsaved scratchpad slides and start fresh?',
-                {
-                    title: 'Start New Slides?',
-                    confirmText: 'Start Fresh',
-                    cancelText: 'Keep Current',
-                    icon: 'plus-circle',
-                    iconColor: 'orange'
-                }
-            );
-            if (!confirmed) return;
-        }
-
-        if (this.activeSetId) {
-            await this.flushPendingTextSave({ sync: false });
-        } else {
-            this.cancelPendingTextSave();
-        }
-
-        const oldImages = [...this.images];
-        this.activeSetId = null;
-        await dbPut('activeSetId', null, { sync: false });
-
-        if (textarea) textarea.value = '';
-        localStorage.removeItem('kk_rapid_text');
-
-        const nameInput = document.getElementById('set-name-input');
-        if (nameInput) nameInput.value = '';
-
-        this.images = [];
-        for (const src of oldImages) {
-            delete this.imageCaptions[src];
-        }
-
-        await dbPut('presentationUpdatedAt', Date.now(), { sync: false });
-        await dbPut('presentationText', '');
-        await dbPut('presentationImages', []);
-        await dbPut('presentationImageCaptions', this.imageCaptions);
-
-        for (const src of oldImages) {
-            await safeDeleteImageAsset(src);
-        }
-
-        this.updateImageUI();
-        this.updateCount();
-        await this.renderSets();
-        showToast('Started fresh slides', 'info');
-    },
-
-    clearSetsSearch() {
-        const input = document.getElementById('sets-search');
-        if (input) input.value = '';
-        this.renderSets();
-    },
-
-    async renderSets() {
-        const token = ++this.setsRenderToken;
-        const list = document.getElementById('sets-list');
-        const indicator = document.getElementById('active-set-indicator');
-        const activeNameEl = document.getElementById('active-set-name');
-        const saveAsBtn = document.getElementById('save-as-btn');
-        const countBadge = document.getElementById('sets-count');
-        const searchInput = document.getElementById('sets-search');
-        const searchClear = document.getElementById('sets-search-clear');
-        if (!list) return;
-
-        let sets = await getAllSets();
-        if (token !== this.setsRenderToken) return;
-        if (countBadge) countBadge.textContent = String(sets.length);
-
-        const sortType = document.getElementById('sets-sort')?.value || 'recent';
-        const query = (searchInput?.value || '').trim().toLowerCase();
-        if (searchClear) searchClear.classList.toggle('hidden', query.length === 0);
-
-        sets.forEach(s => {
-            if (!s.lastUsed) s.lastUsed = s.createdAt || 0;
-            if (!s.usageCount) s.usageCount = 0;
-        });
-
-        if (sortType === 'recent') {
-            sets.sort((a, b) => b.lastUsed - a.lastUsed);
-        } else if (sortType === 'alpha') {
-            sets.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-        } else if (sortType === 'used') {
-            sets.sort((a, b) => b.usageCount - a.usageCount);
-        }
-
-        const activeMatch = sets.find(s => String(s.id) === String(this.activeSetId));
-        if (activeMatch) {
-            indicator?.classList.remove('hidden');
-            indicator?.classList.add('flex');
-            if (activeNameEl) activeNameEl.innerText = `Editing: ${activeMatch.name}`;
-            saveAsBtn?.classList.remove('hidden');
-            saveAsBtn?.classList.add('flex');
-        } else {
-            indicator?.classList.add('hidden');
-            indicator?.classList.remove('flex');
-            saveAsBtn?.classList.add('hidden');
-            saveAsBtn?.classList.remove('flex');
-        }
-
-        const filteredSets = query
-            ? sets.filter(s => (s.name || '').toLowerCase().includes(query) || (s.text || '').toLowerCase().includes(query))
-            : sets;
-
-        if (filteredSets.length === 0) {
-            list.innerHTML = `
-                <div class="flex flex-col items-center justify-center h-full text-dark/35 dark:text-white/35 gap-1.5 py-4">
-                    <i data-lucide="folder-open" class="w-5 h-5 opacity-55"></i>
-                    <p class="text-[11px] font-bold font-title italic">${query ? 'No matching sets found.' : 'No saved sets yet.'}</p>
-                </div>
-            `;
-            refreshIcons();
-            return;
-        }
-
-        list.innerHTML = '';
-
-        filteredSets.forEach(set => {
-            const isActive = String(this.activeSetId) === String(set.id);
-            const textItems = set.text ? set.text.split(/[;\n]+/).filter(w => w.trim()).length : 0;
-            const imgItems = Array.isArray(set.images) ? set.images.length : 0;
-            const items = textItems + imgItems;
-
-            const item = document.createElement('div');
-            item.className = `group flex items-center gap-2 p-2.5 bg-white dark:bg-slate-800 border-2 ${isActive ? 'border-orange shadow-hard-orange' : 'border-dark/25 dark:border-slate-600 shadow-[2px_2px_0px_0px_rgba(15,23,42,0.12)] dark:shadow-[2px_2px_0px_0px_#000]'} rounded-xl hover:border-orange transition-all cursor-pointer relative`;
-
-            item.innerHTML = `
-                <div class="w-8 h-8 ${isActive ? 'bg-orange text-white border-dark' : 'bg-orange/15 text-orange border-orange/30'} rounded-lg flex items-center justify-center shrink-0 border-2">
-                    <i data-lucide="${isActive ? 'pencil' : 'file-text'}" class="w-4 h-4"></i>
-                </div>
-                <div class="flex-1 min-w-0">
-                    <p class="text-xs font-bold ${isActive ? 'text-orange' : 'text-dark dark:text-white'} truncate font-title uppercase tracking-tight">${escapeHtml(set.name)}</p>
-                    <p class="text-[10px] text-dark/55 dark:text-white/50 font-bold">${items} slide${items !== 1 ? 's' : ''}${imgItems > 0 ? ` (${imgItems} img)` : ''}${set.usageCount > 0 ? ` &bull; ${set.usageCount} play${set.usageCount !== 1 ? 's' : ''}` : ''}</p>
-                </div>
-                <div class="flex items-center gap-1 shrink-0">
-                    <button type="button" class="set-play p-1.5 bg-green/15 text-green rounded-lg border-2 border-green/40 hover:bg-green hover:text-white hover:border-dark transition-all" title="Load &amp; Present">
-                        <i data-lucide="play" class="w-3.5 h-3.5"></i>
-                    </button>
-                    <button type="button" class="set-dup p-1.5 bg-blue/15 text-blue rounded-lg border-2 border-blue/40 hover:bg-blue hover:text-white hover:border-dark transition-all" title="Duplicate Set">
-                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                    </button>
-                    <button type="button" class="set-del p-1.5 bg-pink/15 text-pink rounded-lg border-2 border-pink/40 hover:bg-pink hover:text-white hover:border-dark transition-all" title="Delete Set">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
-                ${isActive ? '<div class="absolute -top-2 -right-1 bg-orange text-white text-[8px] font-title font-bold px-2 py-0.5 rounded-full border-2 border-dark shadow-[1px_1px_0px_0px_#0f172a]">ACTIVE</div>' : ''}
-            `;
-
-            item.addEventListener('click', (e) => {
-                if (e.target.closest('button')) return;
-                this.loadSet(set);
-            });
-            item.querySelector('.set-play').addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.quickPlaySet(set);
-            });
-            item.querySelector('.set-dup').addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.duplicateSet(set);
-            });
-            item.querySelector('.set-del').addEventListener('click', async (e) => {
-                e.stopPropagation();
-                const confirmed = await showConfirmModal(`Delete "${set.name}"?`, {
-                    title: 'Delete Set?',
-                    confirmText: 'Delete',
-                    cancelText: 'Keep',
-                    icon: 'trash-2',
-                    iconColor: 'red'
-                });
-                if (!confirmed) return;
-
-                const imgsToCheck = Array.isArray(set.images) ? [...set.images] : [];
-                if (String(this.activeSetId) === String(set.id)) {
-                    this.cancelPendingTextSave();
-                    this.activeSetId = null;
-                    await dbPut('activeSetId', null, { sync: false });
-                    const nameInput = document.getElementById('set-name-input');
-                    if (nameInput) nameInput.value = '';
-                }
-                await deleteSet(set.id);
-                for (const src of imgsToCheck) {
-                    await safeDeleteImageAsset(src, { excludeSetId: set.id });
-                }
-                await this.renderSets();
-                showToast('Set deleted', 'info');
-            });
-
-            list.appendChild(item);
-        });
-
-        refreshIcons();
+        await this.flushPendingTextSave({ sync: false });
+        if (ssSetsLib) await ssSetsLib.createNew();
     }
 };
 

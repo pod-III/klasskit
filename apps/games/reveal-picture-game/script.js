@@ -1,14 +1,16 @@
 /**
  * INDEXED DB MANAGER
- * Handles persistence of Presets (contains images, state, etc.)
- * Migrates from V1 MysteryBoxDB to V2 KlassKitRevealDB
+ * Handles LocalImages store for offline images & non-destructive legacy migration
+ * from MysteryBoxDB (v1) and KlassKitRevealDB Presets (v2 -> v3)
  */
 const DB = {
     dbName: 'KlassKitRevealDB',
-    dbVersion: 2, // Bumped to ensure store creation
+    dbVersion: 3, // Bumped 2 -> 3 to add LocalImages store
     dataBase: null,
+    imgStore: 'LocalImages',
 
     init() {
+        if (this.dataBase) return Promise.resolve(this.dataBase);
         return new Promise((resolve, reject) => {
             const request = indexedDB.open(this.dbName, this.dbVersion);
 
@@ -17,6 +19,9 @@ const DB = {
                 if (!dataBase.objectStoreNames.contains('Presets')) {
                     const store = dataBase.createObjectStore('Presets', { keyPath: 'id' });
                     store.createIndex('lastAccessed', 'lastAccessed', { unique: false });
+                }
+                if (!dataBase.objectStoreNames.contains('LocalImages')) {
+                    dataBase.createObjectStore('LocalImages', { keyPath: 'id' });
                 }
             };
 
@@ -34,51 +39,55 @@ const DB = {
 
     async getAllPresets() {
         if (!this.dataBase) await this.init();
-        return new Promise((resolve, reject) => {
-            const transaction = this.dataBase.transaction(['Presets'], 'readonly');
-            const store = transaction.objectStore('Presets');
-            const request = store.getAll();
-
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
+        if (!this.dataBase || !this.dataBase.objectStoreNames.contains('Presets')) return [];
+        return new Promise((resolve) => {
+            try {
+                const transaction = this.dataBase.transaction(['Presets'], 'readonly');
+                const store = transaction.objectStore('Presets');
+                const request = store.getAll();
+                request.onsuccess = () => resolve(request.result || []);
+                request.onerror = () => resolve([]);
+            } catch (e) {
+                resolve([]);
+            }
         });
     },
 
-    async savePreset(preset) {
-        if (!this.dataBase) await this.init();
-        return new Promise((resolve, reject) => {
-            const transaction = this.dataBase.transaction(['Presets'], 'readwrite');
-            const store = transaction.objectStore('Presets');
-            const request = store.put(preset);
-
-            request.onsuccess = () => resolve();
-            request.onerror = () => reject(request.error);
-        });
+    putLocalImage(id, dataUrl) {
+        this.init().then((db) => {
+            if (!db || !db.objectStoreNames.contains('LocalImages')) return;
+            try {
+                const tx = db.transaction(['LocalImages'], 'readwrite');
+                tx.objectStore('LocalImages').put({ id, dataUrl, updatedAt: Date.now() });
+            } catch (e) {}
+        }).catch(() => {});
     },
 
-    async deletePreset(id) {
-        if (!this.dataBase) await this.init();
-        
-        // Cloud Cleanup
-        const user = await getCloudUser();
-        if (user) {
-            deleteFolder(`${user.id}/reveal_picture/${id}`).catch(e => console.warn("Cloud folder delete failed", e));
+    async getLocalImage(id) {
+        try {
+            const db = await this.init();
+            if (!db || !db.objectStoreNames.contains('LocalImages')) return '';
+            return await new Promise((resolve) => {
+                const tx = db.transaction(['LocalImages'], 'readonly');
+                const req = tx.objectStore('LocalImages').get(id);
+                req.onsuccess = () => resolve((req.result && req.result.dataUrl) || '');
+                req.onerror = () => resolve('');
+            });
+        } catch (e) {
+            return '';
         }
-
-        return new Promise((resolve, reject) => {
-            const transaction = this.dataBase.transaction(['Presets'], 'readwrite');
-            const store = transaction.objectStore('Presets');
-            const request = store.delete(id);
-
-            request.onsuccess = () => resolve();
-            request.onerror = () => reject(request.error);
-        });
     },
 
-    // Legacy Migration Helper
+    // Legacy Migration Helper (read-only)
     migrateLegacyDB() {
         return new Promise((resolve) => {
-            const request = indexedDB.open('MysteryBoxDB', 1);
+            let request;
+            try {
+                request = indexedDB.open('MysteryBoxDB', 1);
+            } catch (e) {
+                resolve(null);
+                return;
+            }
 
             request.onsuccess = (event) => {
                 const legacyDb = event.target.result;
@@ -110,14 +119,94 @@ const DB = {
 
             request.onerror = () => resolve(null);
 
-            // If it doesn't exist, it will trigger upgradeneeded, meaning no legacy data
             request.onupgradeneeded = (event) => {
                 event.target.transaction.abort();
                 resolve(null);
-            }
+            };
         });
     }
 };
+
+const RV_IDB_PREFIX = 'kk_idb_img:';
+const _rvRefToData = new Map();
+const _rvDataToRef = new Map();
+let _rvSetsLib = null;
+let _rvIsHydrating = false;
+let _rvHydrateSeq = 0;
+
+function externalizeRvImg(val) {
+    if (typeof val !== 'string' || !val) return '';
+    if (val.startsWith('data:')) {
+        const existing = _rvDataToRef.get(val);
+        if (existing) return existing;
+        const ref = RV_IDB_PREFIX + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+        _rvDataToRef.set(val, ref);
+        _rvRefToData.set(ref, val);
+        DB.putLocalImage(ref, val);
+        return ref;
+    }
+    return val;
+}
+
+async function hydrateRvImg(val) {
+    if (typeof val !== 'string' || !val) return '';
+    if (val.startsWith('data:')) {
+        externalizeRvImg(val);
+        return val;
+    }
+    if (!val.startsWith(RV_IDB_PREFIX)) return val;
+    const cached = _rvRefToData.get(val);
+    if (cached) return cached;
+    const fromDb = await DB.getLocalImage(val);
+    if (fromDb) {
+        _rvRefToData.set(val, fromDb);
+        _rvDataToRef.set(fromDb, val);
+    }
+    return fromDb || '';
+}
+
+function externalizeRvImages(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map(externalizeRvImg).filter(Boolean);
+}
+
+async function hydrateRvImages(list) {
+    if (!Array.isArray(list)) return [];
+    const out = await Promise.all(list.map(hydrateRvImg));
+    return out.filter(Boolean);
+}
+
+function collectRvMediaUrls(imagesList) {
+    const urls = [];
+    (Array.isArray(imagesList) ? imagesList : []).forEach((u) => {
+        if (typeof u === 'string' && u.includes('klasskit-media')) {
+            urls.push(u);
+        }
+    });
+    return urls;
+}
+
+function getAllReferencedRvMediaUrls(excludeSetId) {
+    const refs = new Set();
+    if (_rvSetsLib) {
+        _rvSetsLib.getSets().forEach((s) => {
+            if (!s || (excludeSetId != null && s.id === excludeSetId)) return;
+            collectRvMediaUrls(s.images).forEach((u) => refs.add(u));
+        });
+    }
+    collectRvMediaUrls(Game.images).forEach((u) => refs.add(u));
+    return refs;
+}
+
+function cleanupOrphanedRvMedia(candidateUrls, excludeSetId) {
+    if (!Array.isArray(candidateUrls) || candidateUrls.length === 0 || typeof deleteMediaFromUrl !== 'function') return;
+    const stillReferenced = getAllReferencedRvMediaUrls(excludeSetId);
+    Array.from(new Set(candidateUrls)).forEach((url) => {
+        if (url && url.includes('klasskit-media') && !stillReferenced.has(url)) {
+            deleteMediaFromUrl(url).catch((e) => console.warn('Cloud delete failed:', e));
+        }
+    });
+}
 
 // ==================== BROADCAST CHANNEL (Student View) ====================
 const BROADCAST_CHANNEL = 'reveal-picture-sync';
@@ -265,269 +354,35 @@ if (bc && IS_PLAYER_WINDOW) {
 }
 
 /**
- * APP STATE & PRESET MANAGER
+ * APP STATE & PRESET MANAGER (KlassKitSets)
  */
-const app = {
-    presets: [],
-    activePresetId: null,
+const RV_SETS_LS_KEY = 'kk_reveal_picture_sets_v1';
 
-    async init() {
-        try {
-            await DB.init();
-            let storedPresets = await DB.getAllPresets();
+function normalizeRvWorkspace(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const imgs = Array.isArray(src.images) ? src.images : (Array.isArray(raw) ? raw : []);
+    return {
+        images: externalizeRvImages(imgs),
+        currentIndex: Math.max(0, Number(src.currentIndex) || 0),
+        gridSize: Math.max(2, Number(src.gridSize) || 4),
+        revealedIndices: Array.isArray(src.revealedIndices) ? src.revealedIndices.slice() : []
+    };
+}
 
-            // Clean up any stray empty presets left in IndexedDB from earlier sessions
-            const emptyPresets = (storedPresets || []).filter(p => !p.images || p.images.length === 0);
-            for (const ep of emptyPresets) {
-                await DB.deletePreset(ep.id);
-            }
-            storedPresets = (storedPresets || []).filter(p => p.images && p.images.length > 0);
-
-            if (storedPresets.length === 0) {
-                // Attempt Legacy Migration
-                const legacyImages = await DB.migrateLegacyDB();
-                let defaultImages = [];
-                let title = "Default Game";
-
-                if (legacyImages && legacyImages.length > 0) {
-                    defaultImages = legacyImages;
-                    title = "Migrated Offline DB";
-                    UI.showToast("Migrated legacy images!", "info");
-                }
-
-                const defaultPreset = {
-                    id: 'preset_' + Date.now(),
-                    title: title,
-                    images: defaultImages,
-                    currentIndex: 0,
-                    gridSize: 4,
-                    lastAccessed: Date.now()
-                };
-
-                // Only save to DB if preset has images
-                if (defaultImages.length > 0) {
-                    await DB.savePreset(defaultPreset);
-                }
-                storedPresets = [defaultPreset];
-            }
-
-            // Sort by last accessed
-            this.presets = storedPresets.sort((a, b) => b.lastAccessed - a.lastAccessed);
-
-            // Recover last active if exists
-            const savedActiveId = localStorage.getItem('mb_active_preset_id');
-            let targetPreset = this.presets.find(p => p.id === savedActiveId);
-
-            if (!targetPreset) targetPreset = this.presets[0];
-
-            this.activePresetId = targetPreset.id;
-
-            this.renderPresetDropdown();
-            this.loadPresetData(targetPreset);
-
-            // Cloud Sync
-            if (!isSandbox()) {
-                await this.loadFromCloud();
-            }
-            this.syncToCloud();
-
-        } catch (e) {
-            console.error("App Init Error:", e);
-            UI.showToast("Failed to initialize database", "error");
-        }
-    },
-
-    async syncToCloud() {
-        if (window.syncTimeout) clearTimeout(window.syncTimeout);
-        window.syncTimeout = setTimeout(() => {
-            // Only sync presets that actually have cloud image URLs (never sync empty sets)
-            const metadata = this.presets
-                .map(p => ({
-                    id: p.id,
-                    title: p.title,
-                    images: (p.images || []).filter(img => typeof img === 'string' && img.startsWith('http')),
-                    currentIndex: p.currentIndex,
-                    gridSize: p.gridSize,
-                    lastAccessed: p.lastAccessed
-                }))
-                .filter(p => p.images.length > 0);
-
-            const activeHasCloud = metadata.some(p => p.id === this.activePresetId);
-            saveProgress('reveal_picture', {
-                presets: metadata,
-                activePresetId: activeHasCloud ? this.activePresetId : (metadata[0]?.id || null)
-            });
-        }, 2000);
-    },
-
-    async loadFromCloud() {
-        const cloudData = await loadProgress('reveal_picture');
-        if (cloudData && cloudData.presets) {
-            // Update local presets with cloud metadata if they match by ID
-            let changed = false;
-            for (const cp of cloudData.presets) {
-                // Never import empty presets from cloud
-                if (!cp.images || cp.images.length === 0) continue;
-
-                const local = this.presets.find(p => p.id === cp.id);
-                if (local) {
-                    local.title = cp.title;
-                    local.currentIndex = cp.currentIndex;
-                    local.gridSize = cp.gridSize;
-                    local.lastAccessed = cp.lastAccessed;
-                    local.revealedIndices = cp.revealedIndices || local.revealedIndices || [];
-                    local.images = cp.images;
-
-                    await DB.savePreset(local);
-                    changed = true;
-                } else {
-                    // New preset from another device
-                    const newPreset = { ...cp, images: cp.images };
-                    this.presets.push(newPreset);
-                    await DB.savePreset(newPreset);
-                    changed = true;
-                }
-            }
-            // Drop placeholder empty preset if cloud provided real presets
-            if (this.presets.some(p => p.images && p.images.length > 0)) {
-                this.presets = this.presets.filter(p => p.images && p.images.length > 0);
-            }
-            if (cloudData.activePresetId && this.presets.some(p => p.id === cloudData.activePresetId)) {
-                this.activePresetId = cloudData.activePresetId;
-                localStorage.setItem('mb_active_preset_id', this.activePresetId);
-            }
-            if (changed) {
-                this.presets.sort((a, b) => b.lastAccessed - a.lastAccessed);
-                this.renderPresetDropdown();
-                const target = this.presets.find(p => p.id === this.activePresetId) || this.presets[0];
-                this.loadPresetData(target);
-            }
-        }
-    },
-
-    renderPresetDropdown() {
-        const menu = document.getElementById('preset-dropdown-menu');
-        const label = document.getElementById('preset-dropdown-label');
-        
-        if (!menu) return;
-        
-        // Update label
-        const activePreset = this.presets.find(p => p.id === this.activePresetId);
-        if (label && activePreset) {
-            const count = activePreset.images ? activePreset.images.length : 0;
-            label.textContent = count > 0 ? `${activePreset.title} (${count})` : `${activePreset.title} (Empty)`;
-        }
-        
-        const canDelete = this.presets.length > 1;
-        // Build dropdown items with image count & delete buttons
-        menu.innerHTML = this.presets.map(p => {
-            const count = p.images ? p.images.length : 0;
-            const isActive = p.id === this.activePresetId;
-            return `
-            <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-200 dark:border-slate-600 last:border-b-0 hover:bg-slate-50 dark:hover:bg-slate-600 cursor-pointer transition-colors ${isActive ? 'bg-blue/10 dark:bg-blue/20' : ''}" onclick="app.selectPreset('${p.id}')">
-                <span class="font-body font-bold text-sm text-dark dark:text-slate-200 truncate flex-1 pointer-events-none">${p.title}</span>
-                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0 pointer-events-none ${count > 0 ? 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300' : 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-300'}">${count > 0 ? `${count} img` : 'Empty'}</span>
-                ${canDelete ? `<button onclick="app.deletePresetById('${p.id}', event)" class="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-all shrink-0" title="Delete Preset">
-                    <i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>
-                </button>` : ''}
-            </div>`;
-        }).join('');
-        
-        lucide.createIcons();
-    },
-
-    togglePresetDropdown() {
-        const menu = document.getElementById('preset-dropdown-menu');
-        if (!menu) return;
-        const isHidden = menu.classList.contains('hidden');
-        if (isHidden) {
-            menu.classList.remove('hidden');
-            if (!this._boundCloseDropdown) {
-                this._boundCloseDropdown = (e) => this.closeDropdownOnClickOutside(e);
-            }
-            setTimeout(() => {
-                document.addEventListener('click', this._boundCloseDropdown);
-            }, 0);
-        } else {
-            menu.classList.add('hidden');
-            if (this._boundCloseDropdown) {
-                document.removeEventListener('click', this._boundCloseDropdown);
-            }
-        }
-    },
-
-    closeDropdownOnClickOutside(e) {
-        const container = document.getElementById('preset-dropdown-container');
-        if (container && !container.contains(e.target)) {
-            const menu = document.getElementById('preset-dropdown-menu');
-            if (menu) menu.classList.add('hidden');
-            if (this._boundCloseDropdown) {
-                document.removeEventListener('click', this._boundCloseDropdown);
-            }
-        }
-    },
-
-    selectPreset(id) {
-        this.switchPreset(id);
-        this.togglePresetDropdown();
-    },
-
-    async deletePresetById(id, event) {
-        if (event) event.stopPropagation();
-        
-        // Prevent deleting the last preset
-        if (this.presets.length <= 1) {
-            UI.showToast("Cannot delete the last remaining preset.", "error");
-            return;
-        }
-        
-        const preset = this.presets.find(p => p.id === id);
-        if (!preset) return;
-        
-        // Delete from DB
-        await DB.deletePreset(id);
-        
-        // Remove from array
-        this.presets = this.presets.filter(p => p.id !== id);
-        
-        // If we deleted the active preset, switch to another one
-        if (id === this.activePresetId) {
-            this.activePresetId = this.presets[0].id;
-            localStorage.setItem('mb_active_preset_id', this.activePresetId);
-            this.loadPresetData(this.presets[0]);
-        }
-        
-        this.renderPresetDropdown();
-        this.syncToCloud();
-        UI.showToast(`Deleted "${preset.title}"`, "success");
-    },
-
-    loadPresetData(preset) {
-        this.activePresetId = preset.id;
-        document.getElementById('preset-title').value = preset.title;
-
-        // Only persist non-empty presets to IndexedDB
-        preset.lastAccessed = Date.now();
-        if (preset.images && preset.images.length > 0) {
-            DB.savePreset(preset);
-            localStorage.setItem('mb_active_preset_id', preset.id);
-        }
-
-        this.renderPresetDropdown();
-
-        // Load Game State
-        Game.gridSize = preset.gridSize || 4;
+function applyRevealBoardState(hydratedImages, norm) {
+    _rvIsHydrating = true;
+    try {
+        Game.gridSize = norm.gridSize || 4;
         const gridSlider = document.getElementById('grid-slider');
         const gridVal = document.getElementById('grid-val');
         if (gridSlider) gridSlider.value = Game.gridSize;
         if (gridVal) gridVal.textContent = `${Game.gridSize} x ${Game.gridSize}`;
 
-        Game.images = preset.images || [];
-        Game.currentIndex = preset.currentIndex || 0;
-        Game.revealedIndices = preset.revealedIndices || [];
+        Game.images = Array.isArray(hydratedImages) ? hydratedImages.filter(Boolean) : [];
+        Game.currentIndex = Math.max(0, norm.currentIndex || 0);
+        Game.revealedIndices = Array.isArray(norm.revealedIndices) ? norm.revealedIndices : [];
 
         if (Game.images.length > 0) {
-            // Bounds check
             if (Game.currentIndex >= Game.images.length) Game.currentIndex = 0;
             const emptyState = document.getElementById('empty-state');
             if (emptyState) emptyState.style.display = 'none';
@@ -539,7 +394,7 @@ const app = {
             const roundDisplay = document.getElementById('round-display');
             const nextBtn = document.getElementById('next-round-btn');
             const prevBtn = document.getElementById('prev-round-btn');
-            
+
             if (emptyState) emptyState.style.display = 'flex';
             if (targetImage) {
                 targetImage.removeAttribute('src');
@@ -553,142 +408,299 @@ const app = {
             UI.updateCount(0);
             broadcastFullState();
         }
+
+        const mgrModal = document.getElementById('image-manager-modal');
+        if (mgrModal && !mgrModal.classList.contains('hidden')) {
+            app.renderImageManagerList();
+        }
+    } finally {
+        _rvIsHydrating = false;
+    }
+}
+
+function applyRvWorkspace(wsData, ctx) {
+    const norm = normalizeRvWorkspace(wsData);
+    const mySeq = ++_rvHydrateSeq;
+    const activeId = _rvSetsLib ? (_rvSetsLib.getActiveId() || 'workspace') : 'workspace';
+    app.activePresetId = activeId;
+    if (_rvSetsLib?.getActiveId()) localStorage.setItem('mb_active_preset_id', _rvSetsLib.getActiveId());
+    else localStorage.removeItem('mb_active_preset_id');
+
+    const syncImgs = norm.images.map((u) => (u.startsWith(RV_IDB_PREFIX) ? (_rvRefToData.get(u) || '') : u)).filter(Boolean);
+    applyRevealBoardState(syncImgs, norm);
+
+    const hasIdb = norm.images.some((u) => u.startsWith(RV_IDB_PREFIX));
+    if (hasIdb) {
+        hydrateRvImages(norm.images).then((hydrated) => {
+            if (mySeq !== _rvHydrateSeq) return;
+            applyRevealBoardState(hydrated, norm);
+        });
+    }
+}
+
+function createRevealSetsLibrary() {
+    if (!window.KlassKitSets || IS_PLAYER_WINDOW) return null;
+    const mode = getGameMode();
+    const accentColor = mode === 'blur' ? 'green' : mode === 'zoom' ? 'orange' : 'pink';
+    return window.KlassKitSets.create({
+        id: 'reveal-picture',
+        appId: 'reveal-picture',
+        title: 'Picture Sets',
+        accentColor,
+        unitLabel: 'image',
+        unitLabelPlural: 'images',
+        untitledLabel: 'Untitled Set',
+        unsavedSessionLabel: 'Unsaved Pictures',
+        mountBar: '#sets-library-slot',
+        enableCtrlS: true,
+        storageKey: 'kk_reveal_picture_workspace_v1',
+        libraryKey: RV_SETS_LS_KEY,
+        metaKey: 'kk_reveal_picture_meta_v1',
+        cloudToolKey: 'reveal_picture',
+        onToast: (msg, type) => UI.showToast(msg, type === 'error' ? 'error' : type === 'success' ? 'success' : 'info'),
+        onStateChange: ({ currentId }) => {
+            app.activePresetId = currentId || 'workspace';
+            if (currentId) localStorage.setItem('mb_active_preset_id', currentId);
+            else localStorage.removeItem('mb_active_preset_id');
+        },
+        getWorkspace: () => ({
+            images: externalizeRvImages(Game.images),
+            currentIndex: Game.currentIndex || 0,
+            gridSize: Game.gridSize || 4,
+            revealedIndices: Array.isArray(Game.revealedIndices) ? Game.revealedIndices.slice() : []
+        }),
+        applyWorkspace: (wsData, ctx) => applyRvWorkspace(wsData, ctx),
+        createBlankWorkspace: () => {
+            applyRvWorkspace({
+                images: [],
+                currentIndex: 0,
+                gridSize: 4,
+                revealedIndices: []
+            }, { source: 'blank' });
+        },
+        isWorkspacePristine: (ws) => !Array.isArray(ws?.images) || ws.images.length === 0,
+        serializeSet: (payload, title) => {
+            const norm = normalizeRvWorkspace(payload);
+            return {
+                title,
+                images: norm.images,
+                currentIndex: norm.currentIndex,
+                gridSize: norm.gridSize,
+                revealedIndices: norm.revealedIndices
+            };
+        },
+        deserializeSet: (rec) => normalizeRvWorkspace(rec),
+        getSetMeta: (rec) => {
+            const count = Array.isArray(rec?.images) ? rec.images.length : 0;
+            return count === 1 ? '1 image' : `${count} images`;
+        },
+        exportSetPayload: (rawOrWs, title) => {
+            const norm = normalizeRvWorkspace(rawOrWs);
+            const exportImages = norm.images.map((u) => (u.startsWith(RV_IDB_PREFIX) && _rvRefToData.has(u) ? _rvRefToData.get(u) : u));
+            return {
+                app: 'klasskit-reveal-picture',
+                version: 2,
+                title,
+                currentIndex: norm.currentIndex,
+                gridSize: norm.gridSize,
+                revealedIndices: norm.revealedIndices,
+                images: exportImages
+            };
+        },
+        importSetPayload: (parsed) => {
+            if (!parsed || typeof parsed !== 'object') {
+                UI.showToast('Invalid JSON backup file', 'error');
+                return false;
+            }
+            const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.images) ? parsed.images : null);
+            if (!list) {
+                UI.showToast('Invalid Reveal Picture backup file', 'error');
+                return false;
+            }
+            applyRvWorkspace(normalizeRvWorkspace(parsed), { source: 'import-json' });
+            return {
+                title: String((!Array.isArray(parsed) && (parsed.title || parsed.name)) || 'Imported Pictures').trim() || 'Imported Pictures'
+            };
+        },
+        legacyImport: async ({ currentSets, deletedIds }) => {
+            const delMap = deletedIds || {};
+            const existing = Array.isArray(currentSets) ? currentSets : [];
+            const imported = [];
+
+            const storedPresets = await DB.getAllPresets();
+            const nonEmpty = (storedPresets || []).filter((p) => p && Array.isArray(p.images) && p.images.length > 0);
+
+            nonEmpty.forEach((p, idx) => {
+                const legId = p.id != null ? String(p.id) : 'legacy_rv_' + idx;
+                if (delMap[legId]) return;
+                if (existing.some((cs) => cs.id === legId)) return;
+                const norm = normalizeRvWorkspace(p);
+                if (norm.images.length === 0) return;
+                imported.push({
+                    id: legId,
+                    title: String(p.title || p.name || 'Saved Game').trim() || 'Saved Game',
+                    images: norm.images,
+                    currentIndex: norm.currentIndex,
+                    gridSize: norm.gridSize,
+                    revealedIndices: norm.revealedIndices,
+                    createdAt: Number(p.lastAccessed) || Date.now(),
+                    updatedAt: Number(p.lastAccessed) || Date.now(),
+                    lastUsed: Number(p.lastAccessed) || 0,
+                    usageCount: 0
+                });
+            });
+
+            if (nonEmpty.length === 0) {
+                const legacyImgs = await DB.migrateLegacyDB();
+                if (Array.isArray(legacyImgs) && legacyImgs.length > 0) {
+                    const mbId = 'legacy_rv_mysterybox';
+                    if (!delMap[mbId] && !existing.some((cs) => cs.id === mbId)) {
+                        imported.push({
+                            id: mbId,
+                            title: 'Migrated Offline DB',
+                            images: externalizeRvImages(legacyImgs),
+                            currentIndex: 0,
+                            gridSize: 4,
+                            revealedIndices: [],
+                            createdAt: Date.now(),
+                            updatedAt: Date.now(),
+                            lastUsed: Date.now(),
+                            usageCount: 0
+                        });
+                    }
+                }
+            }
+
+            if (imported.length === 0) return null;
+            const savedActiveId = localStorage.getItem('mb_active_preset_id');
+            const activeMatch = (savedActiveId && imported.find((s) => s.id === savedActiveId)) || imported[0];
+            return {
+                sets: imported,
+                workspace: activeMatch ? normalizeRvWorkspace(activeMatch) : null,
+                activeId: activeMatch ? activeMatch.id : null
+            };
+        },
+        parseCloudPayload: (raw) => {
+            if (!raw || typeof raw !== 'object') return null;
+            const deletedIds = raw.deletedIds && typeof raw.deletedIds === 'object' ? raw.deletedIds : {};
+            let localSets = [];
+            try {
+                const localRaw = localStorage.getItem(RV_SETS_LS_KEY);
+                if (localRaw) localSets = JSON.parse(localRaw) || [];
+            } catch (e) {}
+            const localMap = new Map(localSets.map((s) => [s.id, s]));
+
+            if (Array.isArray(raw.sets)) {
+                const sets = raw.sets.map((s) => {
+                    const norm = normalizeRvWorkspace(s);
+                    const lp = localMap.get(s.id);
+                    const mergedImages = norm.images.length > 0 ? norm.images : (lp && Array.isArray(lp.images) ? lp.images : []);
+                    return { ...s, ...norm, images: mergedImages };
+                });
+                const fallbackId = raw.activeSetId || raw.activePresetId || null;
+                return {
+                    sets,
+                    deletedIds,
+                    meta: raw.meta || (fallbackId ? { id: fallbackId } : null),
+                    workspace: raw.workspace ? normalizeRvWorkspace(raw.workspace) : null
+                };
+            }
+
+            if (Array.isArray(raw.presets)) {
+                const sets = raw.presets
+                    .filter((p) => p && Array.isArray(p.images) && p.images.length > 0)
+                    .map((p, idx) => {
+                        const id = p.id != null ? String(p.id) : 'legacy_rv_' + idx;
+                        const norm = normalizeRvWorkspace(p);
+                        const lp = localMap.get(id);
+                        const mergedImgs = (norm.images.length > 0 ? norm.images : []).concat(
+                            (lp && Array.isArray(lp.images) ? lp.images.filter((u) => u.startsWith(RV_IDB_PREFIX) && !norm.images.includes(u)) : [])
+                        );
+                        return {
+                            id,
+                            title: String(p.title || p.name || 'Saved Game').trim() || 'Saved Game',
+                            ...norm,
+                            images: mergedImgs,
+                            createdAt: Number(p.lastAccessed) || Date.now(),
+                            updatedAt: Number(p.lastAccessed) || Date.now()
+                        };
+                    });
+                const fallbackId = raw.activeSetId || raw.activePresetId || null;
+                return {
+                    sets,
+                    deletedIds,
+                    meta: fallbackId ? { id: fallbackId } : null,
+                    workspace: null
+                };
+            }
+            return null;
+        },
+        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+            const ws = normalizeRvWorkspace(workspace);
+            const cleanSets = (Array.isArray(sets) ? sets : []).map((s) => ({
+                ...s,
+                ...normalizeRvWorkspace(s)
+            }));
+            const legacyMetadata = cleanSets
+                .map((s) => ({
+                    id: s.id,
+                    title: s.title || 'Untitled Set',
+                    images: (s.images || []).filter((img) => typeof img === 'string' && img.startsWith('http')),
+                    currentIndex: s.currentIndex || 0,
+                    gridSize: s.gridSize || 4,
+                    lastAccessed: s.updatedAt || Date.now()
+                }))
+                .filter((p) => p.images.length > 0);
+            const activeHasCloud = legacyMetadata.some((p) => p.id === meta?.id);
+            return {
+                presets: legacyMetadata,
+                activePresetId: activeHasCloud ? meta.id : (legacyMetadata[0]?.id || null),
+                sets: cleanSets,
+                workspace: ws,
+                meta: meta || null,
+                activeSetId: meta?.id || null,
+                deletedIds: deletedIds || {},
+                v: 2
+            };
+        },
+        cloudAdapter: {
+            deleteSet: async (id, rec) => {
+                cleanupOrphanedRvMedia(collectRvMediaUrls(rec?.images), id);
+            }
+        }
+    });
+}
+
+const app = {
+    activePresetId: 'workspace',
+
+    async init() {
+        try {
+            if (typeof requireAuth === 'function') {
+                await requireAuth();
+            }
+            await DB.init();
+
+            _rvSetsLib = createRevealSetsLibrary();
+            if (_rvSetsLib) {
+                _rvSetsLib.initLocal();
+                await _rvSetsLib.runLegacyImport();
+                _rvSetsLib.renderBar();
+                if (typeof isSandbox !== 'function' || !isSandbox()) {
+                    await _rvSetsLib.syncFromCloud();
+                }
+            }
+        } catch (e) {
+            console.error("App Init Error:", e);
+            UI.showToast("Failed to initialize database", "error");
+        }
     },
 
     async saveCurrentState() {
-        if (!this.activePresetId) return;
-        const presetIndex = this.presets.findIndex(p => p.id === this.activePresetId);
-        if (presetIndex === -1) return;
-
-        const preset = this.presets[presetIndex];
-        preset.images = Game.images;
-        preset.currentIndex = Game.currentIndex;
-        preset.gridSize = Game.gridSize;
-        preset.revealedIndices = Game.revealedIndices || [];
-        preset.lastAccessed = Date.now();
-
-        if (preset.images && preset.images.length > 0) {
-            await DB.savePreset(preset);
-            localStorage.setItem('mb_active_preset_id', preset.id);
-            this.syncToCloud();
-        } else {
-            // Remove from DB if emptied so empty sets do not persist across reloads
-            await DB.deletePreset(preset.id);
-            this.syncToCloud();
-        }
-        this.renderPresetDropdown();
-    },
-
-    async switchPreset(id) {
-        if (id === this.activePresetId) return;
-        const prevPreset = this.presets.find(p => p.id === this.activePresetId);
-        const nextPreset = this.presets.find(p => p.id === id);
-        if (!nextPreset) return;
-
-        // Prune abandoned empty preset when switching to another preset
-        if (prevPreset && (!prevPreset.images || prevPreset.images.length === 0) && this.presets.length > 1) {
-            this.presets = this.presets.filter(p => p.id !== prevPreset.id);
-        }
-
-        this.loadPresetData(nextPreset);
-    },
-
-    async createNewPreset() {
-        const activePreset = this.presets.find(p => p.id === this.activePresetId);
-        if (activePreset && (!activePreset.images || activePreset.images.length === 0)) {
-            document.getElementById('preset-title')?.focus();
-            UI.showToast("Current session is already empty — add images to save it.", "info");
-            return;
-        }
-
-        const newPreset = {
-            id: 'preset_' + Date.now(),
-            title: `Session ${this.presets.length + 1}`,
-            images: [],
-            currentIndex: 0,
-            gridSize: 4,
-            lastAccessed: Date.now()
-        };
-
-        this.presets.unshift(newPreset); // Add to top (in-memory until images are added)
-        this.loadPresetData(newPreset);
-        document.getElementById('preset-title')?.focus();
-        UI.showToast("New session ready! Add images to save it.", "info");
-    },
-
-    async updatePresetTitle(newTitle) {
-        if (!this.activePresetId) return;
-        const presetIndex = this.presets.findIndex(p => p.id === this.activePresetId);
-        if (presetIndex === -1) return;
-
-        const trimmed = newTitle.trim();
-        if (!trimmed) {
-            document.getElementById('preset-title').value = this.presets[presetIndex].title;
-            return;
-        }
-
-        if (this.presets[presetIndex].title !== trimmed) {
-            this.presets[presetIndex].title = trimmed;
-            document.getElementById('preset-title').value = trimmed;
-            await this.saveCurrentState();
-            UI.showToast("Title saved", "success");
+        if (!_rvIsHydrating && _rvSetsLib) {
+            _rvSetsLib.markDirty({ syncBar: true });
         }
     },
-
-// --- DELETION LOGIC ---
-presetToDelete: null,
-    deleteCurrentPreset() {
-    if (this.presets.length <= 1) {
-        UI.showToast("Cannot delete the last remaining preset.", "error");
-        return;
-    }
-    const preset = this.presets.find(p => p.id === this.activePresetId);
-    if (!preset) return;
-
-    this.presetToDelete = preset;
-    document.getElementById('delete-preset-name').textContent = preset.title;
-    const modal = document.getElementById('delete-modal');
-    const content = document.getElementById('delete-modal-content');
-
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-
-    requestAnimationFrame(() => {
-        content.classList.remove('scale-95', 'opacity-0');
-        content.classList.add('scale-100', 'opacity-100');
-    });
-},
-
-closeDeleteModal() {
-    this.presetToDelete = null;
-    const modal = document.getElementById('delete-modal');
-    const content = document.getElementById('delete-modal-content');
-
-    content.classList.remove('scale-100', 'opacity-100');
-    content.classList.add('scale-95', 'opacity-0');
-
-    setTimeout(() => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-    }, 200);
-},
-
-    async confirmDeletePreset() {
-    if (!this.presetToDelete) return;
-
-    const idToDelete = this.presetToDelete.id;
-    await DB.deletePreset(idToDelete);
-
-    this.presets = this.presets.filter(p => p.id !== idToDelete);
-
-    this.closeDeleteModal();
-    UI.showToast("Preset deleted", "success");
-
-    // Load the first available
-    this.loadPresetData(this.presets[0]);
-    this.renderPresetDropdown();
-    this.syncToCloud();
-},
 
 openImageManager() {
     const modal = document.getElementById('image-manager-modal');
@@ -748,22 +760,22 @@ renderImageManagerList() {
     if (index < 0 || index >= Game.images.length) return;
 
     const url = Game.images[index];
-    if (url && url.includes('klasskit-media')) {
-        deleteMediaFromUrl(url).catch(e => console.error("Cloud delete failed", e));
-    }
-
     Game.images.splice(index, 1);
 
-    // Keep current index bounded
     if (Game.currentIndex >= Game.images.length) {
         Game.currentIndex = Math.max(0, Game.images.length - 1);
     }
 
     await this.saveCurrentState();
+    if (url && url.includes('klasskit-media')) {
+        cleanupOrphanedRvMedia([url], null);
+    }
     this.renderImageManagerList();
-
-    // Update game view
-    this.loadPresetData(this.presets.find(p => p.id === this.activePresetId));
+    applyRevealBoardState(Game.images, {
+        currentIndex: Game.currentIndex,
+        gridSize: Game.gridSize,
+        revealedIndices: Game.revealedIndices
+    });
     UI.showToast("Image removed", "success");
 },
 
@@ -776,11 +788,17 @@ renderImageManagerList() {
         iconColor: "red"
     });
     if (!confirmed) return;
+    const oldUrls = collectRvMediaUrls(Game.images);
     Game.images = [];
     Game.currentIndex = 0;
     await this.saveCurrentState();
+    cleanupOrphanedRvMedia(oldUrls, null);
     this.renderImageManagerList();
-    this.loadPresetData(this.presets.find(p => p.id === this.activePresetId));
+    applyRevealBoardState([], {
+        currentIndex: 0,
+        gridSize: Game.gridSize,
+        revealedIndices: []
+    });
     this.closeImageManager();
     UI.showToast("All images cleared", "success");
 }
@@ -1099,7 +1117,8 @@ const Game = {
     updateGridSize(val) {
         this.gridSize = parseInt(val);
         this.revealedIndices = []; // Indices are invalid if grid size changes
-        document.getElementById('grid-val').textContent = `${val} x ${val}`;
+        const gridVal = document.getElementById('grid-val');
+        if (gridVal) gridVal.textContent = `${val} x ${val}`;
         if (this.images.length > 0) this.buildGrid();
         broadcastState({ immediate: true });
         app.saveCurrentState();
@@ -1240,6 +1259,12 @@ window.addEventListener('drop', (e) => {
 
 // 4. Keyboard Shortcuts
 document.addEventListener('keydown', (e) => {
+    if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) {
+        return;
+    }
+    if (e.target?.closest?.('.kk-sets-root, .kk-sets-modal-overlay, .kk-sets-confirm-overlay, .kk-sets-drawer-overlay')) {
+        return;
+    }
     const tag = e.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
     if (Game.images.length === 0) return;

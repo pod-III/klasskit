@@ -1,7 +1,7 @@
 'use strict';
 
 Object.assign(app, {
-        /* --- PERSISTENCE & LIBRARY --- */
+        /* --- PERSISTENCE & LIBRARY (UNIFIED VIA KLASSKITSETS) --- */
         safeLocalSet(key, value) {
             try {
                 localStorage.setItem(key, value);
@@ -16,18 +16,16 @@ Object.assign(app, {
             }
         },
 
-        persistWorkspaceLocal() {
-            clearTimeout(this.saveDebounceTimer);
-            this.safeLocalSet(STORAGE_KEY, JSON.stringify(this.slides));
-            this.safeLocalSet(META_KEY, JSON.stringify({
-                id: this.currentDeckId,
-                title: this.currentDeckTitle,
-                unsaved: this.hasUnsavedChanges
-            }));
-        },
-
-        persistLibraryLocal() {
-            this.safeLocalSet(LIBRARY_KEY, JSON.stringify(this.library));
+        loadImageLibraryLocal() {
+            try {
+                const imgLibStr = localStorage.getItem(IMAGE_LIBRARY_KEY);
+                if (imgLibStr !== null) {
+                    this._hasImageLibraryStorage = true;
+                    this.imageLibrary = sanitizeImageLibrary(JSON.parse(imgLibStr));
+                }
+            } catch (e) {
+                console.warn('Could not parse local image library:', e);
+            }
         },
 
         persistImageLibraryLocal() {
@@ -35,64 +33,213 @@ Object.assign(app, {
             this.safeLocalSet(IMAGE_LIBRARY_KEY, JSON.stringify(this.imageLibrary));
         },
 
+        _applySlidesWorkspace(ws, ctx = {}) {
+            this._applyingSetsWorkspace = true;
+            try {
+                const rawSlides = Array.isArray(ws)
+                    ? ws
+                    : (ws && Array.isArray(ws.slides) ? ws.slides : []);
+                if (ctx && ctx.source === 'library') {
+                    this.pushHistory('load-deck');
+                }
+                this.slides = sanitizeDeckSchema(deepClone(rawSlides));
+                if (!this.slides.length) {
+                    this.slides = [sanitizeSlide({ id: createSlideId(), layout: 'hero', text: '', theme: 'auto', notes: '' }, 0)];
+                }
+                if (ctx && ctx.source === 'cloud') {
+                    this.registerImagesFromSlides(this.slides, 'Cloud Slide');
+                }
+                this.activeSlideIndex = 0;
+                this.render();
+            } finally {
+                this._applyingSetsWorkspace = false;
+            }
+        },
+
+        initSetsLibrary() {
+            if (this._setsLib || !window.KlassKitSets || typeof window.KlassKitSets.create !== 'function') {
+                return this._setsLib;
+            }
+            this._setsLib = window.KlassKitSets.create({
+                id: 'presentation-maker-sets',
+                appId: 'presentation-maker',
+                title: 'My Library',
+                accentColor: 'blue',
+                unitLabel: 'deck',
+                unitLabelPlural: 'decks',
+                untitledLabel: 'Untitled Deck',
+                unsavedSessionLabel: 'Unsaved Session',
+                mountBar: '#sets-library-slot',
+                enableCtrlS: true,
+                storageKey: STORAGE_KEY,
+                libraryKey: LIBRARY_KEY,
+                metaKey: META_KEY,
+                cloudToolKey: 'presentation_data',
+                onToast: (msg, type) => {
+                    const icon = type === 'success'
+                        ? 'circle-check'
+                        : type === 'error'
+                            ? 'circle-alert'
+                            : type === 'warning'
+                                ? 'triangle-alert'
+                                : 'folder-open';
+                    const tone = type === 'error' ? 'pink' : (type || 'blue');
+                    this.showToast(msg, icon, tone);
+                },
+                onStateChange: ({ currentId, currentTitle, hasUnsavedChanges, sets, syncStatusText }) => {
+                    this.library = sanitizeLibrary(sets || []);
+                    this.currentDeckId = currentId ?? null;
+                    this.currentDeckTitle = (typeof currentTitle === 'string' && currentTitle.trim())
+                        ? currentTitle.trim()
+                        : 'Untitled Deck';
+                    this.hasUnsavedChanges = Boolean(hasUnsavedChanges);
+                    const badge = document.getElementById('sync-badge');
+                    if (badge) {
+                        badge.textContent = syncStatusText === 'Cloud' ? 'Cloud Synced' : (syncStatusText || 'Local');
+                    }
+                    this.updateDeckHeaderUI();
+                },
+                getWorkspace: () => deepClone(this.slides),
+                applyWorkspace: (ws, ctx) => this._applySlidesWorkspace(ws, ctx),
+                createBlankWorkspace: () => {
+                    this._applyingSetsWorkspace = true;
+                    try {
+                        this.pushHistory('new-deck');
+                        const prev = this.slides;
+                        this.slides = [sanitizeSlide({ id: createSlideId(), layout: 'hero', text: '', theme: 'auto', notes: '' }, 0)];
+                        this.activeSlideIndex = 0;
+                        prev.forEach((s) => { if (s && s.image) this.cleanupUnreferencedImage(s.image); });
+                        this.render();
+                    } finally {
+                        this._applyingSetsWorkspace = false;
+                    }
+                },
+                isWorkspacePristine: (ws) => {
+                    const arr = Array.isArray(ws) ? ws : (ws && Array.isArray(ws.slides) ? ws.slides : []);
+                    return arr.length <= 1 && !arr[0]?.text?.trim() && !arr[0]?.image;
+                },
+                serializeSet: (payload) => {
+                    const arr = Array.isArray(payload) ? payload : (payload?.slides || this.slides || []);
+                    return { slides: sanitizeDeckSchema(deepClone(arr)) };
+                },
+                deserializeSet: (rec) => sanitizeDeckSchema(deepClone(rec?.slides || [])),
+                getSetMeta: (rec) => {
+                    const n = Array.isArray(rec?.slides) ? rec.slides.length : 0;
+                    return `${n} slide${n === 1 ? '' : 's'}`;
+                },
+                cloudAdapter: {
+                    deleteSet: async (_id, rec) => {
+                        this.library = sanitizeLibrary(this._setsLib ? this._setsLib.getSets() : []);
+                        (rec?.slides || []).forEach((s) => {
+                            if (s && s.image) this.cleanupUnreferencedImage(s.image);
+                        });
+                    }
+                },
+                buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+                    const wsSlides = Array.isArray(workspace) ? workspace : (workspace?.slides || this.slides || []);
+                    const cleanSlides = wsSlides.map((s) => ({
+                        ...s,
+                        image: (s.image && String(s.image).startsWith('klasskit-local:')) ? null : s.image
+                    }));
+                    const cleanLibrary = sanitizeLibrary(sets || []).map((deck) => ({
+                        ...deck,
+                        slides: (deck.slides || []).map((s) => ({
+                            ...s,
+                            image: (s.image && String(s.image).startsWith('klasskit-local:')) ? null : s.image
+                        }))
+                    }));
+                    const cleanImages = this.imageLibrary.filter((img) => img && img.src && !String(img.src).startsWith('klasskit-local:'));
+                    return {
+                        slides: cleanSlides,
+                        library: cleanLibrary,
+                        images: cleanImages,
+                        meta,
+                        deletedIds: (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {}
+                    };
+                },
+                parseCloudPayload: (cloudData) => {
+                    if (!cloudData || typeof cloudData !== 'object') return null;
+                    if (Array.isArray(cloudData.images)) {
+                        const cloudImgs = sanitizeImageLibrary(cloudData.images);
+                        let imgChanged = false;
+                        cloudImgs.forEach((ci) => {
+                            if (!this.imageLibrary.some((existing) => existing.src === ci.src)) {
+                                this.imageLibrary.push(ci);
+                                imgChanged = true;
+                            }
+                        });
+                        if (imgChanged) this.persistImageLibraryLocal();
+                    }
+                    const rawLib = Array.isArray(cloudData.library)
+                        ? cloudData.library
+                        : (Array.isArray(cloudData.sets) ? cloudData.sets : []);
+                    const rawWs = Array.isArray(cloudData.slides)
+                        ? sanitizeDeckSchema(cloudData.slides)
+                        : (Array.isArray(cloudData.workspace) ? sanitizeDeckSchema(cloudData.workspace) : null);
+                    return {
+                        sets: sanitizeLibrary(rawLib),
+                        workspace: rawWs,
+                        meta: cloudData.meta || null,
+                        deletedIds: (cloudData.deletedIds && typeof cloudData.deletedIds === 'object' && !Array.isArray(cloudData.deletedIds))
+                            ? cloudData.deletedIds
+                            : {}
+                    };
+                },
+                exportSetPayload: (recOrWs, title) => ({
+                    title: title || 'Untitled Deck',
+                    exportedAt: new Date().toISOString(),
+                    slides: Array.isArray(recOrWs) ? deepClone(recOrWs) : deepClone(recOrWs?.slides || this.slides)
+                }),
+                importSetPayload: async (parsed) => {
+                    const rawSlides = Array.isArray(parsed)
+                        ? parsed
+                        : (parsed && Array.isArray(parsed.slides)
+                            ? parsed.slides
+                            : (parsed && parsed.data && Array.isArray(parsed.data.slides) ? parsed.data.slides : null));
+                    if (!rawSlides) {
+                        this.showToast('Invalid deck JSON structure.', 'triangle-alert', 'orange');
+                        return false;
+                    }
+                    this._applyingSetsWorkspace = true;
+                    try {
+                        this.pushHistory('json-import');
+                        const prev = this.slides;
+                        this.slides = sanitizeDeckSchema(rawSlides);
+                        if (!this.slides.length) {
+                            this.slides = [sanitizeSlide({ id: createSlideId(), layout: 'hero', text: '', theme: 'auto', notes: '' }, 0)];
+                        }
+                        this.registerImagesFromSlides(this.slides, 'Imported');
+                        this.activeSlideIndex = 0;
+                        prev.forEach((s) => { if (s && s.image) this.cleanupUnreferencedImage(s.image); });
+                        this.render();
+                    } finally {
+                        this._applyingSetsWorkspace = false;
+                    }
+                    const nextTitle = (parsed && typeof parsed.title === 'string' && parsed.title.trim())
+                        ? parsed.title.trim().slice(0, 80)
+                        : 'Untitled Deck';
+                    return { title: nextTitle };
+                }
+            });
+            return this._setsLib;
+        },
+
         saveWorkspace(immediateCloud = false) {
             this.hasUnsavedChanges = true;
             this.updateDeckHeaderUI();
-
-            clearTimeout(this.saveDebounceTimer);
-            this.saveDebounceTimer = setTimeout(() => {
-                this.persistWorkspaceLocal();
-            }, 150);
-
-            if (immediateCloud) {
-                this.syncToCloud();
-            } else {
-                clearTimeout(this.cloudSyncTimer);
-                this.cloudSyncTimer = setTimeout(() => this.syncToCloud(), 1800);
+            if (!this._setsInitializing && !this._applyingSetsWorkspace && this._setsLib) {
+                this._setsLib.markDirty({ immediateCloud: Boolean(immediateCloud) });
             }
         },
 
         flushPendingSaves() {
-            clearTimeout(this.saveDebounceTimer);
-            this.persistWorkspaceLocal();
-            this.persistLibraryLocal();
+            this._setsLib?.flush();
             this.persistImageLibraryLocal();
         },
 
         async syncToCloud() {
-            if (typeof saveProgress !== 'function') return;
-            try {
-                const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
-                if (!user) return;
-
-                const cleanSlides = this.slides.map((s) => ({
-                    ...s,
-                    image: (s.image && String(s.image).startsWith('klasskit-local:')) ? null : s.image
-                }));
-
-                const cleanLibrary = this.library.map((deck) => ({
-                    ...deck,
-                    slides: (deck.slides || []).map((s) => ({
-                        ...s,
-                        image: (s.image && String(s.image).startsWith('klasskit-local:')) ? null : s.image
-                    }))
-                }));
-
-                const cleanImages = this.imageLibrary.filter((img) => img && img.src && !String(img.src).startsWith('klasskit-local:'));
-
-                await saveProgress('presentation_data', {
-                    slides: cleanSlides,
-                    library: cleanLibrary,
-                    images: cleanImages,
-                    meta: {
-                        id: this.currentDeckId,
-                        title: this.currentDeckTitle,
-                        unsaved: this.hasUnsavedChanges
-                    }
-                });
-            } catch (e) {
-                console.warn('Cloud sync skipped:', e);
-            }
+            if (!this._setsLib) return;
+            await this._setsLib.syncNow();
         },
 
         toggleLibrary(force) {
@@ -100,243 +247,38 @@ Object.assign(app, {
         },
 
         toggleLibraryDrawer(force) {
-            const drawer = document.getElementById('library-drawer');
-            if (!drawer) return;
-            const open = typeof force === 'boolean' ? force : !drawer.classList.contains('open');
-            drawer.classList.toggle('open', open);
-            if (open) {
-                this.renderLibrary();
-                setTimeout(() => {
-                    const search = document.getElementById('library-search');
-                    if (search) search.focus();
-                }, 140);
-            }
+            if (!this._setsLib) return;
+            if (force === true) this._setsLib.openLibrary();
+            else if (force === false) this._setsLib.closeLibrary();
+            else this._setsLib.toggleLibrary();
         },
 
         openSaveModal() {
-            const input = document.getElementById('deck-name-input');
-            const copyWrap = document.getElementById('save-as-copy-wrap');
-            const copyCheck = document.getElementById('save-as-copy-checkbox');
-            const modalTitle = document.getElementById('name-modal-title');
-
-            const isExisting = Boolean(this.currentDeckId && this.library.some((d) => d.id === this.currentDeckId));
-            if (modalTitle) modalTitle.textContent = isExisting ? 'Update Deck Details' : 'Save New Deck';
-            if (copyWrap) copyWrap.classList.toggle('is-hidden', !isExisting);
-            if (copyCheck) copyCheck.checked = false;
-
-            if (input) {
-                input.value = (this.currentDeckTitle && this.currentDeckTitle !== 'Untitled Deck')
-                    ? this.currentDeckTitle
-                    : '';
-            }
-            this.openModal('name-modal');
-            setTimeout(() => {
-                if (input) {
-                    input.focus();
-                    input.select();
-                }
-            }, 90);
+            this._setsLib?.openSaveModal();
         },
 
         manualSave() {
-            if (this.currentDeckId) {
-                const idx = this.library.findIndex((d) => d.id === this.currentDeckId);
-                if (idx !== -1) {
-                    this.library[idx].slides = deepClone(this.slides);
-                    this.library[idx].title = this.currentDeckTitle;
-                    this.library[idx].updated = Date.now();
-                    this.hasUnsavedChanges = false;
-                    this.persistLibraryLocal();
-                    this.persistWorkspaceLocal();
-                    this.syncToCloud();
-                    this.updateDeckHeaderUI();
-                    this.renderLibrary();
-                    this.showToast(`Saved "${this.currentDeckTitle}"`, 'circle-check', 'success');
-                    return;
-                }
-            }
-            this.openSaveModal();
+            return this._setsLib?.manualSave();
         },
 
-        confirmSaveDeck() {
-            const input = document.getElementById('deck-name-input');
-            const copyCheck = document.getElementById('save-as-copy-checkbox');
-            const rawTitle = (input ? input.value : '').trim();
-            const title = (rawTitle || 'Untitled Deck').slice(0, 80);
-            const saveAsCopy = Boolean(copyCheck && copyCheck.checked);
-
-            let deckId = this.currentDeckId;
-            if (!deckId || saveAsCopy || !this.library.some((d) => d.id === deckId)) {
-                deckId = `deck_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-            }
-
-            const existingIdx = this.library.findIndex((d) => d.id === deckId);
-            const record = {
-                id: deckId,
-                title,
-                slides: deepClone(this.slides),
-                updated: Date.now()
-            };
-
-            if (existingIdx !== -1) {
-                this.library[existingIdx] = record;
-            } else {
-                this.library.unshift(record);
-            }
-
-            this.currentDeckId = deckId;
-            this.currentDeckTitle = title;
-            this.hasUnsavedChanges = false;
-
-            this.persistLibraryLocal();
-            this.persistWorkspaceLocal();
-            this.syncToCloud();
-            this.closeModal('name-modal');
-            this.render();
-            this.renderLibrary();
-            this.showToast(`Deck saved: "${title}"`, 'circle-check', 'success');
-        },
-
-        async createNewDeck() {
-            if (this.hasUnsavedChanges && this.slides.some((s) => s.text.trim() || s.image)) {
-                const ok = await this.showModal('Start New Deck?', 'You have unsaved edits in your current workspace.', 'Start Fresh', 'file-plus');
-                if (!ok) return;
-            }
-            this.pushHistory('new-deck');
-            const prev = this.slides;
-            this.currentDeckId = null;
-            this.currentDeckTitle = 'Untitled Deck';
-            this.slides = [sanitizeSlide({ id: createSlideId(), layout: 'hero', text: '', theme: 'auto', notes: '' }, 0)];
-            this.activeSlideIndex = 0;
-            this.hasUnsavedChanges = false;
-
-            prev.forEach((s) => { if (s.image) this.cleanupUnreferencedImage(s.image); });
-            this.persistWorkspaceLocal();
-            this.syncToCloud();
-            this.toggleLibraryDrawer(false);
-            this.render();
-            this.renderLibrary();
-            this.showToast('Started a fresh deck', 'file-plus', 'blue');
+        createNewDeck() {
+            return this._setsLib?.createNew();
         },
 
         loadDeck(deckId) {
-            const deck = this.library.find((d) => d.id === deckId);
-            if (!deck) return;
-
-            this.pushHistory('load-deck');
-            this.slides = sanitizeDeckSchema(deepClone(deck.slides || []));
-            if (!this.slides.length) {
-                this.slides = [sanitizeSlide({ id: createSlideId(), layout: 'hero', text: '', theme: 'auto', notes: '' }, 0)];
-            }
-            this.currentDeckId = deck.id;
-            this.currentDeckTitle = deck.title || 'Untitled Deck';
-            this.activeSlideIndex = 0;
-            this.hasUnsavedChanges = false;
-
-            this.persistWorkspaceLocal();
-            this.toggleLibraryDrawer(false);
-            this.render();
-            this.renderLibrary();
-            this.showToast(`Loaded "${this.currentDeckTitle}"`, 'folder-open', 'blue');
+            return this._setsLib?.loadSet(deckId);
         },
 
         duplicateDeck(deckId) {
-            const deck = this.library.find((d) => d.id === deckId);
-            if (!deck) return;
-            const copy = {
-                id: `deck_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-                title: `${deck.title} (Copy)`.slice(0, 80),
-                slides: deepClone(deck.slides || []),
-                updated: Date.now()
-            };
-            this.library.unshift(copy);
-            this.persistLibraryLocal();
-            this.syncToCloud();
-            this.renderLibrary();
-            this.updateDeckHeaderUI();
-            this.showToast(`Duplicated "${deck.title}"`, 'copy', 'success');
+            return this._setsLib?.duplicateSet(deckId);
         },
 
-        async deleteDeck(deckId) {
-            const deck = this.library.find((d) => d.id === deckId);
-            if (!deck) return;
-            const ok = await this.showModal('Delete Saved Deck?', `Permanently delete "${deck.title}" from your Library?`, 'Delete', 'trash-2');
-            if (!ok) return;
-
-            const oldSlides = deck.slides || [];
-            this.library = this.library.filter((d) => d.id !== deckId);
-
-            if (this.currentDeckId === deckId) {
-                this.currentDeckId = null;
-                this.hasUnsavedChanges = true;
-            }
-
-            oldSlides.forEach((s) => {
-                if (s && s.image) this.cleanupUnreferencedImage(s.image);
-            });
-
-            this.persistLibraryLocal();
-            this.persistWorkspaceLocal();
-            this.syncToCloud();
-            this.renderLibrary();
-            this.updateDeckHeaderUI();
-            this.showToast(`Deleted "${deck.title}"`, 'trash-2', 'pink');
+        deleteDeck(deckId) {
+            return this._setsLib?.deleteSet(deckId);
         },
 
         renderLibrary() {
-            const list = document.getElementById('deck-list');
-            const badge = document.getElementById('library-count-badge');
-            if (badge) badge.textContent = String(this.library.length);
-            if (!list) return;
-
-            const searchEl = document.getElementById('library-search');
-            const query = (searchEl ? searchEl.value : '').trim().toLowerCase();
-            const filtered = query
-                ? this.library.filter((d) => (d.title || '').toLowerCase().includes(query))
-                : this.library;
-
-            if (!filtered.length) {
-                list.innerHTML = `
-                    <div class="p-6 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-600 text-center space-y-2">
-                        <i data-lucide="folder-open" class="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto"></i>
-                        <p class="text-xs font-extrabold text-slate-400">${query ? 'No decks match your search.' : 'No saved decks yet. Click Save to store your current deck!'}</p>
-                    </div>
-                `;
-                this.safeCreateIcons();
-                return;
-            }
-
-            list.innerHTML = filtered.map((deck) => {
-                const isActive = deck.id === this.currentDeckId;
-                const slideCount = Array.isArray(deck.slides) ? deck.slides.length : 0;
-                const dateLabel = new Date(deck.updated || Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-                return `
-                    <div data-deck-id="${escapeHTML(deck.id)}"
-                        class="group p-3.5 rounded-2xl border-3 transition-all cursor-pointer flex items-center justify-between gap-2 ${isActive ? 'bg-blue/10 border-blue shadow-hard-sm' : 'bg-white dark:bg-slate-800 border-dark/75 dark:border-slate-600 hover:border-blue'}">
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-1.5">
-                                ${isActive ? '<span class="w-2 h-2 rounded-full bg-blue flex-shrink-0"></span>' : ''}
-                                <h3 class="text-sm font-extrabold truncate text-dark dark:text-white">${escapeHTML(deck.title || 'Untitled Deck')}</h3>
-                            </div>
-                            <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-0.5">${slideCount} slide${slideCount === 1 ? '' : 's'} &middot; Updated ${escapeHTML(dateLabel)}</p>
-                        </div>
-                        <div class="flex items-center gap-1 flex-shrink-0">
-                            <button type="button" data-deck-action="duplicate" title="Duplicate deck"
-                                aria-label="Duplicate deck"
-                                class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-blue hover:bg-blue/10 transition-colors cursor-pointer">
-                                <i data-lucide="copy" class="w-4 h-4"></i>
-                            </button>
-                            <button type="button" data-deck-action="delete" title="Delete deck"
-                                aria-label="Delete deck"
-                                class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-pink hover:bg-pink/10 transition-colors cursor-pointer">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            this.safeCreateIcons();
+            this._setsLib?.renderLibrary();
         },
 
         /* --- SLIDE CRUD --- */
@@ -1656,94 +1598,11 @@ Object.assign(app, {
 
         /* --- EXPORT / IMPORT JSON / CLEAR --- */
         exportJSON() {
-            const payload = {
-                title: this.currentDeckTitle || 'Untitled Deck',
-                exportedAt: new Date().toISOString(),
-                slides: this.slides
-            };
-            const jsonStr = JSON.stringify(payload, null, 2);
-            const slug = (this.currentDeckTitle || 'slides').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'slides';
-            const filename = `klasskit_${slug}_${new Date().toISOString().split('T')[0]}.json`;
-
-            const a = document.createElement('a');
-            let objectUrl = null;
-            if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-                const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-                objectUrl = URL.createObjectURL(blob);
-                a.href = objectUrl;
-            } else {
-                a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(jsonStr);
-            }
-            a.download = filename;
-            if (document.body && typeof document.body.appendChild === 'function') {
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-            } else {
-                a.click();
-            }
-            if (objectUrl && typeof URL.revokeObjectURL === 'function') {
-                setTimeout(() => {
-                    try { URL.revokeObjectURL(objectUrl); } catch (e) { }
-                }, 1000);
-            }
-            this.showToast('JSON deck backup exported!', 'download', 'success');
+            return this._setsLib?.exportJSON();
         },
 
         triggerImport() {
-            const input = document.getElementById('importInput');
-            if (input) input.click();
-        },
-
-        async processImport(el) {
-            const file = el && el.files && el.files[0];
-            if (!file) return;
-
-            const confirmed = await this.showModal('Restore JSON Deck?', 'This will replace your active slides with the backup file.', 'Yes, Replace', 'upload');
-            if (!confirmed) {
-                el.value = '';
-                return;
-            }
-
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                try {
-                    const parsed = JSON.parse(String(e.target.result || ''));
-                    const rawSlides = Array.isArray(parsed)
-                        ? parsed
-                        : (parsed && Array.isArray(parsed.slides) ? parsed.slides : null);
-
-                    if (!rawSlides) {
-                        this.showToast('Invalid deck JSON structure.', 'triangle-alert', 'orange');
-                        return;
-                    }
-
-                    this.pushHistory('json-import');
-                    const prev = this.slides;
-                    this.slides = sanitizeDeckSchema(rawSlides);
-                    if (!this.slides.length) {
-                        this.slides = [sanitizeSlide({ id: createSlideId(), layout: 'hero', text: '', theme: 'auto', notes: '' }, 0)];
-                    }
-                    this.registerImagesFromSlides(this.slides, 'Imported');
-                    this.currentDeckId = null;
-                    if (parsed && typeof parsed.title === 'string' && parsed.title.trim()) {
-                        this.currentDeckTitle = parsed.title.trim().slice(0, 80);
-                    } else {
-                        this.currentDeckTitle = 'Untitled Deck';
-                    }
-                    this.activeSlideIndex = 0;
-                    prev.forEach((s) => { if (s.image) this.cleanupUnreferencedImage(s.image); });
-                    this.toggleLibraryDrawer(false);
-                    this.saveWorkspace();
-                    this.render();
-                    this.renderLibrary();
-                    this.showToast(`Restored ${this.slides.length} slide(s)!`, 'circle-check', 'success');
-                } catch (err) {
-                    this.showToast('Could not read JSON file.', 'circle-alert', 'pink');
-                }
-            };
-            reader.readAsText(file);
-            el.value = '';
+            this._setsLib?.triggerImportJSON();
         },
 
         async clear() {

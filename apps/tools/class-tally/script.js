@@ -18,56 +18,93 @@ const ClassTallyApp = (function () {
     let timerInterval = null;
     let rankingDebounceTimeout = null;
 
-    // --- IndexedDB ---
+    // --- Standardized Sets Library + Read-only Legacy Migration ---
     const DB_NAME = 'ClassTallyDB';
     const DB_VER = 1;
     const STATE_STORE = 'game_state';
     const SETS_STORE = 'class_sets';
+    let ctSetsLib = null;
+    let ctInitializing = true;
+    let ctApplyingWorkspace = false;
 
-    async function getAllClassSets() {
-        const saved = await loadProgress('class_tally_sets')
-        let sets = saved?.sets || []
-        // Backwards compatibility for legacy sets
-        let needsUpdate = false;
-        sets = sets.map(s => {
-            if (s.usageCount === undefined || s.lastUsed === undefined) {
-                s.usageCount = s.usageCount || 0;
-                s.lastUsed = s.lastUsed || s.createdAt || Date.now();
-                needsUpdate = true;
+    function normalizeStudentsList(list) {
+        return (Array.isArray(list) ? list : []).map(s => ({
+            ...s,
+            cardColor: s?.cardColor || '#3B82F6',
+            avatar: s?.avatar || '😀',
+            goodLogs: Array.isArray(s?.goodLogs) ? s.goodLogs : [],
+            badLogs: Array.isArray(s?.badLogs) ? s.badLogs : [],
+            isAbsent: Boolean(s?.isAbsent)
+        }));
+    }
+
+    function readLegacyClassTallyIDB() {
+        if (typeof indexedDB === 'undefined') return Promise.resolve({ sets: [], workspace: null });
+        return new Promise((resolve) => {
+            try {
+                const req = indexedDB.open(DB_NAME, DB_VER);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STATE_STORE)) db.createObjectStore(STATE_STORE);
+                    if (!db.objectStoreNames.contains(SETS_STORE)) db.createObjectStore(SETS_STORE, { keyPath: 'id', autoIncrement: true });
+                };
+                req.onsuccess = () => {
+                    const db = req.result;
+                    const out = { sets: [], workspace: null };
+                    const tasks = [];
+                    if (db.objectStoreNames.contains(SETS_STORE)) {
+                        tasks.push(new Promise((res) => {
+                            try {
+                                const tx = db.transaction(SETS_STORE, 'readonly');
+                                const r = tx.objectStore(SETS_STORE).getAll();
+                                r.onsuccess = () => { out.sets = r.result || []; res(); };
+                                r.onerror = () => res();
+                            } catch (_) { res(); }
+                        }));
+                    }
+                    if (db.objectStoreNames.contains(STATE_STORE)) {
+                        tasks.push(new Promise((res) => {
+                            try {
+                                const tx = db.transaction(STATE_STORE, 'readonly');
+                                const r = tx.objectStore(STATE_STORE).getAll();
+                                r.onsuccess = () => { out.workspace = (r.result && r.result[0]) || null; res(); };
+                                r.onerror = () => res();
+                            } catch (_) { res(); }
+                        }));
+                    }
+                    Promise.all(tasks).then(() => {
+                        try { db.close(); } catch (_) {}
+                        resolve(out);
+                    });
+                };
+                req.onerror = () => resolve({ sets: [], workspace: null });
+            } catch (_) {
+                resolve({ sets: [], workspace: null });
             }
-            return s;
         });
-        if (needsUpdate) saveProgress('class_tally_sets', { sets });
-        return sets;
     }
 
-    async function saveClassSetToDB(name, data) {
-        const sets = await getAllClassSets()
-        sets.push({
-            id: Date.now(),
-            name,
-            data,
-            createdAt: Date.now(),
-            lastUsed: Date.now(),
-            usageCount: 1
-        })
-        await saveProgress('class_tally_sets', { sets })
-    }
-
-    async function deleteClassSet(id) {
-        const sets = await getAllClassSets()
-        const filtered = sets.filter(s => s.id !== id)
-        await saveProgress('class_tally_sets', { sets: filtered })
-    }
-
-    async function updateClassSetInDB(id, data) {
-        const sets = await getAllClassSets();
-        const idx = sets.findIndex(s => s.id === id);
-        if (idx !== -1) {
-            sets[idx].data = data;
-            sets[idx].lastUsed = Date.now();
-            await saveProgress('class_tally_sets', { sets });
-        }
+    function normalizeClassSetRecord(s, fallbackPrefix = 'ct') {
+        if (!s || typeof s !== 'object') return null;
+        const inner = (s.data && typeof s.data === 'object') ? s.data : s;
+        const students = normalizeStudentsList(inner.students || s.students);
+        const good = inner.good || s.good || '⭐️';
+        const bad = inner.bad || s.bad || '⚠️';
+        const title = String(s.title || s.name || 'Untitled Class').trim() || 'Untitled Class';
+        const ts = s.lastUsed || s.updatedAt || s.updated || s.createdAt || Date.now();
+        return {
+            ...s,
+            id: s.id !== undefined && s.id !== null ? s.id : `${fallbackPrefix}_${Date.now()}`,
+            title,
+            name: title,
+            students,
+            good,
+            bad,
+            createdAt: s.createdAt || ts,
+            updatedAt: s.updatedAt || ts,
+            lastUsed: s.lastUsed || ts,
+            usageCount: s.usageCount || 0
+        };
     }
 
     const State = {
@@ -90,7 +127,6 @@ const ClassTallyApp = (function () {
         isAutoFit: true,
         showRankings: false,
         editingStudentId: null,
-        activeSetId: null,
         showAbsent: false,
         viewMode: 'grid', // grid, list
         isLiveRanking: false,
@@ -370,66 +406,229 @@ const ClassTallyApp = (function () {
 
     // --- PERSISTENCE ---
     const Persistence = {
-        save: () => {
-            const dataToSave = {
-                students: State.students,
-                sound: State.soundEnabled,
-                good: State.currentGood,
-                bad: State.currentBad,
-                pickedQueue: State.pickedQueue,
-                cardSize: State.cardSize,
-                isAutoFit: State.isAutoFit,
-                activeSetId: State.activeSetId,
-                showAbsent: State.showAbsent,
-                viewMode: State.viewMode
-            };
-            saveProgress('class_tally', dataToSave)
+        getWorkspaceData: () => ({
+            students: State.students,
+            sound: State.soundEnabled,
+            good: State.currentGood,
+            bad: State.currentBad,
+            pickedQueue: State.pickedQueue,
+            cardSize: State.cardSize,
+            isAutoFit: State.isAutoFit,
+            showAbsent: State.showAbsent,
+            viewMode: State.viewMode
+        }),
+        applyWorkspaceData: (o, ctx = {}) => {
+            ctApplyingWorkspace = true;
+            try {
+                if (o && typeof o === 'object') {
+                    State.students = normalizeStudentsList(o.students || []);
+                    if (o.sound !== undefined) State.soundEnabled = o.sound;
+                    if (o.good) State.currentGood = o.good;
+                    if (o.bad) State.currentBad = o.bad;
+                    State.pickedQueue = ctx && ctx.source === 'library' ? [] : (Array.isArray(o.pickedQueue) ? o.pickedQueue : []);
+                    if (o.cardSize !== undefined) State.cardSize = o.cardSize || 1;
+                    if (o.isAutoFit !== undefined) State.isAutoFit = !!o.isAutoFit;
+                    if (o.showAbsent !== undefined) State.showAbsent = !!o.showAbsent;
+                    if (o.viewMode) State.viewMode = o.viewMode;
+                } else {
+                    State.students = [];
+                    State.pickedQueue = [];
+                }
+                const studentIds = State.students.map(s => s.id);
+                State.pickedQueue = State.pickedQueue.filter(id => studentIds.includes(id));
+                if (State.pickedQueue.length > State.students.length) State.pickedQueue = [];
+                State.showRankings = false;
 
-            // Auto-save to the active set if one exists
-            if (State.activeSetId) {
-                Student.autoSaveActiveSet();
+                if (!ctInitializing) {
+                    UI.initEmojiPickers();
+                    UI.updateViewModeUI();
+                    UI.updateAutoFitUI();
+                    UI.updateShowAbsentUI();
+                    const soundBtn = document.getElementById('btn-sound');
+                    if (soundBtn) soundBtn.innerHTML = State.soundEnabled ? '<i data-lucide="volume-2" class="w-5 h-5"></i>' : '<i data-lucide="volume-x" class="w-5 h-5 text-red-400"></i>';
+                    UI.render();
+                    if (State.isAutoFit) UI.calculateAutoFitScale();
+                    else UI.setCardSize(State.cardSize);
+                }
+            } finally {
+                ctApplyingWorkspace = false;
             }
         },
-        load: async () => {
-            // Try cloud first, fall back to old localStorage keys (auto-migration)
-            let o = await loadProgress('class_tally')
-            if (!o) {
-                const old = localStorage.getItem('class_tally_v1')
-                    || localStorage.getItem('klasskit_tally_v5')
-                    || localStorage.getItem('klasskit_tally_v4_state')
-                if (old) {
-                    try { o = JSON.parse(old) } catch (e) { }
+        save: () => {
+            if (ctInitializing || ctApplyingWorkspace || !ctSetsLib) return;
+            ctSetsLib.markDirty();
+        },
+        initSets: async () => {
+            ctSetsLib = window.KlassKitSets.create({
+                id: 'class-tally-sets',
+                appId: 'class-tally',
+                title: 'My Classes',
+                accentColor: 'blue',
+                unitLabel: 'class',
+                unitLabelPlural: 'classes',
+                untitledLabel: 'Untitled Class',
+                unsavedSessionLabel: 'Unsaved Class',
+                mountBar: '#sets-library-slot',
+                barVariant: 'inline',
+                themeClass: 'ct-sets-theme',
+                storageKey: 'klasskit_class_tally_workspace_v1',
+                libraryKey: 'klasskit_class_tally_sets_v1',
+                cloudToolKey: 'class_tally',
+                enableCtrlS: true,
+                onToast: showToast,
+                getWorkspace: () => Persistence.getWorkspaceData(),
+                applyWorkspace: (ws, ctx) => Persistence.applyWorkspaceData(ws, ctx),
+                createBlankWorkspace: () => Persistence.applyWorkspaceData({
+                    students: [],
+                    sound: State.soundEnabled,
+                    good: State.currentGood,
+                    bad: State.currentBad,
+                    pickedQueue: [],
+                    cardSize: State.cardSize,
+                    isAutoFit: State.isAutoFit,
+                    showAbsent: false,
+                    viewMode: State.viewMode
+                }, { source: 'blank' }),
+                isWorkspacePristine: (ws) => !ws || !Array.isArray(ws.students) || ws.students.length === 0,
+                serializeSet: (ws) => ({
+                    students: normalizeStudentsList(ws?.students || []),
+                    good: ws?.good || State.currentGood || '⭐️',
+                    bad: ws?.bad || State.currentBad || '⚠️'
+                }),
+                deserializeSet: (rec) => {
+                    const inner = (rec && rec.data && typeof rec.data === 'object') ? rec.data : (rec || {});
+                    return {
+                        students: normalizeStudentsList(inner.students || rec?.students || []),
+                        good: inner.good || rec?.good || '⭐️',
+                        bad: inner.bad || rec?.bad || '⚠️'
+                    };
+                },
+                getSetMeta: (rec) => {
+                    const inner = (rec && rec.data && typeof rec.data === 'object') ? rec.data : (rec || {});
+                    const count = Array.isArray(inner.students) ? inner.students.length : (Array.isArray(rec?.students) ? rec.students.length : 0);
+                    return `${count} student${count === 1 ? '' : 's'}`;
+                },
+                legacyImport: async ({ currentSets, currentWorkspace, deletedIds }) => {
+                    const deleted = (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {};
+                    const existingIds = new Set((currentSets || []).map(s => String(s.id)));
+                    const importedSets = [];
+                    let legacyWs = null;
+
+                    // 1. Non-destructive read from IndexedDB ClassTallyDB
+                    const idbData = await readLegacyClassTallyIDB();
+                    for (let i = 0; i < (idbData.sets || []).length; i++) {
+                        const raw = idbData.sets[i];
+                        if (!raw || typeof raw !== 'object') continue;
+                        const id = raw.id != null ? `legacy-ct-idb-${raw.id}` : `legacy-ct-idb-${i}`;
+                        if (deleted[id] || existingIds.has(id)) continue;
+                        const norm = normalizeClassSetRecord({ ...raw, id }, 'legacy-ct-idb');
+                        if (norm) {
+                            importedSets.push(norm);
+                            existingIds.add(id);
+                        }
+                    }
+
+                    // 2. Non-destructive read from prog_class_tally_sets localStorage key
+                    try {
+                        const rawSets = localStorage.getItem('prog_class_tally_sets');
+                        if (rawSets) {
+                            const parsedSets = JSON.parse(rawSets);
+                            const arr = Array.isArray(parsedSets) ? parsedSets : (Array.isArray(parsedSets?.sets) ? parsedSets.sets : []);
+                            for (let i = 0; i < arr.length; i++) {
+                                const raw = arr[i];
+                                if (!raw || typeof raw !== 'object') continue;
+                                const id = raw.id != null ? String(raw.id) : `legacy-ct-ls-${i}`;
+                                if (deleted[id] || existingIds.has(id)) continue;
+                                const norm = normalizeClassSetRecord({ ...raw, id }, 'legacy-ct-ls');
+                                if (norm) {
+                                    importedSets.push(norm);
+                                    existingIds.add(id);
+                                }
+                            }
+                        }
+                    } catch (_) {}
+
+                    // 3. Non-destructive read from legacy workspace localStorage keys
+                    if (!currentWorkspace) {
+                        for (const k of ['class_tally_v1', 'klasskit_tally_v5', 'klasskit_tally_v4_state', 'prog_class_tally']) {
+                            try {
+                                const raw = localStorage.getItem(k);
+                                if (raw) {
+                                    const parsed = JSON.parse(raw);
+                                    if (parsed && typeof parsed === 'object') {
+                                        legacyWs = parsed;
+                                        break;
+                                    }
+                                }
+                            } catch (_) {}
+                        }
+                        if (!legacyWs && idbData.workspace && typeof idbData.workspace === 'object') {
+                            legacyWs = idbData.workspace;
+                        }
+                    }
+
+                    if (!importedSets.length && !legacyWs) return null;
+                    return { sets: importedSets, workspace: legacyWs };
+                },
+                cloudAdapter: {
+                    loadAll: async () => {
+                        let wsRaw = null;
+                        let setsRaw = null;
+                        try {
+                            [wsRaw, setsRaw] = await Promise.all([
+                                loadProgress('class_tally'),
+                                loadProgress('class_tally_sets')
+                            ]);
+                        } catch (_) {}
+
+                        const rawList = Array.isArray(setsRaw)
+                            ? setsRaw
+                            : (setsRaw && Array.isArray(setsRaw.sets) ? setsRaw.sets : []);
+                        const sets = rawList.map((s, idx) => normalizeClassSetRecord(s, `cloud-ct-${idx}`)).filter(Boolean);
+                        const meta = (setsRaw && !Array.isArray(setsRaw) && setsRaw.meta) ? setsRaw.meta : (wsRaw?.activeSetId ? { id: wsRaw.activeSetId } : null);
+                        const deletedIds = (setsRaw && !Array.isArray(setsRaw) && setsRaw.deletedIds && typeof setsRaw.deletedIds === 'object' && !Array.isArray(setsRaw.deletedIds))
+                            ? setsRaw.deletedIds
+                            : {};
+                        return {
+                            workspace: (wsRaw && typeof wsRaw === 'object') ? wsRaw : null,
+                            sets,
+                            meta,
+                            deletedIds
+                        };
+                    },
+                    saveWorkspace: async (ws, { id, title, unsaved, deletedIds, sets }) => {
+                        const safeSets = (sets || []).map(s => {
+                            const norm = normalizeClassSetRecord(s);
+                            return {
+                                ...norm,
+                                data: {
+                                    students: norm.students || [],
+                                    good: norm.good || '⭐️',
+                                    bad: norm.bad || '⚠️'
+                                }
+                            };
+                        });
+                        await Promise.all([
+                            saveProgress('class_tally', { ...(ws || {}), activeSetId: id ?? null, updatedAt: Date.now() }),
+                            saveProgress('class_tally_sets', {
+                                sets: safeSets,
+                                meta: { id: id ?? null, title, unsaved: !!unsaved, updated: Date.now() },
+                                deletedIds: deletedIds || {}
+                            })
+                        ]);
+                    }
                 }
+            });
+
+            const boot = ctSetsLib.initLocal();
+            if (boot && boot.workspace) {
+                Persistence.applyWorkspaceData(boot.workspace, { source: 'local' });
+            } else {
+                State.students = normalizeStudentsList(State.students);
             }
-            if (o) {
-                try {
-                    State.students = o.students || []
-                    State.soundEnabled = o.sound !== undefined ? o.sound : true
-                    State.currentGood = o.good || '⭐️'
-                    State.currentBad = o.bad || '⚠️'
-                    State.pickedQueue = o.pickedQueue || []
-                    State.cardSize = o.cardSize || 1
-                    State.isAutoFit = o.isAutoFit !== undefined ? o.isAutoFit : true
-                    State.activeSetId = o.activeSetId || null
-                    State.showAbsent = o.showAbsent || false
-                    State.viewMode = o.viewMode || 'grid'
-                } catch (e) {
-                    console.error('Error loading saved state:', e)
-                    State.students = []
-                    State.pickedQueue = []
-                }
-            }
-            State.students = State.students.map(s => ({
-                ...s,
-                cardColor: s.cardColor || '#3B82F6',
-                avatar: s.avatar || '😀',
-                goodLogs: s.goodLogs || [],
-                badLogs: s.badLogs || [],
-                isAbsent: s.isAbsent || false
-            }))
-            const studentIds = State.students.map(s => s.id)
-            State.pickedQueue = State.pickedQueue.filter(id => studentIds.includes(id))
-            if (State.pickedQueue.length > State.students.length) State.pickedQueue = []
+            ctSetsLib.renderBar();
+            await ctSetsLib.runLegacyImport();
+            await ctSetsLib.syncFromCloud();
         }
     };
 
@@ -603,21 +802,11 @@ const ClassTallyApp = (function () {
 
             document.getElementById('bulk-import-input').value = '';
             State.showRankings = false;
-            UI.hideManageClassesModal();
+            UI.hideBulkImportModal();
             Persistence.save();
             UI.render();
             Audio.playGood();
             showToast(`Imported ${names.length} student${names.length === 1 ? '' : 's'}!`, 'success');
-        },
-
-        autoSaveActiveSet: async () => {
-            if (!State.activeSetId) return;
-            const clone = JSON.parse(JSON.stringify({
-                students: State.students,
-                good: State.currentGood,
-                bad: State.currentBad
-            }));
-            await updateClassSetInDB(State.activeSetId, clone);
         },
 
         toggleAbsent: (id) => {
@@ -958,172 +1147,24 @@ const ClassTallyApp = (function () {
             if (saved === 'dark') document.documentElement.classList.add('dark');
             else document.documentElement.classList.remove('dark');
         },
+        showBulkImportModal: () => {
+            const modal = document.getElementById('bulk-import-modal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.remove('opacity-0'), 10);
+            lucide.createIcons();
+        },
+        hideBulkImportModal: () => {
+            const modal = document.getElementById('bulk-import-modal');
+            if (!modal) return;
+            modal.classList.add('opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        },
         showManageClassesModal: () => {
-            document.getElementById('manage-classes-modal').classList.remove('hidden');
-            setTimeout(() => document.getElementById('manage-classes-modal').classList.remove('opacity-0'), 10);
-            UI.renderClassSets();
+            ctSetsLib?.openLibrary();
         },
         hideManageClassesModal: () => {
-            document.getElementById('manage-classes-modal').classList.add('opacity-0');
-            setTimeout(() => document.getElementById('manage-classes-modal').classList.add('hidden'), 300);
-        },
-        setManagerView: (v) => {
-            document.querySelectorAll('.tab-mgr-btn').forEach(b => {
-                b.classList.remove('bg-white', 'dark:bg-slate-800', 'shadow', 'shadow-slate-200/50', 'dark:shadow-none', 'text-brand-blue');
-                b.classList.add('text-slate-500', 'hover:text-slate-700', 'dark:text-slate-400', 'dark:hover:text-white');
-            });
-            const activeBtn = document.getElementById(`tab-mgr-${v}`);
-            activeBtn.classList.remove('text-slate-500', 'hover:text-slate-700', 'dark:text-slate-400', 'dark:hover:text-white');
-            activeBtn.classList.add('bg-white', 'dark:bg-slate-800', 'shadow', 'shadow-slate-200/50', 'dark:shadow-none', 'text-brand-blue');
-
-            document.querySelectorAll('.tab-mgr-content').forEach(c => c.classList.add('hidden'));
-            document.getElementById(`mgr-content-${v}`).classList.remove('hidden');
-        },
-        saveCurrentClass: async () => {
-            const nameInput = document.getElementById('class-set-name');
-            const name = nameInput.value.trim();
-            if (!name || State.students.length === 0) return;
-            const clone = JSON.parse(JSON.stringify({
-                students: State.students,
-                good: State.currentGood,
-                bad: State.currentBad
-            }));
-            await saveClassSetToDB(name, clone);
-            nameInput.value = '';
-            UI.renderClassSets();
-        },
-        loadClassSet: async (set) => {
-            const data = set.data;
-            State.students = data.students || [];
-            State.currentGood = data.good || '⭐️';
-            State.currentBad = data.bad || '⚠️';
-            State.pickedQueue = [];
-            State.showRankings = false;
-            State.activeSetId = set.id;
-
-            // Update usage stats
-            const sets = await getAllClassSets();
-            const idx = sets.findIndex(s => s.id === set.id);
-            if (idx !== -1) {
-                sets[idx].usageCount = (sets[idx].usageCount || 0) + 1;
-                sets[idx].lastUsed = Date.now();
-                await saveProgress('class_tally_sets', { sets });
-            }
-
-            Persistence.save();
-            UI.initEmojiPickers();
-            UI.render();
-            UI.hideManageClassesModal();
-            UI.updateActiveIndicator();
-        },
-        newSet: () => {
-            State.students = [];
-            State.activeSetId = null;
-            State.pickedQueue = [];
-            State.showRankings = false;
-            Persistence.save();
-            UI.render();
-            UI.hideManageClassesModal();
-            UI.updateActiveIndicator();
-        },
-        updateActiveIndicator: async () => {
-            const indicator = document.getElementById('active-set-indicator');
-            const nameEl = document.getElementById('active-set-name');
-            if (!indicator || !nameEl) return;
-
-            if (State.activeSetId) {
-                const sets = await getAllClassSets();
-                const active = sets.find(s => s.id === State.activeSetId);
-                if (active) {
-                    indicator.classList.remove('hidden');
-                    nameEl.textContent = `Editing: ${active.name}`;
-                } else {
-                    State.activeSetId = null;
-                    indicator.classList.add('hidden');
-                }
-            } else {
-                indicator.classList.add('hidden');
-            }
-        },
-        renderClassSets: async () => {
-            const list = document.getElementById('classes-list');
-            const sortVal = document.getElementById('sets-sort')?.value || 'recent';
-            if (!list) return;
-
-            let sets = await getAllClassSets();
-
-            // Sorting logic
-            if (sortVal === 'alpha') {
-                sets.sort((a, b) => a.name.localeCompare(b.name));
-            } else if (sortVal === 'used') {
-                sets.sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0));
-            } else {
-                // Recent
-                sets.sort((a, b) => (b.lastUsed || b.createdAt || 0) - (a.lastUsed || a.createdAt || 0));
-            }
-
-            if (sets.length === 0) {
-                list.innerHTML = `
-                    <div class="flex flex-col items-center justify-center py-8 text-slate-400 opacity-60">
-                        <i data-lucide="folder-search" class="w-8 h-8 mb-2"></i>
-                        <p class="text-xs italic font-bold">No saved classes yet.</p>
-                    </div>
-                `;
-                lucide.createIcons();
-                return;
-            }
-
-            list.innerHTML = '';
-            sets.forEach(set => {
-                const isActive = set.id === State.activeSetId;
-                const activeClass = isActive ? 'border-brand-orange ring-2 ring-brand-orange/10 bg-orange-50/30' : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-700';
-
-                const item = document.createElement('div');
-                item.className = `flex items-center gap-3 p-3 border rounded-2xl hover:border-brand-blue/40 transition-all group ${activeClass}`;
-                const count = set.data?.students?.length || 0;
-                const usage = set.usageCount || 0;
-
-                item.innerHTML = `
-                    <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg shrink-0 border border-black/5">
-                        ${isActive ? '🔥' : '🏫'}
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center gap-2">
-                            <p class="text-sm font-black text-slate-700 dark:text-white truncate">${set.name}</p>
-                            ${isActive ? '<span class="text-[7px] font-black bg-brand-orange text-white px-1.5 py-0.5 rounded-full">ACTIVE</span>' : ''}
-                        </div>
-                        <div class="flex items-center gap-2 mt-0.5">
-                            <p class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">${count} Students</p>
-                            <span class="w-1 h-1 rounded-full bg-slate-300"></span>
-                            <p class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">${usage} Plays</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <button class="set-load p-2 bg-brand-blue/10 text-brand-blue rounded-xl border border-brand-blue/20 hover:bg-brand-blue hover:text-white transition-all transform active:scale-90" title="Load Class">
-                            <i data-lucide="upload" class="w-4 h-4 pointer-events-none"></i>
-                        </button>
-                        <button class="set-del p-2 bg-slate-100 dark:bg-slate-800 text-slate-400 hover:bg-brand-pink hover:text-white rounded-xl border border-slate-100 dark:border-slate-700 transition-all transform active:scale-90" title="Delete">
-                            <i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>
-                        </button>
-                    </div>`;
-
-                item.querySelector('.set-load').onclick = () => UI.loadClassSet(set);
-                item.querySelector('.set-del').onclick = async (e) => {
-                    e.stopPropagation();
-                    UI.showConfirmationModal('Delete Class?', `Are you sure you want to delete "${set.name}"?`, 'Delete', async (y) => {
-                        if (y) {
-                            await deleteClassSet(set.id);
-                            if (State.activeSetId === set.id) {
-                                State.activeSetId = null;
-                                UI.updateActiveIndicator();
-                            }
-                            UI.renderClassSets();
-                        }
-                    });
-                };
-                list.appendChild(item);
-            });
-            lucide.createIcons();
+            UI.hideBulkImportModal();
         },
         toggleSettings: () => { document.getElementById('toolbar').classList.toggle('hidden'); document.getElementById('toolbar').classList.toggle('flex'); },
         toggleShowAbsent: () => {
@@ -1659,7 +1700,8 @@ const ClassTallyApp = (function () {
     return {
         init: async () => {
             UI.initTheme();
-            await Persistence.load();
+            await Persistence.initSets();
+            ctInitializing = false;
             CanvasDraw.init('signature-canvas');
             UI.initEmojiPickers();
             Keyboard.init();
@@ -1667,7 +1709,6 @@ const ClassTallyApp = (function () {
             UI.render();
             UI.updateViewModeUI();
             UI.updateAutoFitUI();
-            UI.renderClassSets();
 
             if (State.isAutoFit) {
                 UI.calculateAutoFitScale();
@@ -1684,7 +1725,6 @@ const ClassTallyApp = (function () {
             document.addEventListener('click', UI.closeAllDropdowns);
             document.getElementById('btn-sound').innerHTML = State.soundEnabled ? '<i data-lucide="volume-2" class="w-5 h-5"></i>' : '<i data-lucide="volume-x" class="w-5 h-5 text-red-400"></i>';
             lucide.createIcons();
-            UI.updateActiveIndicator();
             UI.updateShowAbsentUI();
         },
         Student, Teams, UI, Timer, CanvasDraw, Keyboard, Tooltip

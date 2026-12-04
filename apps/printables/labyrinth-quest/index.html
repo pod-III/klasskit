@@ -49,6 +49,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script src="/supabase.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -551,21 +552,8 @@
             <!-- Scrollable Controls -->
             <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-5 bg-white dark:bg-slate-900">
 
-                <!-- Active Set Banner -->
-                <div id="active-set-banner" class="hidden animate-pop-in p-2.5 rounded-xl bg-blue/10 dark:bg-blue/20 border-2 border-blue flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <div class="w-7 h-7 rounded-lg bg-blue text-white flex items-center justify-center shrink-0 border-2 border-dark">
-                            <i data-lucide="bookmark-check" class="w-3.5 h-3.5"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <p class="text-[9px] font-bold uppercase tracking-wider text-blue leading-none">Active Set</p>
-                            <p id="active-set-name" class="text-xs font-extrabold truncate mt-0.5"></p>
-                        </div>
-                    </div>
-                    <button id="close-set-btn" type="button" title="Detach from saved set" class="p-1 rounded-lg hover:bg-blue/20 text-slate-500 dark:text-slate-300">
-                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
+                <!-- Standardized Sets Library Control Bar -->
+                <div id="sets-library-slot" class="shrink-0"></div>
 
                 <!-- Labyrinth Structure -->
                 <div class="space-y-2">
@@ -684,34 +672,6 @@ Act out a job and let your partner guess it! | 50</textarea>
                     class="w-full btn-chunky bg-green text-dark py-3 rounded-xl text-lg tracking-wide flex items-center justify-center gap-2">
                     <i data-lucide="sparkles" class="w-5 h-5"></i> BUILD LABYRINTH
                 </button>
-
-                <!-- Library (Saved Sets) -->
-                <div class="pt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-700 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <label for="library-sort" class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Library (<span id="saved-count">0</span>)</label>
-                        <div class="flex items-center gap-1.5">
-                            <select id="library-sort" aria-label="Sort saved sets"
-                                class="p-1 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-dark dark:text-white font-bold text-[10px] focus:outline-none">
-                                <option value="recent">Recent</option>
-                                <option value="alpha">A–Z</option>
-                                <option value="popular">Popular</option>
-                            </select>
-                            <button id="new-set-btn" type="button" title="Reset Workspace"
-                                class="p-1.5 bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 rounded-lg hover:brightness-95 font-bold text-[10px] flex items-center gap-1">
-                                <i data-lucide="plus" class="w-3 h-3"></i> NEW
-                            </button>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <input id="set-name-input" type="text" placeholder="Set name..." aria-label="Preset set name"
-                            class="flex-1 min-w-0 p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-dark dark:text-white font-bold text-xs focus:outline-none focus:border-blue" />
-                        <button id="save-set-btn" type="button" title="Save Set"
-                            class="btn-chunky bg-pink text-white px-3 py-2 rounded-lg text-xs flex items-center gap-1 shrink-0">
-                            <i data-lucide="save" class="w-3.5 h-3.5"></i> SAVE
-                        </button>
-                    </div>
-                    <div id="library-list" class="space-y-1.5 max-h-44 overflow-y-auto custom-scrollbar pr-1"></div>
-                </div>
             </div>
 
             <!-- Footer Actions -->
@@ -879,46 +839,6 @@ Act out a job and let your partner guess it! | 50</textarea>
                 </div>
                 <div class="flex justify-end pt-1">
                     <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2 rounded-xl text-xs bg-green text-dark">Got It!</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- SAVE SET MODAL -->
-    <div id="saveModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-sm rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-blue/10 flex items-center gap-3">
-                <div class="w-11 h-11 rounded-2xl bg-blue flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
-                    <i data-lucide="bookmark-plus" class="w-5 h-5 text-white"></i>
-                </div>
-                <div>
-                    <h3 class="text-base font-heading font-bold text-dark dark:text-white uppercase leading-tight">Save Maze Set</h3>
-                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Keep this labyrinth in your library</p>
-                </div>
-            </div>
-            <div class="p-5 space-y-4">
-                <input id="save-set-input" type="text" placeholder="e.g., Unit 5 Speaking Labyrinth"
-                    class="w-full px-3.5 py-2.5 text-sm font-bold bg-slate-50 dark:bg-slate-900 text-dark dark:text-white border-2 border-dark dark:border-slate-500 rounded-xl outline-none focus:border-blue" />
-                <div class="flex gap-2">
-                    <button id="save-modal-cancel" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-xs">Cancel</button>
-                    <button id="save-modal-confirm" type="button" class="flex-1 btn-chunky bg-green text-dark py-2.5 rounded-xl text-xs">Save Set</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- CONFIRM MODAL -->
-    <div id="confirmModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-sm rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-6 text-center">
-                <div class="w-14 h-14 rounded-2xl bg-pink/15 flex items-center justify-center border-3 border-dark shadow-hard-sm mx-auto mb-3">
-                    <i data-lucide="alert-triangle" class="w-7 h-7 text-pink"></i>
-                </div>
-                <h3 id="confirmTitle" class="text-lg font-heading font-bold text-dark dark:text-white uppercase mb-1">Are you sure?</h3>
-                <p id="confirmMessage" class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-5">This action cannot be undone.</p>
-                <div class="flex gap-2">
-                    <button id="confirmBtnNo" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-xs">Cancel</button>
-                    <button id="confirmBtnYes" type="button" class="flex-1 btn-chunky bg-pink text-white py-2.5 rounded-xl text-xs">Yes, Continue</button>
                 </div>
             </div>
         </div>
@@ -1403,27 +1323,16 @@ Act out a job and let your partner guess it! | 50</textarea>
                 fullBoardPrint: $('full-board-print'),
                 boardBackground: $('board-background'),
                 pageStyle: $('page-style'),
-                librarySort: $('library-sort'),
-                libraryList: $('library-list'),
-                savedCount: $('saved-count'),
-                newSetBtn: $('new-set-btn'),
-                setNameInput: $('set-name-input'),
-                saveSetBtn: $('save-set-btn'),
-                activeSetBanner: $('active-set-banner'),
-                activeSetName: $('active-set-name'),
-                closeSetBtn: $('close-set-btn'),
             };
 
             let currentMaze = null;
-            let activeSetId = null;
             let showAnswers = false;
             let zoomLevel = 1;
             let spotlightId = null;
             let collectedIds = new Set();
             let escapeClaimed = false;
             let soundOn = true;
-            let cloudSaveTimer = null;
-            let activeConfirmCancel = null;
+            let lqSetsLib = null;
 
             const choice = (name, fallback) => document.querySelector(`input[name="${name}"]:checked`)?.value || fallback;
             const setRadio = (name, val) => {
@@ -1507,27 +1416,10 @@ Act out a job and let your partner guess it! | 50</textarea>
             }
 
             function showConfirm(title, message) {
-                return new Promise((resolve) => {
-                    const modal = $('confirmModal');
-                    $('confirmTitle').textContent = title;
-                    $('confirmMessage').textContent = message;
-                    modal.classList.remove('hidden');
-                    modal.classList.add('flex');
-                    hydrateIcons(modal);
-                    const done = (val) => {
-                        modal.classList.add('hidden');
-                        modal.classList.remove('flex');
-                        $('confirmBtnYes').onclick = null;
-                        $('confirmBtnNo').onclick = null;
-                        modal.onclick = null;
-                        activeConfirmCancel = null;
-                        resolve(val);
-                    };
-                    activeConfirmCancel = () => done(false);
-                    $('confirmBtnYes').onclick = () => done(true);
-                    $('confirmBtnNo').onclick = () => done(false);
-                    modal.onclick = (e) => { if (e.target === modal) done(false); };
-                });
+                if (lqSetsLib) {
+                    return lqSetsLib.confirm(title, message, 'Yes, Continue', 'triangle-alert', 'pink');
+                }
+                return Promise.resolve(window.confirm(`${title}\n\n${message}`));
             }
 
             function getExitBonus() {
@@ -1680,7 +1572,7 @@ Act out a job and let your partner guess it! | 50</textarea>
                     orient: choice('page-orient', 'portrait'),
                     fullBoardPrint: Boolean(el.fullBoardPrint?.checked),
                     boardBackground: el.boardBackground.value,
-                    activeSetId
+                    activeSetId: lqSetsLib ? lqSetsLib.getActiveId() : null
                 };
             }
 
@@ -1701,105 +1593,56 @@ Act out a job and let your partner guess it! | 50</textarea>
                 if (['grass', 'road', 'wood', 'paper'].includes(d.boardBackground)) {
                     el.boardBackground.value = d.boardBackground;
                 }
-                if (d.activeSetId !== undefined) activeSetId = d.activeSetId;
                 updatePromptBadge();
             }
 
-            function readSets() {
-                try {
-                    const raw = localStorage.getItem(SETS_STORAGE_KEY);
-                    const parsed = raw ? JSON.parse(raw) : [];
-                    return Array.isArray(parsed) ? parsed : [];
-                } catch (e) { return []; }
-            }
-
-            function writeSets(sets) {
-                try { localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify(sets)); } catch (e) {}
-            }
-
             function persistState() {
-                const ws = getWorkspaceData();
-                try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(ws)); } catch (e) {}
-                let sets = readSets();
-                if (activeSetId) {
-                    const idx = sets.findIndex((s) => s.id === activeSetId);
-                    if (idx !== -1) {
-                        sets[idx] = { ...sets[idx], ...ws, lastUsed: Date.now() };
-                        writeSets(sets);
-                        renderLibrary();
-                    }
-                }
-                clearTimeout(cloudSaveTimer);
-                cloudSaveTimer = setTimeout(() => {
-                    if (typeof window.saveProgress === 'function') {
-                        window.saveProgress(CLOUD_TOOL_KEY, { workspace: ws, sets }).catch(() => {});
-                    }
-                }, 700);
-            }
-
-            async function loadPersistedState() {
-                let hasLocalSets = readSets().length > 0;
-                try {
-                    const saved = localStorage.getItem(WS_STORAGE_KEY);
-                    if (saved) applyWorkspaceData(JSON.parse(saved));
-                } catch (e) {}
-
-                if (typeof window.loadProgress === 'function') {
-                    try {
-                        const cloud = await window.loadProgress(CLOUD_TOOL_KEY);
-                        if (cloud) {
-                            if (cloud.workspace) {
-                                applyWorkspaceData(cloud.workspace);
-                                try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(cloud.workspace)); } catch (e) {}
-                            }
-                            if (Array.isArray(cloud.sets) && cloud.sets.length > 0 && !hasLocalSets) {
-                                writeSets(cloud.sets);
-                            }
-                        }
-                    } catch (e) {}
-                }
-            }
-
-            function renderLibrary() {
-                const sets = readSets();
-                if (el.savedCount) el.savedCount.textContent = String(sets.length);
-                const sort = el.librarySort.value;
-                if (sort === 'recent') sets.sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0));
-                else if (sort === 'alpha') sets.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-                else if (sort === 'popular') sets.sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0));
-
-                const active = sets.find((s) => s.id === activeSetId);
-                if (active) {
-                    el.activeSetBanner.classList.remove('hidden');
-                    el.activeSetName.textContent = active.name;
+                if (lqSetsLib) {
+                    lqSetsLib.markDirty();
                 } else {
-                    activeSetId = null;
-                    el.activeSetBanner.classList.add('hidden');
+                    try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(getWorkspaceData())); } catch (e) {}
                 }
+            }
 
-                if (!sets.length) {
-                    el.libraryList.innerHTML = `<p class="text-[11px] font-semibold text-slate-400 text-center py-2">No saved maze sets yet.</p>`;
-                    return;
-                }
-
-                el.libraryList.innerHTML = sets.map((s) => {
-                    const isActive = s.id === activeSetId;
-                    const count = parsePrompts(s.prompts || '').length;
-                    return `
-                        <div class="flex items-center gap-2 p-2 rounded-xl border-2 ${isActive ? 'border-blue bg-blue/10' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60'} hover:border-blue transition-colors">
-                            <button type="button" data-load-id="${s.id}" class="flex-1 text-left min-w-0">
-                                <p class="text-xs font-extrabold truncate flex items-center gap-1.5">
-                                    <span class="truncate">${escapeXml(s.name)}</span>
-                                    ${isActive ? '<span class="px-1.5 py-0.5 rounded bg-blue text-white text-[9px] uppercase shrink-0">Active</span>' : ''}
-                                </p>
-                                <p class="text-[10px] font-bold text-slate-400">${s.size || 10}×${s.size || 10} · ${count} prompts</p>
-                            </button>
-                            <button type="button" data-delete-id="${s.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-pink hover:bg-pink/10 transition-colors" title="Delete set">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>`;
-                }).join('');
-                hydrateIcons(el.libraryList);
+            function initLqSetsLibrary() {
+                if (!window.KlassKitSets) return null;
+                return window.KlassKitSets.create({
+                    id: 'lq-sets-library',
+                    appId: 'labyrinth-quest',
+                    title: 'My Library',
+                    accentColor: 'blue',
+                    unitLabel: 'maze set',
+                    unitLabelPlural: 'maze sets',
+                    untitledLabel: 'Untitled Labyrinth',
+                    mountBar: '#sets-library-slot',
+                    storageKey: WS_STORAGE_KEY,
+                    libraryKey: SETS_STORAGE_KEY,
+                    cloudToolKey: CLOUD_TOOL_KEY,
+                    getWorkspace: () => getWorkspaceData(),
+                    deserializeSet: (rec) => ({
+                        ...rec,
+                        title: rec.sheetTitle ?? rec.title ?? rec.name ?? ''
+                    }),
+                    getSetMeta: (s) => {
+                        const count = parsePrompts(s.prompts || '').length;
+                        return `${s.size || 10}×${s.size || 10} · ${count} prompts`;
+                    },
+                    applyWorkspace(data, ctx) {
+                        if (!data || typeof data !== 'object') return;
+                        applyWorkspaceData(data);
+                        applyPage();
+                        generate(false, { skipPersist: true });
+                        if (ctx && ctx.source === 'library') {
+                            playSound('pop');
+                        }
+                    },
+                    createBlankWorkspace() {
+                        applyWorkspaceData({ ...PRESETS.speaking, fullBoardPrint: false, activeSetId: null });
+                        applyPage();
+                        generate(false, { skipPersist: true });
+                    },
+                    onToast: (msg, type) => showToast(msg, type)
+                });
             }
 
             // ===== PRINT =====
@@ -2014,128 +1857,12 @@ Act out a job and let your partner guess it! | 50</textarea>
                 btn.addEventListener('click', () => {
                     const p = PRESETS[btn.getAttribute('data-preset')];
                     if (!p) return;
-                    activeSetId = null;
-                    if (el.setNameInput) el.setNameInput.value = '';
+                    if (lqSetsLib) lqSetsLib.detachActiveSet();
                     applyWorkspaceData({ ...p, activeSetId: null });
-                    renderLibrary();
                     generate(false);
                     playSound('pop');
                     showToast(`Loaded "${p.title}"`, 'info');
                 });
-            });
-
-            // Library & Save Set controls
-            el.librarySort.addEventListener('change', renderLibrary);
-            el.closeSetBtn.addEventListener('click', () => {
-                activeSetId = null;
-                if (el.setNameInput) el.setNameInput.value = '';
-                renderLibrary();
-                persistState();
-            });
-
-            el.newSetBtn.addEventListener('click', async () => {
-                const ok = await showConfirm('Reset Workspace?', 'Detach active set and restore the default Speaking Labyrinth?');
-                if (!ok) return;
-                activeSetId = null;
-                if (el.setNameInput) el.setNameInput.value = '';
-                applyWorkspaceData({ ...PRESETS.speaking, fullBoardPrint: false, activeSetId: null });
-                renderLibrary();
-                generate(false);
-                playSound('pop');
-                showToast('Workspace reset', 'info');
-            });
-
-            // Save Set (Inline input + Save Modal Smart Save)
-            const closeSaveModal = () => { $('saveModal').classList.add('hidden'); $('saveModal').classList.remove('flex'); };
-            const doSaveSet = (explicitName) => {
-                const name = (typeof explicitName === 'string' ? explicitName : $('save-set-input').value).trim();
-                if (!name) { showToast('Enter a set name first', 'warning'); return; }
-                const sets = readSets();
-                const now = Date.now();
-                const existing = activeSetId ? sets.find((s) => s.id === activeSetId) : null;
-                const isUpdating = Boolean(existing && (existing.name || '').toLowerCase() === name.toLowerCase());
-                const id = isUpdating ? existing.id : ('lq_' + now);
-                const ws = getWorkspaceData();
-                if (isUpdating) {
-                    const idx = sets.findIndex((s) => s.id === id);
-                    sets[idx] = { ...sets[idx], ...ws, id, name, activeSetId: id, lastUsed: now };
-                } else {
-                    sets.unshift({ id, name, ...ws, activeSetId: id, createdAt: now, lastUsed: now, usageCount: 1 });
-                }
-                activeSetId = id;
-                if (el.setNameInput) el.setNameInput.value = name;
-                writeSets(sets);
-                closeSaveModal();
-                renderLibrary();
-                persistState();
-                playSound('pop');
-                showToast(isUpdating ? `Updated "${name}"` : `Saved "${name}"`, 'success');
-            };
-            el.saveSetBtn.addEventListener('click', () => {
-                const inlineName = el.setNameInput ? el.setNameInput.value.trim() : '';
-                if (inlineName) {
-                    doSaveSet(inlineName);
-                    return;
-                }
-                const current = readSets().find((s) => s.id === activeSetId);
-                $('save-set-input').value = current ? current.name : el.customTitle.value.trim();
-                $('saveModal').classList.remove('hidden');
-                $('saveModal').classList.add('flex');
-                setTimeout(() => $('save-set-input').focus(), 40);
-            });
-            el.setNameInput?.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    const inlineName = el.setNameInput.value.trim();
-                    if (inlineName) doSaveSet(inlineName);
-                    else el.saveSetBtn.click();
-                }
-            });
-            $('save-modal-cancel').addEventListener('click', closeSaveModal);
-            $('saveModal').addEventListener('click', (e) => { if (e.target === $('saveModal')) closeSaveModal(); });
-            $('save-modal-confirm').addEventListener('click', () => doSaveSet());
-            $('save-set-input').addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') { e.preventDefault(); doSaveSet(); }
-                if (e.key === 'Escape') closeSaveModal();
-            });
-
-            el.libraryList.addEventListener('click', async (e) => {
-                const loadBtn = e.target.closest('[data-load-id]');
-                if (loadBtn) {
-                    const id = loadBtn.getAttribute('data-load-id');
-                    const sets = readSets();
-                    const item = sets.find((s) => s.id === id);
-                    if (!item) return;
-                    activeSetId = id;
-                    item.lastUsed = Date.now();
-                    item.usageCount = (item.usageCount || 0) + 1;
-                    writeSets(sets);
-                    if (el.setNameInput) el.setNameInput.value = item.name || '';
-                    applyWorkspaceData({ ...item, activeSetId: id });
-                    applyPage();
-                    renderLibrary();
-                    generate(false);
-                    playSound('pop');
-                    showToast(`Loaded "${item.name}"`, 'success');
-                    return;
-                }
-                const delBtn = e.target.closest('[data-delete-id]');
-                if (delBtn) {
-                    const id = delBtn.getAttribute('data-delete-id');
-                    const sets = readSets();
-                    const item = sets.find((s) => s.id === id);
-                    if (!item) return;
-                    const ok = await showConfirm('Delete Saved Set?', `Delete "${item.name}"?`);
-                    if (!ok) return;
-                    writeSets(sets.filter((s) => s.id !== id));
-                    if (activeSetId === id) {
-                        activeSetId = null;
-                        if (el.setNameInput) el.setNameInput.value = '';
-                    }
-                    renderLibrary();
-                    persistState();
-                    showToast('Set deleted', 'info');
-                }
             });
 
             // Bulk Import Modal
@@ -2267,32 +1994,36 @@ Tell a 3-sentence past story using "suddenly" | 50`,
             $('help-got-it-btn').addEventListener('click', closeHelp);
             $('helpModal').addEventListener('click', (e) => { if (e.target === $('helpModal')) closeHelp(); });
 
-            // Escape closes open modals including confirmModal
+            // Escape closes help modal when no library overlay is open
             window.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
+                    if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
                     closeHelp();
-                    closeSaveModal();
-                    if (typeof activeConfirmCancel === 'function') activeConfirmCancel();
                 }
             });
 
             // ===== INIT =====
-            (async function init() {
-                if (typeof requireAuth === 'function') await requireAuth();
+            (function init() {
                 document.body.classList.remove('opacity-0');
                 initSoundState();
                 el.themeBtn.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
-                await loadPersistedState();
+
+                lqSetsLib = initLqSetsLibrary();
+                const boot = lqSetsLib ? lqSetsLib.initLocal() : null;
+                if (boot && boot.workspace) {
+                    applyWorkspaceData(boot.workspace);
+                }
+
                 el.sizeDisplay.textContent = `${el.slider.value} × ${el.slider.value}`;
                 updatePromptBadge();
                 applyPage();
-                renderLibrary();
-                if (activeSetId && el.setNameInput) {
-                    const activeItem = readSets().find((s) => s.id === activeSetId);
-                    if (activeItem) el.setNameInput.value = activeItem.name || '';
-                }
                 generate(true, { skipPersist: true });
                 hydrateIcons(document);
+                lqSetsLib?.renderBar();
+
+                if (lqSetsLib) {
+                    lqSetsLib.syncFromCloud().catch(() => {});
+                }
             })();
         })();
     </script>

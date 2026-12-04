@@ -17,6 +17,7 @@
         <script src="https://unpkg.com/lucide@1.16.0"></script>
         <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
         <script src="../../../components/input-modal.js"></script>
+        <script src="../../../components/sets-library.js"></script>
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -297,24 +298,8 @@
                         </button>
                     </div>
 
-                    <!-- Word Sets -->
-                    <div class="pt-4 border-t-2 border-dashed border-slate-300 dark:border-slate-600">
-                        <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-1 mb-2">
-                            <i data-lucide="folder" class="w-4 h-4 text-brand-orange"></i>
-                            Saved Message Sets
-                        </label>
-                        <div class="flex gap-2 mb-3">
-                            <input id="set-name-input" type="text" placeholder="Set name..."
-                                class="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-900 text-brand-dark dark:text-white font-heading font-bold text-sm border-2 border-brand-dark dark:border-slate-400 rounded-lg focus:border-brand-blue outline-none transition-colors" />
-                            <button onclick="saveCurrentSet()"
-                                class="btn-chunky bg-brand-blue text-white px-3 py-2 rounded-lg text-xs flex items-center gap-1">
-                                <i data-lucide="save" class="w-3.5 h-3.5"></i> SAVE
-                            </button>
-                        </div>
-                        <div id="sets-list" class="space-y-1.5 max-h-32 overflow-y-auto custom-scrollbar">
-                            <p class="text-slate-400 dark:text-slate-500 text-xs italic">No saved sets yet.</p>
-                        </div>
-                    </div>
+                    <!-- Word Sets Library -->
+                    <div id="sets-library-slot" class="pt-4 border-t-2 border-dashed border-slate-300 dark:border-slate-600"></div>
                 </div>
 
                 <div
@@ -622,11 +607,13 @@
                 lucide.createIcons();
             }
 
-            // --- IndexedDB PERSISTENCE ---
+            // --- IndexedDB LEGACY READER (Non-destructive migration) ---
             const DB_NAME = 'SecretCodeDB';
             const DB_VER = 1;
             const STATE_STORE = 'game_state';
             const SETS_STORE = 'word_sets';
+            let setsLib = null;
+            let isHydrating = false;
 
             async function initDB() {
                 return new Promise((resolve, reject) => {
@@ -640,22 +627,11 @@
                     req.onerror = (e) => reject(e.target.error);
                 });
             }
-            async function dbPut(key, data) {
-                try { const db = await initDB(); db.transaction(STATE_STORE, 'readwrite').objectStore(STATE_STORE).put(data, key); } catch(e) { console.error(e); }
-            }
             async function dbGet(key) {
                 try {
                     const db = await initDB();
                     return new Promise((res) => { const r = db.transaction(STATE_STORE, 'readonly').objectStore(STATE_STORE).get(key); r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
                 } catch(e) { return null; }
-            }
-
-            // Word Sets CRUD
-            async function saveWordSetToDB(name, content) {
-                const db = await initDB();
-                const tx = db.transaction(SETS_STORE, 'readwrite');
-                tx.objectStore(SETS_STORE).put({ name, content, createdAt: Date.now() });
-                return new Promise(r => { tx.oncomplete = r; });
             }
             async function getAllWordSets() {
                 try {
@@ -663,91 +639,196 @@
                     return new Promise((res) => { const r = db.transaction(SETS_STORE, 'readonly').objectStore(SETS_STORE).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); });
                 } catch(e) { return []; }
             }
-            async function deleteWordSet(id) {
-                const db = await initDB();
-                const tx = db.transaction(SETS_STORE, 'readwrite');
-                tx.objectStore(SETS_STORE).delete(id);
-                return new Promise(r => { tx.oncomplete = r; });
+
+            function parseSecretsList(rawText) {
+                return String(rawText || '').toUpperCase()
+                    .split(/[\n,]+/)
+                    .map((s) => s.replace(/[^A-Z\s]/g, "").trim())
+                    .filter((s) => s.length > 0);
             }
 
-            async function renderWordSets() {
-                const list = document.getElementById('sets-list');
-                if (!list) return;
-                const sets = await getAllWordSets();
-                if (sets.length === 0) { list.innerHTML = '<p class="text-slate-400 dark:text-slate-500 text-xs italic">No saved sets yet.</p>'; return; }
-                list.innerHTML = '';
-                sets.forEach(set => {
-                    const item = document.createElement('div');
-                    item.className = 'flex items-center gap-2 p-2 bg-slate-50 dark:bg-slate-900 border-2 border-brand-dark/10 dark:border-slate-600 rounded-lg hover:border-brand-blue/40 transition-all';
-                    item.innerHTML = `
-                        <div class="flex-1 min-w-0">
-                            <p class="text-sm font-bold text-brand-dark dark:text-white truncate">${set.name}</p>
-                            <p class="text-[10px] text-slate-400 dark:text-slate-500 truncate">${set.content.split('\n').filter(l => l.trim()).length} messages</p>
-                        </div>
-                        <button class="set-load p-1.5 bg-brand-blue/10 text-brand-blue rounded-md border border-brand-blue/20 hover:bg-brand-blue hover:text-white transition-all" title="Load">
-                            <i data-lucide="upload" class="w-3.5 h-3.5 pointer-events-none"></i>
-                        </button>
-                        <button class="set-del p-1.5 bg-brand-pink/10 text-brand-pink rounded-md border border-brand-pink/20 hover:bg-brand-pink hover:text-white transition-all" title="Delete">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>
-                        </button>`;
-                    item.querySelector('.set-load').onclick = () => { secretInput.value = set.content; saveState(); };
-                    item.querySelector('.set-del').onclick = async () => { await deleteWordSet(set.id); renderWordSets(); };
-                    list.appendChild(item);
-                });
-                lucide.createIcons();
-            }
-
-            async function saveCurrentSet() {
-                const nameInput = document.getElementById('set-name-input');
-                const name = nameInput.value.trim();
-                const content = secretInput.value.trim();
-                if (!name || !content) return;
-                await saveWordSetToDB(name, content);
-                nameInput.value = '';
-                renderWordSets();
-            }
-
-            // --- State Persistence (Cloud-First with IndexedDB Cache) ---
-            async function saveState() {
-                const state = {
+            function getSecretCodeWorkspace() {
+                return {
                     shift: currentShift,
-                    secrets: secretList,
+                    secrets: Array.isArray(secretList) ? secretList : [],
+                    rawText: secretInput.value,
                     roundIndex: currentRoundIndex,
+                    updatedAt: Date.now()
                 };
-                // Update Local Cache
-                await dbPut('caesarState', state);
-                // Update Cloud
-                saveProgress('secret_code', state);
+            }
+
+            async function applySecretCodeWorkspace(ws) {
+                isHydrating = true;
+                try {
+                    const src = ws && typeof ws === 'object' ? ws : {};
+                    const parsedShift = Number(src.shift);
+                    if (Number.isFinite(parsedShift) && parsedShift >= 1 && parsedShift <= 25) {
+                        currentShift = parsedShift;
+                    }
+                    const rawText = typeof src.rawText === 'string'
+                        ? src.rawText
+                        : (typeof src.content === 'string'
+                            ? src.content
+                            : (Array.isArray(src.secrets) ? src.secrets.join('\n') : ''));
+                    secretInput.value = rawText;
+
+                    const list = Array.isArray(src.secrets) && src.secrets.length > 0
+                        ? src.secrets
+                        : parseSecretsList(rawText);
+                    secretList = list;
+                    currentRoundIndex = secretList.length > 0
+                        ? Math.max(0, Math.min(Number(src.roundIndex ?? 0), secretList.length - 1))
+                        : -1;
+
+                    renderDecoder();
+                    if (secretList.length > 0) {
+                        loadRound();
+                    } else {
+                        renderEmptyState();
+                    }
+                    if (typeof updateNavControls === 'function') updateNavControls();
+                } finally {
+                    isHydrating = false;
+                }
+            }
+
+            // --- State Persistence (KlassKitSets local-first + cloud) ---
+            function saveState() {
+                if (!isHydrating && setsLib) setsLib.markDirty();
             }
 
             async function loadState() {
                 await requireAuth();
-                
-                // 1. Try Cloud
-                const cloudState = await loadProgress('secret_code');
-                
-                // 2. Try Local if cloud fails or for speed (loadProgress already does this for localStorage, but we use IndexedDB here)
-                const localState = await dbGet('caesarState');
-                
-                const state = cloudState || localState;
 
-                if (state) {
-                    currentShift = state.shift ?? 3;
-                    secretList = state.secrets ?? [];
-                    currentRoundIndex = state.roundIndex ?? 0;
-                    
-                    // Update local if cloud was different
-                    if (cloudState) await dbPut('caesarState', cloudState);
-                }
+                if (window.KlassKitSets && typeof window.KlassKitSets.create === 'function') {
+                    setsLib = window.KlassKitSets.create({
+                        id: 'secret-code',
+                        appId: 'secret-code',
+                        title: 'Saved Message Sets',
+                        accentColor: 'orange',
+                        unitLabel: 'message set',
+                        unitLabelPlural: 'message sets',
+                        untitledLabel: 'Untitled Mission',
+                        unsavedSessionLabel: 'Unsaved Mission',
+                        mountBar: '#sets-library-slot',
+                        enableCtrlS: true,
+                        storageKey: 'kk_secret_code_ws',
+                        libraryKey: 'kk_secret_code_sets',
+                        metaKey: 'kk_secret_code_meta',
+                        cloudToolKey: 'secret_code',
+                        getWorkspace: getSecretCodeWorkspace,
+                        serializeSet: (ws) => ({
+                            content: String(ws.rawText || (ws.secrets || []).join('\n')),
+                            shift: ws.shift ?? 3,
+                            secrets: Array.isArray(ws.secrets) && ws.secrets.length ? ws.secrets : parseSecretsList(ws.rawText)
+                        }),
+                        deserializeSet: (rec) => {
+                            const rawText = String(rec.content ?? rec.rawText ?? (Array.isArray(rec.secrets) ? rec.secrets.join('\n') : ''));
+                            const secrets = Array.isArray(rec.secrets) && rec.secrets.length ? rec.secrets : parseSecretsList(rawText);
+                            return {
+                                shift: rec.shift ?? currentShift,
+                                rawText,
+                                secrets,
+                                roundIndex: 0
+                            };
+                        },
+                        getSetMeta: (s) => {
+                            const raw = String(s.content ?? s.rawText ?? (Array.isArray(s.secrets) ? s.secrets.join('\n') : ''));
+                            const count = raw.split(/[\n,]+/).map(x => x.trim()).filter(Boolean).length;
+                            return `${count} messages`;
+                        },
+                        isWorkspacePristine: (ws) => !String(ws?.rawText || '').trim() && (!ws?.secrets || ws.secrets.length === 0),
+                        applyWorkspace: applySecretCodeWorkspace,
+                        createBlankWorkspace: async () => {
+                            isHydrating = true;
+                            try {
+                                secretList = [];
+                                currentRoundIndex = -1;
+                                secretInput.value = '';
+                                resetRevealState(true);
+                                renderEmptyState();
+                                updateNavControls();
+                            } finally {
+                                isHydrating = false;
+                            }
+                        },
+                        legacyImport: async () => {
+                            const [localState, wordSets] = await Promise.all([dbGet('caesarState'), getAllWordSets()]);
+                            const sets = (Array.isArray(wordSets) ? wordSets : []).map((s, idx) => ({
+                                id: s.id !== undefined ? `legacy_sc_${s.id}` : `legacy_sc_idx_${idx}`,
+                                title: s.name || 'Untitled Mission',
+                                name: s.name || 'Untitled Mission',
+                                content: String(s.content || ''),
+                                secrets: parseSecretsList(s.content || ''),
+                                createdAt: s.createdAt || Date.now(),
+                                updated: s.createdAt || Date.now(),
+                                updatedAt: s.createdAt || Date.now()
+                            }));
+                            let workspace = null;
+                            if (localState && typeof localState === 'object') {
+                                const secrets = Array.isArray(localState.secrets) ? localState.secrets : [];
+                                workspace = {
+                                    shift: localState.shift ?? 3,
+                                    secrets,
+                                    rawText: secrets.join('\n'),
+                                    roundIndex: localState.roundIndex ?? 0,
+                                    updatedAt: Date.now()
+                                };
+                            }
+                            return { sets, workspace };
+                        },
+                        parseCloudPayload: (raw) => {
+                            if (!raw || typeof raw !== 'object') return {};
+                            if (Array.isArray(raw.sets) || raw.workspace) {
+                                return {
+                                    workspace: raw.workspace || (raw.secrets ? { shift: raw.shift ?? 3, secrets: raw.secrets, rawText: raw.secrets.join('\n'), roundIndex: raw.roundIndex ?? 0 } : null),
+                                    sets: Array.isArray(raw.sets) ? raw.sets : [],
+                                    meta: raw.meta,
+                                    deletedIds: raw.deletedIds
+                                };
+                            }
+                            if (Array.isArray(raw.secrets) || raw.shift !== undefined) {
+                                const secrets = Array.isArray(raw.secrets) ? raw.secrets : [];
+                                return {
+                                    workspace: {
+                                        shift: raw.shift ?? 3,
+                                        secrets,
+                                        rawText: secrets.join('\n'),
+                                        roundIndex: raw.roundIndex ?? 0,
+                                        updatedAt: 0
+                                    }
+                                };
+                            }
+                            return {};
+                        },
+                        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
+                            workspace,
+                            sets,
+                            meta,
+                            deletedIds,
+                            shift: workspace?.shift ?? 3,
+                            secrets: Array.isArray(workspace?.secrets) ? workspace.secrets : [],
+                            roundIndex: workspace?.roundIndex ?? 0
+                        })
+                    });
 
-                if (secretList.length > 0) {
-                    secretInput.value = secretList.join("\n");
-                }
-
-                renderDecoder();
-                if (secretList.length > 0) {
-                    loadRound();
+                    isHydrating = true;
+                    try {
+                        const boot = setsLib.initLocal();
+                        if (boot && boot.workspace) {
+                            await applySecretCodeWorkspace(boot.workspace);
+                        } else {
+                            renderDecoder();
+                            renderEmptyState();
+                        }
+                        setsLib.renderBar();
+                        await setsLib.runLegacyImport();
+                        await setsLib.syncFromCloud();
+                    } finally {
+                        isHydrating = false;
+                    }
                 } else {
+                    renderDecoder();
                     renderEmptyState();
                 }
 
@@ -756,19 +837,24 @@
                 } else if (window.innerWidth < 768 && secretList.length > 0) {
                     toggleControlPanel(true);
                 }
-                
-                renderWordSets(); // Refresh word sets list
             }
 
             function clearGame() {
-                // Clear IndexedDB state
-                dbPut('caesarState', null);
-                secretList = [];
-                currentRoundIndex = -1;
-                secretInput.value = "";
-                resetRevealState(true);
-                renderEmptyState();
-                updateNavControls();
+                isHydrating = true;
+                try {
+                    secretList = [];
+                    currentRoundIndex = -1;
+                    secretInput.value = "";
+                    resetRevealState(true);
+                    renderEmptyState();
+                    updateNavControls();
+                } finally {
+                    isHydrating = false;
+                }
+                if (setsLib) {
+                    setsLib.detachActiveSet();
+                    setsLib.markDirty({ immediateCloud: true });
+                }
             }
 
             function toggleDarkMode() {

@@ -39,6 +39,7 @@
     <link rel="stylesheet" href="../../../../css/tailwind.generated.css?v=4" />
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="../../../../components/input-modal.js"></script>
+    <script src="../../../../components/sets-library.js"></script>
 
     <link rel="stylesheet" href="../../../../css/base.css" />
     <link rel="stylesheet" href="../../../../css/components.css" />
@@ -383,93 +384,8 @@
         <!-- Right Section: Saved Library & Launchpad -->
         <div class="flex-1 flex flex-col gap-3.5 min-w-[290px] lg:max-w-[390px]">
 
-            <!-- Saved Slides Library Card -->
-            <div class="flex-1 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-[3px] sm:border-4 border-dark dark:border-slate-500 rounded-2xl shadow-hard dark:shadow-hard-dark flex flex-col overflow-hidden">
-                <div class="bg-orange border-b-[3px] sm:border-b-4 border-dark dark:border-slate-500 px-3.5 py-2.5 shrink-0 flex items-center justify-between gap-2">
-                    <h2 class="text-base font-bold font-heading flex items-center gap-2 text-white uppercase tracking-wide drop-shadow-[1px_1px_0px_#0f172a]">
-                        <i data-lucide="library" class="w-4 h-4"></i>
-                        <span>Saved Slides</span>
-                        <span id="sets-count" class="px-1.5 py-0.5 rounded-md bg-black/20 text-[10px] font-black">0</span>
-                    </h2>
-                    <div class="flex items-center gap-1.5">
-                        <label for="sets-sort" class="text-[9px] font-title font-bold text-white/90 uppercase tracking-wider">Sort:</label>
-                        <select id="sets-sort" onchange="app.renderSets()"
-                            class="bg-white/95 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-[10px] font-title font-bold py-0.5 px-1.5 outline-none text-dark dark:text-white cursor-pointer">
-                            <option value="recent">RECENT</option>
-                            <option value="alpha">A-Z</option>
-                            <option value="used">POPULAR</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="p-3 sm:p-3.5 flex-1 flex flex-col overflow-hidden gap-2.5">
-
-                    <!-- Active Set Indicator -->
-                    <div id="active-set-indicator"
-                        class="hidden p-2 bg-orange/15 border-2 border-orange/45 rounded-xl items-center justify-between gap-2 shrink-0">
-                        <div class="flex items-center gap-1.5 overflow-hidden min-w-0">
-                            <i data-lucide="pencil" class="w-3.5 h-3.5 text-orange shrink-0"></i>
-                            <span id="active-set-name" class="text-[11px] font-title font-bold text-orange uppercase truncate">
-                                Editing: Set Name
-                            </span>
-                        </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <span id="sync-status-badge"
-                                class="text-[9px] font-title font-bold text-orange bg-orange/15 px-1.5 py-0.5 rounded-md uppercase">
-                                AUTO-SAVED
-                            </span>
-                            <button type="button" onclick="app.detachActiveSet()"
-                                class="p-1 rounded-lg hover:bg-orange/20 text-orange transition-colors"
-                                title="Detach active set (keep editor content)" aria-label="Detach active set">
-                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Set Name & Save Actions -->
-                    <div class="flex flex-col gap-2 shrink-0">
-                        <input id="set-name-input" type="text" placeholder="Set name (Enter to save)..."
-                            class="w-full px-3 py-2 bg-white dark:bg-slate-800 text-dark dark:text-white font-bold text-xs border-2 border-dark dark:border-slate-500 rounded-xl focus:border-orange outline-none transition-colors" />
-                        <div class="flex gap-2">
-                            <button type="button" onclick="app.newSet()"
-                                class="btn-chunky flex-1 bg-chalk dark:bg-slate-800 text-dark dark:text-white font-title font-bold py-2 px-2.5 rounded-xl text-[11px] flex items-center justify-center gap-1"
-                                title="Start a fresh blank set">
-                                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> NEW
-                            </button>
-                            <button type="button" id="save-set-btn" onclick="app.saveCurrentSet()"
-                                class="btn-chunky flex-1 bg-orange text-white font-title font-bold py-2 px-2.5 rounded-xl text-[11px] flex items-center justify-center gap-1"
-                                title="Save set (Ctrl+S)">
-                                <i data-lucide="save" class="w-3.5 h-3.5"></i> SAVE
-                            </button>
-                            <button type="button" id="save-as-btn" onclick="app.saveSetAs()"
-                                class="btn-chunky hidden bg-blue text-white font-title font-bold py-2 px-2.5 rounded-xl text-[11px] items-center justify-center gap-1"
-                                title="Save a copy under a new name">
-                                <i data-lucide="copy" class="w-3.5 h-3.5"></i> AS
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Search Filter -->
-                    <div class="relative shrink-0">
-                        <i data-lucide="search" class="w-3.5 h-3.5 text-dark/40 dark:text-white/40 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                        <input id="sets-search" type="text" oninput="app.renderSets()" placeholder="Search saved sets..."
-                            class="w-full pl-8 pr-7 py-1.5 bg-slate-50 dark:bg-slate-800 border-2 border-dark/20 dark:border-slate-600 rounded-xl text-xs font-bold text-dark dark:text-white focus:border-orange outline-none transition-colors" />
-                        <button type="button" id="sets-search-clear" onclick="app.clearSetsSearch()"
-                            class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-dark/40 dark:text-white/40 hover:text-pink transition-colors"
-                            aria-label="Clear search">
-                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                        </button>
-                    </div>
-
-                    <!-- Sets List -->
-                    <div id="sets-list" class="flex-1 space-y-2 overflow-y-auto pr-1 custom-scrollbar min-h-[120px]">
-                        <div class="flex flex-col items-center justify-center h-full text-dark/35 dark:text-white/35 gap-1.5 py-2">
-                            <i data-lucide="folder-open" class="w-5 h-5 opacity-60"></i>
-                            <p class="text-[11px] font-bold font-title italic">No saved sets yet.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <!-- Unified Sets Library Bar -->
+            <div id="sets-library-slot" class="shrink-0"></div>
 
             <!-- Launchpad Card -->
             <div class="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-[3px] sm:border-4 border-dark dark:border-slate-500 rounded-2xl shadow-hard dark:shadow-hard-dark p-3 space-y-2 shrink-0">

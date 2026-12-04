@@ -128,178 +128,80 @@ async function deleteImageFromDB(id) {
   }
 }
 
-// ── Cloud Set Management (Following card-maker pattern) ─────────────────────
+// ── Standardized Library & Cloud Sync ───────────────────────────────────────
+const PM_LOCAL_KEY = 'prog_puzzle-maker';
+const PM_SETS_KEY = 'klasskit_puzzle_maker_sets_v1';
+const PM_CLOUD_KEY = 'puzzle-maker';
 
-async function savePuzzleSetToDB(name, stateData, existingId = null) {
-  if (!isSandbox()) {
-    const user = await getCloudUser();
-    if (!user) return null;
+let pmSetsLib = null;
+let pmInitializing = true;
 
-    const set = {
-      user_id: user.id,
-      name,
-      state_data: sanitizeCloudPayload(stateData),
-      last_used: new Date().toISOString()
-    };
-
-    if (existingId) {
-      // Update
-      const { data, error } = await db.from('tools_puzzlemaker')
-        .update({ name, state_data: set.state_data, last_used: set.last_used })
-        .eq('id', existingId)
-        .eq('user_id', user.id)
-        .select('id').single();
-      if (error) { console.error('[PuzzleSet] Update failed:', error); return null; }
-      return data.id;
-    } else {
-      // Insert
-      const { data, error } = await db.from('tools_puzzlemaker')
-        .insert([set])
-        .select('id').single();
-      if (error) { console.error('[PuzzleSet] Insert failed:', error); return null; }
-      return data.id;
-    }
-  }
-
-  // Local IndexedDB fallback
-  const localDb = await initDB();
-  const tx = localDb.transaction(STORE_SETS, 'readwrite');
-  const store = tx.objectStore(STORE_SETS);
-
-  const set = {
-    name,
-    stateData,
-    createdAt: Date.now(),
-    lastUsed: Date.now(),
-    usageCount: 1
-  };
-
-  if (existingId) {
-    return new Promise((resolve) => {
-      const req = store.get(existingId);
-      req.onsuccess = () => {
-        const old = req.result;
-        if (old) {
-          set.id = existingId;
-          set.createdAt = old.createdAt || Date.now();
-          set.usageCount = (old.usageCount || 0) + 1;
-        }
-        store.put(set);
-        tx.oncomplete = () => resolve(set.id);
-      };
-    });
-  }
-
-  const req = store.add(set);
-  return new Promise(r => {
-    req.onsuccess = (e) => r(e.target.result);
-  });
+function isPmUuid(id) {
+  if (typeof id !== 'string') return false;
+  if (typeof isValidUuid === 'function') return isValidUuid(id);
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 }
 
-async function updatePuzzleSetMetadata(id, data) {
-  if (!isSandbox()) {
-    const user = await getCloudUser();
-    if (!user) return;
-    const updateData = {};
-    if (data.lastUsed) updateData.last_used = new Date().toISOString();
-    if (data.stateData) updateData.state_data = sanitizeCloudPayload(data.stateData);
-    if (data.name) updateData.name = data.name;
-    if (data.usageCount !== undefined) {
-      updateData.usage_count = data.usageCount;
-      updateData.last_used = new Date().toISOString();
-    }
-
-    const { error } = await db.from('tools_puzzlemaker')
-      .update(updateData)
-      .eq('id', id)
-      .eq('user_id', user.id);
-    if (error) console.error('[PuzzleSet] Update metadata failed:', error);
-    return;
-  }
-
-  const localDb = await initDB();
-  const tx = localDb.transaction(STORE_SETS, 'readwrite');
-  const store = tx.objectStore(STORE_SETS);
-
-  return new Promise((resolve) => {
-    const req = store.get(id);
-    req.onsuccess = () => {
-      const item = req.result;
-      if (item) {
-        const updated = { ...item, ...data, lastUsed: Date.now() };
-        store.put(updated);
-      }
-      resolve();
-    };
-  });
-}
-
-async function getAllPuzzleSets() {
-  if (!isSandbox()) {
-    const user = await getCloudUser();
-    if (!user) return [];
-    const { data, error } = await db.from('tools_puzzlemaker')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('last_used', { ascending: false });
-    if (error) { console.error(error); return []; }
-    return data.map(d => ({
-      id: d.id,
-      name: d.name,
-      stateData: d.state_data,
-      usageCount: d.usage_count || 0,
-      lastUsed: new Date(d.last_used).getTime(),
-      createdAt: new Date(d.created_at).getTime()
-    }));
-  }
-
+async function readLegacyPuzzleSetsFromIDB() {
   try {
     const localDb = await initDB();
+    if (!localDb.objectStoreNames.contains(STORE_SETS)) return [];
     return new Promise((res) => {
       const r = localDb.transaction(STORE_SETS, 'readonly').objectStore(STORE_SETS).getAll();
-      r.onsuccess = () => {
-        let sets = r.result || [];
-        // Backwards compatibility
-        sets.forEach(set => {
-          if (!set.lastUsed) set.lastUsed = set.createdAt || Date.now();
-          if (!set.usageCount) set.usageCount = 0;
-        });
-        res(sets);
-      };
+      r.onsuccess = () => res(Array.isArray(r.result) ? r.result : []);
       r.onerror = () => res([]);
     });
-  } catch (e) { return []; }
-}
-
-async function deletePuzzleSet(id) {
-  if (!isSandbox()) {
-    const user = await getCloudUser();
-    if (user) {
-      // Delete cloud images folder
-      deleteFolder(`${user.id}/puzzle_maker/${id}`).catch(e => console.warn("Cloud folder delete failed", e));
-      // Delete from database
-      await db.from('tools_puzzlemaker').delete().eq('id', id).eq('user_id', user.id);
-    }
-    return;
+  } catch (e) {
+    return [];
   }
-
-  // Local cleanup
-  const localDb = await initDB();
-  const tx = localDb.transaction(STORE_SETS, 'readwrite');
-  tx.objectStore(STORE_SETS).delete(id);
-  return new Promise(r => { tx.oncomplete = r; });
 }
 
-// ── State Management ──────────────────────────────────────────────────────
+function deserializePmSet(record) {
+  const src = record && record.stateData && typeof record.stateData === 'object' ? record.stateData : (record || {});
+  return {
+    activePageIndex: Number.isFinite(src.activePageIndex) ? src.activePageIndex : 0,
+    pages: Array.isArray(src.pages) ? src.pages.map(p => ({
+      id: p.id,
+      name: p.name,
+      seed: p.seed,
+      S: p.S,
+      cloudUrl: p.cloudUrl || null,
+    })) : [],
+    S: src.S ? { ...src.S } : undefined,
+    printOrientation: src.printOrientation || 'portrait',
+  };
+}
 
-let saveTimeout = null;
-let activeSetId = null;
-let activeSetName = null;
-let allSets = [];
+function normalizePmLegacySet(raw, fallbackPrefix = 'pm_idb') {
+  if (!raw || typeof raw !== 'object') return null;
+  if (raw._kkSetsV1 || (!raw.stateData && !raw.state_data && Array.isArray(raw.pages))) {
+    return raw;
+  }
+  const sd = (raw.stateData && typeof raw.stateData === 'object')
+    ? raw.stateData
+    : (raw.state_data && typeof raw.state_data === 'object' ? raw.state_data : {});
+  const setName = (typeof raw.name === 'string' && raw.name.trim()) || (typeof raw.title === 'string' && raw.title.trim()) || 'Untitled Puzzle Set';
+  const createdAt = Number(raw.createdAt || raw.created_at) || Date.now();
+  const updated = Number(raw.lastUsed || raw.last_used || raw.updated || raw.updatedAt || createdAt) || createdAt;
+  const rawId = raw.id != null ? String(raw.id) : '';
+  const legacyId = rawId
+    ? (isPmUuid(rawId) ? rawId : `${fallbackPrefix}_${rawId}`)
+    : `${fallbackPrefix}_${createdAt}_${setName.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 24)}`;
+  return {
+    ...deserializePmSet(sd),
+    id: legacyId,
+    name: setName,
+    title: setName,
+    createdAt,
+    updated,
+    updatedAt: updated,
+    lastUsed: updated,
+    usageCount: Number.isFinite(Number(raw.usageCount || raw.usage_count)) ? Math.max(0, Math.floor(Number(raw.usageCount || raw.usage_count))) : 0,
+  };
+}
 
-async function saveState() {
-  const stateToSave = {
-    activeSetId,
+function getPmWorkspaceSnapshot() {
+  return {
     activePageIndex,
     pages: pages.map(p => ({
       id: p.id,
@@ -311,109 +213,295 @@ async function saveState() {
     S,
     printOrientation
   };
+}
 
-  localStorage.setItem('prog_puzzle-maker', JSON.stringify(stateToSave));
+async function applyPmWorkspaceData(data) {
+  if (!data || typeof data !== 'object') return;
+  const sd = deserializePmSet(data);
+  const prevInit = pmInitializing;
+  pmInitializing = true;
+  try {
+    S = sd.S ? { ...S, ...sd.S } : S;
+    printOrientation = sd.printOrientation || printOrientation || 'portrait';
 
-  // Auto-save to library if active set (fire and forget with error handling)
-  if (activeSetId) {
-    try {
-      await updatePuzzleSetMetadata(activeSetId, { stateData: stateToSave });
-    } catch (err) {
-      console.error('[SaveState] Failed to update library metadata:', err);
-    }
-  }
-
-  // Cloud sync with sanitized payload (strip data URLs)
-  clearTimeout(saveTimeout);
-  saveTimeout = setTimeout(() => {
-    if (typeof saveProgress === 'function') {
-      const cloudState = JSON.parse(JSON.stringify(stateToSave));
-      // Strip any large data URLs for cloud storage
-      cloudState.pages = cloudState.pages.map(p => ({
-        ...p,
+    const pagePromises = (Array.isArray(sd.pages) ? sd.pages : []).map(async (p) => {
+      const dataUrl = await loadImageFromDB(p.id, p.cloudUrl);
+      if (!dataUrl) return null;
+      const im = new Image();
+      await new Promise((resolve) => {
+        im.onload = resolve;
+        im.onerror = resolve;
+        im.src = dataUrl;
+      });
+      return {
+        id: p.id,
+        im,
+        name: p.name,
+        seed: p.seed,
+        S: p.S ? { ...p.S } : { ...S },
         cloudUrl: p.cloudUrl || null
-      }));
-      saveProgress('puzzle-maker', cloudState).catch(err => {
-        console.error('[Cloud Save] Error:', err);
+      };
+    });
+
+    pages = (await Promise.all(pagePromises)).filter(Boolean);
+    if (pages.length > 0) {
+      let idx = Number.isFinite(sd.activePageIndex) ? sd.activePageIndex : 0;
+      if (idx < 0 || idx >= pages.length) idx = 0;
+      activePageIndex = idx;
+      document.getElementById('empty')?.classList.add('hidden');
+      document.getElementById('canvasWrap')?.classList.remove('hidden');
+      document.getElementById('canvasWrap')?.classList.add('flex');
+      document.getElementById('pagesSection')?.classList.remove('hidden');
+      selectPage(activePageIndex);
+    } else {
+      activePageIndex = -1;
+      src = null;
+      document.getElementById('empty')?.classList.remove('hidden');
+      document.getElementById('canvasWrap')?.classList.add('hidden');
+      document.getElementById('canvasWrap')?.classList.remove('flex');
+      document.getElementById('pagesSection')?.classList.add('hidden');
+      document.getElementById('imgInfo')?.classList.add('hidden');
+      updateControlsUI();
+      renderPagesList();
+    }
+  } finally {
+    pmInitializing = prevInit;
+  }
+}
+
+function collectPmMediaUrls(obj) {
+  const urls = [];
+  if (!obj || typeof obj !== 'object') return urls;
+  const sources = [obj, obj.stateData, obj.data, obj.state_data];
+  sources.forEach((src) => {
+    if (!src || typeof src !== 'object') return;
+    if (Array.isArray(src.pages)) {
+      src.pages.forEach((p) => {
+        if (p && typeof p.cloudUrl === 'string' && p.cloudUrl.includes('klasskit-media')) {
+          urls.push(p.cloudUrl);
+        }
       });
     }
-  }, 1000);
+  });
+  return urls;
+}
+
+function initPuzzleSetsLib() {
+  if (pmSetsLib || !window.KlassKitSets) return pmSetsLib;
+  pmSetsLib = window.KlassKitSets.create({
+    id: 'puzzle-maker-sets',
+    appId: 'puzzle-maker',
+    title: 'My Library',
+    accentColor: 'green',
+    unitLabel: 'puzzle set',
+    unitLabelPlural: 'puzzle sets',
+    untitledLabel: 'Untitled Puzzle Set',
+    unsavedSessionLabel: 'Unsaved puzzle pages',
+    mountBar: '#sets-library-slot',
+    enableCtrlS: true,
+    storageKey: PM_LOCAL_KEY,
+    libraryKey: PM_SETS_KEY,
+    cloudToolKey: PM_CLOUD_KEY,
+    getWorkspace: () => getPmWorkspaceSnapshot(),
+    applyWorkspace: (data) => applyPmWorkspaceData(data),
+    createBlankWorkspace: () => {
+      const prevInit = pmInitializing;
+      pmInitializing = true;
+      pages = [];
+      activePageIndex = -1;
+      src = null;
+      seed = Math.random() * 9e5;
+      S = { rows: 4, cols: 4, style: 'straight', color: '#ffffff', width: 2, opacity: 1, depth: 0.5, freq: 3 };
+      document.getElementById('empty')?.classList.remove('hidden');
+      document.getElementById('canvasWrap')?.classList.add('hidden');
+      document.getElementById('canvasWrap')?.classList.remove('flex');
+      document.getElementById('pagesSection')?.classList.add('hidden');
+      document.getElementById('imgInfo')?.classList.add('hidden');
+      updateControlsUI();
+      renderPagesList();
+      pmInitializing = prevInit;
+    },
+    isWorkspacePristine: (ws) => !ws || !Array.isArray(ws.pages) || ws.pages.length === 0,
+    serializeSet: (payload) => deserializePmSet(payload),
+    deserializeSet: (record) => deserializePmSet(record),
+    getSetMeta: (rec) => {
+      const pList = Array.isArray(rec?.pages) ? rec.pages : (Array.isArray(rec?.stateData?.pages) ? rec.stateData.pages : []);
+      return `${pList.length} page${pList.length === 1 ? '' : 's'}`;
+    },
+    legacyImport: async ({ currentSets, currentWorkspace, deletedIds }) => {
+      const legacySets = await readLegacyPuzzleSetsFromIDB();
+      const importedSets = [];
+      const existingKeys = new Set((currentSets || []).map((s) => `${s.id}::${s.name || s.title || ''}`));
+      const existingNames = new Set((currentSets || []).map((s) => `${s.name || s.title || ''}::${s.createdAt || ''}`));
+      let mappedActiveId = null;
+      const legacyActiveRaw = currentWorkspace && currentWorkspace.activeSetId != null ? currentWorkspace.activeSetId : null;
+
+      for (const raw of legacySets) {
+        const norm = normalizePmLegacySet(raw, 'pm_idb');
+        if (!norm) continue;
+        if (deletedIds && deletedIds[String(norm.id)]) continue;
+        const nameKey = `${norm.name}::${norm.createdAt || ''}`;
+        if (existingKeys.has(`${norm.id}::${norm.name}`) || existingNames.has(nameKey)) {
+          if (legacyActiveRaw != null && String(raw.id) === String(legacyActiveRaw)) mappedActiveId = norm.id;
+          continue;
+        }
+        importedSets.push(norm);
+        if (legacyActiveRaw != null && String(raw.id) === String(legacyActiveRaw)) mappedActiveId = norm.id;
+      }
+
+      const result = {};
+      if (importedSets.length) result.sets = importedSets;
+      if (mappedActiveId) result.activeId = mappedActiveId;
+      return result;
+    },
+    cloudAdapter: {
+      loadAll: async () => {
+        let workspace = null;
+        if (typeof loadProgress === 'function') {
+          try {
+            workspace = await loadProgress('puzzle-maker');
+          } catch (_) {}
+        }
+        if ((typeof isSandbox === 'function' && isSandbox()) || typeof db === 'undefined') {
+          return { workspace };
+        }
+        const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
+        if (!user) return { workspace };
+
+        const { data, error } = await db.from('tools_puzzlemaker')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('last_used', { ascending: false });
+        if (error) {
+          console.error('[PuzzleSet] Cloud fetch error:', error);
+          return { workspace };
+        }
+        const sets = (data || []).map((d) => ({
+          ...deserializePmSet(d.state_data),
+          id: d.id,
+          name: d.name,
+          title: d.name,
+          usageCount: d.usage_count || 0,
+          lastUsed: new Date(d.last_used).getTime() || Date.now(),
+          createdAt: new Date(d.created_at).getTime() || Date.now(),
+          updated: new Date(d.last_used).getTime() || Date.now(),
+          updatedAt: new Date(d.last_used).getTime() || Date.now(),
+        }));
+        return { sets, workspace };
+      },
+      saveSet: async (record, existingId) => {
+        if ((typeof isSandbox === 'function' && isSandbox()) || typeof db === 'undefined') return null;
+        const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
+        if (!user) return null;
+
+        // Upload any puzzle page images lacking a cloudUrl before saving
+        const recPages = Array.isArray(record.pages) ? record.pages : [];
+        await Promise.all(recPages.filter(p => !p.cloudUrl).map(async (p) => {
+          const dataUrl = await loadImageFromDB(p.id);
+          if (dataUrl) {
+            const result = await saveImageToDB(p.id, dataUrl, existingId || 'temp');
+            if (result && result.cloudUrl) {
+              p.cloudUrl = result.cloudUrl;
+              const live = pages.find(lp => lp.id === p.id);
+              if (live && !live.cloudUrl) live.cloudUrl = result.cloudUrl;
+            }
+          }
+        }));
+
+        const cleanState = deserializePmSet(record);
+        const sanitized = typeof sanitizeCloudPayload === 'function' ? sanitizeCloudPayload(cleanState) : cleanState;
+        const setRow = {
+          user_id: user.id,
+          name: record.name || record.title || 'Untitled Puzzle Set',
+          state_data: sanitized,
+          last_used: new Date().toISOString()
+        };
+
+        if (existingId && isPmUuid(String(existingId))) {
+          const { data, error } = await db.from('tools_puzzlemaker')
+            .update({ name: setRow.name, state_data: setRow.state_data, last_used: setRow.last_used })
+            .eq('id', existingId)
+            .eq('user_id', user.id)
+            .select('id').single();
+          if (error) { console.error('[PuzzleSet] Update failed:', error); return null; }
+          return data?.id || null;
+        }
+        const { data, error } = await db.from('tools_puzzlemaker')
+          .insert([setRow])
+          .select('id').single();
+        if (error) { console.error('[PuzzleSet] Insert failed:', error); return null; }
+        return data?.id || null;
+      },
+      touchSet: async (record) => {
+        if ((typeof isSandbox === 'function' && isSandbox()) || typeof db === 'undefined') return;
+        if (!record?.id || !isPmUuid(String(record.id))) return;
+        const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
+        if (!user) return;
+        const { error } = await db.from('tools_puzzlemaker')
+          .update({
+            usage_count: record.usageCount || 0,
+            last_used: new Date().toISOString()
+          })
+          .eq('id', record.id)
+          .eq('user_id', user.id);
+        if (error) console.error('[PuzzleSet] Update metadata failed:', error);
+      },
+      deleteSet: async (id, rec) => {
+        if ((typeof isSandbox === 'function' && isSandbox()) || typeof db === 'undefined') return;
+        const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
+        if (!user) return;
+        const candidateUrls = Array.from(new Set(collectPmMediaUrls(rec)));
+        if (candidateUrls.length > 0 && typeof deleteMediaFromUrl === 'function') {
+          const referenced = new Set(collectPmMediaUrls({ pages }));
+          (pmSetsLib?.getSets() || []).forEach((s) => {
+            if (!s || String(s.id) === String(id)) return;
+            collectPmMediaUrls(s).forEach((u) => referenced.add(u));
+          });
+          candidateUrls.forEach((url) => {
+            if (!referenced.has(url)) {
+              deleteMediaFromUrl(url).catch(e => console.warn("Cloud media delete failed", e));
+            }
+          });
+        }
+        if (isPmUuid(String(id))) {
+          await db.from('tools_puzzlemaker').delete().eq('id', id).eq('user_id', user.id);
+        }
+      },
+      saveWorkspace: async (ws) => {
+        if (typeof saveProgress !== 'function') return;
+        const cloudState = JSON.parse(JSON.stringify(ws || getPmWorkspaceSnapshot()));
+        cloudState.pages = (Array.isArray(cloudState.pages) ? cloudState.pages : []).map(p => ({
+          ...p,
+          cloudUrl: p.cloudUrl || null
+        }));
+        await saveProgress('puzzle-maker', cloudState);
+      }
+    },
+    onToast: (msg, type) => showToast(msg, type),
+  });
+  return pmSetsLib;
+}
+
+// ── State Management ──────────────────────────────────────────────────────
+function saveState() {
+  if (!pmInitializing && pmSetsLib) {
+    pmSetsLib.markDirty();
+  }
 }
 
 async function loadState() {
-  // Load library first
-  allSets = await getAllPuzzleSets();
-
-  let saved = null;
-  if (typeof loadProgress === 'function') {
-    try {
-      saved = await loadProgress('puzzle-maker');
-    } catch (e) {}
+  initPuzzleSetsLib();
+  pmInitializing = true;
+  const boot = pmSetsLib ? pmSetsLib.initLocal() : { workspace: null };
+  if (boot && boot.workspace) {
+    await applyPmWorkspaceData(boot.workspace);
   }
-  if (!saved) {
-    const local = localStorage.getItem('prog_puzzle-maker');
-    if (local) {
-      try {
-        saved = JSON.parse(local);
-      } catch (e) {}
-    }
+  pmInitializing = false;
+  pmSetsLib?.renderBar();
+  if (pmSetsLib) {
+    await pmSetsLib.runLegacyImport();
+    await pmSetsLib.syncFromCloud();
   }
-
-  if (saved) {
-    activeSetId = saved.activeSetId || null;
-
-    if (saved.pages && saved.pages.length > 0) {
-      pages = [];
-      activePageIndex = saved.activePageIndex !== undefined ? saved.activePageIndex : -1;
-      S = saved.S || S;
-      printOrientation = saved.printOrientation || printOrientation;
-
-      for (const p of saved.pages) {
-        const dataUrl = await loadImageFromDB(p.id, p.cloudUrl);
-        if (dataUrl) {
-          const im = new Image();
-          await new Promise((resolve) => {
-            im.onload = resolve;
-            im.onerror = resolve;
-            im.src = dataUrl;
-          });
-          pages.push({
-            id: p.id,
-            im: im,
-            name: p.name,
-            seed: p.seed,
-            S: p.S,
-            cloudUrl: p.cloudUrl
-          });
-        }
-      }
-
-      if (pages.length > 0) {
-        document.getElementById('empty').classList.add('hidden');
-        document.getElementById('canvasWrap').classList.remove('hidden');
-        document.getElementById('canvasWrap').classList.add('flex');
-        document.getElementById('pagesSection').classList.remove('hidden');
-
-        if (activePageIndex < 0 || activePageIndex >= pages.length) {
-          activePageIndex = 0;
-        }
-        selectPage(activePageIndex);
-      }
-    }
-  }
-
-  // Restore active set name
-  if (activeSetId) {
-    const activeSet = allSets.find(s => s.id === activeSetId);
-    if (activeSet) {
-      activeSetName = activeSet.name;
-      updateActiveIndicator();
-    } else {
-      activeSetId = null; // Clean up stale ID
-    }
-  }
-
-  renderLibrary();
 }
 
 // ── Dark mode ──────────────────────────────────────────────────────────────
@@ -441,277 +529,9 @@ window.addEventListener('storage', (e) => {
 
 updateDarkIcon();
 
-// ── Library Management ──────────────────────────────────────────────────────
-
-async function createNewSet() {
-  pages = [];
-  activePageIndex = -1;
-  src = null;
-  activeSetId = null;
-  activeSetName = null;
-  seed = Math.random() * 9e5;
-  S = { rows: 4, cols: 4, style: 'straight', color: '#ffffff', width: 2, opacity: 1, depth: 0.5, freq: 3 };
-
-  document.getElementById('empty').classList.remove('hidden');
-  document.getElementById('canvasWrap').classList.add('hidden');
-  document.getElementById('canvasWrap').classList.remove('flex');
-  document.getElementById('pagesSection').classList.add('hidden');
-  document.getElementById('imgInfo').classList.add('hidden');
-
-  updateActiveIndicator();
-  renderPagesList();
-  renderLibrary();
-  saveState();
-}
-
-async function saveCurrentSet() {
-  const nameInput = document.getElementById('set-name-input');
-  const name = nameInput ? nameInput.value.trim() : '';
-  if (!name || name.length > 100) {
-    alert('Please enter a valid puzzle set name (1-100 characters)');
-    return;
-  }
-
-  saveState();
-  const stateData = {
-    activePageIndex,
-    pages: pages.map(p => ({
-      id: p.id,
-      name: p.name,
-      seed: p.seed,
-      S: p.S,
-      cloudUrl: p.cloudUrl
-    })),
-    S,
-    printOrientation
-  };
-
-  // Upload any images that haven't been uploaded yet (parallel for performance)
-  const uploadPromises = pages
-    .filter(p => !p.cloudUrl)
-    .map(async p => {
-      const dataUrl = await loadImageFromDB(p.id);
-      if (dataUrl) {
-        const result = await saveImageToDB(p.id, dataUrl, activeSetId || 'temp');
-        p.cloudUrl = result.cloudUrl;
-      }
-    });
-  await Promise.all(uploadPromises);
-  stateData.pages = pages.map(p => ({
-    id: p.id,
-    name: p.name,
-    seed: p.seed,
-    S: p.S,
-    cloudUrl: p.cloudUrl
-  }));
-
-  const newId = await savePuzzleSetToDB(name, stateData, activeSetId);
-  if (newId) {
-    activeSetId = newId;
-    activeSetName = name;
-    if (nameInput) nameInput.value = '';
-    updateActiveIndicator();
-    allSets = await getAllPuzzleSets();
-    renderLibrary();
-    alert(`Puzzle set "${name}" saved!`);
-  }
-}
-
-async function loadSetFromList(id) {
-  // Load from cloud or local first to get fresh data
-  let stateData = null;
-  let freshSet = null;
-  
-  if (!isSandbox() && typeof db !== 'undefined') {
-    try {
-      const user = await getCloudUser();
-      if (user) {
-        const { data, error } = await db.from('tools_puzzlemaker')
-          .select('*')
-          .eq('id', id)
-          .eq('user_id', user.id)
-          .single();
-        if (data) {
-          stateData = data.state_data;
-          freshSet = { name: data.name, usageCount: data.usage_count || 0 };
-        }
-      }
-    } catch (e) {}
-  }
-
-  // Fallback to local
-  if (!stateData) {
-    const localSet = await loadSetFromLibrary(id);
-    if (localSet) {
-      stateData = localSet.stateData;
-      freshSet = { name: localSet.name, usageCount: localSet.usageCount || 0 };
-    }
-  }
-
-  // Update metadata using fresh data
-  if (freshSet) {
-    await updatePuzzleSetMetadata(id, { usageCount: freshSet.usageCount + 1 });
-  }
-
-  if (stateData && freshSet) {
-    loadPuzzleSet(stateData, id, freshSet.name);
-  }
-}
-
-async function loadSetFromLibrary(id) {
-  const localDb = await initDB();
-  return new Promise((res) => {
-    const tx = localDb.transaction(STORE_SETS, 'readonly');
-    const store = tx.objectStore(STORE_SETS);
-    const req = store.get(id);
-    req.onsuccess = () => res(req.result);
-    req.onerror = () => res(null);
-  });
-}
-
-function loadPuzzleSet(stateData, id = null, name = '') {
-  pages = [];
-  activePageIndex = stateData.activePageIndex || 0;
-  S = stateData.S || S;
-  printOrientation = stateData.printOrientation || 'portrait';
-  activeSetId = id;
-  activeSetName = name;
-
-  // Load images
-  const pagePromises = (stateData.pages || []).map(async (p) => {
-    const dataUrl = await loadImageFromDB(p.id, p.cloudUrl);
-    if (dataUrl) {
-      const im = new Image();
-      await new Promise((resolve) => {
-        im.onload = resolve;
-        im.onerror = resolve;
-        im.src = dataUrl;
-      });
-      return {
-        id: p.id,
-        im: im,
-        name: p.name,
-        seed: p.seed,
-        S: p.S,
-        cloudUrl: p.cloudUrl
-      };
-    }
-    return null;
-  });
-
-  Promise.all(pagePromises).then(loadedPages => {
-    pages = loadedPages.filter(p => p !== null);
-
-    if (pages.length > 0) {
-      document.getElementById('empty').classList.add('hidden');
-      document.getElementById('canvasWrap').classList.remove('hidden');
-      document.getElementById('canvasWrap').classList.add('flex');
-      document.getElementById('pagesSection').classList.remove('hidden');
-
-      if (activePageIndex < 0 || activePageIndex >= pages.length) {
-        activePageIndex = 0;
-      }
-      selectPage(activePageIndex);
-    }
-
-    updateActiveIndicator();
-    updateControlsUI();
-    renderPagesList();
-    renderLibrary();
-    saveState();
-  });
-}
-
-function updateActiveIndicator() {
-  const indicator = document.getElementById('active-set-indicator');
-  const nameEl = document.getElementById('active-set-name');
-  const saveBtn = document.getElementById('save-btn');
-
-  if (indicator && nameEl) {
-    if (activeSetId && activeSetName) {
-      indicator.classList.remove('hidden');
-      nameEl.textContent = activeSetName;
-      if (saveBtn) saveBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> SAVE AS';
-    } else {
-      indicator.classList.add('hidden');
-      if (saveBtn) saveBtn.innerHTML = '<i data-lucide="save" class="w-3 h-3"></i> SAVE';
-    }
-    lucide.createIcons();
-  }
-}
-
-function closeActiveSet() {
-  activeSetId = null;
-  activeSetName = null;
-  updateActiveIndicator();
-  renderLibrary();
-}
-
-function changeSetsSort() {
-  const sortSelect = document.getElementById('sets-sort');
-  if (sortSelect) {
-    sortMode = sortSelect.value;
-    renderLibrary();
-  }
-}
-
-let sortMode = 'recent';
-
-function renderLibrary() {
-  const list = document.getElementById('sets-list');
-  if (!list) return;
-
-  let sorted = [...allSets];
-  if (sortMode === 'recent') sorted.sort((a, b) => b.lastUsed - a.lastUsed);
-  else if (sortMode === 'alpha') sorted.sort((a, b) => a.name.localeCompare(b.name));
-  else if (sortMode === 'popular') sorted.sort((a, b) => b.usageCount - a.usageCount);
-
-  if (sorted.length === 0) {
-    list.innerHTML = '<p class="text-slate-400 text-[10px] italic p-2">No saved puzzle sets yet.</p>';
-    return;
-  }
-
-  list.innerHTML = sorted.map(set => {
-    const isActive = activeSetId === set.id;
-    const pageCount = set.stateData?.pages?.length || 0;
-    const date = new Date(set.lastUsed).toLocaleDateString();
-    return `
-      <div class="set-item ${isActive ? 'active' : ''}" data-id="${set.id}">
-        <div class="flex items-center gap-2 cursor-pointer flex-1" onclick="loadSetFromList('${set.id}')">
-          <div class="w-8 h-8 rounded-lg bg-blue/20 flex items-center justify-center text-blue font-bold text-xs">
-            ${pageCount}
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-1">
-              <p class="text-xs font-bold truncate">${escapeHtml(set.name)}</p>
-              ${isActive ? '<span class="px-1 py-0.5 bg-blue text-white text-[7px] rounded">Active</span>' : ''}
-            </div>
-            <p class="text-[9px] text-slate-400">${date} • ${set.usageCount || 0} uses</p>
-          </div>
-        </div>
-        <button onclick="event.stopPropagation(); deletePuzzleSetPrompt('${set.id}')" class="p-1 text-slate-400 hover:text-red-500">
-          <i data-lucide="trash-2" class="w-3 h-3"></i>
-        </button>
-      </div>
-    `;
-  }).join('');
-
-  lucide.createIcons();
-}
-
-function escapeHtml(text) {
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}
-
-async function deletePuzzleSetPrompt(id) {
-  if (confirm('Delete this puzzle set? This cannot be undone.')) {
-    await deletePuzzleSet(id);
-    if (activeSetId === id) closeActiveSet();
-    allSets = await getAllPuzzleSets();
-    renderLibrary();
-  }
+// ── Library Helpers ─────────────────────────────────────────────────────────
+function createNewSet() {
+  return pmSetsLib ? pmSetsLib.createNew() : false;
 }
 
 // ── Upload & Page Management ────────────────────────────────────────────────
@@ -771,7 +591,8 @@ async function appendLoadedImage(im, name, dataUrlToPersist) {
   pages.push(newPage);
 
   if (dataUrlToPersist) {
-    const result = await saveImageToDB(pageId, dataUrlToPersist, activeSetId);
+    const currentSetId = pmSetsLib ? pmSetsLib.getActiveId() : null;
+    const result = await saveImageToDB(pageId, dataUrlToPersist, currentSetId);
     newPage.cloudUrl = result.cloudUrl;
   }
   saveState();

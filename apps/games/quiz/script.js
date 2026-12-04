@@ -29,15 +29,15 @@
         const OPTION_SHAPES = ['triangle', 'diamond', 'circle', 'square'];
         const OPTION_COLORS = ['bg-pink', 'bg-orange', 'bg-blue', 'bg-green'];
 
-        let collections = [];
-        let currentCollectionId = null;
+        let currentQuizName = 'New Classroom Battle';
+        let setsLib = null;
+        let isHydrating = false;
         let isAnswering = false;
         let currentQuestions = [];
         let playQuestions = []; // Filtered questions for active quiz session
         let currentStep = 0;
         let score = 0;
         let isSetupMode = false;
-        let syncTimeout = null;
         let playerScreenState = 'landing'; // 'landing' | 'quiz' | 'result'
         let playerOutcome = null;
         const BROADCAST_CHANNEL = 'quiz-maker-sync';
@@ -86,7 +86,8 @@
                 toggleBtn.querySelector('span').textContent = 'PLAY';
                 if (icon) icon.outerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i>';
                 header.classList.add('setup-header');
-                renderCollections();
+                if (setsLib) setsLib.renderBar();
+                updateLandingHeader();
                 renderEditor();
             } else {
                 setup.classList.add('hidden');
@@ -101,84 +102,25 @@
             broadcastQuizState();
         }
 
-        function createNewCollection() {
-            const id = 'quiz_' + Date.now();
-            const newQuiz = { id, name: "New Classroom Battle", questions: [makeDefaultQuestion('mc')], timestamp: Date.now() };
-            collections.push(newQuiz);
-            currentCollectionId = id;
-            currentQuestions = newQuiz.questions;
-            saveData();
-            renderCollections();
-            renderEditor();
-        }
-
-        function selectCollection(id) {
-            const quiz = collections.find(c => c.id === id);
-            if (quiz) {
-                currentCollectionId = id;
-                currentQuestions = quiz.questions;
-                renderCollections();
-                renderEditor();
-                AudioEngine.playTone(600, 'sine', 0.1);
-            }
-        }
-
-        async function deleteCurrentCollection() {
-            if (collections.length <= 1) {
-                await showAlertModal("You must have at least one quiz!", { title: "Cannot Delete", icon: "alert-circle", iconColor: "orange" });
-                return;
-            }
-            const confirmed = await showConfirmModal("Permanently delete this battle set?", {
-                title: "Delete Quiz?",
-                confirmText: "Delete",
-                cancelText: "Keep",
-                icon: "trash-2",
-                iconColor: "red"
-            });
-            if (confirmed) {
-                collections = collections.filter(c => c.id !== currentCollectionId);
-                currentCollectionId = collections[0].id;
-                currentQuestions = collections[0].questions;
-                saveData();
-                renderCollections();
-                renderEditor();
-            }
-        }
-
         function updateCollectionName(name) {
-            const quiz = collections.find(c => c.id === currentCollectionId);
-            if (quiz) { quiz.name = name; saveData(); renderCollections(); }
+            currentQuizName = name;
+            saveData();
         }
 
-        function renderCollections() {
-            const list = document.getElementById('collections-list');
-            list.innerHTML = '';
-            collections.sort((a, b) => b.timestamp - a.timestamp).forEach(quiz => {
-                const isActive = quiz.id === currentCollectionId;
-                const qCount = quiz.questions.filter(q => isQuestionValid(q)).length;
-                const btn = document.createElement('button');
-                btn.className = `collection-item w-full px-4 py-3 rounded-xl border-2 font-black text-left flex items-center gap-3 shadow-hard-sm transition-all relative overflow-hidden ${isActive ? 'bg-pink text-white border-dark scale-[1.01]' : 'bg-chalk dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-pink hover:text-pink dark:hover:text-pink'}`;
-                btn.innerHTML = `${isActive ? '<div class="collection-active-stripe"></div>' : ''}<div class="w-8 h-8 rounded-lg ${isActive ? 'bg-white/20' : 'bg-slate-100 dark:bg-slate-700'} flex items-center justify-center shrink-0 border border-dark/10"><i data-lucide="scroll-text" class="w-4 h-4 ${isActive ? 'text-white' : ''}"></i></div><span class="flex-1 truncate text-sm">${quiz.name || 'Untitled Battle'}</span><span class="text-xs font-black opacity-60 shrink-0">${qCount}Q</span>`;
-                btn.onclick = () => selectCollection(quiz.id);
-                list.appendChild(btn);
-            });
-            const activeQuiz = collections.find(c => c.id === currentCollectionId);
+        function updateLandingHeader() {
             const nameInput = document.getElementById('quiz-name-input');
-            if (nameInput) nameInput.value = activeQuiz ? activeQuiz.name : "";
+            if (nameInput && document.activeElement !== nameInput) nameInput.value = currentQuizName || '';
             const landingTitle = document.getElementById('landing-title');
             const landingDesc = document.getElementById('landing-desc');
             const startBtn = document.getElementById('start-btn');
-            if (activeQuiz) {
-                landingTitle.textContent = activeQuiz.name.toUpperCase();
-                const cnt = activeQuiz.questions.filter(q => isQuestionValid(q)).length;
-                landingDesc.textContent = `${cnt} question${cnt !== 1 ? 's' : ''} ready for battle. Are you?`;
-                startBtn.disabled = cnt === 0;
-            } else {
-                landingTitle.textContent = "NO BATTLE LOADED";
-                landingDesc.textContent = "Please create or select a quiz in SETUP.";
-                startBtn.disabled = true;
+            const cnt = currentQuestions.filter(q => isQuestionValid(q)).length;
+            if (landingTitle) landingTitle.textContent = (currentQuizName && currentQuizName.trim()) ? currentQuizName.trim().toUpperCase() : (cnt > 0 ? 'CLASSROOM BATTLE' : 'READY');
+            if (landingDesc) {
+                landingDesc.textContent = cnt > 0
+                    ? `${cnt} question${cnt !== 1 ? 's' : ''} ready for battle. Are you?`
+                    : 'Add questions in SETUP or load a saved quiz to begin.';
             }
-            lucide.createIcons();
+            if (startBtn) startBtn.disabled = cnt === 0;
             broadcastQuizState();
         }
 
@@ -373,78 +315,221 @@
         function updateQuestion(idx, field, val) { currentQuestions[idx][field] = val; saveData(); }
         function updateOption(qIdx, oIdx, val) { currentQuestions[qIdx].o[oIdx] = val; saveData(); }
 
-        async function saveData() {
-            const payload = { collections, lastId: currentCollectionId, updatedAt: Date.now() };
-            localStorage.setItem('prog_quiz_maker', JSON.stringify(payload));
-            if (syncTimeout) clearTimeout(syncTimeout);
-            syncTimeout = setTimeout(async () => {
-                try { await saveProgress('quiz_maker', payload); } catch (e) { console.warn('[Quiz] Cloud save failed:', e); }
-            }, 2000);
+        function getQuizWorkspace() {
+            return {
+                name: currentQuizName || 'Untitled Quiz',
+                questions: Array.isArray(currentQuestions) ? currentQuestions : [],
+                updatedAt: Date.now()
+            };
+        }
+
+        async function applyQuizWorkspace(ws, ctx = {}) {
+            isHydrating = true;
+            try {
+                const src = ws && typeof ws === 'object' ? ws : {};
+                currentQuizName = ctx?.record?.title || src.name || src.title || 'New Classroom Battle';
+                const qs = Array.isArray(src.questions) && src.questions.length > 0
+                    ? JSON.parse(JSON.stringify(src.questions))
+                    : [makeDefaultQuestion('mc')];
+                currentQuestions = migrateQuestions(qs);
+                updateLandingHeader();
+                if (isSetupMode) renderEditor();
+            } finally {
+                isHydrating = false;
+            }
+        }
+
+        function saveData() {
+            updateLandingHeader();
+            if (!isHydrating && setsLib) setsLib.markDirty();
         }
 
         async function loadData() {
-            // Migrate old localStorage keys to the standard prog_ key
-            const legacyLocal = localStorage.getItem('quiz_maker_collections');
-            if (legacyLocal) {
-                const legacyId = localStorage.getItem('quiz_maker_last_id');
-                const migrated = { collections: JSON.parse(legacyLocal), lastId: legacyId, updatedAt: 0 };
-                localStorage.setItem('prog_quiz_maker', JSON.stringify(migrated));
-                localStorage.removeItem('quiz_maker_collections');
-                localStorage.removeItem('quiz_maker_last_id');
+            if (!window.KlassKitSets || typeof window.KlassKitSets.create !== 'function') {
+                if (currentQuestions.length === 0) currentQuestions = [makeDefaultQuestion('mc')];
+                updateLandingHeader();
+                return;
             }
 
-            let localData = null;
-            const localRaw = localStorage.getItem('prog_quiz_maker');
-            if (localRaw) {
-                try { localData = JSON.parse(localRaw); } catch (e) { }
-            }
+            setsLib = window.KlassKitSets.create({
+                id: 'quiz-maker',
+                appId: 'quiz-maker',
+                title: 'Saved Quizzes',
+                accentColor: 'blue',
+                unitLabel: 'quiz',
+                unitLabelPlural: 'quizzes',
+                untitledLabel: 'Untitled Quiz',
+                unsavedSessionLabel: 'Unsaved Quiz',
+                mountBar: '#sets-library-slot',
+                enableCtrlS: true,
+                storageKey: 'kk_quiz_maker_ws',
+                libraryKey: 'kk_quiz_maker_sets',
+                metaKey: 'kk_quiz_maker_meta',
+                cloudToolKey: 'quiz_maker',
+                getWorkspace: getQuizWorkspace,
+                serializeSet: (ws, title) => ({
+                    name: title,
+                    questions: migrateQuestions(JSON.parse(JSON.stringify(Array.isArray(ws.questions) ? ws.questions : []))),
+                    timestamp: Date.now()
+                }),
+                deserializeSet: (rec) => ({
+                    name: rec.title || rec.name || 'Untitled Quiz',
+                    questions: migrateQuestions(Array.isArray(rec.questions) && rec.questions.length > 0 ? JSON.parse(JSON.stringify(rec.questions)) : [makeDefaultQuestion('mc')])
+                }),
+                getSetMeta: (s) => {
+                    const cnt = Array.isArray(s.questions) ? s.questions.filter(q => isQuestionValid(q)).length : 0;
+                    return `${cnt} question${cnt === 1 ? '' : 's'}`;
+                },
+                isWorkspacePristine: (ws) => !Array.isArray(ws?.questions) || ws.questions.every(q => !q.q?.trim()),
+                applyWorkspace: applyQuizWorkspace,
+                createBlankWorkspace: async () => {
+                    isHydrating = true;
+                    try {
+                        currentQuizName = 'New Classroom Battle';
+                        currentQuestions = [makeDefaultQuestion('mc')];
+                        updateLandingHeader();
+                        if (isSetupMode) renderEditor();
+                    } finally {
+                        isHydrating = false;
+                    }
+                },
+                onStateChange: (st) => {
+                    if (st && st.currentId !== null && st.currentTitle && document.activeElement?.id !== 'quiz-name-input') {
+                        currentQuizName = st.currentTitle;
+                        updateLandingHeader();
+                    }
+                },
+                legacyImport: async () => {
+                    const rawLegacyCol = localStorage.getItem('quiz_maker_collections');
+                    const legacyId = localStorage.getItem('quiz_maker_last_id');
+                    const rawProg = localStorage.getItem('prog_quiz_maker');
 
-            if (localData && localData.collections) {
-                collections = localData.collections;
-                // Migration: ensure every question has explicit type
-                let migrated = false;
-                for (const col of collections) {
-                    const before = col.questions.some(q => !q.type);
-                    migrateQuestions(col.questions);
-                    if (before) migrated = true;
-                }
-                if (migrated) localStorage.setItem('prog_quiz_maker', JSON.stringify(localData));
-                currentCollectionId = localData.lastId || (collections[0] ? collections[0].id : null);
-                const active = collections.find(c => c.id === currentCollectionId);
-                currentQuestions = active ? active.questions : [];
-            }
+                    const importedSets = [];
+                    let workspace = null;
+                    let activeId = null;
 
+                    const ingestCollections = (cols, lastId) => {
+                        if (!Array.isArray(cols)) return;
+                        for (const col of cols) {
+                            if (!col || typeof col !== 'object') continue;
+                            const qs = migrateQuestions(Array.isArray(col.questions) ? col.questions : []);
+                            importedSets.push({
+                                id: col.id || ('quiz_' + importedSets.length),
+                                title: col.name || 'Untitled Quiz',
+                                name: col.name || 'Untitled Quiz',
+                                questions: qs,
+                                createdAt: col.timestamp || Date.now(),
+                                updated: col.timestamp || Date.now(),
+                                updatedAt: col.timestamp || Date.now(),
+                                timestamp: col.timestamp || Date.now()
+                            });
+                        }
+                        if (lastId) activeId = lastId;
+                        const active = cols.find(c => String(c.id) === String(lastId)) || cols[0];
+                        if (active && !workspace) {
+                            workspace = {
+                                name: active.name || 'Untitled Quiz',
+                                questions: migrateQuestions(Array.isArray(active.questions) ? active.questions : []),
+                                updatedAt: active.timestamp || Date.now()
+                            };
+                        }
+                    };
+
+                    if (rawProg) {
+                        try {
+                            const p = JSON.parse(rawProg);
+                            ingestCollections(p?.collections, p?.lastId);
+                        } catch (_) {}
+                    }
+                    if (rawLegacyCol) {
+                        try {
+                            ingestCollections(JSON.parse(rawLegacyCol), legacyId);
+                        } catch (_) {}
+                    }
+                    return { sets: importedSets, workspace, activeId };
+                },
+                parseCloudPayload: (raw) => {
+                    if (!raw || typeof raw !== 'object') return {};
+                    if (Array.isArray(raw.sets) || raw.workspace) {
+                        const sets = Array.isArray(raw.sets) ? raw.sets.map(s => ({
+                            ...s,
+                            questions: migrateQuestions(Array.isArray(s.questions) ? s.questions : [])
+                        })) : [];
+                        const ws = raw.workspace ? {
+                            ...raw.workspace,
+                            questions: migrateQuestions(Array.isArray(raw.workspace.questions) ? raw.workspace.questions : [])
+                        } : null;
+                        return { workspace: ws, sets, meta: raw.meta, deletedIds: raw.deletedIds };
+                    }
+                    if (Array.isArray(raw.collections)) {
+                        const mappedSets = raw.collections.map((c, idx) => ({
+                            id: c.id || `cloud_quiz_${idx}`,
+                            title: c.name || c.title || 'Untitled Quiz',
+                            name: c.name || c.title || 'Untitled Quiz',
+                            questions: migrateQuestions(Array.isArray(c.questions) ? c.questions : []),
+                            createdAt: c.timestamp || Date.now(),
+                            updated: c.timestamp || raw.updatedAt || Date.now(),
+                            updatedAt: c.timestamp || raw.updatedAt || Date.now(),
+                            timestamp: c.timestamp || Date.now()
+                        }));
+                        const active = raw.collections.find(c => String(c.id) === String(raw.lastId)) || raw.collections[0];
+                        return {
+                            sets: mappedSets,
+                            workspace: active ? {
+                                name: active.name || 'Untitled Quiz',
+                                questions: migrateQuestions(Array.isArray(active.questions) ? active.questions : []),
+                                updatedAt: raw.updatedAt || 0
+                            } : null,
+                            meta: raw.lastId ? { id: raw.lastId } : undefined,
+                            deletedIds: raw.deletedIds
+                        };
+                    }
+                    return {};
+                },
+                buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
+                    workspace,
+                    sets,
+                    meta,
+                    deletedIds,
+                    collections: (sets || []).map(s => ({
+                        id: s.id,
+                        name: s.title || s.name || 'Untitled Quiz',
+                        questions: Array.isArray(s.questions) ? s.questions : [],
+                        timestamp: s.updated || s.createdAt || Date.now()
+                    })),
+                    lastId: meta?.id || null,
+                    updatedAt: Date.now()
+                })
+            });
+
+            isHydrating = true;
             try {
-                const cloud = await loadProgress('quiz_maker');
-                if (cloud && cloud.collections && cloud.collections.length > 0) {
-                    // Migration: ensure cloud questions have explicit type
-                    for (const col of cloud.collections) {
-                        migrateQuestions(col.questions);
-                    }
-                    const cloudTime = cloud.updatedAt || 0;
-                    const localTime = localData?.updatedAt || 0;
-                    if (cloudTime >= localTime || collections.length === 0) {
-                        collections = cloud.collections;
-                        currentCollectionId = cloud.lastId || collections[0].id;
-                        const active = collections.find(c => c.id === currentCollectionId);
-                        currentQuestions = active ? active.questions : (collections[0] ? collections[0].questions : []);
-                        localStorage.setItem('prog_quiz_maker', JSON.stringify(cloud));
-                        if (isSetupMode) { renderCollections(); renderEditor(); }
-                    }
+                const boot = setsLib.initLocal();
+                if (boot && boot.workspace) {
+                    await applyQuizWorkspace(boot.workspace, { source: 'local', record: boot.activeSet });
+                } else {
+                    currentQuizName = 'New Classroom Battle';
+                    currentQuestions = [makeDefaultQuestion('mc')];
+                    updateLandingHeader();
                 }
-            } catch (e) { console.warn('[Quiz] Cloud load failed:', e); }
-            if (collections.length === 0) createNewCollection();
+                setsLib.renderBar();
+                await setsLib.runLegacyImport();
+                await setsLib.syncFromCloud();
+            } finally {
+                isHydrating = false;
+            }
+            if (isSetupMode) renderEditor();
         }
 
         function loadPreset(key, title) {
             if (PRESETS[key]) {
-                const id = 'quiz_preset_' + key + '_' + Date.now();
-                const newQuiz = { id, name: title || key, questions: JSON.parse(JSON.stringify(PRESETS[key])), timestamp: Date.now() };
-                collections.push(newQuiz);
-                currentCollectionId = id;
-                currentQuestions = newQuiz.questions;
+                currentQuizName = title || key;
+                currentQuestions = migrateQuestions(JSON.parse(JSON.stringify(PRESETS[key])));
+                if (setsLib) {
+                    setsLib.detachActiveSet();
+                    setsLib.setActive(null, currentQuizName, true);
+                }
                 saveData();
-                renderCollections();
                 renderEditor();
                 AudioEngine.playTone(800, 'sine', 0.1);
             }
@@ -690,15 +775,11 @@ What is the capital of France?
                 onImport: (result, opts) => {
                     const items = result.items || [];
                     if (!items.length) return false;
-                    const quiz = collections.find(c => c.id === currentCollectionId);
-                    if (!quiz) return false;
 
-                    const existing = opts && opts.replaceExisting ? [] : quiz.questions.filter(q => q.q.trim() !== '');
-                    quiz.questions = [...existing, ...items];
-                    currentQuestions = quiz.questions;
+                    const existing = opts && opts.replaceExisting ? [] : currentQuestions.filter(q => q.q.trim() !== '');
+                    currentQuestions = [...existing, ...items];
 
                     saveData();
-                    renderCollections();
                     renderEditor();
                     AudioEngine.playTone(700, 'sine', 0.15);
                     setTimeout(() => AudioEngine.playTone(900, 'sine', 0.15), 120);
@@ -1249,7 +1330,7 @@ What is the capital of France?
         window.addEventListener('keydown', (e) => {
             if (IS_PLAYER_WINDOW) return;
             // Don't fire quiz hotkeys when import modal is open
-            if (document.querySelector('.kk-import-overlay.open')) return;
+            if (document.querySelector('.kk-import-overlay.open, .kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
             if (isSetupMode) return;
             const quizScreen = document.getElementById('quiz-screen');
             if (quizScreen.classList.contains('hidden')) return;
@@ -1316,8 +1397,7 @@ What is the capital of France?
 
         function buildQuizPlayerPayload() {
             const theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-            const activeQuiz = collections.find(c => c.id === currentCollectionId);
-            const title = activeQuiz ? activeQuiz.name : 'Quiz Maker';
+            const title = (currentQuizName && currentQuizName.trim()) ? currentQuizName.trim() : 'Quiz Maker';
             const validCount = currentQuestions.filter(q => isQuestionValid(q)).length;
 
             if (isSetupMode || playerScreenState === 'landing' || playQuestions.length === 0) {

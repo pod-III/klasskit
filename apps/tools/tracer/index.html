@@ -19,6 +19,7 @@
     <!-- External Assets & Libraries -->
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+    <script src="../../../components/sets-library.js"></script>
 
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -294,60 +295,14 @@
                 </div>
 
                 <!-- CLEAR CURRENT SKETCH ONLY -->
-                <button onclick="clearWhiteboardDrawing()" class="w-full btn-neo bg-orange text-dark py-3 rounded-xl text-sm tracking-wide flex items-center justify-center gap-2">
+                <button onclick="clearWhiteboardDrawing(); debounceSaveAppState();" class="w-full btn-neo bg-orange text-dark py-3 rounded-xl text-sm tracking-wide flex items-center justify-center gap-2">
                     <i data-lucide="eraser" class="w-5 h-5"></i> ERASE INK DRAWINGS
                 </button>
 
                 <div class="w-full h-[2px] bg-slate-200 dark:bg-slate-600 my-2"></div>
 
-                <!-- SETS / LIBRARY MANAGEMENT -->
-                <div class="space-y-3">
-                    <label class="text-xs font-black text-slate-600 dark:text-slate-300 uppercase tracking-widest flex items-center gap-2">
-                        <i data-lucide="library" class="w-4 h-4 text-pink"></i> My Sets
-                    </label>
-
-                    <!-- Active Indicator -->
-                    <div id="active-set-indicator" class="hidden px-3 py-2 bg-blue/10 border-2 border-blue/30 rounded-xl flex items-center gap-2">
-                        <span class="w-2 h-2 bg-blue rounded-full animate-pulse"></span>
-                        <span class="text-xs font-heading font-bold text-blue truncate" id="active-set-name">Untitled</span>
-                        <span class="text-[9px] text-slate-400 ml-auto">Auto-saving</span>
-                    </div>
-
-                    <!-- Action Grid -->
-                    <div class="grid grid-cols-2 gap-2">
-                        <button onclick="newSet()" class="btn-neo bg-white text-dark py-2 text-xs rounded-xl flex items-center justify-center gap-1">
-                            <i data-lucide="file-plus" class="w-4 h-4"></i> New
-                        </button>
-                        <button onclick="saveAsNewSet()" class="btn-neo bg-pink text-white py-2 text-xs rounded-xl flex items-center justify-center gap-1">
-                            <i data-lucide="save" class="w-4 h-4"></i> Save As
-                        </button>
-                    </div>
-
-                    <!-- Save As Name Input -->
-                    <div id="save-as-panel" class="hidden space-y-2">
-                        <input type="text" id="set-name-input" placeholder="Enter set name..."
-                            class="w-full p-2 text-sm font-heading border-2 border-dark dark:border-slate-500 rounded-xl outline-none bg-white dark:bg-slate-700 text-dark dark:text-white shadow-neo-sm">
-                        <button onclick="confirmSaveAs()" class="w-full btn-neo bg-green text-dark py-2 text-xs rounded-xl">
-                            Confirm Save
-                        </button>
-                    </div>
-
-                    <!-- Sort Dropdown -->
-                    <div class="flex items-center gap-2">
-                        <span class="text-[10px] font-bold text-slate-400 uppercase">Sort</span>
-                        <select id="library-sort" onchange="renderLibrary()"
-                            class="flex-1 p-1.5 text-xs font-heading border-2 border-dark dark:border-slate-500 rounded-lg bg-white dark:bg-slate-700 text-dark dark:text-white outline-none cursor-pointer">
-                            <option value="recent">Recent</option>
-                            <option value="alpha">Alphabetical</option>
-                            <option value="popular">Popular</option>
-                        </select>
-                    </div>
-
-                    <!-- Library List -->
-                    <div id="library-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
-                        <!-- Dynamically populated -->
-                    </div>
-                </div>
+                <!-- SETS LIBRARY -->
+                <div id="sets-library-slot"></div>
 
             </div>
         </aside>
@@ -467,15 +422,19 @@
         wordCSVInput.value = appState.activeWordsList.join(', ');
 
         const TRACER_SETTINGS_KEY = 'tracer_settings';
-        let settingsSaveTimeout;
+        const TRACER_STORAGE_KEY = 'tracer_whiteboard_state';
+        const TRACER_LIBRARY_KEY = 'klasskit_tracer_sets_v1';
+        let trSetsLib = null;
+        let trInitializing = true;
+        let trApplyingWorkspace = false;
 
-        // Build the current state payload
+        // Build the current lightweight state payload (never contains PNG data)
         function buildStatePayload() {
             return {
                 currentMode: appState.currentMode,
                 blueprintBoldness: appState.blueprintBoldness,
                 primaryGuidesEnabled: appState.primaryGuidesEnabled,
-                activeWordsList: appState.activeWordsList,
+                activeWordsList: [...(appState.activeWordsList || ['HELLO', 'CAT', 'DOG', 'STAR'])],
                 activeWordIndex: appState.activeWordIndex,
                 activeBrushColor: appState.activeBrushColor,
                 activeBrushWidth: appState.activeBrushWidth,
@@ -486,90 +445,30 @@
             };
         }
 
-        // Debounced cloud sync for settings + auto-save active set
+        function sanitizeTracerSettings(raw) {
+            const s = raw && typeof raw === 'object' ? raw : {};
+            const words = Array.isArray(s.activeWordsList) && s.activeWordsList.length
+                ? s.activeWordsList.map(w => String(w || '').trim().toUpperCase()).filter(Boolean)
+                : ['HELLO', 'CAT', 'DOG', 'STAR'];
+            return {
+                currentMode: ['letter', 'word', 'shape'].includes(s.currentMode) ? s.currentMode : 'letter',
+                blueprintBoldness: s.blueprintBoldness !== undefined ? Number(s.blueprintBoldness) : 6,
+                primaryGuidesEnabled: s.primaryGuidesEnabled !== undefined ? !!s.primaryGuidesEnabled : true,
+                activeWordsList: words.length ? words : ['HELLO', 'CAT', 'DOG', 'STAR'],
+                activeWordIndex: Number.isFinite(Number(s.activeWordIndex)) ? Math.max(0, Number(s.activeWordIndex)) : 0,
+                activeBrushColor: typeof s.activeBrushColor === 'string' && s.activeBrushColor ? s.activeBrushColor : '#2979FF',
+                activeBrushWidth: s.activeBrushWidth !== undefined ? Number(s.activeBrushWidth) : 12,
+                selectedLetter: s.selectedLetter || undefined,
+                selectedShape: s.selectedShape || undefined,
+                csvValue: s.csvValue !== undefined ? String(s.csvValue) : (words.join(', ')),
+                darkMode: s.darkMode
+            };
+        }
+
+        // Notify KlassKitSets of workspace changes
         function debounceSaveAppState() {
-            clearTimeout(settingsSaveTimeout);
-            settingsSaveTimeout = setTimeout(() => {
-                saveAppState().catch(err => console.error("Save Error:", err));
-                autoSaveActiveSet().catch(err => console.error("Auto-save set Error:", err));
-            }, 500);
-        }
-
-        // Save state to localStorage + cloud
-        async function saveAppState() {
-            try {
-                const payload = buildStatePayload();
-                localStorage.setItem('tracer_whiteboard_state', JSON.stringify(payload));
-                if (typeof saveProgress === 'function') {
-                    await saveProgress(TRACER_SETTINGS_KEY, payload);
-                }
-            } catch (err) {
-                console.error("Save Error:", err);
-            }
-        }
-
-        // Load state from cloud (preferred) or localStorage
-        async function loadAppState() {
-            let parsed = null;
-            try {
-                if (typeof loadProgress === 'function') {
-                    const cloudData = await loadProgress(TRACER_SETTINGS_KEY);
-                    if (cloudData) {
-                        parsed = cloudData;
-                        console.log("[Tracer] Settings loaded from cloud");
-                    }
-                }
-            } catch (err) {
-                console.error("Cloud Load Error:", err);
-            }
-
-            // Fallback to localStorage
-            if (!parsed) {
-                try {
-                    const saved = localStorage.getItem('tracer_whiteboard_state');
-                    if (saved) parsed = JSON.parse(saved);
-                } catch (err) {
-                    console.error("Local Storage Load Error:", err);
-                }
-            }
-
-            if (parsed) {
-                appState.currentMode = parsed.currentMode || 'letter';
-                appState.blueprintBoldness = parsed.blueprintBoldness !== undefined ? parsed.blueprintBoldness : 6;
-                appState.primaryGuidesEnabled = parsed.primaryGuidesEnabled !== undefined ? parsed.primaryGuidesEnabled : true;
-                appState.activeWordsList = parsed.activeWordsList || ['HELLO', 'CAT', 'DOG', 'STAR'];
-                appState.activeWordIndex = parsed.activeWordIndex !== undefined ? parsed.activeWordIndex : 0;
-                appState.activeBrushColor = parsed.activeBrushColor || '#2979FF';
-                appState.activeBrushWidth = parsed.activeBrushWidth !== undefined ? parsed.activeBrushWidth : 12;
-
-                if (parsed.darkMode) {
-                    document.documentElement.classList.add('dark');
-                } else if (parsed.darkMode === false) {
-                    document.documentElement.classList.remove('dark');
-                }
-
-                // Sync form / selectors
-                if (parsed.selectedLetter) {
-                    document.getElementById('letter-select').value = parsed.selectedLetter;
-                }
-                if (parsed.selectedShape) {
-                    document.getElementById('shape-select').value = parsed.selectedShape;
-                }
-                if (parsed.csvValue !== undefined) {
-                    wordCSVInput.value = parsed.csvValue;
-                } else {
-                    wordCSVInput.value = appState.activeWordsList.join(', ');
-                }
-
-                // Sync slider elements and displays
-                document.getElementById('bp-boldness').value = appState.blueprintBoldness;
-                document.getElementById('bp-boldness-val').innerText = `${appState.blueprintBoldness}px`;
-
-                document.getElementById('pen-width').value = appState.activeBrushWidth;
-                document.getElementById('pen-width-val').innerText = `${appState.activeBrushWidth}px`;
-
-                document.getElementById('guides-toggle').checked = appState.primaryGuidesEnabled;
-            }
+            if (trInitializing || trApplyingWorkspace || !trSetsLib) return;
+            trSetsLib.markDirty();
         }
 
         function hideAuthOverlay() {
@@ -581,14 +480,13 @@
         }
 
         // ============================================
-        // SETS / LIBRARY MANAGEMENT (IndexedDB)
+        // SNAPSHOTS & LEGACY MIGRATION (IndexedDB)
         // ============================================
         const TRACER_DB_NAME = 'KlassKitTracerDB';
         const TRACER_SETS_STORE = 'tracer_sets';
-        const TRACER_DB_VERSION = 1;
+        const TRACER_SNAPSHOTS_STORE = 'tracer_snapshots';
+        const TRACER_DB_VERSION = 2;
         let tracerDB = null;
-
-        let setState = { activeId: null };
 
         function initTracerDB() {
             return new Promise((resolve, reject) => {
@@ -605,6 +503,9 @@
                         store.createIndex('name', 'name', { unique: false });
                         store.createIndex('lastUsed', 'lastUsed', { unique: false });
                         store.createIndex('usageCount', 'usageCount', { unique: false });
+                    }
+                    if (!db.objectStoreNames.contains(TRACER_SNAPSHOTS_STORE)) {
+                        db.createObjectStore(TRACER_SNAPSHOTS_STORE, { keyPath: 'id' });
                     }
                 };
             });
@@ -628,283 +529,262 @@
             img.src = dataUrl;
         }
 
-        function buildSetPayload() {
-            const payload = buildStatePayload();
-            return {
-                text: JSON.stringify(payload),
-                images: [getCanvasSnapshot()].filter(Boolean),
-                lastUsed: Date.now()
-            };
-        }
-
-        async function addTracerSet(name) {
-            if (!tracerDB) return;
-            const data = buildSetPayload();
-            data.name = name || 'Untitled Set';
-            data.createdAt = Date.now();
-            data.usageCount = 0;
-            return new Promise((resolve, reject) => {
-                const tx = tracerDB.transaction(TRACER_SETS_STORE, 'readwrite');
-                const store = tx.objectStore(TRACER_SETS_STORE);
-                const req = store.add(data);
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
+        function saveTracerSnapshot(id, dataUrl) {
+            if (!tracerDB || !id || !dataUrl) return Promise.resolve();
+            return new Promise((resolve) => {
+                try {
+                    const tx = tracerDB.transaction(TRACER_SNAPSHOTS_STORE, 'readwrite');
+                    const req = tx.objectStore(TRACER_SNAPSHOTS_STORE).put({ id: String(id), dataUrl, updatedAt: Date.now() });
+                    req.onsuccess = () => resolve();
+                    req.onerror = () => resolve();
+                } catch (_) { resolve(); }
             });
         }
 
-        async function updateTracerSet(id, updates) {
-            if (!tracerDB) return;
-            return new Promise((resolve, reject) => {
-                const tx = tracerDB.transaction(TRACER_SETS_STORE, 'readwrite');
-                const store = tx.objectStore(TRACER_SETS_STORE);
-                const req = store.get(id);
-                req.onsuccess = () => {
-                    const existing = req.result;
-                    if (!existing) return resolve(null);
-                    const updated = { ...existing, ...updates, id };
-                    const putReq = store.put(updated);
-                    putReq.onsuccess = () => resolve(updated);
-                    putReq.onerror = () => reject(putReq.error);
-                };
-                req.onerror = () => reject(req.error);
+        function getTracerSnapshot(id) {
+            if (!tracerDB || !id) return Promise.resolve(null);
+            return new Promise((resolve) => {
+                try {
+                    const tx = tracerDB.transaction(TRACER_SNAPSHOTS_STORE, 'readonly');
+                    const req = tx.objectStore(TRACER_SNAPSHOTS_STORE).get(String(id));
+                    req.onsuccess = () => resolve(req.result?.dataUrl || null);
+                    req.onerror = () => resolve(null);
+                } catch (_) { resolve(null); }
             });
         }
 
-        async function getTracerSet(id) {
-            if (!tracerDB) return null;
-            return new Promise((resolve, reject) => {
-                const tx = tracerDB.transaction(TRACER_SETS_STORE, 'readonly');
-                const store = tx.objectStore(TRACER_SETS_STORE);
-                const req = store.get(id);
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
+        function deleteTracerSnapshot(id) {
+            if (!tracerDB || !id) return Promise.resolve();
+            return new Promise((resolve) => {
+                try {
+                    const tx = tracerDB.transaction(TRACER_SNAPSHOTS_STORE, 'readwrite');
+                    const req = tx.objectStore(TRACER_SNAPSHOTS_STORE).delete(String(id));
+                    req.onsuccess = () => resolve();
+                    req.onerror = () => resolve();
+                } catch (_) { resolve(); }
             });
         }
 
-        async function getAllTracerSets() {
-            if (!tracerDB) return [];
-            return new Promise((resolve, reject) => {
-                const tx = tracerDB.transaction(TRACER_SETS_STORE, 'readonly');
-                const store = tx.objectStore(TRACER_SETS_STORE);
-                const req = store.getAll();
-                req.onsuccess = () => {
-                    const sets = req.result || [];
-                    sets.forEach(set => {
-                        if (!set.lastUsed) set.lastUsed = set.createdAt || Date.now();
-                        if (!set.usageCount) set.usageCount = 0;
-                    });
-                    resolve(sets);
-                };
-                req.onerror = () => reject(req.error);
+        // Read-only access to legacy tracer_sets store for non-destructive migration
+        function getAllLegacyTracerSets() {
+            if (!tracerDB || !tracerDB.objectStoreNames.contains(TRACER_SETS_STORE)) return Promise.resolve([]);
+            return new Promise((resolve) => {
+                try {
+                    const tx = tracerDB.transaction(TRACER_SETS_STORE, 'readonly');
+                    const req = tx.objectStore(TRACER_SETS_STORE).getAll();
+                    req.onsuccess = () => resolve(req.result || []);
+                    req.onerror = () => resolve([]);
+                } catch (_) { resolve([]); }
             });
         }
 
-        async function deleteTracerSet(id) {
-            if (!tracerDB) return;
-            return new Promise((resolve, reject) => {
-                const tx = tracerDB.transaction(TRACER_SETS_STORE, 'readwrite');
-                const store = tx.objectStore(TRACER_SETS_STORE);
-                const req = store.delete(id);
-                req.onsuccess = () => resolve();
-                req.onerror = () => reject(req.error);
-            });
-        }
-
-        // --- UI Workflows ---
-
-        function newSet() {
-            clearWhiteboardDrawing();
-            appState.currentMode = 'letter';
-            appState.blueprintBoldness = 6;
-            appState.primaryGuidesEnabled = true;
-            appState.activeWordsList = ['HELLO', 'CAT', 'DOG', 'STAR'];
-            appState.activeWordIndex = 0;
-            appState.activeBrushColor = '#2979FF';
-            appState.activeBrushWidth = 12;
-            setState.activeId = null;
-
-            document.getElementById('letter-select').value = 'A';
-            document.getElementById('shape-select').value = 'circle';
-            wordCSVInput.value = appState.activeWordsList.join(', ');
-
-            document.getElementById('bp-boldness').value = 6;
-            document.getElementById('bp-boldness-val').innerText = '6px';
-            document.getElementById('pen-width').value = 12;
-            document.getElementById('pen-width-val').innerText = '12px';
-            document.getElementById('guides-toggle').checked = true;
-
-            const blueSwatch = document.querySelector('.marker-swatch[data-color="#2979FF"]');
-            if (blueSwatch) setMarkerColor('#2979FF', blueSwatch);
-
-            document.getElementById('save-as-panel').classList.add('hidden');
-            setMode('letter');
-            updateWordQueueUI();
-            updateActiveIndicator();
-            renderLibrary();
-            debounceSaveAppState();
-        }
-
-        function saveAsNewSet() {
-            const panel = document.getElementById('save-as-panel');
-            panel.classList.remove('hidden');
-            document.getElementById('set-name-input').focus();
-        }
-
-        async function confirmSaveAs() {
-            const input = document.getElementById('set-name-input');
-            const name = input.value.trim() || 'Untitled Set';
-            const id = await addTracerSet(name);
-            if (id) {
-                setState.activeId = id;
-                input.value = '';
-                document.getElementById('save-as-panel').classList.add('hidden');
-                updateActiveIndicator();
-                renderLibrary();
-                debounceSaveAppState();
-            }
-        }
-
-        async function loadSet(id) {
-            const set = await getTracerSet(id);
-            if (!set) return;
-
-            let config = {};
+        async function applyTracerWorkspace(ws, ctx = {}) {
+            trApplyingWorkspace = true;
             try {
-                config = JSON.parse(set.text || '{}');
-            } catch (e) {
-                console.error('Failed to parse set config', e);
+                const cfg = sanitizeTracerSettings(ws);
+                appState.currentMode = cfg.currentMode;
+                appState.blueprintBoldness = cfg.blueprintBoldness;
+                appState.primaryGuidesEnabled = cfg.primaryGuidesEnabled;
+                appState.activeWordsList = cfg.activeWordsList;
+                appState.activeWordIndex = Math.min(cfg.activeWordIndex, Math.max(0, appState.activeWordsList.length - 1));
+                appState.activeBrushColor = cfg.activeBrushColor;
+                appState.activeBrushWidth = cfg.activeBrushWidth;
+
+                if (cfg.darkMode !== undefined) {
+                    document.documentElement.classList.toggle('dark', !!cfg.darkMode);
+                }
+
+                if (cfg.selectedLetter) document.getElementById('letter-select').value = cfg.selectedLetter;
+                if (cfg.selectedShape) document.getElementById('shape-select').value = cfg.selectedShape;
+                wordCSVInput.value = cfg.csvValue !== undefined ? cfg.csvValue : appState.activeWordsList.join(', ');
+
+                document.getElementById('bp-boldness').value = appState.blueprintBoldness;
+                document.getElementById('bp-boldness-val').innerText = `${appState.blueprintBoldness}px`;
+                document.getElementById('pen-width').value = appState.activeBrushWidth;
+                document.getElementById('pen-width-val').innerText = `${appState.activeBrushWidth}px`;
+                document.getElementById('guides-toggle').checked = appState.primaryGuidesEnabled;
+
+                const swatch = document.querySelector(`.marker-swatch[data-color="${appState.activeBrushColor}"]`);
+                if (swatch) setMarkerColor(appState.activeBrushColor, swatch);
+
+                if (ctx && ctx.snapshotDataUrl) {
+                    restoreCanvasFromSnapshot(ctx.snapshotDataUrl);
+                } else if (ctx && ctx.source === 'library') {
+                    const snapId = ctx.record?.snapshotId || ctx.record?.id;
+                    const snap = snapId ? await getTracerSnapshot(String(snapId)) : null;
+                    if (snap) restoreCanvasFromSnapshot(snap);
+                    else clearWhiteboardDrawing();
+                } else if (ctx && ctx.source === 'blank') {
+                    clearWhiteboardDrawing();
+                }
+
+                setMode(appState.currentMode);
+                updateWordQueueUI();
+            } finally {
+                trApplyingWorkspace = false;
             }
-
-            appState.currentMode = config.currentMode || 'letter';
-            appState.blueprintBoldness = config.blueprintBoldness !== undefined ? config.blueprintBoldness : 6;
-            appState.primaryGuidesEnabled = config.primaryGuidesEnabled !== undefined ? config.primaryGuidesEnabled : true;
-            appState.activeWordsList = config.activeWordsList || ['HELLO', 'CAT', 'DOG', 'STAR'];
-            appState.activeWordIndex = config.activeWordIndex !== undefined ? config.activeWordIndex : 0;
-            appState.activeBrushColor = config.activeBrushColor || '#2979FF';
-            appState.activeBrushWidth = config.activeBrushWidth !== undefined ? config.activeBrushWidth : 12;
-
-            if (config.selectedLetter) document.getElementById('letter-select').value = config.selectedLetter;
-            if (config.selectedShape) document.getElementById('shape-select').value = config.selectedShape;
-            if (config.csvValue !== undefined) wordCSVInput.value = config.csvValue;
-
-            document.getElementById('bp-boldness').value = appState.blueprintBoldness;
-            document.getElementById('bp-boldness-val').innerText = appState.blueprintBoldness + 'px';
-            document.getElementById('pen-width').value = appState.activeBrushWidth;
-            document.getElementById('pen-width-val').innerText = appState.activeBrushWidth + 'px';
-            document.getElementById('guides-toggle').checked = appState.primaryGuidesEnabled;
-
-            const swatch = document.querySelector('.marker-swatch[data-color="' + appState.activeBrushColor + '"]');
-            if (swatch) setMarkerColor(appState.activeBrushColor, swatch);
-
-            if (set.images && set.images[0]) {
-                restoreCanvasFromSnapshot(set.images[0]);
-            } else {
-                clearWhiteboardDrawing();
-            }
-
-            setState.activeId = id;
-            await updateTracerSet(id, {
-                usageCount: (set.usageCount || 0) + 1,
-                lastUsed: Date.now()
-            });
-
-            setMode(appState.currentMode);
-            updateWordQueueUI();
-            updateActiveIndicator();
-            renderLibrary();
-        }
-
-        async function deleteSet(id, e) {
-            if (e) e.stopPropagation();
-            if (!confirm('Delete this set? This cannot be undone.')) return;
-            await deleteTracerSet(id);
-            if (setState.activeId === id) {
-                setState.activeId = null;
-                updateActiveIndicator();
-            }
-            renderLibrary();
-        }
-
-        function getSortedSets(sets) {
-            const sort = document.getElementById('library-sort').value;
-            const copy = [...sets];
-            if (sort === 'recent') {
-                copy.sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0));
-            } else if (sort === 'alpha') {
-                copy.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-            } else if (sort === 'popular') {
-                copy.sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0));
-            }
-            return copy;
-        }
-
-        function updateActiveIndicator() {
-            const indicator = document.getElementById('active-set-indicator');
-            const nameEl = document.getElementById('active-set-name');
-            if (setState.activeId) {
-                getTracerSet(setState.activeId).then(set => {
-                    if (set) {
-                        nameEl.innerText = set.name || 'Untitled';
-                        indicator.classList.remove('hidden');
-                    } else {
-                        indicator.classList.add('hidden');
-                    }
-                });
-            } else {
-                indicator.classList.add('hidden');
-            }
-        }
-
-        async function renderLibrary() {
-            const container = document.getElementById('library-list');
-            const sets = await getAllTracerSets();
-            const sorted = getSortedSets(sets);
-
-            if (sorted.length === 0) {
-                container.innerHTML = '<div class="text-xs text-slate-400 dark:text-slate-500 text-center py-4 italic">No saved sets yet.</div>';
-                return;
-            }
-
-            container.innerHTML = sorted.map(set => {
-                const isActive = set.id === setState.activeId;
-                return '<div onclick="loadSet(' + set.id + ')" class="cursor-pointer p-2.5 rounded-xl border-2 transition-all ' + (isActive ? 'bg-blue/5 border-blue dark:bg-blue/10' : 'bg-white border-dark hover:bg-slate-50 dark:bg-slate-700 dark:border-slate-600 dark:hover:bg-slate-600') + '">' +
-                    '<div class="flex items-center justify-between">' +
-                    '<span class="text-xs font-heading font-bold ' + (isActive ? 'text-blue' : 'text-dark dark:text-white') + ' truncate">' + (set.name || 'Untitled') + '</span>' +
-                    (isActive ? '<span class="text-[9px] font-bold text-blue bg-blue/10 px-1.5 py-0.5 rounded">Active</span>' : '') +
-                    '</div>' +
-                    '<div class="flex items-center gap-2 mt-1">' +
-                    '<span class="text-[9px] text-slate-400 dark:text-slate-400">Used ' + (set.usageCount || 0) + 'x</span>' +
-                    '<button onclick="deleteSet(' + set.id + ', event)" class="ml-auto text-slate-300 hover:text-red-400 transition-colors dark:text-slate-500" title="Delete">' +
-                    '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>' +
-                    '</button>' +
-                    '</div>' +
-                    '</div>';
-            }).join('');
-
-            lucide.createIcons();
-        }
-
-        async function autoSaveActiveSet() {
-            if (!setState.activeId || !tracerDB) return;
-            const data = buildSetPayload();
-            await updateTracerSet(setState.activeId, data);
         }
 
         // Initialization handler
         async function initApp() {
             await initTracerDB();
-            await loadAppState(); // Restore configurations
             lucide.createIcons();
             resizeCanvases();
-            setMode(appState.currentMode); // Initialize Mode elements
 
-            // Restore chosen Marker Color element highlight
-            const savedSwatch = document.querySelector(`.marker-swatch[data-color="${appState.activeBrushColor}"]`);
-            if (savedSwatch) {
-                setMarkerColor(appState.activeBrushColor, savedSwatch);
+            trSetsLib = window.KlassKitSets.create({
+                id: 'tracer-sets',
+                appId: 'tracer',
+                title: 'My Library',
+                accentColor: 'pink',
+                unitLabel: 'set',
+                unitLabelPlural: 'sets',
+                untitledLabel: 'Untitled Set',
+                unsavedSessionLabel: 'Unsaved Session',
+                mountBar: '#sets-library-slot',
+                storageKey: TRACER_STORAGE_KEY,
+                libraryKey: TRACER_LIBRARY_KEY,
+                cloudToolKey: TRACER_SETTINGS_KEY,
+                enableCtrlS: true,
+                getWorkspace: () => buildStatePayload(),
+                applyWorkspace: (ws, ctx) => applyTracerWorkspace(ws, ctx),
+                createBlankWorkspace: () => applyTracerWorkspace({
+                    currentMode: 'letter',
+                    blueprintBoldness: 6,
+                    primaryGuidesEnabled: true,
+                    activeWordsList: ['HELLO', 'CAT', 'DOG', 'STAR'],
+                    activeWordIndex: 0,
+                    activeBrushColor: '#2979FF',
+                    activeBrushWidth: 12,
+                    selectedLetter: 'A',
+                    selectedShape: 'circle',
+                    csvValue: 'HELLO, CAT, DOG, STAR'
+                }, { source: 'blank' }),
+                serializeSet: (payload) => ({
+                    ...sanitizeTracerSettings(payload || buildStatePayload()),
+                    snapshotId: '__pending__'
+                }),
+                deserializeSet: (rec) => sanitizeTracerSettings(rec),
+                getSetMeta: (rec) => {
+                    const mode = String(rec?.currentMode || 'letter');
+                    if (mode === 'word') {
+                        const count = Array.isArray(rec?.activeWordsList) ? rec.activeWordsList.length : 0;
+                        return `WORD · ${count} word${count === 1 ? '' : 's'}`;
+                    }
+                    if (mode === 'shape') {
+                        return `SHAPE · ${String(rec?.selectedShape || 'circle')}`;
+                    }
+                    return `LETTER · ${String(rec?.selectedLetter || 'A')}`;
+                },
+                cloudAdapter: {
+                    saveSet: async (record) => {
+                        if (!record || record.id == null) return record?.id;
+                        if (record.snapshotId === '__pending__') {
+                            const png = getCanvasSnapshot();
+                            if (png) await saveTracerSnapshot(String(record.id), png);
+                            record.snapshotId = String(record.id);
+                        } else if (record.snapshotId && String(record.snapshotId) !== String(record.id)) {
+                            const srcPng = await getTracerSnapshot(String(record.snapshotId));
+                            if (srcPng) await saveTracerSnapshot(String(record.id), srcPng);
+                            record.snapshotId = String(record.id);
+                        }
+                        return record.id;
+                    },
+                    deleteSet: async (id) => {
+                        await deleteTracerSnapshot(String(id));
+                    }
+                },
+                exportSetPayload: async (recOrWs, title) => {
+                    const isRecord = Boolean(recOrWs && recOrWs.id != null);
+                    const snap = isRecord
+                        ? await getTracerSnapshot(String(recOrWs.snapshotId || recOrWs.id))
+                        : getCanvasSnapshot();
+                    return {
+                        klasskitApp: 'tracer',
+                        version: 1,
+                        title,
+                        exportedAt: new Date().toISOString(),
+                        data: sanitizeTracerSettings(recOrWs),
+                        snapshotDataUrl: snap || null
+                    };
+                },
+                importSetPayload: async (parsed) => {
+                    if (!parsed || typeof parsed !== 'object') return false;
+                    const rawData = (parsed.data && typeof parsed.data === 'object') ? parsed.data : parsed;
+                    await applyTracerWorkspace(rawData, {
+                        source: 'import-json',
+                        snapshotDataUrl: parsed.snapshotDataUrl || null
+                    });
+                    return { title: String(parsed.title || parsed.name || 'Imported Set').trim().slice(0, 80) };
+                },
+                legacyImport: async ({ currentSets, deletedIds }) => {
+                    const deleted = (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {};
+                    const existingIds = new Set((currentSets || []).map(s => String(s.id)));
+                    const importedSets = [];
+                    const legacyRows = await getAllLegacyTracerSets();
+
+                    for (const row of legacyRows) {
+                        if (!row || row.id == null) continue;
+                        const setId = `legacy-tracer-${row.id}`;
+                        if (deleted[setId] || existingIds.has(setId)) continue;
+                        let parsedCfg = {};
+                        try { parsedCfg = JSON.parse(row.text || '{}') || {}; } catch (_) { parsedCfg = {}; }
+                        const settings = sanitizeTracerSettings(parsedCfg);
+                        if (Array.isArray(row.images) && row.images[0]) {
+                            const existingSnap = await getTracerSnapshot(setId);
+                            if (!existingSnap) await saveTracerSnapshot(setId, row.images[0]);
+                        }
+                        const ts = row.lastUsed || row.createdAt || Date.now();
+                        importedSets.push({
+                            id: setId,
+                            title: row.name || 'Untitled Set',
+                            name: row.name || 'Untitled Set',
+                            ...settings,
+                            snapshotId: setId,
+                            createdAt: row.createdAt || ts,
+                            updatedAt: ts,
+                            lastUsed: ts,
+                            usageCount: row.usageCount || 0
+                        });
+                        existingIds.add(setId);
+                    }
+
+                    if (!importedSets.length) return null;
+                    return { sets: importedSets };
+                },
+                buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
+                    ...sanitizeTracerSettings(workspace),
+                    workspace: workspace || null,
+                    sets: sets || [],
+                    meta: meta || {},
+                    deletedIds: (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {}
+                }),
+                parseCloudPayload: (cloudRaw) => {
+                    if (!cloudRaw || typeof cloudRaw !== 'object') return null;
+                    if (cloudRaw.workspace || Array.isArray(cloudRaw.sets)) {
+                        return {
+                            workspace: cloudRaw.workspace || null,
+                            sets: Array.isArray(cloudRaw.sets) ? cloudRaw.sets : undefined,
+                            meta: cloudRaw.meta || null,
+                            deletedIds: (cloudRaw.deletedIds && typeof cloudRaw.deletedIds === 'object' && !Array.isArray(cloudRaw.deletedIds)) ? cloudRaw.deletedIds : {}
+                        };
+                    }
+                    return { workspace: sanitizeTracerSettings(cloudRaw) };
+                }
+            });
+
+            const boot = trSetsLib.initLocal();
+            if (boot && boot.workspace) {
+                await applyTracerWorkspace(boot.workspace, { source: 'local' });
+            } else {
+                setMode(appState.currentMode);
+                const savedSwatch = document.querySelector(`.marker-swatch[data-color="${appState.activeBrushColor}"]`);
+                if (savedSwatch) setMarkerColor(appState.activeBrushColor, savedSwatch);
             }
+            trSetsLib.renderBar();
 
-            renderLibrary();
+            await trSetsLib.runLegacyImport();
+            await trSetsLib.syncFromCloud();
+            trInitializing = false;
         }
 
         // Handles resizing operations dynamically
@@ -973,8 +853,13 @@
         }
 
         function handlePointerUp() {
-            appState.isTracingActive = false;
-            dCtx.beginPath();
+            if (appState.isTracingActive) {
+                appState.isTracingActive = false;
+                dCtx.beginPath();
+                debounceSaveAppState();
+            } else {
+                dCtx.beginPath();
+            }
         }
 
         // Tracing template drawings generator

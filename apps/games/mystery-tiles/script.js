@@ -179,9 +179,10 @@
         },
         lastNotice: '',
         scoreDeltas: {},
-        cloudSyncTimeout: null,
         bulkImportModal: null
     };
+    let setsLib = null;
+    let isHydrating = false;
 
     /* =========================================================================
        DOM REFERENCES
@@ -232,15 +233,7 @@
         poolTraps: $('pool-traps'),
         poolGifts: $('pool-gifts'),
 
-        syncStatusPill: $('sync-status-pill'),
-        inputSetTitle: $('input-set-title'),
-        btnSaveSet: $('btn-save-set'),
-        btnSaveAs: $('btn-save-as'),
-        btnNewSet: $('btn-new-set'),
-        btnDeleteSet: $('btn-delete-set'),
         presetsStrip: $('presets-strip'),
-        savedSetsWrapper: $('saved-sets-wrapper'),
-        savedSetsStrip: $('saved-sets-strip'),
 
         qCountBadge: $('q-count-badge'),
         tabModeText: $('tab-mode-text'),
@@ -454,78 +447,52 @@
     }
 
     /* =========================================================================
-       PERSISTENCE (localStorage + Supabase Cloud Sync)
+       PERSISTENCE (KlassKitSets local-first + Supabase Cloud Sync)
     ========================================================================= */
+    function getMysteryTilesWorkspace() {
+        const safeGame = state.game
+            ? { ...state.game, modal: null, history: (state.game.history || []).slice(-MAX_UNDO_HISTORY) }
+            : null;
+        return {
+            setupMode: state.setupMode,
+            setup: state.setup,
+            game: safeGame,
+            updatedAt: Date.now()
+        };
+    }
+
     function saveDraftToLocal() {
+        if (!isHydrating && setsLib) setsLib.markDirty();
+    }
+
+    async function applyMysteryTilesWorkspace(ws, ctx = {}) {
+        isHydrating = true;
         try {
-            const safeGame = state.game
-                ? { ...state.game, modal: null, history: (state.game.history || []).slice(-MAX_UNDO_HISTORY) }
-                : null;
-            localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
-                setupMode: state.setupMode,
-                activeSetId: state.activeSetId,
-                setup: state.setup,
-                game: safeGame
-            }));
-        } catch (err) {
-            console.warn('[Mystery Tiles] Failed to persist draft locally:', err);
-        }
-    }
-
-    function saveCustomSetsToLocal() {
-        try {
-            localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify(state.customSets));
-        } catch (err) {
-            console.warn('[Mystery Tiles] Failed to save custom sets locally:', err);
-        }
-    }
-
-    function updateSyncPill(label, colorClass = 'text-blue') {
-        if (!els.syncStatusPill) return;
-        els.syncStatusPill.innerHTML = `<i data-lucide="cloud" class="w-3.5 h-3.5 ${colorClass}"></i><span>${esc(label)}</span>`;
-        refreshIcons(els.syncStatusPill);
-    }
-
-    function scheduleCloudSync() {
-        saveCustomSetsToLocal();
-        saveDraftToLocal();
-        clearTimeout(state.cloudSyncTimeout);
-        state.cloudSyncTimeout = setTimeout(pushToCloud, 900);
-    }
-
-    async function pushToCloud() {
-        if (typeof saveProgress !== 'function') return;
-        try {
-            const payload = {
-                sets: state.customSets.map(s => ({
-                    id: s.id,
-                    title: s.title,
-                    pts: s.pts,
-                    traps: s.traps,
-                    gifts: s.gifts,
-                    timerSec: s.timerSec || 0,
-                    questions: Array.isArray(s.questions) ? s.questions : [],
-                    updatedAt: s.updatedAt
-                })),
-                preferences: {
-                    teamCount: state.setup.teamCount,
-                    teamNames: state.setup.teamNames,
-                    teamColors: state.setup.teamColors,
-                    pts: state.setup.pts,
-                    traps: state.setup.traps,
-                    gifts: state.setup.gifts,
-                    timerSec: state.setup.timerSec,
-                    revealBadge: state.setup.revealBadge,
-                    allowSteal: state.setup.allowSteal,
-                    enabledTraps: state.setup.enabledTraps,
-                    enabledGifts: state.setup.enabledGifts
+            const src = ws && typeof ws === 'object' ? ws : {};
+            if (src.setupMode === 'simple' || src.setupMode === 'complex') {
+                state.setupMode = src.setupMode;
+            }
+            if (src.setup && typeof src.setup === 'object') {
+                state.setup = { ...state.setup, ...src.setup };
+            }
+            if (ctx?.record?.title) {
+                state.setup.title = ctx.record.title;
+                state.activeSetId = ctx.record.id;
+            } else if (src.setup?.title) {
+                state.activeSetId = ctx?.source === 'library' ? (ctx?.record?.id || null) : null;
+            }
+            if ((ctx?.source === 'local' || ctx?.source === 'legacy' || ctx?.source === 'cloud')
+                && src.game && Array.isArray(src.game.tiles) && !src.game.tiles.every(t => t.used)) {
+                state.pendingResumeGame = src.game;
+                const remaining = src.game.tiles.filter(t => !t.used).length;
+                if (els.resumeBannerMeta) {
+                    els.resumeBannerMeta.textContent = `${src.game.teams.length} teams · ${remaining} of ${src.game.tiles.length} tiles remaining`;
                 }
-            };
-            await saveProgress(TOOL_KEY, payload);
-            updateSyncPill('Cloud Synced', 'text-green');
-        } catch (err) {
-            console.warn('[Mystery Tiles] Cloud save skipped/failed:', err);
-            updateSyncPill('Saved Locally', 'text-orange');
+                if (els.resumeBanner) els.resumeBanner.classList.remove('hidden');
+            }
+            renderSetup();
+        } finally {
+            isHydrating = false;
         }
     }
 
@@ -555,82 +522,196 @@
             }];
         }
 
-        // 2. Load local sets & draft
-        try {
-            const rawSets = localStorage.getItem(SETS_STORAGE_KEY);
-            if (rawSets) {
-                const parsedSets = JSON.parse(rawSets);
-                if (Array.isArray(parsedSets)) state.customSets = parsedSets;
-            }
-        } catch (_) {}
-
-        let restoredGame = null;
-        let hasSavedDraft = false;
-        try {
-            const rawDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
-            if (rawDraft) {
-                const parsed = JSON.parse(rawDraft);
-                if (parsed && (parsed.setupMode === 'simple' || parsed.setupMode === 'complex')) {
-                    state.setupMode = parsed.setupMode;
-                }
-                if (parsed && parsed.setup) {
-                    state.setup = { ...state.setup, ...parsed.setup };
-                    state.activeSetId = parsed.activeSetId || null;
-                    hasSavedDraft = true;
-                }
-                if (parsed && parsed.game && Array.isArray(parsed.game.tiles) && !parsed.game.tiles.every(t => t.used)) {
-                    restoredGame = parsed.game;
-                }
-            }
-        } catch (_) {}
-
-        if (!hasSavedDraft && state.presets[0]) {
-            applySetData(state.presets[0], true);
+        if (!window.KlassKitSets || typeof window.KlassKitSets.create !== 'function') {
+            if (state.presets[0]) applySetData(state.presets[0], true);
+            return;
         }
 
-        // 3. Load cloud sets & preferences (merged cleanly without clobbering newer local edits)
-        if (typeof loadProgress === 'function') {
-            try {
-                const cloud = await loadProgress(TOOL_KEY);
-                if (cloud) {
-                    if (Array.isArray(cloud.sets)) {
-                        const byId = new Map(state.customSets.map(s => [s.id, s]));
-                        cloud.sets.forEach(cs => {
-                            const local = byId.get(cs.id);
-                            if (!local || (cs.updatedAt || 0) > (local.updatedAt || 0)) {
-                                byId.set(cs.id, cs);
+        setsLib = window.KlassKitSets.create({
+            id: 'mystery-tiles',
+            appId: 'mystery-tiles',
+            title: 'Saved Question Sets',
+            accentColor: 'orange',
+            unitLabel: 'question set',
+            unitLabelPlural: 'question sets',
+            untitledLabel: 'Untitled Set',
+            unsavedSessionLabel: 'Unsaved Set',
+            mountBar: '#sets-library-slot',
+            enableCtrlS: true,
+            storageKey: 'kk_mystery_tiles_ws',
+            libraryKey: 'kk_mystery_tiles_sets',
+            metaKey: 'kk_mystery_tiles_meta',
+            cloudToolKey: TOOL_KEY,
+            onToast: (msg, type) => showToast(msg, type === 'error' ? 'bg-pink text-white' : (type === 'success' ? 'bg-green text-dark' : 'bg-blue text-white')),
+            getWorkspace: getMysteryTilesWorkspace,
+            serializeSet: (ws, title) => {
+                const s = ws?.setup || state.setup;
+                return {
+                    title,
+                    pts: Math.max(1, parseInt(s.pts, 10) || 10),
+                    traps: Math.max(0, parseInt(s.traps, 10) || 0),
+                    gifts: Math.max(0, parseInt(s.gifts, 10) || 0),
+                    timerSec: parseInt(s.timerSec, 10) || 0,
+                    questions: parseQuestionsText(s.questionsText || '')
+                };
+            },
+            deserializeSet: (rec) => ({
+                setupMode: state.setupMode,
+                setup: {
+                    ...state.setup,
+                    title: rec.title || rec.name || 'Untitled Set',
+                    pts: typeof rec.pts === 'number' ? Math.max(1, rec.pts) : state.setup.pts,
+                    traps: typeof rec.traps === 'number' ? Math.max(0, rec.traps) : state.setup.traps,
+                    gifts: typeof rec.gifts === 'number' ? Math.max(0, rec.gifts) : state.setup.gifts,
+                    timerSec: typeof rec.timerSec === 'number' ? rec.timerSec : state.setup.timerSec,
+                    questionsText: questionsToText(Array.isArray(rec.questions) ? rec.questions : [])
+                }
+            }),
+            getSetMeta: (s) => `${Array.isArray(s.questions) ? s.questions.length : 0} Qs · ${s.pts || 10} pts`,
+            isWorkspacePristine: (ws) => {
+                const qText = ws?.setup?.questionsText || '';
+                return !qText.trim() || qText.trim() === questionsToText(FALLBACK_DEFAULT_Q).trim();
+            },
+            applyWorkspace: applyMysteryTilesWorkspace,
+            createBlankWorkspace: async () => {
+                isHydrating = true;
+                try {
+                    state.activeSetId = null;
+                    state.setup.title = 'New Custom Set';
+                    state.setup.questionsText = '';
+                    renderSetup();
+                    if (state.editorMode === 'text' && els.inputQuestionsText) {
+                        els.inputQuestionsText.focus();
+                    }
+                } finally {
+                    isHydrating = false;
+                }
+            },
+            onStateChange: (st) => {
+                if (st && st.currentTitle) {
+                    state.setup.title = st.currentTitle;
+                }
+            },
+            legacyImport: async () => {
+                let sets = [];
+                try {
+                    const rawSets = localStorage.getItem(SETS_STORAGE_KEY);
+                    if (rawSets) {
+                        const parsedSets = JSON.parse(rawSets);
+                        if (Array.isArray(parsedSets)) {
+                            sets = parsedSets.map(s => ({
+                                ...s,
+                                name: s.title || s.name || 'Untitled Set',
+                                createdAt: s.updatedAt || Date.now(),
+                                updated: s.updatedAt || Date.now()
+                            }));
+                        }
+                    }
+                } catch (_) {}
+
+                let workspace = null;
+                let activeId = null;
+                try {
+                    const rawDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
+                    if (rawDraft) {
+                        const parsed = JSON.parse(rawDraft);
+                        if (parsed && parsed.setup) {
+                            workspace = {
+                                setupMode: parsed.setupMode || 'simple',
+                                setup: { ...state.setup, ...parsed.setup },
+                                game: parsed.game || null,
+                                updatedAt: Date.now()
+                            };
+                            if (parsed.activeSetId && sets.some(s => String(s.id) === String(parsed.activeSetId))) {
+                                activeId = parsed.activeSetId;
                             }
-                        });
-                        state.customSets = Array.from(byId.values())
-                            .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-                        saveCustomSetsToLocal();
+                        }
                     }
-                    if (!hasSavedDraft && cloud.preferences) {
-                        state.setup = { ...state.setup, ...cloud.preferences };
-                    }
-                    updateSyncPill('Cloud Synced', 'text-green');
-                }
-            } catch (err) {
-                console.warn('[Mystery Tiles] Cloud load error:', err);
-            }
-        }
+                } catch (_) {}
 
-        // Handle resumable game banner on Setup screen
-        if (restoredGame) {
-            state.pendingResumeGame = restoredGame;
-            const remaining = restoredGame.tiles.filter(t => !t.used).length;
-            els.resumeBannerMeta.textContent = `${restoredGame.teams.length} teams · ${remaining} of ${restoredGame.tiles.length} tiles remaining`;
-            els.resumeBanner.classList.remove('hidden');
+                return { sets, workspace, activeId };
+            },
+            parseCloudPayload: (raw) => {
+                if (!raw || typeof raw !== 'object') return {};
+                if (raw.workspace || raw.meta) {
+                    return {
+                        workspace: raw.workspace,
+                        sets: Array.isArray(raw.sets) ? raw.sets : [],
+                        meta: raw.meta,
+                        deletedIds: raw.deletedIds
+                    };
+                }
+                const mappedSets = Array.isArray(raw.sets) ? raw.sets.map((s, i) => ({
+                    ...s,
+                    id: s.id || `cloud_mt_${i}`,
+                    title: s.title || s.name || 'Untitled Set',
+                    name: s.title || s.name || 'Untitled Set',
+                    createdAt: s.updatedAt || Date.now(),
+                    updated: s.updatedAt || Date.now(),
+                    updatedAt: s.updatedAt || Date.now()
+                })) : [];
+                return {
+                    sets: mappedSets,
+                    workspace: raw.preferences ? {
+                        setupMode: state.setupMode,
+                        setup: { ...state.setup, ...raw.preferences },
+                        updatedAt: 0
+                    } : null,
+                    deletedIds: raw.deletedIds
+                };
+            },
+            buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+                const s = workspace?.setup || state.setup;
+                return {
+                    workspace,
+                    sets: (sets || []).map(rec => ({
+                        id: rec.id,
+                        title: rec.title || rec.name || 'Untitled Set',
+                        pts: rec.pts,
+                        traps: rec.traps,
+                        gifts: rec.gifts,
+                        timerSec: rec.timerSec || 0,
+                        questions: Array.isArray(rec.questions) ? rec.questions : [],
+                        updatedAt: rec.updated || rec.updatedAt || Date.now()
+                    })),
+                    meta,
+                    deletedIds,
+                    preferences: {
+                        teamCount: s.teamCount,
+                        teamNames: s.teamNames,
+                        teamColors: s.teamColors,
+                        pts: s.pts,
+                        traps: s.traps,
+                        gifts: s.gifts,
+                        timerSec: s.timerSec,
+                        revealBadge: s.revealBadge,
+                        allowSteal: s.allowSteal,
+                        enabledTraps: s.enabledTraps,
+                        enabledGifts: s.enabledGifts
+                    }
+                };
+            }
+        });
+
+        isHydrating = true;
+        try {
+            const boot = setsLib.initLocal();
+            if (boot && boot.workspace) {
+                await applyMysteryTilesWorkspace(boot.workspace, { source: 'local', record: boot.activeSet });
+            } else if (state.presets[0]) {
+                applySetData(state.presets[0], true);
+            }
+            setsLib.renderBar();
+            await setsLib.runLegacyImport();
+            await setsLib.syncFromCloud();
+        } finally {
+            isHydrating = false;
         }
     }
 
     /* =========================================================================
        SETS LIBRARY & EDITOR SYNC
     ========================================================================= */
-    function isCustomSet(id) {
-        return state.customSets.some(s => s.id === id);
-    }
-
     function applySetData(setObj, skipToast = false) {
         state.activeSetId = setObj.id || null;
         state.setup.title = setObj.title || 'Untitled Set';
@@ -640,97 +721,15 @@
         if (typeof setObj.timerSec === 'number') state.setup.timerSec = setObj.timerSec;
         state.setup.questionsText = questionsToText(setObj.questions || []);
 
+        if (setsLib && !isHydrating) {
+            setsLib.detachActiveSet();
+            setsLib.setActive(null, state.setup.title, true);
+        }
         renderSetup();
         saveDraftToLocal();
         if (!skipToast) {
             showToast(`Loaded "${state.setup.title}"`, 'bg-blue text-white');
         }
-    }
-
-    function buildCurrentSetSnapshot(id, titleOverride) {
-        const cleanTitle = (titleOverride || state.setup.title || '').trim() || 'Custom Question Set';
-        return {
-            id: id || `set-${Date.now()}`,
-            title: cleanTitle,
-            pts: Math.max(1, parseInt(state.setup.pts, 10) || 10),
-            traps: Math.max(0, parseInt(state.setup.traps, 10) || 0),
-            gifts: Math.max(0, parseInt(state.setup.gifts, 10) || 0),
-            timerSec: parseInt(state.setup.timerSec, 10) || 0,
-            questions: parseQuestionsText(state.setup.questionsText),
-            updatedAt: Date.now()
-        };
-    }
-
-    function handleSaveSet(forcePrompt = false) {
-        const questions = parseQuestionsText(state.setup.questionsText);
-        if (questions.length === 0) {
-            showToast('Add at least 1 question before saving.', 'bg-pink text-white');
-            return;
-        }
-
-        if (!forcePrompt && isCustomSet(state.activeSetId)) {
-            const idx = state.customSets.findIndex(s => s.id === state.activeSetId);
-            const updated = buildCurrentSetSnapshot(state.activeSetId, els.inputSetTitle.value);
-            state.customSets[idx] = updated;
-            state.setup.title = updated.title;
-            scheduleCloudSync();
-            renderLibraryStrips();
-            showToast(`Saved changes to "${updated.title}"`, 'bg-green text-dark');
-            return;
-        }
-
-        showSystemModal({
-            title: 'Save Question Set',
-            message: 'Name this question set to access it anytime in your saved library.',
-            headerClass: 'bg-green text-dark',
-            promptDefault: state.setup.title && !state.activeSetId?.startsWith('preset-')
-                ? state.setup.title
-                : (state.setup.title ? `${state.setup.title} Copy` : 'My Mystery Set'),
-            promptPlaceholder: 'e.g. Unit 5 Vocabulary...',
-            confirmText: 'Save Set',
-            onConfirm: name => {
-                const finalName = String(name || '').trim() || 'Untitled Set';
-                const newSet = buildCurrentSetSnapshot(`set-${Date.now()}`, finalName);
-                state.customSets.unshift(newSet);
-                state.activeSetId = newSet.id;
-                state.setup.title = finalName;
-                els.inputSetTitle.value = finalName;
-                scheduleCloudSync();
-                renderLibraryStrips();
-                showToast(`Saved "${finalName}" to library!`, 'bg-green text-dark');
-            }
-        });
-    }
-
-    function handleDeleteActiveSet() {
-        if (!isCustomSet(state.activeSetId)) return;
-        const target = state.customSets.find(s => s.id === state.activeSetId);
-        showSystemModal({
-            title: 'Delete Saved Set',
-            message: `Delete "${target ? target.title : 'this set'}" from your saved library?`,
-            headerClass: 'bg-pink text-white',
-            confirmText: 'Delete',
-            confirmClass: 'bg-pink text-white',
-            onConfirm: () => {
-                state.customSets = state.customSets.filter(s => s.id !== state.activeSetId);
-                state.activeSetId = null;
-                scheduleCloudSync();
-                renderLibraryStrips();
-                showToast('Set deleted', 'bg-pink text-white');
-            }
-        });
-    }
-
-    function handleNewBlankSet() {
-        state.activeSetId = null;
-        state.setup.title = 'New Custom Set';
-        state.setup.questionsText = '';
-        renderSetup();
-        saveDraftToLocal();
-        if (state.editorMode === 'text') {
-            els.inputQuestionsText.focus();
-        }
-        showToast('Started blank question list', 'bg-blue text-white');
     }
 
     /* =========================================================================
@@ -788,9 +787,7 @@
     }
 
     function renderLibraryStrips() {
-        els.inputSetTitle.value = state.setup.title;
-        els.btnDeleteSet.classList.toggle('hidden', !isCustomSet(state.activeSetId));
-
+        if (!els.presetsStrip) return;
         els.presetsStrip.innerHTML = state.presets.map(p => {
             const active = state.activeSetId === p.id;
             return `<button type="button" data-load-preset="${esc(p.id)}"
@@ -799,23 +796,6 @@
                 <span class="px-1.5 py-0.2 rounded bg-black/10 dark:bg-white/10 text-[10px]">${(p.questions || []).length}</span>
             </button>`;
         }).join('');
-
-        if (state.customSets.length > 0) {
-            els.savedSetsWrapper.classList.remove('hidden');
-            els.savedSetsStrip.innerHTML = state.customSets.map(s => {
-                const active = state.activeSetId === s.id;
-                return `<button type="button" data-load-custom="${esc(s.id)}"
-                    class="mt-btn rounded-xl px-3 py-1.5 text-xs font-heading font-bold flex items-center gap-1.5 ${active ? 'bg-green text-dark' : 'bg-chalk dark:bg-slate-800'}">
-                    <i data-lucide="bookmark" class="w-3 h-3 stroke-[2.5]"></i>
-                    <span>${esc(s.title)}</span>
-                    <span class="px-1.5 py-0.2 rounded bg-black/10 dark:bg-white/10 text-[10px]">${(s.questions || []).length}</span>
-                </button>`;
-            }).join('');
-            refreshIcons(els.savedSetsStrip);
-        } else {
-            els.savedSetsWrapper.classList.add('hidden');
-            els.savedSetsStrip.innerHTML = '';
-        }
     }
 
     /**
@@ -2086,11 +2066,8 @@ Describe your favorite weekend activity.`;
                     if (result.title) {
                         state.setup.title = result.title;
                     }
-                    if (opts && opts.saveSet) {
-                        const saved = buildCurrentSetSnapshot(`set-${Date.now()}`, state.setup.title);
-                        state.customSets.unshift(saved);
-                        state.activeSetId = saved.id;
-                        scheduleCloudSync();
+                    if (opts && opts.saveSet && setsLib) {
+                        setsLib.saveSetWithTitle(state.setup.title || 'Imported Set', { saveAsCopy: true });
                     } else {
                         saveDraftToLocal();
                     }
@@ -2326,16 +2303,7 @@ Describe your favorite weekend activity.`;
         els.poolTraps.addEventListener('click', handlePoolClick);
         els.poolGifts.addEventListener('click', handlePoolClick);
 
-        // Library & Set Actions
-        els.inputSetTitle.addEventListener('input', () => {
-            state.setup.title = els.inputSetTitle.value;
-            saveDraftToLocal();
-        });
-        els.btnSaveSet.addEventListener('click', () => handleSaveSet(false));
-        els.btnSaveAs.addEventListener('click', () => handleSaveSet(true));
-        els.btnNewSet.addEventListener('click', handleNewBlankSet);
-        els.btnDeleteSet.addEventListener('click', handleDeleteActiveSet);
-
+        // Preset Strip Actions
         els.presetsStrip.addEventListener('click', e => {
             const btn = e.target.closest('[data-load-preset]');
             if (!btn) return;
@@ -2343,16 +2311,6 @@ Describe your favorite weekend activity.`;
             if (preset) {
                 SoundEngine.click();
                 applySetData(preset);
-            }
-        });
-
-        els.savedSetsStrip.addEventListener('click', e => {
-            const btn = e.target.closest('[data-load-custom]');
-            if (!btn) return;
-            const custom = state.customSets.find(s => s.id === btn.dataset.loadCustom);
-            if (custom) {
-                SoundEngine.click();
-                applySetData(custom);
             }
         });
 
@@ -2586,6 +2544,7 @@ Describe your favorite weekend activity.`;
 
         // Keyboard Shortcuts
         document.addEventListener('keydown', e => {
+            if (document.querySelector('.kk-import-overlay.open, .kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
             const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
             const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
 

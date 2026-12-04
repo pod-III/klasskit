@@ -18,6 +18,7 @@
         rel="stylesheet" />
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="../../../components/input-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
 
 
     <style>
@@ -474,43 +475,20 @@
                         </button>
                     </div>
 
-                    <h3 class="font-black text-gray-400 dark:text-slate-400 text-xs uppercase tracking-widest mt-6 mb-4">My Presets</h3>
-                    <div
-                        class="flex flex-col gap-2 bg-white dark:bg-slate-800 p-3 rounded-xl border-4 border-kkdark dark:border-slate-500 shadow-hard-sm">
-                        <select id="userPresetSelect" onchange="onUserPresetSelect()"
-                            class="w-full p-2 bg-gray-50 dark:bg-slate-700 border-2 border-kkdark dark:border-slate-500 rounded-lg text-sm font-bold text-gray-700 dark:text-white focus:outline-none focus:border-kkblue cursor-pointer">
-                            <option value="">-- Select a Custom Preset --</option>
-                        </select>
-                        <input type="text" id="userPresetNameInput" placeholder="Preset name..."
-                            class="w-full p-2 bg-gray-50 dark:bg-slate-700 border-2 border-kkdark dark:border-slate-500 rounded-lg text-sm font-bold text-gray-700 dark:text-white placeholder-gray-400 dark:placeholder-slate-400 focus:outline-none focus:border-kkblue">
-                        <div class="flex gap-2 mt-1">
-                            <button onclick="saveCurrentUserPreset()"
-                                class="btn-chunky flex-1 bg-kkgreen text-kkdark py-2 rounded-lg border-2 border-kkdark dark:border-slate-500 font-bold text-xs flex items-center justify-center gap-1">
-                                <i data-lucide="save" class="w-3 h-3"></i> SAVE
-                            </button>
-                            <button onclick="createNewUserPreset()"
-                                class="btn-chunky flex-1 bg-kkblue text-white py-2 rounded-lg border-2 border-kkdark dark:border-slate-500 font-bold text-xs flex items-center justify-center gap-1">
-                                <i data-lucide="plus" class="w-3 h-3"></i> NEW
-                            </button>
-                            <button onclick="deleteCurrentUserPreset()"
-                                class="btn-chunky flex-1 bg-kkpink text-white py-2 rounded-lg border-2 border-kkdark dark:border-slate-500 font-bold text-xs flex items-center justify-center gap-1">
-                                <i data-lucide="trash-2" class="w-3 h-3"></i> DEL
-                            </button>
-                        </div>
+                    <div class="mt-6 mb-4">
+                        <div id="sets-library-slot"></div>
                     </div>
 
                     <h3 class="font-black text-gray-400 dark:text-slate-400 text-xs uppercase tracking-widest mt-6 mb-4">Share / Load</h3>
                     <div class="flex flex-col gap-3">
-                        <button onclick="exportGameData()"
+                        <button onclick="_totSetsLib?.exportJSON()"
                             class="btn-chunky text-left p-3 rounded-xl border-4 border-kkdark dark:border-slate-500 bg-kkblue text-white hover:brightness-110 font-bold text-sm shadow-hard-sm flex items-center gap-3">
                             <i data-lucide="download" class="w-5 h-5"></i> Export Game
                         </button>
-                        <button onclick="document.getElementById('importFileInput').click()"
+                        <button onclick="_totSetsLib?.triggerImportJSON()"
                             class="btn-chunky text-left p-3 rounded-xl border-4 border-kkdark dark:border-slate-500 bg-kkgreen text-kkdark hover:brightness-105 font-bold text-sm shadow-hard-sm flex items-center gap-3">
                             <i data-lucide="upload" class="w-5 h-5"></i> Import Game
                         </button>
-                        <input type="file" id="importFileInput" accept=".json" class="hidden"
-                            onchange="handleImport(event)">
                     </div>
                 </div>
 
@@ -547,11 +525,18 @@
     <script>
         // --- IndexedDB Wrapper ---
         const DB_NAME = "KKThisOrThatDB";
-        const DB_VERSION = 3; // Bumped for image_cache store
+        const DB_VERSION = 4; // Bumped 3 -> 4 for local_images store
         const STORE_NAME = "gameData";
         const STORE_PRESETS = "userPresets";
-        const STORE_IMAGES = "imageHashes"; // For deduplication
-        const STORE_CACHE = "image_cache"; // For cloud caching
+        const STORE_IMAGES = "imageHashes"; // Legacy deduplication store
+        const STORE_CACHE = "image_cache"; // Cloud blob cache store
+        const STORE_LOCAL_IMAGES = "local_images"; // Offline base64 image externalizer
+        const TOT_IDB_PREFIX = "kk_idb_img:";
+        const _totRefToData = new Map();
+        const _totDataToRef = new Map();
+        let _totSetsLib = null;
+        let _totIsHydrating = false;
+        let _totHydrateSeq = 0;
 
         let currentPresetId = "states";
 
@@ -573,6 +558,9 @@
                     }
                     if (!db.objectStoreNames.contains(STORE_CACHE)) {
                         db.createObjectStore(STORE_CACHE);
+                    }
+                    if (!db.objectStoreNames.contains(STORE_LOCAL_IMAGES)) {
+                        db.createObjectStore(STORE_LOCAL_IMAGES, { keyPath: "id" });
                     }
                 };
                 request.onsuccess = (e) => resolve(e.target.result);
@@ -626,233 +614,402 @@
             }
         }
 
-        // --- PRESET MANAGEMENT ---
-        async function getAllPresets() {
-            const db = await openDB();
-            return new Promise((resolve, reject) => {
-                const tx = db.transaction(STORE_PRESETS, "readonly");
-                const store = tx.objectStore(STORE_PRESETS);
-                const index = store.index("updatedAt");
-                const request = index.getAll();
-                request.onsuccess = () => resolve(request.result.reverse());
-                request.onerror = () => reject(request.error);
-            });
+        // --- SAVED SETS & LOCAL IMAGE EXTERNALIZER (KlassKitSets) ---
+        const TOT_SETS_LS_KEY = "kk_this_or_that_sets_v1";
+
+        function putTotLocalImage(id, dataUrl) {
+            openDB().then((db) => {
+                if (!db || !db.objectStoreNames.contains(STORE_LOCAL_IMAGES)) return;
+                try {
+                    db.transaction(STORE_LOCAL_IMAGES, "readwrite").objectStore(STORE_LOCAL_IMAGES).put({ id, dataUrl, updatedAt: Date.now() });
+                } catch (e) {}
+            }).catch(() => {});
         }
 
-        async function saveUserPreset(name, data, id = null) {
-            const db = await openDB();
-            return new Promise((resolve, reject) => {
-                const tx = db.transaction(STORE_PRESETS, "readwrite");
-                const store = tx.objectStore(STORE_PRESETS);
-                const preset = { name, data, updatedAt: Date.now() };
-                if (id) preset.id = id;
-                const request = id ? store.put(preset) : store.add(preset);
-                request.onsuccess = () => resolve(request.result);
-                request.onerror = () => reject(request.error);
-            });
-        }
-
-        async function deleteUserPreset(id) {
-            // Cloud Cleanup
-            const user = await getCloudUser();
-            if (user) {
-                deleteFolder(`${user.id}/this_or_that/${id}`).catch(e => console.warn("Cloud folder delete failed", e));
-            }
-
-            const localDb = await openDB();
-            return new Promise((resolve, reject) => {
-                const tx = localDb.transaction(STORE_PRESETS, "readwrite");
-                const store = tx.objectStore(STORE_PRESETS);
-                const request = store.delete(id);
-                request.onsuccess = () => resolve();
-                request.onerror = () => reject(request.error);
-            });
-        }
-
-        async function saveCurrentPresetId(id) {
-            const db = await openDB();
-            return new Promise((resolve, reject) => {
-                const tx = db.transaction(STORE_NAME, "readwrite");
-                const store = tx.objectStore(STORE_NAME);
-                const request = store.put({ id: "currentPresetId", value: id });
-                request.onsuccess = () => resolve();
-                request.onerror = () => reject(request.error);
-            });
-        }
-
-        async function getCurrentPresetId() {
-            const db = await openDB();
-            return new Promise((resolve, reject) => {
-                const tx = db.transaction(STORE_NAME, "readonly");
-                const store = tx.objectStore(STORE_NAME);
-                const request = store.get("currentPresetId");
-                request.onsuccess = () => resolve(request.result?.value || null);
-                request.onerror = () => reject(request.error);
-            });
-        }
-
-        async function renderPresetSelector() {
-            const presets = await getAllPresets();
-            const select = document.getElementById("userPresetSelect");
-            if (!select) return;
-            select.innerHTML = '<option value="">-- Select a Custom Preset --</option>';
-            presets.forEach(p => {
-                const option = document.createElement("option");
-                option.value = p.id;
-                option.textContent = p.name;
-                if (p.id === currentPresetId) option.selected = true;
-                select.appendChild(option);
-            });
-            syncToCloud();
-        }
-
-        async function syncToCloud() {
-            if (syncTimeout) clearTimeout(syncTimeout);
-            syncTimeout = setTimeout(async () => {
-                const presets = await getAllPresets();
-                // Strip local DataURLs from cloud sync, but keep Supabase URLs
-                const cleanPresets = presets.map(p => ({
-                    ...p,
-                    data: p.data.map(slide => ({
-                        ...slide,
-                        images: (slide.images || []).map(img => (img && img.startsWith('http')) ? img : "")
-                    }))
-                }));
-                const cleanQuestions = questions.map(s => ({
-                    ...s,
-                    images: (s.images || []).map(img => (img && img.startsWith('http')) ? img : "")
-                }));
-
-                await saveProgress('this_or_that', {
-                    questions: cleanQuestions,
-                    presets: cleanPresets,
-                    currentPresetId
-                });
-            }, 2000);
-        }
-
-        async function loadFromCloud() {
-            const cloudData = await loadProgress('this_or_that');
-            if (cloudData) {
-                // Merge presets (cloud prioritized)
+        async function getTotLocalImage(id) {
+            try {
                 const db = await openDB();
-                if (cloudData.presets) {
-                    for (const p of cloudData.presets) {
-                        const tx = db.transaction(STORE_PRESETS, "readwrite");
-                        const store = tx.objectStore(STORE_PRESETS);
-                        // We use name as a weak unique identifier for cloud merge
-                        const existing = await new Promise(r => {
-                            const req = store.index("name").get(p.name);
-                            req.onsuccess = () => r(req.result);
-                        });
-                        if (!existing) {
-                            delete p.id; // Let local DB assign new ID
-                            store.add(p);
-                        }
+                if (!db || !db.objectStoreNames.contains(STORE_LOCAL_IMAGES)) return "";
+                return await new Promise((resolve) => {
+                    const req = db.transaction(STORE_LOCAL_IMAGES, "readonly").objectStore(STORE_LOCAL_IMAGES).get(id);
+                    req.onsuccess = () => resolve((req.result && req.result.dataUrl) || "");
+                    req.onerror = () => resolve("");
+                });
+            } catch (e) {
+                return "";
+            }
+        }
+
+        function externalizeTotImg(val) {
+            if (typeof val !== "string" || !val) return null;
+            if (val.startsWith("data:")) {
+                const existing = _totDataToRef.get(val);
+                if (existing) return existing;
+                const ref = TOT_IDB_PREFIX + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+                _totDataToRef.set(val, ref);
+                _totRefToData.set(ref, val);
+                putTotLocalImage(ref, val);
+                return ref;
+            }
+            return val;
+        }
+
+        async function hydrateTotImg(val) {
+            if (typeof val !== "string" || !val) return null;
+            if (val.startsWith("data:")) {
+                externalizeTotImg(val);
+                return val;
+            }
+            if (!val.startsWith(TOT_IDB_PREFIX)) return val;
+            const cached = _totRefToData.get(val);
+            if (cached) return cached;
+            const fromDb = await getTotLocalImage(val);
+            if (fromDb) {
+                _totRefToData.set(val, fromDb);
+                _totDataToRef.set(fromDb, val);
+            }
+            return fromDb || null;
+        }
+
+        function externalizeTotSlides(slidesList) {
+            if (!Array.isArray(slidesList)) return [];
+            return slidesList
+                .filter((s) => s && typeof s === "object" && Array.isArray(s.options))
+                .map((s) => ({
+                    question: String(s.question || ""),
+                    options: s.options.map((o) => String(o || "")),
+                    images: Array.isArray(s.images) ? s.images.map((img) => externalizeTotImg(img)) : []
+                }));
+        }
+
+        async function hydrateTotSlides(slidesList) {
+            if (!Array.isArray(slidesList)) return [];
+            return Promise.all(slidesList.map(async (s) => {
+                const imgs = Array.isArray(s.images) ? await Promise.all(s.images.map(hydrateTotImg)) : [];
+                return {
+                    question: String(s.question || ""),
+                    options: Array.isArray(s.options) ? s.options.map((o) => String(o || "")) : ["", ""],
+                    images: imgs
+                };
+            }));
+        }
+
+        function collectTotMediaUrls(slidesList) {
+            const urls = [];
+            (Array.isArray(slidesList) ? slidesList : []).forEach((s) => {
+                if (!s || !Array.isArray(s.images)) return;
+                s.images.forEach((img) => {
+                    if (typeof img === "string" && img.includes("klasskit-media")) {
+                        urls.push(img);
                     }
+                });
+            });
+            return urls;
+        }
+
+        function getAllReferencedTotMediaUrls(excludeSetId) {
+            const refs = new Set();
+            if (_totSetsLib) {
+                _totSetsLib.getSets().forEach((s) => {
+                    if (!s || (excludeSetId != null && s.id === excludeSetId)) return;
+                    collectTotMediaUrls(s.slides || s.data).forEach((u) => refs.add(u));
+                });
+            }
+            collectTotMediaUrls(questions).forEach((u) => refs.add(u));
+            collectTotMediaUrls(editorData).forEach((u) => refs.add(u));
+            return refs;
+        }
+
+        function cleanupOrphanedTotMedia(candidateUrls, excludeSetId) {
+            if (!Array.isArray(candidateUrls) || candidateUrls.length === 0 || typeof deleteMediaFromUrl !== "function") return;
+            const stillReferenced = getAllReferencedTotMediaUrls(excludeSetId);
+            Array.from(new Set(candidateUrls)).forEach((url) => {
+                if (url && url.includes("klasskit-media") && !stillReferenced.has(url)) {
+                    deleteMediaFromUrl(url).catch((e) => console.warn("Cloud delete failed:", e));
                 }
-                if (cloudData.questions && questions.length === 0) {
-                    questions = cloudData.questions;
-                    await saveGameData(questions);
-                }
-                currentPresetId = cloudData.currentPresetId ?? currentPresetId;
-                await renderPresetSelector();
-            }
-        }
-
-        let syncTimeout = null;
-
-        async function onUserPresetSelect() {
-            const select = document.getElementById("userPresetSelect");
-            const id = parseInt(select.value);
-            if (!id) return;
-            const presets = await getAllPresets();
-            const preset = presets.find(p => p.id === id);
-            if (preset) {
-                currentPresetId = id;
-                editorData = JSON.parse(JSON.stringify(preset.data));
-                document.getElementById("userPresetNameInput").value = preset.name;
-                await saveCurrentPresetId(id);
-                renderBuilder();
-                renderPresetSelector();
-            }
-        }
-
-        async function saveCurrentUserPreset() {
-            const name = document.getElementById("userPresetNameInput").value.trim() || "Untitled";
-            const oldId = currentPresetId;
-            const id = await saveUserPreset(name, editorData, (typeof oldId === 'number') ? oldId : null);
-            
-            // Migration Logic: If we saved from "states" or "custom" to a real ID
-            if (oldId === "states" || oldId === "custom") {
-                const user = await getCloudUser();
-                if (user) {
-                    console.log("Finalizing cloud folder...");
-                    
-                    const oldDir = `${user.id}/this_or_that/${oldId}`;
-                    const newDir = `${user.id}/this_or_that/${id}`;
-
-                    // 1. List files in old dir
-                    const { data: files } = await db.storage.from(STORAGE_CONFIG.bucket).list(oldDir);
-                    if (files && files.length > 0) {
-                        for (const file of files) {
-                            if (file.name === '.emptyFolderPlaceholder') continue;
-                            const oldPath = `${oldDir}/${file.name}`;
-                            const newPath = `${newDir}/${file.name}`;
-                            await copyMedia(oldPath, newPath).catch(e => console.warn("Copy failed", e));
-                        }
-                        
-                        // 2. Update editorData URLs to point to new ID
-                        const oldDirUrl = `/this_or_that/${oldId}/`;
-                        const newDirUrl = `/this_or_that/${id}/`;
-                        editorData.forEach(slide => {
-                            if (slide.images) {
-                                slide.images = slide.images.map(img => (img && img.includes(oldDirUrl)) ? img.replace(oldDirUrl, newDirUrl) : img);
-                            }
-                        });
-                        
-                        // 3. Save again with updated URLs
-                        await saveUserPreset(name, editorData, id);
-                        
-                        // 4. Delete old folder
-                        await deleteFolder(oldDir).catch(e => console.warn(e));
-                    }
-                }
-            }
-
-            currentPresetId = id;
-            await saveCurrentPresetId(id);
-            await renderPresetSelector();
-            renderBuilder(true);
-            showToast(`Preset "${name}" saved!`);
-        }
-
-        async function createNewUserPreset() {
-            document.getElementById("userPresetNameInput").value = "New Preset";
-            editorData = [{ question: "", options: ["", ""], images: [] }];
-            currentPresetId = null;
-            await saveCurrentPresetId(null);
-            await renderPresetSelector();
-            document.getElementById("userPresetSelect").value = "";
-            renderBuilder();
-        }
-
-        async function deleteCurrentUserPreset() {
-            if (typeof currentPresetId !== "number") {
-                customAlert("No custom preset selected to delete.");
-                return;
-            }
-            customConfirm("Delete this preset?", async () => {
-                await deleteUserPreset(currentPresetId);
-                currentPresetId = null;
-                document.getElementById("userPresetNameInput").value = "";
-                await saveCurrentPresetId(null);
-                await renderPresetSelector();
-                document.getElementById("userPresetSelect").value = "";
-                showToast("Preset deleted");
             });
         }
-        // --- END PRESET MANAGEMENT ---
+
+        function markTotDirty(immediate = false) {
+            if (!_totIsHydrating && _totSetsLib) {
+                _totSetsLib.markDirty({ immediateCloud: Boolean(immediate), syncBar: true });
+            }
+        }
+
+        async function readAllLegacyTotPresets() {
+            try {
+                const db = await openDB();
+                if (!db.objectStoreNames.contains(STORE_PRESETS)) return [];
+                return await new Promise((resolve) => {
+                    const req = db.transaction(STORE_PRESETS, "readonly").objectStore(STORE_PRESETS).getAll();
+                    req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+                    req.onerror = () => resolve([]);
+                });
+            } catch (e) {
+                return [];
+            }
+        }
+
+        async function readLegacyTotGameData() {
+            try {
+                const db = await openDB();
+                if (!db.objectStoreNames.contains(STORE_NAME)) return null;
+                return await new Promise((resolve) => {
+                    const req = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get("savedGame");
+                    req.onsuccess = (e) => resolve(e.target.result ? e.target.result.questions : null);
+                    req.onerror = () => resolve(null);
+                });
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function applyTotSlidesToState(slides, { fromHydration = false } = {}) {
+            _totIsHydrating = true;
+            try {
+                const copy = (Array.isArray(slides) ? slides : []).map((s) => ({
+                    question: String(s.question || ""),
+                    options: Array.isArray(s.options) ? s.options.slice() : ["", ""],
+                    images: Array.isArray(s.images) ? s.images.slice() : []
+                }));
+                questions = copy;
+                editorData = copy.length > 0
+                    ? JSON.parse(JSON.stringify(copy))
+                    : [{ question: "", options: ["", ""], images: [] }];
+                currentPresetId = _totSetsLib ? (_totSetsLib.getActiveId() || "states") : "states";
+                updateStartDeckStatus();
+                const setupModal = document.getElementById("setupModal");
+                if (setupModal && !setupModal.classList.contains("hidden")) {
+                    renderBuilder(fromHydration);
+                }
+            } finally {
+                _totIsHydrating = false;
+            }
+        }
+
+        function mergeTotLocalImages(cloudSlides, localSlides) {
+            if (!Array.isArray(cloudSlides)) return [];
+            if (!Array.isArray(localSlides)) return cloudSlides;
+            return cloudSlides.map((cs, sIdx) => {
+                const ls = localSlides[sIdx];
+                if (!ls || !Array.isArray(ls.images)) return cs;
+                const mergedImgs = (cs.images || []).map((img, oIdx) => {
+                    if (!img && ls.images[oIdx]) return ls.images[oIdx];
+                    return img;
+                });
+                return { ...cs, images: mergedImgs };
+            });
+        }
+
+        function applyTotWorkspace(wsData) {
+            const extSlides = externalizeTotSlides(Array.isArray(wsData?.slides) ? wsData.slides : (Array.isArray(wsData) ? wsData : []));
+            const mySeq = ++_totHydrateSeq;
+            const syncSlides = extSlides.map((s) => ({
+                ...s,
+                images: (s.images || []).map((img) => (typeof img === "string" && img.startsWith(TOT_IDB_PREFIX) ? (_totRefToData.get(img) || null) : img))
+            }));
+            applyTotSlidesToState(syncSlides);
+
+            const needsHydration = extSlides.some((s) => Array.isArray(s.images) && s.images.some((img) => typeof img === "string" && img.startsWith(TOT_IDB_PREFIX)));
+            if (needsHydration) {
+                hydrateTotSlides(extSlides).then((hydrated) => {
+                    if (mySeq !== _totHydrateSeq) return;
+                    applyTotSlidesToState(hydrated, { fromHydration: true });
+                });
+            }
+        }
+
+        function createTotSetsLibrary() {
+            if (!window.KlassKitSets) return null;
+            return window.KlassKitSets.create({
+                id: "this-or-that",
+                appId: "this-or-that",
+                title: "My Presets",
+                accentColor: "blue",
+                unitLabel: "slide",
+                unitLabelPlural: "slides",
+                untitledLabel: "Untitled Deck",
+                unsavedSessionLabel: "Unsaved Deck",
+                mountBar: "#sets-library-slot",
+                enableCtrlS: true,
+                storageKey: "kk_this_or_that_workspace_v1",
+                libraryKey: TOT_SETS_LS_KEY,
+                metaKey: "kk_this_or_that_meta_v1",
+                cloudToolKey: "this_or_that",
+                onToast: (msg) => showToast(msg),
+                onStateChange: ({ currentId }) => {
+                    currentPresetId = currentId || "states";
+                },
+                getWorkspace: () => {
+                    const setupModal = document.getElementById("setupModal");
+                    const isSetupOpen = setupModal && !setupModal.classList.contains("hidden");
+                    const source = isSetupOpen ? editorData : questions;
+                    return { slides: externalizeTotSlides(source) };
+                },
+                applyWorkspace: (wsData) => applyTotWorkspace(wsData),
+                createBlankWorkspace: () => {
+                    applyTotWorkspace({
+                        slides: [{ question: "", options: ["", ""], images: [] }]
+                    });
+                },
+                isWorkspacePristine: (ws) => {
+                    const slides = Array.isArray(ws?.slides) ? ws.slides : [];
+                    if (slides.length === 0) return true;
+                    return slides.length === 1 && !String(slides[0].question || "").trim() && (slides[0].options || []).every((o) => !String(o || "").trim());
+                },
+                serializeSet: (payload, title) => ({
+                    title,
+                    slides: externalizeTotSlides(payload?.slides)
+                }),
+                deserializeSet: (rec) => ({
+                    slides: externalizeTotSlides(rec?.slides || rec?.data)
+                }),
+                getSetMeta: (rec) => {
+                    const list = Array.isArray(rec?.slides) ? rec.slides : (Array.isArray(rec?.data) ? rec.data : []);
+                    return list.length === 1 ? "1 slide" : `${list.length} slides`;
+                },
+                exportSetPayload: (rawOrWs, title) => {
+                    const extSlides = externalizeTotSlides(rawOrWs?.slides || rawOrWs?.data || (Array.isArray(rawOrWs) ? rawOrWs : []));
+                    const exportSlides = extSlides.map((s) => ({
+                        ...s,
+                        images: (s.images || []).map((img) => (typeof img === "string" && img.startsWith(TOT_IDB_PREFIX) && _totRefToData.has(img) ? _totRefToData.get(img) : img))
+                    }));
+                    return {
+                        app: "klasskit-this-or-that",
+                        version: 2,
+                        title,
+                        slides: exportSlides
+                    };
+                },
+                importSetPayload: (parsed) => {
+                    if (!parsed || typeof parsed !== "object") {
+                        showToast("Invalid JSON backup file");
+                        return false;
+                    }
+                    const rawSlides = Array.isArray(parsed)
+                        ? parsed
+                        : (Array.isArray(parsed.slides) ? parsed.slides : (Array.isArray(parsed.data) ? parsed.data : null));
+                    if (!rawSlides || rawSlides.length === 0 || !rawSlides[0] || !Array.isArray(rawSlides[0].options)) {
+                        showToast("Invalid This or That backup file");
+                        return false;
+                    }
+                    applyTotWorkspace({ slides: externalizeTotSlides(rawSlides) });
+                    return {
+                        title: String((!Array.isArray(parsed) && (parsed.title || parsed.name)) || "Imported Deck").trim() || "Imported Deck"
+                    };
+                },
+                legacyImport: async ({ currentSets, currentWorkspace, deletedIds }) => {
+                    const delMap = deletedIds || {};
+                    const existing = Array.isArray(currentSets) ? currentSets : [];
+                    const imported = [];
+
+                    const oldPresets = await readAllLegacyTotPresets();
+                    oldPresets.forEach((p, idx) => {
+                        if (!p || typeof p !== "object") return;
+                        const legId = "legacy_tot_" + (p.id != null ? p.id : idx);
+                        if (delMap[legId]) return;
+                        if (existing.some((cs) => cs.id === legId)) return;
+                        imported.push({
+                            id: legId,
+                            title: String(p.name || p.title || "Saved Preset").trim() || "Saved Preset",
+                            slides: externalizeTotSlides(p.data),
+                            createdAt: Number(p.updatedAt) || Date.now(),
+                            updatedAt: Number(p.updatedAt) || Date.now(),
+                            lastUsed: Number(p.updatedAt) || 0,
+                            usageCount: 0
+                        });
+                    });
+
+                    let workspaceUpdate = null;
+                    const curSlides = Array.isArray(currentWorkspace?.slides) ? currentWorkspace.slides : [];
+                    if (curSlides.length === 0) {
+                        const savedQuestions = await readLegacyTotGameData();
+                        if (Array.isArray(savedQuestions) && savedQuestions.length > 0) {
+                            workspaceUpdate = { slides: externalizeTotSlides(savedQuestions) };
+                        }
+                    }
+
+                    if (imported.length === 0 && !workspaceUpdate) return null;
+                    return { sets: imported, workspace: workspaceUpdate };
+                },
+                parseCloudPayload: (raw) => {
+                    if (!raw || typeof raw !== "object") return null;
+                    const deletedIds = raw.deletedIds && typeof raw.deletedIds === "object" ? raw.deletedIds : {};
+                    let localSets = [];
+                    try {
+                        const localRaw = localStorage.getItem(TOT_SETS_LS_KEY);
+                        if (localRaw) localSets = JSON.parse(localRaw) || [];
+                    } catch (e) {}
+                    const localMap = new Map(localSets.map((s) => [s.id, s]));
+
+                    if (Array.isArray(raw.sets)) {
+                        const sets = raw.sets.map((s) => {
+                            const extSlides = externalizeTotSlides(s.slides || s.data);
+                            const lp = localMap.get(s.id);
+                            return { ...s, slides: lp ? mergeTotLocalImages(extSlides, lp.slides) : extSlides };
+                        });
+                        return {
+                            sets,
+                            deletedIds,
+                            meta: raw.meta || (raw.activeSetId ? { id: raw.activeSetId } : null),
+                            workspace: raw.workspace ? { slides: externalizeTotSlides(raw.workspace.slides) } : null
+                        };
+                    }
+
+                    const sets = Array.isArray(raw.presets)
+                        ? raw.presets.map((p, idx) => {
+                            if (!p || typeof p !== "object") return null;
+                            const id = p.id != null ? "legacy_tot_" + p.id : "legacy_tot_" + idx;
+                            const extSlides = externalizeTotSlides(p.data || p.slides);
+                            const lp = localMap.get(id);
+                            return {
+                                id,
+                                title: String(p.name || p.title || "Saved Preset").trim() || "Saved Preset",
+                                slides: lp ? mergeTotLocalImages(extSlides, lp.slides) : extSlides,
+                                createdAt: Number(p.updatedAt) || Date.now(),
+                                updatedAt: Number(p.updatedAt) || Date.now()
+                            };
+                        }).filter(Boolean)
+                        : [];
+                    const ws = Array.isArray(raw.questions) && raw.questions.length > 0
+                        ? { slides: externalizeTotSlides(raw.questions) }
+                        : null;
+                    return { sets, deletedIds, meta: null, workspace: ws };
+                },
+                buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+                    const extWs = externalizeTotSlides(workspace?.slides);
+                    const cleanSets = (Array.isArray(sets) ? sets : []).map((s) => ({
+                        ...s,
+                        slides: externalizeTotSlides(s.slides || s.data)
+                    }));
+                    const stripToHttp = (slidesList) => (slidesList || []).map((slide) => ({
+                        ...slide,
+                        images: (slide.images || []).map((img) => (typeof img === "string" && img.startsWith("http") ? img : ""))
+                    }));
+                    return {
+                        questions: stripToHttp(extWs),
+                        presets: cleanSets.map((s) => ({
+                            id: s.id,
+                            name: s.title || "Untitled Deck",
+                            data: stripToHttp(s.slides),
+                            updatedAt: s.updatedAt || Date.now()
+                        })),
+                        currentPresetId: meta?.id || "states",
+                        sets: cleanSets,
+                        workspace: { slides: extWs },
+                        meta: meta || null,
+                        activeSetId: meta?.id || null,
+                        deletedIds: deletedIds || {},
+                        v: 2
+                    };
+                },
+                cloudAdapter: {
+                    deleteSet: async (id, rec) => {
+                        cleanupOrphanedTotMedia(collectTotMediaUrls(rec?.slides || rec?.data), id);
+                    }
+                }
+            });
+        }
 
         // --- IMAGE DEDUPLICATION ---
         async function hashImage(dataUrl) {
@@ -1134,21 +1291,16 @@
             lucide.createIcons();
 
             try {
-                const savedData = await loadGameData();
-                const savedPresetId = await getCurrentPresetId();
-                if (savedPresetId) {
-                    currentPresetId = savedPresetId;
-                } else {
-                    currentPresetId = "states";
+                await openDB();
+                _totSetsLib = createTotSetsLibrary();
+                if (_totSetsLib) {
+                    _totSetsLib.initLocal();
+                    await _totSetsLib.runLegacyImport();
+                    _totSetsLib.renderBar();
+                    await _totSetsLib.syncFromCloud();
                 }
-                if (savedData) {
-                    questions = savedData;
-                } else {
-                    questions = [];
-                }
-                await loadFromCloud();
             } catch (error) {
-                console.error("Failed to load from IndexedDB:", error);
+                console.error("Failed to initialize storage:", error);
                 questions = [];
             }
             updateStartDeckStatus();
@@ -1165,7 +1317,9 @@
         function openSetupModal() {
             playSound("click");
             if (questions.length === 0) {
-                editorData = [{ question: "", options: ["", ""], images: [] }];
+                if (!Array.isArray(editorData) || editorData.length === 0) {
+                    editorData = [{ question: "", options: ["", ""], images: [] }];
+                }
             } else {
                 editorData = JSON.parse(JSON.stringify(questions));
                 editorData.forEach(slide => {
@@ -1173,7 +1327,7 @@
                 });
             }
             renderBuilder();
-            renderPresetSelector();
+            if (_totSetsLib) _totSetsLib.renderBar();
             document.getElementById("setupModal").classList.remove("hidden");
         }
 
@@ -1191,12 +1345,14 @@
             currentPresetId = key;
             editorData = JSON.parse(JSON.stringify(PRESETS[key]));
             renderBuilder();
+            markTotDirty();
             showToast(`Loaded "${key}" preset (${editorData.length} slides)`, {
                 actionLabel: "Undo",
                 onAction: () => {
                     editorData = prevData;
                     currentPresetId = prevPresetId;
                     renderBuilder();
+                    markTotDirty();
                 }
             });
         }
@@ -1208,12 +1364,14 @@
             currentPresetId = "states";
             editorData = [{ question: "", options: ["", ""], images: [] }];
             renderBuilder();
+            markTotDirty();
             showToast("Started from scratch", {
                 actionLabel: "Undo",
                 onAction: () => {
                     editorData = prevData;
                     currentPresetId = prevPresetId;
                     renderBuilder();
+                    markTotDirty();
                 }
             });
         }
@@ -1303,6 +1461,7 @@
                 if (!editorData[sIdx].images) editorData[sIdx].images = [];
                 editorData[sIdx].images[oIdx] = imgSource;
                 renderBuilder(true);
+                markTotDirty();
             } catch (err) {
                 console.error("Image upload failed", err);
                 customAlert("Failed to process image.");
@@ -1347,6 +1506,7 @@
                 [editorData[i], editorData[j]] = [editorData[j], editorData[i]];
             }
             renderBuilder();
+            markTotDirty();
             showToast("Slides shuffled!");
         }
 
@@ -1491,10 +1651,12 @@
         function updateQuestion(sIdx, val) {
             editorData[sIdx].question = val;
             updateBuilderStats();
+            markTotDirty();
         }
         function updateOption(sIdx, oIdx, val) {
             editorData[sIdx].options[oIdx] = val;
             updateBuilderStats();
+            markTotDirty();
         }
 
         function moveSlide(sIdx, dir) {
@@ -1503,17 +1665,19 @@
             playSound("click");
             [editorData[sIdx], editorData[target]] = [editorData[target], editorData[sIdx]];
             renderBuilder(true);
+            markTotDirty();
         }
 
         function removeImage(sIdx, oIdx) {
             playSound("click");
             if (editorData[sIdx].images) {
                 const url = editorData[sIdx].images[oIdx];
-                if (url && url.includes('klasskit-media')) {
-                    deleteMediaFromUrl(url).catch(e => console.error("Cloud delete failed", e));
-                }
                 editorData[sIdx].images[oIdx] = null;
                 renderBuilder(true);
+                markTotDirty();
+                if (url && url.includes('klasskit-media')) {
+                    cleanupOrphanedTotMedia([url], null);
+                }
             }
         }
 
@@ -1521,12 +1685,14 @@
             if (editorData[sIdx].options.length < 5) {
                 editorData[sIdx].options.push("");
                 renderBuilder(true);
+                markTotDirty();
             }
         }
 
         function addNewSlide() {
             editorData.push({ question: "", options: ["", ""], images: [] });
             renderBuilder(true);
+            markTotDirty();
             const scrollContainer = document.getElementById("builderScrollArea");
             setTimeout(() => { scrollContainer.scrollTo({ top: scrollContainer.scrollHeight, behavior: "smooth" }); }, 50);
         }
@@ -1536,6 +1702,7 @@
                 editorData[sIdx].options.splice(oIdx, 1);
                 editorData[sIdx].images.splice(oIdx, 1);
                 renderBuilder(true);
+                markTotDirty();
             }
         }
 
@@ -1544,17 +1711,20 @@
             const slideToDuplicate = JSON.parse(JSON.stringify(editorData[sIdx]));
             editorData.splice(sIdx + 1, 0, slideToDuplicate);
             renderBuilder(true);
+            markTotDirty();
         }
 
         function deleteSlide(sIdx) {
             playSound("click");
             const removed = editorData.splice(sIdx, 1)[0];
             renderBuilder(true);
+            markTotDirty();
             showToast(`Slide ${sIdx + 1} deleted`, {
                 actionLabel: "Undo",
                 onAction: () => {
                     editorData.splice(sIdx, 0, removed);
                     renderBuilder(true);
+                    markTotDirty();
                 }
             });
         }
@@ -1569,14 +1739,7 @@
             }
             questions = validData;
             updateStartDeckStatus();
-
-            try {
-                await saveGameData(questions);
-            } catch (error) {
-                console.warn("Failed to save to local database (might be out of storage or in private mode):", error);
-            }
-            
-            syncToCloud();
+            markTotDirty(true);
             closeSetupModal();
             startGame();
         }
@@ -1800,6 +1963,12 @@
         }
 
         document.addEventListener("keydown", (e) => {
+            if (document.querySelector(".kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open")) {
+                return;
+            }
+            if (e.target?.closest?.(".kk-sets-root, .kk-sets-modal-overlay, .kk-sets-confirm-overlay, .kk-sets-drawer-overlay")) {
+                return;
+            }
             const setupModal = document.getElementById("setupModal");
             const isSetupOpen = setupModal && !setupModal.classList.contains("hidden");
 

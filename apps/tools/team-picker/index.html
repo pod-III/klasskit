@@ -18,6 +18,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="../../../components/input-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -140,24 +141,8 @@
             </div>
 
             <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-transparent relative">
-                <!-- Class Selector -->
-                <div class="p-3 bg-slate-50/50 dark:bg-slate-800/50 border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-sm">
-                    <div class="flex justify-between items-center border-b-[1px] border-slate-200 dark:border-white/10 pb-2 mb-2">
-                        <label class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <i data-lucide="folder-open" class="w-4 h-4 text-blue"></i>
-                            Saved Lists
-                        </label>
-                        <button onclick="app.addClass()" class="text-xs text-blue font-bold hover:underline">
-                            + New
-                        </button>
-                    </div>
-                    <select id="class-select" onchange="app.switchClass(this.value)" class="w-full bg-white dark:bg-slate-900 border-[1px] border-slate-300 dark:border-white/10 rounded-lg px-2 py-1.5 text-sm font-bold focus:outline-none mb-3">
-                    </select>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button onclick="app.renameClass()" class="btn-chunky bg-white dark:bg-slate-700 py-2 rounded-lg text-[10px] font-bold">RENAME</button>
-                        <button onclick="app.requestDeleteClass()" class="btn-chunky bg-pink text-white py-2 rounded-lg text-[10px] font-bold">DELETE</button>
-                    </div>
-                </div>
+                <!-- My Library -->
+                <div id="sets-library-slot"></div>
 
                 <!-- Config -->
                 <div class="p-3 bg-slate-50/50 dark:bg-slate-800/50 border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-sm space-y-4">
@@ -396,20 +381,6 @@
         </div>
     </div>
 
-    <div id="delete-class-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm px-4">
-        <div class="glass-panel w-full max-w-sm border-[1px] border-slate-300 dark:border-white/10 rounded-3xl shadow-neo-lg p-8 relative animate-slide-up-fade text-center">
-            <div class="w-20 h-20 bg-pink/10 rounded-2xl flex items-center justify-center mx-auto mb-6 border-4 border-pink text-pink">
-                <i data-lucide="trash-2" class="w-10 h-10"></i>
-            </div>
-            <h3 class="font-heading font-bold text-3xl mb-3 text-dark dark:text-white">Delete Class?</h3>
-            <p class="text-slate-500 dark:text-slate-400 mb-8 font-medium">Permanently delete <span id="delete-class-name" class="font-bold text-pink"></span>?</p>
-            <div class="grid grid-cols-2 gap-4">
-                <button onclick="document.getElementById('delete-class-modal').classList.add('hidden')" class="btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-4 rounded-2xl font-bold">CANCEL</button>
-                <button onclick="app.deleteClass()" class="btn-chunky bg-pink text-white py-4 rounded-2xl font-bold">DELETE</button>
-            </div>
-        </div>
-    </div>
-
     <div id="help-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm px-4">
         <div class="glass-panel w-full max-w-md border-[1px] border-slate-300 dark:border-white/10 rounded-[2.5rem] shadow-neo-lg p-8 relative animate-slide-up-fade">
             <button onclick="document.getElementById('help-modal').classList.add('hidden')" class="absolute top-6 right-6 p-2 bg-slate-100 dark:bg-slate-800 rounded-full text-slate-400 hover:text-dark transition-colors">
@@ -421,7 +392,7 @@
             <div class="space-y-4">
                 <div class="flex items-start gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-3xl border-[1px] border-slate-200 dark:border-white/5">
                     <span class="w-8 h-8 bg-pink text-white flex items-center justify-center rounded-xl font-bold shrink-0">1</span>
-                    <p class="text-sm font-medium text-slate-600 dark:text-slate-300"><b>Roster:</b> Use Quick Import to add names. Manage multiple lists via the <b>Saved Lists</b> selector.</p>
+                    <p class="text-sm font-medium text-slate-600 dark:text-slate-300"><b>Roster:</b> Use Quick Import to add names. Manage multiple lists via <b>My Library</b>.</p>
                 </div>
                 <div class="flex items-start gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-3xl border-[1px] border-slate-200 dark:border-white/5">
                     <span class="w-8 h-8 bg-orange text-white flex items-center justify-center rounded-xl font-bold shrink-0">2</span>
@@ -474,8 +445,10 @@
             teamCount: 2,
             memberCount: 2,
             calculatedTeamCount: 2,
-            classes: {},
-            activeClassId: null,
+            classes: { _active: { id: '_active', name: 'Current List', roster: [] } },
+            activeClassId: '_active',
+            _tpSetsLib: null,
+            _tpInitializing: true,
             genderMode: 'none',
             soundEnabled: true,
             synth: null,
@@ -617,195 +590,348 @@
                 this.polySynth = new Tone.PolySynth(Tone.Synth).toDestination();
                 this.polySynth.volume.value = -10;
 
-                let stateStr = localStorage.getItem('kk_teampicker_state');
-                if (stateStr) {
-                    try {
-                        let s = JSON.parse(stateStr);
-                        this.classes = s.classes;
-                        this.activeClassId = s.activeClassId;
-                    } catch (e) { }
+                if (!this.classes._active) {
+                    this.classes = { _active: { id: '_active', name: 'Current List', roster: [] } };
                 }
+                this.activeClassId = '_active';
 
-                if (!this.activeClassId) {
-                    const legacy = localStorage.getItem('kk_legacy_teampicker_names');
-                    this.classes = { class_1: { id: 'class_1', name: 'Class 1', names: legacy || '' } };
-                    this.activeClassId = 'class_1';
+                this._initSetsLibrary();
+                this._tpInitializing = true;
+                const boot = this._tpSetsLib ? this._tpSetsLib.initLocal() : { workspace: null };
+                if (boot && boot.workspace) {
+                    this._applyWorkspaceData(boot.workspace);
+                } else {
+                    this.renderRoster();
+                    this.updateDisplay();
+                    this.setGenderMode(this.genderMode);
                 }
-
-                this.migrateClasses();
-                this.updateDisplay();
-                
-                // Load from cloud but don't let it destroy newer local data
-                if (!isSandbox()) {
-                    await this.loadFromCloud();
-                }
-                
-                this.renderClassSelector();
-                this.renderRoster();
-                this.setGenderMode(this.genderMode);
 
                 const savedAppMode = localStorage.getItem('kk_teampicker_appmode') || 'simple';
                 this.setAppMode(savedAppMode);
                 this.setSimpleMode(this.simpleMode);
+
+                this._tpInitializing = false;
+                this._tpSetsLib?.renderBar();
+                if (this._tpSetsLib) {
+                    await this._tpSetsLib.runLegacyImport();
+                    await this._tpSetsLib.syncFromCloud();
+                }
             },
 
-            /* ── Migration ── */
-            migrateClasses() {
-                for (let id in this.classes) {
-                    let cls = this.classes[id];
-                    if (cls.names !== undefined && !cls.roster) {
-                        cls.roster = cls.names.split('\n').map(n => n.trim()).filter(n => n).map(line => {
-                            let p = this.parseGender(line);
-                            return { id: this._uid(), name: p.name, gender: p.gender, present: true };
-                        });
-                        delete cls.names;
-                    }
-                    if (!cls.roster) cls.roster = [];
-                    cls.roster.forEach(s => {
-                        if (!s.id) s.id = this._uid();
-                        if (s.present === undefined) s.present = true;
-                        if (!s.gender) s.gender = 'U';
-                        s.gender = s.gender.toUpperCase();
+            _normalizeRosterArray(rawRoster, legacyNames) {
+                let list = Array.isArray(rawRoster) ? rawRoster : [];
+                if (list.length === 0 && typeof legacyNames === 'string' && legacyNames.trim()) {
+                    list = legacyNames.split('\n').map(n => n.trim()).filter(Boolean).map(line => {
+                        const p = this.parseGender(line);
+                        return { id: this._uid(), name: p.name, gender: p.gender, present: true };
                     });
+                }
+                return list.map(s => ({
+                    id: s?.id || this._uid(),
+                    name: String(s?.name || '').trim(),
+                    gender: String(s?.gender || 'U').toUpperCase(),
+                    present: s?.present !== false
+                })).filter(s => s.name);
+            },
+
+            _getWorkspaceSnapshot() {
+                const roster = this.classes[this.activeClassId]?.roster || [];
+                return {
+                    roster: JSON.parse(JSON.stringify(roster)),
+                    mode: this.mode,
+                    teamCount: this.teamCount,
+                    memberCount: this.memberCount,
+                    count: this.mode === 'teams' ? this.teamCount : this.memberCount,
+                    genderMode: this.genderMode
+                };
+            },
+
+            _applyWorkspaceData(data) {
+                if (!data || typeof data !== 'object') return;
+                const prevInit = this._tpInitializing;
+                this._tpInitializing = true;
+                try {
+                    const roster = this._normalizeRosterArray(data.roster, data.names);
+                    if (!this.classes[this.activeClassId]) {
+                        this.classes[this.activeClassId] = { id: this.activeClassId, name: 'Current List', roster: [] };
+                    }
+                    this.classes[this.activeClassId].roster = roster;
+                    if (data.mode === 'teams' || data.mode === 'members') {
+                        this.setMode(data.mode);
+                    }
+                    if (Number.isFinite(Number(data.teamCount))) {
+                        this.teamCount = Math.min(20, Math.max(2, Number(data.teamCount)));
+                    } else if (Number.isFinite(Number(data.count)) && this.mode === 'teams') {
+                        this.teamCount = Math.min(20, Math.max(2, Number(data.count)));
+                    }
+                    if (Number.isFinite(Number(data.memberCount))) {
+                        this.memberCount = Math.min(20, Math.max(2, Number(data.memberCount)));
+                    } else if (Number.isFinite(Number(data.count)) && this.mode === 'members') {
+                        this.memberCount = Math.min(20, Math.max(2, Number(data.count)));
+                    }
+                    if (['none', 'balance', 'separate'].includes(data.genderMode)) {
+                        this.setGenderMode(data.genderMode);
+                    } else {
+                        this.setGenderMode(this.genderMode);
+                    }
+                    this.renderRoster();
+                    this._clearResults();
+                    this.updateDisplay();
+                } finally {
+                    this._tpInitializing = prevInit;
+                }
+            },
+
+            _normalizeLegacyClassEntry(id, cls, fallbackTs = Date.now()) {
+                if (!cls || typeof cls !== 'object') return null;
+                const roster = this._normalizeRosterArray(cls.roster, cls.names);
+                const cleanId = String(cls.id || id || ('class_' + fallbackTs));
+                const name = String(cls.name || cls.title || 'Class 1').trim() || 'Class 1';
+                return {
+                    id: cleanId,
+                    name,
+                    title: name,
+                    roster,
+                    createdAt: cls.createdAt || fallbackTs,
+                    updated: cls.updated || cls.updatedAt || fallbackTs,
+                    updatedAt: cls.updatedAt || cls.updated || fallbackTs,
+                    lastUsed: cls.lastUsed || fallbackTs,
+                    usageCount: cls.usageCount || 0
+                };
+            },
+
+            _classesMapFromSets(sets, workspace, currentId) {
+                const map = {};
+                (Array.isArray(sets) ? sets : []).forEach((s) => {
+                    const id = String(s.id);
+                    const roster = (currentId && String(currentId) === id && Array.isArray(workspace?.roster))
+                        ? workspace.roster
+                        : (Array.isArray(s.roster) ? s.roster : []);
+                    map[id] = { id, name: s.title || s.name || 'Class', roster: JSON.parse(JSON.stringify(roster)) };
+                });
+                if (Object.keys(map).length === 0) {
+                    map.class_1 = {
+                        id: 'class_1',
+                        name: 'Class 1',
+                        roster: JSON.parse(JSON.stringify(workspace?.roster || []))
+                    };
+                }
+                return map;
+            },
+
+            _mirrorLegacyState(sets, workspace, activeId) {
+                try {
+                    const classes = this._classesMapFromSets(sets, workspace, activeId);
+                    const resolvedActive = activeId && classes[String(activeId)] ? String(activeId) : Object.keys(classes)[0];
+                    localStorage.setItem('kk_teampicker_state', JSON.stringify({
+                        classes,
+                        activeClassId: resolvedActive,
+                        updatedAt: Date.now()
+                    }));
+                } catch (_) {}
+            },
+
+            _initSetsLibrary() {
+                if (this._tpSetsLib || !window.KlassKitSets) return this._tpSetsLib;
+                this._tpSetsLib = window.KlassKitSets.create({
+                    id: 'team-picker-sets',
+                    appId: 'team-picker',
+                    title: 'My Library',
+                    accentColor: 'blue',
+                    unitLabel: 'class list',
+                    unitLabelPlural: 'class lists',
+                    untitledLabel: 'Untitled Class List',
+                    unsavedSessionLabel: 'Unsaved class list',
+                    mountBar: '#sets-library-slot',
+                    enableCtrlS: true,
+                    storageKey: 'klasskit_team_picker_workspace_v1',
+                    libraryKey: 'klasskit_team_picker_sets_v1',
+                    cloudToolKey: 'team_picker_data',
+                    getWorkspace: () => this._getWorkspaceSnapshot(),
+                    applyWorkspace: (data) => this._applyWorkspaceData(data),
+                    createBlankWorkspace: () => {
+                        const prevInit = this._tpInitializing;
+                        this._tpInitializing = true;
+                        if (this.classes[this.activeClassId]) {
+                            this.classes[this.activeClassId].roster = [];
+                        }
+                        this.renderRoster();
+                        this._clearResults();
+                        this._tpInitializing = prevInit;
+                    },
+                    isWorkspacePristine: (ws) => !ws?.roster?.length,
+                    serializeSet: (payload) => ({
+                        roster: this._normalizeRosterArray(payload?.roster, payload?.names),
+                        mode: payload?.mode || this.mode,
+                        teamCount: payload?.teamCount || this.teamCount,
+                        memberCount: payload?.memberCount || this.memberCount,
+                        genderMode: payload?.genderMode || this.genderMode
+                    }),
+                    deserializeSet: (rec) => ({
+                        roster: this._normalizeRosterArray(rec?.roster, rec?.names),
+                        mode: rec?.mode,
+                        teamCount: rec?.teamCount,
+                        memberCount: rec?.memberCount,
+                        genderMode: rec?.genderMode
+                    }),
+                    getSetMeta: (rec) => `${(rec?.roster || []).length} students`,
+                    legacyImport: async ({ currentSets, currentWorkspace, deletedIds }) => {
+                        const importedSets = [];
+                        const existingIds = new Set((currentSets || []).map(s => String(s.id)));
+                        let legacyWs = null;
+                        let legacyActiveId = null;
+
+                        try {
+                            const rawState = localStorage.getItem('kk_teampicker_state');
+                            if (rawState) {
+                                const parsed = JSON.parse(rawState);
+                                const ts = parsed?.updatedAt || Date.now();
+                                if (parsed?.classes && typeof parsed.classes === 'object') {
+                                    for (const [k, cls] of Object.entries(parsed.classes)) {
+                                        const norm = this._normalizeLegacyClassEntry(k, cls, ts);
+                                        if (!norm) continue;
+                                        if (deletedIds && deletedIds[String(norm.id)]) continue;
+                                        if (!existingIds.has(String(norm.id))) {
+                                            importedSets.push(norm);
+                                            existingIds.add(String(norm.id));
+                                        }
+                                    }
+                                    if (parsed.activeClassId) {
+                                        legacyActiveId = String(parsed.activeClassId);
+                                        const actCls = parsed.classes[legacyActiveId] || Object.values(parsed.classes)[0];
+                                        if (actCls) {
+                                            legacyWs = {
+                                                roster: this._normalizeRosterArray(actCls.roster, actCls.names),
+                                                mode: this.mode,
+                                                teamCount: this.teamCount,
+                                                memberCount: this.memberCount,
+                                                genderMode: this.genderMode
+                                            };
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (_) {}
+
+                        if (importedSets.length === 0 && !(currentSets && currentSets.length)) {
+                            const legacyNames = localStorage.getItem('kk_legacy_teampicker_names');
+                            if (legacyNames && legacyNames.trim()) {
+                                const roster = this._normalizeRosterArray(null, legacyNames);
+                                if (roster.length) {
+                                    if (!deletedIds || !deletedIds['class_1']) {
+                                        importedSets.push({
+                                            id: 'class_1',
+                                            name: 'Class 1',
+                                            title: 'Class 1',
+                                            roster,
+                                            createdAt: Date.now(),
+                                            updated: Date.now(),
+                                            updatedAt: Date.now(),
+                                            lastUsed: Date.now(),
+                                            usageCount: 0
+                                        });
+                                        legacyActiveId = 'class_1';
+                                    }
+                                    legacyWs = { roster, mode: this.mode, teamCount: this.teamCount, memberCount: this.memberCount, genderMode: this.genderMode };
+                                }
+                            }
+                        }
+
+                        const out = {};
+                        if (importedSets.length) out.sets = importedSets;
+                        if (!currentWorkspace && legacyWs) out.workspace = legacyWs;
+                        if (legacyActiveId) out.activeId = legacyActiveId;
+                        return out;
+                    },
+                    buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+                        this._mirrorLegacyState(sets, workspace, meta?.id);
+                        const classes = this._classesMapFromSets(sets, workspace, meta?.id);
+                        const activeClassId = meta?.id && classes[String(meta.id)] ? String(meta.id) : Object.keys(classes)[0];
+                        return {
+                            classes,
+                            activeClassId,
+                            updatedAt: Date.now(),
+                            workspace,
+                            sets,
+                            meta,
+                            deletedIds
+                        };
+                    },
+                    parseCloudPayload: (cloudRaw) => {
+                        if (!cloudRaw || typeof cloudRaw !== 'object') return {};
+                        const ts = cloudRaw.updatedAt || Date.now();
+                        let sets = [];
+                        if (Array.isArray(cloudRaw.sets)) {
+                            sets = cloudRaw.sets;
+                        } else if (cloudRaw.classes && typeof cloudRaw.classes === 'object') {
+                            for (const [k, cls] of Object.entries(cloudRaw.classes)) {
+                                const norm = this._normalizeLegacyClassEntry(k, cls, ts);
+                                if (norm) sets.push(norm);
+                            }
+                        } else if (typeof cloudRaw.names === 'string' && cloudRaw.names.trim()) {
+                            sets.push({
+                                id: 'class_1',
+                                name: 'Class 1',
+                                title: 'Class 1',
+                                roster: this._normalizeRosterArray(null, cloudRaw.names),
+                                createdAt: ts,
+                                updated: ts,
+                                updatedAt: ts,
+                                lastUsed: ts,
+                                usageCount: 0
+                            });
+                        }
+
+                        let workspace = cloudRaw.workspace || null;
+                        if (!workspace && cloudRaw.classes && typeof cloudRaw.classes === 'object') {
+                            const actCls = (cloudRaw.activeClassId && cloudRaw.classes[cloudRaw.activeClassId])
+                                || Object.values(cloudRaw.classes)[0];
+                            if (actCls) {
+                                workspace = {
+                                    roster: this._normalizeRosterArray(actCls.roster, actCls.names),
+                                    updatedAt: ts
+                                };
+                            }
+                        } else if (!workspace && typeof cloudRaw.names === 'string') {
+                            workspace = {
+                                roster: this._normalizeRosterArray(null, cloudRaw.names),
+                                updatedAt: ts
+                            };
+                        }
+                        return {
+                            workspace,
+                            sets,
+                            meta: cloudRaw.meta || null,
+                            deletedIds: cloudRaw.deletedIds || null
+                        };
+                    },
+                    onToast: (msg, type) => this.showToast(msg, type),
+                });
+                return this._tpSetsLib;
+            },
+
+            /* ── Persistence ── */
+            saveState() {
+                if (!this._tpInitializing && this._tpSetsLib) {
+                    const sets = this._tpSetsLib.getSets();
+                    const ws = this._getWorkspaceSnapshot();
+                    this._mirrorLegacyState(sets, ws, this._tpSetsLib.getActiveId());
+                    this._tpSetsLib.markDirty();
                 }
             },
 
             _uid() { return Math.random().toString(36).substr(2, 9); },
 
-            /* ── Persistence ── */
-            saveStateLocal() {
-                const state = {
-                    classes: this.classes,
-                    activeClassId: this.activeClassId,
-                    updatedAt: Date.now()
-                };
-                localStorage.setItem('kk_teampicker_state', JSON.stringify(state));
-                return state;
-            },
-
-            async saveToCloud() {
-                try {
-                    await saveProgress('team_picker_data', {
-                        classes: this.classes,
-                        activeClassId: this.activeClassId,
-                        updatedAt: Date.now()
-                    });
-                } catch (e) { console.error('Cloud save failed', e); }
-            },
-
-            async loadFromCloud() {
-                try {
-                    const data = await loadProgress('team_picker_data');
-                    if (!data) return;
-
-                    // 1. Resolve timestamps
-                    const stateStr = localStorage.getItem('kk_teampicker_state');
-                    let localUpdatedAt = 0;
-                    if (stateStr) {
-                        try { localUpdatedAt = JSON.parse(stateStr).updatedAt || 0; } catch(e){}
-                    }
-                    const cloudUpdatedAt = data.updatedAt || 0;
-
-                    // 2. If local is newer, don't overwrite
-                    if (localUpdatedAt > cloudUpdatedAt && Object.keys(this.classes).length > 0) {
-                        console.log("[Sync] Local data is newer. Skipping cloud load.");
-                        return;
-                    }
-
-                    // 3. Handle data structures
-                    if (data.classes && Object.keys(data.classes).length > 0) {
-                        // Merge or overwrite classes
-                        this.classes = data.classes;
-                        this.activeClassId = data.activeClassId || Object.keys(data.classes)[0];
-                    } else if (data.names !== undefined && Object.keys(this.classes).length <= 1) {
-                        // Only migrate legacy names if we don't already have complex classes
-                        this.classes = {
-                            class_1: {
-                                id: 'class_1', name: 'Class 1',
-                                roster: data.names.split('\n').map(n => n.trim()).filter(n => n).map(name => {
-                                    let p = this.parseGender(name);
-                                    return { id: this._uid(), name: p.name, gender: p.gender, present: true };
-                                })
-                            }
-                        };
-                        this.activeClassId = 'class_1';
-                    }
-
-                    this.migrateClasses();
-                    this.saveStateLocal();
-                    this.renderClassSelector();
-                    this.renderRoster();
-                } catch (e) { console.error('Cloud load failed', e); }
-            },
-
-            /* ── Class Selector ── */
-            renderClassSelector() {
-                const select = document.getElementById('class-select');
-                if (!select) return;
-                select.innerHTML = '';
+            /* ── Legacy roster parser helper retained ── */
+            migrateClasses() {
                 for (let id in this.classes) {
-                    let o = document.createElement('option');
-                    o.value = id;
-                    o.textContent = this.classes[id].name;
-                    if (id === this.activeClassId) o.selected = true;
-                    select.appendChild(o);
+                    let cls = this.classes[id];
+                    if (cls.names !== undefined && !cls.roster) {
+                        cls.roster = this._normalizeRosterArray(null, cls.names);
+                        delete cls.names;
+                    }
+                    if (!cls.roster) cls.roster = [];
                 }
-            },
-
-            switchClass(id) {
-                if (this.classes[id]) {
-                    this.activeClassId = id;
-                    this.saveStateLocal();
-                    this.saveToCloud();
-                    this.renderRoster();
-                    this._clearResults();
-                }
-            },
-
-            async addClass() {
-                const name = await quickPrompt('Enter a name for the new class:', 'New Class');
-                if (!name?.trim()) return;
-                const id = 'class_' + Date.now();
-                this.classes[id] = { id, name: name.trim(), roster: [] };
-                this.activeClassId = id;
-                this.saveStateLocal();
-                this.saveToCloud();
-                this.renderClassSelector();
-                this.renderRoster();
-                this._clearResults();
-                this.showToast(`Created "${name.trim()}"`, 'success');
-            },
-
-            async renameClass() {
-                const cls = this.classes[this.activeClassId];
-                if (!cls) return;
-                const name = await quickPrompt('Rename class:', cls.name);
-                if (!name?.trim()) return;
-                cls.name = name.trim();
-                this.saveStateLocal();
-                this.saveToCloud();
-                this.renderClassSelector();
-            },
-
-            requestDeleteClass() {
-                if (Object.keys(this.classes).length <= 1) {
-                    this.showToast('Cannot delete your only class.', 'error');
-                    return;
-                }
-                document.getElementById('delete-class-name').innerText = this.classes[this.activeClassId]?.name;
-                document.getElementById('delete-class-modal').classList.remove('hidden');
-            },
-
-            deleteClass() {
-                document.getElementById('delete-class-modal').classList.add('hidden');
-                delete this.classes[this.activeClassId];
-                this.activeClassId = Object.keys(this.classes)[0];
-                this.saveStateLocal();
-                this.saveToCloud();
-                this.renderClassSelector();
-                this.renderRoster();
-                this._clearResults();
-                this.showToast('Class deleted.');
             },
 
             /* ── Config ── */
@@ -817,6 +943,7 @@
                 document.getElementById('btn-mode-members').className = newMode === 'members' ? active : inactive;
                 document.getElementById('count-label').innerText = newMode === 'teams' ? 'Number of Teams' : 'Students Per Team';
                 this.updateDisplay();
+                this.saveState();
             },
 
             adjustValue(delta) {
@@ -826,6 +953,7 @@
                     this.memberCount = Math.min(20, Math.max(2, this.memberCount + delta));
                 }
                 this.updateDisplay();
+                this.saveState();
             },
 
             updateDisplay() {
@@ -839,6 +967,7 @@
                 document.getElementById('btn-gender-none').className = mode === 'none' ? active : inactive;
                 document.getElementById('btn-gender-balance').className = mode === 'balance' ? active : inactive;
                 document.getElementById('btn-gender-separate').className = mode === 'separate' ? active : inactive;
+                this.saveState();
             },
 
             toggleSound() {
@@ -877,8 +1006,7 @@
                     cls.roster.push({ id: this._uid(), name: p.name, gender: p.gender, present: true });
                 });
                 input.value = '';
-                this.saveStateLocal();
-                this.saveToCloud();
+                this.saveState();
                 this.renderRoster();
                 this.showToast(`Added ${names.length} student${names.length !== 1 ? 's' : ''}!`, 'success');
             },
@@ -889,8 +1017,7 @@
                 if (s.gender === 'U') s.gender = 'M';
                 else if (s.gender === 'M') s.gender = 'F';
                 else s.gender = 'U';
-                this.saveStateLocal();
-                this.saveToCloud();
+                this.saveState();
                 this.renderRoster();
             },
 
@@ -898,8 +1025,7 @@
                 const s = this._getStudent(studentId);
                 if (!s) return;
                 s.present = !s.present;
-                this.saveStateLocal();
-                this.saveToCloud();
+                this.saveState();
                 this.renderRoster();
             },
 
@@ -907,8 +1033,7 @@
                 const cls = this.classes[this.activeClassId];
                 if (!cls) return;
                 cls.roster.forEach(s => s.present = true);
-                this.saveStateLocal();
-                this.saveToCloud();
+                this.saveState();
                 this.renderRoster();
                 this.showToast('All students marked present!', 'success');
             },
@@ -917,8 +1042,7 @@
                 const cls = this.classes[this.activeClassId];
                 if (!cls) return;
                 cls.roster.forEach(s => s.present = false);
-                this.saveStateLocal();
-                this.saveToCloud();
+                this.saveState();
                 this.renderRoster();
                 this.showToast('All students marked absent.');
             },
@@ -958,8 +1082,7 @@
             removeStudent(studentId) {
                 const cls = this.classes[this.activeClassId];
                 cls.roster = cls.roster.filter(s => s.id !== studentId);
-                this.saveStateLocal();
-                this.saveToCloud();
+                this.saveState();
                 this.renderRoster();
             },
 
@@ -1049,8 +1172,7 @@
                 document.getElementById('confirm-modal').classList.add('hidden');
                 const cls = this.classes[this.activeClassId];
                 if (cls) cls.roster = [];
-                this.saveStateLocal();
-                this.saveToCloud();
+                this.saveState();
                 this.renderRoster();
                 this._clearResults();
                 this.showToast('Roster cleared.');

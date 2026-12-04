@@ -17,6 +17,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="../../../../components/input-modal.js"></script>
+    <script src="../../../../components/sets-library.js"></script>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -474,14 +475,6 @@
                             class="text-xl font-heading text-dark dark:text-slate-100 tracking-wide leading-none truncate">
                             ELIM<span class="text-pink">GRID</span>
                         </h1>
-                        <!-- Active Indicator -->
-                        <div id="active-indicator" class="flex items-center gap-1.5 mt-1 hidden">
-                            <span class="relative flex h-2 w-2">
-                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green opacity-75"></span>
-                                <span class="relative inline-flex rounded-full h-2 w-2 bg-green"></span>
-                            </span>
-                            <span id="active-set-name" class="text-[10px] font-bold text-slate-400 truncate max-w-[120px] uppercase tracking-wider"></span>
-                        </div>
                     </div>
                 </div>
                 <button onclick="toggleTheme()"
@@ -493,39 +486,8 @@
 
             <!-- Content -->
             <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-transparent relative">
-                <!-- Action Grid -->
-                <div class="grid grid-cols-2 gap-2">
-                    <button onclick="newSet()" class="btn-chunky bg-white dark:bg-slate-800 py-3 rounded-xl flex flex-col items-center justify-center gap-1 group">
-                        <div class="w-8 h-8 rounded-lg bg-blue/10 flex items-center justify-center text-blue group-hover:scale-110 transition-transform">
-                            <i data-lucide="file-plus-2" class="w-5 h-5"></i>
-                        </div>
-                        <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">New List</span>
-                    </button>
-                    <button onclick="openSaveAsModal()" class="btn-chunky bg-white dark:bg-slate-800 py-3 rounded-xl flex flex-col items-center justify-center gap-1 group">
-                        <div class="w-8 h-8 rounded-lg bg-green/10 flex items-center justify-center text-green group-hover:scale-110 transition-transform">
-                            <i data-lucide="save" class="w-5 h-5"></i>
-                        </div>
-                        <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">Save As</span>
-                    </button>
-                </div>
-
-                <!-- Library Section -->
-                <div class="p-3 bg-slate-50/50 dark:bg-slate-800/50 border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-sm">
-                    <div class="flex items-center justify-between mb-3">
-                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <i data-lucide="library" class="w-3.5 h-3.5 text-blue"></i>
-                            Your Library
-                        </label>
-                        <select id="library-sort" onchange="renderLibrary()" class="bg-transparent text-[10px] font-bold text-slate-500 outline-none cursor-pointer hover:text-blue transition-colors">
-                            <option value="recent">Recent</option>
-                            <option value="alpha">A-Z</option>
-                            <option value="popular">Popular</option>
-                        </select>
-                    </div>
-                    <div id="library-list" class="space-y-1.5 max-h-[180px] overflow-y-auto custom-scrollbar pr-1">
-                        <!-- Populated by JS -->
-                    </div>
-                </div>
+                <!-- SETS LIBRARY -->
+                <div id="sets-library-slot"></div>
 
                 <!-- MAIN ACTION -->
                 <button id="eliminateBtn" onclick="triggerElimination()"
@@ -647,37 +609,6 @@
         </main>
     </div>
 
-    <!-- New Set Modal -->
-    <div id="set-modal"
-        class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 backdrop-blur-sm p-4">
-        <div
-            class="glass-panel w-full max-w-md border-[1px] border-slate-300 dark:border-white/10 rounded-3xl shadow-neo-lg p-6 relative animate-bounce-in">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="font-heading text-2xl font-bold text-dark dark:text-white">
-                    Save New Set
-                </h2>
-                <button onclick="closeSetModal()"
-                    class="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition-colors">
-                    <i data-lucide="x" class="w-6 h-6 text-slate-500"></i>
-                </button>
-            </div>
-
-            <input type="text" id="new-set-name" placeholder="Set name (e.g. Class 7A)"
-                class="w-full p-4 mb-4 bg-white/50 dark:bg-slate-900/50 text-dark dark:text-slate-200 font-heading text-lg font-bold border-[1px] border-slate-300 dark:border-white/10 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none shadow-inner" />
-
-            <div class="mt-6 flex gap-3">
-                <button onclick="closeSetModal()"
-                    class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-3 rounded-xl font-bold">
-                    Cancel
-                </button>
-                <button onclick="createNewSet()"
-                    class="flex-1 btn-chunky bg-green text-dark dark:text-dark py-3 rounded-xl font-bold">
-                    Create Set
-                </button>
-            </div>
-        </div>
-    </div>
-
     <script>
         // Universal Slides/Sets Management Pattern Implementation
         const appState = {
@@ -691,7 +622,11 @@
         };
 
         const STORAGE_KEY = "elimgrid_library_v2";
+        const SESSION_STORAGE_KEY = "elimgrid_session";
         const SESSION_KEY = "elimgrid_session_state";
+        let egSetsLib = null;
+        let egInitializing = true;
+        let egApplyingWorkspace = false;
         let isAnimating = false;
         let isMuted = false;
         let audioInitialized = false;
@@ -745,193 +680,59 @@
         }
 
         // Persistence Helpers
-        function getLibrary() {
-            const data = localStorage.getItem(STORAGE_KEY);
-            return data ? JSON.parse(data) : [];
+        function getElimWorkspaceSnapshot() {
+            return {
+                name: String(appState.data.name || ''),
+                participants: [...(appState.data.participants || [])],
+                eliminatedIndices: [...(appState.data.eliminatedIndices || [])],
+                totalEliminations: Number(appState.data.totalEliminations || 0)
+            };
         }
 
-        function saveLibrary(library) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(library));
-            saveProgress(STORAGE_KEY, library).catch(err => {
-                console.error('[Cloud Sync] Failed to save library:', err);
-                showToast('Cloud sync failed - data saved locally', 'warning');
-            });
+        function applyElimWorkspaceData(ws, ctx = {}) {
+            egApplyingWorkspace = true;
+            try {
+                if (Array.isArray(ws)) {
+                    appState.data = {
+                        name: ctx?.record?.title || '',
+                        participants: [...ws],
+                        eliminatedIndices: [],
+                        totalEliminations: 0
+                    };
+                } else {
+                    const d = ws && typeof ws === 'object' ? ws : {};
+                    appState.data = {
+                        name: typeof d.name === 'string' ? d.name : (ctx?.record?.title || ''),
+                        participants: Array.isArray(d.participants) ? [...d.participants] : [],
+                        eliminatedIndices: ctx?.source === 'library' ? [] : (Array.isArray(d.eliminatedIndices) ? [...d.eliminatedIndices] : []),
+                        totalEliminations: ctx?.source === 'library' ? 0 : Number(d.totalEliminations || 0)
+                    };
+                }
+                if (ctx && ctx.record && ctx.record.id !== undefined) {
+                    appState.activeId = ctx.record.id;
+                } else if (ctx && ctx.source === 'blank') {
+                    appState.activeId = null;
+                }
+                updateUI();
+            } finally {
+                egApplyingWorkspace = false;
+            }
         }
 
         function onContentChange() {
-            updateSessionPersistence();
-            
-            if (appState.activeId) {
-                const library = getLibrary();
-                const index = library.findIndex(item => item.id === appState.activeId);
-                if (index !== -1) {
-                    library[index] = {
-                        ...library[index],
-                        name: appState.data.name,
-                        participants: [...appState.data.participants],
-                        lastUsed: Date.now()
-                    };
-                    saveLibrary(library);
-                }
-            }
-        }
-
-        function updateSessionPersistence() {
-            const sessionState = {
-                data: appState.data,
-                activeId: appState.activeId,
-                isMuted: isMuted
-            };
-            localStorage.setItem('elimgrid_session', JSON.stringify(appState.data));
-            localStorage.setItem('elimgrid_activeId', appState.activeId);
-            saveProgress(SESSION_KEY, sessionState).catch(err => {
-                console.error('[Cloud Sync] Failed to save session:', err);
-            });
-        }
-
-        // Lifecycle Workflows
-        function newSet() {
-            appState.data = {
-                name: "",
-                participants: [],
-                eliminatedIndices: [],
-                totalEliminations: 0
-            };
-            appState.activeId = null;
-            updateUI();
-            renderLibrary();
-            showToast("New list ready", "info");
-        }
-
-        async function openSaveAsModal() {
-            const name = await quickPrompt("Enter a name for this list:", appState.data.name || "");
-            if (name === null) return;
-            if (!name.trim()) {
-                showToast("Name is required", "error");
-                return;
-            }
-            saveAsNew(name.trim());
-        }
-
-        function saveAsNew(name) {
-            const library = getLibrary();
-            const newId = Date.now();
-            const newEntry = {
-                id: newId,
-                name: name,
-                participants: [...appState.data.participants],
-                createdAt: Date.now(),
-                lastUsed: Date.now(),
-                usageCount: 1
-            };
-            library.push(newEntry);
-            saveLibrary(library);
-            
-            appState.activeId = newId;
-            appState.data.name = name;
-            
-            renderLibrary();
-            updateActiveIndicator();
-            showToast(`Saved as "${name}"`, "success");
-        }
-
-        function loadSet(id) {
-            const library = getLibrary();
-            const item = library.find(i => i.id === id);
-            if (!item) return;
-
-            item.usageCount = (item.usageCount || 0) + 1;
-            item.lastUsed = Date.now();
-            saveLibrary(library);
-
-            appState.activeId = id;
-            appState.data = {
-                name: item.name,
-                participants: [...item.participants],
-                eliminatedIndices: [],
-                totalEliminations: 0
-            };
-
-            updateUI();
-            renderLibrary();
-            showToast(`Loaded ${item.name}`, "info");
-        }
-
-        async function deleteLibraryItem(id, event) {
-            if (event) event.stopPropagation();
-            const confirmed = await showConfirmModal("Are you sure you want to delete this list?", {
-                title: "Delete List?",
-                confirmText: "Delete",
-                cancelText: "Keep",
-                icon: "trash-2",
-                iconColor: "red"
-            });
-            if (!confirmed) return;
-
-            let library = getLibrary();
-            library = library.filter(i => i.id !== id);
-            saveLibrary(library);
-
-            if (appState.activeId === id) {
-                newSet();
-            } else {
-                renderLibrary();
-            }
-            showToast("List deleted", "info");
+            if (egInitializing || egApplyingWorkspace || !egSetsLib) return;
+            try {
+                const aid = egSetsLib.getActiveId();
+                localStorage.setItem('elimgrid_activeId', aid !== null && aid !== undefined ? String(aid) : 'null');
+            } catch (_) {}
+            egSetsLib.markDirty();
         }
 
         // UI Updates
         function updateUI() {
-            updateActiveIndicator();
             renderGrid();
             renderList();
             updateStats();
-        }
-
-        function updateActiveIndicator() {
-            const indicator = document.getElementById("active-indicator");
-            const nameEl = document.getElementById("active-set-name");
-            
-            if (appState.activeId) {
-                indicator.classList.remove("hidden");
-                nameEl.textContent = appState.data.name;
-            } else {
-                indicator.classList.add("hidden");
-            }
-        }
-
-        function renderLibrary() {
-            const list = document.getElementById("library-list");
-            const sortBy = document.getElementById("library-sort").value;
-            let library = getLibrary();
-
-            if (library.length === 0) {
-                list.innerHTML = '<p class="text-[10px] text-slate-400 text-center py-4 italic uppercase tracking-widest">Library is empty</p>';
-                return;
-            }
-
-            if (sortBy === "recent") library.sort((a, b) => b.lastUsed - a.lastUsed);
-            else if (sortBy === "alpha") library.sort((a, b) => a.name.localeCompare(b.name));
-            else if (sortBy === "popular") library.sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0));
-
-            list.innerHTML = library.map(item => `
-                <div onclick="loadSet(${item.id})" class="group flex items-center justify-between p-2 rounded-xl border-[1px] cursor-pointer transition-all ${appState.activeId === item.id ? 'bg-blue/10 border-blue/30' : 'border-transparent hover:bg-slate-100 dark:hover:bg-slate-800'}">
-                    <div class="flex items-center gap-2 overflow-hidden">
-                        <div class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-xs font-black text-slate-500 shrink-0">
-                            ${item.name.charAt(0).toUpperCase()}
-                        </div>
-                        <div class="flex flex-col overflow-hidden">
-                            <span class="text-xs font-bold truncate text-dark dark:text-slate-200">${item.name}</span>
-                            <span class="text-[9px] text-slate-400 font-bold uppercase tracking-widest">${item.participants.length} Participants</span>
-                        </div>
-                    </div>
-                    <button onclick="deleteLibraryItem(${item.id}, event)" class="p-1.5 text-slate-300 hover:text-pink opacity-0 group-hover:opacity-100 transition-all">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
-            `).join("");
-            
-            lucide.createIcons();
         }
 
         // Grid Rendering
@@ -1230,80 +1031,51 @@
             setTimeout(() => { toast.classList.add("translate-y-[-20px]", "opacity-0"); setTimeout(() => toast.remove(), 300); }, 2500);
         }
 
-        // Migration
-        async function migrateLegacyData() {
-            const MIGRATED_KEY = 'elimgrid_migrated_v2';
-            if (localStorage.getItem(MIGRATED_KEY)) return;
-
-            const DB_NAME = "ElimGridDB_v3";
-            const STORE_NAME = "sets";
-
-            // Local Migration
-            try {
-                const request = indexedDB.open(DB_NAME);
-                request.onsuccess = (event) => {
-                    const db = event.target.result;
-                    if (!db.objectStoreNames.contains(STORE_NAME)) {
-                        db.close();
-                        checkCloudMigration();
-                        return;
-                    }
-
-                    const transaction = db.transaction(STORE_NAME, 'readonly');
-                    const store = transaction.objectStore(STORE_NAME);
-                    const getAll = store.getAll();
-
-                    getAll.onsuccess = () => {
-                        const legacyData = getAll.result;
-                        if (legacyData && legacyData.length > 0) {
-                            const library = getLibrary();
-                            legacyData.forEach(item => {
-                                if (!library.some(l => l.name === item.name)) {
-                                    library.push({
-                                        id: Date.now() + Math.random(),
-                                        name: item.name || 'Legacy Set',
-                                        participants: item.participants || [],
-                                        createdAt: item.updatedAt || Date.now(),
-                                        lastUsed: item.updatedAt || Date.now(),
-                                        usageCount: 1
-                                    });
-                                }
-                            });
-                            saveLibrary(library);
-                            renderLibrary();
-                        }
-                        db.close();
-                        checkCloudMigration();
-                    };
-                };
-                request.onerror = () => checkCloudMigration();
-            } catch (e) {
-                checkCloudMigration();
-            }
-
-            async function checkCloudMigration() {
+        // Legacy IDB & Cloud Helpers for non-destructive migration
+        function readLegacyElimGridIDB() {
+            if (typeof indexedDB === 'undefined') return Promise.resolve([]);
+            return new Promise((resolve) => {
                 try {
-                    const cloudData = await loadProgress('elimination_picker_data');
-                    if (cloudData && Array.isArray(cloudData.sets)) {
-                        const library = getLibrary();
-                        cloudData.sets.forEach(item => {
-                            if (!library.some(l => l.name === item.name)) {
-                                library.push({
-                                    id: Date.now() + Math.random(),
-                                    name: item.name || 'Cloud Set',
-                                    participants: item.participants || [],
-                                    createdAt: item.updatedAt || Date.now(),
-                                    lastUsed: item.updatedAt || Date.now(),
-                                    usageCount: 1
-                                });
-                            }
-                        });
-                        saveLibrary(library);
-                        renderLibrary();
-                    }
-                } catch (e) {}
-                localStorage.setItem(MIGRATED_KEY, 'true');
-            }
+                    const req = indexedDB.open("ElimGridDB_v3");
+                    req.onsuccess = (event) => {
+                        const db = event.target.result;
+                        if (!db.objectStoreNames.contains("sets")) {
+                            db.close();
+                            resolve([]);
+                            return;
+                        }
+                        const tx = db.transaction("sets", 'readonly');
+                        const getAll = tx.objectStore("sets").getAll();
+                        getAll.onsuccess = () => {
+                            const res = getAll.result || [];
+                            db.close();
+                            resolve(res);
+                        };
+                        getAll.onerror = () => { db.close(); resolve([]); };
+                    };
+                    req.onerror = () => resolve([]);
+                } catch (_) {
+                    resolve([]);
+                }
+            });
+        }
+
+        function normalizeElimSetRecord(item, fallbackIdPrefix = 'eg') {
+            if (!item || typeof item !== 'object') return null;
+            const title = String(item.title || item.name || 'Untitled List').trim() || 'Untitled List';
+            const participants = Array.isArray(item.participants) ? [...item.participants] : [];
+            const ts = item.lastUsed || item.updatedAt || item.updated || item.createdAt || Date.now();
+            return {
+                ...item,
+                id: item.id !== undefined && item.id !== null ? item.id : `${fallbackIdPrefix}_${Date.now()}`,
+                title,
+                name: title,
+                participants,
+                createdAt: item.createdAt || ts,
+                updatedAt: item.updatedAt || ts,
+                lastUsed: item.lastUsed || ts,
+                usageCount: item.usageCount || 0
+            };
         }
 
         // Init
@@ -1311,36 +1083,156 @@
             await requireAuth();
             loadTheme();
 
-            // Initial Cloud Sync
-            if (getLibrary().length === 0) {
-                const cloudLibrary = await loadProgress(STORAGE_KEY);
-                if (cloudLibrary) {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudLibrary));
-                }
-            }
+            egSetsLib = window.KlassKitSets.create({
+                id: 'elimgrid-sets',
+                appId: 'elimgrid',
+                title: 'My Library',
+                accentColor: 'pink',
+                unitLabel: 'list',
+                unitLabelPlural: 'lists',
+                untitledLabel: 'Untitled List',
+                unsavedSessionLabel: 'Unsaved List',
+                mountBar: '#sets-library-slot',
+                storageKey: SESSION_STORAGE_KEY,
+                libraryKey: STORAGE_KEY,
+                cloudToolKey: STORAGE_KEY,
+                enableCtrlS: true,
+                onToast: showToast,
+                getWorkspace: getElimWorkspaceSnapshot,
+                applyWorkspace: applyElimWorkspaceData,
+                createBlankWorkspace: () => applyElimWorkspaceData({
+                    name: '',
+                    participants: [],
+                    eliminatedIndices: [],
+                    totalEliminations: 0
+                }, { source: 'blank' }),
+                isWorkspacePristine: (ws) => !ws || !Array.isArray(ws.participants) || ws.participants.length === 0,
+                serializeSet: (payload, title) => ({
+                    name: String(title || payload?.name || 'Untitled List'),
+                    participants: Array.isArray(payload?.participants) ? [...payload.participants] : []
+                }),
+                deserializeSet: (rec) => ({
+                    name: String(rec?.title || rec?.name || ''),
+                    participants: Array.isArray(rec?.participants) ? [...rec.participants] : [],
+                    eliminatedIndices: [],
+                    totalEliminations: 0
+                }),
+                getSetMeta: (rec) => {
+                    const count = Array.isArray(rec?.participants) ? rec.participants.length : 0;
+                    return `${count} participant${count === 1 ? '' : 's'}`;
+                },
+                legacyImport: async ({ currentSets, currentWorkspace, deletedIds }) => {
+                    const deleted = (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {};
+                    const existingIds = new Set((currentSets || []).map(s => String(s.id)));
+                    const existingNames = new Set((currentSets || []).map(s => String(s.title || s.name || '').toLowerCase()));
+                    const importedSets = [];
 
-            // Load session state from cloud
-            const cloudSession = await loadProgress(SESSION_KEY);
-            if (cloudSession) {
-                if (cloudSession.isMuted !== undefined) {
-                    isMuted = cloudSession.isMuted;
-                }
-                if (cloudSession.activeId) {
-                    localStorage.setItem('elimgrid_activeId', cloudSession.activeId);
-                }
-                if (cloudSession.data) {
-                    localStorage.setItem('elimgrid_session', JSON.stringify(cloudSession.data));
-                }
-            }
+                    const idbItems = await readLegacyElimGridIDB();
+                    for (let i = 0; i < idbItems.length; i++) {
+                        const item = idbItems[i];
+                        if (!item || typeof item !== 'object') continue;
+                        const id = `legacy-eg-idb-${item.id ?? i}`;
+                        const nameKey = String(item.name || 'Legacy Set').trim().toLowerCase();
+                        if (deleted[id] || existingIds.has(id) || (nameKey && existingNames.has(nameKey))) continue;
+                        const norm = normalizeElimSetRecord({ ...item, id, name: item.name || 'Legacy Set' }, 'legacy-eg-idb');
+                        if (norm) {
+                            importedSets.push(norm);
+                            existingIds.add(id);
+                            existingNames.add(nameKey);
+                        }
+                    }
 
-            const savedActiveId = localStorage.getItem('elimgrid_activeId');
-            if (savedActiveId && savedActiveId !== "null") loadSet(parseInt(savedActiveId));
-            else {
-                const session = localStorage.getItem('elimgrid_session');
-                if (session) { appState.data = JSON.parse(session); updateUI(); }
-                else updateUI();
+                    try {
+                        const legacyCloud = await loadProgress('elimination_picker_data');
+                        if (legacyCloud && Array.isArray(legacyCloud.sets)) {
+                            for (let i = 0; i < legacyCloud.sets.length; i++) {
+                                const item = legacyCloud.sets[i];
+                                if (!item || typeof item !== 'object') continue;
+                                const id = `legacy-eg-cloud-${item.id ?? i}`;
+                                const nameKey = String(item.name || 'Cloud Set').trim().toLowerCase();
+                                if (deleted[id] || existingIds.has(id) || (nameKey && existingNames.has(nameKey))) continue;
+                                const norm = normalizeElimSetRecord({ ...item, id, name: item.name || 'Cloud Set' }, 'legacy-eg-cloud');
+                                if (norm) {
+                                    importedSets.push(norm);
+                                    existingIds.add(id);
+                                    existingNames.add(nameKey);
+                                }
+                            }
+                        }
+                    } catch (_) {}
+
+                    let activeId = null;
+                    let workspace = null;
+                    try {
+                        const savedActiveId = localStorage.getItem('elimgrid_activeId');
+                        if (savedActiveId && savedActiveId !== 'null' && savedActiveId !== 'undefined') {
+                            const match = [...(currentSets || []), ...importedSets].find(s => String(s.id) === String(savedActiveId));
+                            if (match) {
+                                activeId = match.id;
+                                if (!currentWorkspace) workspace = match;
+                            }
+                        }
+                    } catch (_) {}
+
+                    if (!importedSets.length && !activeId && !workspace) return null;
+                    return { sets: importedSets, activeId, workspace };
+                },
+                cloudAdapter: {
+                    loadAll: async () => {
+                        let libRaw = null;
+                        let sessRaw = null;
+                        try {
+                            [libRaw, sessRaw] = await Promise.all([
+                                loadProgress(STORAGE_KEY),
+                                loadProgress(SESSION_KEY)
+                            ]);
+                        } catch (_) {}
+                        if (sessRaw && sessRaw.isMuted !== undefined) {
+                            isMuted = Boolean(sessRaw.isMuted);
+                        }
+                        const rawList = Array.isArray(libRaw)
+                            ? libRaw
+                            : (libRaw && Array.isArray(libRaw.sets) ? libRaw.sets : []);
+                        const sets = rawList.map((item, idx) => normalizeElimSetRecord(item, `cloud-eg-${idx}`)).filter(Boolean);
+                        const meta = (libRaw && !Array.isArray(libRaw) && libRaw.meta)
+                            ? libRaw.meta
+                            : (sessRaw?.activeId != null ? { id: sessRaw.activeId } : null);
+                        const deletedIds = (libRaw && !Array.isArray(libRaw) && libRaw.deletedIds && typeof libRaw.deletedIds === 'object' && !Array.isArray(libRaw.deletedIds))
+                            ? libRaw.deletedIds
+                            : {};
+                        const workspace = sessRaw && sessRaw.data ? sessRaw.data : (sessRaw && sessRaw.participants ? sessRaw : null);
+                        return { sets, workspace, meta, deletedIds };
+                    },
+                    saveWorkspace: async (ws, { id, title, unsaved, deletedIds, sets }) => {
+                        const safeSets = (sets || []).map(s => normalizeElimSetRecord(s)).filter(Boolean);
+                        await Promise.all([
+                            saveProgress(STORAGE_KEY, {
+                                sets: safeSets,
+                                meta: { id: id ?? null, title, unsaved: !!unsaved, updated: Date.now() },
+                                deletedIds: deletedIds || {}
+                            }),
+                            saveProgress(SESSION_KEY, {
+                                data: ws || getElimWorkspaceSnapshot(),
+                                activeId: id ?? null,
+                                isMuted,
+                                updatedAt: Date.now()
+                            })
+                        ]);
+                    }
+                }
+            });
+
+            const boot = egSetsLib.initLocal();
+            if (boot && boot.workspace) {
+                applyElimWorkspaceData(boot.workspace, { source: 'local', record: boot.activeSet });
+            } else {
+                updateUI();
             }
-            renderLibrary();
+            egSetsLib.renderBar();
+            await egSetsLib.runLegacyImport();
+            await egSetsLib.syncFromCloud();
+            egInitializing = false;
+
             window.addEventListener("resize", () => {
                 const controls = document.getElementById("controls");
                 if (window.innerWidth >= 768) controls.classList.remove("hidden-panel-mobile");
@@ -1349,6 +1241,7 @@
         }
 
         window.addEventListener("keydown", (e) => {
+            if (document.querySelector(".kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open")) return;
             if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
             const modalIds = ["winner-modal", "set-modal", "deck-modal", "class-modal", "player-modal", "history-modal"];
             const openModal = modalIds.map(id => document.getElementById(id)).find(m => m && !m.classList.contains("hidden") && getComputedStyle(m).display !== "none");

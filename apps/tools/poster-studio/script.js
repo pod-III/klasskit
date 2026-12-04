@@ -22,7 +22,18 @@ const App = {
         const storedUi = localStorage.getItem(LS_UI_MODE);
         App.setUiMode(storedUi === 'pro' ? 'pro' : 'simple', true);
 
-        await Store.init();
+        await Store.init({
+            onWorkspaceApplied: () => {
+                App.closeEditor();
+                Editor.inputModes = {};
+                App.clearHistory();
+                App.autoFitActive = true;
+                App.updateUI();
+                App.updateHistoryButtons();
+                Renderer.renderPoster();
+                App.fitToScreen();
+            }
+        });
         App.updateThemeButtonState();
         App.updateUI();
         App.updateHistoryButtons();
@@ -36,6 +47,7 @@ const App = {
                 Store.debounce = null;
                 Store.save(false);
             }
+            Store.setsLib?.flush();
         });
 
         const vp = document.getElementById('poster-viewport');
@@ -73,14 +85,12 @@ const App = {
         });
 
         document.addEventListener('keydown', (e) => {
+            if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
             const mod = e.ctrlKey || e.metaKey;
             const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
             const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
 
-            if (mod && e.key.toLowerCase() === 's') {
-                e.preventDefault();
-                Store.save(true);
-            } else if (mod && !isTyping && e.key.toLowerCase() === 'z') {
+            if (mod && !isTyping && e.key.toLowerCase() === 'z') {
                 e.preventDefault();
                 if (e.shiftKey) App.redo();
                 else App.undo();
@@ -92,7 +102,6 @@ const App = {
                 const imageM = document.getElementById('image-modal');
                 const blocksM = document.getElementById('blocks-modal');
                 const templatesM = document.getElementById('templates-modal');
-                const libraryM = document.getElementById('library-modal');
                 const editorM = document.getElementById('editor-modal');
                 const helpM = document.getElementById('help-modal');
                 const menuM = document.getElementById('settings-menu');
@@ -101,7 +110,6 @@ const App = {
                 if (imageM?.classList.contains('open')) { App.closeImageLibrary(); return; }
                 if (blocksM?.classList.contains('open')) { App.closeBlocksModal(); return; }
                 if (templatesM?.classList.contains('open')) { App.closeTemplatesModal(); return; }
-                if (libraryM?.classList.contains('open')) { App.closeLibrary(); return; }
                 if (editorM?.classList.contains('open')) { App.closeEditor(); return; }
                 if (helpM?.classList.contains('open')) { App.toggleHelp(); return; }
                 if (menuM?.classList.contains('open')) { App.closeSettingsMenu(); return; }
@@ -507,8 +515,16 @@ const App = {
                         },
                         modules: finalMods
                     };
-                    Store.state.posters.push(newPoster);
-                    App.switchPoster(newPoster.id);
+                    App.closeEditor();
+                    Editor.inputModes = {};
+                    Store.current = newPoster;
+                    Store.setsLib?.setActive(null, newPoster.global.title || 'Imported Poster', true);
+                    Store._syncStateMirror(null, null);
+                    App.clearHistory();
+                    App.autoFitActive = true;
+                    App.updateUI();
+                    Renderer.renderPoster();
+                    App.fitToScreen();
                     Store.save(false);
                     showToast(`Imported poster with ${finalMods.length} blocks!`, 'success');
                 } else {
@@ -562,13 +578,6 @@ const App = {
         setVal('global_layout', g.layout || 'landscape');
         setVal('global_pattern', g.pattern || 'graph');
         setVal('global_gridSize', g.gridSize || 'md');
-
-        const sel = document.getElementById('project-select');
-        if (sel) {
-            sel.innerHTML = Store.state.posters.map(p =>
-                `<option value="${escapeHTML(p.id)}" ${p.id === Store.current.id ? 'selected' : ''}>${escapeHTML((p.global && p.global.title) || 'UNTITLED')}</option>`
-            ).join('');
-        }
     },
 
     buildPosterFromTemplate(templateKey) {
@@ -628,11 +637,19 @@ const App = {
 
     applyTemplate(key) {
         const newP = App.buildPosterFromTemplate(key);
-        Store.state.posters.push(newP);
-        App.switchPoster(newP.id);
+        const tpl = POSTER_TEMPLATES[key] || POSTER_TEMPLATES.blank;
+        App.closeEditor();
+        Editor.inputModes = {};
+        Store.current = newP;
+        Store.setsLib?.setActive(null, newP.global?.title || tpl.name || 'Untitled Poster', true);
+        Store._syncStateMirror(null, null);
+        App.clearHistory();
+        App.autoFitActive = true;
+        App.updateUI();
+        Renderer.renderPoster();
+        App.fitToScreen();
         Store.save(false);
         App.closeTemplatesModal();
-        const tpl = POSTER_TEMPLATES[key] || POSTER_TEMPLATES.blank;
         showToast(`Created "${tpl.name}"!`, 'success');
     },
 
@@ -875,11 +892,14 @@ const App = {
         }
     },
 
-    switchPoster(id) {
+    async switchPoster(id) {
+        if (Store.setsLib) {
+            await Store.setsLib.loadSet(id);
+            return;
+        }
         App.closeEditor();
         Editor.inputModes = {};
-        Store.state.currentId = id;
-        Store.loadCurrent();
+        Store._syncStateMirror(null, id);
         App.clearHistory();
         App.autoFitActive = true;
         App.updateUI();
@@ -887,22 +907,26 @@ const App = {
         App.fitToScreen();
     },
 
-    createNewPoster() {
-        const newP = App.buildPosterFromTemplate('blank');
-        Store.state.posters.push(newP);
-        App.switchPoster(newP.id);
-        Store.save();
-        App.closeLibrary();
-        showToast('Created blank poster!', 'success');
+    async createNewPoster() {
+        if (Store.setsLib) {
+            await Store.setsLib.createNew();
+            return;
+        }
+        Store.current = App.buildPosterFromTemplate('blank');
+        App.updateUI();
+        Renderer.renderPoster();
+        App.fitToScreen();
     },
 
     cyclePoster(dir) {
-        if (!Store.state.posters.length || !Store.current) return;
-        const idx = Store.state.posters.findIndex(p => p.id === Store.current.id);
-        let next = idx + dir;
-        if (next >= Store.state.posters.length) next = 0;
-        if (next < 0) next = Store.state.posters.length - 1;
-        App.switchPoster(Store.state.posters[next].id);
+        const sets = Store.setsLib ? Store.setsLib.getSets() : Store.state.posters;
+        if (!sets.length || !Store.current) return;
+        const activeId = Store.setsLib?.getActiveId() ?? Store.current.id;
+        const idx = sets.findIndex(p => String(p.id) === String(activeId));
+        let next = (idx === -1 ? 0 : idx) + dir;
+        if (next >= sets.length) next = 0;
+        if (next < 0) next = sets.length - 1;
+        App.switchPoster(sets[next].id);
     },
 
     toggleFullScreen() {
@@ -938,103 +962,18 @@ const App = {
     },
 
     closeLibrary() {
-        const modal = document.getElementById('library-modal');
-        if (modal) {
-            modal.classList.remove('open');
-            modal.setAttribute('aria-hidden', 'true');
-        }
+        Store.setsLib?.closeLibrary();
     },
 
     openLibrary() {
-        const list = document.getElementById('library-list');
-        if (list) {
-            const sorted = [...Store.state.posters].sort((a, b) => (b.lastModified || 0) - (a.lastModified || 0));
-            list.innerHTML = sorted.map((p) => {
-                const isActive = Store.current && p.id === Store.current.id;
-                const jsId = escapeJsAttr(p.id);
-                return `
-                <div class="p-3.5 border-[2.5px] ${isActive ? 'border-blue bg-blue/10' : 'border-[#1e293b]/20 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-blue'} rounded-2xl flex justify-between items-center cursor-pointer transition-colors" onclick="App.switchPoster('${jsId}'); App.closeLibrary()">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-10 h-10 rounded-xl bg-orange text-white border-2 border-[#1e293b] font-heading font-bold flex items-center justify-center shadow-[2px_2px_0px_0px_#1e293b] flex-shrink-0 truncate px-1 text-xs">${escapeHTML((p.global && p.global.badge) || '1')}</div>
-                        <div class="min-w-0">
-                            <h4 class="font-heading font-bold text-sm text-dark dark:text-white leading-tight truncate">${escapeHTML((p.global && p.global.title) || 'UNTITLED')}</h4>
-                            <span class="text-[11px] text-slate-400 font-bold uppercase">${p.modules ? p.modules.length : 0} blocks · ${escapeHTML((p.global && p.global.layout) || 'landscape')}</span>
-                        </div>
-                    </div>
-                    <div class="flex gap-1 items-center flex-shrink-0" onclick="event.stopPropagation()">
-                        <button type="button" aria-label="Rename project" onclick="App.renamePoster('${jsId}')" class="p-2 text-slate-400 hover:text-orange transition-colors" title="Rename"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
-                        <button type="button" aria-label="Duplicate project" onclick="App.duplicatePoster('${jsId}')" class="p-2 text-slate-400 hover:text-blue transition-colors" title="Duplicate"><i data-lucide="copy" class="w-4 h-4"></i></button>
-                        ${Store.state.posters.length > 1 ? `<button type="button" aria-label="Delete project" onclick="App.deletePoster('${jsId}')" class="p-2 text-slate-400 hover:text-pink transition-colors" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
-                    </div>
-                </div>`;
-            }).join('');
-            hydrateIcons();
-        }
-        const modal = document.getElementById('library-modal');
-        if (modal) {
-            modal.classList.add('open');
-            modal.setAttribute('aria-hidden', 'false');
-        }
-    },
-
-    async renamePoster(id) {
-        const p = Store.state.posters.find(x => x.id === id);
-        if (!p) return;
-        let newTitle = null;
-        if (typeof quickPrompt === 'function') {
-            newTitle = await quickPrompt('Rename Poster Title:', p.global.title);
-        }
-        if (newTitle && newTitle.trim()) {
-            p.global.title = newTitle.trim();
-            p.lastModified = Date.now();
-            Store.save();
-            App.updateUI();
-            Renderer.renderPoster();
-            App.openLibrary();
-        }
-    },
-
-    duplicatePoster(id) {
-        const p = Store.state.posters.find(x => x.id === id);
-        if (!p) return;
-        const copy = JSON.parse(JSON.stringify(p));
-        copy.id = makeId();
-        copy.global.title = `${copy.global.title} (Copy)`;
-        copy.lastModified = Date.now();
-        Store.state.posters.push(copy);
-        Store.save();
-        App.updateUI();
-        App.openLibrary();
-    },
-
-    async deletePoster(id) {
-        App.showConfirm('Delete this saved poster?', async () => {
-            try {
-                if (typeof getCloudUser === 'function' && typeof deleteFolder === 'function') {
-                    const user = await getCloudUser();
-                    if (user) {
-                        deleteFolder(`${user.id}/poster_studio/${id}`).catch(() => {});
-                    }
-                }
-            } catch (_) {}
-
-            Store.state.posters = Store.state.posters.filter(p => p.id !== id);
-            if (!Store.state.posters.length) {
-                App.createNewPoster();
-                return;
-            }
-            if (Store.current && id === Store.current.id) {
-                App.switchPoster(Store.state.posters[0].id);
-                Store.save();
-            } else {
-                Store.save();
-                App.updateUI();
-            }
-            App.openLibrary();
-        });
+        Store.setsLib?.openLibrary();
     },
 
     exportPoster() {
+        if (Store.setsLib) {
+            Store.setsLib.exportJSON();
+            return;
+        }
         if (!Store.current) return;
         const cleanName = String((Store.current.global && Store.current.global.title) || 'Untitled')
             .replace(/[^a-zA-Z0-9_-]+/g, '_')
@@ -1059,11 +998,20 @@ const App = {
         r.onload = async (e) => {
             try {
                 const parsed = JSON.parse(e.target.result);
-                const imported = sanitizePosterSchema(parsed);
-                Store.state.posters.push(imported);
-                App.switchPoster(imported.id);
-                Store.save();
-                showToast('Imported poster!', 'success');
+                const raw = (parsed && parsed.data && typeof parsed.data === 'object' && parsed.data.modules) ? parsed.data : parsed;
+                const imported = Store._normalizePosterObj(raw);
+                App.closeEditor();
+                Editor.inputModes = {};
+                Store.current = imported;
+                Store.setsLib?.setActive(null, imported.global?.title || 'Imported Poster', true);
+                Store._syncStateMirror(null, null);
+                App.clearHistory();
+                App.autoFitActive = true;
+                App.updateUI();
+                Renderer.renderPoster();
+                App.fitToScreen();
+                Store.save(false);
+                showToast('Imported poster (save to keep in Library)!', 'success');
             } catch (_) {
                 if (typeof showAlertModal === 'function') {
                     await showAlertModal('Invalid poster JSON file.', { title: 'Error', icon: 'x-octagon', iconColor: 'red' });

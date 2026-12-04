@@ -33,6 +33,7 @@
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
 
     <!-- KlassKit Shared Styles & Game Styles -->
     <link rel="stylesheet" href="../../../css/base.css">
@@ -361,36 +362,9 @@
                                 </span>
                                 Question Sets
                             </h2>
-                            <div id="sync-status-pill" class="text-xs font-extrabold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                                <i data-lucide="cloud" class="w-3.5 h-3.5 text-blue"></i>
-                                <span>Local &amp; Cloud Ready</span>
-                            </div>
                         </div>
 
-                        <!-- Active Set Title & Library Actions -->
-                        <div class="flex flex-wrap items-center gap-2">
-                            <input id="input-set-title" type="text" maxlength="48" placeholder="Set Title (e.g. Unit 4 Review)..."
-                                class="input-chunky flex-1 min-w-[180px] px-3.5 py-2 text-sm font-bold bg-chalk dark:bg-slate-800 border-dark dark:border-slate-500">
-                            <button id="btn-save-set" type="button"
-                                class="mt-btn rounded-xl bg-green text-dark px-3.5 py-2 font-heading font-bold text-xs uppercase flex items-center gap-1.5">
-                                <i data-lucide="save" class="w-4 h-4 stroke-[2.5]"></i> Save
-                            </button>
-                            <button id="btn-save-as" type="button"
-                                class="mt-btn rounded-xl bg-white dark:bg-slate-800 px-3 py-2 font-heading font-bold text-xs uppercase flex items-center gap-1.5"
-                                title="Save as a new custom set">
-                                <i data-lucide="copy" class="w-4 h-4 stroke-[2.5]"></i> Save As
-                            </button>
-                            <button id="btn-new-set" type="button"
-                                class="mt-btn rounded-xl bg-white dark:bg-slate-800 px-3 py-2 font-heading font-bold text-xs uppercase flex items-center gap-1.5"
-                                title="Start a blank question list">
-                                <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i> New
-                            </button>
-                            <button id="btn-delete-set" type="button"
-                                class="hidden mt-btn rounded-xl bg-pink text-white px-3 py-2 font-heading font-bold text-xs uppercase flex items-center gap-1.5"
-                                title="Delete current saved set">
-                                <i data-lucide="trash-2" class="w-4 h-4 stroke-[2.5]"></i>
-                            </button>
-                        </div>
+                        <div id="sets-library-slot"></div>
 
                         <!-- Starter Presets Chips -->
                         <div>
@@ -398,14 +372,6 @@
                                 Starter Packs (1-Click Load)
                             </p>
                             <div id="presets-strip" class="flex flex-wrap gap-2"></div>
-                        </div>
-
-                        <!-- Saved Custom Sets Chips -->
-                        <div id="saved-sets-wrapper" class="hidden pt-2 border-t-2 border-slate-100 dark:border-slate-800">
-                            <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-                                Your Saved Sets
-                            </p>
-                            <div id="saved-sets-strip" class="flex flex-wrap gap-2"></div>
                         </div>
                     </div>
 

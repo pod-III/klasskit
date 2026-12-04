@@ -1,4 +1,10 @@
 // --- 1. HELPERS ---
+function refreshLucideIcons() {
+    if (typeof lucide !== 'undefined' && lucide && typeof lucide.createIcons === 'function') {
+        lucide.createIcons();
+    }
+}
+
 function escapeHTML(str) {
     if (str === null || str === undefined) return '';
     return String(str)
@@ -57,58 +63,267 @@ const AudioEngine = {
     },
 };
 
-// --- 3. DATABASE (Multi-Preset) ---
-const DB_NAME = 'KlassKitMemoryDB_V3'; // Bump version for multi-preset, V2 was a single array
+// --- 3. DATABASE (LocalImages IDB + Legacy Reader + KlassKitSets) ---
+const DB_NAME = 'KlassKitMemoryDB_V3';
+const DB_VERSION = 2; // Bumped from 1 -> 2 to add LocalImages object store
 const STORE_NAME = 'Presets';
+const IMG_STORE_NAME = 'LocalImages';
+const CM_IDB_PREFIX = 'kk_idb_img:';
+const _cmRefToData = new Map();
+const _cmDataToRef = new Map();
+let _cmSetsLib = null;
+let _cmIsHydrating = false;
+let _cmHydrateSeq = 0;
 
 const dbPromise = new Promise((resolve) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = (e) => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+    if (typeof indexedDB === 'undefined') {
+        resolve(null);
+        return;
+    }
+    let settled = false;
+    let timer = null;
+    const finish = (val) => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        resolve(val);
     };
-    req.onsuccess = (e) => resolve(e.target.result);
-    req.onerror = () => resolve(null);
+    timer = setTimeout(() => finish(null), 2000);
+    try {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            if (!db.objectStoreNames.contains(IMG_STORE_NAME)) db.createObjectStore(IMG_STORE_NAME, { keyPath: 'id' });
+        };
+        req.onsuccess = (e) => {
+            const db = e.target.result;
+            if (db) {
+                db.onversionchange = () => {
+                    try { db.close(); } catch (_) {}
+                };
+            }
+            finish(db);
+        };
+        req.onerror = () => finish(null);
+        req.onblocked = () => finish(null);
+    } catch (e) {
+        finish(null);
+    }
 });
 
-async function getAllPresets() {
+async function getAllLegacyPresets() {
     const db = await dbPromise;
-    if (!db) return [];
-    return new Promise(resolve => {
-        const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAll();
-        req.onsuccess = () => resolve(req.result || []);
-        req.onerror = () => resolve([]);
+    if (!db || !db.objectStoreNames.contains(STORE_NAME)) return [];
+    return new Promise((resolve) => {
+        try {
+            const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => resolve([]);
+        } catch (e) {
+            resolve([]);
+        }
     });
 }
 
-async function savePresetToDB(preset) {
-    const db = await dbPromise;
-    if (!db || !preset) return;
+function readLegacyV2ReadOnly() {
     return new Promise((resolve) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).put(preset);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
-        tx.onabort = () => resolve();
+        if (typeof indexedDB === 'undefined') {
+            resolve(null);
+            return;
+        }
+        let settled = false;
+        let timer = null;
+        const finish = (val) => {
+            if (settled) return;
+            settled = true;
+            if (timer) clearTimeout(timer);
+            resolve(val);
+        };
+        timer = setTimeout(() => finish(null), 2000);
+        try {
+            const req = indexedDB.open('KlassKitMemoryDB_V2', 1);
+            req.onupgradeneeded = (e) => {
+                try { e.target.transaction.abort(); } catch (_) {}
+                finish(null);
+            };
+            req.onsuccess = (e) => {
+                const db = e.target.result;
+                if (!db || !db.objectStoreNames.contains('Configs')) {
+                    try { if (db) db.close(); } catch (_) {}
+                    finish(null);
+                    return;
+                }
+                try {
+                    const tx = db.transaction('Configs', 'readonly');
+                    const getReq = tx.objectStore('Configs').get('pairs_v2');
+                    getReq.onsuccess = () => {
+                        const res = getReq.result;
+                        try { db.close(); } catch (_) {}
+                        finish(Array.isArray(res) && res.length > 0 ? res : null);
+                    };
+                    getReq.onerror = () => {
+                        try { db.close(); } catch (_) {}
+                        finish(null);
+                    };
+                } catch (_) {
+                    try { db.close(); } catch (__) {}
+                    finish(null);
+                }
+            };
+            req.onerror = () => finish(null);
+            req.onblocked = () => finish(null);
+        } catch (e) {
+            finish(null);
+        }
     });
 }
 
-async function deletePresetFromDB(id) {
-    const db = await dbPromise;
-    if (!db) return;
-    return new Promise((resolve) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).delete(id);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
-        tx.onabort = () => resolve();
+function putCmImgRecord(id, dataUrl) {
+    dbPromise.then((db) => {
+        if (!db || !db.objectStoreNames.contains(IMG_STORE_NAME)) return;
+        try {
+            const tx = db.transaction(IMG_STORE_NAME, 'readwrite');
+            tx.objectStore(IMG_STORE_NAME).put({ id, dataUrl, updatedAt: Date.now() });
+        } catch (e) {}
+    });
+}
+
+function getCmImgRecord(id) {
+    return dbPromise.then((db) => {
+        if (!db || !db.objectStoreNames.contains(IMG_STORE_NAME)) return '';
+        return new Promise((resolve) => {
+            try {
+                const req = db.transaction(IMG_STORE_NAME, 'readonly').objectStore(IMG_STORE_NAME).get(id);
+                req.onsuccess = () => resolve((req.result && req.result.dataUrl) || '');
+                req.onerror = () => resolve('');
+            } catch (e) {
+                resolve('');
+            }
+        });
+    });
+}
+
+function externalizeCmImg(val) {
+    if (typeof val !== 'string' || !val) return val || '';
+    if (val.startsWith('data:')) {
+        const existing = _cmDataToRef.get(val);
+        if (existing) return existing;
+        const ref = CM_IDB_PREFIX + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+        _cmDataToRef.set(val, ref);
+        _cmRefToData.set(ref, val);
+        putCmImgRecord(ref, val);
+        return ref;
+    }
+    return val;
+}
+
+async function hydrateCmImg(val) {
+    if (typeof val !== 'string' || !val) return '';
+    if (val.startsWith('data:')) {
+        externalizeCmImg(val);
+        return val;
+    }
+    if (!val.startsWith(CM_IDB_PREFIX)) return val;
+    const cached = _cmRefToData.get(val);
+    if (cached) return cached;
+    const fromDb = await getCmImgRecord(val);
+    if (fromDb) {
+        _cmRefToData.set(val, fromDb);
+        _cmDataToRef.set(fromDb, val);
+    }
+    return fromDb || '';
+}
+
+function generatePairId() {
+    return 'pair_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+}
+
+function externalizeCmItem(item) {
+    if (!item || typeof item !== 'object') return { type: 'text', content: '' };
+    if (item.type !== 'image') return { type: 'text', content: String(item.content || '') };
+    let content = item.content;
+    if (typeof content === 'string' && content.startsWith('data:')) {
+        content = externalizeCmImg(content);
+    } else if (!content && item._idbRef) {
+        content = item._idbRef;
+    }
+    return { type: 'image', content: String(content || '') };
+}
+
+function externalizeCmPairs(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map((p) => {
+        if (!p || typeof p !== 'object') return null;
+        return {
+            id: p.id || generatePairId(),
+            type: p.type || 'text-text',
+            item1: externalizeCmItem(p.item1),
+            item2: externalizeCmItem(p.item2)
+        };
+    }).filter(Boolean);
+}
+
+async function hydrateCmPairs(list) {
+    if (!Array.isArray(list)) return [];
+    return Promise.all(list.map(async (p) => {
+        const hydrateItem = async (item) => {
+            if (!item || item.type !== 'image') return { type: 'text', content: String(item?.content || '') };
+            let content = String(item.content || '');
+            if (content.startsWith(CM_IDB_PREFIX)) {
+                content = (await hydrateCmImg(content)) || '';
+            }
+            return { type: 'image', content };
+        };
+        return {
+            id: p.id || generatePairId(),
+            type: p.type || 'text-text',
+            item1: await hydrateItem(p.item1),
+            item2: await hydrateItem(p.item2)
+        };
+    }));
+}
+
+function collectCmMediaUrlsFromPairs(pairsList) {
+    const urls = [];
+    (Array.isArray(pairsList) ? pairsList : []).forEach((p) => {
+        if (!p) return;
+        if (p.item1?.type === 'image' && typeof p.item1.content === 'string' && p.item1.content.includes('klasskit-media')) {
+            urls.push(p.item1.content);
+        }
+        if (p.item2?.type === 'image' && typeof p.item2.content === 'string' && p.item2.content.includes('klasskit-media')) {
+            urls.push(p.item2.content);
+        }
+    });
+    return urls;
+}
+
+function getAllReferencedCmMediaUrls(excludeSetId) {
+    const refs = new Set();
+    if (_cmSetsLib) {
+        _cmSetsLib.getSets().forEach((s) => {
+            if (!s || (excludeSetId != null && s.id === excludeSetId)) return;
+            collectCmMediaUrlsFromPairs(s.pairs).forEach((u) => refs.add(u));
+        });
+    }
+    collectCmMediaUrlsFromPairs(app.pairs).forEach((u) => refs.add(u));
+    return refs;
+}
+
+function cleanupOrphanedCmMedia(candidateUrls, excludeSetId) {
+    if (!Array.isArray(candidateUrls) || candidateUrls.length === 0 || typeof deleteMediaFromUrl !== 'function') return;
+    const stillReferenced = getAllReferencedCmMediaUrls(excludeSetId);
+    Array.from(new Set(candidateUrls)).forEach((url) => {
+        if (url && url.includes('klasskit-media') && !stillReferenced.has(url)) {
+            deleteMediaFromUrl(url).catch((e) => console.warn('Cloud delete failed:', e));
+        }
     });
 }
 
 function mergePresetWithLocalImages(cloudPreset, localPreset) {
     if (!localPreset) return cloudPreset;
-    const localPairMap = new Map((localPreset.pairs || []).map(p => [p.id, p]));
-    const mergedPairs = (cloudPreset.pairs || []).map(cp => {
+    const localPairMap = new Map((localPreset.pairs || []).map((p) => [p.id, p]));
+    const mergedPairs = (cloudPreset.pairs || []).map((cp) => {
         const lp = localPairMap.get(cp.id);
         if (!lp) return cp;
         const fixItem = (cloudItem, localItem) => {
@@ -126,92 +341,272 @@ function mergePresetWithLocalImages(cloudPreset, localPreset) {
     return { ...cloudPreset, pairs: mergedPairs };
 }
 
-function generatePairId() {
-    return 'pair_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-}
+function applyCmWorkspace(wsData, ctx) {
+    const rawPairs = Array.isArray(wsData?.pairs) ? wsData.pairs : (Array.isArray(wsData) ? wsData : []);
+    const extPairs = externalizeCmPairs(rawPairs);
+    const mySeq = ++_cmHydrateSeq;
+    _cmIsHydrating = true;
+    try {
+        app.activePresetId = _cmSetsLib ? (_cmSetsLib.getActiveId() || 'workspace') : 'workspace';
+        app.pairs = extPairs.map((p) => {
+            const mapItem = (item) => {
+                if (item.type === 'image' && typeof item.content === 'string' && item.content.startsWith(CM_IDB_PREFIX)) {
+                    return { ...item, content: _cmRefToData.get(item.content) || '', _idbRef: item.content };
+                }
+                return item;
+            };
+            return { ...p, item1: mapItem(p.item1), item2: mapItem(p.item2) };
+        });
+        app.renderPairList();
+        const startBtn = document.getElementById('start-game-btn');
+        if (startBtn) startBtn.disabled = app.pairs.length < 2;
+    } finally {
+        _cmIsHydrating = false;
+    }
 
-async function mergeCloudPresets(cloudPresets) {
-    const localPresets = await getAllPresets();
-    const localMap = new Map(localPresets.map(p => [p.id, p]));
-    for (const cp of cloudPresets) {
-        if (!cp || !cp.id) continue;
-        const lp = localMap.get(cp.id);
-        if (!lp) {
-            await savePresetToDB(cp);
-        } else if ((cp.lastAccessed || 0) > (lp.lastAccessed || 0)) {
-            await savePresetToDB(mergePresetWithLocalImages(cp, lp));
-        }
+    const needsHydration = extPairs.some((p) =>
+        (p.item1?.type === 'image' && String(p.item1.content).startsWith(CM_IDB_PREFIX)) ||
+        (p.item2?.type === 'image' && String(p.item2.content).startsWith(CM_IDB_PREFIX))
+    );
+    if (needsHydration) {
+        hydrateCmPairs(extPairs).then((hydrated) => {
+            if (mySeq !== _cmHydrateSeq) return;
+            _cmIsHydrating = true;
+            try {
+                app.pairs = hydrated;
+                app.renderPairList();
+                const startBtn = document.getElementById('start-game-btn');
+                if (startBtn) startBtn.disabled = app.pairs.length < 2;
+            } finally {
+                _cmIsHydrating = false;
+            }
+        });
+    }
+
+    if (ctx && (ctx.source === 'library' || ctx.source === 'import-json' || ctx.source === 'blank')) {
+        app.showConsole();
     }
 }
 
-// --- CLOUD SYNC HELPERS ---
-let cloudSyncTimeout = null;
-async function syncToCloud() {
-    if (cloudSyncTimeout) clearTimeout(cloudSyncTimeout);
-    cloudSyncTimeout = setTimeout(async () => {
-        const presets = await getAllPresets();
-        // Strip DataURLs from cloud sync to save space, but keep Supabase URLs
-        const syncPresets = presets.map(p => ({
-            ...p,
-            pairs: (p.pairs || []).map(pair => ({
-                ...pair,
-                item1: { ...pair.item1, content: pair.item1.content.startsWith('http') ? pair.item1.content : (pair.item1.type === 'image' ? "" : pair.item1.content) },
-                item2: { ...pair.item2, content: pair.item2.content.startsWith('http') ? pair.item2.content : (pair.item2.type === 'image' ? "" : pair.item2.content) }
-            }))
-        }));
-        await saveProgress('card-match', { presets: syncPresets });
-    }, 1000);
-}
-
-// Migration from V2 (if any)
-function migrateLegacyV2() {
-    return new Promise((resolve) => {
-        try {
-            const req = indexedDB.open('KlassKitMemoryDB_V2', 1);
-            req.onsuccess = (e) => {
-                const db = e.target.result;
-                if (!db.objectStoreNames.contains('Configs')) {
-                    db.close();
-                    resolve();
-                    return;
-                }
-                const tx = db.transaction('Configs', 'readonly');
-                const getReq = tx.objectStore('Configs').get('pairs_v2');
-                getReq.onsuccess = async () => {
-                    try {
-                        if (getReq.result && Array.isArray(getReq.result) && getReq.result.length > 0) {
-                            const legacyPreset = {
-                                id: 'preset_legacy_' + Date.now(),
-                                title: 'Migrated Pairs',
-                                pairs: getReq.result,
-                                lastAccessed: Date.now()
-                            };
-                            await savePresetToDB(legacyPreset);
-                            db.close();
-                            indexedDB.deleteDatabase('KlassKitMemoryDB_V2');
-                            location.reload();
-                            return;
-                        }
-                    } finally {
-                        db.close();
-                        resolve();
-                    }
-                };
-                getReq.onerror = () => { db.close(); resolve(); };
+function createCmSetsLibrary() {
+    if (!window.KlassKitSets) return null;
+    const LIBRARY_LS_KEY = 'kk_card_match_sets_v1';
+    return window.KlassKitSets.create({
+        id: 'card-match',
+        appId: 'card-match',
+        title: 'Match Decks',
+        accentColor: 'blue',
+        unitLabel: 'pair',
+        unitLabelPlural: 'pairs',
+        untitledLabel: 'Untitled Deck',
+        unsavedSessionLabel: 'Unsaved Deck',
+        mountBar: '#sets-library-slot',
+        barVariant: 'inline',
+        enableCtrlS: true,
+        storageKey: 'kk_card_match_workspace_v1',
+        libraryKey: LIBRARY_LS_KEY,
+        metaKey: 'kk_card_match_meta_v1',
+        cloudToolKey: 'card-match',
+        onToast: (msg, type) => app.toast(msg, type === 'error' ? 'error' : type === 'success' ? 'success' : 'info'),
+        onStateChange: ({ currentId, currentTitle, sets }) => {
+            app.activePresetId = currentId || 'workspace';
+            const titleEl = document.getElementById('console-deck-title');
+            if (titleEl) {
+                const activeRec = Array.isArray(sets) && currentId !== null && currentId !== undefined
+                    ? sets.find((s) => String(s.id) === String(currentId))
+                    : null;
+                const displayTitle = activeRec
+                    ? (activeRec.title || activeRec.name || 'Untitled Deck')
+                    : (currentTitle && currentTitle !== 'Untitled Deck' ? currentTitle : 'Unsaved Deck');
+                titleEl.textContent = displayTitle;
+            }
+        },
+        getWorkspace: () => ({
+            pairs: externalizeCmPairs(app.pairs)
+        }),
+        applyWorkspace: (wsData, ctx) => applyCmWorkspace(wsData, ctx),
+        createBlankWorkspace: () => {
+            applyCmWorkspace({ pairs: [] }, { source: 'blank' });
+        },
+        isWorkspacePristine: (ws) => !Array.isArray(ws?.pairs) || ws.pairs.length === 0,
+        serializeSet: (payload, title) => ({
+            title,
+            pairs: externalizeCmPairs(payload?.pairs)
+        }),
+        deserializeSet: (rec) => ({
+            pairs: externalizeCmPairs(rec?.pairs)
+        }),
+        getSetMeta: (rec) => {
+            const count = Array.isArray(rec?.pairs) ? rec.pairs.length : 0;
+            return count === 1 ? '1 pair' : `${count} pairs`;
+        },
+        exportSetPayload: (rawOrWs, title) => {
+            const extPairs = externalizeCmPairs(rawOrWs?.pairs);
+            const exportPairs = extPairs.map((p) => {
+                const res = (item) => item.type === 'image' && String(item.content).startsWith(CM_IDB_PREFIX) && _cmRefToData.has(item.content)
+                    ? { ...item, content: _cmRefToData.get(item.content) }
+                    : item;
+                return { ...p, item1: res(p.item1), item2: res(p.item2) };
+            });
+            return {
+                app: 'klasskit-card-match',
+                version: 2,
+                title,
+                pairs: exportPairs
             };
-            req.onerror = () => resolve();
-            req.onblocked = () => resolve();
-        } catch (e) {
-            resolve();
+        },
+        importSetPayload: (parsed) => {
+            if (!parsed || typeof parsed !== 'object') {
+                app.toast('Invalid JSON backup file', 'error');
+                return false;
+            }
+            const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.pairs) ? parsed.pairs : null);
+            if (!list) {
+                app.toast('Invalid Card Match backup file', 'error');
+                return false;
+            }
+            applyCmWorkspace({ pairs: externalizeCmPairs(list) }, { source: 'import-json' });
+            return {
+                title: String((!Array.isArray(parsed) && (parsed.title || parsed.name)) || 'Imported Deck').trim() || 'Imported Deck'
+            };
+        },
+        legacyImport: async ({ currentSets, deletedIds }) => {
+            const delMap = deletedIds || {};
+            const existing = Array.isArray(currentSets) ? currentSets : [];
+            const imported = [];
+
+            const legacyPresets = await getAllLegacyPresets();
+            legacyPresets.forEach((p, idx) => {
+                if (!p || typeof p !== 'object') return;
+                const legId = p.id != null ? String(p.id) : 'legacy_cm_' + idx;
+                if (delMap[legId]) return;
+                if (existing.some((cs) => cs.id === legId)) return;
+                imported.push({
+                    id: legId,
+                    title: String(p.title || p.name || 'Saved Deck').trim() || 'Saved Deck',
+                    pairs: externalizeCmPairs(p.pairs),
+                    createdAt: Number(p.lastAccessed) || Date.now(),
+                    updatedAt: Number(p.lastAccessed) || Date.now(),
+                    lastUsed: Number(p.lastAccessed) || 0,
+                    usageCount: 0
+                });
+            });
+
+            const legacyV2 = await readLegacyV2ReadOnly();
+            if (legacyV2 && legacyV2.length > 0) {
+                const v2Id = 'legacy_cm_v2_pairs';
+                if (!delMap[v2Id] && !existing.some((cs) => cs.id === v2Id) && !imported.some((cs) => cs.id === v2Id)) {
+                    imported.push({
+                        id: v2Id,
+                        title: 'Migrated Pairs',
+                        pairs: externalizeCmPairs(legacyV2),
+                        createdAt: Date.now(),
+                        updatedAt: Date.now(),
+                        lastUsed: Date.now(),
+                        usageCount: 0
+                    });
+                }
+            }
+
+            if (imported.length === 0) return null;
+            imported.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            return {
+                sets: imported,
+                workspace: { pairs: imported[0].pairs },
+                activeId: imported[0].id
+            };
+        },
+        parseCloudPayload: (raw) => {
+            if (!raw || typeof raw !== 'object') return null;
+            const deletedIds = raw.deletedIds && typeof raw.deletedIds === 'object' ? raw.deletedIds : {};
+            let localSets = [];
+            try {
+                const localRaw = localStorage.getItem(LIBRARY_LS_KEY);
+                if (localRaw) localSets = JSON.parse(localRaw) || [];
+            } catch (e) {}
+            const localMap = new Map(localSets.map((s) => [s.id, s]));
+
+            if (Array.isArray(raw.sets)) {
+                const sets = raw.sets.map((s) => {
+                    const ext = { ...s, pairs: externalizeCmPairs(s.pairs) };
+                    const lp = localMap.get(ext.id);
+                    return lp ? mergePresetWithLocalImages(ext, lp) : ext;
+                });
+                return {
+                    sets,
+                    deletedIds,
+                    meta: raw.meta || (raw.activeSetId ? { id: raw.activeSetId } : null),
+                    workspace: raw.workspace ? { pairs: externalizeCmPairs(raw.workspace.pairs) } : null
+                };
+            }
+
+            if (Array.isArray(raw.presets)) {
+                const sets = raw.presets.map((p, idx) => {
+                    if (!p || typeof p !== 'object') return null;
+                    const id = p.id != null ? String(p.id) : 'legacy_cm_' + idx;
+                    const lp = localMap.get(id);
+                    const ext = {
+                        id,
+                        title: String(p.title || p.name || 'Saved Deck').trim() || 'Saved Deck',
+                        pairs: externalizeCmPairs(p.pairs),
+                        createdAt: Number(p.lastAccessed) || Date.now(),
+                        updatedAt: Number(p.lastAccessed) || Date.now()
+                    };
+                    return lp ? mergePresetWithLocalImages(ext, lp) : ext;
+                }).filter(Boolean);
+                return { sets, deletedIds, meta: null, workspace: null };
+            }
+            return null;
+        },
+        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+            const extWsPairs = externalizeCmPairs(workspace?.pairs);
+            const cleanSets = (Array.isArray(sets) ? sets : []).map((s) => ({
+                ...s,
+                pairs: externalizeCmPairs(s.pairs)
+            }));
+            const legacyPresets = cleanSets.map((s) => ({
+                id: s.id,
+                title: s.title || 'Untitled Deck',
+                lastAccessed: s.updatedAt || Date.now(),
+                pairs: s.pairs.map((pair) => ({
+                    ...pair,
+                    item1: {
+                        ...pair.item1,
+                        content: String(pair.item1?.content || '').startsWith('http')
+                            ? pair.item1.content
+                            : (pair.item1?.type === 'image' ? '' : String(pair.item1?.content || ''))
+                    },
+                    item2: {
+                        ...pair.item2,
+                        content: String(pair.item2?.content || '').startsWith('http')
+                            ? pair.item2.content
+                            : (pair.item2?.type === 'image' ? '' : String(pair.item2?.content || ''))
+                    }
+                }))
+            }));
+            return {
+                presets: legacyPresets,
+                sets: cleanSets,
+                workspace: { pairs: extWsPairs },
+                meta: meta || null,
+                activeSetId: meta?.id || null,
+                deletedIds: deletedIds || {},
+                v: 2
+            };
+        },
+        cloudAdapter: {
+            deleteSet: async (id, rec) => {
+                cleanupOrphanedCmMedia(collectCmMediaUrlsFromPairs(rec?.pairs), id);
+            }
         }
     });
 }
 
 // --- 4. APP LOGIC ---
 const app = {
+    _initialized: false,
     pairs: [],
-    presetsList: [],
-    activePresetId: null,
+    activePresetId: 'workspace',
     presetToDeleteCallback: null,
     toastTimeout: null,
     mismatchTimeout: null,
@@ -225,54 +620,77 @@ const app = {
         timerInterval: null
     },
 
+    openLibrary: function () {
+        if (!_cmSetsLib) _cmSetsLib = createCmSetsLibrary();
+        if (_cmSetsLib) _cmSetsLib.openLibrary();
+    },
+
     init: async function () {
-        // 0. Auth Guard
-        await requireAuth();
+        if (this._initialized) return;
+        this._initialized = true;
 
         this.updateSoundUI();
-        lucide.createIcons();
-
-        // 1. Try migration
-        await migrateLegacyV2();
-
-        // 2. Cloud Sync Load (preserve local DataURL images when merging)
-        const cloudData = await loadProgress('card-match');
-        if (cloudData && Array.isArray(cloudData.presets)) {
-            await mergeCloudPresets(cloudData.presets);
-        }
-
-        // 3. Load presets from DB
-        this.presetsList = await getAllPresets();
-
-        if (this.presetsList.length === 0) {
-            const defaultId = 'preset_' + Date.now();
-            const defaultPreset = {
-                id: defaultId,
-                title: "Default Match",
-                pairs: [],
-                lastAccessed: Date.now()
-            };
-            await savePresetToDB(defaultPreset);
-            this.presetsList.push(defaultPreset);
-            await syncToCloud();
-        }
-
-        // Sort by last accessed descending
-        this.presetsList.sort((a, b) => b.lastAccessed - a.lastAccessed);
-
-        await this.loadPresetData(this.presetsList[0].id);
-        this.renderPresetDropdown();
-
         this.setupEventListeners();
         this.toggleInputMode();
 
-        this.showModeSelection();
+        _cmSetsLib = createCmSetsLibrary();
+        if (_cmSetsLib) {
+            const boot = _cmSetsLib.initLocal();
+            if (boot && boot.workspace && Array.isArray(boot.workspace.pairs)) {
+                applyCmWorkspace(boot.workspace, { source: 'local' });
+            } else if (boot && boot.activeSet && Array.isArray(boot.activeSet.pairs)) {
+                applyCmWorkspace({ pairs: boot.activeSet.pairs }, { source: 'local' });
+            } else {
+                this.renderPairList();
+                const startBtn = document.getElementById('start-game-btn');
+                if (startBtn) startBtn.disabled = this.pairs.length < 2;
+            }
+            _cmSetsLib.renderBar();
+        } else {
+            this.renderPairList();
+            const startBtn = document.getElementById('start-game-btn');
+            if (startBtn) startBtn.disabled = this.pairs.length < 2;
+        }
+        refreshLucideIcons();
+
+        try {
+            await dbPromise;
+        } catch (err) {
+            console.warn('[CardMatch] IndexedDB unavailable:', err);
+        }
+
+        if (_cmSetsLib) {
+            try {
+                await _cmSetsLib.runLegacyImport();
+                _cmSetsLib.renderBar();
+            } catch (err) {
+                console.warn('[CardMatch] Legacy import failed:', err);
+            }
+        }
+
+        // Auth Guard + Cloud Sync
+        try {
+            if (typeof requireAuth === 'function') {
+                await requireAuth();
+            }
+        } catch (err) {
+            console.warn('[CardMatch] Auth check skipped:', err);
+        }
+
+        if (_cmSetsLib) {
+            try {
+                await _cmSetsLib.syncFromCloud();
+                _cmSetsLib.renderBar();
+            } catch (err) {
+                console.warn('[CardMatch] Cloud sync skipped:', err);
+            }
+        }
     },
 
     toggleTheme: function () {
         const isDark = document.documentElement.classList.toggle('dark');
         localStorage.setItem('theme_card-match', isDark ? 'dark' : 'light');
-        lucide.createIcons();
+        refreshLucideIcons();
     },
 
     toggleSound: function () {
@@ -288,7 +706,7 @@ const app = {
         btn.setAttribute('aria-pressed', String(!AudioEngine.muted));
         btn.title = AudioEngine.muted ? 'Unmute Sound' : 'Mute Sound';
         btn.innerHTML = `<i data-lucide="${AudioEngine.muted ? 'volume-x' : 'volume-2'}" class="w-5 h-5 ${AudioEngine.muted ? 'text-slate-400' : ''}"></i>`;
-        lucide.createIcons();
+        refreshLucideIcons();
     },
 
     clearPendingTimers: function () {
@@ -326,7 +744,8 @@ const app = {
         document.getElementById('win-modal').classList.add('hidden');
         document.getElementById('teacher-mode-btn').classList.add('hidden');
 
-        lucide.createIcons();
+        if (_cmSetsLib) _cmSetsLib.renderBar();
+        refreshLucideIcons();
     },
 
     selectMode: function (mode) {
@@ -348,17 +767,11 @@ const app = {
             this.switchTab('image');
         }
         this.toggleInputMode();
-        lucide.createIcons();
+        if (_cmSetsLib) _cmSetsLib.renderBar();
+        refreshLucideIcons();
     },
 
     setupEventListeners: function () {
-        const select = document.getElementById('presetSelect');
-        if (select) {
-            select.addEventListener('change', (e) => {
-                this.loadPresetData(e.target.value);
-            });
-        }
-
         this.setupDropZone('mixed-drop', 'mixed-file');
         this.setupDropZone('img1-drop', 'img1-file');
         this.setupDropZone('img2-drop', 'img2-file');
@@ -383,6 +796,12 @@ const app = {
         }
 
         document.addEventListener('keydown', (e) => {
+            if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) {
+                return;
+            }
+            if (e.target && e.target.closest && e.target.closest('.kk-sets-root, .kk-sets-modal-overlay, .kk-sets-confirm-overlay, .kk-sets-drawer-overlay')) {
+                return;
+            }
             const confirmModal = document.getElementById('confirmModal');
             const winModal = document.getElementById('win-modal');
             const isConfirmOpen = confirmModal && !confirmModal.classList.contains('hidden');
@@ -436,7 +855,7 @@ const app = {
                     replacement.className = icon.className.baseVal || icon.className;
                     icon.replaceWith(replacement);
                 }
-                lucide.createIcons();
+                refreshLucideIcons();
             }
         });
 
@@ -475,7 +894,7 @@ const app = {
             icon.replaceWith(replacement);
         }
         drop.classList.remove('bg-blue/5', 'border-blue', 'drag-over');
-        lucide.createIcons();
+        refreshLucideIcons();
     },
 
     switchTab: function (tabName) {
@@ -566,7 +985,7 @@ const app = {
         const originalHTML = btn.innerHTML;
         btn.disabled = true;
         btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> UPLOADING...';
-        lucide.createIcons();
+        refreshLucideIcons();
 
         try {
             let imgSource;
@@ -600,7 +1019,7 @@ const app = {
         } finally {
             btn.disabled = false;
             btn.innerHTML = originalHTML;
-            lucide.createIcons();
+            refreshLucideIcons();
         }
     },
 
@@ -616,7 +1035,7 @@ const app = {
         const originalHTML = btn.innerHTML;
         btn.disabled = true;
         btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> UPLOADING...';
-        lucide.createIcons();
+        refreshLucideIcons();
 
         try {
             const user = await getCloudUser();
@@ -654,7 +1073,7 @@ const app = {
         } finally {
             btn.disabled = false;
             btn.innerHTML = originalHTML;
-            lucide.createIcons();
+            refreshLucideIcons();
         }
     },
 
@@ -683,6 +1102,8 @@ const app = {
         }
     },
 
+    // --- DECK PERSISTENCE ---
+
     clearPairs: function () {
         if (this.pairs.length === 0) return;
         this.showConfirmModal({
@@ -690,106 +1111,13 @@ const app = {
             message: `Remove all ${this.pairs.length} pairs from this deck?`,
             confirmText: 'Clear All',
             callback: () => {
+                const mediaUrls = collectCmMediaUrlsFromPairs(this.pairs);
                 this.pairs = [];
                 this.saveAndRender();
+                cleanupOrphanedCmMedia(mediaUrls, null);
                 this.toast("All pairs have been cleared!", "success");
             }
         });
-    },
-
-    // --- PRESET MANAGEMENT ---
-
-    renderPresetDropdown: function () {
-        const select = document.getElementById('presetSelect');
-        if (!select) return;
-        select.innerHTML = '';
-        this.presetsList.forEach(preset => {
-            const opt = document.createElement('option');
-            opt.value = preset.id;
-            opt.textContent = preset.title;
-            if (preset.id === this.activePresetId) {
-                opt.selected = true;
-            }
-            select.appendChild(opt);
-        });
-    },
-
-    loadPresetData: async function (id) {
-        const preset = this.presetsList.find(p => p.id === id);
-        if (!preset) return;
-
-        this.activePresetId = id;
-        this.pairs = preset.pairs || [];
-
-        const titleInput = document.getElementById('presetTitleInput');
-        if (titleInput) titleInput.value = preset.title;
-
-        preset.lastAccessed = Date.now();
-        await savePresetToDB(preset);
-        await syncToCloud();
-
-        this.renderPresetDropdown();
-        this.renderPairList();
-        const startBtn = document.getElementById('start-game-btn');
-        if (startBtn) startBtn.disabled = this.pairs.length < 2;
-    },
-
-    saveCurrentDeck: async function () {
-        const btn = document.getElementById('save-deck-btn');
-        if (!btn || btn.dataset.saving === 'true') return;
-
-        try {
-            btn.dataset.saving = 'true';
-            await this.updatePresetTitle();
-            await savePresetToDB(this.presetsList.find(p => p.id === this.activePresetId));
-            await syncToCloud();
-
-            btn.classList.replace('bg-blue', 'bg-green');
-            btn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Saved!';
-            lucide.createIcons();
-
-            setTimeout(() => {
-                btn.classList.replace('bg-green', 'bg-blue');
-                btn.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Save';
-                btn.dataset.saving = 'false';
-                lucide.createIcons();
-            }, 1800);
-
-            this.toast("Deck saved successfully!", "success");
-        } catch (err) {
-            btn.dataset.saving = 'false';
-            this.toast("Failed to save deck", "error");
-        }
-    },
-
-    updatePresetTitle: async function () {
-        const titleInput = document.getElementById('presetTitleInput');
-        if (!titleInput) return;
-        const newTitle = titleInput.value.trim() || 'Untitled Session';
-
-        const preset = this.presetsList.find(p => p.id === this.activePresetId);
-        if (preset && preset.title !== newTitle) {
-            preset.title = newTitle;
-            await savePresetToDB(preset);
-            await syncToCloud();
-            this.renderPresetDropdown();
-            this.toast("Title saved", "success");
-        }
-    },
-
-    createNewPreset: async function () {
-        const id = 'preset_' + Date.now();
-        const newPreset = {
-            id: id,
-            title: "New Session " + (this.presetsList.length + 1),
-            pairs: [],
-            lastAccessed: Date.now()
-        };
-        await savePresetToDB(newPreset);
-        await syncToCloud();
-        this.presetsList.push(newPreset);
-        await this.loadPresetData(id);
-        this.toast("New preset created!", "success");
     },
 
     showConfirmModal: function (configOrCallback) {
@@ -839,34 +1167,9 @@ const app = {
         }
     },
 
-    executeDeletePreset: async function () {
-        const user = await getCloudUser();
-        if (user) {
-            deleteFolder(`${user.id}/card_match/${this.activePresetId}`).catch(e => console.warn("Cloud folder delete failed", e));
-        }
-
-        await deletePresetFromDB(this.activePresetId);
-        await syncToCloud();
-        this.presetsList = this.presetsList.filter(p => p.id !== this.activePresetId);
-        await this.loadPresetData(this.presetsList[0].id);
-        this.toast("Preset deleted", "success");
-    },
-
-    deleteCurrentPreset: async function () {
-        if (this.presetsList.length <= 1) {
-            this.toast("Cannot delete the only preset.", "error");
-            return;
-        }
-        this.showConfirmModal(() => this.executeDeletePreset());
-    },
-
     saveAndRender: async function () {
-        const preset = this.presetsList.find(p => p.id === this.activePresetId);
-        if (preset) {
-            preset.pairs = this.pairs;
-            preset.lastAccessed = Date.now();
-            await savePresetToDB(preset);
-            await syncToCloud();
+        if (!_cmIsHydrating && _cmSetsLib) {
+            _cmSetsLib.markDirty({ syncBar: true });
         }
 
         this.renderPairList();
@@ -888,7 +1191,7 @@ const app = {
                     <p class="font-bold uppercase tracking-widest text-xs">Deck is empty (add at least 2 pairs)</p>
                 </div>
             `;
-            lucide.createIcons();
+            refreshLucideIcons();
             return;
         }
 
@@ -926,7 +1229,7 @@ const app = {
             container.appendChild(div);
         });
         this.hydrateThumbnails();
-        lucide.createIcons();
+        refreshLucideIcons();
     },
 
     async hydrateThumbnails() {
@@ -943,16 +1246,12 @@ const app = {
 
     removePair: function (idx) {
         const pair = this.pairs[idx];
-        if (pair) {
-            if (pair.item1.type === 'image' && pair.item1.content.includes('klasskit-media')) {
-                deleteMediaFromUrl(pair.item1.content).catch(e => console.error("Cloud delete failed (item1)", e));
-            }
-            if (pair.item2.type === 'image' && pair.item2.content.includes('klasskit-media')) {
-                deleteMediaFromUrl(pair.item2.content).catch(e => console.error("Cloud delete failed (item2)", e));
-            }
-        }
+        const removedUrls = pair ? collectCmMediaUrlsFromPairs([pair]) : [];
         this.pairs.splice(idx, 1);
         this.saveAndRender();
+        if (removedUrls.length > 0) {
+            cleanupOrphanedCmMedia(removedUrls, null);
+        }
     },
 
     // --- GAME LOGIC ---
@@ -1057,7 +1356,7 @@ const app = {
             grid.appendChild(el);
         });
 
-        lucide.createIcons();
+        refreshLucideIcons();
 
         this.gameState = {
             active: true,
@@ -1188,7 +1487,7 @@ const app = {
         }
 
         container.prepend(icon);
-        lucide.createIcons();
+        refreshLucideIcons();
 
         if (this.toastTimeout) clearTimeout(this.toastTimeout);
         el.classList.remove('opacity-0', 'translate-y-24');
@@ -1199,4 +1498,8 @@ const app = {
     }
 };
 
-window.addEventListener('load', () => app.init());
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => app.init());
+} else {
+    app.init();
+}

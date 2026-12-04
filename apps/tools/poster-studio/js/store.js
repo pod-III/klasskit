@@ -1,3 +1,19 @@
+function collectPosterMediaUrls(val, out = []) {
+    if (!val) return out;
+    if (typeof val === 'string') {
+        if (val.includes('klasskit-media')) out.push(val);
+        return out;
+    }
+    if (Array.isArray(val)) {
+        val.forEach((v) => collectPosterMediaUrls(v, out));
+        return out;
+    }
+    if (typeof val === 'object') {
+        Object.values(val).forEach((v) => collectPosterMediaUrls(v, out));
+    }
+    return out;
+}
+
 // --- 2. DATA STORE (IDB + LOCAL + CLOUD) ---
 const LS_UI_MODE = 'posterstudio_ui_mode';
 const LS_POSTERS_KEY = 'poster-studio-v2';
@@ -5,6 +21,9 @@ const LS_POSTERS_KEY = 'poster-studio-v2';
 const Store = {
     state: { posters: [], currentId: 'default', theme: 'light' },
     current: null,
+    setsLib: null,
+    _initializing: true,
+    _applying: false,
     imgCache: new Map(),
     db: null,
     debounce: null,
@@ -23,7 +42,64 @@ const Store = {
         }, 1200);
     },
 
-    async init() {
+    _normalizePosterObj(raw, fallbackId = null) {
+        const clean = typeof sanitizePosterSchema === 'function'
+            ? sanitizePosterSchema(raw || {})
+            : JSON.parse(JSON.stringify(raw || {}));
+        if (fallbackId && !clean.id) clean.id = fallbackId;
+        if (!clean.id) clean.id = makeId();
+        if (!Array.isArray(clean.modules)) clean.modules = [];
+        if (!clean.global || typeof clean.global !== 'object') {
+            clean.global = { title: 'UNTITLED', subtitle: '', badge: '1', layout: 'landscape', pattern: 'graph', gridSize: 'md' };
+        }
+        return clean;
+    },
+
+    _syncStateMirror(setsList = null, activeId = null) {
+        const list = Array.isArray(setsList) ? setsList : (Store.setsLib ? Store.setsLib.getSets() : []);
+        const posters = list.map(rec => Store._normalizePosterObj({
+            id: rec.id,
+            global: rec.global,
+            modules: rec.modules,
+            zoom: rec.zoom,
+            lastModified: rec.lastModified || rec.updatedAt || rec.updated || Date.now()
+        }, rec.id));
+        if (Store.current) {
+            const idx = posters.findIndex(p => String(p.id) === String(Store.current.id));
+            if (idx >= 0) posters[idx] = Store.current;
+            else if (Store._applying || !activeId) posters.unshift(Store.current);
+        }
+        Store.state.posters = posters;
+        Store.state.currentId = activeId ?? Store.current?.id ?? posters[0]?.id ?? 'default';
+    },
+
+    _mirrorLegacyLocal(setsList = null, ws = null, activeId = null) {
+        try {
+            const list = Array.isArray(setsList) ? setsList : (Store.setsLib ? Store.setsLib.getSets() : []);
+            const cur = ws ? Store._normalizePosterObj(ws, activeId || Store.current?.id) : Store.current;
+            const posters = list.map(rec => Store._normalizePosterObj({
+                id: rec.id,
+                global: rec.global,
+                modules: rec.modules,
+                zoom: rec.zoom,
+                lastModified: rec.lastModified || rec.updatedAt || rec.updated || Date.now()
+            }, rec.id));
+            if (cur) {
+                const idx = posters.findIndex(p => String(p.id) === String(cur.id));
+                if (idx >= 0) posters[idx] = cur;
+                else posters.unshift(cur);
+            }
+            const nextState = {
+                posters,
+                currentId: activeId ?? cur?.id ?? posters[0]?.id ?? 'default',
+                theme: Store.state.theme || 'light'
+            };
+            Store.state = nextState;
+            localStorage.setItem(LS_POSTERS_KEY, JSON.stringify(nextState));
+        } catch (_) {}
+    },
+
+    async init(hooks = {}) {
         Store.db = await new Promise((res) => {
             try {
                 if (typeof indexedDB === 'undefined') { res(null); return; }
@@ -40,114 +116,269 @@ const Store = {
             }
         });
 
-        try {
-            const local = localStorage.getItem(LS_POSTERS_KEY);
-            if (local) {
-                const parsed = JSON.parse(local);
-                if (parsed && Array.isArray(parsed.posters)) {
-                    Store.state = parsed;
+        Store.setsLib = window.KlassKitSets.create({
+            id: 'poster-studio-sets',
+            appId: 'poster-studio',
+            title: 'My Posters',
+            accentColor: 'pink',
+            unitLabel: 'poster',
+            unitLabelPlural: 'posters',
+            untitledLabel: 'Untitled Poster',
+            unsavedSessionLabel: 'Unsaved Poster',
+            mountBar: '#sets-library-slot',
+            barVariant: 'inline',
+            hideExportInBar: true,
+            enableCtrlS: true,
+            storageKey: 'klasskit_poster_studio_workspace_v1',
+            libraryKey: 'klasskit_poster_studio_sets_v1',
+            cloudToolKey: 'poster_studio_data',
+            onToast: typeof showToast === 'function' ? showToast : undefined,
+            getWorkspace: () => {
+                if (!Store.current) return {};
+                return Store._normalizePosterObj(Store.current, Store.current.id);
+            },
+            applyWorkspace: (ws, ctx = {}) => {
+                Store._applying = true;
+                try {
+                    const fallbackId = (ctx && ctx.record && ctx.record.id) ? ctx.record.id : null;
+                    Store.current = Store._normalizePosterObj(ws || App.buildPosterFromTemplate('blank'), fallbackId);
+                    Store._syncStateMirror(null, Store.current.id);
+                    if (typeof hooks.onWorkspaceApplied === 'function') {
+                        hooks.onWorkspaceApplied(ctx);
+                    }
+                } finally {
+                    Store._applying = false;
                 }
+            },
+            createBlankWorkspace: () => {
+                Store._applying = true;
+                try {
+                    Store.current = App.buildPosterFromTemplate('blank');
+                    Store._syncStateMirror(null, null);
+                    if (typeof hooks.onWorkspaceApplied === 'function') {
+                        hooks.onWorkspaceApplied({ source: 'blank' });
+                    }
+                } finally {
+                    Store._applying = false;
+                }
+            },
+            isWorkspacePristine: (ws) => {
+                if (!ws || !Array.isArray(ws.modules)) return true;
+                const title = String(ws.global?.title || '').trim().toUpperCase();
+                return ws.modules.length === 0 && (!title || title === 'UNTITLED' || title === 'POSTER TITLE' || title === 'NEW POSTER');
+            },
+            serializeSet: (payload, title, baseRec) => {
+                const p = Store._normalizePosterObj(payload || Store.current, baseRec?.id || payload?.id);
+                const g = { ...(p.global || {}), title: p.global?.title || title || 'Untitled Poster' };
+                const out = {
+                    global: g,
+                    modules: p.modules || [],
+                    zoom: p.zoom || 0.5,
+                    lastModified: Date.now()
+                };
+                if (!baseRec && payload?.id) out._srcPosterId = payload.id;
+                return out;
+            },
+            deserializeSet: (rec) => Store._normalizePosterObj({
+                id: rec?.id,
+                global: rec?.global,
+                modules: rec?.modules,
+                zoom: rec?.zoom,
+                lastModified: rec?.lastModified || rec?.updatedAt || rec?.updated || Date.now()
+            }, rec?.id),
+            getSetMeta: (rec) => {
+                const count = Array.isArray(rec?.modules) ? rec.modules.length : 0;
+                const layout = (rec?.global && rec.global.layout) || 'landscape';
+                return `${count} block${count === 1 ? '' : 's'} · ${layout}`;
+            },
+            exportSetPayload: (recOrWs, title) => {
+                const p = Store._normalizePosterObj(recOrWs, recOrWs?.id);
+                if (title && (!p.global.title || p.global.title === 'UNTITLED')) p.global.title = title;
+                return p;
+            },
+            importSetPayload: async (parsed) => {
+                const raw = (parsed && parsed.data && typeof parsed.data === 'object' && parsed.data.modules) ? parsed.data : parsed;
+                const imported = Store._normalizePosterObj(raw);
+                Store._applying = true;
+                try {
+                    Store.current = imported;
+                    Store._syncStateMirror(null, null);
+                    if (typeof hooks.onWorkspaceApplied === 'function') {
+                        hooks.onWorkspaceApplied({ source: 'import-json' });
+                    }
+                } finally {
+                    Store._applying = false;
+                }
+                return { title: String(imported.global?.title || parsed?.title || 'Imported Poster').trim().slice(0, 80) };
+            },
+            cloudAdapter: {
+                saveSet: async (record, prevId) => {
+                    if (!prevId && record && record._srcPosterId) {
+                        const srcId = record._srcPosterId;
+                        delete record._srcPosterId;
+                        const exists = (Store.setsLib?.getSets() || []).some(s => String(s.id) === String(srcId));
+                        if (!exists) return srcId;
+                    }
+                    if (record && record._srcPosterId !== undefined) delete record._srcPosterId;
+                    return record?.id;
+                },
+                deleteSet: async (id, rec) => {
+                    try {
+                        const candidateUrls = Array.from(new Set(collectPosterMediaUrls(rec)));
+                        if (candidateUrls.length > 0 && typeof deleteMediaFromUrl === 'function') {
+                            const referenced = new Set(collectPosterMediaUrls(Store.current));
+                            (Store.setsLib?.getSets() || []).forEach((s) => {
+                                if (!s || String(s.id) === String(id)) return;
+                                collectPosterMediaUrls(s).forEach((u) => referenced.add(u));
+                            });
+                            candidateUrls.forEach((url) => {
+                                if (!referenced.has(url)) {
+                                    deleteMediaFromUrl(url).catch(() => {});
+                                }
+                            });
+                        }
+                    } catch (_) {}
+                }
+            },
+            legacyImport: async ({ currentSets, currentWorkspace, deletedIds }) => {
+                const deleted = (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {};
+                const existingIds = new Set((currentSets || []).map(s => String(s.id)));
+                const importedSets = [];
+                let legacyWs = null;
+                let activeId = null;
+
+                try {
+                    const rawLocal = localStorage.getItem(LS_POSTERS_KEY);
+                    if (rawLocal) {
+                        const parsed = JSON.parse(rawLocal);
+                        if (parsed && Array.isArray(parsed.posters)) {
+                            if (parsed.theme) Store.state.theme = parsed.theme;
+                            for (const rawP of parsed.posters) {
+                                const p = Store._normalizePosterObj(rawP);
+                                const sid = String(p.id);
+                                if (deleted[sid] || existingIds.has(sid)) continue;
+                                const ts = p.lastModified || Date.now();
+                                importedSets.push({
+                                    id: p.id,
+                                    title: (p.global && p.global.title) || 'Untitled Poster',
+                                    name: (p.global && p.global.title) || 'Untitled Poster',
+                                    global: p.global,
+                                    modules: p.modules,
+                                    zoom: p.zoom || 0.5,
+                                    lastModified: ts,
+                                    createdAt: ts,
+                                    updatedAt: ts,
+                                    lastUsed: ts,
+                                    usageCount: 0
+                                });
+                                existingIds.add(sid);
+                            }
+                            if (!currentWorkspace && parsed.posters.length) {
+                                const act = parsed.posters.find(p => String(p.id) === String(parsed.currentId)) || parsed.posters[0];
+                                if (act) {
+                                    legacyWs = Store._normalizePosterObj(act);
+                                    activeId = legacyWs.id;
+                                }
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Legacy local poster migration warning:', e);
+                }
+
+                if (!importedSets.length && !legacyWs) return null;
+                return { sets: importedSets, workspace: legacyWs, activeId };
+            },
+            buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+                Store._mirrorLegacyLocal(sets, workspace, meta?.id);
+                const posters = (sets || []).map(rec => Store._normalizePosterObj({
+                    id: rec.id,
+                    global: rec.global,
+                    modules: rec.modules,
+                    zoom: rec.zoom,
+                    lastModified: rec.lastModified || rec.updatedAt || rec.updated || Date.now()
+                }, rec.id));
+                return {
+                    posters,
+                    currentId: meta?.id ?? workspace?.id ?? posters[0]?.id ?? 'default',
+                    theme: Store.state.theme || 'light',
+                    workspace: workspace || null,
+                    sets: sets || [],
+                    meta: meta || {},
+                    deletedIds: (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {}
+                };
+            },
+            parseCloudPayload: (cloudRaw) => {
+                if (!cloudRaw || typeof cloudRaw !== 'object') return null;
+                if (cloudRaw.theme) Store.state.theme = cloudRaw.theme;
+                if (Array.isArray(cloudRaw.sets)) {
+                    return {
+                        sets: cloudRaw.sets,
+                        workspace: cloudRaw.workspace || null,
+                        meta: cloudRaw.meta || {},
+                        deletedIds: (cloudRaw.deletedIds && typeof cloudRaw.deletedIds === 'object' && !Array.isArray(cloudRaw.deletedIds)) ? cloudRaw.deletedIds : {}
+                    };
+                }
+                if (Array.isArray(cloudRaw.posters)) {
+                    const sets = cloudRaw.posters.filter(Boolean).map(rawP => {
+                        const p = Store._normalizePosterObj(rawP);
+                        const ts = p.lastModified || Date.now();
+                        return {
+                            id: p.id,
+                            title: (p.global && p.global.title) || 'Untitled Poster',
+                            name: (p.global && p.global.title) || 'Untitled Poster',
+                            global: p.global,
+                            modules: p.modules,
+                            zoom: p.zoom || 0.5,
+                            lastModified: ts,
+                            createdAt: ts,
+                            updatedAt: ts,
+                            lastUsed: ts,
+                            usageCount: 0
+                        };
+                    });
+                    const act = cloudRaw.posters.find(p => String(p.id) === String(cloudRaw.currentId)) || cloudRaw.posters[0];
+                    return {
+                        sets,
+                        workspace: act ? Store._normalizePosterObj(act) : null,
+                        meta: act ? { id: act.id, title: act.global?.title || 'Untitled Poster' } : {},
+                        deletedIds: {}
+                    };
+                }
+                return null;
             }
-        } catch (e) {
-            console.warn('Corrupt local poster storage, starting fresh', e);
+        });
+
+        const boot = Store.setsLib.initLocal();
+        if (boot && boot.workspace) {
+            Store.current = Store._normalizePosterObj(boot.workspace, boot.activeSet?.id);
+        } else {
+            Store.current = App.buildPosterFromTemplate('blank');
         }
+        Store._syncStateMirror();
+        Store.setsLib.renderBar();
 
-        await Store.loadFromCloud();
-
-        if (!Store.state.posters.length) {
-            const starter = App.buildPosterFromTemplate('blank');
-            Store.state.posters.push(starter);
-            Store.state.currentId = starter.id;
-        }
-
-        Store.loadCurrent();
-    },
-
-    loadCurrent() {
-        Store.current = Store.state.posters.find(p => p.id === Store.state.currentId) || Store.state.posters[0];
-        if (Store.current) {
-            Store.state.currentId = Store.current.id;
-            if (!Array.isArray(Store.current.modules)) Store.current.modules = [];
-            if (!Store.current.global || typeof Store.current.global !== 'object') {
-                Store.current.global = { title: 'UNTITLED', subtitle: '', badge: '1', layout: 'landscape', pattern: 'graph', gridSize: 'md' };
-            }
-        }
+        await Store.setsLib.runLegacyImport();
+        await Store.setsLib.syncFromCloud();
+        Store._syncStateMirror();
+        Store._initializing = false;
     },
 
     save(visual = false) {
         if (!Store.current) return;
         Store.current.lastModified = Date.now();
-        const idx = Store.state.posters.findIndex(p => p.id === Store.current.id);
-        if (idx >= 0) Store.state.posters[idx] = Store.current;
-        else Store.state.posters.push(Store.current);
-
-        try {
-            localStorage.setItem(LS_POSTERS_KEY, JSON.stringify(Store.state));
-        } catch (e) {
-            console.error('Failed to persist poster state locally', e);
-        }
-
-        Store.syncToCloud();
-
+        Store._mirrorLegacyLocal(Store.setsLib?.getSets(), Store.current, Store.setsLib?.getActiveId());
+        if (Store._initializing || Store._applying || !Store.setsLib) return;
         if (visual) {
-            const btn = document.getElementById('save-btn');
-            if (btn) {
-                btn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i> <span class="hidden sm:inline">Saved!</span>`;
-                btn.classList.add('bg-green');
-                btn.classList.remove('bg-blue');
-                hydrateIcons();
-                setTimeout(() => {
-                    btn.innerHTML = `<i data-lucide="save" class="w-4 h-4"></i> <span class="hidden sm:inline">Save</span>`;
-                    btn.classList.remove('bg-green');
-                    btn.classList.add('bg-blue');
-                    hydrateIcons();
-                }, 1000);
-            }
-            showToast('Poster saved!', 'success');
-        }
-    },
-
-    async syncToCloud() {
-        if (typeof saveProgress !== 'function') return;
-        try {
-            await saveProgress('poster_studio_data', Store.state);
-        } catch (e) {
-            console.warn('Cloud sync deferred/offline:', e);
-        }
-    },
-
-    async loadFromCloud() {
-        if (typeof loadProgress !== 'function') return;
-        try {
-            const data = await loadProgress('poster_studio_data');
-            if (data && Array.isArray(data.posters)) {
-                const map = new Map();
-                for (const p of (Store.state.posters || [])) {
-                    if (p && p.id) map.set(p.id, p);
-                }
-                for (const p of data.posters) {
-                    if (!p || !p.id) continue;
-                    const existing = map.get(p.id);
-                    if (!existing || (p.lastModified || 0) >= (existing.lastModified || 0)) {
-                        map.set(p.id, p);
-                    }
-                }
-                Store.state.posters = Array.from(map.values());
-                if (!Store.state.currentId || !map.has(Store.state.currentId)) {
-                    Store.state.currentId = data.currentId || (Store.state.posters[0] && Store.state.posters[0].id) || 'default';
-                }
-                try {
-                    localStorage.setItem(LS_POSTERS_KEY, JSON.stringify(Store.state));
-                } catch (_) {}
-            }
-        } catch (e) {
-            console.warn('Cloud load failed, using local storage:', e);
+            Store.setsLib.manualSave();
+        } else {
+            Store.setsLib.markDirty();
         }
     },
 
     triggerSave() {
         clearTimeout(Store.debounce);
-        Store.debounce = setTimeout(() => Store.save(false), 450);
+        Store.debounce = setTimeout(() => Store.save(false), 300);
     },
 
     updateGlobal(key, val) {
@@ -155,13 +386,6 @@ const Store = {
         Store.current.global[key] = val;
         if (key === 'title' || key === 'subtitle' || key === 'badge') {
             Renderer.patchHeaderText();
-            if (key === 'title') {
-                const sel = document.getElementById('project-select');
-                const opt = sel && sel.options
-                    ? Array.from(sel.options).find(o => o.value === Store.current.id)
-                    : null;
-                if (opt) opt.textContent = val || 'UNTITLED';
-            }
             return;
         }
         Renderer.renderPoster();
@@ -250,7 +474,11 @@ const Store = {
 
     async deleteImage(id) {
         if (id && id.includes('klasskit-media') && typeof deleteMediaFromUrl === 'function') {
-            deleteMediaFromUrl(id).catch(e => console.warn('Cloud delete failed', e));
+            const referenced = new Set(collectPosterMediaUrls(Store.current));
+            (Store.setsLib?.getSets() || []).forEach((s) => collectPosterMediaUrls(s).forEach((u) => referenced.add(u)));
+            if (!referenced.has(id)) {
+                deleteMediaFromUrl(id).catch(e => console.warn('Cloud delete failed', e));
+            }
         }
         const cached = Store.imgCache.get(id);
         if (cached && cached.startsWith('blob:') && typeof URL.revokeObjectURL === 'function') {

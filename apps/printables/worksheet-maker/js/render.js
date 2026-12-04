@@ -130,19 +130,8 @@
             </div>
           </div>
 
-          <!-- Active Set Banner -->
-          <div id="active-set-indicator" class="hidden mb-4 animate-pop-in bg-brand-blue/10 border-2 border-brand-blue/30 rounded-xl p-3 flex items-center gap-3 shrink-0">
-            <div class="w-8 h-8 rounded-lg bg-brand-blue flex items-center justify-center text-white shrink-0 shadow-neo-sm">
-              <i data-lucide="layers" class="w-4 h-4"></i>
-            </div>
-            <div class="min-w-0 flex-1">
-              <p class="text-[10px] font-bold text-brand-blue uppercase tracking-wider leading-none mb-1">Active Worksheet</p>
-              <p id="active-set-name" class="text-sm font-bold truncate dark:text-white">Untitled</p>
-            </div>
-            <button type="button" onclick="closeActiveSet()" title="Detach active worksheet" class="text-slate-400 hover:text-pink transition-colors shrink-0">
-              <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
-          </div>
+          <!-- My Library Bar -->
+          <div id="sets-library-slot" class="mb-4 shrink-0"></div>
 
           <!-- Scrollable Sidebar Body -->
           <div id="sidebar-scroll-body" class="space-y-6 flex-1 overflow-y-auto pr-1.5 custom-scrollbar">
@@ -202,38 +191,6 @@
 
             <!-- Starter Presets -->
             ${getStarterPresetsSidebarHTML()}
-
-            <!-- Saved Worksheets Library -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <label class="section-label mb-0">Library</label>
-                <select id="sets-sort" onchange="changeSetsSort()" class="bg-transparent text-[10px] font-bold text-slate-400 outline-none cursor-pointer hover:text-brand-blue uppercase tracking-widest">
-                  <option value="recent" ${sortMode === 'recent' ? 'selected' : ''}>Recent</option>
-                  <option value="alpha" ${sortMode === 'alpha' ? 'selected' : ''}>Alpha</option>
-                  <option value="popular" ${sortMode === 'popular' ? 'selected' : ''}>Popular</option>
-                </select>
-              </div>
-              <div class="flex gap-2">
-                <input type="text" id="set-name-input" placeholder="Set name..." class="input-chunky flex-1 py-2 px-3 text-xs">
-                <button id="save-btn" type="button" onclick="saveCurrentSet()" class="btn-chunky bg-pink text-white py-2 px-3 rounded-xl text-xs flex items-center gap-1 shrink-0">
-                  <i data-lucide="save" class="w-3.5 h-3.5"></i> Save
-                </button>
-              </div>
-              <div id="sets-list" class="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar pr-1"></div>
-            </section>
-
-            <!-- Data Backup (JSON Export / Import) -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 pb-2">
-              <label class="section-label">Data Backup (With Images)</label>
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" data-action="export-json" class="btn-chunky bg-white dark:bg-slate-700 py-2 rounded-xl text-xs flex items-center justify-center gap-1 dark:text-white" title="Export self-contained JSON backup">
-                  <i data-lucide="download" class="w-3.5 h-3.5 text-orange"></i> Export JSON
-                </button>
-                <button type="button" data-action="import-json" class="btn-chunky bg-white dark:bg-slate-700 py-2 rounded-xl text-xs flex items-center justify-center gap-1 dark:text-white" title="Import Worksheet JSON (v1 or v2)">
-                  <i data-lucide="upload" class="w-3.5 h-3.5 text-blue"></i> Import JSON
-                </button>
-              </div>
-            </section>
           </div>
 
           <!-- Sticky Footer Print & View Action -->

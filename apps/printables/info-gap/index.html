@@ -41,6 +41,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script src="/supabase.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -749,22 +750,8 @@
             </div>
         </div>
 
-        <!-- Active Set Indicator -->
-        <div id="active-set-banner" class="hidden mb-6 animate-pop-in">
-            <div class="bg-brand-blue/10 border-2 border-brand-blue/30 rounded-xl p-3 flex items-center gap-3">
-                <div class="w-8 h-8 rounded-lg bg-brand-blue flex items-center justify-center text-white shrink-0 shadow-neo-sm">
-                    <i data-lucide="layers" class="w-4 h-4"></i>
-                </div>
-                <div class="min-w-0">
-                    <p class="text-[10px] font-bold text-brand-blue uppercase tracking-wider leading-none mb-1">Active Set</p>
-                    <p id="active-set-name" class="text-sm font-bold truncate dark:text-white"></p>
-                </div>
-                <button id="close-set-btn" type="button" title="Detach from saved set"
-                    class="ml-auto text-slate-400 hover:text-brand-pink transition-colors">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-        </div>
+        <!-- Standardized Sets Library Control Bar -->
+        <div id="sets-library-slot" class="mb-5 shrink-0"></div>
 
         <!-- Scrollable Controls -->
         <div class="space-y-6 flex-1 overflow-y-auto pr-2 custom-scrollbar">
@@ -924,24 +911,6 @@
                     </div>
                 </div>
             </section>
-
-            <!-- Library -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4">
-                <div class="flex items-center justify-between mb-2">
-                    <label class="section-label mb-0">Library</label>
-                    <select id="library-sort" aria-label="Sort saved sets"
-                        class="bg-transparent text-[10px] font-bold text-slate-400 outline-none cursor-pointer hover:text-brand-blue transition-colors uppercase tracking-widest">
-                        <option value="recent">Recent</option>
-                        <option value="alpha">Alpha</option>
-                        <option value="popular">Popular</option>
-                    </select>
-                </div>
-                <button id="save-set-btn" type="button"
-                    class="btn-chunky w-full mb-3 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 bg-brand-blue text-white">
-                    <i data-lucide="save" class="w-3.5 h-3.5"></i> Save As…
-                </button>
-                <div id="library-list" class="space-y-1.5 max-h-44 overflow-y-auto custom-scrollbar"></div>
-            </section>
         </div>
 
         <!-- Sticky Footer Print Actions -->
@@ -1087,49 +1056,6 @@
                 </div>
                 <div class="flex justify-end pt-1">
                     <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It!</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- SAVE AS MODAL -->
-    <div id="saveModal" class="hidden fixed inset-0 bg-dark/60 glass z-[500] items-center justify-center p-4">
-        <div class="glass glass-edge bg-white/90 dark:bg-slate-800/90 w-full max-w-sm rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-blue/10 flex items-center gap-3">
-                <div class="w-11 h-11 rounded-2xl bg-blue flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
-                    <i data-lucide="bookmark-plus" class="w-5 h-5 text-white"></i>
-                </div>
-                <div>
-                    <h3 class="text-lg font-heading font-bold text-dark dark:text-white uppercase leading-tight">Save Info Gap</h3>
-                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Save passage, blanks &amp; helpers to library</p>
-                </div>
-            </div>
-            <div class="p-5 space-y-4">
-                <div>
-                    <label for="save-set-input" class="field-label block mb-1.5">Activity Name</label>
-                    <input id="save-set-input" type="text" placeholder="e.g., Daily Routines Pair Work"
-                        class="input-chunky w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 text-dark dark:text-white" />
-                </div>
-                <div class="flex gap-3">
-                    <button id="save-modal-cancel" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-xs">Cancel</button>
-                    <button id="save-modal-confirm" type="button" class="flex-1 btn-chunky bg-green text-dark py-2.5 rounded-xl text-xs">Save Activity</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- CONFIRM MODAL -->
-    <div id="confirmModal" class="hidden fixed inset-0 bg-dark/60 glass z-[600] items-center justify-center p-4">
-        <div class="glass glass-edge bg-white/90 dark:bg-slate-800/90 w-full max-w-sm rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-6 text-center">
-                <div class="w-14 h-14 rounded-2xl bg-pink/15 flex items-center justify-center border-3 border-dark mx-auto mb-3">
-                    <i data-lucide="alert-triangle" class="w-7 h-7 text-pink"></i>
-                </div>
-                <h3 id="confirmTitle" class="text-xl font-heading font-bold text-dark dark:text-white uppercase mb-1.5">Are you sure?</h3>
-                <p id="confirmMessage" class="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-5">This action cannot be undone.</p>
-                <div class="flex gap-3">
-                    <button id="confirmBtnNo" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-xs">Cancel</button>
-                    <button id="confirmBtnYes" type="button" class="flex-1 btn-chunky bg-pink text-white py-2.5 rounded-xl text-xs">Yes, Continue</button>
                 </div>
             </div>
         </div>
@@ -1510,12 +1436,6 @@ Nico helps his aunt. He waters the plants, feeds the horses, and feeds the cows.
                 emptyImport: $('empty-import-btn'),
                 presetsSlot: $('presets-slot'),
                 newSet: $('new-set-btn'),
-                saveSet: $('save-set-btn'),
-                librarySort: $('library-sort'),
-                libraryList: $('library-list'),
-                activeSetBanner: $('active-set-banner'),
-                activeSetName: $('active-set-name'),
-                closeSet: $('close-set-btn'),
             };
 
             const SIDES = {
@@ -1538,8 +1458,7 @@ Nico helps his aunt. He waters the plants, feeds the horses, and feeds the cows.
             let printMode = null;
             let currentView = 'editor';
             let brush = 'cycle';
-            let activeSetId = null;
-            let cloudSaveTimer = null;
+            let infoGapSetsLib = null;
             let rebuildTimer = null;
             let undoStack = [];
             let stroke = null;
@@ -1584,31 +1503,10 @@ Nico helps his aunt. He waters the plants, feeds the horses, and feeds the cows.
             }
 
             function showConfirm(title, message, yesLabel = 'Yes, Continue') {
-                return new Promise((resolve) => {
-                    const modal = $('confirmModal');
-                    $('confirmTitle').textContent = title;
-                    $('confirmMessage').textContent = message;
-                    $('confirmBtnYes').textContent = yesLabel;
-                    modal.classList.remove('hidden');
-                    modal.classList.add('flex');
-                    if (window.lucide) window.lucide.createIcons();
-                    setTimeout(() => $('confirmBtnYes').focus(), 30);
-
-                    const onKey = (e) => { if (e.key === 'Escape') cleanup(false); };
-                    const cleanup = (val) => {
-                        modal.classList.add('hidden');
-                        modal.classList.remove('flex');
-                        $('confirmBtnYes').onclick = null;
-                        $('confirmBtnNo').onclick = null;
-                        modal.onclick = null;
-                        document.removeEventListener('keydown', onKey);
-                        resolve(val);
-                    };
-                    document.addEventListener('keydown', onKey);
-                    $('confirmBtnYes').onclick = () => cleanup(true);
-                    $('confirmBtnNo').onclick = () => cleanup(false);
-                    modal.onclick = (e) => { if (e.target === modal) cleanup(false); };
-                });
+                if (infoGapSetsLib) {
+                    return infoGapSetsLib.confirm(title, message, yesLabel, 'triangle-alert', 'pink');
+                }
+                return Promise.resolve(window.confirm(`${title}\n\n${message}`));
             }
 
             // ----- Persistence -----
@@ -1628,7 +1526,7 @@ Nico helps his aunt. He waters the plants, feeds the horses, and feeds the cows.
                     brush,
                     density: Number(el.density.value) || 25,
                     view: currentView,
-                    activeSetId
+                    activeSetId: infoGapSetsLib ? infoGapSetsLib.getActiveId() : null
                 };
             }
 
@@ -1649,7 +1547,6 @@ Nico helps his aunt. He waters the plants, feeds the horses, and feeds the cows.
                     if (data.density) { el.density.value = data.density; updateDensityLabel(); }
                     if (VIEWS.includes(data.view)) currentView = data.view;
                 }
-                if (data.activeSetId !== undefined) activeSetId = data.activeSetId;
 
                 // Blanks: rebuild them against the text they were made for, then carry them to the current text.
                 const saved = Array.isArray(data.state) ? data.state : null;
@@ -1667,139 +1564,57 @@ Nico helps his aunt. He waters the plants, feeds the horses, and feeds the cows.
                 updateTabs();
             }
 
-            function readSets() {
-                try {
-                    const raw = localStorage.getItem(SETS_KEY);
-                    const sets = raw ? JSON.parse(raw) : [];
-                    return Array.isArray(sets) ? sets : [];
-                } catch (e) { return []; }
-            }
-
-            function writeSets(sets) {
-                try { localStorage.setItem(SETS_KEY, JSON.stringify(sets)); } catch (e) { /* ignore */ }
-            }
-
             function persistState() {
-                const ws = getWorkspaceData();
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(ws)); } catch (e) { /* ignore */ }
-
-                if (activeSetId) {
-                    const sets = readSets();
-                    const idx = sets.findIndex((s) => s.id === activeSetId);
-                    if (idx !== -1) {
-                        sets[idx] = { ...sets[idx], ...ws, lastUsed: Date.now() };
-                        writeSets(sets);
-                        renderLibrary();
-                    }
-                }
-
-                clearTimeout(cloudSaveTimer);
-                cloudSaveTimer = setTimeout(() => {
-                    if (typeof window.saveProgress === 'function') {
-                        try {
-                            const p = window.saveProgress(CLOUD_TOOL_KEY, { workspace: ws, sets: readSets() });
-                            if (p && typeof p.catch === 'function') p.catch(() => {});
-                        } catch (e) { /* ignore */ }
-                    }
-                }, 700);
-            }
-
-            async function loadPersistedState() {
-                let loaded = false;
-                try {
-                    const localRaw = localStorage.getItem(STORAGE_KEY);
-                    if (localRaw) {
-                        applyWorkspaceData(JSON.parse(localRaw));
-                        loaded = true;
-                    }
-                } catch (e) { /* ignore */ }
-
-                if (typeof window.loadProgress === 'function') {
-                    try {
-                        const cloud = await window.loadProgress(CLOUD_TOOL_KEY);
-                        if (cloud) {
-                            if (cloud.workspace) {
-                                applyWorkspaceData(cloud.workspace);
-                                localStorage.setItem(STORAGE_KEY, JSON.stringify(cloud.workspace));
-                                loaded = true;
-                            }
-                            if (Array.isArray(cloud.sets) && cloud.sets.length > 0 && readSets().length === 0) {
-                                writeSets(cloud.sets);
-                            }
-                        }
-                    } catch (e) { /* ignore */ }
-                }
-
-                if (!loaded) {
-                    applyWorkspaceData({
-                        source: DEFAULT_PASSAGE,
-                        title: DEFAULT_TITLE,
-                        instructions: DEFAULT_INSTRUCTIONS,
-                        helperA: DEFAULT_HELPER_A,
-                        helperB: DEFAULT_HELPER_B,
-                    });
-                    // Give first-time users a ready-made split to explore.
-                    state = smartSplit(doc.words, 25);
-                    recountBlanks();
-                    renderCurrentView();
-                    updateUI();
-                }
-            }
-
-            function updateActiveSetBanner() {
-                const sets = readSets();
-                const current = sets.find((s) => s.id === activeSetId);
-                if (current) {
-                    el.activeSetBanner.classList.remove('hidden');
-                    el.activeSetName.textContent = current.name;
+                if (infoGapSetsLib) {
+                    infoGapSetsLib.markDirty();
                 } else {
-                    activeSetId = null;
-                    el.activeSetBanner.classList.add('hidden');
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getWorkspaceData())); } catch (e) { /* ignore */ }
                 }
             }
 
-            function renderLibrary() {
-                const sets = readSets();
-                const sort = el.librarySort.value;
-                if (sort === 'recent') sets.sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0));
-                else if (sort === 'alpha') sets.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-                else if (sort === 'popular') sets.sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0));
-
-                updateActiveSetBanner();
-
-                if (!sets.length) {
-                    el.libraryList.innerHTML = `<p class="text-xs font-semibold text-slate-400 text-center py-3">No saved sets yet. Use <b>Save As</b> to keep this activity.</p>`;
-                    return;
-                }
-
-                el.libraryList.innerHTML = sets.map((s) => {
-                    const isActive = s.id === activeSetId;
-                    const st = Array.isArray(s.state) ? s.state : [];
-                    const aBlanks = st.filter((x) => x === 1).length;
-                    const bBlanks = st.filter((x) => x === 2).length;
-                    return `
-                        <div class="flex items-center gap-2 p-2 rounded-xl border-2 ${isActive ? 'border-blue bg-blue/10' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60'} hover:border-blue transition-colors">
-                            <button type="button" data-load-id="${esc(s.id)}" class="flex-1 text-left min-w-0">
-                                <p class="text-xs font-extrabold truncate flex items-center gap-1.5">
-                                    <span></span>
-                                    ${isActive ? '<span class="px-1.5 rounded bg-blue text-white text-[9px] uppercase">Active</span>' : ''}
-                                </p>
-                                <p class="text-[10px] font-bold text-slate-400">A: ${aBlanks} blanks · B: ${bBlanks} blanks</p>
-                            </button>
-                            <button type="button" data-delete-id="${esc(s.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-pink hover:bg-pink/10 transition-colors" title="Delete set">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>
-                    `;
-                }).join('');
-
-                const loadBtns = el.libraryList.querySelectorAll('[data-load-id]');
-                sets.forEach((s, idx) => {
-                    const span = loadBtns[idx]?.querySelector('p span:first-child');
-                    if (span) span.textContent = s.name;
+            function initInfoGapSetsLibrary() {
+                if (!window.KlassKitSets) return null;
+                return window.KlassKitSets.create({
+                    id: 'infogap-sets-library',
+                    appId: 'info-gap',
+                    title: 'My Library',
+                    accentColor: 'blue',
+                    unitLabel: 'activity',
+                    unitLabelPlural: 'activities',
+                    untitledLabel: 'Untitled Info Gap',
+                    mountBar: '#sets-library-slot',
+                    storageKey: STORAGE_KEY,
+                    libraryKey: SETS_KEY,
+                    cloudToolKey: CLOUD_TOOL_KEY,
+                    getWorkspace: () => getWorkspaceData(),
+                    deserializeSet: (rec) => ({
+                        ...rec,
+                        title: rec.sheetTitle ?? rec.title ?? rec.name ?? DEFAULT_TITLE
+                    }),
+                    getSetMeta: (s) => {
+                        const st = Array.isArray(s.state) ? s.state : [];
+                        const a = st.filter((x) => x === 1).length;
+                        const b = st.filter((x) => x === 2).length;
+                        return `A: ${a} blanks · B: ${b} blanks`;
+                    },
+                    applyWorkspace(data, ctx) {
+                        if (!data || typeof data !== 'object') return;
+                        applyWorkspaceData(data, { keepPrefs: ctx?.source === 'library' });
+                    },
+                    createBlankWorkspace() {
+                        applyWorkspaceData({
+                            source: '',
+                            title: '',
+                            instructions: DEFAULT_INSTRUCTIONS,
+                            helperA: '',
+                            helperB: '',
+                            activeSetId: null,
+                        }, { keepPrefs: true });
+                        setView('editor');
+                        el.source.focus();
+                    },
+                    onToast: (msg, type) => showToast(msg, type)
                 });
-
-                if (window.lucide) window.lucide.createIcons();
             }
 
             // ----- Undo -----
@@ -2308,7 +2123,7 @@ Nico helps his aunt. He waters the plants, feeds the horses, and feeds the cows.
                 const t = e.target;
                 const typing = t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['radio', 'checkbox', 'range'].includes(t.type)) || t.tagName === 'SELECT' || t.isContentEditable);
                 if (typing) return;
-                if (!$('confirmModal').classList.contains('hidden') || !$('saveModal').classList.contains('hidden') || !helpModal.classList.contains('hidden')) return;
+                if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open') || !helpModal.classList.contains('hidden')) return;
                 if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
                 if (e.ctrlKey || e.metaKey || e.altKey) return;
                 const idx = ['1', '2', '3', '4'].indexOf(e.key);
@@ -2324,7 +2139,7 @@ Nico helps his aunt. He waters the plants, feeds the horses, and feeds the cows.
                     const ok = await showConfirm('Load Example?', 'Replace the current passage, title, instructions and question helpers with the example?', 'Load Example');
                     if (!ok) return;
                 }
-                activeSetId = null;
+                if (infoGapSetsLib) infoGapSetsLib.detachActiveSet();
                 applyWorkspaceData({
                     source: DEFAULT_PASSAGE,
                     title: DEFAULT_TITLE,
@@ -2337,7 +2152,7 @@ Nico helps his aunt. He waters the plants, feeds the horses, and feeds the cows.
                 state = smartSplit(doc.words, Number(el.density.value) || 25);
                 recountBlanks();
                 syncSpans();
-                renderLibrary();
+                persistState();
                 showToast('Example loaded with a smart split', 'success');
             };
             el.loadExample.addEventListener('click', loadExample);
@@ -2353,118 +2168,9 @@ Nico helps his aunt. He waters the plants, feeds the horses, and feeds the cows.
                 el.source.focus();
             });
 
-            // Saved Sets actions
-            el.newSet.addEventListener('click', async () => {
-                const ok = await showConfirm('Start New Activity?', 'Clear the current passage and start a fresh Info Gap activity? (Saved sets are kept.)', 'Start New');
-                if (!ok) return;
-                activeSetId = null;
-                applyWorkspaceData({
-                    source: '',
-                    title: '',
-                    instructions: DEFAULT_INSTRUCTIONS,
-                    helperA: '',
-                    helperB: '',
-                    activeSetId: null,
-                }, { keepPrefs: true });
-                setView('editor');
-                renderLibrary();
-                persistState();
-                showToast('New workspace ready', 'info');
-                el.source.focus();
-            });
-
-            el.saveSet.addEventListener('click', () => {
-                flushRebuild();
-                const modal = $('saveModal');
-                const input = $('save-set-input');
-                const current = readSets().find((s) => s.id === activeSetId);
-                input.value = current ? current.name : el.title.value.trim();
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                setTimeout(() => { input.focus(); input.select(); }, 50);
-            });
-
-            const closeSaveModal = () => {
-                const modal = $('saveModal');
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            };
-
-            $('save-modal-cancel').addEventListener('click', closeSaveModal);
-            $('saveModal').addEventListener('click', (e) => { if (e.target === $('saveModal')) closeSaveModal(); });
-
-            const confirmSaveSet = () => {
-                const name = $('save-set-input').value.trim();
-                if (!name) {
-                    showToast('Please enter an activity name', 'warning');
-                    return;
-                }
-                const sets = readSets();
-                const now = Date.now();
-                const id = 'ig_' + now;
-                sets.push({
-                    id,
-                    name,
-                    ...getWorkspaceData(),
-                    createdAt: now,
-                    lastUsed: now,
-                    usageCount: 1
-                });
-                activeSetId = id;
-                writeSets(sets);
-                closeSaveModal();
-                renderLibrary();
-                persistState();
-                showToast(`Saved "${name}"`, 'success');
-            };
-
-            $('save-modal-confirm').addEventListener('click', confirmSaveSet);
-            $('save-set-input').addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') { e.preventDefault(); confirmSaveSet(); }
-                if (e.key === 'Escape') closeSaveModal();
-            });
-
-            el.closeSet.addEventListener('click', () => {
-                activeSetId = null;
-                renderLibrary();
-                persistState();
-                showToast('Detached — changes no longer update the saved set', 'info');
-            });
-
-            el.librarySort.addEventListener('change', renderLibrary);
-
-            el.libraryList.addEventListener('click', async (e) => {
-                const loadBtn = e.target.closest('[data-load-id]');
-                if (loadBtn) {
-                    const id = loadBtn.getAttribute('data-load-id');
-                    const sets = readSets();
-                    const item = sets.find((s) => s.id === id);
-                    if (!item) return;
-                    activeSetId = id;
-                    item.lastUsed = Date.now();
-                    item.usageCount = (item.usageCount || 0) + 1;
-                    writeSets(sets);
-                    applyWorkspaceData({ ...item, activeSetId: id }, { keepPrefs: true });
-                    renderLibrary();
-                    persistState();
-                    showToast(`Loaded "${item.name}"`, 'success');
-                    return;
-                }
-
-                const delBtn = e.target.closest('[data-delete-id]');
-                if (delBtn) {
-                    const id = delBtn.getAttribute('data-delete-id');
-                    const sets = readSets();
-                    const item = sets.find((s) => s.id === id);
-                    if (!item) return;
-                    const ok = await showConfirm('Delete Saved Set?', `Delete "${item.name}" from your saved sets?`, 'Delete');
-                    if (!ok) return;
-                    writeSets(sets.filter((s) => s.id !== id));
-                    if (activeSetId === id) activeSetId = null;
-                    renderLibrary();
-                    persistState();
-                    showToast('Set deleted', 'info');
-                }
+            // Quick New Action
+            el.newSet.addEventListener('click', () => {
+                if (infoGapSetsLib) infoGapSetsLib.createNew();
             });
 
             // ----- Guided Bulk Import & Starter Presets -----
@@ -2647,64 +2353,55 @@ B> What kind of muffins does he bake? (Answer: banana)`;
                     const items = result.items || [];
                     if (!items.length) return false;
 
-                    let loadedSetId = null;
-                    if (opts.saveToLibrary || items.length > 1) {
-                        const sets = readSets();
-                        const baseNow = Date.now();
-                        items.forEach((item, idx) => {
-                            const id = 'ig_' + baseNow + '_' + idx;
-                            if (idx === 0) loadedSetId = id;
-                            const hasMarkers = (item.aBlanks + item.bBlanks) > 0;
-                            sets.push({
-                                id,
-                                name: item.level ? `[${item.level}] ${item.title}` : item.title,
-                                ...getWorkspaceData(),
-                                title: item.title,
-                                instructions: item.instructions,
-                                source: item.source,
-                                stateSource: item.source,
-                                state: hasMarkers ? item.state : Array.from(smartSplit(parse(item.source).words, Number(el.density.value) || 25)),
-                                helperAOn: Boolean(item.helperA),
-                                helperA: item.helperA,
-                                helperBOn: Boolean(item.helperB),
-                                helperB: item.helperB,
-                                activeSetId: id,
-                                createdAt: baseNow + idx,
-                                lastUsed: baseNow + (items.length - idx),
-                                usageCount: idx === 0 ? 1 : 0,
-                            });
-                        });
-                        writeSets(sets);
-                    }
+                    const toPayload = (item) => {
+                        const hasMarkers = (item.aBlanks + item.bBlanks) > 0;
+                        const computedState = hasMarkers
+                            ? item.state
+                            : Array.from(smartSplit(parse(item.source).words, Number(el.density.value) || 25));
+                        return {
+                            ...getWorkspaceData(),
+                            title: item.title,
+                            instructions: item.instructions,
+                            source: item.source,
+                            stateSource: item.source,
+                            state: computedState,
+                            helperAOn: Boolean(item.helperA || !item.helperB),
+                            helperA: item.helperA,
+                            helperBOn: Boolean(item.helperB || !item.helperA),
+                            helperB: item.helperB,
+                        };
+                    };
 
                     const first = items[0];
-                    const hasMarkers = (first.aBlanks + first.bBlanks) > 0;
-                    const savedFirst = loadedSetId ? readSets().find((s) => s.id === loadedSetId) : null;
-                    const firstState = savedFirst ? savedFirst.state : first.state;
+                    const firstPayload = toPayload(first);
 
-                    activeSetId = loadedSetId;
-                    applyWorkspaceData({
-                        source: first.source,
-                        stateSource: first.source,
-                        state: firstState,
-                        title: first.title,
-                        instructions: first.instructions,
-                        helperAOn: Boolean(first.helperA || !first.helperB),
-                        helperA: first.helperA,
-                        helperBOn: Boolean(first.helperB || !first.helperA),
-                        helperB: first.helperB,
-                        activeSetId: loadedSetId,
-                    }, { keepPrefs: true });
-
-                    if (!hasMarkers && !savedFirst) {
-                        state = smartSplit(doc.words, Number(el.density.value) || 25);
-                        recountBlanks();
-                        syncSpans();
+                    if ((opts.saveToLibrary || items.length > 1) && infoGapSetsLib) {
+                        for (let i = items.length - 1; i >= 1; i--) {
+                            const extraItem = items[i];
+                            const setName = extraItem.level ? `[${extraItem.level}] ${extraItem.title}` : extraItem.title;
+                            await infoGapSetsLib.saveSetWithTitle(setName, {
+                                saveAsCopy: true,
+                                data: toPayload(extraItem),
+                                activate: false,
+                                silent: true,
+                            });
+                        }
+                        const firstName = first.level ? `[${first.level}] ${first.title}` : first.title;
+                        const savedFirst = await infoGapSetsLib.saveSetWithTitle(firstName, {
+                            saveAsCopy: true,
+                            data: firstPayload,
+                            activate: true,
+                            silent: true,
+                        });
+                        applyWorkspaceData({ ...firstPayload, activeSetId: savedFirst?.id ?? null }, { keepPrefs: true });
+                    } else {
+                        if (infoGapSetsLib) infoGapSetsLib.detachActiveSet();
+                        applyWorkspaceData({ ...firstPayload, activeSetId: null }, { keepPrefs: true });
                     }
 
                     setView('editor');
-                    renderLibrary();
                     persistState();
+                    infoGapSetsLib?.renderBar();
 
                     if (items.length === 1) {
                         showToast(`Imported "${first.title}"`, 'success');
@@ -2732,7 +2429,7 @@ B> What kind of muffins does he bake? (Answer: banana)`;
                             ? extracted.states
                             : Array.from(smartSplit(parsedDoc.words, Number(el.density.value) || 25));
 
-                        activeSetId = null;
+                        if (infoGapSetsLib) infoGapSetsLib.detachActiveSet();
                         applyWorkspaceData({
                             title: preset.title,
                             instructions: preset.instructions || DEFAULT_INSTRUCTIONS,
@@ -2745,8 +2442,8 @@ B> What kind of muffins does he bake? (Answer: banana)`;
                             helperB: preset.helperB || '',
                             activeSetId: null,
                         }, { keepPrefs: true });
-                        renderLibrary();
                         persistState();
+                        infoGapSetsLib?.renderBar();
                         showToast(`Loaded "${preset.title}" (${preset.level})`, 'success');
                     },
                 });
@@ -2793,16 +2490,35 @@ B> What kind of muffins does he bake? (Answer: banana)`;
 
             // ----- Startup -----
             (async function init() {
-                if (typeof requireAuth === 'function') await requireAuth();
                 updateDensityLabel();
                 updateTabs();
-                await loadPersistedState();
-                await loadStarterPresets();
+                infoGapSetsLib = initInfoGapSetsLibrary();
+                const boot = infoGapSetsLib ? infoGapSetsLib.initLocal() : null;
+                if (boot && boot.workspace) {
+                    applyWorkspaceData(boot.workspace);
+                } else {
+                    applyWorkspaceData({
+                        source: DEFAULT_PASSAGE,
+                        title: DEFAULT_TITLE,
+                        instructions: DEFAULT_INSTRUCTIONS,
+                        helperA: DEFAULT_HELPER_A,
+                        helperB: DEFAULT_HELPER_B,
+                    });
+                    state = smartSplit(doc.words, 25);
+                    recountBlanks();
+                    renderCurrentView();
+                    updateUI();
+                }
                 syncPageSetup();
                 el.theme.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
-                renderLibrary();
                 applyPreviewZoom();
                 if (window.lucide) window.lucide.createIcons();
+                infoGapSetsLib?.renderBar();
+
+                loadStarterPresets();
+                if (infoGapSetsLib) {
+                    infoGapSetsLib.syncFromCloud().catch(() => {});
+                }
             })();
         })();
     </script>

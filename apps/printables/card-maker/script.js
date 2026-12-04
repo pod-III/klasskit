@@ -47,31 +47,10 @@ function showToast(message, type = "info") {
 }
 
 function showConfirm(title, message) {
-    return new Promise((resolve) => {
-        const modal = document.getElementById('confirmModal');
-        const titleEl = document.getElementById('confirmTitle');
-        const msgEl = document.getElementById('confirmMessage');
-        const yesBtn = document.getElementById('confirmBtnYes');
-        const noBtn = document.getElementById('confirmBtnNo');
-
-        titleEl.textContent = title;
-        msgEl.textContent = message;
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        lucide.createIcons();
-
-        const cleanup = (value) => {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            yesBtn.onclick = null;
-            noBtn.onclick = null;
-            resolve(value);
-        };
-
-        yesBtn.onclick = () => cleanup(true);
-        noBtn.onclick = () => cleanup(false);
-        modal.onclick = (e) => { if(e.target === modal) cleanup(false); };
-    });
+    if (cmSetsLib && typeof cmSetsLib.confirm === "function") {
+        return cmSetsLib.confirm(title, message, "Confirm", "triangle-alert", "pink");
+    }
+    return Promise.resolve(window.confirm(message || title));
 }
 
 // --- Core Functions ---
@@ -215,476 +194,76 @@ async function resolveCardImage(src) {
     return src;
 }
 
-// Card Sets CRUD
-async function saveCardSetToDB(name, stateData, existingId = null) {
-    if (!isSandbox()) {
-        const user = await getCloudUser();
-        if (!user) return null;
-        
-        const set = {
-            user_id: user.id,
-            name,
-            state_data: sanitizeCloudPayload(stateData),
-            last_used: new Date().toISOString()
-        };
+// --- Standardized Library & Cloud Persistence ---
+const CM_LOCAL_KEY = 'flashcard_klasskit_state_v5';
+const CM_SETS_KEY = 'klasskit_card_maker_sets_v1';
+const CM_CLOUD_KEY = 'card_maker_state';
 
-        if (existingId) {
-            // Update
-            const { data, error } = await db.from('tools_cardmaker')
-                .update({ name, state_data: set.state_data, last_used: set.last_used })
-                .eq('id', existingId)
-                .eq('user_id', user.id)
-                .select('id').single();
-            if (error) { console.error(error); return null; }
-            return data.id;
-        } else {
-            // Insert
-            const { data, error } = await db.from('tools_cardmaker')
-                .insert([set])
-                .select('id').single();
-            if (error) { console.error(error); return null; }
-            return data.id;
-        }
-    }
+let cmSetsLib = null;
+let cmInitializing = true;
 
-    const localDb = await initDB();
-    const tx = localDb.transaction(SETS_STORE, 'readwrite');
-    const store = tx.objectStore(SETS_STORE);
-    
-    const set = { 
-        name, 
-        stateData, 
-        createdAt: Date.now(),
-        lastUsed: Date.now(),
-        usageCount: 1
-    };
-
-    if (existingId) {
-        // If updating, preserve createdAt and increment usage
-        return new Promise((resolve) => {
-            const req = store.get(existingId);
-            req.onsuccess = () => {
-                const old = req.result;
-                if (old) {
-                    set.id = existingId;
-                    set.createdAt = old.createdAt || Date.now();
-                    set.usageCount = (old.usageCount || 0) + 1;
-                }
-                store.put(set);
-                tx.oncomplete = () => resolve(set.id);
-            };
-        });
-    }
-
-    const req = store.add(set);
-    return new Promise(r => { 
-        req.onsuccess = (e) => r(e.target.result); 
-    });
+function isCmUuid(id) {
+    if (typeof id !== 'string') return false;
+    if (typeof isValidUuid === 'function') return isValidUuid(id);
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 }
 
-async function updateLibraryItem(id, data) {
-    if (!isSandbox()) {
-        const user = await getCloudUser();
-        if (!user) return;
-        const updateData = {};
-        if (data.usageCount !== undefined) {
-            // We fetch current usage count and increment, but for simplicity let's just do a direct call or rely on an RPC. 
-            // In lieu of RPC, we fetch and update if needed, but for 'lastUsed' we can just update it.
-            updateData.last_used = new Date().toISOString();
-        }
-        if (data.stateData) updateData.state_data = sanitizeCloudPayload(data.stateData);
-        if (data.name) updateData.name = data.name;
-
-        await db.from('tools_cardmaker')
-            .update(updateData)
-            .eq('id', id)
-            .eq('user_id', user.id);
-        return;
-    }
-
-    const localDb = await initDB();
-    const tx = localDb.transaction(SETS_STORE, 'readwrite');
-    const store = tx.objectStore(SETS_STORE);
-    
+function readLegacyCardSetsFromIDB() {
     return new Promise((resolve) => {
-        const req = store.get(id);
-        req.onsuccess = () => {
-            const item = req.result;
-            if (item) {
-                const updated = { ...item, ...data, lastUsed: Date.now() };
-                store.put(updated);
+        if (typeof indexedDB === 'undefined') {
+            resolve([]);
+            return;
+        }
+        initDB().then((localDb) => {
+            if (!localDb.objectStoreNames.contains(SETS_STORE)) {
+                resolve([]);
+                return;
             }
-            resolve();
-        };
+            const r = localDb.transaction(SETS_STORE, 'readonly').objectStore(SETS_STORE).getAll();
+            r.onsuccess = () => resolve(Array.isArray(r.result) ? r.result : []);
+            r.onerror = () => resolve([]);
+        }).catch(() => resolve([]));
     });
 }
 
-async function getAllCardSets() {
-    if (!isSandbox()) {
-        const user = await getCloudUser();
-        if (!user) return [];
-        const { data, error } = await db.from('tools_cardmaker')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('last_used', { ascending: false });
-        if (error) { console.error(error); return []; }
-        return data.map(d => ({
-            id: d.id,
-            name: d.name,
-            stateData: d.state_data,
-            usageCount: d.usage_count || 0,
-            lastUsed: new Date(d.last_used).getTime(),
-            createdAt: new Date(d.created_at).getTime()
-        }));
-    }
-
-    try {
-        const localDb = await initDB();
-        return new Promise((res) => { 
-            const r = localDb.transaction(SETS_STORE, 'readonly').objectStore(SETS_STORE).getAll(); 
-            r.onsuccess = () => {
-                let sets = r.result || [];
-                // Backwards Compatibility
-                sets.forEach(set => {
-                    if (!set.lastUsed) set.lastUsed = set.createdAt || Date.now();
-                    if (!set.usageCount) set.usageCount = 0;
-                });
-                res(sets);
-            };
-            r.onerror = () => res([]); 
-        });
-    } catch(e) { return []; }
-}
-async function deleteCardSet(id) {
-    if (!isSandbox()) {
-        const user = await getCloudUser();
-        if (user) {
-            deleteFolder(`${user.id}/card_maker/${id}`).catch(e => console.warn("Cloud folder delete failed", e));
-            await db.from('tools_cardmaker').delete().eq('id', id).eq('user_id', user.id);
-        }
-        return;
-    }
-
-    const localDb = await initDB();
-    const tx = localDb.transaction(SETS_STORE, 'readwrite');
-    tx.objectStore(SETS_STORE).delete(id);
-    return new Promise(r => { tx.oncomplete = r; });
-}
-
-async function renderCardSets() {
-    const list = document.getElementById('sets-list');
-    if (!list) return;
-    let sets = await getAllCardSets();
-    if (sets.length === 0) { list.innerHTML = '<p class="text-slate-400 text-[10px] italic">No saved sets yet.</p>'; return; }
-    
-    // Sort sets
-    if (state.sortMode === 'recent') sets.sort((a, b) => b.lastUsed - a.lastUsed);
-    else if (state.sortMode === 'alpha') sets.sort((a, b) => a.name.localeCompare(b.name));
-    else if (state.sortMode === 'popular') sets.sort((a, b) => b.usageCount - a.usageCount);
-
-    list.innerHTML = '';
-    sets.forEach(set => {
-        const isActive = state.activeId === set.id;
-        const item = document.createElement('div');
-        item.className = `flex items-center gap-2 p-2 border-2 rounded-lg transition-all ${isActive ? 'bg-brand-blue/5 border-brand-blue/40 shadow-neo-sm' : 'bg-slate-50 dark:bg-slate-800 border-brand-dark/10 dark:border-slate-600 hover:border-brand-blue/40'}`;
-        
-        const pageCount = set.stateData?.pages?.length || 0;
-        const cardCount = set.stateData?.pages?.reduce((a, p) => a + p.length, 0) || 0;
-        
-        item.innerHTML = `
-            <div class="flex-1 min-w-0 cursor-pointer" onclick="loadCardSetFromList(${typeof set.id === 'string' ? `'${set.id}'` : set.id})">
-                <div class="flex items-center gap-1.5">
-                    <p class="text-xs font-bold text-brand-dark dark:text-white truncate">${set.name}</p>
-                    ${isActive ? '<span class="px-1 py-0.5 rounded bg-brand-blue text-white text-[7px] font-bold uppercase shrink-0">Active</span>' : ''}
-                </div>
-                <p class="text-[9px] text-slate-400 truncate">${pageCount} page(s), ${cardCount} card(s)</p>
-            </div>
-            <button class="set-load p-1.5 bg-brand-blue/10 text-brand-blue rounded-md border border-brand-blue/20 hover:bg-brand-blue hover:text-white transition-all" title="Load">
-                <i data-lucide="upload" class="w-3 h-3 pointer-events-none"></i>
-            </button>
-            <button class="set-del p-1.5 bg-brand-pink/10 text-brand-pink rounded-md border border-brand-pink/20 hover:bg-brand-pink hover:text-white transition-all" title="Delete">
-                <i data-lucide="trash-2" class="w-3 h-3 pointer-events-none"></i>
-            </button>`;
-        
-        item.querySelector('.set-load').onclick = () => loadCardSetFromList(set.id);
-        item.querySelector('.set-del').onclick = async (e) => { 
-            e.stopPropagation();
-            const confirmed = await showConfirm("Delete Set", `Delete "${set.name}"?`);
-            if (confirmed) {
-                await deleteCardSet(set.id); 
-                if (state.activeId === set.id) closeActiveSet();
-                renderCardSets(); 
-            }
-        };
-        list.appendChild(item);
-    });
-    lucide.createIcons();
-}
-
-async function loadCardSetFromList(id) {
-    if (!isSandbox()) {
-        const user = await getCloudUser();
-        if (!user) return;
-        const { data, error } = await db.from('tools_cardmaker')
-            .select('*')
-            .eq('id', id)
-            .eq('user_id', user.id)
-            .single();
-        if (data) {
-            await updateLibraryItem(id, { usageCount: 1 }); // Just to update lastUsed
-            loadCardSet(data.state_data, id, data.name);
-            showToast(`Loaded "${data.name}"`, "success");
-        }
-        return;
-    }
-
-    const localDb = await initDB();
-    const tx = localDb.transaction(SETS_STORE, 'readonly');
-    const store = tx.objectStore(SETS_STORE);
-    const req = store.get(id);
-    req.onsuccess = async () => {
-        const set = req.result;
-        if (set) {
-            // Update metadata
-            await updateLibraryItem(id, { usageCount: (set.usageCount || 0) + 1 });
-            loadCardSet(set.stateData, id, set.name);
-            showToast(`Loaded "${set.name}"`, "success");
-        }
-    };
-}
-
-function loadCardSet(stateData, id = null, name = "") {
-    lastFocusedCard = null;
-    state = { ...state, ...stateData, activeId: id, imagePool: Array.isArray(stateData?.imagePool) ? stateData.imagePool : [] };
-    syncImagePoolFromPages();
-    inputCols.value = state.gridCols || 3;
-    inputRows.value = state.gridRows || 3;
-    renderAllPages(false);
-    setOrientation(state.orientation, false);
-    setImageSize(state.imgHeight, false);
-    setFontSize(state.fontSize, false);
-    setTextAlign(state.textAlign || "center", false);
-    setPictureOutline(state.pictureOutline || "none", false);
-    updateToggleUI();
-    updateActiveIndicator(name);
-    renderCardSets();
-    renderImageTray();
-}
-
-async function saveCurrentSet() {
-    const nameInput = document.getElementById('set-name-input');
-    const name = nameInput.value.trim();
-    if (!name) {
-        showToast("Please enter a set name", "warning");
-        return;
-    }
-    
-    saveState(); // Harvest DOM into state
-    const clone = JSON.parse(JSON.stringify(state));
-    
-    const newId = await saveCardSetToDB(name, clone, state.activeId);
-    state.activeId = newId;
-    nameInput.value = '';
-    
-    updateActiveIndicator(name);
-    renderCardSets();
-    showToast(`Set "${name}" saved`, "success");
-}
-
-function updateActiveIndicator(name) {
-    const indicator = document.getElementById('active-set-indicator');
-    const nameEl = document.getElementById('active-set-name');
-    const saveBtn = document.getElementById('save-btn');
-
-    if (state.activeId && name) {
-        indicator.classList.remove('hidden');
-        nameEl.textContent = name;
-        if (saveBtn) {
-            saveBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> SAVE AS';
-        }
-    } else {
-        indicator.classList.add('hidden');
-        if (saveBtn) {
-            saveBtn.innerHTML = '<i data-lucide="save" class="w-3 h-3"></i> SAVE';
-        }
-    }
-    lucide.createIcons();
-}
-
-function closeActiveSet() {
-    state.activeId = null;
-    updateActiveIndicator();
-    renderCardSets();
-}
-
-function changeSetsSort() {
-    state.sortMode = document.getElementById('sets-sort').value;
-    renderCardSets();
-}
-
-async function syncSetsToCloud() {
-    // No-op: Sets are now saved directly to the database tools_cardmaker table
-}
-
-async function syncStateToCloud() {
-    try {
-        // Strip large dataURLs from cloud sync to avoid payload limits
-        const cloudState = JSON.parse(JSON.stringify(state));
-        cloudState.pages = cloudState.pages.map(page => 
-            page.map(card => ({
+function stripLargeDataUrlsForLS(obj) {
+    const clone = JSON.parse(JSON.stringify(obj || {}));
+    delete clone.activeId;
+    delete clone.sortMode;
+    if (Array.isArray(clone.pages)) {
+        clone.pages = clone.pages.map(page =>
+            (Array.isArray(page) ? page : []).map(card => ({
                 ...card,
-                img: (card.img && card.img.startsWith('http')) ? card.img : "" 
+                img: (card?.img && card.img.startsWith('data:') && card.img.length > 4096) ? '' : (card?.img || '')
             }))
         );
-        cloudState.imagePool = (Array.isArray(cloudState.imagePool) ? cloudState.imagePool : []).filter(
-            item => item?.src && item.src.startsWith('http')
-        );
-        await saveProgress('card_maker_state', cloudState);
-        console.log("✅ Card State synced to cloud");
-    } catch (e) {
-        console.error("Cloud sync failed", e);
     }
+    if (Array.isArray(clone.imagePool)) {
+        clone.imagePool = clone.imagePool
+            .map(item => ({
+                ...item,
+                src: (item?.src && item.src.startsWith('data:') && item.src.length > 4096) ? '' : (item?.src || '')
+            }))
+            .filter(item => item.src);
+    }
+    return clone;
 }
 
-async function loadState() {
-    const dbSaved = await dbGet('cardMakerState');
-    if (dbSaved && typeof dbSaved === 'object') {
-        state = { ...state, ...dbSaved };
-    } else {
-        const saved = localStorage.getItem("flashcard_klasskit_state_v5");
-        if (saved) {
-            try {
-                const parsed = JSON.parse(saved);
-                // Merge saved state with defaults to handle version upgrades
-                state = { ...state, ...parsed };
-            } catch (e) { console.warn("Failed to parse state", e); }
-        }
-    }
-    if (!state.id) state.id = 'cards_' + Date.now();
-    if (!Array.isArray(state.imagePool)) state.imagePool = [];
-    syncImagePoolFromPages();
-
-    // Restore UI Controls
-    inputCols.value = state.gridCols || 3;
-    inputRows.value = state.gridRows || 3;
-
-    // Apply visual settings (without saving again to avoid loops)
-    setOrientation(state.orientation, false);
-    setImageSize(state.imgHeight ?? 50, false);
-    setFontSize(state.fontSize || 2, false);
-    setTextAlign(state.textAlign || "center", false);
-    setPictureOutline(state.pictureOutline || "none", false);
-    updateToggleUI();
-    renderAllPages(false);
-    await renderImageTray();
-
-    // Sync from Cloud
-    try {
-        const cloudState = await loadProgress('card_maker_state');
-        if (cloudState) {
-            // Preserve local IndexedDB / DataURL images that cloud sync intentionally stripped
-            const localPages = Array.isArray(state.pages) ? state.pages : [];
-            const mergedPages = Array.isArray(cloudState.pages)
-                ? cloudState.pages.map((page, pIdx) =>
-                    (Array.isArray(page) ? page : []).map((card, cIdx) => {
-                        const localImg = localPages[pIdx]?.[cIdx]?.img || "";
-                        return {
-                            ...card,
-                            img: card?.img || localImg
-                        };
-                    })
-                )
-                : localPages;
-            const localPool = Array.isArray(state.imagePool) ? state.imagePool : [];
-            const cloudPool = Array.isArray(cloudState.imagePool) ? cloudState.imagePool : [];
-            const seenSrc = new Set(localPool.map(i => i.src));
-            const mergedPool = [...localPool];
-            cloudPool.forEach(item => {
-                if (item?.src && !seenSrc.has(item.src)) {
-                    seenSrc.add(item.src);
-                    mergedPool.push(item);
-                }
-            });
-            state = { ...state, ...cloudState, pages: mergedPages, imagePool: mergedPool };
-            syncImagePoolFromPages();
-            // Reset UI with merged data
-            inputCols.value = state.gridCols || 3;
-            inputRows.value = state.gridRows || 3;
-            setOrientation(state.orientation, false);
-            setImageSize(state.imgHeight ?? 50, false);
-            setFontSize(state.fontSize || 2, false);
-            setTextAlign(state.textAlign || "center", false);
-            setPictureOutline(state.pictureOutline || "none", false);
-            updateToggleUI();
-            renderAllPages(false);
-            await renderImageTray();
-        }
-
-        if (!isSandbox()) {
-            // Migration script: if old sets exist in user_progress, move them to tools_cardmaker
-            const cloudSetsOld = await loadProgress('card_maker_sets');
-            if (cloudSetsOld && cloudSetsOld.length > 0) {
-                const user = await getCloudUser();
-                if (user) {
-                    for (const s of cloudSetsOld) {
-                        await db.from('tools_cardmaker').insert({
-                            user_id: user.id,
-                            name: s.name,
-                            state_data: sanitizeCloudPayload(s.stateData)
-                        });
-                    }
-                    // Clear old progress to avoid migrating twice
-                    localStorage.removeItem('prog_card_maker_sets');
-                    await db.from('user_progress').delete().eq('user_id', user.id).eq('tool_key', 'card_maker_sets');
-                    console.log("✅ Migrated old card sets to tools_cardmaker");
-                }
-            }
-        }
-        
-        // Render sets library
-        renderCardSets();
-
-    } catch (e) {
-        console.error("Cloud load failed:", e);
-    }
-
-    // Restore Active Name if possible
-    if (state.activeId) {
-        const sets = await getAllCardSets();
-        const activeSet = sets.find(s => s.id === state.activeId);
-        if (activeSet) updateActiveIndicator(activeSet.name);
-        else state.activeId = null; // Clean up stale ID
-    }
-
-    // Ensure at least one page exists
-    if (!state.pages || state.pages.length === 0) {
-        state.pages = [[]];
-    }
-    renderAllPages(false);
-    lucide.createIcons();
-}
-
-function saveState() {
-    // Harvest data from DOM
+function harvestCardsFromDOM() {
     const pageWrappers = document.querySelectorAll(".page-wrapper");
+    if (!pageWrappers || pageWrappers.length === 0) return;
     const prevPages = Array.isArray(state.pages) ? state.pages : [];
 
     state.pages = Array.from(pageWrappers).map((wrapper, pIdx) => {
         const cards = [];
-        const cardElements =
-            wrapper.querySelectorAll(".brutalist-card");
+        const cardElements = wrapper.querySelectorAll(".brutalist-card");
 
         cardElements.forEach((card, cIdx) => {
-            const labelElement =
-                card.querySelector(".card-label-input");
-            const textElement = card.querySelector(
-                "[contenteditable]:not(.card-label-input)",
-            );
+            const labelElement = card.querySelector(".card-label-input");
+            const textElement = card.querySelector("[contenteditable]:not(.card-label-input)");
             const imgElement = card.querySelector(".image-preview");
 
-            const label = labelElement
-                ? labelElement.innerText
-                : "";
+            const label = labelElement ? labelElement.innerText : "";
             const text = textElement ? textElement.innerText : "";
             const prevImg = prevPages[pIdx]?.[cIdx]?.img || "";
             const rawAttr = imgElement ? (imgElement.dataset.original || "") : "";
@@ -705,90 +284,440 @@ function saveState() {
         });
         return cards;
     });
+}
 
+function deserializeCmSet(record) {
+    const src = record && record.stateData && typeof record.stateData === 'object' ? record.stateData : (record || {});
+    const clean = JSON.parse(JSON.stringify(src));
+    delete clean.activeId;
+    delete clean.sortMode;
+    return clean;
+}
+
+function normalizeCmLegacySet(raw, fallbackPrefix = 'cm_idb') {
+    if (!raw || typeof raw !== 'object') return null;
+    if (raw._kkSetsV1 || (!raw.stateData && !raw.state_data && Array.isArray(raw.pages))) {
+        return raw;
+    }
+    const sd = (raw.stateData && typeof raw.stateData === 'object')
+        ? raw.stateData
+        : (raw.state_data && typeof raw.state_data === 'object' ? raw.state_data : {});
+    const clean = JSON.parse(JSON.stringify(sd));
+    delete clean.activeId;
+    delete clean.sortMode;
+    const setName = (typeof raw.name === 'string' && raw.name.trim()) || (typeof raw.title === 'string' && raw.title.trim()) || 'Untitled Set';
+    const createdAt = Number(raw.createdAt || raw.created_at) || Date.now();
+    const updated = Number(raw.lastUsed || raw.last_used || raw.updated || raw.updatedAt || createdAt) || createdAt;
+    const legacyId = raw.id != null
+        ? (typeof raw.id === 'string' && isCmUuid(raw.id) ? raw.id : `${fallbackPrefix}_${raw.id}`)
+        : `${fallbackPrefix}_${createdAt}_${setName.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 24)}`;
+    return {
+        ...clean,
+        id: legacyId,
+        name: setName,
+        title: setName,
+        createdAt,
+        updated,
+        updatedAt: updated,
+        lastUsed: updated,
+        usageCount: Number.isFinite(Number(raw.usageCount || raw.usage_count)) ? Math.max(0, Math.floor(Number(raw.usageCount || raw.usage_count))) : 0,
+    };
+}
+
+async function applyCmWorkspaceData(data, ctx = {}) {
+    if (!data || typeof data !== 'object') return;
+    const incoming = deserializeCmSet(data);
+    lastFocusedCard = null;
+    const prevInit = cmInitializing;
+    cmInitializing = true;
+
+    try {
+        if (ctx.source === 'cloud') {
+            const localPages = Array.isArray(state.pages) ? state.pages : [];
+            const mergedPages = Array.isArray(incoming.pages)
+                ? incoming.pages.map((page, pIdx) =>
+                    (Array.isArray(page) ? page : []).map((card, cIdx) => {
+                        const localImg = localPages[pIdx]?.[cIdx]?.img || "";
+                        return {
+                            ...card,
+                            img: card?.img || localImg
+                        };
+                    })
+                )
+                : localPages;
+            const localPool = Array.isArray(state.imagePool) ? state.imagePool : [];
+            const cloudPool = Array.isArray(incoming.imagePool) ? incoming.imagePool : [];
+            const seenSrc = new Set(localPool.map(i => i?.src).filter(Boolean));
+            const mergedPool = [...localPool];
+            cloudPool.forEach(item => {
+                if (item?.src && !seenSrc.has(item.src)) {
+                    seenSrc.add(item.src);
+                    mergedPool.push(item);
+                }
+            });
+            state = { ...state, ...incoming, activeId: null, pages: mergedPages, imagePool: mergedPool };
+        } else {
+            state = {
+                ...state,
+                ...incoming,
+                activeId: null,
+                pages: Array.isArray(incoming.pages) && incoming.pages.length ? incoming.pages : [[]],
+                imagePool: Array.isArray(incoming.imagePool) ? incoming.imagePool : [],
+            };
+        }
+
+        if (!state.id) state.id = 'cards_' + Date.now();
+        syncImagePoolFromPages();
+        if (inputCols) inputCols.value = state.gridCols || 3;
+        if (inputRows) inputRows.value = state.gridRows || 3;
+
+        setOrientation(state.orientation, false);
+        setImageSize(state.imgHeight ?? 50, false);
+        setFontSize(state.fontSize || 2, false);
+        setTextAlign(state.textAlign || "center", false);
+        setPictureOutline(state.pictureOutline || "none", false);
+        updateToggleUI();
+        renderAllPages(false);
+        await renderImageTray();
+        if (ctx.source === 'library' || ctx.source === 'import-json') {
+            await dbPut('cardMakerState', state);
+        }
+    } finally {
+        cmInitializing = prevInit;
+    }
+}
+
+function collectCmMediaUrls(obj) {
+    const urls = [];
+    if (!obj || typeof obj !== 'object') return urls;
+    const sources = [obj, obj.stateData, obj.data, obj.state_data];
+    sources.forEach((src) => {
+        if (!src || typeof src !== 'object') return;
+        if (Array.isArray(src.pages)) {
+            src.pages.forEach((page) => {
+                if (!Array.isArray(page)) return;
+                page.forEach((card) => {
+                    if (card && typeof card.img === 'string' && card.img.includes('klasskit-media')) {
+                        urls.push(card.img);
+                    }
+                });
+            });
+        }
+        if (Array.isArray(src.imagePool)) {
+            src.imagePool.forEach((item) => {
+                if (item && typeof item.src === 'string' && item.src.includes('klasskit-media')) {
+                    urls.push(item.src);
+                }
+            });
+        }
+    });
+    return urls;
+}
+
+function initCardSetsLib() {
+    if (cmSetsLib || !window.KlassKitSets) return cmSetsLib;
+    cmSetsLib = window.KlassKitSets.create({
+        id: 'card-maker-sets',
+        appId: 'card-maker',
+        title: 'My Library',
+        accentColor: 'pink',
+        unitLabel: 'card set',
+        unitLabelPlural: 'card sets',
+        untitledLabel: 'Untitled Set',
+        unsavedSessionLabel: 'Unsaved cards',
+        mountBar: '#sets-library-slot',
+        enableCtrlS: true,
+        storageKey: CM_LOCAL_KEY,
+        libraryKey: CM_SETS_KEY,
+        cloudToolKey: CM_CLOUD_KEY,
+        getWorkspace: () => {
+            harvestCardsFromDOM();
+            return stripLargeDataUrlsForLS(state);
+        },
+        applyWorkspace: (data, ctx) => applyCmWorkspaceData(data, ctx),
+        createBlankWorkspace: async () => {
+            const prevInit = cmInitializing;
+            cmInitializing = true;
+            lastFocusedCard = null;
+            state = {
+                id: 'cards_' + Date.now(),
+                activeId: null,
+                sortMode: state.sortMode || 'recent',
+                orientation: 'portrait',
+                gridCols: 3,
+                gridRows: 3,
+                imgHeight: 50,
+                fontSize: 2,
+                autoFit: false,
+                textAlign: 'center',
+                pictureOutline: 'none',
+                pages: [[]],
+                imagePool: [],
+            };
+            await dbPut('cardMakerState', state);
+            if (inputCols) inputCols.value = state.gridCols;
+            if (inputRows) inputRows.value = state.gridRows;
+            setOrientation(state.orientation, false);
+            setImageSize(state.imgHeight, false);
+            setFontSize(state.fontSize, false);
+            setTextAlign(state.textAlign, false);
+            setPictureOutline(state.pictureOutline, false);
+            updateToggleUI();
+            renderAllPages(false);
+            await renderImageTray();
+            cmInitializing = prevInit;
+        },
+        serializeSet: (payload) => deserializeCmSet(payload),
+        deserializeSet: (record) => deserializeCmSet(record),
+        getSetMeta: (rec) => {
+            const src = rec?.stateData && typeof rec.stateData === 'object' ? rec.stateData : rec;
+            const pageCount = Array.isArray(src?.pages) ? src.pages.length : 0;
+            const cardCount = Array.isArray(src?.pages) ? src.pages.reduce((a, p) => a + (Array.isArray(p) ? p.length : 0), 0) : 0;
+            return `${pageCount} page(s), ${cardCount} card(s)`;
+        },
+        legacyImport: async ({ currentSets, currentWorkspace, deletedIds }) => {
+            const [idbSets, idbState] = await Promise.all([
+                readLegacyCardSetsFromIDB(),
+                dbGet('cardMakerState')
+            ]);
+            const importedSets = [];
+            const existingKeys = new Set((currentSets || []).map((s) => `${s.id}::${s.name || s.title || ''}`));
+            const existingNames = new Set((currentSets || []).map((s) => `${s.name || s.title || ''}::${s.createdAt || ''}`));
+            let mappedActiveId = null;
+            const legacyActiveRaw = currentWorkspace && currentWorkspace.activeId != null
+                ? currentWorkspace.activeId
+                : (idbState && idbState.activeId != null ? idbState.activeId : null);
+
+            for (const raw of idbSets) {
+                const norm = normalizeCmLegacySet(raw, 'cm_idb');
+                if (!norm) continue;
+                if (deletedIds && deletedIds[String(norm.id)]) continue;
+                const nameKey = `${norm.name}::${norm.createdAt || ''}`;
+                if (existingKeys.has(`${norm.id}::${norm.name}`) || existingNames.has(nameKey)) {
+                    if (legacyActiveRaw != null && String(raw.id) === String(legacyActiveRaw)) mappedActiveId = norm.id;
+                    continue;
+                }
+                importedSets.push(norm);
+                if (legacyActiveRaw != null && String(raw.id) === String(legacyActiveRaw)) mappedActiveId = norm.id;
+            }
+
+            const result = {};
+            if (importedSets.length) result.sets = importedSets;
+            const currentHasCards = Array.isArray(currentWorkspace?.pages) && currentWorkspace.pages.some(p => Array.isArray(p) && p.length > 0);
+            if ((!currentWorkspace || !currentHasCards) && idbState && typeof idbState === 'object') {
+                result.workspace = idbState;
+            }
+            if (mappedActiveId) result.activeId = mappedActiveId;
+            return result;
+        },
+        cloudAdapter: {
+            loadAll: async () => {
+                let workspace = null;
+                if (typeof loadProgress === 'function') {
+                    try {
+                        workspace = await loadProgress('card_maker_state');
+                    } catch (_) {}
+                }
+                if (typeof isSandbox === 'function' && isSandbox()) {
+                    return { workspace };
+                }
+                if (typeof db === 'undefined') return { workspace };
+                const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
+                if (!user) return { workspace };
+
+                try {
+                    const cloudSetsOld = typeof loadProgress === 'function' ? await loadProgress('card_maker_sets') : null;
+                    if (Array.isArray(cloudSetsOld) && cloudSetsOld.length > 0) {
+                        for (const s of cloudSetsOld) {
+                            const rawData = s.stateData || s;
+                            await db.from('tools_cardmaker').insert({
+                                user_id: user.id,
+                                name: s.name || 'Imported Set',
+                                state_data: typeof sanitizeCloudPayload === 'function' ? sanitizeCloudPayload(rawData) : rawData
+                            });
+                        }
+                        localStorage.removeItem('prog_card_maker_sets');
+                        await db.from('user_progress').delete().eq('user_id', user.id).eq('tool_key', 'card_maker_sets');
+                    }
+                } catch (e) {
+                    console.warn('[CardSets] Old sets migration warning:', e);
+                }
+
+                const { data, error } = await db.from('tools_cardmaker')
+                    .select('*')
+                    .eq('user_id', user.id)
+                    .order('last_used', { ascending: false });
+                if (error) {
+                    console.error('[CardSets] Cloud load error:', error);
+                    return { workspace };
+                }
+                const sets = (data || []).map((d) => ({
+                    id: d.id,
+                    name: d.name,
+                    title: d.name,
+                    ...(d.state_data || {}),
+                    usageCount: d.usage_count || 0,
+                    lastUsed: new Date(d.last_used).getTime() || Date.now(),
+                    createdAt: new Date(d.created_at).getTime() || Date.now(),
+                    updated: new Date(d.last_used).getTime() || Date.now(),
+                    updatedAt: new Date(d.last_used).getTime() || Date.now(),
+                }));
+                return { sets, workspace };
+            },
+            saveSet: async (record, existingId) => {
+                if ((typeof isSandbox === 'function' && isSandbox()) || typeof db === 'undefined') return null;
+                const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
+                if (!user) return null;
+                const cleanState = deserializeCmSet(record);
+                const payload = typeof sanitizeCloudPayload === 'function' ? sanitizeCloudPayload(cleanState) : cleanState;
+                const row = {
+                    user_id: user.id,
+                    name: record.name || record.title || 'Untitled Set',
+                    state_data: payload,
+                    last_used: new Date().toISOString()
+                };
+                if (existingId && isCmUuid(String(existingId))) {
+                    const { data, error } = await db.from('tools_cardmaker')
+                        .update({ name: row.name, state_data: row.state_data, last_used: row.last_used })
+                        .eq('id', existingId)
+                        .eq('user_id', user.id)
+                        .select('id').single();
+                    if (error) { console.error(error); return null; }
+                    return data?.id || null;
+                }
+                const { data, error } = await db.from('tools_cardmaker')
+                    .insert([row])
+                    .select('id').single();
+                if (error) { console.error(error); return null; }
+                return data?.id || null;
+            },
+            touchSet: async (record) => {
+                if ((typeof isSandbox === 'function' && isSandbox()) || typeof db === 'undefined') return;
+                if (!record?.id || !isCmUuid(String(record.id))) return;
+                const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
+                if (!user) return;
+                await db.from('tools_cardmaker')
+                    .update({ last_used: new Date().toISOString() })
+                    .eq('id', record.id)
+                    .eq('user_id', user.id);
+            },
+            deleteSet: async (id, rec) => {
+                if ((typeof isSandbox === 'function' && isSandbox()) || typeof db === 'undefined') return;
+                const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
+                if (!user) return;
+                const candidateUrls = Array.from(new Set(collectCmMediaUrls(rec)));
+                if (candidateUrls.length > 0 && typeof deleteMediaFromUrl === 'function') {
+                    const referenced = new Set(collectCmMediaUrls(state));
+                    (cmSetsLib?.getSets() || []).forEach((s) => {
+                        if (!s || String(s.id) === String(id)) return;
+                        collectCmMediaUrls(s).forEach((u) => referenced.add(u));
+                    });
+                    candidateUrls.forEach((url) => {
+                        if (!referenced.has(url)) {
+                            deleteMediaFromUrl(url).catch(e => console.warn("Cloud media delete failed", e));
+                        }
+                    });
+                }
+                if (isCmUuid(String(id))) {
+                    await db.from('tools_cardmaker').delete().eq('id', id).eq('user_id', user.id);
+                }
+            },
+            saveWorkspace: async (ws) => {
+                if (typeof saveProgress !== 'function') return;
+                const cloudState = JSON.parse(JSON.stringify(ws || state));
+                cloudState.pages = (Array.isArray(cloudState.pages) ? cloudState.pages : []).map(page =>
+                    (Array.isArray(page) ? page : []).map(card => ({
+                        ...card,
+                        img: (card?.img && card.img.startsWith('http')) ? card.img : ""
+                    }))
+                );
+                cloudState.imagePool = (Array.isArray(cloudState.imagePool) ? cloudState.imagePool : []).filter(
+                    item => item?.src && item.src.startsWith('http')
+                );
+                await saveProgress('card_maker_state', cloudState);
+            }
+        },
+        exportSetPayload: (wsOrRec, title) => ({
+            klasskitApp: 'card-maker',
+            version: 1,
+            title: title || 'Flashcards',
+            exportedAt: new Date().toISOString(),
+            data: deserializeCmSet(wsOrRec),
+        }),
+        importSetPayload: async (parsed) => {
+            const candidate = (parsed && parsed.data && typeof parsed.data === 'object')
+                ? parsed.data
+                : (parsed && parsed.stateData && typeof parsed.stateData === 'object' ? parsed.stateData : parsed);
+            if (!candidate || typeof candidate !== 'object' || !Array.isArray(candidate.pages)) {
+                showToast("Error loading file. Check JSON format.", "error");
+                return false;
+            }
+            await applyCmWorkspaceData(candidate, { source: 'import-json' });
+            return { title: parsed.title || parsed.name || 'Imported Flashcards' };
+        },
+        onToast: (msg, type) => showToast(msg, type),
+    });
+    return cmSetsLib;
+}
+
+async function loadState() {
+    initCardSetsLib();
+    cmInitializing = true;
+
+    const boot = cmSetsLib ? cmSetsLib.initLocal() : { workspace: null };
+    const idbSaved = await dbGet('cardMakerState');
+
+    if (boot && boot.workspace) {
+        // Hydrate any >4KB data: URLs stripped from LocalStorage mirror from IndexedDB if present
+        if (idbSaved && Array.isArray(idbSaved.pages) && Array.isArray(boot.workspace.pages)) {
+            boot.workspace.pages = boot.workspace.pages.map((page, pIdx) =>
+                (Array.isArray(page) ? page : []).map((card, cIdx) => {
+                    const idbImg = idbSaved.pages[pIdx]?.[cIdx]?.img || '';
+                    return { ...card, img: card?.img || idbImg };
+                })
+            );
+            if (Array.isArray(idbSaved.imagePool)) {
+                const seen = new Set((boot.workspace.imagePool || []).map(i => i?.src).filter(Boolean));
+                const extra = idbSaved.imagePool.filter(i => i?.src && !seen.has(i.src));
+                boot.workspace.imagePool = [...(boot.workspace.imagePool || []), ...extra];
+            }
+        }
+        await applyCmWorkspaceData(boot.workspace, { source: 'local' });
+    } else if (idbSaved && typeof idbSaved === 'object') {
+        await applyCmWorkspaceData(idbSaved, { source: 'local' });
+    } else {
+        if (!state.id) state.id = 'cards_' + Date.now();
+        if (!Array.isArray(state.imagePool)) state.imagePool = [];
+        syncImagePoolFromPages();
+        inputCols.value = state.gridCols || 3;
+        inputRows.value = state.gridRows || 3;
+        setOrientation(state.orientation, false);
+        setImageSize(state.imgHeight ?? 50, false);
+        setFontSize(state.fontSize || 2, false);
+        setTextAlign(state.textAlign || "center", false);
+        setPictureOutline(state.pictureOutline || "none", false);
+        updateToggleUI();
+        if (!state.pages || state.pages.length === 0) state.pages = [[]];
+        renderAllPages(false);
+        await renderImageTray();
+    }
+
+    cmInitializing = false;
+    cmSetsLib?.renderBar();
+    if (cmSetsLib) {
+        await cmSetsLib.runLegacyImport();
+        await cmSetsLib.syncFromCloud();
+    }
+    lucide.createIcons();
+}
+
+function saveState() {
+    harvestCardsFromDOM();
     // Persist full state (including image references) to IndexedDB first
     dbPut('cardMakerState', state);
-
-    // Mirror lightweight state to localStorage without risking QuotaExceededError
-    try {
-        const lsCopy = {
-            ...state,
-            pages: state.pages.map(page =>
-                page.map(card => ({
-                    ...card,
-                    img: (card.img && card.img.startsWith('data:') && card.img.length > 4096) ? '' : card.img
-                }))
-            ),
-            imagePool: (Array.isArray(state.imagePool) ? state.imagePool : []).map(item => ({
-                ...item,
-                src: (item?.src && item.src.startsWith('data:') && item.src.length > 4096) ? '' : item.src
-            })).filter(item => item.src)
-        };
-        localStorage.setItem(
-            "flashcard_klasskit_state_v5",
-            JSON.stringify(lsCopy),
-        );
-    } catch (e) {
-        console.warn("localStorage state mirror skipped:", e);
+    if (!cmInitializing && cmSetsLib) {
+        cmSetsLib.markDirty();
     }
-
-    // Auto-save to Library if active
-    if (state.activeId) {
-        updateLibraryItem(state.activeId, { stateData: JSON.parse(JSON.stringify(state)) });
-    }
-
-    // Sync to Cloud (Debounced)
-    if (window.cloudSaveTimeout) clearTimeout(window.cloudSaveTimeout);
-    window.cloudSaveTimeout = setTimeout(() => syncStateToCloud(), 2000);
-}
-
-function exportData() {
-    saveState(); // Ensure latest
-    const dataStr =
-        "data:text/json;charset=utf-8," +
-        encodeURIComponent(JSON.stringify(state));
-    const downloadAnchorNode = document.createElement("a");
-    downloadAnchorNode.setAttribute("href", dataStr);
-    const date = new Date().toISOString().slice(0, 10);
-    downloadAnchorNode.setAttribute(
-        "download",
-        `Flashcards_KlassKit_${date}.json`,
-    );
-    document.body.appendChild(downloadAnchorNode); // required for firefox
-    downloadAnchorNode.click();
-    downloadAnchorNode.remove();
-}
-
-function importData(input) {
-    const file = input.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-        try {
-            const parsed = JSON.parse(e.target.result);
-            state = { ...state, ...parsed, imagePool: Array.isArray(parsed?.imagePool) ? parsed.imagePool : [] };
-            syncImagePoolFromPages();
-
-            // Update UI inputs
-            inputCols.value = state.gridCols;
-            inputRows.value = state.gridRows;
-
-            renderAllPages();
-            renderImageTray();
-            // Apply settings
-            setOrientation(state.orientation);
-            setImageSize(state.imgHeight);
-            setFontSize(state.fontSize);
-            updateToggleUI();
-
-            showToast("Flashcards loaded successfully!", "success");
-        } catch (err) {
-            showToast("Error loading file. Check JSON format.", "error");
-            console.error(err);
-        }
-    };
-    reader.readAsText(file);
-    input.value = ""; // Reset input
 }
 
 // --- Page Manipulation ---
@@ -1622,8 +1551,10 @@ async function resetTool() {
 
     if (confirmed) {
         lastFocusedCard = null;
+        cmSetsLib?.detachActiveSet();
         // Reset state to defaults
         state = {
+            id: state.id || ('cards_' + Date.now()),
             activeId: null,
             sortMode: state.sortMode || 'recent',
             orientation: "portrait",
@@ -1638,9 +1569,6 @@ async function resetTool() {
             imagePool: [],
         };
 
-        // Update local storage
-        localStorage.removeItem("flashcard_klasskit_state_v5");
-        
         // Update IndexedDB
         await dbPut('cardMakerState', state);
 
@@ -1653,16 +1581,11 @@ async function resetTool() {
         setImageSize(state.imgHeight, false);
         setFontSize(state.fontSize, false);
         updateToggleUI();
-        
+
+        cmSetsLib?.markDirty();
+        cmSetsLib?.syncNow();
         showToast("Workspace cleared", "success");
 
-        // Update Cloud State (Background)
-        try {
-            saveProgress('card_maker_state', state);
-        } catch (e) {
-            console.error("Cloud sync failed during reset", e);
-        }
-        
         // Scroll to top
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1767,16 +1690,8 @@ function applyPreviewZoom() {
 
 window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+        if (document.querySelector(".kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open")) return;
         if (typeof closeBulkTextModal === "function") closeBulkTextModal();
-        const confirmModal = document.getElementById("confirmModal");
-        if (confirmModal && !confirmModal.classList.contains("hidden")) {
-            const noBtn = document.getElementById("confirmBtnNo");
-            if (noBtn && typeof noBtn.click === "function") noBtn.click();
-            else {
-                confirmModal.classList.add("hidden");
-                confirmModal.classList.remove("flex");
-            }
-        }
     }
 });
 
@@ -1971,6 +1886,20 @@ async function applyTrayImagesToCards() {
     showToast(`Applied ${pool.length} picture${pool.length > 1 ? 's' : ''} to cards`, 'success');
 }
 
+function isCardImageUsedInOtherSets(imgSrc) {
+    if (!cmSetsLib || !imgSrc) return false;
+    const activeId = cmSetsLib.getActiveId();
+    const sets = cmSetsLib.getSets() || [];
+    return sets.some((s) => {
+        if (activeId !== null && activeId !== undefined && String(s.id) === String(activeId)) return false;
+        const srcData = (s.stateData && typeof s.stateData === 'object') ? s.stateData : s;
+        return Boolean(
+            srcData?.pages?.some(p => p?.some(c => c?.img === imgSrc)) ||
+            srcData?.imagePool?.some(i => i?.src === imgSrc)
+        );
+    });
+}
+
 async function deleteTrayImage(id) {
     if (!Array.isArray(state.imagePool)) return;
     const idx = state.imagePool.findIndex(item => item.id === id);
@@ -1983,13 +1912,7 @@ async function deleteTrayImage(id) {
             page.map(card => (card?.img === removed.src ? { ...card, img: '' } : card))
         );
         if (removed.src.startsWith('cm-img://')) {
-            const allSets = await getAllCardSets();
-            const usedElsewhere = allSets.some(s =>
-                s.id !== state.activeId &&
-                (s.stateData?.pages?.some(p => p?.some(c => c?.img === removed.src)) ||
-                 s.stateData?.imagePool?.some(i => i?.src === removed.src))
-            );
-            if (!usedElsewhere) {
+            if (!isCardImageUsedInOtherSets(removed.src)) {
                 await dbDeleteImage(removed.src);
             }
         }
@@ -2020,15 +1943,9 @@ async function clearImageTray() {
         page.map(card => (card?.img ? { ...card, img: '' } : card))
     );
 
-    const allSets = await getAllCardSets();
     for (const src of removedSrcs) {
         if (src.startsWith('cm-img://')) {
-            const usedElsewhere = allSets.some(s =>
-                s.id !== state.activeId &&
-                (s.stateData?.pages?.some(p => p?.some(c => c?.img === src)) ||
-                 s.stateData?.imagePool?.some(i => i?.src === src))
-            );
-            if (!usedElsewhere) {
+            if (!isCardImageUsedInOtherSets(src)) {
                 await dbDeleteImage(src);
             }
         }
@@ -2113,7 +2030,6 @@ window.onload = async () => {
     applyRightPanelUI();
     initImageTrayEvents();
     await loadState();
-    renderCardSets();
     applyPreviewZoom();
     initCardBulkImport();
 };

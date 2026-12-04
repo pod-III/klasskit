@@ -46,6 +46,7 @@
     <script defer src="https://unpkg.com/lucide@1.16.0"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script defer src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
 
@@ -78,11 +79,7 @@
                         LESSON <span class="text-pink">EXTRACTOR</span>
                     </h1>
                     <div class="flex items-center justify-center sm:justify-start gap-2 mt-1.5 flex-wrap text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        <span id="doc-title" class="text-dark dark:text-slate-200 truncate max-w-[220px]">No Unit Loaded</span>
-                        <span class="opacity-40">&bull;</span>
-                        <span id="current-set-name" class="truncate max-w-[160px]">Unsaved Session</span>
-                        <span id="save-status-indicator" class="w-2 h-2 rounded-full bg-orange-400 shrink-0" title="Sync Status"></span>
-                        <span id="sync-status-label" class="text-[10px]">Ready</span>
+                        <span id="doc-title" class="text-dark dark:text-slate-200 truncate max-w-[260px]">No Unit Loaded</span>
                     </div>
                 </div>
 
@@ -96,22 +93,7 @@
 
             <!-- Global Workspace Actions -->
             <div class="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
-                <button onclick="toggleLibrary()" title="Open Saved Library"
-                    class="btn-chunky px-3.5 py-2.5 bg-dark dark:bg-slate-800 text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center gap-2">
-                    <i data-lucide="library" class="w-4 h-4 text-blue"></i>
-                    <span>Library</span>
-                    <span id="library-count-badge" class="px-1.5 py-0.5 rounded-md bg-white/15 text-[10px] font-black">0</span>
-                </button>
-                <button onclick="createNewSet()" title="Start New Lesson"
-                    class="btn-chunky px-3.5 py-2.5 bg-white dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center gap-1.5">
-                    <i data-lucide="file-plus-2" class="w-4 h-4 text-green"></i>
-                    <span>New</span>
-                </button>
-                <button onclick="showSaveModal()" title="Save Parsed Lesson"
-                    class="btn-chunky px-3.5 py-2.5 bg-blue text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center gap-1.5">
-                    <i data-lucide="save" class="w-4 h-4"></i>
-                    <span>Save</span>
-                </button>
+                <div id="sets-library-slot"></div>
                 <button onclick="clearData()" title="Clear Session" aria-label="Clear Session"
                     class="btn-chunky p-2.5 bg-white dark:bg-slate-800 text-pink border-3 border-dark dark:border-slate-500 rounded-xl">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -356,62 +338,6 @@
     </main>
 
     <div id="toast-container" aria-live="polite"></div>
-
-    <!-- Library Drawer Backdrop -->
-    <div id="library-backdrop" onclick="toggleLibrary()" class="hidden fixed inset-0 z-[90] bg-slate-900/55 backdrop-blur-sm transition-opacity"></div>
-
-    <!-- Library Drawer -->
-    <aside id="library-drawer" class="fixed inset-y-0 left-0 w-96 max-w-[92vw] bg-white dark:bg-slate-900 border-r-4 border-dark dark:border-slate-500 rounded-r-[2rem] shadow-2xl transform -translate-x-full transition-transform duration-300 flex flex-col z-[100] overflow-hidden">
-        <div class="p-5 border-b-4 border-dark dark:border-slate-600 bg-slate-50 dark:bg-slate-800 flex justify-between items-center">
-            <h2 class="font-heading font-bold text-xl uppercase tracking-tight flex items-center gap-2 text-dark dark:text-white">
-                <i data-lucide="library" class="w-5 h-5 text-blue"></i> Saved Library
-            </h2>
-            <button onclick="toggleLibrary()" class="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors" aria-label="Close Library">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-        </div>
-
-        <div class="p-4 border-b-2 border-slate-100 dark:border-slate-800 flex flex-col gap-3">
-            <div class="relative">
-                <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
-                <input type="text" id="library-search" oninput="renderLibrary()" placeholder="Search saved lessons..."
-                    class="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-600 rounded-xl text-sm font-bold focus:border-blue transition-colors">
-            </div>
-            <div id="library-filter-bar" class="flex flex-wrap gap-1.5">
-                <button type="button" onclick="setLibraryFilter('')" data-lib-filter="" class="lib-filter-pill px-2.5 py-1 rounded-lg border-2 border-dark dark:border-slate-500 bg-blue text-white text-[10px] font-black uppercase">All</button>
-                <button type="button" onclick="setLibraryFilter('Early Years')" data-lib-filter="Early Years" title="Early Years" class="lib-filter-pill px-2.5 py-1 rounded-lg border-2 border-dark dark:border-slate-500 bg-slate-100 dark:bg-slate-800 text-dark dark:text-slate-200 text-[10px] font-black uppercase">EY</button>
-                <button type="button" onclick="setLibraryFilter('Primary')" data-lib-filter="Primary" title="Primary" class="lib-filter-pill px-2.5 py-1 rounded-lg border-2 border-dark dark:border-slate-500 bg-slate-100 dark:bg-slate-800 text-dark dark:text-slate-200 text-[10px] font-black uppercase">PR</button>
-                <button type="button" onclick="setLibraryFilter('Pre-Teens')" data-lib-filter="Pre-Teens" title="Pre-Teens" class="lib-filter-pill px-2.5 py-1 rounded-lg border-2 border-dark dark:border-slate-500 bg-slate-100 dark:bg-slate-800 text-dark dark:text-slate-200 text-[10px] font-black uppercase">PT</button>
-                <button type="button" onclick="setLibraryFilter('Teens')" data-lib-filter="Teens" title="Teens" class="lib-filter-pill px-2.5 py-1 rounded-lg border-2 border-dark dark:border-slate-500 bg-slate-100 dark:bg-slate-800 text-dark dark:text-slate-200 text-[10px] font-black uppercase">TN</button>
-            </div>
-        </div>
-
-        <div id="library-list" class="flex-grow overflow-y-auto p-4 space-y-3 custom-scrollbar bg-transparent">
-            <!-- Library items injected here -->
-        </div>
-    </aside>
-
-    <!-- Save Modal -->
-    <div id="save-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-md">
-        <div class="max-w-sm w-full p-7 flex flex-col items-center bg-white dark:bg-slate-900 border-4 border-dark dark:border-slate-500 rounded-[2rem] shadow-hard animate-pop-in">
-            <div class="w-16 h-16 rounded-2xl bg-blue/15 flex items-center justify-center border-3 border-blue mb-5 shadow-hard-sm">
-                <i data-lucide="save" class="w-8 h-8 text-blue"></i>
-            </div>
-            <h3 class="text-2xl font-heading font-bold uppercase mb-1">Save Lesson</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 font-bold mb-5 text-center">Parsed results sync to cloud; source text stays local.</p>
-
-            <input type="text" id="set-name-input" class="w-full bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-600 px-4 py-3 mb-6 text-center text-base font-bold rounded-xl focus:border-blue" placeholder="e.g. Level 3, Unit 3">
-
-            <div class="flex gap-3 w-full">
-                <button onclick="closeSaveModal()" class="flex-1 btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 py-2.5 rounded-xl font-bold text-sm">
-                    Cancel
-                </button>
-                <button onclick="confirmSaveSet()" class="flex-1 btn-chunky bg-blue text-white border-3 border-dark dark:border-slate-500 py-2.5 rounded-xl font-bold text-sm">
-                    Save
-                </button>
-            </div>
-        </div>
-    </div>
 
     <!-- Confirm Modal -->
     <div id="confirm-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-md">

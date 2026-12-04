@@ -58,6 +58,7 @@
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
 
     <!-- Shared KlassKit Styles -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
@@ -464,19 +465,8 @@
             </div>
         </div>
 
-        <!-- Active Set Banner -->
-        <div id="active-set-banner" class="hidden mb-4 animate-pop-in bg-brand-blue/10 border-2 border-brand-blue/30 rounded-xl p-3 flex items-center gap-3 shrink-0">
-            <div class="w-8 h-8 rounded-lg bg-brand-blue flex items-center justify-center text-white shrink-0 shadow-neo-sm">
-                <i data-lucide="layers" class="w-4 h-4"></i>
-            </div>
-            <div class="min-w-0 flex-1">
-                <p class="text-[10px] font-bold text-brand-blue uppercase tracking-wider leading-none mb-1">Active Die</p>
-                <p id="active-set-name" class="text-sm font-bold truncate dark:text-white">Untitled Die</p>
-            </div>
-            <button id="close-set-btn" type="button" title="Detach from saved die" class="text-slate-400 hover:text-brand-pink transition-colors">
-                <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
-        </div>
+        <!-- Standardized Sets Library Control Bar -->
+        <div id="sets-library-slot" class="mb-4 shrink-0"></div>
 
         <!-- Scrollable Controls -->
         <div class="space-y-6 flex-1 overflow-y-auto pr-2 custom-scrollbar">
@@ -620,33 +610,6 @@
                     </div>
                 </div>
             </section>
-
-            <!-- Library (Saved Dice Sets, Card Maker Style) -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4">
-                <button id="saved-sets-toggle-btn" type="button" class="w-full flex items-center justify-between text-left group mb-1">
-                    <span class="section-label mb-0 group-hover:text-brand-blue transition-colors">Library (<span id="saved-count">0</span>)</span>
-                    <span id="saved-sets-toggle-icon" class="active inline-flex text-slate-400 transition-transform"><i data-lucide="chevron-down" class="w-4 h-4"></i></span>
-                </button>
-                <div id="saved-sets-controls" class="active space-y-2">
-                    <div class="flex items-center gap-1.5">
-                        <input id="set-name-input" type="text" placeholder="Die name..." aria-label="Die name" class="input-chunky flex-1 py-1.5 px-2.5 text-xs min-w-0">
-                        <button id="save-set-btn" type="button" title="Save Current Die" class="btn-chunky bg-brand-pink text-white px-3 py-1.5 rounded-xl text-[10px] flex items-center gap-1 shrink-0">
-                            <i data-lucide="save" class="w-3 h-3"></i> SAVE
-                        </button>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <select id="library-sort" aria-label="Sort saved dice" class="input-chunky flex-1 py-1.5 px-2 text-[11px]">
-                            <option value="recent">Recent</option>
-                            <option value="alpha">A–Z</option>
-                            <option value="popular">Popular</option>
-                        </select>
-                        <button id="new-set-btn" type="button" title="New Blank Die" class="btn-chunky bg-white dark:bg-slate-700 px-2.5 py-1.5 rounded-xl text-[10px] flex items-center gap-1 dark:text-white">
-                            <i data-lucide="sparkles" class="w-3 h-3"></i> NEW
-                        </button>
-                    </div>
-                    <div id="library-list" class="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar pr-1"></div>
-                </div>
-            </section>
         </div>
 
         <!-- Sticky Footer Print Actions -->
@@ -733,48 +696,6 @@
                 </div>
                 <div class="flex justify-end pt-1">
                     <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It!</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- SAVE MODAL -->
-    <div id="saveModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-sm rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-blue/10 flex items-center gap-3">
-                <div class="w-11 h-11 rounded-2xl bg-blue flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
-                    <i data-lucide="bookmark-plus" class="w-5 h-5 text-white"></i>
-                </div>
-                <div>
-                    <h3 class="text-lg font-heading font-bold text-dark dark:text-white uppercase leading-tight">Save Custom Die</h3>
-                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Store this die net in your library</p>
-                </div>
-            </div>
-            <div class="p-5 space-y-4">
-                <div>
-                    <label for="save-set-input" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1.5">Die Name</label>
-                    <input id="save-set-input" type="text" placeholder="e.g., Unit 2 WH-Question Cube" class="input-chunky w-full px-3.5 py-2.5 text-sm font-bold bg-slate-50 dark:bg-slate-900 text-dark dark:text-white">
-                </div>
-                <div class="flex gap-3">
-                    <button id="save-modal-cancel" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-xs">Cancel</button>
-                    <button id="save-modal-confirm" type="button" class="flex-1 btn-chunky bg-green text-dark py-2.5 rounded-xl text-xs">Save Die</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- CONFIRM MODAL -->
-    <div id="confirmModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-sm rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-6 text-center">
-                <div class="w-14 h-14 rounded-2xl bg-pink/15 flex items-center justify-center border-3 border-dark shadow-hard-sm mx-auto mb-3">
-                    <i data-lucide="alert-triangle" class="w-7 h-7 text-pink"></i>
-                </div>
-                <h3 id="confirmTitle" class="text-xl font-heading font-bold text-dark dark:text-white uppercase mb-1.5">Are you sure?</h3>
-                <p id="confirmMessage" class="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-5">This action cannot be undone.</p>
-                <div class="flex gap-3">
-                    <button id="confirmBtnNo" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-xs">Cancel</button>
-                    <button id="confirmBtnYes" type="button" class="flex-1 btn-chunky bg-pink text-white py-2.5 rounded-xl text-xs">Yes, Continue</button>
                 </div>
             </div>
         </div>
@@ -1025,7 +946,8 @@
             };
             collect(state.facesA);
             collect(state.facesB);
-            (state.savedSets || []).forEach((s) => {
+            const allSets = diceSetsLib ? diceSetsLib.getSets() : (state.savedSets || []);
+            allSets.forEach((s) => {
                 collect(s.facesA);
                 collect(s.facesB);
             });
@@ -1056,7 +978,7 @@
             savedSets: []
         };
 
-        let cloudSaveTimer = null;
+        let diceSetsLib = null;
 
         function hydrateIcons(root) {
             if (typeof lucide === 'undefined') return;
@@ -1144,18 +1066,6 @@
                 el.style.transition = 'all 0.25s ease';
                 setTimeout(() => el.remove(), 260);
             }, 2400);
-        }
-
-        let confirmCallback = null;
-        function openConfirm(title, message, onYes) {
-            document.getElementById('confirmTitle').textContent = title;
-            document.getElementById('confirmMessage').textContent = message;
-            confirmCallback = onYes;
-            document.getElementById('confirmModal').classList.remove('hidden');
-        }
-        function closeConfirm() {
-            document.getElementById('confirmModal').classList.add('hidden');
-            confirmCallback = null;
         }
 
         function escapeXml(str) {
@@ -1436,7 +1346,7 @@
                 subtitle: document.getElementById('custom-subtitle').value,
                 facesA: state.facesA.map(f => ({ emoji: f.emoji || '', text: f.text || '', color: f.color || '#ffffff', imageId: f.imageId || '' })),
                 facesB: state.facesB.map(f => ({ emoji: f.emoji || '', text: f.text || '', color: f.color || '#ffffff', imageId: f.imageId || '' })),
-                activeSetId: state.activeSetId
+                activeSetId: diceSetsLib ? diceSetsLib.getActiveId() : state.activeSetId
             };
         }
 
@@ -1475,109 +1385,79 @@
             if (data.activeSetId !== undefined) state.activeSetId = data.activeSetId;
         }
 
-        function updateActiveSetBanner() {
-            const current = state.savedSets.find(s => s.id === state.activeSetId);
-            if (current) {
-                document.getElementById('active-set-name').textContent = current.name;
-                document.getElementById('active-set-banner').classList.remove('hidden');
-            } else {
-                state.activeSetId = null;
-                document.getElementById('active-set-banner').classList.add('hidden');
-            }
-        }
-
         function persistState() {
-            const ws = getWorkspaceData();
-            try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(ws)); } catch (e) {}
-
-            if (state.activeSetId) {
-                const idx = state.savedSets.findIndex(s => s.id === state.activeSetId);
-                if (idx >= 0) {
-                    state.savedSets[idx] = {
-                        ...state.savedSets[idx],
-                        ...ws,
-                        updatedAt: Date.now()
-                    };
-                    try { localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify(state.savedSets)); } catch (e) {}
-                    renderSavedSetsList();
-                }
+            if (diceSetsLib) {
+                diceSetsLib.markDirty();
+            } else {
+                try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(getWorkspaceData())); } catch (e) {}
             }
-
-            clearTimeout(cloudSaveTimer);
-            cloudSaveTimer = setTimeout(() => {
-                if (typeof window.saveProgress === 'function') {
-                    window.saveProgress(CLOUD_TOOL_KEY, {
-                        workspace: ws,
-                        sets: state.savedSets
-                    }).catch(() => {});
-                }
-            }, 700);
         }
 
-        async function loadPersistedState() {
-            let hasLocalSets = false;
-            try {
-                const rawSets = localStorage.getItem(SETS_STORAGE_KEY);
-                if (rawSets) {
-                    const parsedSets = JSON.parse(rawSets);
-                    if (Array.isArray(parsedSets)) {
-                        state.savedSets = parsedSets;
-                        hasLocalSets = true;
-                    }
+        function getDiceSeedSets() {
+            return [
+                {
+                    id: 'seed_wh',
+                    name: 'WH-Question Cube',
+                    isSeed: true,
+                    updatedAt: Date.now() - 86400000,
+                    layout: '1',
+                    pairMode: 'same',
+                    title: PRESETS.wh.title,
+                    subtitle: PRESETS.wh.subtitle,
+                    facesA: PRESETS.wh.facesA
+                },
+                {
+                    id: 'seed_story',
+                    name: 'Story Starter Cube',
+                    isSeed: true,
+                    updatedAt: Date.now() - 172800000,
+                    layout: '1',
+                    pairMode: 'same',
+                    title: PRESETS.story.title,
+                    subtitle: PRESETS.story.subtitle,
+                    facesA: PRESETS.story.facesA
                 }
-            } catch (e) { state.savedSets = []; }
+            ];
+        }
 
-            if (!hasLocalSets) {
-                state.savedSets = [
-                    {
-                        id: 'seed_wh',
-                        name: 'WH-Question Cube',
-                        updatedAt: Date.now() - 86400000,
-                        layout: '1',
-                        pairMode: 'same',
-                        title: PRESETS.wh.title,
-                        subtitle: PRESETS.wh.subtitle,
-                        facesA: PRESETS.wh.facesA
-                    },
-                    {
-                        id: 'seed_story',
-                        name: 'Story Starter Cube',
-                        updatedAt: Date.now() - 172800000,
-                        layout: '1',
-                        pairMode: 'same',
-                        title: PRESETS.story.title,
-                        subtitle: PRESETS.story.subtitle,
-                        facesA: PRESETS.story.facesA
+        function initDiceSetsLibrary() {
+            if (!window.KlassKitSets) return null;
+            return window.KlassKitSets.create({
+                id: 'dice-sets-library',
+                appId: 'dice-maker',
+                title: 'My Library',
+                accentColor: 'blue',
+                unitLabel: 'die',
+                unitLabelPlural: 'dice',
+                untitledLabel: 'Untitled Die',
+                mountBar: '#sets-library-slot',
+                storageKey: WS_STORAGE_KEY,
+                libraryKey: SETS_STORAGE_KEY,
+                cloudToolKey: CLOUD_TOOL_KEY,
+                getWorkspace: () => getWorkspaceData(),
+                deserializeSet: (rec) => ({
+                    ...rec,
+                    title: rec.sheetTitle ?? rec.title ?? rec.name ?? ''
+                }),
+                getSetMeta: (s) => `${s.layout || '1'} per sheet${s.pairMode === 'ab' ? ' · A+B' : ''}`,
+                seedSets: getDiceSeedSets,
+                async applyWorkspace(data, ctx) {
+                    if (!data || typeof data !== 'object') return;
+                    applyWorkspaceData({ ...data, editingDie: 'A' });
+                    state.activeSetId = diceSetsLib ? diceSetsLib.getActiveId() : (data.activeSetId ?? null);
+                    await hydrateAllDiceImages();
+                    syncABTabsUI();
+                    renderFacesEditor();
+                    renderAllPreviews({ skipPersist: true });
+                    if (ctx && ctx.source === 'library') {
+                        playSound('pop');
                     }
-                ];
-                try { localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify(state.savedSets)); } catch (e) {}
-            }
-
-            try {
-                const rawWs = localStorage.getItem(WS_STORAGE_KEY);
-                if (rawWs) {
-                    applyWorkspaceData(JSON.parse(rawWs));
-                }
-            } catch (e) {}
-
-            if (typeof window.loadProgress === 'function') {
-                try {
-                    const cloud = await window.loadProgress(CLOUD_TOOL_KEY);
-                    if (cloud) {
-                        if (cloud.workspace) {
-                            applyWorkspaceData(cloud.workspace);
-                            try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(cloud.workspace)); } catch (e) {}
-                        }
-                        if (Array.isArray(cloud.sets) && cloud.sets.length > 0 && (!hasLocalSets || state.savedSets.length === 0)) {
-                            state.savedSets = cloud.sets;
-                            try { localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify(cloud.sets)); } catch (e) {}
-                        }
-                    }
-                } catch (e) {}
-            }
-
-            updateActiveSetBanner();
-            renderSavedSetsList();
+                },
+                createBlankWorkspace() {
+                    loadPreset('blank', { fromLibrary: true });
+                },
+                onToast: (msg, type) => showToast(msg, type)
+            });
         }
 
         // ============================
@@ -1855,100 +1735,7 @@
             showToast('Downloaded crisp vector SVG!', 'success');
         }
 
-        // ============================
-        // SAVED DICE LIBRARY UI
-        // ============================
-        function persistSavedSets() {
-            try { localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify(state.savedSets)); } catch (e) {}
-            renderSavedSetsList();
-            persistState();
-        }
-
-        function renderSavedSetsList() {
-            const list = document.getElementById('library-list');
-            const sort = document.getElementById('library-sort').value;
-            document.getElementById('saved-count').textContent = state.savedSets.length;
-            updateActiveSetBanner();
-
-            const sorted = state.savedSets.slice().sort((a, b) => {
-                if (sort === 'alpha') return (a.name || '').localeCompare(b.name || '');
-                if (sort === 'popular') {
-                    return (b.usageCount || 0) - (a.usageCount || 0)
-                        || ((b.lastUsed || b.updatedAt || 0) - (a.lastUsed || a.updatedAt || 0));
-                }
-                return (b.lastUsed || b.updatedAt || 0) - (a.lastUsed || a.updatedAt || 0);
-            });
-
-            if (sorted.length === 0) {
-                list.innerHTML = `<p class="text-[11px] font-bold text-slate-400 text-center py-3">No saved dice yet.</p>`;
-                return;
-            }
-
-            list.innerHTML = sorted.map(item => {
-                const isActive = item.id === state.activeSetId;
-                return `
-                    <div class="flex items-center gap-2 p-2 rounded-xl border-2 ${isActive ? 'border-blue bg-blue/10' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70'} hover:border-blue transition-colors">
-                        <button type="button" data-load-id="${item.id}" class="flex-1 text-left min-w-0">
-                            <p class="text-xs font-extrabold truncate text-dark dark:text-white flex items-center gap-1.5">
-                                <span class="truncate">${escapeXml(item.name)}</span>
-                                ${isActive ? '<span class="px-1.5 py-0.5 rounded bg-blue text-white text-[9px] uppercase shrink-0">Active</span>' : ''}
-                            </p>
-                            <p class="text-[10px] font-bold text-slate-400">${item.layout || '1'} per sheet${item.pairMode === 'ab' ? ' · A+B' : ''}</p>
-                        </button>
-                        <button type="button" data-delete-id="${item.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-pink hover:bg-pink/10 transition-colors" title="Delete die">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                        </button>
-                    </div>
-                `;
-            }).join('');
-
-            hydrateIcons(list);
-
-            list.querySelectorAll('[data-load-id]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const item = state.savedSets.find(s => s.id === btn.dataset.loadId);
-                    if (!item) return;
-                    applySavedSet(item);
-                });
-            });
-
-            list.querySelectorAll('[data-delete-id]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const id = btn.dataset.deleteId;
-                    const item = state.savedSets.find(s => s.id === id);
-                    openConfirm('Delete Die?', `Remove "${item?.name || 'this die'}" from your library?`, () => {
-                        state.savedSets = state.savedSets.filter(s => s.id !== id);
-                        if (state.activeSetId === id) {
-                            state.activeSetId = null;
-                            const setNameInput = document.getElementById('set-name-input');
-                            if (setNameInput) setNameInput.value = '';
-                        }
-                        persistSavedSets();
-                        showToast('Die deleted.', 'info');
-                    });
-                });
-            });
-        }
-
-        async function applySavedSet(item) {
-            applyWorkspaceData({ ...item, activeSetId: item.id, editingDie: 'A' });
-            await hydrateAllDiceImages();
-            const now = Date.now();
-            item.updatedAt = now;
-            item.lastUsed = now;
-            item.usageCount = (item.usageCount || 0) + 1;
-            const setNameInput = document.getElementById('set-name-input');
-            if (setNameInput) setNameInput.value = item.name || '';
-            try { localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify(state.savedSets)); } catch (e) {}
-            renderSavedSetsList();
-            syncABTabsUI();
-            renderFacesEditor();
-            renderAllPreviews();
-            playSound('pop');
-            showToast(`Loaded "${item.name}"`, 'success');
-        }
-
-        function loadPreset(key) {
+        function loadPreset(key, opts = {}) {
             const p = PRESETS[key];
             if (!p) return;
             state.layout = p.layout || '1';
@@ -1966,15 +1753,14 @@
             document.getElementById('custom-subtitle').value = p.subtitle;
 
             state.activeSetId = null;
-            const setNameInput = document.getElementById('set-name-input');
-            if (setNameInput) setNameInput.value = '';
-            updateActiveSetBanner();
-            renderSavedSetsList();
+            if (!opts.fromLibrary && diceSetsLib) diceSetsLib.detachActiveSet();
             syncABTabsUI();
             renderFacesEditor();
-            renderAllPreviews();
-            playSound('pop');
-            showToast(`Loaded "${p.title}" preset`, 'info');
+            renderAllPreviews({ skipPersist: Boolean(opts.fromLibrary) });
+            if (!opts.fromLibrary) {
+                playSound('pop');
+                showToast(`Loaded "${p.title}" preset`, 'info');
+            }
         }
 
         function syncABTabsUI() {
@@ -1997,14 +1783,13 @@
         document.addEventListener('DOMContentLoaded', async () => {
             syncThemeButtonAria();
             initSoundState();
-            if (typeof requireAuth === 'function') await requireAuth();
             document.body.classList.remove('opacity-0');
 
-            await loadPersistedState();
-            const initialActiveDie = state.activeSetId ? state.savedSets.find(s => s.id === state.activeSetId) : null;
-            const initialSetNameInput = document.getElementById('set-name-input');
-            if (initialSetNameInput && initialActiveDie) {
-                initialSetNameInput.value = initialActiveDie.name || '';
+            diceSetsLib = initDiceSetsLibrary();
+            const boot = diceSetsLib ? diceSetsLib.initLocal() : null;
+            if (boot && boot.workspace) {
+                applyWorkspaceData(boot.workspace);
+                state.activeSetId = diceSetsLib.getActiveId();
             }
             await hydrateAllDiceImages();
             applyPage();
@@ -2012,6 +1797,11 @@
             renderFacesEditor();
             renderAllPreviews({ skipPersist: true });
             hydrateIcons();
+            diceSetsLib?.renderBar();
+
+            if (diceSetsLib) {
+                diceSetsLib.syncFromCloud().catch(() => {});
+            }
             window.addEventListener('beforeprint', preparePrint);
 
             const stageParent = document.getElementById('sheet-stage').parentElement;
@@ -2222,15 +2012,13 @@
 
             // Spacebar / Escape shortcuts
             document.addEventListener('keydown', (e) => {
+                const isSetsOpen = Boolean(document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open'));
+                const isHelpOpen = !document.getElementById('helpModal').classList.contains('hidden');
                 if (e.code === 'Escape') {
-                    document.getElementById('helpModal').classList.add('hidden');
-                    document.getElementById('saveModal').classList.add('hidden');
-                    closeConfirm();
+                    if (!isSetsOpen) document.getElementById('helpModal').classList.add('hidden');
                     return;
                 }
-                const anyModalOpen = ['helpModal', 'saveModal', 'confirmModal']
-                    .some(id => !document.getElementById(id).classList.contains('hidden'));
-                if (anyModalOpen) return;
+                if (isSetsOpen || isHelpOpen) return;
                 const tag = (document.activeElement?.tagName || '').toLowerCase();
                 if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
                 if (e.code === 'Space') {
@@ -2245,26 +2033,6 @@
             document.getElementById('help-close-btn').addEventListener('click', () => helpModal.classList.add('hidden'));
             document.getElementById('help-got-it-btn').addEventListener('click', () => helpModal.classList.add('hidden'));
             helpModal.addEventListener('click', (e) => { if (e.target === helpModal) helpModal.classList.add('hidden'); });
-
-            // Saved dice drawer
-            document.getElementById('saved-sets-toggle-btn').addEventListener('click', () => {
-                document.getElementById('saved-sets-controls').classList.toggle('active');
-                document.getElementById('saved-sets-toggle-icon').classList.toggle('active');
-            });
-            document.getElementById('library-sort').addEventListener('change', renderSavedSetsList);
-            document.getElementById('close-set-btn').addEventListener('click', () => {
-                state.activeSetId = null;
-                const setNameInput = document.getElementById('set-name-input');
-                if (setNameInput) setNameInput.value = '';
-                updateActiveSetBanner();
-                renderSavedSetsList();
-                persistState();
-            });
-            document.getElementById('new-set-btn').addEventListener('click', () => {
-                openConfirm('Start Blank Die?', 'Reset all faces and clear the active saved die selection?', () => {
-                    loadPreset('blank');
-                });
-            });
 
             // Bulk Import
             const diceBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
@@ -2405,75 +2173,6 @@
             }) : null;
 
             document.getElementById('bulk-import-btn')?.addEventListener('click', () => diceBulkModal?.open());
-
-            const saveModal = document.getElementById('saveModal');
-            const saveInput = document.getElementById('save-set-input');
-            const setNameInput = document.getElementById('set-name-input');
-            const confirmSave = (explicitName) => {
-                const name = (typeof explicitName === 'string' ? explicitName : saveInput.value).trim();
-                if (!name) { showToast('Please enter a die name.', 'warning'); return; }
-                const now = Date.now();
-                const ws = getWorkspaceData();
-                const existing = state.activeSetId ? state.savedSets.find(s => s.id === state.activeSetId) : null;
-                const isUpdating = Boolean(existing && (existing.name || '').trim().toLowerCase() === name.toLowerCase());
-                const id = isUpdating ? existing.id : ('dice_' + now);
-                const payload = {
-                    ...ws,
-                    id,
-                    name,
-                    createdAt: isUpdating ? (existing.createdAt || existing.updatedAt || now) : now,
-                    updatedAt: now,
-                    lastUsed: now,
-                    usageCount: isUpdating ? ((existing.usageCount || 0) + 1) : 1,
-                    activeSetId: id
-                };
-                const idx = state.savedSets.findIndex(s => s.id === id);
-                if (idx >= 0) state.savedSets[idx] = payload;
-                else state.savedSets.unshift(payload);
-                state.activeSetId = id;
-                if (setNameInput) setNameInput.value = name;
-                saveModal.classList.add('hidden');
-                persistSavedSets();
-                playSound('pop');
-                showToast(isUpdating ? `Updated "${name}"!` : `Saved "${name}"!`, 'success');
-            };
-
-            document.getElementById('save-set-btn').addEventListener('click', () => {
-                const inlineName = setNameInput ? setNameInput.value.trim() : '';
-                if (inlineName) {
-                    confirmSave(inlineName);
-                    return;
-                }
-                const existing = state.savedSets.find(s => s.id === state.activeSetId);
-                saveInput.value = existing
-                    ? existing.name
-                    : (document.getElementById('custom-title').value.trim() || 'My Custom Die');
-                saveModal.classList.remove('hidden');
-                saveInput.focus();
-            });
-            if (setNameInput) {
-                setNameInput.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        document.getElementById('save-set-btn').click();
-                    }
-                });
-            }
-            document.getElementById('save-modal-cancel').addEventListener('click', () => saveModal.classList.add('hidden'));
-            saveModal.addEventListener('click', (e) => { if (e.target === saveModal) saveModal.classList.add('hidden'); });
-            document.getElementById('save-modal-confirm').addEventListener('click', () => confirmSave());
-            saveInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') { e.preventDefault(); confirmSave(); }
-                if (e.key === 'Escape') saveModal.classList.add('hidden');
-            });
-
-            const confirmModal = document.getElementById('confirmModal');
-            document.getElementById('confirmBtnNo').addEventListener('click', closeConfirm);
-            confirmModal.addEventListener('click', (e) => { if (e.target === confirmModal) closeConfirm(); });
-            document.getElementById('confirmBtnYes').addEventListener('click', () => {
-                if (typeof confirmCallback === 'function') confirmCallback();
-                closeConfirm();
-            });
         });
     </script>
 </body>

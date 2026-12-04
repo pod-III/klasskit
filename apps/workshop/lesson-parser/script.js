@@ -218,6 +218,27 @@ let uiPrefs = {
 };
 let activeLibraryCourseFilter = "";
 let allOutcomesExpanded = false;
+let setsLib = null;
+let isHydrating = false;
+
+function isValidPgIntId(val) {
+  const num = Number(val);
+  return Number.isInteger(num) && num > 0 && num < 2147483647;
+}
+
+async function allocateLocalIntId(preferredId = null) {
+  if (isValidPgIntId(preferredId)) return Number(preferredId);
+  const existingLocal = await getAllLocalSets();
+  let maxId = 0;
+  for (const s of existingLocal) {
+    if (isValidPgIntId(s?.id)) maxId = Math.max(maxId, Number(s.id));
+  }
+  const libSets = setsLib ? setsLib.getSets() : [];
+  for (const s of libSets) {
+    if (isValidPgIntId(s?.id)) maxId = Math.max(maxId, Number(s.id));
+  }
+  return maxId + 1;
+}
 
 function loadUiPrefs() {
   try {
@@ -282,48 +303,18 @@ if (typeof window !== "undefined") {
 }
 
 function setupKeyboardShortcuts() {
-  const saveInput = document.getElementById("set-name-input");
-  if (saveInput) {
-    saveInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        confirmSaveSet();
-      }
-    });
-  }
-
   document.addEventListener("keydown", (e) => {
+    if (document.querySelector(".kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open")) return;
     if (e.key !== "Escape") return;
     const confirmModal = document.getElementById("confirm-modal");
     if (confirmModal && !confirmModal.classList.contains("hidden")) {
       document.getElementById("confirm-cancel")?.click();
-      return;
-    }
-    const saveModal = document.getElementById("save-modal");
-    if (saveModal && !saveModal.classList.contains("hidden")) {
-      closeSaveModal();
-      return;
-    }
-    const drawer = document.getElementById("library-drawer");
-    if (drawer && !drawer.classList.contains("-translate-x-full")) {
-      toggleLibrary();
     }
   });
 }
 
 function updateSyncStatus(state, labelText) {
-  const indicator = document.getElementById("save-status-indicator");
-  const label = document.getElementById("sync-status-label");
-  if (indicator) {
-    indicator.classList.remove("bg-orange-400", "bg-green-500", "bg-red-500", "bg-blue-500", "animate-pulse");
-    if (state === "synced") indicator.classList.add("bg-green-500");
-    else if (state === "saving") indicator.classList.add("bg-blue-500", "animate-pulse");
-    else if (state === "error") indicator.classList.add("bg-red-500");
-    else indicator.classList.add("bg-orange-400");
-  }
-  if (label && labelText !== undefined) {
-    label.innerText = labelText;
-  }
+  // Handled by KlassKitSets bar
 }
 
 function getAllLocalSets() {
@@ -414,191 +405,534 @@ function persistSessionLocalSnapshot(lastSavedOverride = null) {
   );
 }
 
-async function initializeData() {
-  // 1. Paint immediately from local IndexedDB + localStorage snapshot
-  const existingLocal = await getAllLocalSets();
-  const localById = new Map(existingLocal.map((s) => [s.id, s]));
-  appState.library = existingLocal.filter((s) => s && s.id !== 0);
+function buildLessonWorkspaceSnapshot(extra = {}) {
+  return {
+    title: appState.current.title || "",
+    course: normalizeCourseName(appState.current.course),
+    aims: appState.current.aims || "",
+    lessonAims: appState.current.lessonAims || "",
+    overview: normalizeOverview(appState.current.overview),
+    modules: (appState.current.modules || []).map(normalizeModule),
+    updatedAt: Date.now(),
+    ...extra,
+  };
+}
 
-  let hasLocalSession = false;
-  let localTime = 0;
-  const localRaw = localStorage.getItem("lp_session");
-  if (localRaw) {
-    try {
-      const session = JSON.parse(localRaw);
-      const sData = session.data || {};
-      hasLocalSession = true;
-      localTime = session.lastSaved || 0;
-      appState.current = {
-        ...appState.current,
-        title: sData.title ?? appState.current.title,
-        course: normalizeCourseName(sData.course ?? appState.current.course),
-        aims: sData.aims ?? appState.current.aims,
-        lessonAims: sData.lessonAims ?? appState.current.lessonAims,
-        overview: normalizeOverview(sData.overview || appState.current.overview),
-        modules: Array.isArray(sData.modules)
-          ? sData.modules.map(normalizeModule)
-          : appState.current.modules,
-      };
-      appState.activeId = session.activeId ?? null;
-      if (appState.activeId && localById.has(appState.activeId)) {
-        appState.current.rawText = localById.get(appState.activeId).rawText || "";
-      }
-    } catch (e) {
-      console.warn("Local session parse failed", e);
-    }
-  }
-
-  updateUIFromState();
-  renderLibrary();
-
-  // 2. Sync lightweight metadata from Supabase & lazy-hydrate only if cloud is newer
+async function applyLessonWorkspace(wsData, ctx = {}) {
+  isHydrating = true;
   try {
-    const user = await getAuthenticatedCloudUser();
-    if (!user || typeof db === "undefined") {
-      updateSyncStatus("local", "Local Only");
-      return;
-    }
+    let sourceData = wsData && typeof wsData === "object" ? wsData : {};
+    const rec = ctx && ctx.record ? ctx.record : null;
+    let resolvedId = isValidPgIntId(rec?.id)
+      ? Number(rec.id)
+      : (isValidPgIntId(sourceData.activeSetId) ? Number(sourceData.activeSetId) : (setsLib && isValidPgIntId(setsLib.getActiveId()) ? Number(setsLib.getActiveId()) : null));
 
-    const { data, error } = await db
-      .from("workshop_lessonparser")
-      .select("id, local_id, name, course, module_count, last_used, created_at, usage_count, active_set_id")
-      .eq("user_id", user.id)
-      .order("last_used", { ascending: false });
+    let cachedSet = resolvedId ? await getLocalSet(resolvedId) : null;
 
-    if (error) {
-      if (error.code === "42703" || error.code === "PGRST204") {
-        console.warn("[LessonParser] Schema missing Phase 5 columns:", error.message);
-        updateSyncStatus("local", "Migration Needed");
-        showToast("Run phase5_lesson_parser_normalization.sql in Supabase", "warn");
-        return;
-      }
-      throw error;
-    }
-
-    const rows = Array.isArray(data) ? data : [];
-    const sessionRow = rows.find((row) => row.local_id === 0);
-    const libraryRows = rows.filter((row) => row.local_id !== 0);
-
-    const cloudIds = new Set();
-    const libraryById = new Map();
-    const cloudLibrary = libraryRows.map((row) => {
-      cloudIds.add(row.local_id);
-      const localCached = localById.get(row.local_id);
-      const cloudLastUsed = new Date(row.last_used || Date.now()).getTime();
-      const cloudCreatedAt = new Date(row.created_at || Date.now()).getTime();
-      const hasFreshLocal = Boolean(
-        localCached &&
-        localCached._hydrated !== false &&
-        Array.isArray(localCached.modules) &&
-        (localCached.lastUsed || 0) >= cloudLastUsed
-      );
-
-      const entry = hasFreshLocal
-        ? {
-            ...localCached,
-            id: row.local_id,
-            name: row.name,
-            course: normalizeCourseName(row.course),
-            moduleCount:
-              typeof row.module_count === "number"
-                ? row.module_count
-                : localCached.modules.length,
-            lastUsed: cloudLastUsed,
-            createdAt: cloudCreatedAt,
-            usageCount: row.usage_count || 1,
-            _hydrated: true,
+    if (ctx?.source === "library" && rec && rec._hydrated === false && isValidPgIntId(rec.id)) {
+      const numericId = Number(rec.id);
+      if (cachedSet && cachedSet._hydrated === true && Array.isArray(cachedSet.modules)) {
+        sourceData = {
+          title: cachedSet.name || rec.title || "",
+          course: normalizeCourseName(cachedSet.course),
+          aims: cachedSet.unitAims || "",
+          lessonAims: cachedSet.lessonAims || "",
+          overview: normalizeOverview(cachedSet.overview),
+          modules: cachedSet.modules.map(normalizeModule),
+        };
+      } else {
+        try {
+          const user = await getAuthenticatedCloudUser();
+          if (user && typeof db !== "undefined") {
+            const fullRow = await fetchCloudLessonFull(user.id, numericId);
+            if (fullRow) {
+              const hydrated = hydrateCloudLessonRow(fullRow, cachedSet);
+              await putLocalSet(hydrated);
+              cachedSet = hydrated;
+              sourceData = {
+                title: hydrated.name || rec.title || "",
+                course: normalizeCourseName(hydrated.course),
+                aims: hydrated.unitAims || "",
+                lessonAims: hydrated.lessonAims || "",
+                overview: normalizeOverview(hydrated.overview),
+                modules: hydrated.modules.map(normalizeModule),
+              };
+            }
           }
-        : {
-            id: row.local_id,
-            name: row.name,
-            course: normalizeCourseName(row.course),
-            unitAims: "",
-            lessonAims: "",
-            overview: emptyOverview(),
-            modules: [],
-            moduleCount: typeof row.module_count === "number" ? row.module_count : 0,
-            rawText: localCached ? (localCached.rawText || "") : "", // Local-only cache
-            lastUsed: cloudLastUsed,
-            createdAt: cloudCreatedAt,
-            usageCount: row.usage_count || 1,
-            _hydrated: false,
-          };
-
-      libraryById.set(entry.id, entry);
-      return entry;
-    });
-
-    const removedIds = existingLocal
-      .filter((s) => s && s.id !== 0 && !cloudIds.has(s.id))
-      .map((s) => s.id);
-    if (removedIds.length > 0) await deleteLocalSets(removedIds);
-    await putLocalSets(cloudLibrary);
-    appState.library = cloudLibrary;
-    renderLibrary();
-
-    const rawCloudActiveId = sessionRow?.active_set_id ?? null;
-    const cloudActiveId =
-      rawCloudActiveId && libraryById.has(rawCloudActiveId) ? rawCloudActiveId : null;
-    const cloudTime = new Date(sessionRow?.last_used || 0).getTime();
-    const activeMeta = cloudActiveId ? libraryById.get(cloudActiveId) : sessionRow;
-    const expectedModCount = activeMeta?.module_count ?? activeMeta?.moduleCount ?? 0;
-
-    const shouldLoadFromCloud =
-      Boolean(sessionRow) &&
-      (!hasLocalSession ||
-        cloudTime > localTime ||
-        ((appState.current.modules || []).length === 0 && expectedModCount > 0));
-
-    if (shouldLoadFromCloud) {
-      const targetLocalId = cloudActiveId || 0;
-      const localCandidate = targetLocalId !== 0 ? libraryById.get(targetLocalId) : null;
-      let hydratedSet =
-        localCandidate && localCandidate._hydrated === true ? localCandidate : null;
-
-      if (!hydratedSet) {
-        const fullRow = await fetchCloudLessonFull(user.id, targetLocalId);
-        if (fullRow) {
-          hydratedSet = hydrateCloudLessonRow(fullRow, localById.get(targetLocalId));
-          if (targetLocalId !== 0) {
-            libraryById.set(targetLocalId, hydratedSet);
-            appState.library = Array.from(libraryById.values());
-            await putLocalSet(hydratedSet);
-          }
+        } catch (err) {
+          console.warn("[LessonParser] Lazy cloud hydration failed:", err);
         }
       }
 
-      if (hydratedSet) {
-        appState.activeId = cloudActiveId;
-        appState.current = {
-          title: targetLocalId === 0 && hydratedSet.name === "Session" ? "" : (hydratedSet.name || ""),
-          course: hydratedSet.course || "",
-          aims: hydratedSet.unitAims || "",
-          lessonAims: hydratedSet.lessonAims || "",
-          overview: normalizeOverview(hydratedSet.overview),
-          modules: Array.isArray(hydratedSet.modules) ? hydratedSet.modules : [],
-          rawText:
-            hydratedSet.rawText ||
-            (cloudActiveId && localById.get(cloudActiveId)
-              ? localById.get(cloudActiveId).rawText || ""
-              : ""),
-        };
-        persistSessionLocalSnapshot(cloudTime || Date.now());
-        updateUIFromState();
-        renderLibrary();
-      } else if (!hasLocalSession) {
-        appState.activeId = cloudActiveId;
-        updateActiveIndicator();
+      if (rec && sourceData) {
+        rec.course = normalizeCourseName(sourceData.course);
+        rec.unitAims = sourceData.aims || "";
+        rec.lessonAims = sourceData.lessonAims || "";
+        rec.overview = normalizeOverview(sourceData.overview);
+        rec.modules = Array.isArray(sourceData.modules) ? sourceData.modules.map(normalizeModule) : [];
+        rec.moduleCount = rec.modules.length;
+        rec._hydrated = true;
       }
-    } else if (appState.activeId && !libraryById.has(appState.activeId)) {
-      appState.activeId = null;
-      updateActiveIndicator();
     }
 
-    updateSyncStatus("synced", "Cloud Synced");
-  } catch (e) {
-    console.warn("Cloud data load failed", e);
-    updateSyncStatus("local", "Local Cache");
+    const rawTextSource = resolvedId ? cachedSet : (await getLocalSet(0));
+    const recoveredRawText = typeof sourceData._importedRawText === "string"
+      ? sourceData._importedRawText
+      : (rawTextSource?.rawText || "");
+    if (ctx?.source === "import-json" || ctx?.source === "legacy") {
+      _pendingModulesDirty = true;
+    }
+
+    appState.activeId = resolvedId;
+    appState.current = {
+      title: String(sourceData.title ?? rec?.title ?? rec?.name ?? ""),
+      course: normalizeCourseName(sourceData.course ?? rec?.course ?? ""),
+      aims: String(sourceData.aims ?? sourceData.unitAims ?? ""),
+      lessonAims: String(sourceData.lessonAims ?? ""),
+      overview: normalizeOverview(sourceData.overview),
+      modules: Array.isArray(sourceData.modules) ? sourceData.modules.map(normalizeModule) : [],
+      rawText: recoveredRawText,
+    };
+
+    clearPdfBadge();
+    const msInput = document.getElementById("module-search-input");
+    if (msInput) msInput.value = "";
+    persistSessionLocalSnapshot();
+    updateUIFromState();
+  } finally {
+    isHydrating = false;
+  }
+}
+
+async function createBlankLessonWorkspace() {
+  isHydrating = true;
+  try {
+    appState.activeId = null;
+    appState.current = {
+      title: "",
+      course: "",
+      aims: "",
+      lessonAims: "",
+      overview: emptyOverview(),
+      modules: [],
+      rawText: "",
+    };
+    await putLocalSet({
+      id: 0,
+      name: "Session",
+      course: "",
+      unitAims: "",
+      lessonAims: "",
+      overview: emptyOverview(),
+      modules: [],
+      moduleCount: 0,
+      rawText: "",
+      lastUsed: Date.now(),
+      _hydrated: true,
+    });
+    localStorage.removeItem("lp_session");
+    clearPdfBadge();
+    const msInput = document.getElementById("module-search-input");
+    if (msInput) msInput.value = "";
+    _pendingModulesDirty = true;
+    updateUIFromState();
+  } finally {
+    isHydrating = false;
+  }
+}
+
+async function initializeData() {
+  if (!window.KlassKitSets || typeof window.KlassKitSets.create !== "function") {
+    console.warn("[LessonParser] KlassKitSets unavailable");
+    return;
+  }
+
+  setsLib = window.KlassKitSets.create({
+    id: "lesson-parser",
+    appId: "lesson-parser",
+    title: "Saved Lessons",
+    accentColor: "pink",
+    unitLabel: "lesson",
+    unitLabelPlural: "lessons",
+    untitledLabel: "Untitled Lesson",
+    unsavedSessionLabel: "Unsaved Session",
+    mountBar: "#sets-library-slot",
+    barVariant: "inline",
+    enableCtrlS: true,
+    storageKey: "kk_lesson_parser_ws",
+    libraryKey: "kk_lesson_parser_sets",
+    metaKey: "kk_lesson_parser_meta",
+    cloudToolKey: "workshop_lessonparser",
+    onToast: (msg, type) => showToast(msg, type === "warning" ? "warn" : (type === "info" ? "success" : type)),
+    getWorkspace: () => buildLessonWorkspaceSnapshot(),
+    serializeSet: (ws) => ({
+      course: normalizeCourseName(ws.course),
+      unitAims: ws.aims || "",
+      lessonAims: ws.lessonAims || "",
+      overview: normalizeOverview(ws.overview),
+      modules: (ws.modules || []).map(normalizeModule),
+      moduleCount: (ws.modules || []).length,
+      _hydrated: true,
+    }),
+    deserializeSet: (rec) => ({
+      title: rec.title || rec.name || "",
+      course: normalizeCourseName(rec.course),
+      aims: rec.unitAims || rec.aims || "",
+      lessonAims: rec.lessonAims || "",
+      overview: normalizeOverview(rec.overview),
+      modules: Array.isArray(rec.modules) ? rec.modules.map(normalizeModule) : [],
+    }),
+    getSetMeta: (s) => {
+      const c = normalizeCourseName(s.course);
+      const count = typeof s.moduleCount === "number" ? s.moduleCount : (Array.isArray(s.modules) ? s.modules.length : 0);
+      return [c, `${count} mod`].filter(Boolean).join(" · ");
+    },
+    isWorkspacePristine: (ws) => {
+      return !String(ws?.title || "").trim()
+        && !String(ws?.aims || "").trim()
+        && (!Array.isArray(ws?.modules) || ws.modules.length === 0);
+    },
+    applyWorkspace: applyLessonWorkspace,
+    createBlankWorkspace: createBlankLessonWorkspace,
+    onStateChange: (st) => {
+      appState.library = Array.isArray(st?.sets) ? st.sets : [];
+      if (isValidPgIntId(st?.currentId)) appState.activeId = Number(st.currentId);
+      else if (st?.currentId === null) appState.activeId = null;
+    },
+    legacyImport: async () => {
+      const existingLocal = await getAllLocalSets();
+      const importedSets = existingLocal
+        .filter((s) => s && isValidPgIntId(s.id))
+        .map((s) => ({
+          id: Number(s.id),
+          name: s.name || "Untitled Lesson",
+          title: s.name || "Untitled Lesson",
+          course: normalizeCourseName(s.course),
+          unitAims: s.unitAims || "",
+          lessonAims: s.lessonAims || "",
+          overview: normalizeOverview(s.overview),
+          modules: Array.isArray(s.modules) ? s.modules.map(normalizeModule) : [],
+          moduleCount: typeof s.moduleCount === "number" ? s.moduleCount : (Array.isArray(s.modules) ? s.modules.length : 0),
+          createdAt: s.createdAt || s.lastUsed || Date.now(),
+          updated: s.lastUsed || s.createdAt || Date.now(),
+          updatedAt: s.lastUsed || s.createdAt || Date.now(),
+          lastUsed: s.lastUsed || Date.now(),
+          usageCount: s.usageCount || 1,
+          _hydrated: s._hydrated !== false,
+        }));
+
+      let workspace = null;
+      let activeId = null;
+      const localRaw = localStorage.getItem("lp_session");
+      if (localRaw) {
+        try {
+          const session = JSON.parse(localRaw);
+          const sData = session?.data || {};
+          workspace = {
+            title: sData.title || "",
+            course: normalizeCourseName(sData.course || ""),
+            aims: sData.aims || "",
+            lessonAims: sData.lessonAims || "",
+            overview: normalizeOverview(sData.overview),
+            modules: Array.isArray(sData.modules) ? sData.modules.map(normalizeModule) : [],
+            updatedAt: session.lastSaved || Date.now(),
+          };
+          if (isValidPgIntId(session?.activeId)) activeId = Number(session.activeId);
+        } catch (e) {
+          console.warn("Legacy session parse failed", e);
+        }
+      }
+      return { sets: importedSets, workspace, activeId };
+    },
+    cloudAdapter: {
+      loadAll: async () => {
+        const user = await getAuthenticatedCloudUser();
+        if (!user || typeof db === "undefined") return null;
+
+        const existingLocal = await getAllLocalSets();
+        const localById = new Map(existingLocal.map((s) => [Number(s.id), s]));
+
+        const { data, error } = await db
+          .from("workshop_lessonparser")
+          .select("id, local_id, name, course, module_count, last_used, created_at, usage_count, active_set_id")
+          .eq("user_id", user.id)
+          .order("last_used", { ascending: false });
+
+        if (error) {
+          if (error.code === "42703" || error.code === "PGRST204") {
+            showToast("Run phase5_lesson_parser_normalization.sql in Supabase", "warn");
+            return null;
+          }
+          throw error;
+        }
+
+        const rows = Array.isArray(data) ? data : [];
+        const sessionRow = rows.find((row) => row.local_id === 0);
+        const libraryRows = rows.filter((row) => row.local_id !== 0 && isValidPgIntId(row.local_id));
+
+        const cloudSets = [];
+        const idbMirror = [];
+        const libraryById = new Map();
+
+        for (const row of libraryRows) {
+          const numericId = Number(row.local_id);
+          const localCached = localById.get(numericId);
+          const cloudLastUsed = new Date(row.last_used || Date.now()).getTime();
+          const cloudCreatedAt = new Date(row.created_at || Date.now()).getTime();
+          const hasFreshLocal = Boolean(
+            localCached
+            && localCached._hydrated !== false
+            && Array.isArray(localCached.modules)
+            && (localCached.lastUsed || 0) >= cloudLastUsed
+          );
+
+          const baseRec = hasFreshLocal
+            ? {
+                id: numericId,
+                title: row.name,
+                name: row.name,
+                course: normalizeCourseName(row.course),
+                unitAims: localCached.unitAims || "",
+                lessonAims: localCached.lessonAims || "",
+                overview: normalizeOverview(localCached.overview),
+                modules: localCached.modules.map(normalizeModule),
+                moduleCount: typeof row.module_count === "number" ? row.module_count : localCached.modules.length,
+                lastUsed: cloudLastUsed,
+                updated: cloudLastUsed,
+                updatedAt: cloudLastUsed,
+                createdAt: cloudCreatedAt,
+                usageCount: row.usage_count || 1,
+                _hydrated: true,
+              }
+            : {
+                id: numericId,
+                title: row.name,
+                name: row.name,
+                course: normalizeCourseName(row.course),
+                unitAims: "",
+                lessonAims: "",
+                overview: emptyOverview(),
+                modules: [],
+                moduleCount: typeof row.module_count === "number" ? row.module_count : 0,
+                lastUsed: cloudLastUsed,
+                updated: cloudLastUsed,
+                updatedAt: cloudLastUsed,
+                createdAt: cloudCreatedAt,
+                usageCount: row.usage_count || 1,
+                _hydrated: false,
+              };
+
+          cloudSets.push(baseRec);
+          libraryById.set(numericId, baseRec);
+          idbMirror.push({
+            ...baseRec,
+            rawText: localCached ? (localCached.rawText || "") : "",
+          });
+        }
+
+        const deletedMap = (setsLib && setsLib.getState().deletedIds) || {};
+        const filteredSets = cloudSets.filter((s) => (deletedMap[String(s.id)] || 0) < (s.updated || 0));
+        if (idbMirror.length > 0) await putLocalSets(idbMirror);
+
+        let cloudWorkspace = null;
+        let cloudMeta = null;
+        const rawCloudActiveId = sessionRow?.active_set_id ?? null;
+        const cloudActiveId = rawCloudActiveId && libraryById.has(Number(rawCloudActiveId))
+          ? Number(rawCloudActiveId)
+          : null;
+        const cloudTime = new Date(sessionRow?.last_used || 0).getTime();
+
+        if (sessionRow) {
+          const targetLocalId = cloudActiveId || 0;
+          const localCandidate = targetLocalId !== 0 ? libraryById.get(targetLocalId) : null;
+          let hydratedSet = localCandidate && localCandidate._hydrated === true ? localCandidate : null;
+
+          if (!hydratedSet) {
+            const fullRow = await fetchCloudLessonFull(user.id, targetLocalId);
+            if (fullRow) {
+              hydratedSet = hydrateCloudLessonRow(fullRow, localById.get(targetLocalId));
+              if (targetLocalId !== 0) {
+                await putLocalSet(hydratedSet);
+                const idx = filteredSets.findIndex((s) => Number(s.id) === targetLocalId);
+                if (idx !== -1) {
+                  const updatedRec = { ...hydratedSet };
+                  delete updatedRec.rawText;
+                  filteredSets[idx] = { ...filteredSets[idx], ...updatedRec, updated: cloudLastUsedOr(hydratedSet.lastUsed) };
+                }
+              }
+            }
+          }
+
+          if (hydratedSet) {
+            cloudWorkspace = {
+              title: targetLocalId === 0 && hydratedSet.name === "Session" ? "" : (hydratedSet.name || ""),
+              course: normalizeCourseName(hydratedSet.course),
+              aims: hydratedSet.unitAims || "",
+              lessonAims: hydratedSet.lessonAims || "",
+              overview: normalizeOverview(hydratedSet.overview),
+              modules: Array.isArray(hydratedSet.modules) ? hydratedSet.modules.map(normalizeModule) : [],
+              updatedAt: cloudTime || Date.now(),
+            };
+            cloudMeta = {
+              id: cloudActiveId,
+              title: cloudActiveId ? (hydratedSet.name || "Untitled Lesson") : "Untitled Lesson",
+              unsaved: false,
+              updated: cloudTime || Date.now(),
+            };
+          }
+        }
+
+        return { sets: filteredSets, workspace: cloudWorkspace, meta: cloudMeta };
+      },
+      saveSet: async (record, prevId) => {
+        const numericId = await allocateLocalIntId(isValidPgIntId(prevId) ? Number(prevId) : record?.id);
+        const existingLocal = await getLocalSet(numericId);
+        const isCurrentActive = appState.activeId === numericId || prevId === null;
+        const rawTextToStore = isCurrentActive
+          ? (appState.current.rawText || existingLocal?.rawText || "")
+          : (existingLocal?.rawText || "");
+
+        const idbEntry = {
+          id: numericId,
+          name: record.title || record.name || "Untitled Lesson",
+          course: normalizeCourseName(record.course),
+          unitAims: record.unitAims || "",
+          lessonAims: record.lessonAims || "",
+          overview: normalizeOverview(record.overview),
+          modules: Array.isArray(record.modules) ? record.modules.map(normalizeModule) : [],
+          moduleCount: Array.isArray(record.modules) ? record.modules.length : (record.moduleCount || 0),
+          rawText: rawTextToStore,
+          createdAt: record.createdAt || Date.now(),
+          lastUsed: record.lastUsed || Date.now(),
+          usageCount: record.usageCount || 1,
+          _hydrated: true,
+        };
+        await putLocalSet(idbEntry);
+        appState.activeId = numericId;
+
+        const user = await getAuthenticatedCloudUser();
+        if (user && typeof db !== "undefined") {
+          const { error } = await db.rpc("lp_save_lesson", {
+            p_local_id: numericId,
+            p_name: idbEntry.name,
+            p_course: idbEntry.course,
+            p_unit_aims: idbEntry.unitAims,
+            p_lesson_aims: idbEntry.lessonAims,
+            p_overview: idbEntry.overview,
+            p_modules: idbEntry.modules,
+            p_last_used: new Date().toISOString(),
+            p_usage_count: idbEntry.usageCount,
+            p_active_set_id: numericId,
+            p_update_session_pointer: true,
+          });
+          if (error) throw error;
+          _pendingModulesDirty = false;
+        }
+        return numericId;
+      },
+      saveWorkspace: async (ws, meta) => {
+        const activeNumericId = isValidPgIntId(meta?.id) ? Number(meta.id) : null;
+        const targetLocalId = activeNumericId && !meta?.unsaved ? activeNumericId : 0;
+        const idbEntry = {
+          id: targetLocalId,
+          name: ws.title || (targetLocalId === 0 ? "Session" : "Untitled Lesson"),
+          course: normalizeCourseName(ws.course),
+          unitAims: ws.aims || "",
+          lessonAims: ws.lessonAims || "",
+          overview: normalizeOverview(ws.overview),
+          modules: Array.isArray(ws.modules) ? ws.modules.map(normalizeModule) : [],
+          moduleCount: Array.isArray(ws.modules) ? ws.modules.length : 0,
+          rawText: appState.current.rawText || "",
+          lastUsed: Date.now(),
+          _hydrated: true,
+        };
+        await putLocalSet(idbEntry);
+
+        const user = await getAuthenticatedCloudUser();
+        if (!user || typeof db === "undefined") return;
+
+        const sendModules = _pendingModulesDirty;
+        _pendingModulesDirty = false;
+        const { error } = await db.rpc("lp_save_lesson", {
+          p_local_id: targetLocalId,
+          p_name: targetLocalId === 0 ? (ws.title || "Session") : (ws.title || "Untitled Lesson"),
+          p_course: normalizeCourseName(ws.course),
+          p_unit_aims: ws.aims || "",
+          p_lesson_aims: ws.lessonAims || "",
+          p_overview: normalizeOverview(ws.overview),
+          p_modules: sendModules ? (ws.modules || []).map(normalizeModule) : null,
+          p_last_used: new Date().toISOString(),
+          p_usage_count: 1,
+          p_active_set_id: activeNumericId,
+          p_update_session_pointer: targetLocalId !== 0,
+        });
+        if (error) {
+          _pendingModulesDirty = _pendingModulesDirty || sendModules;
+          throw error;
+        }
+      },
+      touchSet: async (rec) => {
+        if (!isValidPgIntId(rec?.id)) return;
+        const numericId = Number(rec.id);
+        const existing = await getLocalSet(numericId);
+        if (existing) {
+          await putLocalSet({
+            ...existing,
+            lastUsed: rec.lastUsed || Date.now(),
+            usageCount: rec.usageCount || existing.usageCount || 1,
+          });
+        }
+        const user = await getAuthenticatedCloudUser();
+        if (!user || typeof db === "undefined") return;
+        await db.rpc("lp_save_lesson", {
+          p_local_id: numericId,
+          p_name: rec.title || rec.name || "Untitled Lesson",
+          p_course: normalizeCourseName(rec.course),
+          p_unit_aims: rec.unitAims || "",
+          p_lesson_aims: rec.lessonAims || "",
+          p_overview: normalizeOverview(rec.overview),
+          p_modules: null,
+          p_last_used: new Date().toISOString(),
+          p_usage_count: rec.usageCount || 1,
+          p_active_set_id: numericId,
+          p_update_session_pointer: true,
+        });
+      },
+      deleteSet: async (id) => {
+        const numericId = Number(id);
+        if (isValidPgIntId(numericId)) {
+          await deleteLocalSets([numericId]);
+          const user = await getAuthenticatedCloudUser();
+          if (user && typeof db !== "undefined") {
+            const { error } = await db
+              .from("workshop_lessonparser")
+              .delete()
+              .eq("user_id", user.id)
+              .eq("local_id", numericId);
+            if (error) throw error;
+          }
+        }
+      },
+    },
+  });
+
+  function cloudLastUsedOr(ts) {
+    return typeof ts === "number" && Number.isFinite(ts) ? ts : Date.now();
+  }
+
+  isHydrating = true;
+  try {
+    const boot = setsLib.initLocal();
+    if (boot && boot.workspace) {
+      await applyLessonWorkspace(boot.workspace, { source: "local", record: boot.activeSet });
+    } else {
+      updateUIFromState();
+    }
+    setsLib.renderBar();
+    await setsLib.runLegacyImport();
+    await setsLib.syncFromCloud();
+  } finally {
+    isHydrating = false;
   }
 }
 
@@ -646,8 +980,6 @@ function updateUIFromState() {
 
   renderModules(data.modules || []);
   renderOverview(data.modules || []);
-  updateActiveIndicator();
-  updateLibraryCountBadge();
 }
 
 function updateCourseBadge(course) {
@@ -667,25 +999,6 @@ function updateCourseBadge(course) {
   };
   badge.className = `px-3 py-1 font-heading font-bold text-xs uppercase border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm rotate-2 ${colorMap[stage] || "bg-slate-200 dark:bg-slate-800 text-dark dark:text-white"}`;
   badge.innerText = stage;
-}
-
-function updateActiveIndicator() {
-  const nameEl = document.getElementById("current-set-name");
-  if (!nameEl) return;
-
-  if (appState.activeId) {
-    const set = appState.library.find((s) => s.id === appState.activeId);
-    nameEl.innerText = `Editing: ${set ? set.name : "Saved Lesson"}`;
-  } else {
-    nameEl.innerText = "Unsaved Session";
-  }
-}
-
-function updateLibraryCountBadge() {
-  const el = document.getElementById("library-count-badge");
-  if (!el) return;
-  const count = (appState.library || []).filter((s) => s && s.id !== 0).length;
-  el.innerText = String(count);
 }
 
 function initQuill() {
@@ -765,12 +1078,12 @@ function buildCloudPayloadRows(userId, library, activeId, current) {
   return rows;
 }
 
-let cloudSyncTimeout;
 let _pendingModulesDirty = false;
-let _syncVersion = 0;
 
 function updateSessionPersistence(options = {}) {
   const { modulesDirty = false, immediate = false } = options;
+  if (isHydrating) return;
+
   const titleEl = document.getElementById("unit-title-input");
   const courseEl = document.getElementById("unit-course-select");
   const aimsEl = document.getElementById("unit-aims-input");
@@ -789,136 +1102,53 @@ function updateSessionPersistence(options = {}) {
   // Persist parsed result locally in localStorage (Rule #7) without bulky rawText
   persistSessionLocalSnapshot();
 
-  if (appState.activeId) {
-    autoSaveToLibrary();
+  // Persist rawText strictly in IndexedDB (never LocalStorage or Supabase)
+  const rawTargetId = isValidPgIntId(appState.activeId) ? Number(appState.activeId) : 0;
+  if (dataBase) {
+    putLocalSet({
+      id: rawTargetId,
+      name: appState.current.title || (rawTargetId === 0 ? "Session" : "Untitled Lesson"),
+      course: normalizeCourseName(appState.current.course),
+      unitAims: appState.current.aims || "",
+      lessonAims: appState.current.lessonAims || "",
+      overview: normalizeOverview(appState.current.overview),
+      modules: appState.current.modules || [],
+      moduleCount: (appState.current.modules || []).length,
+      rawText: appState.current.rawText || "",
+      lastUsed: Date.now(),
+      _hydrated: true,
+    });
   }
 
   if (modulesDirty) _pendingModulesDirty = true;
-  _syncVersion++;
-  updateSyncStatus("saving", "Syncing...");
-  syncToCloud(immediate);
-}
-
-function syncToCloud(immediate = false) {
-  clearTimeout(cloudSyncTimeout);
-  cloudSyncTimeout = setTimeout(async () => {
-    const versionAtStart = _syncVersion;
-    const sendModules = _pendingModulesDirty;
-    _pendingModulesDirty = false;
-
-    try {
-      const user = await getAuthenticatedCloudUser();
-      if (!user || typeof db === "undefined") {
-        _pendingModulesDirty = _pendingModulesDirty || sendModules;
-        updateSyncStatus("local", "Local Only");
-        return;
-      }
-
-      const activeSet = appState.activeId
-        ? appState.library.find((s) => s.id === appState.activeId)
-        : null;
-      const isSavedSet = Boolean(appState.activeId);
-
-      // NOTE: raw_text is intentionally NEVER sent to Supabase
-      const { error } = await db.rpc("lp_save_lesson", {
-        p_local_id: isSavedSet ? appState.activeId : 0,
-        p_name: isSavedSet
-          ? (appState.current.title || "Untitled Lesson")
-          : (appState.current.title || "Session"),
-        p_course: normalizeCourseName(appState.current.course),
-        p_unit_aims: appState.current.aims || "",
-        p_lesson_aims: appState.current.lessonAims || "",
-        p_overview: normalizeOverview(appState.current.overview),
-        p_modules: sendModules
-          ? (appState.current.modules || []).map(normalizeModule)
-          : null,
-        p_last_used: new Date().toISOString(),
-        p_usage_count: isSavedSet ? (activeSet?.usageCount || 1) : 1,
-        p_active_set_id: isSavedSet ? appState.activeId : null,
-        p_update_session_pointer: isSavedSet,
-      });
-
-      if (error) {
-        _pendingModulesDirty = _pendingModulesDirty || sendModules;
-        console.error("[Sync] Cloud sync error:", error);
-        updateSyncStatus("error", "Sync Failed");
-        showToast("Sync failed - check connection", "error");
-        return;
-      }
-
-      if (_syncVersion === versionAtStart) {
-        updateSyncStatus("synced", "Cloud Synced");
-      }
-    } catch (err) {
-      _pendingModulesDirty = _pendingModulesDirty || sendModules;
-      console.error("[Sync] Cloud exception:", err);
-      updateSyncStatus("error", "Sync Error");
-    }
-  }, immediate ? 0 : 1500);
-}
-
-async function autoSaveToLibrary() {
-  if (!appState.activeId || !dataBase) return;
-
-  const updatedFields = {
-    name: appState.current.title || "Untitled Lesson",
-    course: normalizeCourseName(appState.current.course),
-    unitAims: appState.current.aims || "",
-    lessonAims: appState.current.lessonAims || "",
-    overview: normalizeOverview(appState.current.overview),
-    modules: appState.current.modules || [],
-    moduleCount: (appState.current.modules || []).length,
-    rawText: appState.current.rawText || "", // Local IndexedDB cache only
-    lastUsed: Date.now(),
-    _hydrated: true,
-  };
-
-  const idx = appState.library.findIndex((s) => s.id === appState.activeId);
-  if (idx !== -1) {
-    appState.library[idx] = { ...appState.library[idx], ...updatedFields };
+  if (setsLib) {
+    setsLib.markDirty({ immediateCloud: immediate });
   }
-
-  const tx = dataBase.transaction("library", "readwrite");
-  const store = tx.objectStore("library");
-  const req = store.get(appState.activeId);
-  req.onsuccess = () => {
-    const existing = req.result;
-    if (existing) {
-      const merged = { ...existing, ...updatedFields };
-      store.put(merged);
-      const libIdx = appState.library.findIndex((s) => s.id === appState.activeId);
-      if (libIdx !== -1) appState.library[libIdx] = { ...merged };
-    }
-  };
 }
 
 async function clearData() {
-  const c = await showConfirmModal(
-    "Clear Everything?",
-    "This will wipe your current session and reset the editor.",
-    "Clear",
-    "trash-2",
-  );
-  if (!c) return;
+  const ok = setsLib && typeof setsLib.confirm === "function"
+    ? await setsLib.confirm(
+        "Clear Everything?",
+        "This will wipe your current session and reset the editor.",
+        "Clear",
+        "trash-2",
+        "pink"
+      )
+    : await showConfirmModal(
+        "Clear Everything?",
+        "This will wipe your current session and reset the editor.",
+        "Clear",
+        "trash-2"
+      );
+  if (!ok) return;
 
-  localStorage.removeItem("lp_session");
-  appState.activeId = null;
-  appState.current = {
-    title: "",
-    course: "",
-    aims: "",
-    lessonAims: "",
-    overview: emptyOverview(),
-    modules: [],
-    rawText: "",
-  };
-
-  clearPdfBadge();
-  const msInput = document.getElementById("module-search-input");
-  if (msInput) msInput.value = "";
-  updateUIFromState();
+  await createBlankLessonWorkspace();
+  if (setsLib) {
+    setsLib.detachActiveSet();
+    setsLib.markDirty({ immediateCloud: true });
+  }
   showToast("Session cleared");
-  updateSessionPersistence({ modulesDirty: true, immediate: true });
 }
 
 // ── Toast ─────────────────────────────────────────────────────────────────────
@@ -3325,262 +3555,6 @@ function renderModuleNav(modules) {
       </div>
     </div>`;
   if (window.lucide) lucide.createIcons();
-}
-
-// ── Library Sets Management ───────────────────────────────────────────────────
-function toggleLibrary() {
-  const drawer = document.getElementById("library-drawer");
-  const backdrop = document.getElementById("library-backdrop");
-  if (!drawer) return;
-  drawer.classList.toggle("-translate-x-full");
-  const isOpen = !drawer.classList.contains("-translate-x-full");
-  if (backdrop) backdrop.classList.toggle("hidden", !isOpen);
-  if (isOpen) renderLibrary();
-}
-
-function setLibraryFilter(course) {
-  activeLibraryCourseFilter = normalizeCourseName(course);
-  document.querySelectorAll(".lib-filter-pill").forEach((btn) => {
-    const match = (btn.getAttribute("data-lib-filter") || "") === activeLibraryCourseFilter;
-    btn.classList.toggle("bg-blue", match);
-    btn.classList.toggle("text-white", match);
-    btn.classList.toggle("bg-slate-100", !match);
-    btn.classList.toggle("dark:bg-slate-800", !match);
-    btn.classList.toggle("text-dark", !match);
-    btn.classList.toggle("dark:text-slate-200", !match);
-  });
-  renderLibrary();
-}
-
-async function renderLibrary() {
-  const list = document.getElementById("library-list");
-  if (!list || !dataBase) return;
-  const search = (document.getElementById("library-search")?.value || "").toLowerCase();
-
-  const rawSets = await getAllLocalSets();
-  const sets = rawSets
-    .filter((s) => s.id !== 0)
-    .map((s) => ({ ...s, course: normalizeCourseName(s.course) }))
-    .sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0));
-  appState.library = sets;
-  updateLibraryCountBadge();
-
-  list.innerHTML = "";
-  const filtered = sets.filter((s) => {
-    const matchesSearch =
-      (s.name || "").toLowerCase().includes(search) ||
-      (s.course || "").toLowerCase().includes(search);
-    const matchesCourse = !activeLibraryCourseFilter || s.course === activeLibraryCourseFilter;
-    return matchesSearch && matchesCourse;
-  });
-
-  if (filtered.length === 0) {
-    list.innerHTML = `<div class="text-center py-8 text-slate-400 font-bold text-sm">No saved sets found.</div>`;
-    return;
-  }
-
-  filtered.forEach((set) => {
-    const el = document.createElement("div");
-    el.className = `group p-3.5 bg-white dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-2xl shadow-hard-sm cursor-pointer hover:border-blue transition-all ${appState.activeId === set.id ? "ring-4 ring-blue/40 border-blue" : ""}`;
-
-    const date = new Date(set.lastUsed || Date.now()).toLocaleDateString();
-    const modCount =
-      typeof set.moduleCount === "number"
-        ? set.moduleCount
-        : (Array.isArray(set.modules) ? set.modules.length : 0);
-
-    el.innerHTML = `
-      <div class="flex justify-between items-start gap-2">
-        <div class="min-w-0 flex-1" onclick="loadSet(${set.id})">
-          <h4 class="font-heading font-bold text-dark dark:text-white truncate">${escapeHtml(set.name)}</h4>
-          <div class="flex items-center gap-1.5 mt-1 flex-wrap">
-            ${set.course ? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-lg bg-blue/15 text-blue">${escapeHtml(set.course)}</span>` : ""}
-            <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">${modCount} mod &middot; ${escapeHtml(date)}</span>
-          </div>
-        </div>
-        <button type="button" onclick="deleteSet(event, ${set.id})" class="p-1.5 text-slate-400 hover:text-pink hover:bg-pink/10 rounded-lg transition-colors" aria-label="Delete saved set">
-          <i data-lucide="trash-2" class="w-4 h-4"></i>
-        </button>
-      </div>`;
-    list.appendChild(el);
-  });
-  if (window.lucide) lucide.createIcons();
-}
-
-async function createNewSet() {
-  if (
-    (appState.current.rawText && appState.current.rawText.trim().length > 50) ||
-    (appState.current.modules && appState.current.modules.length > 0)
-  ) {
-    const c = await showConfirmModal(
-      "Start New?",
-      "Your current unsaved session will be cleared.",
-      "Start New",
-      "plus",
-    );
-    if (!c) return;
-  }
-
-  appState.activeId = null;
-  appState.current = {
-    title: "",
-    course: "",
-    aims: "",
-    lessonAims: "",
-    overview: emptyOverview(),
-    modules: [],
-    rawText: "",
-  };
-  localStorage.removeItem("lp_session");
-  clearPdfBadge();
-  const msInput = document.getElementById("module-search-input");
-  if (msInput) msInput.value = "";
-  updateUIFromState();
-  showToast("New lesson started");
-  updateSessionPersistence({ modulesDirty: true, immediate: true });
-}
-
-function showSaveModal() {
-  const input = document.getElementById("set-name-input");
-  if (input) {
-    input.value = appState.current.title || "";
-    document.getElementById("save-modal")?.classList.remove("hidden");
-    input.focus();
-  }
-}
-
-function closeSaveModal() {
-  document.getElementById("save-modal")?.classList.add("hidden");
-}
-
-async function confirmSaveSet() {
-  if (!dataBase) return;
-  const name =
-    document.getElementById("set-name-input")?.value.trim() || "Untitled Lesson";
-
-  const set = {
-    name,
-    course: normalizeCourseName(appState.current.course),
-    unitAims: appState.current.aims || "",
-    lessonAims: appState.current.lessonAims || "",
-    overview: normalizeOverview(appState.current.overview),
-    modules: appState.current.modules || [],
-    moduleCount: (appState.current.modules || []).length,
-    rawText: appState.current.rawText || "", // Local IndexedDB cache only
-    createdAt: Date.now(),
-    lastUsed: Date.now(),
-    usageCount: 1,
-    _hydrated: true,
-  };
-
-  const tx = dataBase.transaction("library", "readwrite");
-  const store = tx.objectStore("library");
-  const req = store.add(set);
-  req.onsuccess = (e) => {
-    appState.activeId = e.target.result;
-    set.id = appState.activeId;
-    appState.current.title = name;
-    appState.library = [set, ...appState.library.filter((s) => s.id !== set.id)];
-    closeSaveModal();
-    updateUIFromState();
-    renderLibrary();
-    showToast("Lesson saved to library");
-    updateSessionPersistence({ modulesDirty: true, immediate: true });
-  };
-}
-
-async function loadSet(id) {
-  if (!dataBase) return;
-  let set = await getLocalSet(id);
-
-  if (!set || set._hydrated === false) {
-    try {
-      const user = await getAuthenticatedCloudUser();
-      if (user && typeof db !== "undefined") {
-        updateSyncStatus("saving", "Loading...");
-        const fullRow = await fetchCloudLessonFull(user.id, id);
-        if (fullRow) {
-          set = hydrateCloudLessonRow(fullRow, set);
-          await putLocalSet(set);
-        }
-      }
-    } catch (err) {
-      console.warn("[LoadSet] Cloud hydration failed:", err);
-      updateSyncStatus("error", "Load Failed");
-    }
-  }
-
-  if (!set) {
-    showToast("Could not load lesson", "error");
-    return;
-  }
-
-  appState.activeId = set.id;
-  appState.current = {
-    title: set.name || "",
-    course: normalizeCourseName(set.course),
-    aims: set.unitAims || "",
-    lessonAims: set.lessonAims || "",
-    overview: normalizeOverview(set.overview),
-    modules: Array.isArray(set.modules) ? set.modules.map(normalizeModule) : [],
-    rawText: set.rawText || "",
-  };
-
-  set.lastUsed = Date.now();
-  set.usageCount = (set.usageCount || 0) + 1;
-  set.moduleCount = appState.current.modules.length;
-  set._hydrated = true;
-  await putLocalSet(set);
-
-  const idx = appState.library.findIndex((s) => s.id === set.id);
-  if (idx !== -1) appState.library[idx] = { ...set };
-  else appState.library.unshift({ ...set });
-
-  clearPdfBadge();
-  updateUIFromState();
-  toggleLibrary();
-  showToast(`Loaded: ${set.name}`);
-  updateSessionPersistence({ modulesDirty: false });
-}
-
-async function deleteSet(e, id) {
-  e.stopPropagation();
-  const c = await showConfirmModal(
-    "Delete Set?",
-    "This set will be permanently removed from your library.",
-    "Delete",
-    "trash-2",
-  );
-  if (!c || !dataBase) return;
-
-  const tx = dataBase.transaction("library", "readwrite");
-  tx.objectStore("library").delete(id);
-  tx.oncomplete = async () => {
-    try {
-      const user = await getAuthenticatedCloudUser();
-      if (user && typeof db !== "undefined") {
-        await db
-          .from("workshop_lessonparser")
-          .delete()
-          .eq("user_id", user.id)
-          .eq("local_id", id);
-      }
-    } catch (err) {
-      console.warn("Cloud deletion failed", err);
-    }
-
-    appState.library = appState.library.filter((s) => s.id !== id);
-    const wasActive = appState.activeId === id;
-    if (wasActive) {
-      appState.activeId = null;
-      updateActiveIndicator();
-    }
-    renderLibrary();
-    showToast("Set deleted");
-    if (wasActive) {
-      updateSessionPersistence({ modulesDirty: true, immediate: true });
-    }
-  };
 }
 
 // ── UI Helpers ────────────────────────────────────────────────────────────────

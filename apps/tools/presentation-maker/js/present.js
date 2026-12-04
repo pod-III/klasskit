@@ -89,6 +89,7 @@ Object.assign(app, {
             this.activeSlideIndex = Math.max(0, Math.min(prev.activeSlideIndex || 0, Math.max(0, this.slides.length - 1)));
             this.pendingTypingSnapshot = false;
 
+            this._setsLib?.setActive(this.currentDeckId, this.currentDeckTitle, true);
             this.saveWorkspace();
             this.render();
             this.showToast('Undid last change', 'undo-2', 'blue');
@@ -111,6 +112,7 @@ Object.assign(app, {
             this.activeSlideIndex = Math.max(0, Math.min(next.activeSlideIndex || 0, Math.max(0, this.slides.length - 1)));
             this.pendingTypingSnapshot = false;
 
+            this._setsLib?.setActive(this.currentDeckId, this.currentDeckTitle, true);
             this.saveWorkspace();
             this.render();
             this.showToast('Redid change', 'redo-2', 'blue');
@@ -188,6 +190,7 @@ Object.assign(app, {
                 this.activeSlideIndex = 0;
                 if (!this.currentDeckId && (this.currentDeckTitle === 'Untitled Deck' || !this.currentDeckTitle)) {
                     this.currentDeckTitle = tpl.title;
+                    this._setsLib?.setActive(null, this.currentDeckTitle, true);
                 }
                 prev.forEach((s) => { if (s.image) this.cleanupUnreferencedImage(s.image); });
             }
@@ -470,6 +473,8 @@ Object.assign(app, {
                     return;
                 }
 
+                if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
+
                 // 2. Open Modals / Drawer Priority Stack
                 const customModal = document.getElementById('custom-modal');
                 if (e.key === 'Escape') {
@@ -487,30 +492,17 @@ Object.assign(app, {
                         this.closeImageManager();
                         return;
                     }
-                    for (const modalId of ['name-modal', 'image-url-modal', 'templates-modal', 'help-modal']) {
+                    for (const modalId of ['image-url-modal', 'templates-modal', 'help-modal']) {
                         const m = document.getElementById(modalId);
                         if (m && m.classList.contains('open')) {
                             this.closeModal(modalId);
                             return;
                         }
                     }
-                    const drawer = document.getElementById('library-drawer');
-                    if (drawer && drawer.classList.contains('open')) {
-                        this.toggleLibraryDrawer(false);
-                        return;
-                    }
                 }
                 if (customModal && customModal.classList.contains('open')) return;
 
                 if (e.key === 'Enter') {
-                    const nameModal = document.getElementById('name-modal');
-                    if (nameModal && nameModal.classList.contains('open')) {
-                        if (document.activeElement && document.activeElement.id === 'deck-name-input') {
-                            e.preventDefault();
-                            this.confirmSaveDeck();
-                        }
-                        return;
-                    }
                     const urlModal = document.getElementById('image-url-modal');
                     if (urlModal && urlModal.classList.contains('open')) {
                         if (document.activeElement && document.activeElement.id === 'image-url-input') {
@@ -524,12 +516,6 @@ Object.assign(app, {
                 if (document.querySelector('.modal-overlay.open, .drawer-overlay.open')) return;
 
                 // 3. Editor Shortcuts
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-                    e.preventDefault();
-                    this.manualSave();
-                    return;
-                }
-
                 if (((e.ctrlKey || e.metaKey) && e.key === 'Enter') || e.key === 'F5') {
                     e.preventDefault();
                     this.startPresentation(this.activeSlideIndex);

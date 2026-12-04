@@ -50,6 +50,7 @@
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
 
     <!-- Shared KlassKit Styles -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
@@ -785,21 +786,8 @@
             <!-- Scrollable Content -->
             <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-transparent">
 
-                <!-- Active Set Banner -->
-                <div id="active-set-banner" class="hidden animate-pop-in p-2.5 rounded-xl bg-blue/10 dark:bg-blue/20 border border-blue flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <div class="w-7 h-7 rounded-lg bg-blue text-white flex items-center justify-center shrink-0 border border-dark">
-                            <i data-lucide="bookmark-check" class="w-3.5 h-3.5"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <p class="text-[9px] font-bold uppercase tracking-wider text-blue leading-none">Active Set</p>
-                            <p id="active-set-name" class="text-xs font-extrabold truncate mt-0.5"></p>
-                        </div>
-                    </div>
-                    <button id="close-set-btn" type="button" title="Detach from saved set" class="p-1 rounded-lg hover:bg-blue/20 text-slate-500 dark:text-slate-300">
-                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
+                <!-- Standardized Sets Library Control Bar -->
+                <div id="sets-library-slot" class="shrink-0"></div>
 
                 <!-- Snake Length Control -->
                 <div class="space-y-2">
@@ -920,34 +908,6 @@
                         class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
                     <input id="custom-subtitle" type="text" value="Circle the hidden words along the snake from head to tail and tick them off below." placeholder="Student instructions..."
                         class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-semibold text-xs focus:outline-none focus:border-blue" />
-                </div>
-
-                <!-- Saved Sets (Library) -->
-                <div class="pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <label for="library-sort" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Saved Sets (<span id="saved-count">0</span>)</label>
-                        <div class="flex items-center gap-1.5">
-                            <select id="library-sort" aria-label="Sort saved sets"
-                                class="px-2 py-1 text-[11px] font-bold rounded-lg border border-slate-300 dark:border-slate-500/50 bg-white/80 dark:bg-slate-900/70 text-dark dark:text-slate-200 outline-none">
-                                <option value="recent">Recent</option>
-                                <option value="alpha">A–Z</option>
-                                <option value="popular">Popular</option>
-                            </select>
-                            <button id="new-set-btn" type="button" title="New Workspace"
-                                class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-500/50 bg-white/80 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-200 hover:border-blue hover:text-blue transition-colors flex items-center gap-1">
-                                <i data-lucide="sparkles" class="w-3 h-3"></i> NEW
-                            </button>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <input id="set-name-input" type="text" placeholder="Set name..." aria-label="Word snake set name"
-                            class="flex-1 min-w-0 px-3 py-2 bg-white/60 dark:bg-slate-900/60 text-dark dark:text-slate-200 font-body text-sm border-[1px] border-slate-300 dark:border-slate-500/50 rounded-lg focus:border-blue focus:ring-1 focus:ring-blue outline-none transition-colors" />
-                        <button id="save-set-btn" type="button" title="Save Set"
-                            class="btn-chunky bg-pink text-white px-3 py-2 rounded-lg text-xs flex items-center gap-1 hover:brightness-105 shrink-0">
-                            <i data-lucide="save" class="w-3.5 h-3.5"></i> SAVE
-                        </button>
-                    </div>
-                    <div id="library-list" class="space-y-1.5 max-h-36 overflow-y-auto custom-scrollbar"></div>
                 </div>
 
                 <!-- Starter Presets (Quick + CEFR) -->
@@ -1114,49 +1074,6 @@
                 </div>
                 <div class="flex justify-end pt-1">
                     <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It!</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- SAVE AS MODAL -->
-    <div id="saveModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] items-center justify-center p-4 no-print">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-sm rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-blue/10 flex items-center gap-3">
-                <div class="w-11 h-11 rounded-2xl bg-blue flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
-                    <i data-lucide="bookmark-plus" class="w-5 h-5 text-white"></i>
-                </div>
-                <div>
-                    <h3 class="text-lg font-heading font-bold text-dark dark:text-white uppercase leading-tight">Save Word Snake</h3>
-                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Save this vocabulary set to your library</p>
-                </div>
-            </div>
-            <div class="p-5 space-y-4">
-                <div>
-                    <label for="save-set-input" class="field-label block mb-1.5">Set Name</label>
-                    <input id="save-set-input" type="text" placeholder="e.g., Unit 3 Fruits & Food"
-                        class="input-chunky w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 text-dark dark:text-white" />
-                </div>
-                <div class="flex gap-3">
-                    <button id="save-modal-cancel" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-xs">Cancel</button>
-                    <button id="save-modal-confirm" type="button" class="flex-1 btn-chunky bg-green text-dark py-2.5 rounded-xl text-xs">Save Set</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- CONFIRM MODAL -->
-    <div id="confirmModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] items-center justify-center p-4 no-print">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-sm rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-6 text-center">
-                <div class="w-14 h-14 rounded-2xl bg-pink/15 flex items-center justify-center border-3 border-dark mx-auto mb-3">
-                    <i data-lucide="alert-triangle" class="w-7 h-7 text-pink"></i>
-                </div>
-                <h3 id="confirmTitle" class="text-xl font-heading font-bold text-dark dark:text-white uppercase mb-1.5">Are you sure?</h3>
-                <p id="confirmMessage" class="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-5">This action cannot be undone.</p>
-                <div class="flex gap-3">
-                    <button id="confirmBtnNo" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-xs">Cancel</button>
-                    <button id="confirmBtnYes" type="button" class="flex-1 btn-chunky bg-pink text-white py-2.5 rounded-xl text-xs">Yes, Continue</button>
                 </div>
             </div>
         </div>
@@ -1718,20 +1635,10 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 answerToggle: $('answer-toggle-btn'),
                 clearWords: $('clear-words-btn'),
                 dedupeBtn: $('dedupe-btn'),
-                newSet: $('new-set-btn'),
-                setNameInput: $('set-name-input'),
-                saveSet: $('save-set-btn'),
-                savedCount: $('saved-count'),
-                librarySort: $('library-sort'),
-                libraryList: $('library-list'),
-                activeSetBanner: $('active-set-banner'),
-                activeSetName: $('active-set-name'),
-                closeSet: $('close-set-btn'),
             };
 
-            let activeSetId = null;
+            let wsSetsLib = null;
             let showAnswers = false;
-            let cloudSaveTimer = null;
             let currentWords = [];
             let foundWords = new Set();
             let spotlightedWord = null;
@@ -1781,26 +1688,10 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
             }
 
             function showConfirm(title, message) {
-                return new Promise((resolve) => {
-                    const modal = $('confirmModal');
-                    $('confirmTitle').textContent = title;
-                    $('confirmMessage').textContent = message;
-                    modal.classList.remove('hidden');
-                    modal.classList.add('flex');
-                    if (window.lucide) window.lucide.createIcons();
-
-                    const cleanup = (val) => {
-                        modal.classList.add('hidden');
-                        modal.classList.remove('flex');
-                        $('confirmBtnYes').onclick = null;
-                        $('confirmBtnNo').onclick = null;
-                        modal.onclick = null;
-                        resolve(val);
-                    };
-                    $('confirmBtnYes').onclick = () => cleanup(true);
-                    $('confirmBtnNo').onclick = () => cleanup(false);
-                    modal.onclick = (e) => { if (e.target === modal) cleanup(false); };
-                });
+                if (wsSetsLib) {
+                    return wsSetsLib.confirm(title, message, 'Yes, Continue', 'triangle-alert', 'pink');
+                }
+                return Promise.resolve(window.confirm(`${title}\n\n${message}`));
             }
 
             // ----- Persistence (LocalStorage + Cloud) -----
@@ -1816,7 +1707,7 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                     customTitle: el.customTitle.value,
                     customSubtitle: el.customSubtitle.value,
                     orient: choice('page-orient', 'portrait'),
-                    activeSetId
+                    activeSetId: wsSetsLib ? wsSetsLib.getActiveId() : null
                 };
             }
 
@@ -1832,121 +1723,59 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 if (typeof data.customTitle === 'string') el.customTitle.value = data.customTitle;
                 if (typeof data.customSubtitle === 'string') el.customSubtitle.value = data.customSubtitle;
                 if (data.orient) setRadio('page-orient', data.orient);
-                if (data.activeSetId !== undefined) activeSetId = data.activeSetId;
-            }
-
-            function readSets() {
-                try {
-                    const raw = localStorage.getItem(SETS_KEY);
-                    const sets = raw ? JSON.parse(raw) : [];
-                    return Array.isArray(sets) ? sets : [];
-                } catch (e) { return []; }
-            }
-
-            function writeSets(sets) {
-                try { localStorage.setItem(SETS_KEY, JSON.stringify(sets)); } catch (e) { /* ignore */ }
             }
 
             function persistState() {
-                const ws = getWorkspaceData();
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(ws)); } catch (e) { /* ignore */ }
-
-                if (activeSetId) {
-                    const sets = readSets();
-                    const idx = sets.findIndex((s) => s.id === activeSetId);
-                    if (idx !== -1) {
-                        sets[idx] = { ...sets[idx], ...ws, lastUsed: Date.now() };
-                        writeSets(sets);
-                        renderLibrary();
-                    }
-                }
-
-                clearTimeout(cloudSaveTimer);
-                cloudSaveTimer = setTimeout(() => {
-                    if (typeof window.saveProgress === 'function') {
-                        window.saveProgress(CLOUD_TOOL_KEY, {
-                            workspace: ws,
-                            sets: readSets()
-                        }).catch(() => {});
-                    }
-                }, 700);
-            }
-
-            async function loadPersistedState() {
-                try {
-                    const localRaw = localStorage.getItem(STORAGE_KEY);
-                    if (localRaw) applyWorkspaceData(JSON.parse(localRaw));
-                } catch (e) { /* ignore */ }
-
-                if (typeof window.loadProgress === 'function') {
-                    try {
-                        const cloud = await window.loadProgress(CLOUD_TOOL_KEY);
-                        if (cloud) {
-                            if (cloud.workspace) {
-                                applyWorkspaceData(cloud.workspace);
-                                localStorage.setItem(STORAGE_KEY, JSON.stringify(cloud.workspace));
-                            }
-                            if (Array.isArray(cloud.sets) && cloud.sets.length > 0 && readSets().length === 0) {
-                                writeSets(cloud.sets);
-                            }
-                        }
-                    } catch (e) { /* ignore */ }
-                }
-            }
-
-            function updateActiveSetBanner() {
-                const sets = readSets();
-                const current = sets.find((s) => s.id === activeSetId);
-                if (current) {
-                    el.activeSetBanner?.classList.remove('hidden');
-                    if (el.activeSetName) el.activeSetName.textContent = current.name;
+                if (typeof IS_PLAYER_WINDOW !== 'undefined' && IS_PLAYER_WINDOW) return;
+                if (wsSetsLib) {
+                    wsSetsLib.markDirty();
                 } else {
-                    activeSetId = null;
-                    el.activeSetBanner?.classList.add('hidden');
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getWorkspaceData())); } catch (e) { /* ignore */ }
                 }
             }
 
-            function renderLibrary() {
-                const sets = readSets();
-                if (el.savedCount) el.savedCount.textContent = String(sets.length);
-                const sort = el.librarySort ? el.librarySort.value : 'recent';
-                if (sort === 'recent') sets.sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0));
-                else if (sort === 'alpha') sets.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-                else if (sort === 'popular') sets.sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0));
-
-                updateActiveSetBanner();
-
-                if (!el.libraryList) return;
-                if (!sets.length) {
-                    el.libraryList.innerHTML = `<p class="text-slate-400 dark:text-slate-500 text-xs italic">No saved sets yet.</p>`;
-                    return;
-                }
-
-                el.libraryList.innerHTML = sets.map((s) => {
-                    const isActive = s.id === activeSetId;
-                    const count = parseWords(s.words || '').length;
-                    return `
-                        <div class="flex items-center gap-2 p-2 rounded-lg border transition-all ${isActive
-                            ? 'border-blue bg-blue/10 dark:bg-blue/20'
-                            : 'bg-white/60 dark:bg-slate-800/60 border-slate-200 dark:border-slate-500/40 hover:border-blue/40'}">
-                            <button type="button" data-load-id="${escapeHtml(s.id)}" class="flex-1 text-left min-w-0">
-                                <p class="text-sm font-bold text-dark dark:text-slate-100 truncate flex items-center gap-1.5">
-                                    <span class="truncate">${escapeHtml(s.name)}</span>
-                                    ${isActive ? '<span class="px-1.5 py-0.5 rounded bg-blue text-white text-[9px] font-black uppercase shrink-0">Active</span>' : ''}
-                                </p>
-                                <p class="text-[10px] text-slate-400 dark:text-slate-500 truncate">${count} words · ${escapeHtml(s.shape || 'circle')}</p>
-                            </button>
-                            <button type="button" data-load-btn="${escapeHtml(s.id)}" class="p-1.5 bg-blue/10 dark:bg-blue/20 text-blue rounded-md border border-blue/20 hover:bg-blue hover:text-white transition-all" title="Load set">
-                                <i data-lucide="upload" class="w-3.5 h-3.5 pointer-events-none"></i>
-                            </button>
-                            <button type="button" data-delete-id="${escapeHtml(s.id)}" class="p-1.5 bg-pink/10 dark:bg-pink/20 text-pink rounded-md border border-pink/20 hover:bg-pink hover:text-white transition-all" title="Delete set">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>
-                            </button>
-                        </div>
-                    `;
-                }).join('');
-
-                if (window.lucide) window.lucide.createIcons();
+            function initWordSnakeSetsLibrary() {
+                if (IS_PLAYER_WINDOW || !window.KlassKitSets) return null;
+                return window.KlassKitSets.create({
+                    id: 'wordsnake-sets-library',
+                    appId: 'word-snake',
+                    title: 'My Library',
+                    accentColor: 'blue',
+                    unitLabel: 'set',
+                    unitLabelPlural: 'sets',
+                    untitledLabel: 'Untitled Word Snake',
+                    mountBar: '#sets-library-slot',
+                    storageKey: STORAGE_KEY,
+                    libraryKey: SETS_KEY,
+                    cloudToolKey: CLOUD_TOOL_KEY,
+                    getWorkspace: () => getWorkspaceData(),
+                    getSetMeta: (s) => `${parseWords(s.words || '').length} words · ${s.shape || 'circle'}`,
+                    applyWorkspace(data) {
+                        if (!data || typeof data !== 'object') return;
+                        applyWorkspaceData(data);
+                        applyPage();
+                        updateSizeLabel();
+                        updateCapacity();
+                        generate(false);
+                    },
+                    createBlankWorkspace() {
+                        el.input.value = PRESETS.fruits;
+                        setRadio('shape', 'circle');
+                        el.slider.value = '3.5';
+                        setRadio('filler-mode', 'random');
+                        setRadio('letter-case', 'upper');
+                        el.bankMode.value = 'full';
+                        el.shuffleWords.checked = true;
+                        el.customTitle.value = 'Word Snake';
+                        el.customSubtitle.value = 'Circle the hidden words along the snake from head to tail and tick them off below.';
+                        setRadio('page-orient', 'portrait');
+                        applyPage();
+                        updateSizeLabel();
+                        updateCapacity();
+                        generate(false);
+                    },
+                    onToast: (msg, type) => showToast(msg, type)
+                });
             }
 
             // ----- Core UI Updates -----
@@ -2466,12 +2295,10 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                     const key = btn.getAttribute('data-preset');
                     const title = btn.getAttribute('data-title') || '';
                     if (PRESETS[key]) {
-                        activeSetId = null;
-                        if (el.setNameInput) el.setNameInput.value = title;
+                        wsSetsLib?.detachActiveSet();
                         if (title && el.customTitle) el.customTitle.value = title;
                         el.input.value = PRESETS[key];
                         updateCapacity();
-                        renderLibrary();
                         generate(false);
                         showToast(`Loaded "${title || key}" preset`, 'info');
                     }
@@ -2485,167 +2312,6 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 generate(true);
                 persistState();
                 Sound.back();
-            });
-
-            // Saved Sets actions
-            el.newSet?.addEventListener('click', async () => {
-                const ok = await showConfirm('Start New Workspace?', 'This will detach from any active saved set and load default settings.');
-                if (!ok) return;
-                activeSetId = null;
-                if (el.setNameInput) el.setNameInput.value = '';
-                el.input.value = PRESETS.fruits;
-                setRadio('shape', 'circle');
-                el.slider.value = '3.5';
-                setRadio('filler-mode', 'random');
-                setRadio('letter-case', 'upper');
-                el.bankMode.value = 'full';
-                el.shuffleWords.checked = true;
-                el.customTitle.value = 'Word Snake';
-                el.customSubtitle.value = 'Circle the hidden words along the snake from head to tail and tick them off below.';
-                setRadio('page-orient', 'portrait');
-                applyPage();
-                updateSizeLabel();
-                updateCapacity();
-                renderLibrary();
-                generate(false);
-                showToast('New workspace ready', 'info');
-            });
-
-            el.saveSet?.addEventListener('click', () => {
-                const inlineName = el.setNameInput ? el.setNameInput.value.trim() : '';
-                if (inlineName) {
-                    confirmSaveSet(inlineName);
-                    return;
-                }
-                const modal = $('saveModal');
-                const input = $('save-set-input');
-                const current = readSets().find((s) => s.id === activeSetId);
-                input.value = current ? current.name : (el.customTitle.value.trim() || '');
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                setTimeout(() => input.focus(), 50);
-            });
-
-            el.setNameInput?.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    el.saveSet.click();
-                }
-            });
-
-            const closeSaveModal = () => {
-                const modal = $('saveModal');
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            };
-
-            $('save-modal-cancel')?.addEventListener('click', closeSaveModal);
-            $('saveModal')?.addEventListener('click', (e) => { if (e.target === $('saveModal')) closeSaveModal(); });
-
-            const confirmSaveSet = (explicitName) => {
-                const name = (typeof explicitName === 'string' ? explicitName : $('save-set-input').value).trim();
-                if (!name) {
-                    showToast('Please enter a set name', 'warning');
-                    Sound.error();
-                    return;
-                }
-                const sets = readSets();
-                const now = Date.now();
-                const existingIdx = activeSetId ? sets.findIndex((s) => s.id === activeSetId) : -1;
-                const isSameName = existingIdx !== -1 && (sets[existingIdx].name || '').trim().toLowerCase() === name.toLowerCase();
-
-                if (isSameName) {
-                    sets[existingIdx] = {
-                        ...sets[existingIdx],
-                        ...getWorkspaceData(),
-                        name,
-                        lastUsed: now,
-                        usageCount: (sets[existingIdx].usageCount || 0) + 1
-                    };
-                    if (el.setNameInput) el.setNameInput.value = name;
-                    writeSets(sets);
-                    closeSaveModal();
-                    renderLibrary();
-                    persistState();
-                    Sound.success();
-                    showToast(`Updated "${name}"`, 'success');
-                } else {
-                    const id = 'ws_' + now;
-                    sets.push({
-                        id,
-                        name,
-                        ...getWorkspaceData(),
-                        createdAt: now,
-                        lastUsed: now,
-                        usageCount: 1
-                    });
-                    activeSetId = id;
-                    if (el.setNameInput) el.setNameInput.value = name;
-                    writeSets(sets);
-                    closeSaveModal();
-                    renderLibrary();
-                    persistState();
-                    Sound.success();
-                    showToast(`Saved "${name}"`, 'success');
-                }
-            };
-
-            $('save-modal-confirm')?.addEventListener('click', () => confirmSaveSet());
-            $('save-set-input')?.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') { e.preventDefault(); confirmSaveSet(); }
-                if (e.key === 'Escape') closeSaveModal();
-            });
-
-            el.closeSet?.addEventListener('click', () => {
-                activeSetId = null;
-                if (el.setNameInput) el.setNameInput.value = '';
-                renderLibrary();
-                persistState();
-                Sound.click();
-            });
-
-            el.librarySort?.addEventListener('change', renderLibrary);
-
-            el.libraryList?.addEventListener('click', async (e) => {
-                const loadEl = e.target.closest('[data-load-id], [data-load-btn]');
-                if (loadEl) {
-                    const id = loadEl.getAttribute('data-load-id') || loadEl.getAttribute('data-load-btn');
-                    const sets = readSets();
-                    const item = sets.find((s) => s.id === id);
-                    if (!item) return;
-                    activeSetId = id;
-                    item.lastUsed = Date.now();
-                    item.usageCount = (item.usageCount || 0) + 1;
-                    writeSets(sets);
-                    applyWorkspaceData(item);
-                    if (el.setNameInput) el.setNameInput.value = item.name || '';
-                    applyPage();
-                    updateSizeLabel();
-                    updateCapacity();
-                    renderLibrary();
-                    generate(false);
-                    showToast(`Loaded "${item.name}"`, 'success');
-                    return;
-                }
-
-                const delBtn = e.target.closest('[data-delete-id]');
-                if (delBtn) {
-                    const id = delBtn.getAttribute('data-delete-id');
-                    const sets = readSets();
-                    const item = sets.find((s) => s.id === id);
-                    if (!item) return;
-                    const ok = await showConfirm('Delete Saved Set?', `Delete "${item.name}" from your saved sets?`);
-                    if (!ok) return;
-                    writeSets(sets.filter((s) => s.id !== id));
-                    if (activeSetId === id) {
-                        activeSetId = null;
-                        if (el.setNameInput) el.setNameInput.value = '';
-                    }
-                    renderLibrary();
-                    persistState();
-                    Sound.back();
-                    showToast('Set deleted', 'info');
-                }
             });
 
             // ----- Bulk Import & CEFR Starter Presets -----
@@ -2777,14 +2443,12 @@ CRAYON`,
                             .map(w => String(w).trim().toUpperCase().replace(/[^A-Z]/g, ''))
                             .filter(Boolean);
                         if (!words.length) return;
-                        activeSetId = null;
+                        wsSetsLib?.detachActiveSet();
                         el.input.value = words.join(', ');
                         if (preset.title) {
                             el.customTitle.value = preset.title;
-                            if (el.setNameInput) el.setNameInput.value = preset.title;
                         }
                         updateCapacity();
-                        renderLibrary();
                         generate(false);
                         if (window.innerWidth < 768) window.toggleControlPanel(true);
                         showToast(`Loaded "${preset.title}" (${preset.level})`, 'success');
@@ -2832,18 +2496,18 @@ CRAYON`,
                     return;
                 }
 
-                if (typeof requireAuth === 'function') await requireAuth();
-                await loadPersistedState();
+                wsSetsLib = initWordSnakeSetsLibrary();
+                const boot = wsSetsLib ? wsSetsLib.initLocal() : null;
+                if (boot && boot.workspace) {
+                    applyWorkspaceData(boot.workspace);
+                }
+
                 applyPage();
                 updateSizeLabel();
                 updateCapacity();
-                renderLibrary();
-                if (activeSetId && el.setNameInput) {
-                    const activeInitialSet = readSets().find((s) => s.id === activeSetId);
-                    if (activeInitialSet) el.setNameInput.value = activeInitialSet.name || '';
-                }
                 generate(true);
                 if (window.innerWidth < 768) window.toggleControlPanel(true);
+                wsSetsLib?.renderBar();
 
                 if (bc) {
                     bc.onmessage = (evt) => {
@@ -2855,6 +2519,10 @@ CRAYON`,
                     window.open(location.pathname + '?player=1', 'word-snake-student', 'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
                 });
                 if (window.lucide) window.lucide.createIcons();
+
+                if (wsSetsLib) {
+                    wsSetsLib.syncFromCloud().catch(() => {});
+                }
             })();
         })();
     </script>

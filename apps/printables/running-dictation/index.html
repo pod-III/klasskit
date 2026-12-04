@@ -17,6 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script src="/supabase.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/sets-library.js"></script>
 
     <!-- Precompiled Tailwind CSS & Lucide Icons -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css">
@@ -850,22 +851,8 @@
             </div>
         </div>
 
-        <!-- Active Set Indicator -->
-        <div id="active-set-banner" class="hidden mb-6 animate-pop-in">
-            <div class="bg-brand-blue/10 border-2 border-brand-blue/30 rounded-xl p-3 flex items-center gap-3">
-                <div class="w-8 h-8 rounded-lg bg-brand-blue flex items-center justify-center text-white shrink-0 shadow-neo-sm">
-                    <i data-lucide="layers" class="w-4 h-4"></i>
-                </div>
-                <div class="min-w-0">
-                    <p class="text-[10px] font-bold text-brand-blue uppercase tracking-wider leading-none mb-1">Active Set</p>
-                    <p id="active-set-name" class="text-sm font-bold truncate dark:text-white"></p>
-                </div>
-                <button id="close-set-btn" type="button" title="Detach from saved set"
-                    class="ml-auto text-slate-400 hover:text-brand-pink transition-colors">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-        </div>
+        <!-- Standardized Sets Library Control Bar -->
+        <div id="sets-library-slot" class="mb-5 shrink-0"></div>
 
         <!-- Scrollable Controls -->
         <div class="space-y-6 flex-1 overflow-y-auto pr-2 custom-scrollbar">
@@ -1011,24 +998,6 @@
                     </div>
                 </div>
             </section>
-
-            <!-- Library -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4">
-                <div class="flex items-center justify-between mb-2">
-                    <label class="section-label mb-0">Library</label>
-                    <select id="library-sort" aria-label="Sort saved sets"
-                        class="bg-transparent text-[10px] font-bold text-slate-400 outline-none cursor-pointer hover:text-brand-blue transition-colors uppercase tracking-widest">
-                        <option value="recent">Recent</option>
-                        <option value="alpha">Alpha</option>
-                        <option value="popular">Popular</option>
-                    </select>
-                </div>
-                <button id="save-set-btn" type="button"
-                    class="btn-chunky w-full mb-3 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 bg-brand-blue text-white">
-                    <i data-lucide="save" class="w-3.5 h-3.5"></i> Save As…
-                </button>
-                <div id="library-list" class="space-y-1.5 max-h-44 overflow-y-auto custom-scrollbar"></div>
-            </section>
         </div>
 
         <!-- Sticky Footer Print Actions -->
@@ -1160,49 +1129,6 @@
                 </div>
                 <div class="flex justify-end pt-1">
                     <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It!</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- SAVE AS MODAL -->
-    <div id="saveModal" class="hidden fixed inset-0 bg-dark/60 glass z-[500] items-center justify-center p-4">
-        <div class="glass glass-edge bg-white/90 dark:bg-slate-800/90 w-full max-w-sm rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-blue/10 flex items-center gap-3">
-                <div class="w-11 h-11 rounded-2xl bg-blue flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
-                    <i data-lucide="bookmark-plus" class="w-5 h-5 text-white"></i>
-                </div>
-                <div>
-                    <h3 class="text-lg font-heading font-bold text-dark dark:text-white uppercase leading-tight">Save Dictation Set</h3>
-                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Save passage &amp; selected blanks to library</p>
-                </div>
-            </div>
-            <div class="p-5 space-y-4">
-                <div>
-                    <label for="save-set-input" class="field-label block mb-1.5">Set Name</label>
-                    <input id="save-set-input" type="text" placeholder="e.g., Unit 3 Past Tense Story"
-                        class="input-chunky w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 text-dark dark:text-white" />
-                </div>
-                <div class="flex gap-3">
-                    <button id="save-modal-cancel" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-xs">Cancel</button>
-                    <button id="save-modal-confirm" type="button" class="flex-1 btn-chunky bg-green text-dark py-2.5 rounded-xl text-xs">Save Set</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- CONFIRM MODAL -->
-    <div id="confirmModal" class="hidden fixed inset-0 bg-dark/60 glass z-[600] items-center justify-center p-4">
-        <div class="glass glass-edge bg-white/90 dark:bg-slate-800/90 w-full max-w-sm rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-6 text-center">
-                <div class="w-14 h-14 rounded-2xl bg-pink/15 flex items-center justify-center border-3 border-dark mx-auto mb-3">
-                    <i data-lucide="alert-triangle" class="w-7 h-7 text-pink"></i>
-                </div>
-                <h3 id="confirmTitle" class="text-xl font-heading font-bold text-dark dark:text-white uppercase mb-1.5">Are you sure?</h3>
-                <p id="confirmMessage" class="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-5">This action cannot be undone.</p>
-                <div class="flex gap-3">
-                    <button id="confirmBtnNo" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-xs">Cancel</button>
-                    <button id="confirmBtnYes" type="button" class="flex-1 btn-chunky bg-pink text-white py-2.5 rounded-xl text-xs">Yes, Continue</button>
                 </div>
             </div>
         </div>
@@ -1495,12 +1421,6 @@ They brought a watering can, planted fresh strawberry seeds, and painted a colou
                 printKeyList: $('print-key-list'),
                 pageStyle: $('page-style'),
                 newSet: $('new-set-btn'),
-                saveSet: $('save-set-btn'),
-                librarySort: $('library-sort'),
-                libraryList: $('library-list'),
-                activeSetBanner: $('active-set-banner'),
-                activeSetName: $('active-set-name'),
-                closeSet: $('close-set-btn'),
             };
 
             let doc = { text: '', lines: [], words: [] };
@@ -1513,8 +1433,7 @@ They brought a watering can, planted fresh strawberry seeds, and painted a colou
             let undoStack = [];
             let stroke = null;
             let printMode = null;
-            let activeSetId = null;
-            let cloudSaveTimer = null;
+            let rdSetsLib = null;
 
             const choice = (name, fallback = '') => document.querySelector(`input[name="${name}"]:checked`)?.value || fallback;
             const setRadio = (name, val) => {
@@ -1555,27 +1474,10 @@ They brought a watering can, planted fresh strawberry seeds, and painted a colou
             }
 
             function showConfirm(title, message, yesLabel = 'Yes, Continue') {
-                return new Promise((resolve) => {
-                    const modal = $('confirmModal');
-                    $('confirmTitle').textContent = title;
-                    $('confirmMessage').textContent = message;
-                    $('confirmBtnYes').textContent = yesLabel;
-                    modal.classList.remove('hidden');
-                    modal.classList.add('flex');
-                    if (window.lucide) window.lucide.createIcons();
-
-                    const cleanup = (val) => {
-                        modal.classList.add('hidden');
-                        modal.classList.remove('flex');
-                        $('confirmBtnYes').onclick = null;
-                        $('confirmBtnNo').onclick = null;
-                        modal.onclick = null;
-                        resolve(val);
-                    };
-                    $('confirmBtnYes').onclick = () => cleanup(true);
-                    $('confirmBtnNo').onclick = () => cleanup(false);
-                    modal.onclick = (e) => { if (e.target === modal) cleanup(false); };
-                });
+                if (rdSetsLib) {
+                    return rdSetsLib.confirm(title, message, yesLabel, 'triangle-alert', 'pink');
+                }
+                return Promise.resolve(window.confirm(`${title}\n\n${message}`));
             }
 
             // ----- Persistence (LocalStorage + Cloud) -----
@@ -1595,7 +1497,7 @@ They brought a watering can, planted fresh strawberry seeds, and painted a colou
                     wsSize: choice('ws-size', 'medium'),
                     orient: choice('page-orient', 'portrait'),
                     view: currentView,
-                    activeSetId,
+                    activeSetId: rdSetsLib ? rdSetsLib.getActiveId() : null,
                 };
             }
 
@@ -1616,7 +1518,6 @@ They brought a watering can, planted fresh strawberry seeds, and painted a colou
                     if (data.orient) setRadio('page-orient', data.orient);
                     if (data.view && VIEWS.includes(data.view)) currentView = data.view;
                 }
-                if (data.activeSetId !== undefined) activeSetId = data.activeSetId;
 
                 syncModeVisibility();
                 syncPageSetup();
@@ -1625,135 +1526,50 @@ They brought a watering can, planted fresh strawberry seeds, and painted a colou
                 build(Array.isArray(data.blanked) ? data.blanked : null, true);
             }
 
-            function readSets() {
-                try {
-                    const raw = localStorage.getItem(SETS_KEY);
-                    return raw ? JSON.parse(raw) : [];
-                } catch (e) { return []; }
-            }
-
-            function writeSets(sets) {
-                try { localStorage.setItem(SETS_KEY, JSON.stringify(sets)); } catch (e) { /* ignore */ }
-            }
-
             function persistState() {
-                const data = getWorkspaceData();
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { /* ignore */ }
-
-                if (activeSetId) {
-                    const sets = readSets();
-                    const idx = sets.findIndex((s) => s.id === activeSetId);
-                    if (idx !== -1) {
-                        sets[idx] = {
-                            ...sets[idx],
-                            title: data.title,
-                            source: data.source,
-                            blanked: data.blanked,
-                            wordBank: data.wordBank,
-                            wallFormat: data.wallFormat,
-                            blankStyle: data.blankStyle,
-                            lastUsed: Date.now(),
-                        };
-                        writeSets(sets);
-                    }
-                }
-
-                clearTimeout(cloudSaveTimer);
-                cloudSaveTimer = setTimeout(() => {
-                    if (typeof window.saveProgress === 'function') {
-                        try {
-                            const p = window.saveProgress(CLOUD_TOOL_KEY, { workspace: data, sets: readSets() });
-                            if (p && typeof p.catch === 'function') p.catch(() => {});
-                        } catch (e) { /* ignore */ }
-                    }
-                }, 700);
-            }
-
-            async function loadPersistedState() {
-                let loaded = false;
-                try {
-                    const localRaw = localStorage.getItem(STORAGE_KEY);
-                    if (localRaw) {
-                        const parsed = JSON.parse(localRaw);
-                        if (parsed && typeof parsed.source === 'string') {
-                            applyWorkspaceData(parsed);
-                            loaded = true;
-                        }
-                    }
-                } catch (e) { /* ignore */ }
-
-                if (typeof window.loadProgress === 'function') {
-                    try {
-                        const cloud = await window.loadProgress(CLOUD_TOOL_KEY);
-                        if (cloud) {
-                            if (cloud.workspace && typeof cloud.workspace.source === 'string') {
-                                applyWorkspaceData(cloud.workspace);
-                                localStorage.setItem(STORAGE_KEY, JSON.stringify(cloud.workspace));
-                                loaded = true;
-                            }
-                            if (Array.isArray(cloud.sets) && cloud.sets.length > 0 && readSets().length === 0) {
-                                writeSets(cloud.sets);
-                            }
-                        }
-                    } catch (e) { /* ignore */ }
-                }
-
-                if (!loaded) {
-                    el.title.value = DEFAULT_TITLE;
-                    el.source.value = DEFAULT_PASSAGE;
-                    build(null, true);
-                    applyAutoBlanks(true);
-                }
-            }
-
-            function updateActiveSetBanner() {
-                const sets = readSets();
-                const current = sets.find((s) => s.id === activeSetId);
-                if (current) {
-                    el.activeSetBanner.classList.remove('hidden');
-                    el.activeSetName.textContent = current.name;
+                if (rdSetsLib) {
+                    rdSetsLib.markDirty();
                 } else {
-                    activeSetId = null;
-                    el.activeSetBanner.classList.add('hidden');
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getWorkspaceData())); } catch (e) { /* ignore */ }
                 }
             }
 
-            function renderLibrary() {
-                const sets = readSets();
-                const sort = el.librarySort.value;
-                if (sort === 'recent') sets.sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0));
-                else if (sort === 'alpha') sets.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-                else if (sort === 'popular') sets.sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0));
-
-                updateActiveSetBanner();
-
-                if (sets.length === 0) {
-                    el.libraryList.innerHTML = `<p class="text-[11px] font-semibold text-slate-400 italic py-2 text-center">No saved passages yet.</p>`;
-                    return;
-                }
-
-                el.libraryList.replaceChildren(...sets.map((s) => {
-                    const isActive = s.id === activeSetId;
-                    const bCount = Array.isArray(s.blanked) ? s.blanked.reduce((a, b) => a + (b ? 1 : 0), 0) : 0;
-                    const row = document.createElement('div');
-                    row.className = `flex items-center gap-2 p-2 rounded-xl border-2 ${isActive ? 'border-blue bg-blue/10' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60'} hover:border-blue transition-colors`;
-                    row.innerHTML = `
-                        <button type="button" data-load-id="${s.id}" class="flex-1 text-left min-w-0">
-                            <p class="text-xs font-extrabold truncate flex items-center gap-1.5">
-                                <span class="truncate"></span>
-                                ${isActive ? '<span class="px-1.5 py-0.2 rounded bg-blue text-white text-[9px] uppercase">Active</span>' : ''}
-                            </p>
-                            <p class="text-[10px] font-bold text-slate-400">${bCount} blanks</p>
-                        </button>
-                        <button type="button" data-delete-id="${s.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-pink hover:bg-pink/10 transition-colors" title="Delete set">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                        </button>
-                    `;
-                    row.querySelector('p span').textContent = s.name;
-                    return row;
-                }));
-
-                if (window.lucide) window.lucide.createIcons();
+            function initRdSetsLibrary() {
+                if (!window.KlassKitSets) return null;
+                return window.KlassKitSets.create({
+                    id: 'rd-sets-library',
+                    appId: 'running-dictation',
+                    title: 'My Library',
+                    accentColor: 'blue',
+                    unitLabel: 'passage',
+                    unitLabelPlural: 'passages',
+                    untitledLabel: 'Untitled Passage',
+                    mountBar: '#sets-library-slot',
+                    storageKey: STORAGE_KEY,
+                    libraryKey: SETS_KEY,
+                    cloudToolKey: CLOUD_TOOL_KEY,
+                    getWorkspace: () => getWorkspaceData(),
+                    deserializeSet: (rec) => ({
+                        ...rec,
+                        title: rec.sheetTitle ?? rec.title ?? rec.name ?? DEFAULT_TITLE
+                    }),
+                    getSetMeta: (s) => {
+                        const bCount = Array.isArray(s.blanked) ? s.blanked.reduce((a, b) => a + (b ? 1 : 0), 0) : 0;
+                        return `${bCount} blanks`;
+                    },
+                    applyWorkspace(data, ctx) {
+                        if (!data || typeof data.source !== 'string') return;
+                        applyWorkspaceData(data, { keepPrefs: ctx?.source === 'library' });
+                    },
+                    createBlankWorkspace() {
+                        el.title.value = '';
+                        el.source.value = '';
+                        build(null, true);
+                        setView('editor');
+                        el.source.focus();
+                    },
+                    onToast: (msg, type) => showToast(msg, type)
+                });
             }
 
             // ----- Core UI Helpers -----
@@ -2268,7 +2084,11 @@ They brought a watering can, planted fresh strawberry seeds, and painted a colou
             });
 
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && !helpModal.classList.contains('hidden')) { closeHelp(); return; }
+                if (e.key === 'Escape') {
+                    if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
+                    if (!helpModal.classList.contains('hidden')) { closeHelp(); }
+                    return;
+                }
                 const t = e.target;
                 const typing = t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['radio', 'checkbox', 'range'].includes(t.type)) || t.tagName === 'SELECT');
                 if (typing) return;
@@ -2283,12 +2103,12 @@ They brought a watering can, planted fresh strawberry seeds, and painted a colou
                     const ok = await showConfirm('Load Example?', 'Replace the current passage and blanks with the example story?', 'Load Example');
                     if (!ok) return;
                 }
-                activeSetId = null;
+                if (rdSetsLib) rdSetsLib.detachActiveSet();
                 el.title.value = DEFAULT_TITLE;
                 el.source.value = DEFAULT_PASSAGE;
                 build(null, true);
                 applyAutoBlanks(true);
-                renderLibrary();
+                persistState();
                 showToast('Example passage loaded', 'success');
             };
             el.loadExample.addEventListener('click', loadExample);
@@ -2304,112 +2124,9 @@ They brought a watering can, planted fresh strawberry seeds, and painted a colou
                 el.source.focus();
             });
 
-            // Saved Sets actions
-            el.newSet.addEventListener('click', async () => {
-                const ok = await showConfirm('Start New Dictation?', 'Clear the current passage and start a fresh Running Dictation? (Saved sets are kept.)', 'Start New');
-                if (!ok) return;
-                activeSetId = null;
-                el.title.value = '';
-                el.source.value = '';
-                build();
-                setView('editor');
-                renderLibrary();
-                showToast('New workspace ready', 'info');
-                el.source.focus();
-            });
-
-            el.saveSet.addEventListener('click', () => {
-                flushRebuild();
-                const modal = $('saveModal');
-                const input = $('save-set-input');
-                const current = readSets().find((s) => s.id === activeSetId);
-                input.value = current ? current.name : el.title.value.trim();
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                setTimeout(() => { input.focus(); input.select(); }, 50);
-            });
-
-            const closeSaveModal = () => {
-                const modal = $('saveModal');
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            };
-
-            $('save-modal-cancel').addEventListener('click', closeSaveModal);
-            $('saveModal').addEventListener('click', (e) => { if (e.target === $('saveModal')) closeSaveModal(); });
-
-            const confirmSaveSet = () => {
-                const name = $('save-set-input').value.trim();
-                if (!name) {
-                    showToast('Please enter a set name', 'warning');
-                    return;
-                }
-                const sets = readSets();
-                const now = Date.now();
-                const id = 'rd_' + now;
-                sets.push({
-                    id,
-                    name,
-                    ...getWorkspaceData(),
-                    createdAt: now,
-                    lastUsed: now,
-                    usageCount: 1,
-                });
-                activeSetId = id;
-                writeSets(sets);
-                closeSaveModal();
-                renderLibrary();
-                persistState();
-                showToast(`Saved "${name}"`, 'success');
-            };
-
-            $('save-modal-confirm').addEventListener('click', confirmSaveSet);
-            $('save-set-input').addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') { e.preventDefault(); confirmSaveSet(); }
-                if (e.key === 'Escape') closeSaveModal();
-            });
-
-            el.closeSet.addEventListener('click', () => {
-                activeSetId = null;
-                renderLibrary();
-                persistState();
-                showToast('Detached from saved set', 'info');
-            });
-
-            el.librarySort.addEventListener('change', renderLibrary);
-
-            el.libraryList.addEventListener('click', async (e) => {
-                const loadBtn = e.target.closest('[data-load-id]');
-                if (loadBtn) {
-                    const id = loadBtn.getAttribute('data-load-id');
-                    const sets = readSets();
-                    const item = sets.find((s) => s.id === id);
-                    if (!item) return;
-                    activeSetId = id;
-                    item.lastUsed = Date.now();
-                    item.usageCount = (item.usageCount || 0) + 1;
-                    writeSets(sets);
-                    applyWorkspaceData({ ...item, activeSetId: id }, { keepPrefs: true });
-                    renderLibrary();
-                    persistState();
-                    showToast(`Loaded "${item.name}"`, 'success');
-                    return;
-                }
-
-                const delBtn = e.target.closest('[data-delete-id]');
-                if (delBtn) {
-                    const id = delBtn.getAttribute('data-delete-id');
-                    const sets = readSets();
-                    const item = sets.find((s) => s.id === id);
-                    if (!item) return;
-                    const ok = await showConfirm('Delete Saved Set?', `Delete "${item.name}" from your saved sets?`, 'Delete');
-                    if (!ok) return;
-                    writeSets(sets.filter((s) => s.id !== id));
-                    if (activeSetId === id) activeSetId = null;
-                    renderLibrary();
-                    persistState();
-                    showToast('Set deleted', 'info');
-                }
+            // Quick New Action
+            el.newSet.addEventListener('click', () => {
+                if (rdSetsLib) rdSetsLib.createNew();
             });
 
             // ----- Guided Bulk Import & Starter Presets -----
@@ -2574,50 +2291,48 @@ At the corner [bakery], her father was waiting with two hot [cinnamon] buns.
                     const items = result.items || [];
                     if (!items.length) return false;
 
-                    let loadedSetId = null;
-                    if (opts.saveToLibrary || items.length > 1) {
-                        const sets = readSets();
-                        const baseNow = Date.now();
-                        items.forEach((item, idx) => {
-                            const id = 'rd_' + baseNow + '_' + idx;
-                            if (idx === 0) loadedSetId = id;
-                            const baseBlanked = item.markedBlanks > 0 ? item.blanked : new Array(item.wordCount).fill(0);
-                            sets.push({
-                                id,
-                                name: item.level ? `[${item.level}] ${item.title}` : item.title,
-                                ...getWorkspaceData(),
-                                title: item.title,
-                                source: item.source,
-                                blanked: baseBlanked,
-                                wallFormat: item.wallFormat || choice('wall-format', 'poster'),
-                                activeSetId: id,
-                                createdAt: baseNow + idx,
-                                lastUsed: baseNow + (items.length - idx),
-                                usageCount: idx === 0 ? 1 : 0,
-                            });
-                        });
-                        writeSets(sets);
-                    }
+                    const toPayload = (item) => ({
+                        ...getWorkspaceData(),
+                        title: item.title,
+                        source: item.source,
+                        blanked: item.markedBlanks > 0 ? item.blanked : new Array(item.wordCount).fill(0),
+                        wallFormat: item.wallFormat || choice('wall-format', 'poster'),
+                    });
 
                     const first = items[0];
-                    activeSetId = loadedSetId;
-                    applyWorkspaceData({
-                        title: first.title,
-                        source: first.source,
-                        blanked: first.markedBlanks > 0 ? first.blanked : new Array(first.wordCount).fill(0),
-                        wallFormat: first.wallFormat || undefined,
-                        activeSetId: loadedSetId,
-                    }, { keepPrefs: !first.wallFormat });
+                    const firstPayload = toPayload(first);
+
+                    if ((opts.saveToLibrary || items.length > 1) && rdSetsLib) {
+                        for (let i = items.length - 1; i >= 1; i--) {
+                            const extraItem = items[i];
+                            const setName = extraItem.level ? `[${extraItem.level}] ${extraItem.title}` : extraItem.title;
+                            await rdSetsLib.saveSetWithTitle(setName, {
+                                saveAsCopy: true,
+                                data: toPayload(extraItem),
+                                activate: false,
+                                silent: true,
+                            });
+                        }
+                        const firstName = first.level ? `[${first.level}] ${first.title}` : first.title;
+                        const savedFirst = await rdSetsLib.saveSetWithTitle(firstName, {
+                            saveAsCopy: true,
+                            data: firstPayload,
+                            activate: true,
+                            silent: true,
+                        });
+                        applyWorkspaceData({ ...firstPayload, activeSetId: savedFirst?.id ?? null }, { keepPrefs: !first.wallFormat });
+                    } else {
+                        if (rdSetsLib) rdSetsLib.detachActiveSet();
+                        applyWorkspaceData({ ...firstPayload, activeSetId: null }, { keepPrefs: !first.wallFormat });
+                    }
 
                     if (first.markedBlanks === 0) {
                         applyAutoBlanks(true);
-                    } else if (loadedSetId) {
-                        // Already saved exact blanked array; persist current state cleanly.
                     }
 
                     setView('editor');
-                    renderLibrary();
                     persistState();
+                    rdSetsLib?.renderBar();
 
                     if (items.length === 1) {
                         showToast(`Imported "${first.title}"`, 'success');
@@ -2646,7 +2361,7 @@ At the corner [bakery], her father was waiting with two hot [cinnamon] buns.
                         const parsedDoc = parse(extracted.cleanText);
                         const blankArr = extracted.states.length === parsedDoc.words.length ? extracted.states : [];
 
-                        activeSetId = null;
+                        if (rdSetsLib) rdSetsLib.detachActiveSet();
                         applyWorkspaceData({
                             title: preset.title,
                             source: extracted.cleanText,
@@ -2655,8 +2370,8 @@ At the corner [bakery], her father was waiting with two hot [cinnamon] buns.
                             activeSetId: null,
                         }, { keepPrefs: !preset.wallFormat });
                         if (!blankArr.some(Boolean)) applyAutoBlanks(true);
-                        renderLibrary();
                         persistState();
+                        rdSetsLib?.renderBar();
                         showToast(`Loaded "${preset.title}" (${preset.level})`, 'success');
                     },
                 });
@@ -2702,18 +2417,32 @@ At the corner [bakery], her father was waiting with two hot [cinnamon] buns.
             });
 
             // ----- Startup -----
-            (async function init() {
-                if (typeof requireAuth === 'function') await requireAuth();
+            (function init() {
                 updateSliderLabel();
                 syncModeVisibility();
                 updateTabs();
-                await loadPersistedState();
-                await loadStarterPresets();
+
+                rdSetsLib = initRdSetsLibrary();
+                const boot = rdSetsLib ? rdSetsLib.initLocal() : null;
+                if (boot && boot.workspace && typeof boot.workspace.source === 'string') {
+                    applyWorkspaceData(boot.workspace);
+                } else {
+                    el.title.value = DEFAULT_TITLE;
+                    el.source.value = DEFAULT_PASSAGE;
+                    build(null, true);
+                    applyAutoBlanks(true);
+                }
+
                 syncPageSetup();
                 el.theme.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
-                renderLibrary();
                 applyPreviewZoom();
                 if (window.lucide) window.lucide.createIcons();
+                rdSetsLib?.renderBar();
+
+                loadStarterPresets();
+                if (rdSetsLib) {
+                    rdSetsLib.syncFromCloud().catch(() => {});
+                }
             })();
         })();
     </script>
