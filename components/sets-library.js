@@ -554,18 +554,6 @@
                             <span>Save Current</span>
                         </button>
                     </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" data-role="export-json"
-                            class="py-1.5 px-2.5 text-[11px] font-extrabold text-ink-muted hover:text-blue hover:border-blue flex items-center justify-center gap-1.5 border-2 border-dashed border-line-muted rounded-xl transition-colors cursor-pointer bg-card/60">
-                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                            <span>Export JSON</span>
-                        </button>
-                        <button type="button" data-role="import-json"
-                            class="py-1.5 px-2.5 text-[11px] font-extrabold text-ink-muted hover:text-blue hover:border-blue flex items-center justify-center gap-1.5 border-2 border-dashed border-line-muted rounded-xl transition-colors cursor-pointer bg-card/60">
-                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                            <span>Import JSON</span>
-                        </button>
-                    </div>
                     <div class="flex items-center gap-2">
                         <div class="relative flex-1 min-w-0">
                             <i data-lucide="search" class="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -691,7 +679,11 @@
                 : (currentTitle && currentTitle !== untitledLabel ? currentTitle : unsavedSessionLabel);
             const dotColor = hasUnsavedChanges ? 'bg-orange' : 'bg-green';
             const dotTitle = hasUnsavedChanges ? 'Unsaved changes (Ctrl+S to save)' : 'Saved';
-            const hideExport = Boolean(config.hideExportInBar);
+            const hideNew = Boolean(
+                config.hideNewInBar !== undefined
+                    ? config.hideNewInBar
+                    : config.hideExportInBar
+            );
 
             if (config.barVariant === 'inline') {
                 target.innerHTML = `
@@ -713,10 +705,11 @@
                             <i data-lucide="save" class="w-3.5 h-3.5"></i>
                             <span class="hidden sm:inline">Save</span>
                         </button>
-                        ${hideExport ? '' : `
-                            <button type="button" data-kk-bar="export" title="Export JSON backup" aria-label="Export JSON backup"
-                                class="kk-sets-btn bg-card text-ink w-7 h-7 rounded-lg flex items-center justify-center shrink-0">
-                                <i data-lucide="download" class="w-3.5 h-3.5 text-blue"></i>
+                        ${hideNew ? '' : `
+                            <button type="button" data-kk-bar="new-set" title="New ${escapeHtml(unitLabel)}" aria-label="New ${escapeHtml(unitLabel)}"
+                                class="kk-sets-btn bg-card text-ink h-7 px-2 rounded-lg flex items-center justify-center gap-1 shrink-0">
+                                <span class="text-[11px] font-extrabold">New</span>
+                                <i data-lucide="plus" class="w-3.5 h-3.5 text-blue"></i>
                             </button>
                         `}
                     </div>
@@ -744,10 +737,11 @@
                                 <i data-lucide="save" class="w-3.5 h-3.5"></i>
                                 <span>Save</span>
                             </button>
-                            ${hideExport ? '' : `
-                                <button type="button" data-kk-bar="export" title="Export JSON backup" aria-label="Export JSON backup"
-                                    class="kk-sets-btn bg-card text-ink w-8 h-8 rounded-xl flex items-center justify-center shrink-0">
-                                    <i data-lucide="download" class="w-3.5 h-3.5 text-blue"></i>
+                            ${hideNew ? '' : `
+                                <button type="button" data-kk-bar="new-set" title="New ${escapeHtml(unitLabel)}" aria-label="New ${escapeHtml(unitLabel)}"
+                                    class="kk-sets-btn bg-card text-ink h-8 px-2.5 rounded-xl flex items-center justify-center gap-1 shrink-0">
+                                    <span class="text-[11px] font-extrabold">New</span>
+                                    <i data-lucide="plus" class="w-3.5 h-3.5 text-blue"></i>
                                 </button>
                             `}
                         </div>
@@ -758,7 +752,7 @@
             target.querySelector('[data-kk-bar="rename"]')?.addEventListener('click', () => openSaveModal());
             target.querySelector('[data-kk-bar="open-library"]')?.addEventListener('click', () => openLibrary());
             target.querySelector('[data-kk-bar="save"]')?.addEventListener('click', () => manualSave());
-            target.querySelector('[data-kk-bar="export"]')?.addEventListener('click', () => exportJSON());
+            target.querySelector('[data-kk-bar="new-set"]')?.addEventListener('click', () => createNew());
 
             refreshIcons();
         }
@@ -814,10 +808,6 @@
                             <button type="button" data-set-action="duplicate" title="Duplicate" aria-label="Duplicate"
                                 class="w-7 h-7 rounded-lg flex items-center justify-center text-ink-muted hover:text-blue hover:bg-blue/10 transition-colors cursor-pointer">
                                 <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                            </button>
-                            <button type="button" data-set-action="export" title="Export JSON" aria-label="Export JSON"
-                                class="w-7 h-7 rounded-lg flex items-center justify-center text-ink-muted hover:text-green hover:bg-green/10 transition-colors cursor-pointer">
-                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
                             </button>
                             <button type="button" data-set-action="delete" title="Delete" aria-label="Delete"
                                 class="w-7 h-7 rounded-lg flex items-center justify-center text-ink-muted hover:text-pink hover:bg-pink/10 transition-colors cursor-pointer">
@@ -1232,9 +1222,23 @@
                 ? !config.isWorkspacePristine(getWorkspaceSnapshot())
                 : true;
 
-            if (hasUnsavedChanges && hasContent) {
-                const ok = await showConfirm(`Start New ${capUnit}?`, 'You have unsaved edits in your current workspace.', 'Start Fresh', 'file-plus', 'blue');
-                if (!ok) return false;
+            if (hasContent) {
+                const activeRec = findActiveRecord();
+                if (activeRec) {
+                    await saveSetWithTitle(
+                        currentTitle || activeRec.title || activeRec.name || untitledLabel,
+                        { saveAsCopy: false, silent: true }
+                    );
+                } else {
+                    const ok = await showConfirm(
+                        `Unsaved ${capUnit}`,
+                        `This ${unitLabel} hasn't been saved. Starting a new ${unitLabel} will clear your current work.`,
+                        `Discard & Start New`,
+                        'triangle-alert',
+                        'pink'
+                    );
+                    if (!ok) return false;
+                }
             }
 
             currentId = null;
@@ -1452,6 +1456,7 @@
                         const sameId = sets.some((s) => String(s.id) === String(rec.id));
                         if (!sameId && existingFingerprints.has(fp)) continue;
                         normalizedLegacy.push(rec);
+                        existingFingerprints.add(fp);
                     }
                     if (normalizedLegacy.length) {
                         const prevSig = sets.map((s) => `${s.id}:${s.updated || 0}`).join('|');
@@ -1623,8 +1628,6 @@
         drawerOverlay.querySelector('[data-role="close-drawer"]').addEventListener('click', closeLibrary);
         drawerOverlay.querySelector('[data-role="new-set"]').addEventListener('click', createNew);
         drawerOverlay.querySelector('[data-role="save-current"]').addEventListener('click', manualSave);
-        drawerOverlay.querySelector('[data-role="export-json"]').addEventListener('click', () => exportJSON());
-        drawerOverlay.querySelector('[data-role="import-json"]').addEventListener('click', triggerImportJSON);
         searchInput.addEventListener('input', renderLibrary);
         sortSelect.addEventListener('change', () => {
             sortMode = sortSelect.value || 'recent';
@@ -1641,7 +1644,6 @@
                 const action = actionEl.getAttribute('data-set-action');
                 if (action === 'rename') openSaveModal(id);
                 else if (action === 'duplicate') duplicateSet(id);
-                else if (action === 'export') exportJSON(id);
                 else if (action === 'delete') deleteSet(id);
                 return;
             }

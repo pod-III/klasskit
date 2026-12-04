@@ -221,7 +221,7 @@
         </div>
       </div>
 
-      <!-- Roar Battle Boss Health Bar HUD (Hidden in Fullscreen) -->
+      <!-- Roar Battle Boss Health Bar HUD (Visible in Fullscreen) -->
       <div id="bossHud" class="boss-hud is-hidden" aria-live="polite">
         <div class="boss-hud-top">
           <div class="flex items-center gap-2 min-w-0">
@@ -236,6 +236,17 @@
         <div class="boss-hp-track">
           <div id="bossHpTrail" class="boss-hp-trail" style="width: 100%;"></div>
           <div id="bossHpFill" class="boss-hp-fill" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <div id="fullscreenMeter" class="fullscreen-meter" aria-label="Live sound level">
+        <div class="meter-header">
+          <span>Live Sound Level</span>
+          <span id="fullscreenMeterReadout" class="font-mono">0 / 100</span>
+        </div>
+        <div id="fullscreenMeterTrack" class="meter-track" title="Click or drag to move Threshold / Target">
+          <div id="fullscreenMeterFill" class="meter-fill"></div>
+          <div id="fullscreenThresholdHandle" class="threshold-handle" data-label="LIMIT 60" style="left: 60%;"></div>
         </div>
       </div>
 
@@ -264,7 +275,7 @@
       </div>
 
       <!-- STAGE OVERLAY: BEAST WOKEN UP (QUIET MODE) -->
-      <div id="overlayAwake" class="stage-overlay is-hidden">
+      <div id="overlayAwake" class="stage-overlay stage-overlay-awake is-hidden">
         <div class="kk-modal-card p-6 text-center max-w-sm">
           <div class="kk-modal-emblem kk-solid-danger">
             <i data-lucide="triangle-alert" class="w-7 h-7"></i>

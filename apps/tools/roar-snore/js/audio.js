@@ -66,6 +66,8 @@
         return { ok: false, error: new Error('Web Audio / getUserMedia unavailable') };
       }
 
+      let fallbackToDefault = false;
+
       const audioConstraints = deviceId
         ? {
             deviceId: { exact: deviceId },
@@ -82,6 +84,10 @@
       try {
         micStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
       } catch (constraintErr) {
+        if (constraintErr?.name !== 'OverconstrainedError' && constraintErr?.name !== 'NotFoundError') {
+          throw constraintErr;
+        }
+        fallbackToDefault = true;
         micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
       }
 
@@ -93,9 +99,17 @@
       timeData = new Uint8Array(analyser.fftSize);
       micActive = true;
 
-      return { ok: true };
+      return { ok: true, deviceId: fallbackToDefault ? '' : (deviceId || '') };
     } catch (err) {
+      if (micStream) {
+        try {
+          micStream.getTracks().forEach((track) => track.stop());
+        } catch (e) {}
+      }
       micActive = false;
+      analyser = null;
+      timeData = null;
+      micStream = null;
       return { ok: false, error: err };
     }
   }

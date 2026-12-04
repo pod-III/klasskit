@@ -175,6 +175,7 @@
   async function startMic() {
     const res = await AudioMod.startMic(state.micDeviceId);
     if (res.ok) {
+      state.micDeviceId = res.deviceId || '';
       state.micActive = true;
       updateMicButtonUI();
       await AudioMod.populateMicDevices(el('micDeviceSelect'), state.micDeviceId);
@@ -584,7 +585,9 @@
   function putBackToSleep() {
     state.quietState = 'sleeping';
     state.wakeUpMeter = 0;
+    state.quietStreakSec = 0;
     state.awakeQuietSec = 0;
+    zzzAcc = 0;
     el('overlayAwake')?.classList.add('is-hidden');
     el('stampShhh')?.classList.add('is-hidden');
     el('stampRoar')?.classList.add('is-hidden');
@@ -670,10 +673,15 @@
 
   function updateThresholdUI() {
     const handle = el('thresholdHandle');
+    const fullscreenHandle = el('fullscreenThresholdHandle');
+    const prefix = state.mode === 'loud' ? 'ROAR' : 'LIMIT';
     if (handle) {
       handle.style.left = `${state.threshold}%`;
-      const prefix = state.mode === 'loud' ? 'ROAR' : 'LIMIT';
       handle.setAttribute('data-label', `${prefix} ${state.threshold}`);
+    }
+    if (fullscreenHandle) {
+      fullscreenHandle.style.left = `${state.threshold}%`;
+      fullscreenHandle.setAttribute('data-label', `${prefix} ${state.threshold}`);
     }
     const slider = el('sliderThresh');
     const lbl = el('lblThreshVal');
@@ -851,7 +859,9 @@
   }
 
   function setTimerPreset(seconds) {
-    state.timerInitialSec = Math.max(5, Number(seconds) || 180);
+    const parsed = Number(seconds);
+    const safeSeconds = Number.isFinite(parsed) ? parsed : 180;
+    state.timerInitialSec = Math.max(5, Math.min(5999, Math.round(safeSeconds)));
     state.timerSec = state.timerMode === 'countdown' ? state.timerInitialSec : 0;
     state.timerRunning = false;
     const minIn = el('inputTimerMin');
@@ -863,10 +873,13 @@
   }
 
   function applyCustomTimer() {
-    const m = Math.max(0, parseInt(el('inputTimerMin')?.value || '0', 10));
-    const s = Math.max(0, Math.min(59, parseInt(el('inputTimerSec')?.value || '0', 10)));
-    setTimerPreset(m * 60 + s);
-    showToast(`Timer set to ${formatTime(m * 60 + s)}`, 'info');
+    const parsedMin = parseInt(el('inputTimerMin')?.value || '0', 10);
+    const parsedSec = parseInt(el('inputTimerSec')?.value || '0', 10);
+    const m = Number.isFinite(parsedMin) ? Math.max(0, Math.min(99, parsedMin)) : 0;
+    const s = Number.isFinite(parsedSec) ? Math.max(0, Math.min(59, parsedSec)) : 0;
+    const total = m * 60 + s;
+    setTimerPreset(total);
+    showToast(`Timer set to ${formatTime(state.timerInitialSec)}`, 'info');
   }
 
   function toggleTimerMode() {
@@ -946,7 +959,23 @@
         else fill.style.background = 'var(--status-safe)';
       }
     }
-    if (readout) readout.textContent = `${Math.round(vol)} / 100`;
+    const fullscreenFill = el('fullscreenMeterFill');
+    if (fullscreenFill) {
+      fullscreenFill.style.width = `${Math.min(100, vol)}%`;
+      if (state.mode === 'loud') {
+        fullscreenFill.style.background = vol >= state.threshold ? 'var(--status-warn)' : 'var(--color-blue)';
+      } else if (vol >= state.threshold) {
+        fullscreenFill.style.background = 'var(--status-danger)';
+      } else if (vol >= state.threshold * 0.68) {
+        fullscreenFill.style.background = 'var(--status-warn)';
+      } else {
+        fullscreenFill.style.background = 'var(--status-safe)';
+      }
+    }
+    const meterReadout = `${Math.round(vol)} / 100`;
+    if (readout) readout.textContent = meterReadout;
+    const fullscreenReadout = el('fullscreenMeterReadout');
+    if (fullscreenReadout) fullscreenReadout.textContent = meterReadout;
 
     // 5. Mode State Machines
     const isMonitoring = state.micActive || state.testMode || typeof mockVolOverride === 'number';
@@ -1191,8 +1220,8 @@
     }
 
     // Draggable Sound Meter
-    const track = el('meterTrack');
-    if (track) {
+    [el('meterTrack'), el('fullscreenMeterTrack')].forEach((track) => {
+      if (!track) return;
       let dragging = false;
       const updateFromClientX = (clientX) => {
         const rect = track.getBoundingClientRect();
@@ -1220,7 +1249,7 @@
       global.addEventListener('touchend', () => {
         dragging = false;
       });
-    }
+    });
 
     // Backdrop dismiss
     el('drawerBackdrop')?.addEventListener('click', (e) => {

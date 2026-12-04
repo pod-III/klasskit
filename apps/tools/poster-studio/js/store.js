@@ -127,7 +127,7 @@ const Store = {
             unsavedSessionLabel: 'Unsaved Poster',
             mountBar: '#sets-library-slot',
             barVariant: 'inline',
-            hideExportInBar: true,
+            hideNewInBar: true,
             enableCtrlS: true,
             storageKey: 'klasskit_poster_studio_workspace_v1',
             libraryKey: 'klasskit_poster_studio_sets_v1',
