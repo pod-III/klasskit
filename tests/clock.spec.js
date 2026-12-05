@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 test('clock traffic signal colors stay fixed across themes and modes', async ({ page }) => {
   await page.addInitScript(() => {
+    localStorage.setItem('kk_mode', 'sandbox');
     localStorage.setItem('klasskit_colorTheme', JSON.stringify('earthy'));
     localStorage.setItem('theme_hub', JSON.stringify('dark'));
     localStorage.setItem('theme_clock', JSON.stringify('dark'));
