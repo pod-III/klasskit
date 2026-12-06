@@ -474,6 +474,9 @@ const ClassTallyApp = (function () {
                 storageKey: 'klasskit_class_tally_workspace_v1',
                 libraryKey: 'klasskit_class_tally_sets_v1',
                 cloudToolKey: 'class_tally',
+                useToolSetsTable: true,
+                prepareCloudSet: (s) => normalizeClassSetRecord(s) || s,
+                hydrateCloudSet: (s) => normalizeClassSetRecord(s) || s,
                 enableCtrlS: true,
                 onToast: showToast,
                 getWorkspace: () => Persistence.getWorkspaceData(),
@@ -596,25 +599,27 @@ const ClassTallyApp = (function () {
                             deletedIds
                         };
                     },
-                    saveWorkspace: async (ws, { id, title, unsaved, deletedIds, sets }) => {
-                        const safeSets = (sets || []).map(s => {
-                            const norm = normalizeClassSetRecord(s);
-                            return {
-                                ...norm,
-                                data: {
-                                    students: norm.students || [],
-                                    good: norm.good || '⭐️',
-                                    bad: norm.bad || '⚠️'
-                                }
-                            };
-                        });
+                    saveWorkspace: async (ws, { id, title, unsaved, deletedIds, sets, useToolSetsTable }) => {
+                        const libPayload = {
+                            meta: { id: id ?? null, title, unsaved: !!unsaved, updated: Date.now() },
+                            deletedIds: deletedIds || {}
+                        };
+                        if (!useToolSetsTable) {
+                            libPayload.sets = (sets || []).map(s => {
+                                const norm = normalizeClassSetRecord(s);
+                                return {
+                                    ...norm,
+                                    data: {
+                                        students: norm.students || [],
+                                        good: norm.good || '⭐️',
+                                        bad: norm.bad || '⚠️'
+                                    }
+                                };
+                            });
+                        }
                         await Promise.all([
                             saveProgress('class_tally', { ...(ws || {}), activeSetId: id ?? null, updatedAt: Date.now() }),
-                            saveProgress('class_tally_sets', {
-                                sets: safeSets,
-                                meta: { id: id ?? null, title, unsaved: !!unsaved, updated: Date.now() },
-                                deletedIds: deletedIds || {}
-                            })
+                            saveProgress('class_tally_sets', libPayload)
                         ]);
                     }
                 }

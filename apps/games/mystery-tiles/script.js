@@ -542,6 +542,7 @@
             libraryKey: 'kk_mystery_tiles_sets',
             metaKey: 'kk_mystery_tiles_meta',
             cloudToolKey: TOOL_KEY,
+            useToolSetsTable: true,
             onToast: (msg, type) => showToast(msg, type === 'error' ? 'bg-pink text-white' : (type === 'success' ? 'bg-green text-dark' : 'bg-blue text-white')),
             getWorkspace: getMysteryTilesWorkspace,
             serializeSet: (ws, title) => {
@@ -660,20 +661,10 @@
                     deletedIds: raw.deletedIds
                 };
             },
-            buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+            buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
                 const s = workspace?.setup || state.setup;
-                return {
+                const base = {
                     workspace,
-                    sets: (sets || []).map(rec => ({
-                        id: rec.id,
-                        title: rec.title || rec.name || 'Untitled Set',
-                        pts: rec.pts,
-                        traps: rec.traps,
-                        gifts: rec.gifts,
-                        timerSec: rec.timerSec || 0,
-                        questions: Array.isArray(rec.questions) ? rec.questions : [],
-                        updatedAt: rec.updated || rec.updatedAt || Date.now()
-                    })),
                     meta,
                     deletedIds,
                     preferences: {
@@ -690,6 +681,19 @@
                         enabledGifts: s.enabledGifts
                     }
                 };
+                if (!useToolSetsTable) {
+                    base.sets = (sets || []).map(rec => ({
+                        id: rec.id,
+                        title: rec.title || rec.name || 'Untitled Set',
+                        pts: rec.pts,
+                        traps: rec.traps,
+                        gifts: rec.gifts,
+                        timerSec: rec.timerSec || 0,
+                        questions: Array.isArray(rec.questions) ? rec.questions : [],
+                        updatedAt: rec.updated || rec.updatedAt || Date.now()
+                    }));
+                }
+                return base;
             }
         });
 

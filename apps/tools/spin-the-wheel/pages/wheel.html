@@ -1705,6 +1705,9 @@
                 storageKey: SESSION_STORAGE_KEY,
                 libraryKey: STORAGE_KEY,
                 cloudToolKey: STORAGE_KEY,
+                useToolSetsTable: true,
+                prepareCloudSet: (s) => normalizeWheelSetRecord(s) || s,
+                hydrateCloudSet: (s) => normalizeWheelSetRecord(s) || s,
                 enableCtrlS: true,
                 onToast: showToast,
                 getWorkspace: getWheelWorkspaceSnapshot,
@@ -1787,14 +1790,16 @@
                             : null;
                         return { sets, workspace, meta, deletedIds };
                     },
-                    saveWorkspace: async (ws, { id, title, unsaved, deletedIds, sets }) => {
-                        const safeSets = (sets || []).map(s => normalizeWheelSetRecord(s)).filter(Boolean);
+                    saveWorkspace: async (ws, { id, title, unsaved, deletedIds, sets, useToolSetsTable }) => {
+                        const libPayload = {
+                            meta: { id: id ?? null, title, unsaved: !!unsaved, updated: Date.now() },
+                            deletedIds: deletedIds || {}
+                        };
+                        if (!useToolSetsTable) {
+                            libPayload.sets = (sets || []).map(s => normalizeWheelSetRecord(s)).filter(Boolean);
+                        }
                         await Promise.all([
-                            saveProgress(STORAGE_KEY, {
-                                sets: safeSets,
-                                meta: { id: id ?? null, title, unsaved: !!unsaved, updated: Date.now() },
-                                deletedIds: deletedIds || {}
-                            }),
+                            saveProgress(STORAGE_KEY, libPayload),
                             saveProgress(SESSION_KEY, {
                                 data: ws || getWheelWorkspaceSnapshot(),
                                 activeId: id ?? null,

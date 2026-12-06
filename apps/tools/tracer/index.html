@@ -644,6 +644,7 @@
                 storageKey: TRACER_STORAGE_KEY,
                 libraryKey: TRACER_LIBRARY_KEY,
                 cloudToolKey: TRACER_SETTINGS_KEY,
+                useToolSetsTable: true,
                 enableCtrlS: true,
                 getWorkspace: () => buildStatePayload(),
                 applyWorkspace: (ws, ctx) => applyTracerWorkspace(ws, ctx),
@@ -751,16 +752,19 @@
                     if (!importedSets.length) return null;
                     return { sets: importedSets };
                 },
-                buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
-                    ...sanitizeTracerSettings(workspace),
-                    workspace: workspace || null,
-                    sets: sets || [],
-                    meta: meta || {},
-                    deletedIds: (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {}
-                }),
+                buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
+                    const base = {
+                        ...sanitizeTracerSettings(workspace),
+                        workspace: workspace || null,
+                        meta: meta || {},
+                        deletedIds: (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {}
+                    };
+                    if (!useToolSetsTable) base.sets = sets || [];
+                    return base;
+                },
                 parseCloudPayload: (cloudRaw) => {
                     if (!cloudRaw || typeof cloudRaw !== 'object') return null;
-                    if (cloudRaw.workspace || Array.isArray(cloudRaw.sets)) {
+                    if (cloudRaw.workspace || Array.isArray(cloudRaw.sets) || cloudRaw.meta || cloudRaw.deletedIds) {
                         return {
                             workspace: cloudRaw.workspace || null,
                             sets: Array.isArray(cloudRaw.sets) ? cloudRaw.sets : undefined,

@@ -782,6 +782,8 @@
                         mountBar: '#sets-library-slot', inlineLibrary: true, enableCtrlS: true,
                         storageKey: 'kk_memory_block_ws', libraryKey: 'kk_memory_block_sets',
                         metaKey: 'kk_memory_block_meta', cloudToolKey: 'memory_block',
+                        useToolSetsTable: true,
+                        prepareCloudSet: (s) => ({ ...s, ...cloudSafeWorkspace(s) }),
                         getWorkspace,
                         serializeSet: (ws) => normalizeWorkspace(ws),
                         deserializeSet: (rec) => normalizeWorkspace(rec),
@@ -797,13 +799,23 @@
                             workspace: raw.workspace || null, sets: raw.sets || [],
                             meta: raw.meta, deletedIds: raw.deletedIds
                         }),
-                        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
-                            ...legacyCloudFields(),
-                            workspace: cloudSafeWorkspace(workspace),
-                            sets: (sets || []).map((set) => ({ ...set, ...cloudSafeWorkspace(set) })),
-                            meta,
-                            deletedIds
-                        })
+                        buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
+                            if (useToolSetsTable) {
+                                return {
+                                    ...legacyCloudFields(),
+                                    workspace: cloudSafeWorkspace(workspace),
+                                    meta,
+                                    deletedIds
+                                };
+                            }
+                            return {
+                                ...legacyCloudFields(),
+                                workspace: cloudSafeWorkspace(workspace),
+                                sets: (sets || []).map((set) => ({ ...set, ...cloudSafeWorkspace(set) })),
+                                meta,
+                                deletedIds
+                            };
+                        }
                     });
                     const boot = setsLib.initLocal();
                     if (boot?.workspace) await applyWorkspace(boot.workspace);

@@ -601,6 +601,7 @@
                     libraryKey: 'kk_story_ordering_sets',
                     metaKey: 'kk_story_ordering_meta',
                     cloudToolKey: 'story_ordering',
+                    useToolSetsTable: true,
                     getWorkspace: () => ({ storyText: storyInput.value }),
                     serializeSet: ws => ({ storyText: String(ws.storyText || '') }),
                     deserializeSet: rec => ({ storyText: String(rec.storyText || '') }),
@@ -619,18 +620,33 @@
                     parseCloudPayload: raw => {
                         if (!raw || typeof raw !== 'object') return {};
                         cloudPayload = raw;
-                        if (raw.workspace || Array.isArray(raw.sets)) {
-                            return { workspace: raw.workspace, sets: raw.sets, meta: raw.meta, deletedIds: raw.deletedIds };
+                        if (raw.workspace || Array.isArray(raw.sets) || raw.meta || raw.deletedIds) {
+                            return {
+                                workspace: raw.workspace,
+                                sets: Array.isArray(raw.sets) ? raw.sets : [],
+                                meta: raw.meta,
+                                deletedIds: raw.deletedIds
+                            };
                         }
                         return {
                             workspace: !hadWorkspace && raw.storyText ? { storyText: raw.storyText, updatedAt: Date.now() + 1000 } : null
                         };
                     },
-                    buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
-                        ...cloudPayload,
-                        storyText: String(workspace?.storyText || ''),
-                        workspace, sets, meta, deletedIds
-                    })
+                    buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
+                        const { sets: _drop, ...cachedRest } = cloudPayload || {};
+                        if (useToolSetsTable) {
+                            return {
+                                ...cachedRest,
+                                storyText: String(workspace?.storyText || ''),
+                                workspace, meta, deletedIds
+                            };
+                        }
+                        return {
+                            ...cloudPayload,
+                            storyText: String(workspace?.storyText || ''),
+                            workspace, sets, meta, deletedIds
+                        };
+                    }
                 });
 
                 isHydrating = true;

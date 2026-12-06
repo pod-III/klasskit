@@ -936,6 +936,11 @@
                     libraryKey: 'kk_word_flashcard_sets',
                     metaKey: 'kk_word_flashcard_meta',
                     cloudToolKey: 'word_flashcard',
+                    useToolSetsTable: true,
+                    hydrateCloudSet: (s) => {
+                        const c = String(s?.content ?? s?.words ?? '');
+                        return { ...s, content: c, words: c };
+                    },
                     onToast: (msg) => showToast(msg),
                     getWorkspace: getFlashcardWorkspace,
                     serializeSet: (ws) => ({
@@ -995,7 +1000,7 @@
                     },
                     parseCloudPayload: (raw) => {
                         if (!raw || typeof raw !== 'object') return {};
-                        if (Array.isArray(raw.sets) || raw.workspace) {
+                        if (Array.isArray(raw.sets) || raw.workspace || raw.meta || raw.deletedIds) {
                             return {
                                 workspace: raw.workspace,
                                 sets: Array.isArray(raw.sets) ? raw.sets : [],
@@ -1025,21 +1030,33 @@
                             deletedIds: raw.deletedIds
                         };
                     },
-                    buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
-                        workspace,
-                        sets,
-                        meta,
-                        deletedIds,
-                        words: String(workspace?.words || ''),
-                        duration: String(workspace?.duration ?? 30),
-                        prep: String(workspace?.prep ?? 5),
-                        wordSets: (sets || []).map(s => ({
-                            id: s.id,
-                            name: s.title || s.name || 'Untitled Word Set',
-                            content: String(s.content ?? s.words ?? ''),
-                            createdAt: s.createdAt || Date.now()
-                        }))
-                    })
+                    buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
+                        if (useToolSetsTable) {
+                            return {
+                                workspace,
+                                meta,
+                                deletedIds,
+                                words: String(workspace?.words || ''),
+                                duration: String(workspace?.duration ?? 30),
+                                prep: String(workspace?.prep ?? 5)
+                            };
+                        }
+                        return {
+                            workspace,
+                            sets,
+                            meta,
+                            deletedIds,
+                            words: String(workspace?.words || ''),
+                            duration: String(workspace?.duration ?? 30),
+                            prep: String(workspace?.prep ?? 5),
+                            wordSets: (sets || []).map(s => ({
+                                id: s.id,
+                                name: s.title || s.name || 'Untitled Word Set',
+                                content: String(s.content ?? s.words ?? ''),
+                                createdAt: s.createdAt || Date.now()
+                            }))
+                        };
+                    }
                 });
 
                 isHydrating = true;

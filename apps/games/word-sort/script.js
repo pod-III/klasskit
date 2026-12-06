@@ -180,6 +180,15 @@ function createWordSortSetsLibrary() {
         libraryKey: "kk_word_sort_sets_v1",
         metaKey: "kk_word_sort_meta_v1",
         cloudToolKey: "word_sort",
+        useToolSetsTable: true,
+        prepareCloudSet: (s) => ({
+            ...s,
+            ...normalizeWordSortPayload(s)
+        }),
+        hydrateCloudSet: (s) => ({
+            ...s,
+            ...normalizeWordSortPayload(s)
+        }),
         onToast: (msg, type) => showToast(msg, type === "error" ? "error" : type === "success" ? "success" : "info"),
         getWorkspace: () => ({
             categories: categories.map((c) => c.name),
@@ -273,8 +282,17 @@ function createWordSortSetsLibrary() {
                 workspace: ws
             };
         },
-        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+        buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
             const ws = normalizeWordSortPayload(workspace);
+            if (useToolSetsTable) {
+                return {
+                    activeSetId: meta?.id || null,
+                    meta: meta || null,
+                    deletedIds: deletedIds || {},
+                    workspace: ws,
+                    v: 2
+                };
+            }
             const setList = Array.isArray(sets) ? sets : [];
             return {
                 presets: setList.map((s) => ({

@@ -801,6 +801,7 @@ FALL`;
       storageKey: STORAGE_KEY,
       libraryKey: DM_SETS_KEY,
       cloudToolKey: CLOUD_TOOL_KEY,
+      useToolSetsTable: true,
       getWorkspace: () => getWorkspaceData(),
       getSetMeta: (s) => {
         const count = parseList(s.list || '').length;
@@ -852,14 +853,22 @@ FALL`;
         async saveWorkspace(ws, meta) {
           if (typeof saveProgress !== 'function') return;
           const sets = dmSetsLib ? dmSetsLib.getSets() : [];
+          const mainPayload = meta && meta.useToolSetsTable
+            ? {
+                activeId: meta.id ?? null,
+                workspace: ws,
+                meta: { id: meta.id ?? null, title: meta.title, unsaved: !!meta.unsaved, updated: Date.now() },
+                deletedIds: meta.deletedIds || {}
+              }
+            : {
+                sets,
+                activeId: meta ? meta.id : null,
+                workspace: ws,
+                meta,
+                deletedIds: meta ? meta.deletedIds : {}
+              };
           await Promise.all([
-            saveProgress(CLOUD_TOOL_KEY, {
-              sets,
-              activeId: meta ? meta.id : null,
-              workspace: ws,
-              meta,
-              deletedIds: meta ? meta.deletedIds : {}
-            }),
+            saveProgress(CLOUD_TOOL_KEY, mainPayload),
             saveProgress(CLOUD_TOOL_KEY + '-workspace', ws)
           ]);
         }

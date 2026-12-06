@@ -1289,6 +1289,13 @@
                 storageKey: LS_KEY_DRAFT,
                 libraryKey: LS_KEY_SETS,
                 cloudToolKey: 'task_assigner_presets',
+                useToolSetsTable: true,
+                hydrateCloudSet: (rec) => {
+                    if (rec && typeof rec.content === 'string' && !rec.tasks && !rec.data) {
+                        return { ...rec, ...serializeTaskAssignerData(parseLegacyPresetContent(rec.content)) };
+                    }
+                    return rec;
+                },
                 enableCtrlS: true,
                 onToast: showToast,
                 getWorkspace: getTaskAssignerWorkspace,
@@ -1371,7 +1378,15 @@
                     if (!importedSets.length && !activeId && !workspace) return null;
                     return { sets: importedSets, activeId, workspace };
                 },
-                buildCloudPayload: ({ sets, workspace, meta, deletedIds }) => {
+                buildCloudPayload: ({ sets, workspace, meta, deletedIds, useToolSetsTable }) => {
+                    const cleanDeleted = (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {};
+                    if (useToolSetsTable) {
+                        return {
+                            workspace: workspace || null,
+                            meta: meta || {},
+                            deletedIds: cleanDeleted
+                        };
+                    }
                     const legacyPresets = (sets || []).map(s => ({
                         id: s.id,
                         name: s.title || s.name || 'Untitled Preset',
@@ -1383,7 +1398,7 @@
                         sets: sets || [],
                         workspace: workspace || null,
                         meta: meta || {},
-                        deletedIds: (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {}
+                        deletedIds: cleanDeleted
                     };
                 },
                 parseCloudPayload: (cloud) => {
@@ -1413,6 +1428,14 @@
                                 };
                             });
                         return { sets, workspace: null, meta: {}, deletedIds: {} };
+                    }
+                    if (cloud.workspace || cloud.meta || cloud.deletedIds) {
+                        return {
+                            sets: [],
+                            workspace: cloud.workspace || null,
+                            meta: cloud.meta || {},
+                            deletedIds: (cloud.deletedIds && typeof cloud.deletedIds === 'object' && !Array.isArray(cloud.deletedIds)) ? cloud.deletedIds : {}
+                        };
                     }
                     return null;
                 }

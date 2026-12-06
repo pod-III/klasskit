@@ -283,6 +283,7 @@
             libraryKey: 'kk_sentence_unscrambler_sets',
             metaKey: 'kk_sentence_unscrambler_meta',
             cloudToolKey: 'sentence_unscrambler',
+            useToolSetsTable: true,
             getWorkspace: getWorkspace,
             applyWorkspace: applyWorkspace,
             serializeSet: function (workspace) { return { rawText: workspace.rawText }; },
@@ -310,14 +311,15 @@
                 return { workspace: workspace, sets: raw.sets, meta: raw.meta, deletedIds: raw.deletedIds };
             },
             buildCloudPayload: function (data) {
-                return {
+                var base = {
                     rawText: state.rawText,
                     currentIndex: state.currentIndex,
                     workspace: data.workspace,
-                    sets: data.sets,
                     meta: data.meta,
                     deletedIds: data.deletedIds
                 };
+                if (!data.useToolSetsTable) base.sets = data.sets;
+                return base;
             }
         });
         var boot = setsLib.initLocal();

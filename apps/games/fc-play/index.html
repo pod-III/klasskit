@@ -985,6 +985,22 @@ function createFcSetsLibrary() {
     libraryKey: 'kk_fc_play_sets_v1',
     metaKey: 'kk_fc_play_meta_v1',
     cloudToolKey: LIBRARY_KEY,
+    useToolSetsTable: true,
+    prepareCloudSet: (s) => ({
+      ...s,
+      cards: normalizeFcWorkspace(s).cards
+    }),
+    hydrateCloudSet: (s) => {
+      const norm = normalizeFcWorkspace(s);
+      return {
+        ...s,
+        cards: norm.cards,
+        viewMode: norm.viewMode,
+        cardSize: norm.cardSize,
+        cardLayout: norm.cardLayout,
+        nextId: norm.nextId
+      };
+    },
     onToast: (msg, type) => showToast(msg, type === 'error' ? 'error' : type === 'success' ? 'success' : 'info'),
     onStateChange: ({ currentId, currentTitle }) => {
       appState.activeId = currentId || null;
@@ -1151,8 +1167,17 @@ function createFcSetsLibrary() {
         workspace: raw.workspace ? normalizeFcWorkspace(raw.workspace) : null
       };
     },
-    buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+    buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
       const ws = normalizeFcWorkspace(workspace);
+      if (useToolSetsTable) {
+        return {
+          workspace: ws,
+          meta: meta || null,
+          activeSetId: meta?.id || null,
+          deletedIds: deletedIds || {},
+          v: 2
+        };
+      }
       const cleanSets = (Array.isArray(sets) ? sets : []).map((s) => {
         const norm = normalizeFcWorkspace(s);
         return { ...s, cards: norm.cards };

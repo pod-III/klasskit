@@ -668,6 +668,7 @@
                 storageKey: BINGO_WS_KEY,
                 libraryKey: BINGO_SETS_KEY,
                 cloudToolKey: BINGO_CLOUD_KEY,
+                useToolSetsTable: true,
                 getWorkspace: () => getBingoWorkspaceData(),
                 deserializeSet: (rec) => ({
                     ...rec,
@@ -734,7 +735,15 @@
                         activeId: mostRecent ? mostRecent.id : null
                     };
                 },
-                buildCloudPayload({ workspace, sets, meta, deletedIds }) {
+                buildCloudPayload({ workspace, sets, meta, deletedIds, useToolSetsTable }) {
+                    if (useToolSetsTable) {
+                        return {
+                            workspace,
+                            meta,
+                            deletedIds,
+                            updatedAt: Date.now()
+                        };
+                    }
                     return {
                         presets: sets,
                         sets,

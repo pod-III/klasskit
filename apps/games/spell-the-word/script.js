@@ -740,6 +740,11 @@
             libraryKey: 'kk_spell_word_sets_v1',
             metaKey: 'kk_spell_word_meta_v1',
             cloudToolKey: 'spell_word',
+            useToolSetsTable: true,
+            hydrateCloudSet: (s) => ({
+                ...s,
+                ...normalizeSpellSetPayload(s)
+            }),
             onToast: function (msg, type) {
                 var icon = type === 'error' ? 'triangle-alert' : type === 'success' ? 'circle-check' : 'info';
                 showToast(msg, icon);
@@ -882,17 +887,20 @@
             buildCloudPayload: function (arg) {
                 var ws = normalizeSpellSetPayload(arg.workspace);
                 var activeId = arg.meta && arg.meta.id ? arg.meta.id : null;
-                return {
+                var base = {
                     theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
                     reachMode: state.isReachMode,
                     wordList: ws.wordList,
                     activeSetId: activeId,
                     meta: arg.meta || null,
-                    sets: Array.isArray(arg.sets) ? arg.sets : [],
                     deletedIds: arg.deletedIds || {},
                     workspace: ws,
                     v: 2
                 };
+                if (!arg.useToolSetsTable) {
+                    base.sets = Array.isArray(arg.sets) ? arg.sets : [];
+                }
+                return base;
             }
         });
     }

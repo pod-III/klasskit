@@ -275,6 +275,11 @@
                 libraryKey: 'kk_undercover_sets_v1',
                 metaKey: 'kk_undercover_meta_v1',
                 cloudToolKey: 'undercover',
+                useToolSetsTable: true,
+                hydrateCloudSet: (s) => ({
+                    ...s,
+                    ...normalizeUndercoverConfig(s)
+                }),
                 onToast: (msg, type) => showUndercoverToast(msg, type),
                 getWorkspace: () => normalizeUndercoverConfig(state.config),
                 applyWorkspace: (wsData, ctx) => applyUndercoverWorkspace(wsData, ctx),
@@ -362,17 +367,20 @@
                         workspace: ws
                     };
                 },
-                buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+                buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
                     const ws = normalizeUndercoverConfig(workspace);
-                    return {
+                    const base = {
                         ...ws,
                         activeSetId: meta?.id || null,
                         meta: meta || null,
-                        sets: Array.isArray(sets) ? sets : [],
                         deletedIds: deletedIds || {},
                         workspace: ws,
                         v: 2
                     };
+                    if (!useToolSetsTable) {
+                        base.sets = Array.isArray(sets) ? sets : [];
+                    }
+                    return base;
                 }
             });
         }

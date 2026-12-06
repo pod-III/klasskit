@@ -1320,11 +1320,19 @@
                     const user = typeof global.getCloudUser === 'function' ? await global.getCloudUser() : null;
                     const sandbox = typeof global.isSandbox === 'function' ? global.isSandbox() : !user;
 
+                    const slimMode = toolSetsTableAvailable && Boolean(getSupabaseClient());
                     if (config.cloudAdapter && typeof config.cloudAdapter.saveWorkspace === 'function') {
-                        await config.cloudAdapter.saveWorkspace(ws, { id: currentId, title: currentTitle, unsaved: hasUnsavedChanges, deletedIds, sets });
+                        await config.cloudAdapter.saveWorkspace(ws, {
+                            id: currentId,
+                            title: currentTitle,
+                            unsaved: hasUnsavedChanges,
+                            deletedIds,
+                            sets: slimMode ? [] : sets,
+                            allSets: sets,
+                            useToolSetsTable: slimMode,
+                        });
                     } else if (typeof global.saveProgress === 'function') {
                         const meta = { id: currentId, title: currentTitle, unsaved: hasUnsavedChanges, updated: Date.now() };
-                        const slimMode = toolSetsTableAvailable && Boolean(getSupabaseClient());
                         const payload = typeof config.buildCloudPayload === 'function'
                             ? await config.buildCloudPayload({
                                 workspace: ws,
@@ -1995,8 +2003,7 @@
                     && user
                     && !sandbox
                     && !user.is_sandbox
-                    && getSupabaseClient()
-                    && !(config.cloudAdapter && typeof config.cloudAdapter.loadAll === 'function');
+                    && getSupabaseClient();
 
                 if (canUseDeltaTable) {
                     const client = getSupabaseClient();

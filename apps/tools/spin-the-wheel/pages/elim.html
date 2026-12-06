@@ -1096,6 +1096,9 @@
                 storageKey: SESSION_STORAGE_KEY,
                 libraryKey: STORAGE_KEY,
                 cloudToolKey: STORAGE_KEY,
+                useToolSetsTable: true,
+                prepareCloudSet: (s) => normalizeElimSetRecord(s) || s,
+                hydrateCloudSet: (s) => normalizeElimSetRecord(s) || s,
                 enableCtrlS: true,
                 onToast: showToast,
                 getWorkspace: getElimWorkspaceSnapshot,
@@ -1203,14 +1206,16 @@
                         const workspace = sessRaw && sessRaw.data ? sessRaw.data : (sessRaw && sessRaw.participants ? sessRaw : null);
                         return { sets, workspace, meta, deletedIds };
                     },
-                    saveWorkspace: async (ws, { id, title, unsaved, deletedIds, sets }) => {
-                        const safeSets = (sets || []).map(s => normalizeElimSetRecord(s)).filter(Boolean);
+                    saveWorkspace: async (ws, { id, title, unsaved, deletedIds, sets, useToolSetsTable }) => {
+                        const libPayload = {
+                            meta: { id: id ?? null, title, unsaved: !!unsaved, updated: Date.now() },
+                            deletedIds: deletedIds || {}
+                        };
+                        if (!useToolSetsTable) {
+                            libPayload.sets = (sets || []).map(s => normalizeElimSetRecord(s)).filter(Boolean);
+                        }
                         await Promise.all([
-                            saveProgress(STORAGE_KEY, {
-                                sets: safeSets,
-                                meta: { id: id ?? null, title, unsaved: !!unsaved, updated: Date.now() },
-                                deletedIds: deletedIds || {}
-                            }),
+                            saveProgress(STORAGE_KEY, libPayload),
                             saveProgress(SESSION_KEY, {
                                 data: ws || getElimWorkspaceSnapshot(),
                                 activeId: id ?? null,

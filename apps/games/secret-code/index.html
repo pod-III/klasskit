@@ -716,6 +716,7 @@
                         libraryKey: 'kk_secret_code_sets',
                         metaKey: 'kk_secret_code_meta',
                         cloudToolKey: 'secret_code',
+                        useToolSetsTable: true,
                         getWorkspace: getSecretCodeWorkspace,
                         serializeSet: (ws) => ({
                             content: String(ws.rawText || (ws.secrets || []).join('\n')),
@@ -779,7 +780,7 @@
                         },
                         parseCloudPayload: (raw) => {
                             if (!raw || typeof raw !== 'object') return {};
-                            if (Array.isArray(raw.sets) || raw.workspace) {
+                            if (Array.isArray(raw.sets) || raw.workspace || raw.meta || raw.deletedIds) {
                                 return {
                                     workspace: raw.workspace || (raw.secrets ? { shift: raw.shift ?? 3, secrets: raw.secrets, rawText: raw.secrets.join('\n'), roundIndex: raw.roundIndex ?? 0 } : null),
                                     sets: Array.isArray(raw.sets) ? raw.sets : [],
@@ -801,15 +802,18 @@
                             }
                             return {};
                         },
-                        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
-                            workspace,
-                            sets,
-                            meta,
-                            deletedIds,
-                            shift: workspace?.shift ?? 3,
-                            secrets: Array.isArray(workspace?.secrets) ? workspace.secrets : [],
-                            roundIndex: workspace?.roundIndex ?? 0
-                        })
+                        buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
+                            const base = {
+                                workspace,
+                                meta,
+                                deletedIds,
+                                shift: workspace?.shift ?? 3,
+                                secrets: Array.isArray(workspace?.secrets) ? workspace.secrets : [],
+                                roundIndex: workspace?.roundIndex ?? 0
+                            };
+                            if (!useToolSetsTable) base.sets = sets;
+                            return base;
+                        }
                     });
 
                     isHydrating = true;

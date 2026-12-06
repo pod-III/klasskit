@@ -545,6 +545,7 @@
                 mountBar: '#sets-library-slot', inlineLibrary: true, enableCtrlS: true,
                 storageKey: 'kk_role_speak_ws', libraryKey: 'kk_role_speak_sets',
                 metaKey: 'kk_role_speak_meta', cloudToolKey: 'role_speak',
+                useToolSetsTable: true,
                 getWorkspace,
                 serializeSet: (ws) => ({ rounds: clone(ws.rounds) }),
                 deserializeSet: (record) => ({ rounds: clone(record.rounds) }),
@@ -559,9 +560,17 @@
                     workspace: raw.workspace || (Array.isArray(raw.rounds) ? { rounds: raw.rounds } : null),
                     sets: raw.sets, meta: raw.meta, deletedIds: raw.deletedIds
                 }),
-                buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
-                    ...cloudDataCache, rounds, currentRoundIdx, scores, workspace, sets, meta, deletedIds
-                })
+                buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
+                    const { sets: _drop, ...cachedRest } = cloudDataCache || {};
+                    if (useToolSetsTable) {
+                        return {
+                            ...cachedRest, rounds, currentRoundIdx, scores, workspace, meta, deletedIds
+                        };
+                    }
+                    return {
+                        ...cloudDataCache, rounds, currentRoundIdx, scores, workspace, sets, meta, deletedIds
+                    };
+                }
             });
             isHydrating = true;
             try {

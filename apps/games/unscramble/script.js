@@ -339,6 +339,7 @@
             libraryKey: 'kk_unscramble_sets',
             metaKey: 'kk_unscramble_meta',
             cloudToolKey: 'unscramble',
+            useToolSetsTable: true,
             getWorkspace: getWorkspace,
             serializeSet: function (ws) {
                 return { words: ws.words, sentences: ws.sentences, mode: ws.mode };
@@ -376,14 +377,15 @@
                 return { workspace: workspace, sets: raw.sets, meta: raw.meta, deletedIds: raw.deletedIds };
             },
             buildCloudPayload: function (data) {
-                return {
+                var base = {
                     words: data.workspace.words,
                     sentences: data.workspace.sentences,
                     workspace: data.workspace,
-                    sets: data.sets,
                     meta: data.meta,
                     deletedIds: data.deletedIds
                 };
+                if (!data.useToolSetsTable) base.sets = data.sets;
+                return base;
             }
         });
         var boot = setsLib.initLocal();
