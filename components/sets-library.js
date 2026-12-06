@@ -320,11 +320,13 @@
                 display: flex;
                 justify-content: flex-end;
                 opacity: 0;
+                visibility: hidden;
                 pointer-events: none;
-                transition: opacity 0.2s ease;
+                transition: opacity 0.2s ease, visibility 0.2s ease;
             }
             .kk-sets-drawer-overlay.open {
                 opacity: 1;
+                visibility: visible;
                 pointer-events: auto;
             }
             .kk-sets-drawer-panel {
@@ -351,14 +353,16 @@
                 justify-content: center;
                 padding: 1rem;
                 opacity: 0;
+                visibility: hidden;
                 pointer-events: none;
-                transition: opacity 0.18s ease;
+                transition: opacity 0.18s ease, visibility 0.18s ease;
             }
             .kk-sets-modal-overlay { z-index: 570; }
             .kk-sets-confirm-overlay { z-index: 580; }
             .kk-sets-modal-overlay.open,
             .kk-sets-confirm-overlay.open {
                 opacity: 1;
+                visibility: visible;
                 pointer-events: auto;
             }
             .kk-sets-modal-card {
@@ -793,6 +797,7 @@
         drawerOverlay.setAttribute('role', 'dialog');
         drawerOverlay.setAttribute('aria-modal', 'true');
         drawerOverlay.setAttribute('aria-labelledby', `${instanceId}-drawer-title`);
+        drawerOverlay.setAttribute('aria-hidden', 'true');
 
         drawerOverlay.innerHTML = `
             <aside class="kk-sets-drawer-panel bg-card border-l-4 border-line shadow-hard-lg text-ink">
@@ -850,6 +855,7 @@
         saveModalOverlay.setAttribute('role', 'dialog');
         saveModalOverlay.setAttribute('aria-modal', 'true');
         saveModalOverlay.setAttribute('aria-labelledby', `${instanceId}-save-title`);
+        saveModalOverlay.setAttribute('aria-hidden', 'true');
 
         saveModalOverlay.innerHTML = `
             <div class="kk-sets-modal-card w-full max-w-sm bg-card/95 backdrop-blur-xl border-4 border-line rounded-[1.75rem] shadow-hard-lg overflow-hidden p-6 text-ink">
@@ -886,6 +892,7 @@
         confirmOverlay.setAttribute('role', 'dialog');
         confirmOverlay.setAttribute('aria-modal', 'true');
         confirmOverlay.setAttribute('aria-labelledby', `${instanceId}-confirm-title`);
+        confirmOverlay.setAttribute('aria-hidden', 'true');
 
         confirmOverlay.innerHTML = `
             <div class="kk-sets-modal-card w-full max-w-sm bg-card/95 backdrop-blur-xl border-4 border-line rounded-[1.75rem] shadow-hard-lg overflow-hidden p-6 text-center text-ink">
@@ -1198,6 +1205,7 @@
                 confirmIconWrap.className = `w-14 h-14 mx-auto mb-3 rounded-2xl ${isBlue ? 'bg-blue/15 text-blue' : 'bg-pink/15 text-pink'} border-2 border-line shadow-hard-sm flex items-center justify-center`;
                 confirmIconWrap.innerHTML = `<i data-lucide="${escapeHtml(iconName)}" class="w-7 h-7"></i>`;
                 confirmOkBtn.className = `kk-sets-btn ${isBlue ? 'bg-blue text-white' : 'bg-pink text-white'} py-2.5 rounded-xl text-xs`;
+                confirmOverlay.removeAttribute('aria-hidden');
                 confirmOverlay.classList.add('open');
                 refreshIcons();
             });
@@ -1205,6 +1213,7 @@
 
         function closeConfirm(result) {
             confirmOverlay.classList.remove('open');
+            confirmOverlay.setAttribute('aria-hidden', 'true');
             if (typeof confirmResolve === 'function') {
                 const fn = confirmResolve;
                 confirmResolve = null;
@@ -1224,8 +1233,11 @@
             const shouldOpen = typeof force === 'boolean' ? force : !drawerOverlay.classList.contains('open');
             drawerOverlay.classList.toggle('open', shouldOpen);
             if (shouldOpen) {
+                drawerOverlay.removeAttribute('aria-hidden');
                 renderLibrary();
                 setTimeout(() => searchInput?.focus(), 140);
+            } else {
+                drawerOverlay.setAttribute('aria-hidden', 'true');
             }
         }
 
@@ -1253,6 +1265,7 @@
                 nameInput.value = (currentTitle && currentTitle !== untitledLabel) ? currentTitle : '';
             }
 
+            saveModalOverlay.removeAttribute('aria-hidden');
             saveModalOverlay.classList.add('open');
             refreshIcons();
             setTimeout(() => {
@@ -1263,6 +1276,7 @@
 
         function closeSaveModal() {
             saveModalOverlay.classList.remove('open');
+            saveModalOverlay.setAttribute('aria-hidden', 'true');
             saveModalTargetId = null;
         }
 
@@ -1908,8 +1922,11 @@
                 }
                 safeLocalSet(legacyDoneKey, '1');
 
-                const localIsPristine = !lastSavedSnapshot
-                    || (typeof config.isWorkspacePristine === 'function' && config.isWorkspacePristine(getWorkspaceSnapshot()));
+                const localIsPristine = !hasUnsavedChanges && (
+                    typeof config.isWorkspacePristine === 'function'
+                        ? Boolean(config.isWorkspacePristine(getWorkspaceSnapshot()))
+                        : !lastSavedSnapshot
+                );
                 if (localIsPristine && res.workspace && typeof res.workspace === 'object') {
                     if (typeof config.applyWorkspace === 'function') {
                         await config.applyWorkspace(res.workspace, { source: 'legacy' });
@@ -2132,9 +2149,11 @@
                 }
 
                 const localWs = getWorkspaceSnapshot();
-                const localPristine = typeof config.isWorkspacePristine === 'function'
-                    ? config.isWorkspacePristine(localWs)
-                    : !lastSavedSnapshot;
+                const localPristine = !hasUnsavedChanges && (
+                    typeof config.isWorkspacePristine === 'function'
+                        ? Boolean(config.isWorkspacePristine(localWs))
+                        : !lastSavedSnapshot
+                );
                 const localWsTs = lastLocalSavedAt || parseTimestamp(lastSavedSnapshot?.updatedAt, 0);
                 const cloudWsTs = parseTimestamp(cloudWorkspace?.updatedAt || cloudMeta?.updated, 0);
 
@@ -2280,6 +2299,7 @@
 
         if (typeof global.addEventListener === 'function') {
             global.addEventListener('beforeunload', flush);
+            global.addEventListener('pagehide', flush);
         }
 
         return {

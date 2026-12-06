@@ -74,6 +74,25 @@
   --logo-stroke: #152039;
   --logo-shadow: #1B3168;
 
+  /* --- Hub Multi-Theme Aesthetic Tokens (Nusantara Default — Editorial Soft Brutalism) --- */
+  --cta-bg: var(--color-blue);
+  --cta-ink: var(--on-blue);
+  --hero-glow-1: var(--color-green);
+  --hero-glow-2: var(--color-blue);
+  --hero-glow-opacity: 0.13;
+  --cta-banner-bg: linear-gradient(135deg, rgb(var(--color-blue-rgb) / 0.08) 0%, rgb(var(--color-green-rgb) / 0.14) 100%);
+  --surface-glass: rgb(var(--surface-card-rgb) / 0.72);
+  --backdrop-bg: rgb(var(--oled-rgb) / 0.55);
+  --scrollbar-margin: rgb(var(--color-blue-rgb) / 0.14);
+  --scrollbar-thumb: var(--surface-card);
+  --scrollbar-hover: var(--cta-bg);
+  --hub-border-w: 2.5px;
+  --hub-shadow-card: 4px 4px 0 var(--shadow-color);
+  --hub-shadow-card-hover: 6px 6px 0 var(--shadow-color);
+  --hub-shadow-hero: 6px 6px 0 var(--shadow-color);
+  --hub-shadow-btn: 3px 3px 0 var(--shadow-color);
+  --hub-shadow-btn-hover: 5px 5px 0 var(--shadow-color);
+
   /* --- Semantic Colors (Light Mode) --- */
   --bg-primary-rgb: 250 247 240;
   --bg-secondary-rgb: 255 255 255;
@@ -208,6 +227,13 @@
   --logo-stripe: rgba(255, 255, 255, 0.32);
   --logo-stroke: #0C1324;
   --logo-shadow: #000000;
+
+  --cta-bg: var(--color-green);
+  --cta-ink: var(--on-green);
+  --hero-glow-opacity: 0.16;
+  --cta-banner-bg: linear-gradient(135deg, rgb(var(--color-blue-rgb) / 0.14) 0%, rgb(var(--color-green-rgb) / 0.12) 100%);
+  --surface-glass: rgb(var(--surface-card-rgb) / 0.68);
+  --scrollbar-thumb: var(--border-primary);
 }
 
 /* --- Color Themes (Accents + Surfaces + Logo) --- */
@@ -254,6 +280,21 @@
   --logo-stripe: rgba(255, 255, 255, 0.35);
   --logo-stroke: #1E293B;
   --logo-shadow: #1E293B;
+
+  --cta-bg: var(--color-pink);
+  --cta-ink: var(--on-pink);
+  --hero-glow-1: var(--color-pink);
+  --hero-glow-2: var(--color-blue);
+  --hero-glow-opacity: 0.16;
+  --cta-banner-bg: linear-gradient(135deg, rgb(var(--color-pink-rgb) / 0.12) 0%, rgb(var(--color-blue-rgb) / 0.12) 100%);
+  --scrollbar-margin: rgba(255, 71, 133, 0.12);
+  --scrollbar-hover: #fde047;
+  --hub-border-w: 3px;
+  --hub-shadow-card: 6px 6px 0 var(--shadow-color);
+  --hub-shadow-card-hover: 8px 8px 0 var(--shadow-color);
+  --hub-shadow-hero: 8px 8px 0 var(--shadow-color);
+  --hub-shadow-btn: 4px 4px 0 var(--shadow-color);
+  --hub-shadow-btn-hover: 6px 6px 0 var(--shadow-color);
 }
 
 .dark[data-theme="rainbow"] {
@@ -299,6 +340,8 @@
   --logo-stripe: rgba(255, 255, 255, 0.35);
   --logo-stroke: #020617;
   --logo-shadow: #000000;
+
+  --scrollbar-hover: var(--color-pink);
 }
 
 [data-theme="berry-pop"] {
@@ -344,6 +387,20 @@
   --logo-stripe: rgba(255, 255, 255, 0.28);
   --logo-stroke: #2D102A;
   --logo-shadow: #7C3A6D;
+
+  --cta-bg: var(--color-green);
+  --cta-ink: var(--on-green);
+  --hero-glow-1: var(--color-pink);
+  --hero-glow-2: var(--color-green);
+  --hero-glow-opacity: 0.15;
+  --cta-banner-bg: linear-gradient(135deg, rgb(var(--color-pink-rgb) / 0.12) 0%, rgb(var(--color-green-rgb) / 0.12) 100%);
+  --scrollbar-margin: rgb(var(--color-green-rgb) / 0.16);
+  --hub-border-w: 3px;
+  --hub-shadow-card: 6px 6px 0 var(--shadow-color);
+  --hub-shadow-card-hover: 8px 8px 0 var(--shadow-color);
+  --hub-shadow-hero: 8px 8px 0 var(--shadow-color);
+  --hub-shadow-btn: 4px 4px 0 var(--shadow-color);
+  --hub-shadow-btn-hover: 6px 6px 0 var(--shadow-color);
 }
 
 .dark[data-theme="berry-pop"] {
@@ -436,6 +493,20 @@
   --logo-stripe: rgba(255, 255, 255, 0.65);
   --logo-stroke: #09090B;
   --logo-shadow: #000000;
+
+  --cta-bg: var(--color-green);
+  --cta-ink: var(--on-green);
+  --hero-glow-1: var(--color-green);
+  --hero-glow-2: var(--color-orange);
+  --hero-glow-opacity: 0.14;
+  --cta-banner-bg: linear-gradient(135deg, rgb(var(--color-green-rgb) / 0.16) 0%, rgb(var(--color-orange-rgb) / 0.10) 100%);
+  --scrollbar-margin: rgb(var(--color-orange-rgb) / 0.16);
+  --hub-border-w: 3px;
+  --hub-shadow-card: 6px 6px 0 var(--shadow-color);
+  --hub-shadow-card-hover: 8px 8px 0 var(--shadow-color);
+  --hub-shadow-hero: 8px 8px 0 var(--shadow-color);
+  --hub-shadow-btn: 4px 4px 0 var(--shadow-color);
+  --hub-shadow-btn-hover: 6px 6px 0 var(--shadow-color);
 }
 
 .dark[data-theme="solaris-gold"] {
@@ -528,6 +599,20 @@
   --logo-stripe: rgba(255, 255, 255, 0.65);
   --logo-stroke: #081220;
   --logo-shadow: #040B14;
+
+  --cta-bg: var(--color-green);
+  --cta-ink: var(--on-green);
+  --hero-glow-1: var(--color-green);
+  --hero-glow-2: var(--color-pink);
+  --hero-glow-opacity: 0.14;
+  --cta-banner-bg: linear-gradient(135deg, rgb(var(--color-green-rgb) / 0.14) 0%, rgb(var(--color-pink-rgb) / 0.10) 100%);
+  --scrollbar-margin: rgb(var(--color-pink-rgb) / 0.14);
+  --hub-border-w: 3px;
+  --hub-shadow-card: 6px 6px 0 var(--shadow-color);
+  --hub-shadow-card-hover: 8px 8px 0 var(--shadow-color);
+  --hub-shadow-hero: 8px 8px 0 var(--shadow-color);
+  --hub-shadow-btn: 4px 4px 0 var(--shadow-color);
+  --hub-shadow-btn-hover: 6px 6px 0 var(--shadow-color);
 }
 
 .dark[data-theme="cobalt-lime"] {
@@ -620,6 +705,20 @@
   --logo-stripe: transparent;
   --logo-stroke: #111111;
   --logo-shadow: #3F3F3C;
+
+  --cta-bg: var(--color-green);
+  --cta-ink: var(--on-green);
+  --hero-glow-1: transparent;
+  --hero-glow-2: transparent;
+  --hero-glow-opacity: 0;
+  --cta-banner-bg: var(--surface-card);
+  --scrollbar-margin: rgb(var(--border-secondary-rgb) / 0.55);
+  --hub-border-w: 2px;
+  --hub-shadow-card: 3px 3px 0 var(--shadow-color);
+  --hub-shadow-card-hover: 5px 5px 0 var(--shadow-color);
+  --hub-shadow-hero: 4px 4px 0 var(--shadow-color);
+  --hub-shadow-btn: 2px 2px 0 var(--shadow-color);
+  --hub-shadow-btn-hover: 4px 4px 0 var(--shadow-color);
 }
 
 .dark[data-theme="paper"] {
@@ -712,6 +811,14 @@
   --logo-stripe: rgba(255, 255, 255, 0.30);
   --logo-stroke: #1F242D;
   --logo-shadow: #1F242D;
+
+  --cta-bg: var(--color-green);
+  --cta-ink: var(--on-green);
+  --hero-glow-1: var(--color-blue);
+  --hero-glow-2: var(--color-green);
+  --hero-glow-opacity: 0.13;
+  --cta-banner-bg: linear-gradient(135deg, rgb(var(--color-blue-rgb) / 0.14) 0%, rgb(var(--color-green-rgb) / 0.10) 100%);
+  --scrollbar-margin: rgb(var(--color-green-rgb) / 0.14);
 }
 
 .dark[data-theme="sunset-coral"] {
@@ -853,6 +960,14 @@ body {
     --logo-stripe: rgba(255, 255, 255, 0.35);
     --logo-stroke: #2B2118;
     --logo-shadow: #2B2118;
+
+    --cta-bg: var(--color-green);
+    --cta-ink: var(--on-green);
+    --hero-glow-1: var(--color-orange);
+    --hero-glow-2: var(--color-green);
+    --hero-glow-opacity: 0.10;
+    --cta-banner-bg: linear-gradient(135deg, rgb(var(--color-orange-rgb) / 0.12) 0%, rgb(var(--color-green-rgb) / 0.10) 100%);
+    --scrollbar-margin: rgb(var(--color-pink-rgb) / 0.14);
   }
 
   .dark[data-theme="earthy"] {
@@ -933,6 +1048,20 @@ body {
     --logo-stripe: rgba(255, 255, 255, 0.45);
     --logo-stroke: #1E2D42;
     --logo-shadow: #1E2D42;
+
+    --cta-bg: var(--color-blue);
+    --cta-ink: var(--on-blue);
+    --hero-glow-1: var(--color-pink);
+    --hero-glow-2: var(--color-blue);
+    --hero-glow-opacity: 0.16;
+    --cta-banner-bg: linear-gradient(135deg, rgb(var(--color-blue-rgb) / 0.12) 0%, rgb(var(--color-pink-rgb) / 0.14) 100%);
+    --scrollbar-margin: rgb(var(--color-blue-rgb) / 0.14);
+    --hub-border-w: 3px;
+    --hub-shadow-card: 6px 6px 0 var(--shadow-color);
+    --hub-shadow-card-hover: 8px 8px 0 var(--shadow-color);
+    --hub-shadow-hero: 8px 8px 0 var(--shadow-color);
+    --hub-shadow-btn: 4px 4px 0 var(--shadow-color);
+    --hub-shadow-btn-hover: 6px 6px 0 var(--shadow-color);
   }
 
   .dark[data-theme="sky"] {
@@ -1013,6 +1142,14 @@ body {
     --logo-stripe: rgba(255, 255, 255, 0.35);
     --logo-stroke: #183B2B;
     --logo-shadow: #183B2B;
+
+    --cta-bg: var(--color-green);
+    --cta-ink: var(--on-green);
+    --hero-glow-1: var(--color-orange);
+    --hero-glow-2: var(--color-pink);
+    --hero-glow-opacity: 0.11;
+    --cta-banner-bg: linear-gradient(135deg, rgb(var(--color-pink-rgb) / 0.10) 0%, rgb(var(--color-orange-rgb) / 0.12) 100%);
+    --scrollbar-margin: rgb(var(--color-pink-rgb) / 0.14);
   }
 
   .dark[data-theme="forest"] {
@@ -1114,6 +1251,15 @@ body {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.hub-cta-btn {
+  background-color: var(--cta-bg);
+  color: var(--cta-ink);
+}
+
+.hub-backdrop {
+  background-color: var(--backdrop-bg);
 }
 
 :is(.bg-green, .bg-kkgreen, .bg-engGreen, .bg-eng_green, .bg-brand-green).text-white {
@@ -1239,15 +1385,15 @@ body {
 ::-webkit-scrollbar-track {
   background: var(--bg-primary);
   background-image: 
-    linear-gradient(90deg, rgba(255, 71, 133, 0.1) 1px, transparent 1px), /* Red margin line */
-    linear-gradient(var(--grid-color) 1px, transparent 1px); /* Blue horizontal lines */
+    linear-gradient(90deg, var(--scrollbar-margin) 1px, transparent 1px), /* Margin line */
+    linear-gradient(var(--grid-color) 1px, transparent 1px); /* Horizontal grid lines */
   background-size: 24px 100%, 100% 20px;
   background-position: 4px 0, 0 0;
 }
 
 /* Thumb: "Chalk Stick" Style */
 ::-webkit-scrollbar-thumb {
-  background: #ffffff; /* Chalk White */
+  background: var(--scrollbar-thumb);
   border: 3px solid var(--bg-primary);
   border-radius: 6px; /* Slightly squared like a chalk block */
   box-shadow: 
@@ -1258,22 +1404,22 @@ body {
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: #e2e8f0;
+  background: var(--scrollbar-thumb);
   border-color: var(--bg-primary);
   box-shadow: 
     inset 2px 2px 0 rgba(255, 255, 255, 0.2),
     inset -2px -2px 0 rgba(0, 0, 0, 0.2);
 }
 
-/* Hover: "Highlighter" Glow */
+/* Hover: Accent Glow */
 ::-webkit-scrollbar-thumb:hover {
-  background: #fde047; /* Highlighter Yellow */
+  background: var(--scrollbar-hover);
   border-color: var(--bg-primary);
   transform: scale(1.1);
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-pink); /* Neon Pink Marker */
+  background: var(--scrollbar-hover);
 }
 
 ::-webkit-scrollbar-corner {
@@ -1283,11 +1429,11 @@ body {
 /* Firefox */
 * {
   scrollbar-width: auto;
-  scrollbar-color: #ffffff var(--bg-primary);
+  scrollbar-color: var(--border-secondary) var(--bg-primary);
 }
 
 .dark * {
-  scrollbar-color: #e2e8f0 var(--bg-primary);
+  scrollbar-color: var(--border-primary) var(--bg-primary);
 }
 
 /* Thin Scrollbar for Classroom Sidebars */
@@ -1396,7 +1542,7 @@ body {
 }
 
 .dark .bottom-nav {
-  background: rgba(15, 23, 42, 0.85);
+  background: rgb(var(--bg-secondary-rgb) / 0.88);
   border-top-color: var(--border-primary);
 }
 
@@ -1469,7 +1615,7 @@ body.game-modal-open .bottom-nav {
 #drawer-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.4);
+  background: var(--backdrop-bg, rgba(15, 23, 42, 0.4));
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   z-index: 72;

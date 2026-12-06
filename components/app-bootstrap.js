@@ -15,7 +15,7 @@
     chalk: '#f8fafc',
   };
 
-  const DEFAULT_THEME = 'rainbow';
+  const DEFAULT_THEME = 'nusantara';
   const LEGACY_THEME_MAP = {
     classic: 'rainbow',
     legacy: 'rainbow',
@@ -25,6 +25,7 @@
     monochrome: 'paper',
   };
   const VALID_THEMES = new Set([
+    'nusantara',
     'sunset-coral',
     'berry-pop',
     'solaris-gold',

@@ -666,16 +666,22 @@
           <ellipse cx="390" cy="184" rx="92" ry="74" fill="url(#tig-fur)"/>
           <path d="M294 188 Q272 204 292 222 Q284 240 318 242 Q350 246 364 220 Z" fill="url(#tig-white)"/>
           <path d="M486 188 Q508 204 488 222 Q496 240 462 242 Q430 246 416 220 Z" fill="url(#tig-white)"/>
+          <ellipse cx="366" cy="218" rx="28" ry="21" fill="url(#tig-white)" stroke-width="3.5"/>
+          <ellipse cx="414" cy="218" rx="28" ry="21" fill="url(#tig-white)" stroke-width="3.5"/>
 
           <!-- Forehead "Wang" King Stripes & Cheek Stripes -->
           <path d="M366 132 H414 M372 146 H408 M390 122 V156" stroke="#1E293B" stroke-width="5.5"/>
           <path d="M306 164 L328 172 M302 184 L322 186 M474 164 L452 172 M478 184 L458 186" stroke="#1E293B" stroke-width="5"/>
 
           <g data-rig="whiskerL">
-            <path d="M338 214 L302 206 M338 224 L302 228" fill="none" stroke="#475569" stroke-width="2.8"/>
+            <path d="M342 214 L302 206 M342 222 L302 226" fill="none" stroke="#475569" stroke-width="2.8"/>
+            <circle cx="356" cy="215" r="2.2" fill="#475569" stroke="none"/>
+            <circle cx="364" cy="222" r="2.2" fill="#475569" stroke="none"/>
           </g>
           <g data-rig="whiskerR">
-            <path d="M442 214 L478 206 M442 224 L478 228" fill="none" stroke="#475569" stroke-width="2.8"/>
+            <path d="M438 214 L478 206 M438 222 L478 226" fill="none" stroke="#475569" stroke-width="2.8"/>
+            <circle cx="424" cy="215" r="2.2" fill="#475569" stroke="none"/>
+            <circle cx="416" cy="222" r="2.2" fill="#475569" stroke="none"/>
           </g>
 
           <g>
@@ -791,38 +797,38 @@
           </g>
         </g>
 
-        <!-- 2-Joint Tail Feathers -->
+        <!-- 2-Joint Downward Tail Feathers (behind branch) -->
         <g data-rig="tail" stroke="#1E293B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M292 344 L250 362 L262 374 L296 364 Z" fill="url(#owl-wing)"/>
+          <path d="M356 344 L344 396 Q380 408 416 396 L404 344 Z" fill="url(#owl-wing)"/>
           <g data-rig="tailTip">
-            <path d="M262 340 L212 344 L228 366 L266 360 Z" fill="url(#owl-plumage)"/>
-            <path d="M254 352 L220 374 L242 388 L266 368 Z" fill="#C7D2FE"/>
+            <path d="M346 388 L338 420 Q358 428 370 412 L380 426 L390 412 Q402 428 422 420 L414 388 Z" fill="url(#owl-plumage)"/>
+            <path d="M360 394 L356 414 M380 396 L380 420 M400 394 L404 414" fill="none" stroke="#C7D2FE" stroke-width="2.5" opacity="0.75"/>
           </g>
         </g>
 
-        <!-- 2-Joint Layered Owl Wings -->
+        <!-- 2-Joint Layered Owl Wings (folded naturally at sides) -->
         <g data-rig="wingL" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M286 226 C248 228 224 256 226 286 L274 306 C288 292 294 268 292 238 Z" fill="url(#owl-wing)"/>
+          <path d="M304 228 C272 242 260 282 270 318 L306 328 C312 296 314 260 304 228 Z" fill="url(#owl-wing)"/>
           <g data-rig="wingTipL">
-            <path d="M234 272 C202 288 188 320 206 338 C228 344 252 328 270 308 Z" fill="url(#owl-plumage)"/>
-            <path d="M214 304 C234 302 252 290 264 274" fill="none" stroke="#C7D2FE" stroke-width="3" opacity="0.72"/>
+            <path d="M270 312 C262 336 270 358 292 362 C304 352 308 334 306 318 Z" fill="url(#owl-plumage)"/>
+            <path d="M276 334 C288 332 298 324 302 312" fill="none" stroke="#C7D2FE" stroke-width="3" opacity="0.72"/>
           </g>
         </g>
         <g data-rig="wingR" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M474 226 C512 228 536 256 534 286 L486 306 C472 292 466 268 468 238 Z" fill="url(#owl-wing)"/>
+          <path d="M456 228 C488 242 500 282 490 318 L454 328 C448 296 446 260 456 228 Z" fill="url(#owl-wing)"/>
           <g data-rig="wingTipR">
-            <path d="M526 272 C558 288 572 320 554 338 C532 344 508 328 490 308 Z" fill="url(#owl-plumage)"/>
-            <path d="M546 304 C526 302 508 290 496 274" fill="none" stroke="#C7D2FE" stroke-width="3" opacity="0.72"/>
+            <path d="M490 312 C498 336 490 358 468 362 C456 352 452 334 454 318 Z" fill="url(#owl-plumage)"/>
+            <path d="M484 334 C472 332 462 324 458 312" fill="none" stroke="#C7D2FE" stroke-width="3" opacity="0.72"/>
           </g>
         </g>
 
-        <!-- Plump Feathered Chest -->
+        <!-- Upright Feathered Chest -->
         <g data-rig="chest" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-          <ellipse cx="380" cy="288" rx="112" ry="92" fill="url(#owl-plumage)"/>
-          <ellipse cx="380" cy="304" rx="76" ry="66" fill="url(#owl-belly)"/>
-          <path d="M340 278 Q356 290 372 278 M388 278 Q404 290 420 278" fill="none" stroke="#D97706" stroke-width="3"/>
-          <path d="M332 308 Q350 320 368 308 M392 308 Q410 320 428 308" fill="none" stroke="#D97706" stroke-width="3"/>
-          <path d="M352 336 Q380 350 408 336" fill="none" stroke="#D97706" stroke-width="3"/>
+          <path d="M296 244 C284 300 302 366 380 370 C458 366 476 300 464 244 C450 212 310 212 296 244 Z" fill="url(#owl-plumage)"/>
+          <ellipse cx="380" cy="304" rx="64" ry="56" fill="url(#owl-belly)"/>
+          <path d="M344 282 Q358 294 372 282 M388 282 Q402 294 416 282" fill="none" stroke="#D97706" stroke-width="3"/>
+          <path d="M338 310 Q354 322 370 310 M390 310 Q406 322 422 310" fill="none" stroke="#D97706" stroke-width="3"/>
+          <path d="M354 336 Q380 348 406 336" fill="none" stroke="#D97706" stroke-width="3"/>
           <!-- Small Moon Crest Badge -->
           <path d="M376 258 A10 10 0 1 0 388 270 A8 8 0 1 1 376 258 Z" fill="#FDE047" stroke="#1E293B" stroke-width="2"/>
         </g>
@@ -830,52 +836,54 @@
         <!-- Perched Articulated Talons on Branch -->
         <g data-rig="paws" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
           <g data-rig="pawL">
-            <ellipse cx="332" cy="364" rx="18" ry="10" fill="#F59E0B"/>
-            <path d="M322 362 V372 M332 363 V374 M342 362 V372" stroke="#1E293B" stroke-width="3"/>
+            <ellipse cx="344" cy="364" rx="16" ry="9" fill="#F59E0B"/>
+            <path d="M335 362 V372 M344 363 V374 M353 362 V372" stroke="#1E293B" stroke-width="3"/>
           </g>
           <g data-rig="pawR">
-            <ellipse cx="428" cy="364" rx="18" ry="10" fill="#F59E0B"/>
-            <path d="M418 362 V372 M428 363 V374 M438 362 V372" stroke="#1E293B" stroke-width="3"/>
+            <ellipse cx="416" cy="364" rx="16" ry="9" fill="#F59E0B"/>
+            <path d="M407 362 V372 M416 363 V374 M425 362 V372" stroke="#1E293B" stroke-width="3"/>
           </g>
         </g>
 
         <!-- Owl Head Rig -->
         <g data-rig="head" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
           <g data-rig="earL">
-            <path d="M312 132 L262 84 L298 152 Z" fill="url(#owl-wing)"/>
-            <path d="M276 102 L292 128" stroke="#FDE047" stroke-width="3"/>
+            <path d="M318 134 Q286 102 276 82 Q306 92 334 124 Z" fill="url(#owl-wing)"/>
+            <path d="M292 98 L314 122" stroke="#FDE047" stroke-width="3"/>
           </g>
           <g data-rig="earR">
-            <path d="M448 132 L498 84 L462 152 Z" fill="url(#owl-wing)"/>
-            <path d="M484 102 L468 128" stroke="#FDE047" stroke-width="3"/>
+            <path d="M442 134 Q474 102 484 82 Q454 92 426 124 Z" fill="url(#owl-wing)"/>
+            <path d="M468 98 L446 122" stroke="#FDE047" stroke-width="3"/>
           </g>
 
-          <ellipse cx="380" cy="184" rx="94" ry="74" fill="url(#owl-plumage)"/>
-          <ellipse cx="348" cy="184" rx="44" ry="42" fill="#EEF2FF" stroke-width="3"/>
-          <ellipse cx="412" cy="184" rx="44" ry="42" fill="#EEF2FF" stroke-width="3"/>
+          <ellipse cx="380" cy="182" rx="84" ry="68" fill="url(#owl-plumage)"/>
+          <ellipse cx="348" cy="182" rx="40" ry="38" fill="#EEF2FF" stroke-width="3"/>
+          <ellipse cx="412" cy="182" rx="40" ry="38" fill="#EEF2FF" stroke-width="3"/>
+          <!-- Central Brow Feather Ridge -->
+          <path d="M366 154 Q380 174 394 154" fill="none" stroke="#6366F1" stroke-width="4"/>
 
           <g>
-            <circle cx="346" cy="180" r="26" fill="#FFFFFF" stroke-width="3.5"/>
+            <circle cx="348" cy="180" r="24" fill="#FFFFFF" stroke-width="3.5"/>
             <g data-rig="pupilL">
-              <circle cx="346" cy="180" r="14" fill="#F59E0B" stroke="#1E293B" stroke-width="2.5"/>
-              <circle cx="346" cy="180" r="7.5" fill="#1E293B" stroke="none"/>
-              <circle cx="341" cy="174" r="4.5" fill="#FFFFFF" stroke="none"/>
+              <circle cx="348" cy="180" r="13" fill="#F59E0B" stroke="#1E293B" stroke-width="2.5"/>
+              <circle cx="348" cy="180" r="7" fill="#1E293B" stroke="none"/>
+              <circle cx="343" cy="174" r="4.2" fill="#FFFFFF" stroke="none"/>
             </g>
             <g data-rig="eyelidL">
-              <circle cx="346" cy="180" r="26.5" fill="#818CF8" stroke="#1E293B" stroke-width="3.5"/>
-              <path d="M326 184 Q346 196 366 184" fill="none" stroke="#1E293B" stroke-width="3.5"/>
+              <circle cx="348" cy="180" r="24.5" fill="#818CF8" stroke="#1E293B" stroke-width="3.5"/>
+              <path d="M329 184 Q348 195 367 184" fill="none" stroke="#1E293B" stroke-width="3.5"/>
             </g>
           </g>
           <g>
-            <circle cx="414" cy="180" r="26" fill="#FFFFFF" stroke-width="3.5"/>
+            <circle cx="412" cy="180" r="24" fill="#FFFFFF" stroke-width="3.5"/>
             <g data-rig="pupilR">
-              <circle cx="414" cy="180" r="14" fill="#F59E0B" stroke="#1E293B" stroke-width="2.5"/>
-              <circle cx="414" cy="180" r="7.5" fill="#1E293B" stroke="none"/>
-              <circle cx="409" cy="174" r="4.5" fill="#FFFFFF" stroke="none"/>
+              <circle cx="412" cy="180" r="13" fill="#F59E0B" stroke="#1E293B" stroke-width="2.5"/>
+              <circle cx="412" cy="180" r="7" fill="#1E293B" stroke="none"/>
+              <circle cx="407" cy="174" r="4.2" fill="#FFFFFF" stroke="none"/>
             </g>
             <g data-rig="eyelidR">
-              <circle cx="414" cy="180" r="26.5" fill="#818CF8" stroke="#1E293B" stroke-width="3.5"/>
-              <path d="M394 184 Q414 196 434 184" fill="none" stroke="#1E293B" stroke-width="3.5"/>
+              <circle cx="412" cy="180" r="24.5" fill="#818CF8" stroke="#1E293B" stroke-width="3.5"/>
+              <path d="M393 184 Q412 195 431 184" fill="none" stroke="#1E293B" stroke-width="3.5"/>
             </g>
           </g>
 
@@ -966,91 +974,92 @@
 
         <!-- Big Fluffy 2-Joint Cream-Tipped Fox Tail -->
         <g data-rig="tail" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M274 334 C202 356 154 332 142 280 C166 268 228 282 278 302 Z" fill="url(#fox-fur)"/>
+          <path d="M294 334 C224 358 164 332 158 274 C182 260 242 276 296 302 Z" fill="url(#fox-fur)"/>
           <g data-rig="tailTip">
-            <path d="M142 280 C118 232 136 172 192 174 C222 176 226 226 206 270 C184 282 162 286 142 280 Z" fill="url(#fox-fur)"/>
-            <path d="M126 218 C142 168 204 168 214 216 C188 228 158 232 126 218 Z" fill="url(#fox-cream)"/>
+            <path d="M158 274 C138 228 156 172 198 166 C224 164 234 214 214 264 C194 278 174 282 158 274 Z" fill="url(#fox-fur)"/>
+            <path d="M158 214 C168 182 184 168 198 166 C214 165 224 186 222 214 C206 204 192 218 180 206 C170 218 164 218 158 214 Z" fill="url(#fox-cream)" stroke="none"/>
+            <path d="M158 274 C138 228 156 172 198 166 C224 164 234 214 214 264 C194 278 174 282 158 274 Z" fill="none"/>
           </g>
         </g>
 
-        <!-- Spirit Ribbons (Mapped to wingL / wingR for Kitsune Flair) -->
-        <g data-rig="wingL" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M286 276 Q226 254 206 286 Q242 286 286 296 Z" fill="#5EEAD4" opacity="0.88"/>
+        <!-- Subtle Flowing Kitsune Spirit Wisps (Mapped to wingL / wingR) -->
+        <g data-rig="wingL" stroke="#1E293B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M324 264 Q276 244 252 272 Q284 278 320 284 Z" fill="#5EEAD4" opacity="0.82"/>
         </g>
-        <g data-rig="wingR" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M474 276 Q534 254 554 286 Q518 286 474 296 Z" fill="#5EEAD4" opacity="0.88"/>
+        <g data-rig="wingR" stroke="#1E293B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M436 264 Q484 244 508 272 Q476 278 440 284 Z" fill="#5EEAD4" opacity="0.82"/>
         </g>
 
-        <!-- Cozy Body & Layered Cream Neck Ruff -->
+        <!-- Sleek Sitting Fox Body & Fluffy Cream Chest Bib -->
         <g data-rig="chest" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-          <ellipse cx="304" cy="322" rx="64" ry="50" fill="url(#fox-fur)"/>
-          <ellipse cx="386" cy="296" rx="116" ry="78" fill="url(#fox-fur)"/>
-          <path d="M316 254 Q380 288 456 254 Q468 326 392 356 Q314 328 316 254 Z" fill="url(#fox-cream)"/>
-          <path d="M342 308 Q380 326 420 308" fill="none" stroke="#F59E0B" stroke-width="2.5" opacity="0.5"/>
+          <ellipse cx="330" cy="324" rx="54" ry="44" fill="url(#fox-fur)"/>
+          <path d="M322 242 C304 286 308 356 380 364 C452 356 456 286 438 242 C418 214 342 214 322 242 Z" fill="url(#fox-fur)"/>
+          <path d="M338 246 Q380 264 422 246 Q430 314 380 344 Q330 314 338 246 Z" fill="url(#fox-cream)"/>
+          <path d="M352 302 Q380 318 408 302" fill="none" stroke="#F59E0B" stroke-width="2.5" opacity="0.5"/>
         </g>
 
-        <!-- Articulated Dark-Stocking Paws -->
+        <!-- Articulated Dark-Stocking Front Paws -->
         <g data-rig="paws" stroke="#1E293B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
           <g data-rig="pawL">
-            <path d="M300 352 C300 330 352 330 354 354 L354 368 C338 374 310 374 300 366 Z" fill="#334155"/>
-            <ellipse cx="342" cy="364" rx="7" ry="4" fill="#FFFBEB" stroke="none"/>
+            <path d="M338 352 C338 332 372 332 372 354 L372 368 C360 373 344 373 338 366 Z" fill="#334155"/>
+            <path d="M349 362 V370 M361 362 V370" stroke="#1E293B" stroke-width="2.5"/>
           </g>
           <g data-rig="pawR">
-            <path d="M424 354 C428 330 478 330 480 354 L480 368 C462 374 434 374 424 366 Z" fill="#334155"/>
-            <ellipse cx="468" cy="364" rx="7" ry="4" fill="#FFFBEB" stroke="none"/>
+            <path d="M388 354 C388 332 422 332 422 352 L422 366 C416 373 400 373 388 368 Z" fill="#334155"/>
+            <path d="M399 362 V370 M411 362 V370" stroke="#1E293B" stroke-width="2.5"/>
           </g>
         </g>
 
-        <!-- Fox Head Rig -->
+        <!-- Fox Head Rig (Pointed Muzzle + Fluffy Cheek Tufts + Tall Ears) -->
         <g data-rig="head" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
           <g data-rig="earL">
-            <path d="M312 146 L262 66 L354 114 Z" fill="url(#fox-fur)"/>
-            <path d="M316 136 L278 82 L340 116 Z" fill="url(#fox-cream)" stroke-width="3"/>
-            <path d="M278 90 L262 66 L290 80 Z" fill="#334155" stroke-width="2.5"/>
+            <path d="M316 150 L272 62 L356 120 Z" fill="url(#fox-fur)"/>
+            <path d="M320 140 L286 80 L344 122 Z" fill="url(#fox-cream)" stroke-width="3"/>
+            <path d="M286 88 L272 62 L298 78 Z" fill="#334155" stroke-width="2.5"/>
           </g>
           <g data-rig="earR">
-            <path d="M448 146 L498 66 L406 114 Z" fill="url(#fox-fur)"/>
-            <path d="M444 136 L482 82 L420 116 Z" fill="url(#fox-cream)" stroke-width="3"/>
-            <path d="M482 90 L498 66 L470 80 Z" fill="#334155" stroke-width="2.5"/>
+            <path d="M444 150 L488 62 L404 120 Z" fill="url(#fox-fur)"/>
+            <path d="M440 140 L474 80 L416 122 Z" fill="url(#fox-cream)" stroke-width="3"/>
+            <path d="M474 88 L488 62 L462 78 Z" fill="#334155" stroke-width="2.5"/>
           </g>
 
-          <path d="M286 184 Q380 104 474 184 Q504 206 474 234 Q380 264 286 234 Q256 206 286 184 Z" fill="url(#fox-fur)"/>
-          <path d="M276 206 Q326 196 380 232 Q434 196 484 206 Q466 254 380 258 Q294 254 276 206 Z" fill="url(#fox-cream)"/>
+          <path d="M300 176 Q380 112 460 176 L478 202 Q458 214 452 224 Q422 252 380 254 Q338 252 308 224 Q302 214 282 202 Z" fill="url(#fox-fur)"/>
+          <path d="M288 202 Q334 192 380 216 Q426 192 472 202 Q448 250 380 252 Q312 250 288 202 Z" fill="url(#fox-cream)"/>
 
           <!-- Turquoise Star Markings -->
           <g data-rig="nostrilGlow">
-            <polygon points="380,130 385,140 395,145 385,150 380,160 375,150 365,145 375,140" fill="#2DD4BF" stroke="#1E293B" stroke-width="2.5"/>
+            <polygon points="380,134 384,143 393,147 384,151 380,160 376,151 367,147 376,143" fill="#2DD4BF" stroke="#1E293B" stroke-width="2.5"/>
           </g>
 
           <g data-rig="whiskerL">
-            <path d="M326 212 L292 204 M326 220 L292 224" fill="none" stroke="#9A3412" stroke-width="2.6"/>
+            <path d="M332 214 L298 206 M332 222 L298 226" fill="none" stroke="#9A3412" stroke-width="2.6"/>
           </g>
           <g data-rig="whiskerR">
-            <path d="M434 212 L468 204 M434 220 L468 224" fill="none" stroke="#9A3412" stroke-width="2.6"/>
+            <path d="M428 214 L462 206 M428 222 L462 226" fill="none" stroke="#9A3412" stroke-width="2.6"/>
           </g>
 
           <g>
-            <ellipse cx="342" cy="180" rx="20" ry="22" fill="#FFFFFF" stroke-width="3.5"/>
+            <ellipse cx="344" cy="180" rx="17" ry="19" fill="#FFFFFF" stroke-width="3.5"/>
             <g data-rig="pupilL">
-              <circle cx="344" cy="182" r="11" fill="#14B8A6" stroke="#1E293B" stroke-width="2.5"/>
-              <circle cx="345" cy="182" r="6" fill="#1E293B" stroke="none"/>
-              <circle cx="340" cy="176" r="3.8" fill="#FFFFFF" stroke="none"/>
+              <circle cx="345" cy="181" r="10" fill="#14B8A6" stroke="#1E293B" stroke-width="2.5"/>
+              <circle cx="346" cy="181" r="5.5" fill="#1E293B" stroke="none"/>
+              <circle cx="342" cy="176" r="3.5" fill="#FFFFFF" stroke="none"/>
             </g>
             <g data-rig="eyelidL">
-              <ellipse cx="342" cy="180" rx="20.5" ry="22.5" fill="#EA580C" stroke="#1E293B" stroke-width="3.5"/>
-              <path d="M326 184 Q342 195 358 184" fill="none" stroke="#1E293B" stroke-width="3.5"/>
+              <ellipse cx="344" cy="180" rx="17.5" ry="19.5" fill="#EA580C" stroke="#1E293B" stroke-width="3.5"/>
+              <path d="M330 184 Q344 193 358 184" fill="none" stroke="#1E293B" stroke-width="3.5"/>
             </g>
           </g>
           <g>
-            <ellipse cx="418" cy="180" rx="20" ry="22" fill="#FFFFFF" stroke-width="3.5"/>
+            <ellipse cx="416" cy="180" rx="17" ry="19" fill="#FFFFFF" stroke-width="3.5"/>
             <g data-rig="pupilR">
-              <circle cx="416" cy="182" r="11" fill="#14B8A6" stroke="#1E293B" stroke-width="2.5"/>
-              <circle cx="415" cy="182" r="6" fill="#1E293B" stroke="none"/>
-              <circle cx="411" cy="176" r="3.8" fill="#FFFFFF" stroke="none"/>
+              <circle cx="415" cy="181" r="10" fill="#14B8A6" stroke="#1E293B" stroke-width="2.5"/>
+              <circle cx="414" cy="181" r="5.5" fill="#1E293B" stroke="none"/>
+              <circle cx="411" cy="176" r="3.5" fill="#FFFFFF" stroke="none"/>
             </g>
             <g data-rig="eyelidR">
-              <ellipse cx="418" cy="180" rx="20.5" ry="22.5" fill="#EA580C" stroke="#1E293B" stroke-width="3.5"/>
-              <path d="M402 184 Q418 195 434 184" fill="none" stroke="#1E293B" stroke-width="3.5"/>
+              <ellipse cx="416" cy="180" rx="17.5" ry="19.5" fill="#EA580C" stroke="#1E293B" stroke-width="3.5"/>
+              <path d="M402 184 Q416 193 430 184" fill="none" stroke="#1E293B" stroke-width="3.5"/>
             </g>
           </g>
 
@@ -1139,55 +1148,82 @@
           <path d="M542 374 Q556 356 570 374 Z" fill="#FDA4AF" stroke="#1E293B" stroke-width="2.5"/>
         </g>
 
-        <!-- 2-Joint Swishing Rear Tentacle -->
+        <!-- Tentacle 1 (Far-Left 2-Joint Curling Arm) -->
         <g data-rig="tail" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M268 338 C206 348 164 328 144 282" fill="none" stroke="#1E293B" stroke-width="24"/>
-          <path d="M268 338 C206 348 164 328 144 282" fill="none" stroke="url(#krk-body)" stroke-width="15"/>
+          <path d="M312 316 C246 334 188 326 164 286" fill="none" stroke="#1E293B" stroke-width="26"/>
+          <path d="M312 316 C246 334 188 326 164 286" fill="none" stroke="url(#krk-body)" stroke-width="17"/>
+          <circle cx="244" cy="322" r="4.2" fill="#FDE68A" stroke-width="2"/>
+          <circle cx="206" cy="316" r="4.2" fill="#FDE68A" stroke-width="2"/>
           <g data-rig="tailTip">
-            <path d="M144 282 C132 246 156 218 184 226 C198 232 192 252 174 248" fill="none" stroke="#1E293B" stroke-width="20"/>
-            <path d="M144 282 C132 246 156 218 184 226 C198 232 192 252 174 248" fill="none" stroke="url(#krk-body)" stroke-width="12"/>
-            <circle cx="150" cy="264" r="4" fill="#FDE68A" stroke-width="2"/>
-            <circle cx="164" cy="236" r="4" fill="#FDE68A" stroke-width="2"/>
+            <path d="M164 286 C142 246 160 208 194 212 C214 216 212 242 190 242" fill="none" stroke="#1E293B" stroke-width="20"/>
+            <path d="M164 286 C142 246 160 208 194 212 C214 216 212 242 190 242" fill="none" stroke="url(#krk-body)" stroke-width="12"/>
+            <circle cx="164" cy="256" r="4" fill="#FDE68A" stroke-width="2"/>
+            <circle cx="176" cy="228" r="3.8" fill="#FDE68A" stroke-width="2"/>
           </g>
         </g>
 
-        <!-- 2-Joint Waving Side Tentacles -->
+        <!-- Tentacles 2 & 7 (Upper-Left & Upper-Right 2-Joint Waving Arms) -->
         <g data-rig="wingL" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M290 302 C254 298 228 282 216 254 L238 248 C252 266 268 274 292 276 Z" fill="url(#krk-body)"/>
-          <circle cx="242" cy="272" r="4.5" fill="#FDE68A" stroke-width="2"/>
+          <path d="M320 294 C274 294 242 280 226 254" fill="none" stroke="#1E293B" stroke-width="24"/>
+          <path d="M320 294 C274 294 242 280 226 254" fill="none" stroke="url(#krk-body)" stroke-width="15"/>
+          <circle cx="268" cy="288" r="4" fill="#FDE68A" stroke-width="2"/>
           <g data-rig="wingTipL">
-            <path d="M220 264 C194 246 190 218 212 212 C232 208 242 230 226 248 Z" fill="url(#krk-body)"/>
-            <circle cx="216" cy="232" r="4.5" fill="#FDE68A" stroke-width="2"/>
+            <path d="M226 254 C202 224 214 192 240 198 C254 202 252 222 236 226" fill="none" stroke="#1E293B" stroke-width="18"/>
+            <path d="M226 254 C202 224 214 192 240 198 C254 202 252 222 236 226" fill="none" stroke="url(#krk-body)" stroke-width="10"/>
+            <circle cx="220" cy="224" r="3.8" fill="#FDE68A" stroke-width="2"/>
           </g>
         </g>
         <g data-rig="wingR" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M470 302 C506 298 532 282 544 254 L522 248 C508 266 492 274 468 276 Z" fill="url(#krk-body)"/>
-          <circle cx="518" cy="272" r="4.5" fill="#FDE68A" stroke-width="2"/>
+          <path d="M440 294 C486 294 518 280 534 254" fill="none" stroke="#1E293B" stroke-width="24"/>
+          <path d="M440 294 C486 294 518 280 534 254" fill="none" stroke="url(#krk-body)" stroke-width="15"/>
+          <circle cx="492" cy="288" r="4" fill="#FDE68A" stroke-width="2"/>
           <g data-rig="wingTipR">
-            <path d="M540 264 C566 246 570 218 548 212 C528 208 518 230 534 248 Z" fill="url(#krk-body)"/>
-            <circle cx="544" cy="232" r="4.5" fill="#FDE68A" stroke-width="2"/>
+            <path d="M534 254 C558 224 546 192 520 198 C506 202 508 222 524 226" fill="none" stroke="#1E293B" stroke-width="18"/>
+            <path d="M534 254 C558 224 546 192 520 198 C506 202 508 222 524 226" fill="none" stroke="url(#krk-body)" stroke-width="10"/>
+            <circle cx="540" cy="224" r="3.8" fill="#FDE68A" stroke-width="2"/>
           </g>
         </g>
 
-        <!-- Tentacle Skirt & Tummy -->
+        <!-- Octopus Mantle Base + Tentacle 8 (Far-Right Curling Arm) -->
         <g data-rig="chest" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-          <ellipse cx="380" cy="304" rx="116" ry="70" fill="url(#krk-body)"/>
-          <ellipse cx="380" cy="316" rx="72" ry="42" fill="#CCFBF1" stroke-width="3.5"/>
+          <!-- Tentacle 8 (Far-Right) -->
+          <path d="M448 316 C514 334 572 326 596 286 C618 246 600 208 566 212 C546 216 548 242 570 242" fill="none" stroke="#1E293B" stroke-width="24"/>
+          <path d="M448 316 C514 334 572 326 596 286 C618 246 600 208 566 212 C546 216 548 242 570 242" fill="none" stroke="url(#krk-body)" stroke-width="15"/>
+          <circle cx="516" cy="322" r="4.2" fill="#FDE68A" stroke-width="2"/>
+          <circle cx="554" cy="316" r="4.2" fill="#FDE68A" stroke-width="2"/>
+          <circle cx="592" cy="264" r="4" fill="#FDE68A" stroke-width="2"/>
+          <!-- Compact Neck / Skirt Base -->
+          <ellipse cx="380" cy="296" rx="74" ry="38" fill="url(#krk-body)"/>
+          <ellipse cx="380" cy="306" rx="48" ry="22" fill="#CCFBF1" stroke-width="3"/>
         </g>
 
-        <!-- 3 Independently Articulated Front Curling Tentacles -->
+        <!-- Tentacles 3, 4, 5, 6 (Front Radiating Curling Arms) -->
         <g data-rig="paws" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Tentacle 3 (Mid-Left) -->
           <g data-rig="pawL">
-            <path d="M292 350 C292 330 332 330 336 352 C336 370 296 370 292 350 Z" fill="url(#krk-body)"/>
-            <circle cx="314" cy="354" r="4.5" fill="#FDE68A" stroke-width="2"/>
+            <path d="M332 316 C302 338 268 358 244 352 C226 346 228 326 248 328" fill="none" stroke="#1E293B" stroke-width="24"/>
+            <path d="M332 316 C302 338 268 358 244 352 C226 346 228 326 248 328" fill="none" stroke="url(#krk-body)" stroke-width="15"/>
+            <circle cx="294" cy="342" r="4.2" fill="#FDE68A" stroke-width="2"/>
+            <circle cx="262" cy="350" r="4" fill="#FDE68A" stroke-width="2"/>
           </g>
+          <!-- Tentacles 4 & 5 (Center-Left & Center-Right) -->
           <g data-rig="pawMid">
-            <path d="M356 356 C358 336 402 336 404 356 C404 374 358 374 356 356 Z" fill="url(#krk-body)"/>
-            <circle cx="380" cy="358" r="4.5" fill="#FDE68A" stroke-width="2"/>
+            <path d="M362 320 C356 348 336 372 316 372 C300 372 300 354 316 352" fill="none" stroke="#1E293B" stroke-width="22"/>
+            <path d="M362 320 C356 348 336 372 316 372 C300 372 300 354 316 352" fill="none" stroke="url(#krk-body)" stroke-width="13"/>
+            <circle cx="348" cy="352" r="4" fill="#FDE68A" stroke-width="2"/>
+            <circle cx="326" cy="368" r="3.8" fill="#FDE68A" stroke-width="2"/>
+
+            <path d="M398 320 C404 348 424 372 444 372 C460 372 460 354 444 352" fill="none" stroke="#1E293B" stroke-width="22"/>
+            <path d="M398 320 C404 348 424 372 444 372 C460 372 460 354 444 352" fill="none" stroke="url(#krk-body)" stroke-width="13"/>
+            <circle cx="412" cy="352" r="4" fill="#FDE68A" stroke-width="2"/>
+            <circle cx="434" cy="368" r="3.8" fill="#FDE68A" stroke-width="2"/>
           </g>
+          <!-- Tentacle 6 (Mid-Right) -->
           <g data-rig="pawR">
-            <path d="M424 350 C428 330 468 330 468 350 C464 370 424 370 424 350 Z" fill="url(#krk-body)"/>
-            <circle cx="446" cy="354" r="4.5" fill="#FDE68A" stroke-width="2"/>
+            <path d="M428 316 C458 338 492 358 516 352 C534 346 532 326 512 328" fill="none" stroke="#1E293B" stroke-width="24"/>
+            <path d="M428 316 C458 338 492 358 516 352 C534 346 532 326 512 328" fill="none" stroke="url(#krk-body)" stroke-width="15"/>
+            <circle cx="466" cy="342" r="4.2" fill="#FDE68A" stroke-width="2"/>
+            <circle cx="498" cy="350" r="4" fill="#FDE68A" stroke-width="2"/>
           </g>
         </g>
 
@@ -2060,27 +2096,27 @@
       sleepBubble: '404px 232px', roarFx: '390px 232px', propA: '600px 36px', propB: '112px 148px'
     },
     owl: {
-      chest: '380px 356px', head: '380px 236px', tail: '292px 344px', tailTip: '262px 352px',
-      wingL: '286px 232px', wingTipL: '234px 278px', wingR: '474px 232px', wingTipR: '526px 278px',
-      earL: '308px 136px', earR: '452px 136px', eyelidL: '346px 154px', eyelidR: '414px 154px',
-      pupilL: '346px 180px', pupilR: '414px 180px', pawL: '332px 362px', pawR: '428px 362px',
+      chest: '380px 356px', head: '380px 236px', tail: '380px 346px', tailTip: '380px 390px',
+      wingL: '304px 236px', wingTipL: '286px 316px', wingR: '456px 236px', wingTipR: '474px 316px',
+      earL: '318px 134px', earR: '442px 134px', eyelidL: '348px 156px', eyelidR: '412px 156px',
+      pupilL: '348px 180px', pupilR: '412px 180px', pawL: '344px 362px', pawR: '416px 362px',
       nostrilGlow: '380px 206px', sleepBubble: '392px 220px', roarFx: '380px 214px',
       propA: '380px 96px', propB: '380px 342px'
     },
     fox: {
-      chest: '384px 352px', head: '380px 234px', tail: '274px 326px', tailTip: '142px 280px',
-      wingL: '286px 286px', wingR: '474px 286px',
-      earL: '322px 132px', earR: '438px 132px', eyelidL: '342px 158px', eyelidR: '418px 158px',
-      pupilL: '344px 182px', pupilR: '416px 182px', pawL: '326px 356px', pawR: '452px 356px',
-      whiskerL: '326px 216px', whiskerR: '434px 216px', nostrilGlow: '380px 145px',
+      chest: '380px 352px', head: '380px 234px', tail: '294px 330px', tailTip: '164px 270px',
+      wingL: '320px 274px', wingR: '440px 274px',
+      earL: '326px 134px', earR: '434px 134px', eyelidL: '344px 161px', eyelidR: '416px 161px',
+      pupilL: '345px 181px', pupilR: '415px 181px', pawL: '355px 356px', pawR: '405px 356px',
+      whiskerL: '332px 218px', whiskerR: '428px 218px', nostrilGlow: '380px 147px',
       sleepBubble: '394px 228px', roarFx: '380px 228px', propA: '380px 110px', propB: '380px 190px'
     },
     kraken: {
-      chest: '380px 344px', head: '380px 244px', tail: '268px 338px', tailTip: '144px 282px',
-      wingL: '290px 292px', wingTipL: '220px 264px', wingR: '470px 292px', wingTipR: '540px 264px',
+      chest: '380px 312px', head: '380px 244px', tail: '312px 316px', tailTip: '164px 286px',
+      wingL: '320px 294px', wingTipL: '226px 254px', wingR: '440px 294px', wingTipR: '534px 254px',
       earL: '286px 186px', earR: '474px 186px', eyelidL: '342px 168px', eyelidR: '418px 168px',
       pupilL: '344px 194px', pupilR: '416px 194px',
-      pawL: '314px 344px', pawMid: '380px 348px', pawR: '446px 344px',
+      pawL: '332px 316px', pawMid: '380px 320px', pawR: '428px 316px',
       nostrilGlow: '380px 132px', sleepBubble: '392px 236px', roarFx: '380px 230px',
       propA: '380px 142px', propB: '150px 358px'
     }
@@ -2131,6 +2167,56 @@
      4. 60FPS PROCEDURAL SKELETAL RIG UPDATERS
      ========================================================================= */
 
+  function damp(current, target, lambda, dt) {
+    return current + (target - current) * (1 - Math.exp(-lambda * dt));
+  }
+
+  function getBeastAnimState(svgEl, time, ratio, isSleep, isStir, isAwake, charKey) {
+    const cache = getRigCache(svgEl);
+    if (!cache) return null;
+    if (!cache.anim) {
+      const initBreathSpeed = isSleep ? 1.75 : isStir ? 5.2 : 11.5;
+      const initTailSpeed = isSleep ? 1.6 : isStir ? 5.8 : 13.0;
+      const initWingSpeed = isSleep ? (charKey === 'kraken' ? 2.2 : 1.8) : isStir ? 7.2 : 16.0;
+      const initPawSpeed = isSleep ? (charKey === 'kraken' ? 2.4 : 1.75) : isStir ? 6.5 : 18.0;
+      cache.anim = {
+        lastTime: time,
+        ratio: ratio,
+        stirWeight: isStir ? 1 : 0,
+        awakeWeight: isAwake ? 1 : 0,
+        eyeClose: isSleep ? 1 : isStir ? 0.55 : 0.38,
+        breathSpeed: initBreathSpeed,
+        breathAmp: isSleep ? 0.034 : isStir ? 0.030 : 0.058,
+        breathPhase: time * initBreathSpeed,
+        tailSpeed: initTailSpeed,
+        tailAmp: isSleep ? 4.5 : isStir ? 9.5 : 13,
+        tailTipAmp: isSleep ? 8.5 : isStir ? 15 : 22,
+        tailPhase: time * initTailSpeed,
+        wingSpeed: initWingSpeed,
+        wingBase: isSleep ? 0 : isStir ? -7 : -16,
+        wingAmp: isSleep ? (charKey === 'kraken' ? 5 : 2.5) : isStir ? -6.5 : -13,
+        wingTipAmp: isSleep ? 4.5 : isStir ? 10 : 18,
+        wingScale: isAwake ? 1.08 : 1,
+        wingPhase: time * initWingSpeed,
+        pawSpeed: initPawSpeed,
+        pawAmp: isSleep ? (charKey === 'kraken' ? 4.5 : 1.5) : isStir ? 5.5 : 8,
+        pawPhase: time * initPawSpeed,
+        whiskerSpeed: isSleep ? 2.8 : 11,
+        whiskerAmp: isSleep ? 1.5 : 4.5,
+        whiskerPhase: time * (isSleep ? 2.8 : 11),
+        emberSpeed: isSleep ? 2.2 : 12,
+        emberBase: isSleep ? 0.78 : 1.05,
+        emberAmp: isSleep ? 0.2 : 0.25,
+        emberPhase: time * (isSleep ? 2.2 : 12),
+        headBobAmp: isSleep ? 2.8 : isStir ? -2.2 : -5.5,
+        headTilt: 0,
+        pupilDx: 0,
+        pupilDy: 0
+      };
+    }
+    return cache.anim;
+  }
+
   function updateBeastRig(svgEl, params) {
     if (!svgEl) return;
     const {
@@ -2147,41 +2233,65 @@
       : (svgEl.getAttribute && BEAST_PIVOTS[svgEl.getAttribute('data-beast')] ? svgEl.getAttribute('data-beast') : 'dragon');
     const P = BEAST_PIVOTS[charKey];
 
-    const ratio = Math.min(1.6, vol / Math.max(10, threshold));
+    const rawRatio = Math.min(1.6, vol / Math.max(10, threshold));
     const isSleep = quietState === 'sleeping';
     const isStir = quietState === 'stirring';
     const isAwake = quietState === 'awake';
 
-    // Organic blink pulse during stirring
+    const anim = getBeastAnimState(svgEl, time, rawRatio, isSleep, isStir, isAwake, charKey);
+    const dt = Math.max(0, Math.min(0.1, time - anim.lastTime));
+    anim.lastTime = time;
+
+    // Smoothly damp state weights & audio ratio
+    anim.ratio = damp(anim.ratio, rawRatio, 12, dt);
+    anim.stirWeight = damp(anim.stirWeight, isStir ? 1 : 0, 7, dt);
+    anim.awakeWeight = damp(anim.awakeWeight, isAwake ? 1 : 0, 9, dt);
+    const ratio = anim.ratio;
+
+    // Smooth organic blink pulse during stirring (sine bell instead of hard step)
     const blinkCycle = time % 3.8;
-    const isBlinking = isStir && blinkCycle > 3.62;
+    const blinkProgress = (isStir && blinkCycle > 3.55) ? (blinkCycle - 3.55) / 0.25 : 0;
+    const blinkAmount = blinkProgress > 0 ? Math.sin(blinkProgress * Math.PI) : 0;
 
-    let eyeCloseAmount = 1;
+    let targetEyeClose = 1;
     if (isSleep) {
-      eyeCloseAmount = Math.max(0.72, 1 - (wakeUpMeter / 100) * 0.28);
+      targetEyeClose = Math.max(0.72, 1 - (wakeUpMeter / 100) * 0.28);
     } else if (isStir) {
-      eyeCloseAmount = isBlinking ? 0.96 : Math.max(0.08, 0.55 - (wakeUpMeter / 100) * 0.45);
+      const baseOpen = Math.max(0.08, 0.55 - (wakeUpMeter / 100) * 0.45);
+      targetEyeClose = baseOpen + (0.96 - baseOpen) * blinkAmount;
     } else if (isAwake) {
-      eyeCloseAmount = 0.38;
+      targetEyeClose = 0.38;
     }
+    anim.eyeClose = damp(anim.eyeClose, targetEyeClose, isStir && blinkAmount > 0 ? 28 : 10, dt);
+    const eyeCloseAmount = anim.eyeClose;
 
-    // Chest breathing & head bob with phase-lagged secondary motion
-    const breathSpeed = isSleep ? 1.75 : isStir ? 5.2 : 11.5;
-    const breathAmp = isSleep ? 0.034 : isStir ? 0.030 : 0.058;
-    const breathSin = Math.sin(time * breathSpeed);
-    const breathLag = Math.sin(time * breathSpeed - 0.55);
-    const chestScaleY = 1 + breathSin * breathAmp;
-    const chestScaleX = 1 - breathSin * (breathAmp * 0.48);
+    // Chest breathing & head bob with phase-lagged secondary motion (phase-continuous)
+    const targetBreathSpeed = isSleep ? 1.75 : isStir ? 5.2 : 11.5;
+    const targetBreathAmp = isSleep ? 0.034 : isStir ? 0.030 : 0.058;
+    anim.breathSpeed = damp(anim.breathSpeed, targetBreathSpeed, 6, dt);
+    anim.breathAmp = damp(anim.breathAmp, targetBreathAmp, 6, dt);
+    anim.breathPhase += dt * anim.breathSpeed;
 
-    const stirTremorX = isStir ? Math.sin(time * 28) * (1.2 + (wakeUpMeter / 100) * 2.4) : 0;
-    const awakeShakeX = isAwake ? Math.sin(time * 42) * 5.2 : 0;
-    const awakeShakeY = isAwake ? Math.cos(time * 36) * 3.5 : 0;
-    const headBobY = breathLag * (isSleep ? 2.8 : isStir ? -2.2 : -5.5);
-    const headTiltDeg = isAwake
+    const breathSin = Math.sin(anim.breathPhase);
+    const breathLag = Math.sin(anim.breathPhase - 0.55);
+    const chestScaleY = 1 + breathSin * anim.breathAmp;
+    const chestScaleX = 1 - breathSin * (anim.breathAmp * 0.48);
+
+    const stirTremorX = anim.stirWeight * Math.sin(time * 28) * (1.2 + (wakeUpMeter / 100) * 2.4);
+    const awakeShakeX = anim.awakeWeight * Math.sin(time * 42) * 5.2;
+    const awakeShakeY = anim.awakeWeight * Math.cos(time * 36) * 3.5;
+
+    const targetHeadBobAmp = isSleep ? 2.8 : isStir ? -2.2 : -5.5;
+    anim.headBobAmp = damp(anim.headBobAmp, targetHeadBobAmp, 7, dt);
+    const headBobY = breathLag * anim.headBobAmp;
+
+    const targetHeadTilt = isAwake
       ? Math.sin(time * 22) * 2.8
       : isStir
         ? Math.sin(time * 4.2) * 2.4
         : breathLag * 1.1;
+    anim.headTilt = damp(anim.headTilt, targetHeadTilt, 10, dt);
+    const headTiltDeg = anim.headTilt;
 
     setRigTransform(svgEl, 'chest', `scale(${chestScaleX.toFixed(4)}, ${chestScaleY.toFixed(4)})`, P.chest);
     setRigTransform(
@@ -2196,41 +2306,49 @@
     setRigTransform(svgEl, 'eyelidR', `scaleY(${eyeCloseAmount.toFixed(3)})`, P.eyelidR);
 
     // Pupils track smoothly when open
-    const pupilDx = isStir ? Math.sin(time * 3.4) * 3.5 : isAwake ? Math.sin(time * 18) * 2.0 : 0;
-    const pupilDy = isStir ? Math.cos(time * 2.3) * 1.6 : isAwake ? 2.6 : 0;
-    setRigTransform(svgEl, 'pupilL', `translate(${pupilDx.toFixed(2)}px, ${pupilDy.toFixed(2)}px)`, P.pupilL);
-    setRigTransform(svgEl, 'pupilR', `translate(${pupilDx.toFixed(2)}px, ${pupilDy.toFixed(2)}px)`, P.pupilR);
+    const targetPupilDx = isStir ? Math.sin(time * 3.4) * 3.5 : isAwake ? Math.sin(time * 18) * 2.0 : 0;
+    const targetPupilDy = isStir ? Math.cos(time * 2.3) * 1.6 : isAwake ? 2.6 : 0;
+    anim.pupilDx = damp(anim.pupilDx, targetPupilDx, 10, dt);
+    anim.pupilDy = damp(anim.pupilDy, targetPupilDy, 10, dt);
+    setRigTransform(svgEl, 'pupilL', `translate(${anim.pupilDx.toFixed(2)}px, ${anim.pupilDy.toFixed(2)}px)`, P.pupilL);
+    setRigTransform(svgEl, 'pupilR', `translate(${anim.pupilDx.toFixed(2)}px, ${anim.pupilDy.toFixed(2)}px)`, P.pupilR);
 
-    // 2-joint overlapping Tail sway (Base -> lagged TailTip)
-    const tailSpeed = isSleep ? 1.6 : isStir ? 5.8 : 13.0;
-    const tailDeg = (isSleep ? 4.5 : isStir ? 9.5 : 13) * Math.sin(time * tailSpeed) + ratio * 4;
-    const tailTipDeg = (isSleep ? 8.5 : isStir ? 15 : 22) * Math.sin(time * tailSpeed - 0.9);
+    // 2-joint overlapping Tail sway (Base -> lagged TailTip, phase-continuous)
+    anim.tailSpeed = damp(anim.tailSpeed, isSleep ? 1.6 : isStir ? 5.8 : 13.0, 6, dt);
+    anim.tailAmp = damp(anim.tailAmp, isSleep ? 4.5 : isStir ? 9.5 : 13, 6, dt);
+    anim.tailTipAmp = damp(anim.tailTipAmp, isSleep ? 8.5 : isStir ? 15 : 22, 6, dt);
+    anim.tailPhase += dt * anim.tailSpeed;
+    const tailDeg = anim.tailAmp * Math.sin(anim.tailPhase) + ratio * 4;
+    const tailTipDeg = anim.tailTipAmp * Math.sin(anim.tailPhase - 0.9);
     setRigTransform(svgEl, 'tail', `rotate(${tailDeg.toFixed(2)}deg)`, P.tail);
     setRigTransform(svgEl, 'tailTip', `rotate(${tailTipDeg.toFixed(2)}deg)`, P.tailTip);
 
     // Sound-reactive Ear Perk + Quick Organic Ear Twitch
-    const earTwitchPulse = isAwake ? 0 : Math.pow(Math.max(0, Math.sin(time * 2.1)), 18) * 7.5;
-    const earPerk = Math.min(15, ratio * 12) * (isAwake ? 1.15 : 0.85) + earTwitchPulse;
+    const earTwitchPulse = (1 - anim.awakeWeight) * Math.pow(Math.max(0, Math.sin(time * 2.1)), 18) * 7.5;
+    const earPerk = Math.min(15, ratio * 12) * (0.85 + anim.awakeWeight * 0.3) + earTwitchPulse;
     setRigTransform(svgEl, 'earL', `rotate(${(-earPerk).toFixed(2)}deg)`, P.earL);
     setRigTransform(svgEl, 'earR', `rotate(${(earPerk * 0.85).toFixed(2)}deg)`, P.earR);
 
-    // 2-Joint Wings / Kraken Tentacles / Fox Ribbons
-    const wingLift = isSleep
-      ? (charKey === 'kraken' ? 5 * Math.sin(time * 2.2) : 2.5 * Math.sin(time * 1.8))
-      : isStir
-        ? -7 - Math.sin(time * 7.2) * 6.5
-        : -16 - Math.sin(time * 16) * 13;
-    const wingTipBend = isSleep
-      ? 4.5 * Math.sin(time * (charKey === 'kraken' ? 2.4 : 1.8) - 0.8)
-      : isStir
-        ? 10 * Math.sin(time * 7.2 - 0.8)
-        : 18 * Math.sin(time * 16 - 0.8);
+    // 2-Joint Wings / Kraken Tentacles / Fox Ribbons (phase-continuous)
+    const targetWingSpeed = isSleep ? (charKey === 'kraken' ? 2.2 : 1.8) : isStir ? 7.2 : 16.0;
+    const targetWingBase = isSleep ? 0 : isStir ? -7 : -16;
+    const targetWingAmp = isSleep ? (charKey === 'kraken' ? 5 : 2.5) : isStir ? -6.5 : -13;
+    const targetWingTipAmp = isSleep ? 4.5 : isStir ? 10 : 18;
+    anim.wingSpeed = damp(anim.wingSpeed, targetWingSpeed, 6, dt);
+    anim.wingBase = damp(anim.wingBase, targetWingBase, 7, dt);
+    anim.wingAmp = damp(anim.wingAmp, targetWingAmp, 7, dt);
+    anim.wingTipAmp = damp(anim.wingTipAmp, targetWingTipAmp, 7, dt);
+    anim.wingScale = damp(anim.wingScale, isAwake ? 1.08 : 1, 8, dt);
+    anim.wingPhase += dt * anim.wingSpeed;
+
+    const wingLift = anim.wingBase + anim.wingAmp * Math.sin(anim.wingPhase);
+    const wingTipBend = anim.wingTipAmp * Math.sin(anim.wingPhase - 0.8);
 
     if (P.wingL) {
-      setRigTransform(svgEl, 'wingL', `rotate(${wingLift.toFixed(2)}deg) scale(${isAwake ? '1.08' : '1'})`, P.wingL);
+      setRigTransform(svgEl, 'wingL', `rotate(${wingLift.toFixed(2)}deg) scale(${anim.wingScale.toFixed(3)})`, P.wingL);
     }
     if (P.wingR) {
-      setRigTransform(svgEl, 'wingR', `rotate(${(-wingLift).toFixed(2)}deg) scale(${isAwake ? '1.08' : '1'})`, P.wingR);
+      setRigTransform(svgEl, 'wingR', `rotate(${(-wingLift).toFixed(2)}deg) scale(${anim.wingScale.toFixed(3)})`, P.wingR);
     }
     if (P.wingTipL) {
       setRigTransform(svgEl, 'wingTipL', `rotate(${wingTipBend.toFixed(2)}deg)`, P.wingTipL);
@@ -2239,32 +2357,42 @@
       setRigTransform(svgEl, 'wingTipR', `rotate(${(-wingTipBend).toFixed(2)}deg)`, P.wingTipR);
     }
 
-    // Subtle Paw / Talon / Front Tentacle Flex
-    const pawWave = isSleep
-      ? (charKey === 'kraken' ? 4.5 * Math.sin(time * 2.4) : 1.5 * Math.sin(time * 1.75))
-      : isStir
-        ? 5.5 * Math.sin(time * 6.5)
-        : 8 * Math.sin(time * 18);
+    // Subtle Paw / Talon / Front Tentacle Flex (phase-continuous)
+    const targetPawSpeed = isSleep ? (charKey === 'kraken' ? 2.4 : 1.75) : isStir ? 6.5 : 18.0;
+    const targetPawAmp = isSleep ? (charKey === 'kraken' ? 4.5 : 1.5) : isStir ? 5.5 : 8;
+    anim.pawSpeed = damp(anim.pawSpeed, targetPawSpeed, 6, dt);
+    anim.pawAmp = damp(anim.pawAmp, targetPawAmp, 6, dt);
+    anim.pawPhase += dt * anim.pawSpeed;
+    const pawWave = anim.pawAmp * Math.sin(anim.pawPhase);
     if (P.pawL) setRigTransform(svgEl, 'pawL', `translateY(${(pawWave * 0.35).toFixed(2)}px) rotate(${pawWave.toFixed(2)}deg)`, P.pawL);
     if (P.pawR) setRigTransform(svgEl, 'pawR', `translateY(${(-pawWave * 0.35).toFixed(2)}px) rotate(${(-pawWave).toFixed(2)}deg)`, P.pawR);
-    if (P.pawMid) setRigTransform(svgEl, 'pawMid', `translateY(${(Math.sin(time * 2.4 - 0.7) * 3.2).toFixed(2)}px)`, P.pawMid);
+    if (P.pawMid) setRigTransform(svgEl, 'pawMid', `translateY(${(Math.sin(anim.pawPhase - 0.7) * 3.2).toFixed(2)}px)`, P.pawMid);
 
-    // Whisker Twitch (Lion, Tiger, Fox)
+    // Whisker Twitch (Lion, Tiger, Fox, phase-continuous)
     if (P.whiskerL) {
-      const wDeg = (isSleep ? 1.5 : 4.5) * Math.sin(time * (isSleep ? 2.8 : 11)) + earTwitchPulse * 0.3;
+      anim.whiskerSpeed = damp(anim.whiskerSpeed, isSleep ? 2.8 : 11, 6, dt);
+      anim.whiskerAmp = damp(anim.whiskerAmp, isSleep ? 1.5 : 4.5, 6, dt);
+      anim.whiskerPhase += dt * anim.whiskerSpeed;
+      const wDeg = anim.whiskerAmp * Math.sin(anim.whiskerPhase) + earTwitchPulse * 0.3;
       setRigTransform(svgEl, 'whiskerL', `rotate(${wDeg.toFixed(2)}deg)`, P.whiskerL);
       setRigTransform(svgEl, 'whiskerR', `rotate(${(-wDeg).toFixed(2)}deg)`, P.whiskerR);
     }
 
     // Lion Mane Puff
     if (P.mane) {
-      const maneScale = isAwake ? 1.07 + Math.sin(time * 24) * 0.032 : 1 + Math.min(0.042, ratio * 0.036);
+      const awakeMane = 1.07 + Math.sin(time * 24) * 0.032;
+      const calmMane = 1 + Math.min(0.042, ratio * 0.036);
+      const maneScale = calmMane + (awakeMane - calmMane) * anim.awakeWeight;
       setRigTransform(svgEl, 'mane', `scale(${maneScale.toFixed(3)})`, P.mane);
     }
 
-    // Ember / Bioluminescent Glow
+    // Ember / Bioluminescent Glow (phase-continuous)
     if (P.nostrilGlow) {
-      const emberScale = isSleep ? 0.78 + Math.sin(time * 2.2) * 0.2 : 1.05 + Math.sin(time * 12) * 0.25;
+      anim.emberSpeed = damp(anim.emberSpeed, isSleep ? 2.2 : 12, 6, dt);
+      anim.emberBase = damp(anim.emberBase, isSleep ? 0.78 : 1.05, 6, dt);
+      anim.emberAmp = damp(anim.emberAmp, isSleep ? 0.2 : 0.25, 6, dt);
+      anim.emberPhase += dt * anim.emberSpeed;
+      const emberScale = anim.emberBase + Math.sin(anim.emberPhase) * anim.emberAmp;
       setRigTransform(svgEl, 'nostrilGlow', `scale(${emberScale.toFixed(3)})`, P.nostrilGlow);
     }
 
@@ -2294,7 +2422,7 @@
     // Sleep Bubble rhythmic exhale
     setRigDisplay(svgEl, 'sleepBubble', isSleep);
     if (isSleep) {
-      const bubbleScale = 0.62 + 0.42 * (0.5 + 0.5 * Math.sin(time * breathSpeed - 0.35));
+      const bubbleScale = 0.62 + 0.42 * (0.5 + 0.5 * Math.sin(anim.breathPhase - 0.35));
       setRigTransform(svgEl, 'sleepBubble', `scale(${bubbleScale.toFixed(3)})`, P.sleepBubble);
     }
 

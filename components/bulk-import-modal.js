@@ -103,11 +103,13 @@
                 justify-content: center;
                 padding: 1rem;
                 opacity: 0;
+                visibility: hidden;
                 pointer-events: none;
-                transition: opacity 0.2s ease;
+                transition: opacity 0.2s ease, visibility 0.2s ease;
             }
             .kk-import-overlay.open {
                 opacity: 1;
+                visibility: visible;
                 pointer-events: auto;
             }
             .kk-import-modal {
@@ -218,6 +220,7 @@
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
         overlay.setAttribute('aria-labelledby', `${modalId}-title`);
+        overlay.setAttribute('aria-hidden', 'true');
 
         const guideHtml = (config.guideItems || []).map((item) => {
             const labelTone = ACCENTS[item.color] ? ACCENTS[item.color].badgeText : accent.badgeText;
@@ -414,6 +417,7 @@
         function open(initialText) {
             textarea.value = typeof initialText === 'string' ? initialText : '';
             refreshPreview();
+            overlay.removeAttribute('aria-hidden');
             overlay.classList.add('open');
             if (window.lucide) window.lucide.createIcons();
             setTimeout(() => textarea.focus(), 120);
@@ -421,6 +425,7 @@
 
         function close() {
             overlay.classList.remove('open');
+            overlay.setAttribute('aria-hidden', 'true');
         }
 
         overlay.addEventListener('click', (e) => {

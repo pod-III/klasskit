@@ -125,12 +125,12 @@
         </button>
         <button onclick="MySpace.show()" id="nav-myspace-btn"
           class="pro-only-btn hidden filter-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-transparent font-bold text-left transition-colors text-ink-muted hover:bg-surface-muted">
-          <i data-lucide="sparkles" class="w-5 h-5 text-orange-ink icon-base"></i>
+          <i data-lucide="sparkles" class="w-5 h-5 text-ink-muted icon-base"></i>
           <span>My Space</span>
         </button>
         <button onclick="HistoryManager.openUI()" id="nav-history-btn"
           class="filter-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-transparent font-bold text-left transition-colors text-ink-muted hover:bg-surface-muted">
-          <i data-lucide="history" class="w-5 h-5 text-blue-ink icon-base"></i>
+          <i data-lucide="history" class="w-5 h-5 text-ink-muted icon-base"></i>
           <span>Tab History</span>
         </button>
       </div>
@@ -212,7 +212,7 @@
         <button data-action="openWorkspace" class="btn-chunky w-full py-3 bg-pink text-on-pink rounded-xl text-xs gap-2">
           <i data-lucide="layout-template" class="w-4 h-4"></i>
           <span>Open Workspace</span>
-          <span class="workspace-tab-badge hidden px-1.5 py-0.5 bg-white text-pink-ink text-[10px] font-black rounded-full leading-none items-center justify-center">0</span>
+          <span class="workspace-tab-badge hidden px-1.5 py-0.5 bg-card text-pink-ink text-[10px] font-black rounded-full leading-none items-center justify-center">0</span>
         </button>
         <button data-action="openBugReport" class="btn-chunky w-full py-3 bg-orange text-on-orange rounded-xl text-xs gap-2">
           <i data-lucide="bug" class="w-4 h-4"></i>
@@ -314,42 +314,42 @@
       <!-- Controls Row -->
       <div class="flex items-center gap-2 shrink-0">
         <button data-action="openWorkspace" id="workspace-btn" aria-label="Open Workspace"
-          class="hidden md:flex relative w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line"
+          class="hidden md:flex relative w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line group"
           title="Open Workspace">
-          <i data-lucide="layout-template" class="w-5 h-5 text-pink-ink"></i>
+          <i data-lucide="layout-template" class="w-5 h-5 text-ink-muted group-hover:text-pink-ink transition-colors"></i>
           <span class="workspace-tab-badge hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-pink text-on-pink text-[10px] font-black rounded-full border-2 border-line items-center justify-center leading-none">0</span>
         </button>
         <div id="hub-theme-picker" class="relative">
           <button id="hub-palette-toggle" type="button" data-action="toggleThemePicker"
             aria-label="Change color theme" aria-haspopup="true" aria-expanded="false" aria-controls="hub-palette-menu"
-            class="focus-ring w-10 h-10 bg-surface-muted rounded-lg flex items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line"
+            class="focus-ring w-10 h-10 bg-surface-muted rounded-lg flex items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line group"
             title="Change color theme">
-            <i data-lucide="palette" class="w-5 h-5 text-green-ink" aria-hidden="true"></i>
+            <i data-lucide="palette" class="w-5 h-5 text-ink-muted group-hover:text-blue-ink transition-colors" aria-hidden="true"></i>
           </button>
           <div id="hub-palette-menu" role="menu" aria-label="Color themes"
             class="hidden absolute right-0 mt-2.5 w-64 max-w-[calc(100vw-1.5rem)] p-2.5 rounded-2xl bg-card/95 backdrop-blur-lg border-[3px] border-line shadow-hard dark:shadow-hard-dark z-50 animate-slide-down">
             <div class="px-2 pt-0.5 pb-2 mb-1.5 border-b-2 border-line-muted flex items-center justify-between">
               <span class="font-heading font-bold text-xs uppercase tracking-wider text-ink">Color Theme</span>
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-ink-muted">9 Palettes</span>
+              <span id="hub-palette-count" class="text-[10px] font-extrabold uppercase tracking-wider text-ink-muted">10 Palettes</span>
             </div>
             <div id="hub-palette-menu-list" class="space-y-1.5"></div>
           </div>
         </div>
         <button data-action="toggleTheme" aria-label="Toggle Blackboard Mode"
-          class="hidden md:flex w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line"
+          class="hidden md:flex w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line group"
           title="Toggle Blackboard Mode">
-          <i data-lucide="moon" class="w-5 h-5 text-ink dark:hidden" aria-hidden="true"></i>
-          <i data-lucide="sun" class="w-5 h-5 text-green-ink hidden dark:block" aria-hidden="true"></i>
+          <i data-lucide="moon" class="w-5 h-5 text-ink-muted group-hover:text-ink transition-colors dark:hidden" aria-hidden="true"></i>
+          <i data-lucide="sun" class="w-5 h-5 text-ink-muted group-hover:text-green-ink transition-colors hidden dark:block" aria-hidden="true"></i>
         </button>
         <button data-action="toggleSound" id="sound-btn" aria-label="Toggle Sound"
-          class="hidden md:flex w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line"
+          class="hidden md:flex w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line group"
           title="Toggle Sound">
-          <i id="sound-btn-icon" data-lucide="volume-2" class="w-5 h-5 text-green-ink sound-btn-icon" aria-hidden="true"></i>
+          <i id="sound-btn-icon" data-lucide="volume-2" class="w-5 h-5 text-ink-muted group-hover:text-green-ink transition-colors sound-btn-icon" aria-hidden="true"></i>
         </button>
         <button data-action="toggleShortcuts" aria-label="Keyboard Shortcuts"
           class="hidden md:flex w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line group"
           title="Keyboard Shortcuts (?)">
-          <i data-lucide="keyboard" class="w-5 h-5 text-pink-ink group-hover:scale-110 transition-transform" aria-hidden="true"></i>
+          <i data-lucide="keyboard" class="w-5 h-5 text-ink-muted group-hover:text-pink-ink group-hover:scale-110 transition-all" aria-hidden="true"></i>
         </button>
         <button id="hub-settings-btn" data-action="openHubSettings" aria-label="Hub Settings"
           class="hidden md:flex w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line group"
@@ -359,17 +359,17 @@
         <button data-action="openBugReport" aria-label="Report a Bug"
           class="hidden md:flex w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line group"
           title="Report a Bug">
-          <i data-lucide="bug" class="w-5 h-5 text-orange-ink group-hover:animate-bounce" aria-hidden="true"></i>
+          <i data-lucide="bug" class="w-5 h-5 text-ink-muted group-hover:text-orange-ink group-hover:animate-bounce transition-colors" aria-hidden="true"></i>
         </button>
         <button onclick="HistoryManager.openUI()" id="history-btn" aria-label="View Tab History"
-          class="hidden md:flex w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line"
+          class="hidden md:flex w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line group"
           title="View Tab History">
-          <i data-lucide="history" class="w-5 h-5 text-blue-ink" aria-hidden="true"></i>
+          <i data-lucide="history" class="w-5 h-5 text-ink-muted group-hover:text-blue-ink transition-colors" aria-hidden="true"></i>
         </button>
         <button data-action="toggleNotifications" id="notification-btn" aria-label="Notifications"
-          class="w-10 h-10 bg-surface-muted rounded-lg flex items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line relative"
+          class="w-10 h-10 bg-surface-muted rounded-lg flex items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line group relative"
           title="Notifications">
-          <i data-lucide="bell" class="w-5 h-5 text-blue-ink" aria-hidden="true"></i>
+          <i data-lucide="bell" class="w-5 h-5 text-ink-muted group-hover:text-blue-ink transition-colors" aria-hidden="true"></i>
           <span id="header-ann-badge"
             class="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 border-2 border-card rounded-full hidden"></span>
         </button>
@@ -542,19 +542,19 @@
               </div>
               <div class="lp-hero-stats">
                 <div class="lp-stat">
-                  <div class="lp-stat-icon bg-pink"><i data-lucide="layout-grid" class="w-4 h-4"></i></div>
+                  <div class="lp-stat-icon bg-pink/15 text-pink-ink"><i data-lucide="layout-grid" class="w-4 h-4"></i></div>
                   <div><span class="lp-stat-num" data-stat="activities">71</span><span class="lp-stat-label">Activities</span></div>
                 </div>
                 <div class="lp-stat">
-                  <div class="lp-stat-icon bg-orange"><i data-lucide="printer" class="w-4 h-4"></i></div>
+                  <div class="lp-stat-icon bg-orange/15 text-orange-ink"><i data-lucide="printer" class="w-4 h-4"></i></div>
                   <div><span class="lp-stat-num" data-stat="printables">18</span><span class="lp-stat-label">Printables</span></div>
                 </div>
                 <div class="lp-stat">
-                  <div class="lp-stat-icon bg-blue"><i data-lucide="wrench" class="w-4 h-4"></i></div>
+                  <div class="lp-stat-icon bg-blue/15 text-blue-ink"><i data-lucide="wrench" class="w-4 h-4"></i></div>
                   <div><span class="lp-stat-num" data-stat="tools">17</span><span class="lp-stat-label">Tools</span></div>
                 </div>
                 <div class="lp-stat">
-                  <div class="lp-stat-icon bg-green"><i data-lucide="gamepad-2" class="w-4 h-4"></i></div>
+                  <div class="lp-stat-icon bg-green/15 text-green-ink"><i data-lucide="gamepad-2" class="w-4 h-4"></i></div>
                   <div><span class="lp-stat-num" data-stat="games">33</span><span class="lp-stat-label">Games</span></div>
                 </div>
               </div>
@@ -666,10 +666,10 @@
                       <span class="landing-example-tag">Worksheet Maker</span>
                       <span class="landing-example-tag">Domino Maker</span>
                       <span class="landing-example-tag">Puzzle Maker</span>
-                      <span class="landing-example-tag">Word Snake <span class="new-badge ml-1 px-1.5 py-0.5 bg-gradient-to-r from-green to-blue text-[8px] font-black text-white rounded shadow-sm">NEW</span></span>
-                      <span class="landing-example-tag">Info Gap <span class="new-badge ml-1 px-1.5 py-0.5 bg-gradient-to-r from-green to-blue text-[8px] font-black text-white rounded shadow-sm">NEW</span></span>
-                      <span class="landing-example-tag">Running Dictation <span class="new-badge ml-1 px-1.5 py-0.5 bg-gradient-to-r from-green to-blue text-[8px] font-black text-white rounded shadow-sm">NEW</span></span>
-                      <span class="landing-example-tag">Interview Maker <span class="new-badge ml-1 px-1.5 py-0.5 bg-gradient-to-r from-green to-blue text-[8px] font-black text-white rounded shadow-sm">NEW</span></span>
+                      <span class="landing-example-tag">Word Snake <span class="new-badge ml-1 px-1.5 py-0.5 bg-green text-[8px] font-black text-on-green rounded shadow-sm">NEW</span></span>
+                      <span class="landing-example-tag">Info Gap <span class="new-badge ml-1 px-1.5 py-0.5 bg-green text-[8px] font-black text-on-green rounded shadow-sm">NEW</span></span>
+                      <span class="landing-example-tag">Running Dictation <span class="new-badge ml-1 px-1.5 py-0.5 bg-green text-[8px] font-black text-on-green rounded shadow-sm">NEW</span></span>
+                      <span class="landing-example-tag">Interview Maker <span class="new-badge ml-1 px-1.5 py-0.5 bg-green text-[8px] font-black text-on-green rounded shadow-sm">NEW</span></span>
                     </div>
                     <span class="lp-media-foot text-orange-ink">Browse printables <i data-lucide="arrow-right" class="w-4 h-4"></i></span>
                   </div>
@@ -718,7 +718,7 @@
                       <span class="landing-example-tag">Memory</span>
                       <span class="landing-example-tag">Four in a Row</span>
                       <span class="landing-example-tag">Hangman</span>
-                      <span class="landing-example-tag">Mystery Tiles <span class="new-badge ml-1 px-1.5 py-0.5 bg-gradient-to-r from-green to-blue text-[8px] font-black text-white rounded shadow-sm">NEW</span></span>
+                      <span class="landing-example-tag">Mystery Tiles <span class="new-badge ml-1 px-1.5 py-0.5 bg-green text-[8px] font-black text-on-green rounded shadow-sm">NEW</span></span>
                     </div>
                     <span class="lp-media-foot text-green-ink">Browse games <i data-lucide="arrow-right" class="w-4 h-4"></i></span>
                   </div>
@@ -727,7 +727,7 @@
                 <!-- Teacher Favourites -->
                 <article class="lp-card lp-featured-card">
                   <div class="lp-card-head">
-                    <div class="lp-card-head-icon bg-pink">
+                    <div class="lp-card-head-icon hub-cta-btn">
                       <i data-lucide="heart" class="w-4 h-4"></i>
                     </div>
                     <h3>Teacher Favourites</h3>
@@ -829,22 +829,22 @@
               </div>
               <div class="lp-steps">
                 <div class="lp-step">
-                  <div class="lp-step-num bg-pink">1</div>
+                  <div class="lp-step-num">1</div>
                   <span class="lp-step-title">Browse</span>
                   <span class="lp-step-desc">Filter by Tools, Printables, or Games, or press <kbd class="landing-kbd">/</kbd> to search.</span>
                 </div>
                 <div class="lp-step">
-                  <div class="lp-step-num bg-blue">2</div>
+                  <div class="lp-step-num">2</div>
                   <span class="lp-step-title">Launch</span>
                   <span class="lp-step-desc">Open any activity and load your own vocabulary.</span>
                 </div>
                 <div class="lp-step">
-                  <div class="lp-step-num bg-green">3</div>
+                  <div class="lp-step-num">3</div>
                   <span class="lp-step-title">Teach</span>
                   <span class="lp-step-desc">Run tabs side by side, split screen, or focus mode.</span>
                 </div>
                 <div class="lp-step">
-                  <div class="lp-step-num bg-orange">4</div>
+                  <div class="lp-step-num">4</div>
                   <span class="lp-step-title">Track</span>
                   <span class="lp-step-desc">Pin favourites and let progress save automatically.</span>
                 </div>
@@ -855,7 +855,7 @@
             <section class="lp-grid lp-grid--2">
               <article class="lp-card">
                 <div class="lp-card-head">
-                  <div class="lp-card-head-icon bg-blue">
+                  <div class="lp-card-head-icon hub-cta-btn">
                     <i data-lucide="settings" class="w-4 h-4"></i>
                   </div>
                   <h3>Built-in superpowers</h3>
@@ -864,28 +864,28 @@
                 <div class="lp-card-body">
                   <div class="lp-features">
                     <div class="lp-feature">
-                      <div class="lp-feature-icon bg-pink"><i data-lucide="moon" class="w-4 h-4"></i></div>
+                      <div class="lp-feature-icon bg-pink/15 text-pink-ink"><i data-lucide="moon" class="w-4 h-4"></i></div>
                       <div>
                         <div class="lp-feature-title">Dark Mode</div>
                         <div class="lp-feature-desc">Projector-friendly theme.</div>
                       </div>
                     </div>
                     <div class="lp-feature">
-                      <div class="lp-feature-icon bg-blue"><i data-lucide="image" class="w-4 h-4"></i></div>
+                      <div class="lp-feature-icon bg-blue/15 text-blue-ink"><i data-lucide="image" class="w-4 h-4"></i></div>
                       <div>
                         <div class="lp-feature-title">Media Manager</div>
                         <div class="lp-feature-desc">Cloud-synced assets.</div>
                       </div>
                     </div>
                     <div class="lp-feature">
-                      <div class="lp-feature-icon bg-green"><i data-lucide="maximize" class="w-4 h-4"></i></div>
+                      <div class="lp-feature-icon bg-green/15 text-green-ink"><i data-lucide="maximize" class="w-4 h-4"></i></div>
                       <div>
                         <div class="lp-feature-title">Focus Mode</div>
                         <div class="lp-feature-desc">Full-screen projection.</div>
                       </div>
                     </div>
                     <div class="lp-feature">
-                      <div class="lp-feature-icon bg-orange"><i data-lucide="bell-ring" class="w-4 h-4"></i></div>
+                      <div class="lp-feature-icon bg-orange/15 text-orange-ink"><i data-lucide="bell-ring" class="w-4 h-4"></i></div>
                       <div>
                         <div class="lp-feature-title">Smart Alerts</div>
                         <div class="lp-feature-desc">Feature updates & tips.</div>
@@ -897,7 +897,7 @@
 
               <article class="lp-card">
                 <div class="lp-card-head">
-                  <div class="lp-card-head-icon bg-dark">
+                  <div class="lp-card-head-icon bg-ink text-canvas">
                     <i data-lucide="keyboard" class="w-4 h-4"></i>
                   </div>
                   <h3>Keyboard shortcuts</h3>
@@ -937,12 +937,12 @@
             <!-- Information Board (hidden, populated by JS) -->
             <section id="announcement-board" class="lp-card hidden">
               <div class="lp-card-head">
-                <div class="lp-card-head-icon bg-pink relative">
+                <div class="lp-card-head-icon hub-cta-btn relative">
                   <i data-lucide="megaphone" class="w-4 h-4"></i>
                   <span id="ann-new-badge" class="absolute -top-1 -right-1 w-3 h-3 bg-red-500 border-2 border-card rounded-full hidden"></span>
                 </div>
                 <h3>Information Board</h3>
-                <button onclick="Announcements.markAsRead()" class="ml-auto text-xs font-bold text-slate-500 hover:text-blue-ink transition-colors flex items-center gap-1">
+                <button onclick="Announcements.markAsRead()" class="ml-auto text-xs font-bold text-ink-muted hover:text-blue-ink transition-colors flex items-center gap-1">
                   <i data-lucide="check-check" class="w-3 h-3"></i> Mark all as read
                 </button>
               </div>
@@ -972,7 +972,7 @@
         <div id="myspace-view" class="section-view animate-pop-in h-[calc(100vh-160px)] md:h-[calc(100vh-128px)] flex flex-col" style="display:none;">
           <!-- Iframe Container -->
           <div
-            class="relative flex-1 bg-card border-4 border-line rounded-[2rem] shadow-hard-lg dark:shadow-neon overflow-hidden group/myspace">
+            class="relative flex-1 bg-card border-4 border-line rounded-[2rem] shadow-hard-lg overflow-hidden group/myspace">
             
             <!-- Floating Fullscreen Toggle -->
             <button onclick="MySpace.toggleFullscreen()" 
@@ -1122,7 +1122,7 @@
         <div class="empty-title">WORKSPACE EMPTY</div>
         <div class="empty-text mb-4">Select an activity from the Hub to begin.</div>
         <button data-action="returnToHome"
-          class="btn-chunky bg-pink text-on-pink px-8 py-3 rounded-xl border-3 border-line shadow-hard dark:shadow-neon flex items-center gap-2">
+          class="btn-chunky bg-pink text-on-pink px-8 py-3 rounded-xl border-3 border-line shadow-hard flex items-center gap-2">
           <i data-lucide="home" class="w-5 h-5 fill-current"></i> RETURN TO HUB
         </button>
       </div>
@@ -1145,7 +1145,7 @@
         <!-- Game Info Header -->
         <div class="flex items-start gap-6 mb-8">
           <div id="info-icon"
-            class="w-24 h-24 rounded-2xl border-4 border-line flex items-center justify-center text-on-blue bg-blue shadow-hard dark:shadow-neon shrink-0">
+            class="w-24 h-24 rounded-2xl border-4 border-line flex items-center justify-center text-on-blue bg-blue shadow-hard shrink-0">
             <i data-lucide="lightbulb" class="w-12 h-12" aria-hidden="true"></i>
           </div>
           <div class="flex-1">
@@ -1153,13 +1153,13 @@
               class="text-4xl md:text-5xl font-heading text-ink leading-none mb-2">GAME TITLE</h2>
             <div class="flex gap-2 flex-wrap items-center">
               <span id="info-category"
-                class="px-3 py-1 bg-dark dark:bg-slate-700 text-white text-xs font-bold uppercase tracking-widest rounded-lg shadow-hard-sm">CATEGORY</span>
+                class="px-3 py-1 bg-ink text-canvas text-xs font-bold uppercase tracking-widest rounded-lg shadow-hard-sm">CATEGORY</span>
               <span id="info-difficulty"
                 class="px-3 py-1 bg-surface-muted text-ink-muted text-xs font-bold uppercase tracking-widest rounded-lg"></span>
               <span id="info-pro-badge"
-                class="pro-badge hidden px-2.5 py-1 bg-gradient-to-r from-orange to-pink text-xs font-black text-on-orange uppercase tracking-widest rounded-lg shadow-hard-sm">PRO</span>
+                class="pro-badge hidden px-2.5 py-1 bg-pink text-xs font-black text-on-pink uppercase tracking-widest rounded-lg shadow-hard-sm">PRO</span>
               <span id="info-new-badge"
-                class="new-badge hidden px-2.5 py-1 bg-gradient-to-r from-green to-blue text-xs font-black text-on-green uppercase tracking-widest rounded-lg shadow-hard-sm">NEW</span>
+                class="new-badge hidden px-2.5 py-1 bg-green text-xs font-black text-on-green uppercase tracking-widest rounded-lg shadow-hard-sm">NEW</span>
             </div>
           </div>
         </div>
@@ -1290,9 +1290,9 @@
   <!-- Bug Report Modal -->
   <div id="bug-report-modal" role="dialog" aria-modal="true" aria-labelledby="bug-report-title" aria-hidden="true"
     class="hidden fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4">
-    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-md" data-action="closeBugReport"></div>
+    <div class="absolute inset-0 hub-backdrop backdrop-blur-md" data-action="closeBugReport"></div>
     <div
-      class="relative w-full max-w-4xl h-[90vh] sm:h-[80vh] bg-card border-[4px] border-line rounded-2xl sm:rounded-[2.5rem] shadow-hard dark:shadow-neon overflow-hidden flex flex-col animate-pop-in">
+      class="relative w-full max-w-4xl h-[90vh] sm:h-[80vh] bg-card border-[4px] border-line rounded-2xl sm:rounded-[2.5rem] shadow-hard overflow-hidden flex flex-col animate-pop-in">
 
       <!-- Modal Header -->
       <div
@@ -1338,9 +1338,9 @@
   <!-- Media Manager Modal -->
   <div id="media-manager-modal" role="dialog" aria-modal="true" aria-labelledby="media-manager-title" aria-hidden="true"
     class="hidden fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4">
-    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-md" data-action="closeMediaManager"></div>
+    <div class="absolute inset-0 hub-backdrop backdrop-blur-md" data-action="closeMediaManager"></div>
     <div
-      class="relative w-full max-w-5xl h-[95vh] sm:h-[85vh] bg-canvas border-[4px] border-line rounded-2xl sm:rounded-[2.5rem] shadow-hard dark:shadow-neon overflow-hidden flex flex-col animate-pop-in">
+      class="relative w-full max-w-5xl h-[95vh] sm:h-[85vh] bg-canvas border-[4px] border-line rounded-2xl sm:rounded-[2.5rem] shadow-hard overflow-hidden flex flex-col animate-pop-in">
 
       <!-- Modal Header -->
       <div
@@ -1433,10 +1433,10 @@
 
         <div id="media-manager-empty" class="hidden absolute inset-0 flex-col items-center justify-center gap-4 z-10">
           <div class="w-20 h-20 bg-surface-muted rounded-full flex items-center justify-center mb-2">
-            <i data-lucide="folder-open" class="w-10 h-10 text-slate-400"></i>
+            <i data-lucide="folder-open" class="w-10 h-10 text-ink-muted"></i>
           </div>
-          <h4 class="font-heading font-black text-xl text-slate-400">No Media Found</h4>
-          <p class="text-sm font-bold text-slate-500">Your storage is completely clean.</p>
+          <h4 class="font-heading font-black text-xl text-ink-muted">No Media Found</h4>
+          <p class="text-sm font-bold text-ink-muted">Your storage is completely clean.</p>
         </div>
 
         <!-- Grid Container -->
@@ -1455,7 +1455,7 @@
     class="fixed inset-0 z-[110] hidden flex items-center justify-center p-2 sm:p-4">
     <div class="absolute inset-0 bg-dark/80 backdrop-blur-md" onclick="Announcements.closeDetail()"></div>
     <div
-      class="relative bg-card border-4 border-line rounded-2xl sm:rounded-[2.5rem] max-w-2xl w-full max-h-[95vh] sm:max-h-[85vh] shadow-hard dark:shadow-neon overflow-hidden flex flex-col animate-pop-in">
+      class="relative bg-card border-4 border-line rounded-2xl sm:rounded-[2.5rem] max-w-2xl w-full max-h-[95vh] sm:max-h-[85vh] shadow-hard overflow-hidden flex flex-col animate-pop-in">
       <!-- Modal Header -->
       <div id="ann-detail-header"
         class="p-4 sm:p-6 border-b-[3px] border-line flex items-center justify-between bg-blue text-on-blue shrink-0">
@@ -1502,7 +1502,7 @@
   <!-- ============================== -->
   <div id="shortcuts-modal" class="hidden fixed inset-0 z-[1100] flex items-center justify-center p-4" role="dialog"
     aria-modal="true" aria-labelledby="shortcuts-modal-title" aria-hidden="true">
-    <div data-action="closeShortcuts" class="absolute inset-0 bg-slate-900/60 backdrop-blur-md"></div>
+    <div data-action="closeShortcuts" class="absolute inset-0 hub-backdrop backdrop-blur-md"></div>
 
     <div
       class="relative bg-card border-4 border-line rounded-2xl max-w-2xl w-full max-h-[90vh] shadow-hard overflow-hidden flex flex-col animate-pop-in">
@@ -1597,7 +1597,7 @@
   <!-- ============================== -->
   <div id="hub-settings-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-4" role="dialog"
     aria-modal="true" aria-labelledby="hub-settings-title" aria-hidden="true">
-    <div data-action="closeHubSettings" class="absolute inset-0 bg-slate-900/60 backdrop-blur-md"></div>
+    <div data-action="closeHubSettings" class="absolute inset-0 hub-backdrop backdrop-blur-md"></div>
 
     <div
       class="relative bg-card border-4 border-line rounded-2xl sm:rounded-[2rem] max-w-3xl w-full max-h-[88vh] shadow-hard overflow-hidden flex flex-col animate-pop-in">

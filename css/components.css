@@ -16,8 +16,8 @@ a:where(.btn-chunky),
   align-items: center;
   justify-content: center;
 
-  border: var(--border-width-thick) solid var(--border-ink);
-  box-shadow: 4px 4px 0 var(--shadow-ink);
+  border: var(--hub-border-w, var(--border-width-thick)) solid var(--border-ink);
+  box-shadow: var(--hub-shadow-btn, 4px 4px 0 var(--shadow-ink));
 
   cursor: pointer;
   user-select: none;
@@ -35,7 +35,7 @@ a:where(.btn-chunky),
 
 .btn-chunky:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 6px 6px 0 var(--shadow-ink);
+  box-shadow: var(--hub-shadow-btn-hover, 6px 6px 0 var(--shadow-ink));
 }
 
 .btn-chunky:active:not(:disabled) {
@@ -115,9 +115,9 @@ html:where(.dark) :where(.glass-card) {
   flex-direction: column;
 
   background: var(--surface-card);
-  border: var(--border-width-thick) solid var(--border-primary);
+  border: var(--hub-border-w, var(--border-width-thick)) solid var(--border-primary);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--hub-shadow-card, var(--shadow-md));
 
   overflow: hidden;
   cursor: pointer;
@@ -153,7 +153,7 @@ html:where(.dark) :where(.glass-card) {
 .hub-card:hover {
   z-index: var(--z-elevated);
   transform: translate(-4px, -4px);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--hub-shadow-card-hover, var(--shadow-lg));
 }
 
 .hub-card:active {

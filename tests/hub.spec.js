@@ -10,26 +10,26 @@ test.describe('KlassKit Hub & Landing', () => {
       }, oldId);
 
       await page.goto('/hub.html', { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'rainbow');
       expect(await page.evaluate(() => JSON.parse(localStorage.getItem('klasskit_colorTheme'))))
         .toBe('rainbow');
       expect(await page.evaluate(() => window.KlassKitTheme.getColorTheme())).toBe('rainbow');
     });
   }
 
-  test('shows one-word themes first and keeps Rainbow as the default palette', async ({ page }) => {
+  test('shows one-word themes first and keeps Nusantara as the default palette', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('kk_mode', 'sandbox');
-      localStorage.setItem('klasskit_colorTheme', JSON.stringify('rainbow'));
+      localStorage.removeItem('klasskit_colorTheme');
     });
     await page.goto('/hub.html', { waitUntil: 'domcontentloaded' });
 
     const choices = page.locator('#hub-palette-menu-list button[data-theme-id]');
-    await expect(choices).toHaveCount(9);
+    await expect(choices).toHaveCount(10);
     expect(await choices.evaluateAll(buttons => buttons.map(button => button.dataset.themeId)))
-      .toEqual(['rainbow', 'earthy', 'sky', 'forest', 'sunset-coral', 'berry-pop', 'solaris-gold', 'cobalt-lime', 'paper']);
+      .toEqual(['nusantara', 'rainbow', 'earthy', 'sky', 'forest', 'sunset-coral', 'berry-pop', 'solaris-gold', 'cobalt-lime', 'paper']);
     await expect(choices.first()).toHaveAttribute('aria-checked', 'true');
-    await expect(choices.first()).toContainText('Rainbow');
+    await expect(choices.first()).toContainText('Nusantara');
     await expect(page.locator('html')).not.toHaveAttribute('data-theme');
 
     await page.evaluate(() => {
@@ -49,29 +49,32 @@ test.describe('KlassKit Hub & Landing', () => {
       iframe.addEventListener('load', resolve, { once: true });
       document.getElementById('tab-content-area').appendChild(iframe);
     }));
+    await page.evaluate(() => Theme.setColorTheme('rainbow'));
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'rainbow');
+    await expect(page.frameLocator('#theme-test-iframe').locator('html')).toHaveAttribute('data-theme', 'rainbow');
     await page.evaluate(() => Theme.setColorTheme('sky'));
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'sky');
     await expect(page.frameLocator('#theme-test-iframe').locator('html')).toHaveAttribute('data-theme', 'sky');
-    await page.evaluate(() => Theme.setColorTheme('rainbow'));
+    await page.evaluate(() => Theme.setColorTheme('nusantara'));
     await expect(page.locator('html')).not.toHaveAttribute('data-theme');
     await expect(page.frameLocator('#theme-test-iframe').locator('html')).not.toHaveAttribute('data-theme');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('klasskit_colorTheme'))))
-      .toBe('rainbow');
+      .toBe('nusantara');
   });
 
-  test('applies Rainbow and older default IDs in the standalone app bootstrap', async ({ page }) => {
+  test('applies Nusantara, Rainbow, and older theme IDs in the standalone app bootstrap', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('kk_mode', 'sandbox');
     });
     await page.goto('/apps/printables/domino-maker/index.html', { waitUntil: 'domcontentloaded' });
     const themes = await page.evaluate(() => {
-      return ['legacy', 'classic', 'rainbow', 'sky'].map(theme => {
+      return ['nusantara', 'legacy', 'classic', 'rainbow', 'sky'].map(theme => {
         document.documentElement.dataset.theme = 'forest';
         window.KlassKitBootstrap.applyTheme(null, false, theme);
         return document.documentElement.getAttribute('data-theme');
       });
     });
-    expect(themes).toEqual([null, null, null, 'sky']);
+    expect(themes).toEqual([null, 'rainbow', 'rainbow', 'rainbow', 'sky']);
   });
 
   test('applies Earthy, Sky, and Forest color themes with light/dark tokens', async ({ page }) => {

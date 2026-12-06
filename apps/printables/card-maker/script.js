@@ -76,6 +76,7 @@ const IMAGES_STORE = 'card_images';
 let lastFocusedCard = null; // { pageIndex, cardIndex }
 let rightPanelOpen = localStorage.getItem('cardmaker_right_panel') !== 'closed';
 let pendingStateWrite = Promise.resolve();
+let isRenderingPages = false;
 
 async function initDB() {
     return new Promise((resolve, reject) => {
@@ -247,6 +248,39 @@ function stripLargeDataUrlsForLS(obj) {
     return clone;
 }
 
+/**
+ * Reads plain text from a contenteditable element without applying CSS
+ * text-transform (unlike .innerText) while preserving line breaks.
+ */
+function readEditableText(el) {
+    if (!el) return "";
+    const BLOCK_TAGS = new Set(["DIV", "P", "LI", "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE"]);
+    let out = "";
+    function walk(node) {
+        if (node.nodeType === 3) {
+            out += node.nodeValue || "";
+            return;
+        }
+        if (node.nodeType !== 1) return;
+        const tag = node.tagName;
+        if (tag === "BR") {
+            out += "\n";
+            return;
+        }
+        const isBlock = node !== el && BLOCK_TAGS.has(tag);
+        if (isBlock && out.length > 0 && !out.endsWith("\n")) {
+            out += "\n";
+        }
+        for (let child = node.firstChild; child; child = child.nextSibling) {
+            walk(child);
+        }
+    }
+    walk(el);
+    out = out.replace(/\r\n?/g, "\n");
+    if (!out.trim()) return "";
+    return out;
+}
+
 function harvestCardsFromDOM() {
     const pageWrappers = document.querySelectorAll(".page-wrapper");
     if (!pageWrappers || pageWrappers.length === 0) return;
@@ -261,8 +295,8 @@ function harvestCardsFromDOM() {
             const textElement = card.querySelector("[contenteditable]:not(.card-label-input)");
             const imgElement = card.querySelector(".image-preview");
 
-            const label = labelElement ? labelElement.innerText : "";
-            const text = textElement ? textElement.innerText : "";
+            const label = readEditableText(labelElement);
+            const text = readEditableText(textElement);
             const prevImg = prevPages[pIdx]?.[cIdx]?.img || "";
             const rawAttr = imgElement ? (imgElement.dataset.original || "") : "";
             const rawSrc = imgElement ? (imgElement.getAttribute("src") || "") : "";
@@ -432,6 +466,19 @@ function initCardSetsLib() {
             harvestCardsFromDOM();
             return stripLargeDataUrlsForLS(state);
         },
+        isWorkspacePristine: (ws) => {
+            const pages = Array.isArray(ws?.pages) ? ws.pages : [];
+            const hasCards = pages.some((page) =>
+                Array.isArray(page) && page.some((card) =>
+                    Boolean(card && ((card.text && card.text.trim()) || (card.label && card.label.trim()) || card.img))
+                )
+            );
+            const hasImages = Array.isArray(ws?.imagePool) && ws.imagePool.length > 0;
+            const nonDefaultLayout = (ws?.gridCols && Number(ws.gridCols) !== 3)
+                || (ws?.gridRows && Number(ws.gridRows) !== 3)
+                || pages.length > 1;
+            return !hasCards && !hasImages && !nonDefaultLayout;
+        },
         applyWorkspace: (data, ctx) => applyCmWorkspaceData(data, ctx),
         createBlankWorkspace: async () => {
             const prevInit = cmInitializing;
@@ -502,7 +549,12 @@ function initCardSetsLib() {
             const result = {};
             if (importedSets.length) result.sets = importedSets;
             const currentHasCards = Array.isArray(currentWorkspace?.pages) && currentWorkspace.pages.some(p => Array.isArray(p) && p.length > 0);
-            if ((!currentWorkspace || !currentHasCards) && idbState && typeof idbState === 'object') {
+            const liveHasContent = hasCardContent()
+                || (Array.isArray(state.imagePool) && state.imagePool.length > 0)
+                || state.pages.length > 1
+                || Number(state.gridCols) !== 3
+                || Number(state.gridRows) !== 3;
+            if ((!currentWorkspace || !currentHasCards) && !liveHasContent && idbState && typeof idbState === 'object') {
                 result.workspace = idbState;
             }
             if (mappedActiveId) result.activeId = mappedActiveId;
@@ -688,21 +740,27 @@ async function loadState() {
     const idbSaved = await dbGet('cardMakerState');
 
     if (boot && boot.workspace) {
-        // Hydrate any >4KB data: URLs stripped from LocalStorage mirror from IndexedDB if present
-        if (idbSaved && Array.isArray(idbSaved.pages) && Array.isArray(boot.workspace.pages)) {
-            boot.workspace.pages = boot.workspace.pages.map((page, pIdx) =>
-                (Array.isArray(page) ? page : []).map((card, cIdx) => {
-                    const idbImg = idbSaved.pages[pIdx]?.[cIdx]?.img || '';
-                    return { ...card, img: card?.img || idbImg };
-                })
-            );
-            if (Array.isArray(idbSaved.imagePool)) {
-                const seen = new Set((boot.workspace.imagePool || []).map(i => i?.src).filter(Boolean));
-                const extra = idbSaved.imagePool.filter(i => i?.src && !seen.has(i.src));
-                boot.workspace.imagePool = [...(boot.workspace.imagePool || []), ...extra];
+        const idbUpdatedAt = Number(idbSaved?.updatedAt) || 0;
+        const bootUpdatedAt = Number(boot.workspace.updatedAt) || 0;
+        if (idbSaved && typeof idbSaved === 'object' && idbUpdatedAt > bootUpdatedAt) {
+            await applyCmWorkspaceData(idbSaved, { source: 'local' });
+        } else {
+            // Hydrate any >4KB data: URLs stripped from LocalStorage mirror from IndexedDB if present
+            if (idbSaved && Array.isArray(idbSaved.pages) && Array.isArray(boot.workspace.pages)) {
+                boot.workspace.pages = boot.workspace.pages.map((page, pIdx) =>
+                    (Array.isArray(page) ? page : []).map((card, cIdx) => {
+                        const idbImg = idbSaved.pages[pIdx]?.[cIdx]?.img || '';
+                        return { ...card, img: card?.img || idbImg };
+                    })
+                );
+                if (Array.isArray(idbSaved.imagePool)) {
+                    const seen = new Set((boot.workspace.imagePool || []).map(i => i?.src).filter(Boolean));
+                    const extra = idbSaved.imagePool.filter(i => i?.src && !seen.has(i.src));
+                    boot.workspace.imagePool = [...(boot.workspace.imagePool || []), ...extra];
+                }
             }
+            await applyCmWorkspaceData(boot.workspace, { source: 'local' });
         }
-        await applyCmWorkspaceData(boot.workspace, { source: 'local' });
     } else if (idbSaved && typeof idbSaved === 'object') {
         await applyCmWorkspaceData(idbSaved, { source: 'local' });
     } else {
@@ -719,6 +777,7 @@ async function loadState() {
         updateToggleUI();
         if (!state.pages || state.pages.length === 0) state.pages = [[]];
         renderAllPages(false);
+        cmInitializing = false;
         await renderImageTray();
     }
 
@@ -732,7 +791,9 @@ async function loadState() {
 }
 
 function saveState() {
+    if (isRenderingPages) return;
     harvestCardsFromDOM();
+    state.updatedAt = Date.now();
     dbPut('cardMakerState', state);
     if (!cmInitializing && cmSetsLib) {
         cmSetsLib.markDirty();
@@ -1297,16 +1358,21 @@ function removeImage(pageIndex, cardIndex) {
 // --- Rendering ---
 
 function renderAllPages(shouldSave = true) {
-    pagesContainer.innerHTML = "";
+    isRenderingPages = true;
+    try {
+        pagesContainer.innerHTML = "";
 
-    state.pages.forEach((pageData, pageIndex) => {
-        renderSinglePage(pageIndex, pageData);
-    });
+        state.pages.forEach((pageData, pageIndex) => {
+            renderSinglePage(pageIndex, pageData);
+        });
 
-    setOrientation(state.orientation, false);
-    updateCardDisplay(); // Applies fonts, sizes, visibility
-    if (typeof applyPreviewZoom === "function") applyPreviewZoom();
-    lucide.createIcons();
+        setOrientation(state.orientation, false);
+        updateCardDisplay(); // Applies fonts, sizes, visibility
+        if (typeof applyPreviewZoom === "function") applyPreviewZoom();
+        lucide.createIcons();
+    } finally {
+        isRenderingPages = false;
+    }
 
     if (shouldSave) saveState();
 }

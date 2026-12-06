@@ -617,7 +617,7 @@ body.focus-mode .side-panel-toggle-btn {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--backdrop-bg, rgba(15, 23, 42, 0.45));
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   z-index: 55;
@@ -870,7 +870,7 @@ body.touch-dragging {
 }
 
 .dark .tab-group-header:hover {
-  color: #ffffff;
+  color: var(--text-primary);
   background: rgba(255, 255, 255, 0.06);
 }
 
@@ -930,8 +930,8 @@ body.touch-dragging {
   min-width: 1rem;
   height: 0.95rem;
   padding: 0 0.25rem;
-  background: var(--group-color, #1ea7fd);
-  color: white;
+  background: var(--group-color, var(--color-blue));
+  color: var(--group-on-color, var(--on-blue));
   border-radius: 999px;
   font-size: 0.55rem;
   font-weight: 900;

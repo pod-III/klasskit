@@ -12,10 +12,12 @@
     position: relative;
     color: var(--text-primary);
     isolation: isolate;
+    border: var(--hub-border-w, 3px) solid var(--border-primary);
+    box-shadow: var(--hub-shadow-hero, var(--shadow-md));
 }
 
 .dark .hero-banner {
-    color: white;
+    color: var(--text-primary);
 }
 
 /* --- Animated Gradient Background --- */
@@ -122,13 +124,12 @@
     align-items: center;
     gap: 0.4rem;
     padding: 0.4rem 1rem;
-    background: rgba(255, 255, 255, 0.6);
+    background: var(--surface-glass);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(0, 0, 0, 0.1);
+    border: 1px solid var(--border-secondary);
     border-radius: 999px;
     font-size: 0.95rem;
-    font-weight: 800;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -138,34 +139,34 @@
 }
 
 .dark .hero-pill {
-    background: rgba(255, 255, 255, 0.15);
-    border-color: rgba(255, 255, 255, 0.3);
-    color: white;
+    background: var(--surface-glass);
+    border-color: var(--border-primary);
+    color: var(--text-primary);
 }
 
 .hero-pill:hover {
-    background: rgba(255, 255, 255, 1);
+    background: var(--surface-card);
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .dark .hero-pill:hover {
-    background: rgba(255, 255, 255, 0.25);
+    background: var(--bg-tertiary);
 }
 
 /* --- Tip Box (bottom glass card) --- */
 .hero-tip-box {
-    background: rgba(255, 255, 255, 0.6);
+    background: var(--surface-glass);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1.5px solid rgba(0, 0, 0, 0.1);
+    border: 1.5px solid var(--border-secondary);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
 .dark .hero-tip-box {
-    background: rgba(0, 0, 0, 0.35);
-    border-color: rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 12px rgba(0, 0, 0, 0.1);
+    background: var(--surface-glass);
+    border-color: var(--border-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 /* --- Responsive --- */
@@ -239,7 +240,7 @@
 }
 
 .dark .hero-stat strong {
-    color: white;
+    color: var(--text-primary);
 }
 
 .hero-stat-dot {
@@ -621,7 +622,7 @@
 }
 
 .dark .games-grid.view-list .category-grid .hub-card > div:first-child {
-    border-right-color: #475569;
+    border-right-color: var(--border-primary);
 }
 
 /* Hide decorations in list view (keep pin button visible) */
@@ -1178,7 +1179,7 @@
 }
 
 .dark .library-filter-pill {
-    color: #94a3b8;
+    color: var(--text-secondary);
 }
 
 .library-filter-pill:hover:not(.active) {
@@ -1187,7 +1188,7 @@
 }
 
 .dark .library-filter-pill:hover:not(.active) {
-    color: white;
+    color: var(--text-primary);
     background: rgba(255, 255, 255, 0.08);
 }
 
@@ -1250,7 +1251,7 @@
 }
 
 .dark .settings-nav-btn {
-    color: #94a3b8;
+    color: var(--text-secondary);
 }
 
 .settings-nav-btn:hover:not(.active) {
@@ -1406,7 +1407,7 @@ body.hub-reduce-motion .hub-card::before {
 
 .dark .pin-btn.is-pinned {
     background: var(--color-pink);
-    border-color: #cbd5e1;
+    border-color: var(--border-primary);
     color: var(--on-pink);
 }
 
@@ -1417,15 +1418,15 @@ body.hub-reduce-motion .hub-card::before {
 /* --- Pinned Card Outline Fix --- */
 :where(.pinned-card) {
     background: var(--surface-card);
-    border: var(--border-width-thick) solid var(--border-primary);
+    border: var(--hub-border-w, var(--border-width-thick)) solid var(--border-primary);
     border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--hub-shadow-card, var(--shadow-md));
     transition: transform var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .pinned-card:hover {
     transform: translate(-2px, -2px);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--hub-shadow-card-hover, var(--shadow-lg));
 }
 
 .pinned-card:focus-visible {
@@ -1998,16 +1999,16 @@ body.hub-reduce-motion .hub-card::before {
 .lp-card {
     position: relative;
     background: var(--surface-card);
-    border: 3px solid var(--border-primary);
+    border: var(--hub-border-w, 3px) solid var(--border-primary);
     border-radius: var(--radius-xl);
-    box-shadow: 6px 6px 0 var(--shadow-color);
+    box-shadow: var(--hub-shadow-card, 6px 6px 0 var(--shadow-color));
     overflow: hidden;
     transition: transform var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .lp-card:hover {
     transform: translate(-2px, -2px);
-    box-shadow: 8px 8px 0 var(--shadow-color);
+    box-shadow: var(--hub-shadow-card-hover, 8px 8px 0 var(--shadow-color));
 }
 
 .dark .lp-card {
@@ -2088,7 +2089,7 @@ body.hub-reduce-motion .hub-card::before {
     color: var(--text-primary);
 }
 
-.dark .lp-section-title { color: white; }
+.dark .lp-section-title { color: var(--text-primary); }
 
 .lp-section-sub {
     font-size: 0.9rem;
@@ -2145,16 +2146,16 @@ body.hub-reduce-motion .hub-card::before {
     text-transform: uppercase;
     letter-spacing: 0.04em;
     padding: 0.9rem 1.6rem;
-    border: 3px solid var(--border-primary);
+    border: var(--hub-border-w, 3px) solid var(--border-primary);
     border-radius: var(--radius-lg);
-    box-shadow: 4px 4px 0 var(--shadow-color);
+    box-shadow: var(--hub-shadow-btn, 4px 4px 0 var(--shadow-color));
     cursor: pointer;
     transition: transform var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
 }
 
 .lp-btn:hover {
     transform: translate(-2px, -2px);
-    box-shadow: 6px 6px 0 var(--shadow-color);
+    box-shadow: var(--hub-shadow-btn-hover, 6px 6px 0 var(--shadow-color));
 }
 
 .lp-btn:active {
@@ -2163,8 +2164,8 @@ body.hub-reduce-motion .hub-card::before {
 }
 
 .lp-btn--primary {
-    background: var(--color-pink);
-    color: var(--on-pink);
+    background: var(--cta-bg);
+    color: var(--cta-ink);
 }
 
 .lp-btn--primary:hover { filter: brightness(1.05); }
@@ -2192,9 +2193,9 @@ body.hub-reduce-motion .hub-card::before {
 .lp-hero {
     position: relative;
     isolation: isolate;
-    border: 3px solid var(--border-primary);
+    border: var(--hub-border-w, 3px) solid var(--border-primary);
     border-radius: var(--radius-2xl);
-    box-shadow: 8px 8px 0 var(--shadow-color);
+    box-shadow: var(--hub-shadow-hero, 8px 8px 0 var(--shadow-color));
     overflow: hidden;
 }
 
@@ -2209,19 +2210,19 @@ body.hub-reduce-motion .hub-card::before {
 .lp-hero-glow--pink {
     width: 320px;
     height: 320px;
-    background: var(--color-pink);
+    background: var(--hero-glow-1);
     top: -120px;
     right: -60px;
-    opacity: 0.14;
+    opacity: var(--hero-glow-opacity);
 }
 
 .lp-hero-glow--blue {
     width: 280px;
     height: 280px;
-    background: var(--color-blue);
+    background: var(--hero-glow-2);
     bottom: -100px;
     left: -80px;
-    opacity: 0.12;
+    opacity: var(--hero-glow-opacity);
 }
 
 .lp-hero-watermark {
@@ -2236,7 +2237,7 @@ body.hub-reduce-motion .hub-card::before {
 }
 
 .dark .lp-hero-watermark {
-    color: white;
+    color: var(--text-primary);
     opacity: 0.06;
 }
 
@@ -2262,7 +2263,7 @@ body.hub-reduce-motion .hub-card::before {
     align-items: center;
     gap: 0.5rem;
     padding: 0.45rem 1rem;
-    background: rgba(255, 255, 255, 0.7);
+    background: var(--surface-glass);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border: 2px solid var(--border-primary);
@@ -2278,7 +2279,7 @@ body.hub-reduce-motion .hub-card::before {
 }
 
 .dark .lp-eyebrow {
-    background: rgb(var(--surface-card-rgb) / 0.7);
+    background: var(--surface-glass);
     color: var(--text-primary);
 }
 
@@ -2322,7 +2323,7 @@ body.hub-reduce-motion .hub-card::before {
     align-items: center;
     gap: 0.5rem;
     padding: 0.55rem 1rem;
-    background: rgba(255, 255, 255, 0.55);
+    background: var(--surface-glass);
     border: 2px dashed var(--border-secondary);
     border-radius: var(--radius-lg);
     font-size: 0.8rem;
@@ -2331,7 +2332,7 @@ body.hub-reduce-motion .hub-card::before {
 }
 
 .dark .lp-tip-chip {
-    background: rgb(var(--surface-card-rgb) / 0.55);
+    background: var(--surface-glass);
     border-color: var(--border-primary);
 }
 
@@ -2380,7 +2381,7 @@ body.hub-reduce-motion .hub-card::before {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     border-top: 3px solid var(--border-primary);
-    background: rgba(255, 255, 255, 0.65);
+    background: var(--surface-glass);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
 }
@@ -2405,7 +2406,6 @@ body.hub-reduce-motion .hub-card::before {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: white;
     border: 2px solid var(--border-primary);
     box-shadow: 2px 2px 0 var(--shadow-color);
     flex-shrink: 0;
@@ -2420,7 +2420,7 @@ body.hub-reduce-motion .hub-card::before {
     color: var(--text-primary);
 }
 
-.dark .lp-stat-num { color: white; }
+.dark .lp-stat-num { color: var(--text-primary); }
 
 .lp-stat-label {
     display: block;
@@ -2651,7 +2651,7 @@ body.hub-reduce-motion .hub-card::before {
     color: var(--text-primary);
 }
 
-.dark .lp-app-name { color: white; }
+.dark .lp-app-name { color: var(--text-primary); }
 
 .lp-app-desc {
     display: block;
@@ -2768,19 +2768,19 @@ body.hub-reduce-motion .hub-card::before {
 
 .lp-step {
     background: var(--surface-card);
-    border: 3px solid var(--border-primary);
+    border: var(--hub-border-w, 3px) solid var(--border-primary);
     border-radius: var(--radius-xl);
     padding: 1.4rem 1.25rem;
     display: flex;
     flex-direction: column;
     gap: 0.55rem;
-    box-shadow: 4px 4px 0 var(--shadow-color);
+    box-shadow: var(--hub-shadow-card, 4px 4px 0 var(--shadow-color));
     transition: transform var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .lp-step:hover {
     transform: translate(-2px, -2px);
-    box-shadow: 6px 6px 0 var(--shadow-color);
+    box-shadow: var(--hub-shadow-card-hover, 6px 6px 0 var(--shadow-color));
 }
 
 .dark .lp-step {
@@ -2795,7 +2795,8 @@ body.hub-reduce-motion .hub-card::before {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: white;
+    background: var(--cta-bg);
+    color: var(--cta-ink);
     font-family: 'Fredoka', sans-serif;
     font-weight: 700;
     font-size: 1.1rem;
@@ -2811,7 +2812,7 @@ body.hub-reduce-motion .hub-card::before {
     color: var(--text-primary);
 }
 
-.dark .lp-step-title { color: white; }
+.dark .lp-step-title { color: var(--text-primary); }
 
 .lp-step-desc {
     font-size: 0.78rem;
@@ -2855,7 +2856,6 @@ body.hub-reduce-motion .hub-card::before {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: white;
     border: 2px solid var(--border-primary);
     box-shadow: 1px 1px 0 var(--shadow-color);
     flex-shrink: 0;
@@ -2868,7 +2868,7 @@ body.hub-reduce-motion .hub-card::before {
     color: var(--text-primary);
 }
 
-.dark .lp-feature-title { color: white; }
+.dark .lp-feature-title { color: var(--text-primary); }
 
 .lp-feature-desc {
     font-size: 0.7rem;
@@ -2969,7 +2969,7 @@ body.hub-reduce-motion .hub-card::before {
     color: var(--text-primary);
 }
 
-.dark .lp-skill-name { color: white; }
+.dark .lp-skill-name { color: var(--text-primary); }
 
 .lp-skill-count {
     margin-left: auto;
@@ -2996,14 +2996,14 @@ body.hub-reduce-motion .hub-card::before {
     text-align: center;
     gap: 0.65rem;
     padding: 3rem 2rem;
-    background: linear-gradient(135deg, rgb(var(--color-pink-rgb) / 0.1) 0%, rgb(var(--color-blue-rgb) / 0.1) 100%);
-    border: 3px solid var(--border-primary);
+    background: var(--cta-banner-bg);
+    border: var(--hub-border-w, 3px) solid var(--border-primary);
     border-radius: var(--radius-2xl);
-    box-shadow: 8px 8px 0 var(--shadow-color);
+    box-shadow: var(--hub-shadow-hero, 8px 8px 0 var(--shadow-color));
 }
 
 .dark .lp-cta {
-    background: linear-gradient(135deg, rgb(var(--color-pink-rgb) / 0.14) 0%, rgb(var(--color-blue-rgb) / 0.14) 100%);
+    background: var(--cta-banner-bg);
     border-color: var(--border-primary);
 }
 
@@ -3019,7 +3019,7 @@ body.hub-reduce-motion .hub-card::before {
     color: var(--text-primary);
 }
 
-.dark .lp-cta-title { color: white; }
+.dark .lp-cta-title { color: var(--text-primary); }
 
 .lp-cta-sub {
     position: relative;

@@ -98,7 +98,7 @@ const GameGrid = {
       if (match.index > lastIndex) {
         result += this.escapeHtml(raw.slice(lastIndex, match.index));
       }
-      result += `<mark class="bg-yellow-200 text-slate-800 rounded px-1">${this.escapeHtml(match[0])}</mark>`;
+      result += `<mark class="bg-green/35 text-ink rounded px-1">${this.escapeHtml(match[0])}</mark>`;
       lastIndex = match.index + match[0].length;
     }
 
@@ -110,6 +110,8 @@ const GameGrid = {
 
   createCard(game) {
     const baseColor = game.color.replace('text-', '').split('-')[0];
+    const validInkSlots = new Set(['pink', 'orange', 'green', 'blue']);
+    const iconColorClass = validInkSlots.has(baseColor) ? `text-${baseColor}-ink` : game.color;
     const bgClass = `bg-${baseColor}/10`;
     const btnClass = game.color.replace('text-', 'bg-');
     const onBtnMap = {
@@ -120,7 +122,7 @@ const GameGrid = {
     };
     const onBtnClass = onBtnMap[baseColor] || 'text-white';
     const difficultyBadge = game.difficulty
-      ? `<span class="text-[8px] font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400 uppercase">${this.escapeHtml(game.difficulty)}</span>`
+      ? `<span class="text-[8px] font-bold px-2 py-0.5 rounded bg-surface-muted text-ink-muted border border-line-muted uppercase">${this.escapeHtml(game.difficulty)}</span>`
       : '';
 
     const isPinned = PinnedGames.isPinned(game.id);
@@ -137,11 +139,11 @@ const GameGrid = {
     const tiltClass = tiltHash % 2 === 0 ? 'rotate-2' : '-rotate-2';
 
     const proBadge = game.pro
-      ? `<span class="pro-badge px-1.5 py-0.5 bg-gradient-to-r from-orange to-pink text-[9px] font-black text-on-orange rounded shadow-sm">PRO</span>`
+      ? `<span class="pro-badge px-1.5 py-0.5 bg-pink text-[9px] font-black text-on-pink rounded shadow-sm">PRO</span>`
       : '';
 
     const newBadge = game.new
-      ? `<span class="new-badge px-1.5 py-0.5 bg-gradient-to-r from-green to-blue text-[9px] font-black text-on-green rounded shadow-sm">NEW</span>`
+      ? `<span class="new-badge px-1.5 py-0.5 bg-green text-[9px] font-black text-on-green rounded shadow-sm">NEW</span>`
       : '';
 
     const badgesHtml = (proBadge || newBadge)
@@ -158,10 +160,10 @@ const GameGrid = {
             title="${pinTitle}" aria-label="${isPinned ? `Unpin ${safeTitle}` : `Pin ${safeTitle}`}" aria-pressed="${isPinned}">
             <i data-lucide="${pinIcon}" class="w-4 h-4" aria-hidden="true"></i>
           </button>
-          <div class="absolute inset-0 opacity-10" style="background-image:radial-gradient(#000 2px,transparent 2px);background-size:12px 12px"></div>
+          <div class="absolute inset-0 text-ink opacity-[0.07]" style="background-image:radial-gradient(currentColor 1.5px,transparent 1.5px);background-size:12px 12px"></div>
           <i data-lucide="${game.icon}" class="absolute -right-6 -bottom-6 w-36 h-36 ${game.color} opacity-20 rotate-12 group-hover:scale-110 group-hover:rotate-6 transition-all duration-300"></i>
-          <div class="bg-card p-4 rounded-2xl border-2 border-line shadow-hard dark:shadow-neon-sm relative z-10 group-hover:scale-110 transition-transform duration-300">
-            <i data-lucide="${game.icon}" class="w-10 h-10 ${game.color} dark:text-white"></i>
+          <div class="bg-card p-4 rounded-2xl border-2 border-line shadow-hard relative z-10 group-hover:scale-110 transition-transform duration-300">
+            <i data-lucide="${game.icon}" class="w-10 h-10 ${iconColorClass}"></i>
           </div>
         </div>
         <div class="p-6 flex-1 flex flex-col bg-card">
@@ -176,7 +178,7 @@ const GameGrid = {
             </div>
           </div>
           <p class="text-ink-muted font-bold text-sm mb-6 flex-1 leading-relaxed">${displayDesc}</p>
-          <button class="btn-chunky ${btnClass} ${onBtnClass} w-full py-3 rounded-xl flex items-center justify-center gap-2 text-lg group-hover:brightness-105" tabindex="-1">
+          <button class="btn-chunky hub-cta-btn w-full py-3 rounded-xl flex items-center justify-center gap-2 text-lg group-hover:brightness-105" tabindex="-1">
             <i data-lucide="play" class="w-5 h-5 fill-current"></i> LAUNCH
           </button>
         </div>
@@ -467,12 +469,12 @@ const ViewManager = {
 
     container.innerHTML = `
       <!-- Dashboard Title Widget -->
-      <div class="hero-banner rounded-[2rem] p-6 md:p-8 mb-6 border-[3px] border-dark dark:border-slate-600 shadow-hard dark:shadow-neon relative overflow-hidden flex flex-col justify-center min-h-[150px] mt-4">
+      <div class="hero-banner rounded-[2rem] p-6 md:p-8 mb-6 relative overflow-hidden flex flex-col justify-center min-h-[150px] mt-4">
         <div class="hero-gradient-bg"></div>
         <div class="hero-dot-overlay"></div>
 
         <div class="absolute right-4 bottom-[-10%] md:right-12 md:bottom-[-15%] opacity-10 dark:opacity-[0.08] pointer-events-none">
-          <i data-lucide="${icon}" class="w-40 h-40 md:w-56 md:h-56 text-slate-800 dark:text-white transform -rotate-12 scale-110"></i>
+          <i data-lucide="${icon}" class="w-40 h-40 md:w-56 md:h-56 text-ink transform -rotate-12 scale-110"></i>
         </div>
         <div class="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between w-full gap-6">
           <div class="flex flex-col items-start">
@@ -480,26 +482,26 @@ const ViewManager = {
               <span class="hero-pill clock-pill"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> <span class="date-text">...</span></span>
               <span class="hero-pill">${categoryPill}</span>
             </div>
-            <h2 class="${headingClass}text-3xl md:text-5xl font-heading font-black mb-1 leading-tight tracking-tight text-slate-900 dark:text-white">
+            <h2 class="${headingClass}text-3xl md:text-5xl font-heading font-black mb-1 leading-tight tracking-tight text-ink">
               ${title}
             </h2>
             ${statsHtml}
           </div>
           <div class="flex flex-col items-start lg:items-end gap-3 mt-4 lg:mt-0">
              <div class="hero-actions flex flex-wrap gap-3">
-                <button data-action="surpriseMe" data-param="${category}" class="btn-chunky bg-pink text-on-pink border-3 border-dark px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-hard hover:translate-y-[-2px] active:translate-y-[2px] transition-all">
+                <button data-action="surpriseMe" data-param="${category}" class="btn-chunky hub-cta-btn border-line px-5 py-2.5 rounded-xl flex items-center gap-2 hover:translate-y-[-2px] active:translate-y-[2px] transition-all">
                   <i data-lucide="shuffle" class="w-4 h-4"></i>
                   <span class="font-heading font-bold text-xs uppercase tracking-tight">Surprise Me</span>
                 </button>
-                <button data-action="continueGame" class="btn-chunky continue-btn bg-blue text-on-blue border-3 border-dark px-5 py-2.5 rounded-xl flex items-center gap-2 shadow-hard hover:translate-y-[-2px] active:translate-y-[2px] transition-all hidden">
+                <button data-action="continueGame" class="btn-chunky continue-btn bg-blue text-on-blue border-line px-5 py-2.5 rounded-xl flex items-center gap-2 hover:translate-y-[-2px] active:translate-y-[2px] transition-all hidden">
                   <i data-lucide="play" class="w-4 h-4 fill-current"></i>
                   <span class="font-heading font-bold text-xs uppercase tracking-tight whitespace-nowrap continue-label">Continue</span>
                 </button>
              </div>
              <!-- Tip Box -->
-             <div class="hero-tip-box inline-flex items-center gap-3 px-5 py-2.5 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30">
-               <p class="daily-tip-text font-bold text-sm text-slate-700 dark:text-white/95 flex items-center gap-3 m-0">
-                 <i data-lucide="sparkles" class="w-4 h-4 text-yellow-300"></i> Tip: Use shortcut '/' to quickly search the library!
+             <div class="hero-tip-box inline-flex items-center gap-3 px-5 py-2.5 rounded-2xl backdrop-blur-md">
+               <p class="daily-tip-text font-bold text-sm text-ink-muted flex items-center gap-3 m-0">
+                 <i data-lucide="sparkles" class="w-4 h-4 text-hero-accent"></i> Tip: Use shortcut '/' to quickly search the library!
                </p>
              </div>
           </div>

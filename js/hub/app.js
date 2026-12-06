@@ -98,7 +98,7 @@ const GameModal = {
     const contentEl = document.getElementById('info-content');
 
     if (iconEl) {
-      iconEl.className = `w-24 h-24 rounded-2xl border-4 border-line flex items-center justify-center shadow-hard dark:shadow-neon shrink-0 ${bgClass} ${fgClass}`;
+      iconEl.className = `w-24 h-24 rounded-2xl border-4 border-line flex items-center justify-center shadow-hard shrink-0 ${bgClass} ${fgClass}`;
       iconEl.innerHTML = `<i data-lucide="${game.icon}" class="w-12 h-12"></i>`;
     }
     if (titleEl) titleEl.textContent = game.title.toUpperCase();
@@ -1128,15 +1128,15 @@ const SettingsModal = {
     if (!section) return;
 
     const header = document.createElement('div');
-    header.className = 'pb-3 border-b-2 border-slate-200 dark:border-slate-700';
+    header.className = 'pb-3 border-b-2 border-line-muted';
     const h4 = document.createElement('h4');
-    h4.className = 'font-heading font-black text-lg text-dark dark:text-white uppercase tracking-tight';
+    h4.className = 'font-heading font-black text-lg text-ink uppercase tracking-tight';
     h4.textContent = section.label;
     header.appendChild(h4);
 
     if (section.description) {
       const desc = document.createElement('p');
-      desc.className = 'text-xs font-bold text-slate-500 dark:text-slate-400 mt-0.5';
+      desc.className = 'text-xs font-bold text-ink-muted mt-0.5';
       desc.textContent = section.description;
       header.appendChild(desc);
     }
@@ -1147,7 +1147,7 @@ const SettingsModal = {
       orange: 'bg-orange text-on-orange',
       pink: 'bg-pink text-on-pink',
       green: 'bg-green text-on-green',
-      slate: 'bg-slate-200 dark:bg-slate-700 text-dark dark:text-white'
+      slate: 'bg-surface-muted text-ink'
     };
 
     section.controls.forEach(control => {
@@ -1161,13 +1161,13 @@ const SettingsModal = {
       labelRow.className = 'flex items-center gap-2 flex-wrap';
 
       const labelEl = document.createElement('div');
-      labelEl.className = 'font-heading font-bold text-sm text-dark dark:text-white leading-tight';
+      labelEl.className = 'font-heading font-bold text-sm text-ink leading-tight';
       labelEl.textContent = control.label;
       labelRow.appendChild(labelEl);
 
       if (control.badge) {
         const badgeEl = document.createElement('span');
-        badgeEl.className = 'px-1.5 py-0.5 rounded-md border border-dark dark:border-slate-500 bg-orange/15 text-orange-ink font-heading font-black text-[10px] uppercase tracking-wider leading-none';
+        badgeEl.className = 'px-1.5 py-0.5 rounded-md border border-line bg-orange/15 text-orange-ink font-heading font-black text-[10px] uppercase tracking-wider leading-none';
         badgeEl.textContent = control.badge;
         labelRow.appendChild(badgeEl);
       }
@@ -1176,7 +1176,7 @@ const SettingsModal = {
 
       if (control.description) {
         const descEl = document.createElement('p');
-        descEl.className = 'text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1 leading-snug';
+        descEl.className = 'text-xs font-semibold text-ink-muted mt-1 leading-snug';
         descEl.textContent = control.description;
         meta.appendChild(descEl);
       }
@@ -1440,6 +1440,10 @@ const ThemePicker = {
   render() {
     const list = document.getElementById('hub-palette-menu-list');
     const themes = this.getThemes();
+    const countEl = document.getElementById('hub-palette-count');
+    if (countEl && themes.length) {
+      countEl.textContent = `${themes.length} Palettes`;
+    }
     if (!list || !themes.length) return;
 
     const current = Theme.getColorTheme();

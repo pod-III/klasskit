@@ -67,7 +67,7 @@ const UI = {
       if (editBtn && nameEl && !document.getElementById('pro-badge')) {
         const badge = document.createElement('span');
         badge.id = 'pro-badge';
-        badge.className = 'ml-1.5 px-1.5 py-0.5 bg-gradient-to-r from-orange to-pink text-[9px] font-black text-white rounded-md shadow-sm animate-pop-in';
+        badge.className = 'ml-1.5 px-1.5 py-0.5 bg-pink text-[9px] font-black text-on-pink rounded-md shadow-sm animate-pop-in';
         badge.textContent = 'PRO';
         nameEl.after(badge);
       }
@@ -473,13 +473,13 @@ const StorageManager = {
         textEl.textContent = `${usedMB} MB Used (Local)`;
         barEl.style.width = `${usage.percent}%`;
         barEl.classList.remove('bg-blue', 'bg-orange', 'bg-red-500');
-        barEl.classList.add('bg-slate-300');
+        barEl.classList.add('bg-line-muted');
     } else {
         textEl.textContent = `${usage.percent}% Storage Used`;
         barEl.style.width = `${usage.percent}%`;
         
         // Dynamic Color Triage
-        barEl.classList.remove('bg-blue', 'bg-orange', 'bg-pink', 'bg-slate-300', 'bg-green');
+        barEl.classList.remove('bg-blue', 'bg-orange', 'bg-pink', 'bg-line-muted', 'bg-slate-300', 'bg-green');
         if (usage.percent >= 85) {
           barEl.classList.add('bg-pink');
         } else if (usage.percent >= 60) {
@@ -993,7 +993,7 @@ const HistoryManager = {
 
     if (filtered.length === 0) {
       container.innerHTML = `
-        <div class="text-center py-12 text-slate-400 font-bold">
+        <div class="text-center py-12 text-ink-muted font-bold">
           <i data-lucide="history" class="w-12 h-12 mx-auto mb-3 opacity-30" aria-hidden="true"></i>
           <p>${this.searchTerm ? 'No matching history found' : 'No tab history yet'}</p>
         </div>
@@ -1017,8 +1017,8 @@ const HistoryManager = {
           <div class="min-w-0 text-left">
             <div class="flex items-center gap-1.5">
               <h4 class="font-heading font-bold text-sm text-ink truncate group-hover:text-blue-ink transition-colors">${safeTitle}</h4>
-              ${game.pro ? '<span class="pro-badge px-1.5 py-0.5 bg-gradient-to-r from-orange to-pink text-[8px] font-black text-on-orange rounded shadow-sm shrink-0">PRO</span>' : ''}
-              ${game.new ? '<span class="new-badge px-1.5 py-0.5 bg-gradient-to-r from-green to-blue text-[8px] font-black text-on-green rounded shadow-sm shrink-0">NEW</span>' : ''}
+              ${game.pro ? '<span class="pro-badge px-1.5 py-0.5 bg-pink text-[8px] font-black text-on-pink rounded shadow-sm shrink-0">PRO</span>' : ''}
+              ${game.new ? '<span class="new-badge px-1.5 py-0.5 bg-green text-[8px] font-black text-on-green rounded shadow-sm shrink-0">NEW</span>' : ''}
             </div>
             <p class="text-[10px] font-bold text-ink-muted uppercase tracking-wider">${safeCat}</p>
           </div>
@@ -1099,8 +1099,8 @@ const PinnedGames = {
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-1.5 min-w-0">
                 <div class="text-sm font-black text-ink truncate leading-tight">${safeTitle}</div>
-                ${game.pro ? '<span class="pro-badge px-1.5 py-0.5 bg-gradient-to-r from-orange to-pink text-[8px] font-black text-on-orange rounded shadow-sm shrink-0">PRO</span>' : ''}
-                ${game.new ? '<span class="new-badge px-1.5 py-0.5 bg-gradient-to-r from-green to-blue text-[8px] font-black text-on-green rounded shadow-sm shrink-0">NEW</span>' : ''}
+                ${game.pro ? '<span class="pro-badge px-1.5 py-0.5 bg-pink text-[8px] font-black text-on-pink rounded shadow-sm shrink-0">PRO</span>' : ''}
+                ${game.new ? '<span class="new-badge px-1.5 py-0.5 bg-green text-[8px] font-black text-on-green rounded shadow-sm shrink-0">NEW</span>' : ''}
               </div>
               <div class="text-[10px] text-ink-muted font-bold uppercase tracking-wider truncate">${catLabel}</div>
             </div>

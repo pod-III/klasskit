@@ -914,7 +914,7 @@ const FloatingTooltip = {
     this.el = document.createElement('div');
     this.el.id = 'floating-tooltip';
     // Use tailwind classes for the Soft Brutalist look
-    this.el.className = 'fixed pointer-events-none z-[9999] opacity-0 transition-opacity duration-200 px-3 py-2 bg-slate-900 text-white text-xs font-black rounded-xl border-2 border-slate-700 shadow-hard-sm uppercase tracking-widest whitespace-nowrap';
+    this.el.className = 'fixed pointer-events-none z-[9999] opacity-0 transition-opacity duration-200 px-3 py-2 bg-ink text-canvas text-xs font-black rounded-xl border-2 border-line shadow-hard-sm uppercase tracking-widest whitespace-nowrap';
     document.body.appendChild(this.el);
 
     this.setupListeners();

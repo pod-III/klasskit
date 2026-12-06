@@ -70,7 +70,7 @@ test('removing a shared picture keeps it available in saved sets', async ({ page
   await page.locator('#file-0-0').setInputFiles(image);
   await expect(page.locator('#img-0-0')).toHaveAttribute('src', /^data:/);
   await page.locator('#sets-library-slot').getByRole('button', { name: 'Save', exact: true }).click();
-  const save = page.getByRole('dialog', { name: 'Save Card set' });
+  const save = page.getByRole('dialog', { name: 'Save New Card set' });
   await save.locator('input[type="text"]').fill('Shared picture');
   await save.getByRole('button', { name: 'Save Card set' }).click();
   await expect(save).toBeHidden();

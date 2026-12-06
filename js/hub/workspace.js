@@ -11,18 +11,22 @@ const TabManager = {
   contextMenu: null,
   groupMenu: null,
   GROUP_COLORS: [
-    { name: 'Blue',   value: 'blue',   hex: '#1ea7fd' },
-    { name: 'Pink',   value: 'pink',   hex: '#ff4785' },
-    { name: 'Green',  value: 'green',  hex: '#00d063' },
-    { name: 'Orange', value: 'orange', hex: '#ff7e33' },
-    { name: 'Purple', value: 'purple', hex: '#8b5cf6' },
-    { name: 'Teal',   value: 'teal',   hex: '#14b8a6' },
-    { name: 'Red',    value: 'red',    hex: '#ef4444' },
-    { name: 'Amber',  value: 'amber',  hex: '#f59e0b' },
+    { name: 'Primary',   value: 'blue',   hex: 'var(--color-blue)',   on: 'var(--on-blue)' },
+    { name: 'Accent',    value: 'pink',   hex: 'var(--color-pink)',   on: 'var(--on-pink)' },
+    { name: 'Highlight', value: 'green',  hex: 'var(--color-green)',  on: 'var(--on-green)' },
+    { name: 'Warm',      value: 'orange', hex: 'var(--color-orange)', on: 'var(--on-orange)' },
+    { name: 'Purple',    value: 'purple', hex: '#8b5cf6',             on: '#ffffff' },
+    { name: 'Teal',      value: 'teal',   hex: '#14b8a6',             on: '#0f172a' },
+    { name: 'Red',       value: 'red',    hex: '#ef4444',             on: '#ffffff' },
+    { name: 'Amber',     value: 'amber',  hex: '#f59e0b',             on: '#0f172a' },
   ],
 
   getGroupColorHex(colorValue) {
-    return this.GROUP_COLORS.find(c => c.value === colorValue)?.hex || '#1ea7fd';
+    return this.GROUP_COLORS.find(c => c.value === colorValue)?.hex || 'var(--color-blue)';
+  },
+
+  getGroupOnColor(colorValue) {
+    return this.GROUP_COLORS.find(c => c.value === colorValue)?.on || 'var(--on-blue)';
   },
 
   getNextGroupColor() {
@@ -525,6 +529,7 @@ const TabManager = {
       groupEl.className = `tab-group${group.collapsed ? ' collapsed' : ''}${hasActive ? ' has-active' : ''}`;
       groupEl.dataset.groupId = group.id;
       groupEl.style.setProperty('--group-color', colorHex);
+      groupEl.style.setProperty('--group-on-color', this.getGroupOnColor(group.color));
 
       const header = document.createElement('div');
       header.className = 'tab-group-header';
