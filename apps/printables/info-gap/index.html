@@ -588,52 +588,7 @@
             html[data-print="all"] .page-studenta,
             html[data-print="all"] .page-studentb { break-after: page; page-break-after: always; }
 
-            .sheet-header {
-                display: flex;
-                justify-content: space-between;
-                align-items: flex-end;
-                gap: 1rem;
-                margin-bottom: 1rem;
-                padding-bottom: 8px;
-                border-bottom: 4px solid #1e293b;
-                break-inside: avoid;
-            }
-
-            .sheet-title h1 {
-                font-family: 'Fredoka', sans-serif;
-                text-transform: uppercase;
-                font-size: 2rem;
-                line-height: 1.1;
-                margin: 0;
-            }
-
-            .sheet-role {
-                display: inline-block;
-                margin-top: 6px;
-                padding: 2px 12px;
-                font-family: 'Fredoka', sans-serif;
-                font-size: 1rem;
-                font-weight: 700;
-                text-transform: uppercase;
-                letter-spacing: 0.06em;
-                border: 2.5px solid #1e293b;
-                border-radius: 999px;
-            }
-            .role-a { background: #ffe0ea; }
-            .role-b { background: #dcf1ff; }
-            .role-key { background: #d9f8e7; }
-
-            .sheet-meta {
-                display: flex;
-                flex-direction: column;
-                gap: 8px;
-                min-width: 220px;
-                font-size: 1.1rem;
-                font-weight: 700;
-            }
-
-            .meta-line { display: flex; justify-content: space-between; align-items: flex-end; }
-            .meta-line span:last-child { flex-grow: 1; margin-left: 10px; border-bottom: 2px solid #1e293b; }
+            #print-area .kk-print-header { break-inside: avoid; }
 
             .sheet-instruction {
                 margin: 0 0 1rem;
@@ -1067,15 +1022,15 @@
     <!-- PRINT LAYOUT (hidden on screen, filled just before printing) -->
     <div id="print-area" class="hidden">
         <section class="page-studenta">
-            <div class="sheet-header">
-                <div class="sheet-title">
+            <div class="kk-print-header">
+                <div class="kk-print-title">
                     <h1 class="print-title-text">Information Gap</h1>
-                    <span class="sheet-role role-a">Student A</span>
+                    <span class="kk-print-badge kk-badge-pink">Student A</span>
                 </div>
-                <div class="sheet-meta">
-                    <div class="meta-line"><span>Name:</span><span></span></div>
-                    <div class="meta-line"><span>Partner:</span><span></span></div>
-                    <div class="meta-line"><span>Date:</span><span></span></div>
+                <div class="kk-print-meta">
+                    <div class="kk-meta-line"><span>Name:</span><span class="kk-line"></span></div>
+                    <div class="kk-meta-line"><span>Partner:</span><span class="kk-line"></span></div>
+                    <div class="kk-meta-line"><span>Date:</span><span class="kk-line"></span></div>
                 </div>
             </div>
             <p class="sheet-instruction print-instr-text"></p>
@@ -1087,27 +1042,21 @@
             <div class="kk-print-brand-footer" style="margin-top: 14px;">
                 <span class="kk-print-footer-note">Information Gap · Student A</span>
                 <span class="kk-print-brand-mark">
-                    <span class="kk-brand-dots" aria-hidden="true">
-                        <span class="kk-brand-dot" style="background:#ff4785"></span>
-                        <span class="kk-brand-dot" style="background:#ff7e33"></span>
-                        <span class="kk-brand-dot" style="background:#00d063"></span>
-                        <span class="kk-brand-dot" style="background:#1ea7fd"></span>
-                    </span>
                     <span>Made with <strong>KlassKit</strong></span>
                 </span>
             </div>
         </section>
 
         <section class="page-studentb">
-            <div class="sheet-header">
-                <div class="sheet-title">
+            <div class="kk-print-header">
+                <div class="kk-print-title">
                     <h1 class="print-title-text">Information Gap</h1>
-                    <span class="sheet-role role-b">Student B</span>
+                    <span class="kk-print-badge kk-badge-blue">Student B</span>
                 </div>
-                <div class="sheet-meta">
-                    <div class="meta-line"><span>Name:</span><span></span></div>
-                    <div class="meta-line"><span>Partner:</span><span></span></div>
-                    <div class="meta-line"><span>Date:</span><span></span></div>
+                <div class="kk-print-meta">
+                    <div class="kk-meta-line"><span>Name:</span><span class="kk-line"></span></div>
+                    <div class="kk-meta-line"><span>Partner:</span><span class="kk-line"></span></div>
+                    <div class="kk-meta-line"><span>Date:</span><span class="kk-line"></span></div>
                 </div>
             </div>
             <p class="sheet-instruction print-instr-text"></p>
@@ -1119,22 +1068,16 @@
             <div class="kk-print-brand-footer" style="margin-top: 14px;">
                 <span class="kk-print-footer-note">Information Gap · Student B</span>
                 <span class="kk-print-brand-mark">
-                    <span class="kk-brand-dots" aria-hidden="true">
-                        <span class="kk-brand-dot" style="background:#ff4785"></span>
-                        <span class="kk-brand-dot" style="background:#ff7e33"></span>
-                        <span class="kk-brand-dot" style="background:#00d063"></span>
-                        <span class="kk-brand-dot" style="background:#1ea7fd"></span>
-                    </span>
                     <span>Made with <strong>KlassKit</strong></span>
                 </span>
             </div>
         </section>
 
         <section class="page-teacher">
-            <div class="sheet-header">
-                <div class="sheet-title">
+            <div class="kk-print-header">
+                <div class="kk-print-title">
                     <h1 class="print-title-text">Information Gap</h1>
-                    <span class="sheet-role role-key">Teacher Answer Key</span>
+                    <span class="kk-print-badge kk-badge-green">Teacher Answer Key</span>
                 </div>
             </div>
             <p class="key-note">Pink = missing on Student A's sheet · Blue = missing on Student B's sheet. Numbers match the numbered blanks on each sheet.</p>
@@ -1143,12 +1086,6 @@
             <div class="kk-print-brand-footer" style="margin-top: 14px;">
                 <span class="kk-print-footer-note">Information Gap · Teacher Key</span>
                 <span class="kk-print-brand-mark">
-                    <span class="kk-brand-dots" aria-hidden="true">
-                        <span class="kk-brand-dot" style="background:#ff4785"></span>
-                        <span class="kk-brand-dot" style="background:#ff7e33"></span>
-                        <span class="kk-brand-dot" style="background:#00d063"></span>
-                        <span class="kk-brand-dot" style="background:#1ea7fd"></span>
-                    </span>
                     <span>Made with <strong>KlassKit</strong></span>
                 </span>
             </div>

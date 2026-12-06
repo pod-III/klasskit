@@ -844,16 +844,16 @@
             <div id="paper-sheet" class="paper flex flex-col">
 
                 <!-- Header -->
-                <div class="mb-5 pb-4 flex justify-between items-end gap-4 border-b-4 border-dark">
-                    <div class="flex-1 min-w-0">
-                        <h2 id="doc-title" contenteditable="plaintext-only" data-single-line data-field="title" data-placeholder="Click to add a title"
-                            class="mb-2 font-heading text-4xl md:text-5xl uppercase leading-none break-words"></h2>
+                <div class="kk-print-header">
+                    <div class="kk-print-title">
+                        <h1 id="doc-title" contenteditable="plaintext-only" data-single-line data-field="title" data-placeholder="Click to add a title"
+                            class="break-words"></h1>
                         <div id="doc-date" contenteditable="plaintext-only" data-single-line data-field="date" data-placeholder="Date" role="textbox" aria-label="Date"
                             class="text-lg font-extrabold text-slate-500"></div>
                     </div>
-                    <div class="shrink-0 text-base font-extrabold flex flex-col gap-2 min-w-[160px]">
-                        <div class="flex items-end gap-2"><span>Name:</span><span class="flex-1 border-b-2 border-dark h-5"></span></div>
-                        <div class="flex items-end gap-2"><span>Class:</span><span class="flex-1 border-b-2 border-dark h-5"></span></div>
+                    <div class="kk-print-meta">
+                        <div class="kk-meta-line"><span>Name:</span><span class="kk-line"></span></div>
+                        <div class="kk-meta-line"><span>Class:</span><span class="kk-line"></span></div>
                     </div>
                 </div>
 
@@ -904,12 +904,6 @@
                 <div class="kk-print-brand-footer mt-auto pt-3">
                     <span class="kk-print-footer-note">Class Interview Handout</span>
                     <span class="kk-print-brand-mark">
-                        <span class="kk-brand-dots" aria-hidden="true">
-                            <span class="kk-brand-dot" style="background:#ff4785"></span>
-                            <span class="kk-brand-dot" style="background:#ff7e33"></span>
-                            <span class="kk-brand-dot" style="background:#00d063"></span>
-                            <span class="kk-brand-dot" style="background:#1ea7fd"></span>
-                        </span>
                         <span>Made with <strong>KlassKit</strong></span>
                     </span>
                 </div>

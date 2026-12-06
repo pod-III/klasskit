@@ -347,9 +347,9 @@ const AudioEngine = {
 const Theme = {
   colorThemes: (window.KlassKitTheme?.THEMES || [
     {
-      id: 'legacy',
-      label: 'Legacy',
-      tagline: 'Classic KlassKit (Default)',
+      id: 'rainbow',
+      label: 'Rainbow',
+      tagline: 'Colorful KlassKit (Default)',
       swatches: ['#ff4785', '#ff7e33', '#00d063', '#1ea7fd']
     },
     {
@@ -400,7 +400,8 @@ const Theme = {
       tagline: 'Botanical & Calm',
       swatches: ['#183B2B', '#108A4E', '#B5CE4B', '#F4F1E4']
     }
-  ]).map(({ id, label, tagline, swatches }) => ({ id, label, tagline, swatches })),
+  ]).map(({ id, label, tagline, swatches }) => ({ id, label, tagline, swatches }))
+    .sort((a, b) => Number(a.label.includes(' ')) - Number(b.label.includes(' '))),
 
   load() {
     if (window.KlassKitTheme?.applyMode) {
@@ -433,7 +434,7 @@ const Theme = {
   },
 
   getColorTheme() {
-    const fallback = window.KlassKitTheme?.DEFAULT_THEME || 'legacy';
+    const fallback = window.KlassKitTheme?.DEFAULT_THEME || 'rainbow';
     const saved = Storage.get(CONFIG.storageKeys.colorTheme, fallback);
     if (window.KlassKitTheme?.normalizeThemeId) {
       const normalized = window.KlassKitTheme.normalizeThemeId(saved, false);
@@ -449,7 +450,7 @@ const Theme = {
     const themeId = this.getColorTheme();
     if (window.KlassKitTheme?.applyColorTheme) {
       window.KlassKitTheme.applyColorTheme(themeId);
-    } else if (themeId === 'legacy') {
+    } else if (themeId === 'rainbow') {
       document.documentElement.removeAttribute('data-theme');
     } else {
       document.documentElement.setAttribute('data-theme', themeId);
@@ -457,7 +458,7 @@ const Theme = {
   },
 
   setColorTheme(themeId) {
-    const fallback = window.KlassKitTheme?.DEFAULT_THEME || 'legacy';
+    const fallback = window.KlassKitTheme?.DEFAULT_THEME || 'rainbow';
     const valid = window.KlassKitTheme?.normalizeThemeId
       ? window.KlassKitTheme.normalizeThemeId(themeId, false)
       : (this.colorThemes.some(t => t.id === themeId) ? themeId : fallback);
@@ -476,7 +477,7 @@ const Theme = {
     if (!iframe) return;
     const isDark = document.documentElement.classList.contains('dark');
     const colorTheme = this.getColorTheme();
-    const defaultTheme = window.KlassKitTheme?.DEFAULT_THEME || 'legacy';
+    const defaultTheme = window.KlassKitTheme?.DEFAULT_THEME || 'rainbow';
     try {
       const root = iframe.contentDocument?.documentElement;
       if (root) {
@@ -589,7 +590,7 @@ const HubSettings = {
       ViewMode.set('icons');
     }
     if (typeof Theme !== 'undefined' && Theme.setColorTheme) {
-      Theme.setColorTheme(window.KlassKitTheme?.DEFAULT_THEME || 'legacy');
+      Theme.setColorTheme(window.KlassKitTheme?.DEFAULT_THEME || 'rainbow');
     }
     Storage.set(CONFIG.storageKeys.timerDuration, 300);
     if (typeof Timer !== 'undefined' && !Timer.running && Timer.setDuration) {

@@ -1,6 +1,74 @@
 const { test, expect } = require('@playwright/test');
 
 test.describe('KlassKit Hub & Landing', () => {
+  for (const oldId of ['legacy', 'classic']) {
+    test(`migrates the ${oldId} palette to Rainbow`, async ({ page }) => {
+      await page.addInitScript((theme) => {
+        localStorage.setItem('kk_mode', 'sandbox');
+        localStorage.setItem('klasskit_colorTheme', JSON.stringify(theme));
+        localStorage.setItem('theme_hub', JSON.stringify('light'));
+      }, oldId);
+
+      await page.goto('/hub.html', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('klasskit_colorTheme'))))
+        .toBe('rainbow');
+      expect(await page.evaluate(() => window.KlassKitTheme.getColorTheme())).toBe('rainbow');
+    });
+  }
+
+  test('shows one-word themes first and keeps Rainbow as the default palette', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('kk_mode', 'sandbox');
+      localStorage.setItem('klasskit_colorTheme', JSON.stringify('rainbow'));
+    });
+    await page.goto('/hub.html', { waitUntil: 'domcontentloaded' });
+
+    const choices = page.locator('#hub-palette-menu-list button[data-theme-id]');
+    await expect(choices).toHaveCount(9);
+    expect(await choices.evaluateAll(buttons => buttons.map(button => button.dataset.themeId)))
+      .toEqual(['rainbow', 'earthy', 'sky', 'forest', 'sunset-coral', 'berry-pop', 'solaris-gold', 'cobalt-lime', 'paper']);
+    await expect(choices.first()).toHaveAttribute('aria-checked', 'true');
+    await expect(choices.first()).toContainText('Rainbow');
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+
+    await page.evaluate(() => {
+      const palette = window.HubSettings.sections
+        .find(section => section.id === 'appearance').controls
+        .find(control => control.id === 'color-theme');
+      if (palette.options.map(option => option.id).join(',') !==
+          window.KlassKitTheme.THEMES.map(theme => theme.id).join(',')) {
+        throw new Error('Settings palette order does not match the theme picker');
+      }
+    });
+
+    await page.evaluate(() => {
+      const iframe = document.createElement('iframe');
+      iframe.id = 'theme-test-iframe';
+      document.getElementById('tab-content-area').appendChild(iframe);
+      Theme.setColorTheme('sky');
+    });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'sky');
+    await expect(page.frameLocator('#theme-test-iframe').locator('html')).toHaveAttribute('data-theme', 'sky');
+    await page.evaluate(() => Theme.setColorTheme('rainbow'));
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+    await expect(page.frameLocator('#theme-test-iframe').locator('html')).not.toHaveAttribute('data-theme');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('klasskit_colorTheme'))))
+      .toBe('rainbow');
+  });
+
+  test('applies Rainbow and older default IDs in the standalone app bootstrap', async ({ page }) => {
+    await page.goto('/apps/printables/domino-maker/index.html', { waitUntil: 'domcontentloaded' });
+    const themes = await page.evaluate(() => {
+      return ['legacy', 'classic', 'rainbow', 'sky'].map(theme => {
+        document.documentElement.dataset.theme = 'forest';
+        window.KlassKitBootstrap.applyTheme(null, false, theme);
+        return document.documentElement.getAttribute('data-theme');
+      });
+    });
+    expect(themes).toEqual([null, null, null, 'sky']);
+  });
+
   test('applies Earthy, Sky, and Forest color themes with light/dark tokens', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript(() => {

@@ -1264,7 +1264,7 @@ const SettingsModal = {
         grid.setAttribute('role', 'group');
         grid.setAttribute('aria-label', control.label);
 
-        const currentVal = String(control.get?.() ?? 'legacy');
+        const currentVal = String(control.get?.() ?? 'rainbow');
         (control.options || []).forEach(opt => {
           const isSelected = String(opt.id) === currentVal;
           const btn = document.createElement('button');
@@ -1360,7 +1360,7 @@ const SettingsModal = {
         const sel = content.querySelector(`select[data-control-id="${safeId}"]`);
         if (sel) sel.value = String(control.get?.() ?? '');
       } else if (control.type === 'palette') {
-        const currentVal = String(control.get?.() ?? 'legacy');
+        const currentVal = String(control.get?.() ?? 'rainbow');
         content.querySelectorAll(`button[data-control-id="${safeId}"]`).forEach(btn => {
           const active = btn.dataset.value === currentVal;
           btn.setAttribute('aria-pressed', String(active));

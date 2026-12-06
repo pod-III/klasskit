@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* --- Color Palette (Legacy Classic Default - Light) --- */
+    /* --- Color Palette (Rainbow Default - Light) --- */
     --color-pink-rgb: 255 71 133;
     --color-orange-rgb: 255 126 51;
     --color-green-rgb: 0 208 99;
@@ -58,7 +58,7 @@
     --logo-pencil-bottom: var(--logo-pencil-lower);
     --logo-ink: var(--logo-stroke);
 
-    /* --- Dynamic Logo Tokens (Legacy Classic Default - Light) --- */
+    /* --- Dynamic Logo Tokens (Rainbow Default - Light) --- */
     --logo-bg: #FFFFFF;
     --logo-ruler: #FF8A1E;
     --logo-pencil: #00D063;
@@ -147,7 +147,7 @@
     --z-tooltip: 70;
   }
 
-  /* --- Dark Mode Overrides (Legacy Classic Default - OLED Slate) --- */
+  /* --- Dark Mode Overrides (Rainbow Default - OLED Slate) --- */
   .dark {
     --color-pink-rgb: 255 71 133;
     --color-orange-rgb: 255 126 51;

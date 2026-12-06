@@ -73,6 +73,7 @@
     <script defer src="https://unpkg.com/lucide@1.16.0"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
     <script defer src="./script.js?v=2"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
@@ -317,7 +318,7 @@
 
     <!-- Setup Lesson Modal -->
     <div id="setupModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="setupModalTitle">
-        <div class="glass-surface w-full max-w-2xl p-6 sm:p-8 animate-su-pop max-h-[90vh] overflow-y-auto">
+        <div class="glass-surface w-full max-w-5xl p-6 sm:p-8 animate-su-pop max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between gap-3 mb-4">
                 <div class="flex items-center gap-2.5">
                     <div class="w-10 h-10 rounded-xl bg-orange text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center shrink-0">
@@ -337,6 +338,11 @@
                 </button>
             </div>
 
+            <div class="setup-layout">
+            <aside class="sets-sidebar" aria-label="Saved sentence sets">
+                <div id="sets-library-slot" class="h-full min-h-0"></div>
+            </aside>
+            <div>
             <div class="mb-4">
                 <span class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
                     Quick Presets
@@ -371,6 +377,7 @@
                     placeholder="The cat sat on the mat.&#10;She is reading a book.&#10;Where are you going?"
                     class="w-full p-4 rounded-2xl border-3 border-dark dark:border-slate-500 bg-white dark:bg-slate-900/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 font-semibold text-base leading-relaxed resize-y shadow-inner-hard transition-colors focus:border-blue"
                 ></textarea>
+                <p class="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-2">Changes are kept as a draft until saved to a set.</p>
             </div>
 
             <div class="flex flex-col sm:flex-row justify-end gap-3">
@@ -379,7 +386,7 @@
                     onclick="App.closeSetupModal()"
                     class="btn-chunky px-5 py-3 rounded-xl bg-white dark:bg-slate-800 text-slate-800 dark:text-white border-3 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-sm font-bold uppercase tracking-wider"
                 >
-                    Cancel
+                    Close
                 </button>
                 <button
                     type="button"
@@ -389,6 +396,8 @@
                     <i data-lucide="play" class="w-4 h-4"></i>
                     <span>Save &amp; Play</span>
                 </button>
+            </div>
+            </div>
             </div>
         </div>
     </div>

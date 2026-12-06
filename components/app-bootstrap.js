@@ -15,9 +15,10 @@
     chalk: '#f8fafc',
   };
 
-  const DEFAULT_THEME = 'legacy';
+  const DEFAULT_THEME = 'rainbow';
   const LEGACY_THEME_MAP = {
-    classic: 'legacy',
+    classic: 'rainbow',
+    legacy: 'rainbow',
     pastel: 'berry-pop',
     botanical: 'sunset-coral',
     oceanic: 'cobalt-lime',
@@ -29,7 +30,7 @@
     'solaris-gold',
     'cobalt-lime',
     'paper',
-    'legacy',
+    'rainbow',
     'earthy',
     'sky',
     'forest',

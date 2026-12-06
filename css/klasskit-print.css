@@ -150,27 +150,6 @@
     color: #1e293b;
 }
 
-:where(.kk-brand-dots) {
-    display: inline-flex;
-}
-
-.kk-brand-dots {
-    align-items: center;
-    gap: 3px;
-}
-
-:where(.kk-brand-dot) {
-    display: inline-block;
-}
-
-.kk-brand-dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 9999px;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-}
-
 .kk-print-badge.hidden,
 .kk-print-header.hidden,
 .kk-print-brand-footer.hidden,
@@ -183,8 +162,7 @@
     .kk-print-header,
     .kk-print-brand-footer,
     .kk-print-badge,
-    .kk-print-brand-mark,
-    .kk-brand-dot {
+    .kk-print-brand-mark {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
     }

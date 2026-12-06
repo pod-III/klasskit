@@ -1,6 +1,12 @@
 // KlassKit Admin — Users, Data Details, Studio & On-Demand Inspection Modals
 
 const USER_DEFAULT_STORAGE_LIMIT = 10 * 1024 * 1024
+let selectedProfileId = null
+let profileSearchTimeout = null
+let profileSearchSeq = 0
+let profileDetailSeq = 0
+let profileCharts = []
+let profileChartData = null
 
 // ── SHARED UI & CLIPBOARD HELPERS ──
 function updateSearchClearBtn() {
@@ -174,9 +180,9 @@ async function filterDataByUser(userId, preferredTool = '') {
     if (toolFilter) {
         if (preferredTool) {
             const targetCanonical = resolveCanonicalToolId(preferredTool)
-            const matchedOption = Array.from(toolFilter.options).find(
-                o => o.value && (o.value === preferredTool || resolveCanonicalToolId(o.value) === targetCanonical)
-            )
+            const options = Array.from(toolFilter.options)
+            const matchedOption = options.find(o => o.value === preferredTool) ||
+                options.find(o => o.value && resolveCanonicalToolId(o.value) === targetCanonical)
             toolFilter.value = matchedOption ? matchedOption.value : ''
         } else {
             toolFilter.value = ''
@@ -978,10 +984,207 @@ function closeViewModal() {
     lastViewModalCopyText = ''
 }
 
+function scheduleProfileSearch() {
+    clearTimeout(profileSearchTimeout)
+    const seq = ++profileSearchSeq
+    const search = document.getElementById('profile-search').value.trim()
+    const results = document.getElementById('profile-search-results')
+    if (!search) {
+        results.innerHTML = ''
+        return
+    }
+    results.textContent = 'Searching users…'
+    profileSearchTimeout = setTimeout(() => searchProfiles(search, seq), 300)
+}
+
+async function searchProfiles(search, seq) {
+    const results = document.getElementById('profile-search-results')
+    const { data, error } = await callAdminRpc('admin_search_profiles', {
+        p_search: search,
+        p_selected_ids: [],
+        p_limit: 50
+    })
+    if (seq !== profileSearchSeq) return
+    if (error || !data || !Array.isArray(data.matches)) {
+        results.innerHTML = '<p class="text-xs text-pink">Failed to search users.</p>'
+        return
+    }
+    if (!data.matches.length) {
+        results.innerHTML = '<p class="text-xs text-ink-muted">No matching users found.</p>'
+        return
+    }
+    results.innerHTML = data.matches.map(profile => `
+        <button type="button" onclick="viewUser('${escapeJsAttr(profile.id)}')"
+            class="w-full text-left px-3 py-2 rounded-xl hover:bg-surface-muted text-sm text-ink">
+            <span class="font-bold">${escapeHtml(profile.display_name || 'Unknown')}</span>
+            <span class="text-xs text-ink-muted">${escapeHtml(profile.email || profile.id)}</span>
+        </button>`).join('') +
+        (data.matches.length === 50 ? '<p class="text-xs text-ink-muted">Showing up to 50 results. Refine your search to find others.</p>' : '')
+}
+
+function destroyProfileCharts() {
+    profileCharts.forEach(chart => chart.destroy())
+    profileCharts = []
+}
+
+function renderProfileCharts() {
+    destroyProfileCharts()
+    if (!profileChartData) return
+
+    const colors = getAdminChartColors()
+    const { tools, activity } = profileChartData
+    const toolCanvas = document.getElementById('profile-tools-chart')
+    if (toolCanvas && tools.length) {
+        profileCharts.push(new Chart(toolCanvas, {
+            type: 'bar',
+            data: {
+                labels: tools.slice(0, 10).map(item => item.meta.name),
+                datasets: [{
+                    label: 'Recorded activity',
+                    data: tools.slice(0, 10).map(item => item.count),
+                    backgroundColor: tools.slice(0, 10).map(item => item.meta.color),
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { beginAtZero: true, ticks: { color: colors.tickColor, precision: 0 }, grid: { color: colors.gridColor } },
+                    y: { ticks: { color: colors.yLabelColor }, grid: { display: false } }
+                }
+            }
+        }))
+    }
+
+    const activityCanvas = document.getElementById('profile-activity-chart')
+    if (activityCanvas && activity.length) {
+        profileCharts.push(new Chart(activityCanvas, {
+            type: 'bar',
+            data: {
+                labels: activity.map(item => {
+                    const date = new Date(`${item.date}T12:00:00`)
+                    return isNaN(date.getTime()) ? item.date : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+                }),
+                datasets: [
+                    { label: 'Saved records / items', data: activity.map(item => Number(item.saves) || 0), backgroundColor: '#1ea7fd', borderRadius: 3 },
+                    { label: 'Tab history / sessions', data: activity.map(item => Number(item.logs) || 0), backgroundColor: '#ff7e33', borderRadius: 3 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: colors.tickColor } } },
+                scales: {
+                    x: { stacked: true, ticks: { color: colors.tickColor }, grid: { display: false } },
+                    y: { stacked: true, beginAtZero: true, ticks: { color: colors.tickColor, precision: 0 }, grid: { color: colors.gridColor } }
+                }
+            }
+        }))
+    }
+}
+
+function profileOverview(userId, data) {
+    const toolGroups = new Map()
+    ;(Array.isArray(data.canonical_counts) ? data.canonical_counts : []).forEach(item => {
+        const meta = getToolMeta(item.canonical_tool)
+        if (!toolGroups.has(meta.id)) {
+            toolGroups.set(meta.id, { meta, keys: [], count: 0, saves: 0, tab_opens: 0, last_ts: null })
+        }
+        const tool = toolGroups.get(meta.id)
+        tool.keys.push(item.canonical_tool)
+        tool.count += Number(item.count) || 0
+        tool.saves = tool.saves == null || item.saves == null ? null : tool.saves + (Number(item.saves) || 0)
+        tool.tab_opens = tool.tab_opens == null || item.tab_opens == null ? null : tool.tab_opens + (Number(item.tab_opens) || 0)
+        if (parseTimestampMs(item.last_ts) > parseTimestampMs(tool.last_ts)) tool.last_ts = item.last_ts
+    })
+    const tools = Array.from(toolGroups.values()).sort((a, b) => b.count - a.count || a.meta.name.localeCompare(b.meta.name))
+    const activity = Array.isArray(data.activity_breakdown) ? data.activity_breakdown : []
+    profileChartData = { tools, activity }
+    const total = tools.reduce((sum, item) => sum + item.count, 0)
+    const activityTotal = activity.reduce((sum, item) => sum + (Number(item.total) || 0), 0)
+    const formatCount = value => Number(value).toLocaleString()
+
+    return `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="neo bg-surface-muted p-4 border-2 border-line-muted">
+                <div class="text-[10px] text-ink-muted uppercase font-black mb-1">Top tool by recorded activity</div>
+                <div class="font-heading text-lg text-blue">${tools.length ? escapeHtml(tools[0].meta.name) : '—'}</div>
+                <div class="text-xs text-ink-muted">${tools.length ? `${formatCount(tools[0].count)} recorded` : 'No tool activity'}</div>
+            </div>
+            <div class="neo bg-surface-muted p-4 border-2 border-line-muted">
+                <div class="text-[10px] text-ink-muted uppercase font-black mb-1">Tools with activity</div>
+                <div class="font-heading text-lg text-orange">${formatCount(tools.length)}</div>
+                <div class="text-xs text-ink-muted">${formatCount(total)} recorded across tools</div>
+            </div>
+            <div class="neo bg-surface-muted p-4 border-2 border-line-muted">
+                <div class="text-[10px] text-ink-muted uppercase font-black mb-1">Recorded in last 14 days</div>
+                <div class="font-heading text-lg text-green">${activity.length ? formatCount(activityTotal) : '—'}</div>
+                <div class="text-xs text-ink-muted">${activity.length ? 'Based on recorded timestamps' : 'Not available'}</div>
+            </div>
+            <div class="neo bg-surface-muted p-4 border-2 border-line-muted">
+                <div class="text-[10px] text-ink-muted uppercase font-black mb-1">Account created</div>
+                <div class="font-heading text-lg text-pink">${data.profile.created_at && parseTimestampMs(data.profile.created_at) ? escapeHtml(new Date(parseTimestampMs(data.profile.created_at)).toLocaleDateString()) : '—'}</div>
+                <div class="text-xs text-ink-muted">Last sign-in: ${data.profile.last_sign_in_at && parseTimestampMs(data.profile.last_sign_in_at) ? escapeHtml(new Date(parseTimestampMs(data.profile.last_sign_in_at)).toLocaleDateString()) : '—'}</div>
+            </div>
+        </div>
+        <p class="text-xs text-ink-muted">Recorded activity combines saved records or items with available tab history. It is not time spent or a complete count of uses: saved records use their latest timestamp and tab history may retain only the latest open per tool.</p>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div class="neo bg-surface-muted p-4 border-2 border-line-muted">
+                <h3 class="font-heading text-sm text-ink">Most active tools</h3>
+                <p class="text-xs text-ink-muted mb-3">Top 10 by all-time recorded activity, excluding sessions.</p>
+                ${tools.length ? '<div class="h-64"><canvas id="profile-tools-chart" role="img" aria-label="Top tools by recorded activity; full values are listed in the tool breakdown below"></canvas></div>' : '<p class="text-xs text-ink-muted py-6">No tool activity recorded.</p>'}
+            </div>
+            <div class="neo bg-surface-muted p-4 border-2 border-line-muted">
+                <h3 class="font-heading text-sm text-ink">Recorded activity over time</h3>
+                <p class="text-xs text-ink-muted mb-3">Last 14 days, grouped by the timestamps currently available. Includes sessions.</p>
+                ${activity.length ? `
+                <div class="h-64"><canvas id="profile-activity-chart" role="img" aria-label="Recorded activity over the last 14 days; daily values are available below"></canvas></div>
+                <details class="mt-3 text-xs text-ink-muted">
+                    <summary class="cursor-pointer font-bold text-ink">Daily values</summary>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left mt-2">
+                            <thead><tr class="border-b border-line-muted"><th class="p-2">Date</th><th class="p-2">Saved items</th><th class="p-2">Tab history / sessions</th><th class="p-2">Total</th></tr></thead>
+                            <tbody>${activity.map(item => `<tr class="border-b border-line-muted"><td class="p-2">${escapeHtml(item.date)}</td><td class="p-2 font-mono">${formatCount(Number(item.saves) || 0)}</td><td class="p-2 font-mono">${formatCount(Number(item.logs) || 0)}</td><td class="p-2 font-mono">${formatCount(Number(item.total) || 0)}</td></tr>`).join('')}</tbody>
+                        </table>
+                    </div>
+                </details>` : '<p class="text-xs text-ink-muted py-6">Daily activity is not available from this server.</p>'}
+            </div>
+        </div>
+        <div class="neo bg-surface-muted p-4 border-2 border-line-muted">
+            <h3 class="font-heading text-sm text-ink mb-1">Adopted Tools & Activity Volume (${tools.length})</h3>
+            <p class="text-xs text-ink-muted mb-3">All-time ranking. Select a tool key to inspect its data. A dash means the server did not provide that breakdown.</p>
+            ${tools.length ? `
+            <div class="overflow-x-auto">
+                <table id="profile-tool-breakdown" class="w-full text-xs text-left">
+                    <thead><tr class="border-b border-line-muted text-ink-muted">
+                        <th class="p-2">Tool</th><th class="p-2">Recorded</th><th class="p-2">Saved items</th><th class="p-2">Tab history</th><th class="p-2">Latest</th>
+                    </tr></thead>
+                    <tbody>${tools.map(item => `
+                        <tr class="border-b border-line-muted">
+                            <td class="p-2"><div class="font-bold text-ink">${escapeHtml(item.meta.name)}</div><div class="text-ink-muted">${escapeHtml(item.meta.category)} · ${item.keys.map(key => `<button type="button" onclick="filterDataByUser('${escapeJsAttr(userId)}', '${escapeJsAttr(key)}')" class="text-blue hover:underline">${escapeHtml(key)}</button>`).join(', ')}</div></td>
+                            <td class="p-2 font-mono">${formatCount(item.count)}</td>
+                            <td class="p-2 font-mono">${item.saves == null ? '—' : formatCount(item.saves)}</td>
+                            <td class="p-2 font-mono">${item.tab_opens == null ? '—' : formatCount(item.tab_opens)}</td>
+                            <td class="p-2 whitespace-nowrap">${parseTimestampMs(item.last_ts) ? escapeHtml(new Date(parseTimestampMs(item.last_ts)).toLocaleString()) : '—'}</td>
+                        </tr>`).join('')}</tbody>
+                </table>
+            </div>` : '<p class="text-xs text-ink-muted">No tool activity recorded.</p>'}
+        </div>`
+}
+
 // ── VIEW USER (On-Demand RPC) ──
 async function viewUser(userId) {
-    const cached = allProfiles[userId] || {}
-    showModalLoading(`${cached.display_name || String(userId).slice(0, 8)} — Profile Details`, `UID: ${userId}`)
+    selectedProfileId = userId
+    const seq = ++profileDetailSeq
+    if (currentView !== 'profile') {
+        closeViewModal()
+        setView('profile')
+        document.getElementById('admin-main-scroll').scrollTo({ top: 0 })
+    }
+    const detail = document.getElementById('profile-detail')
+    destroyProfileCharts()
+    profileChartData = null
+    detail.innerHTML = '<p class="text-xs text-ink-muted">Loading user profile…</p>'
 
     let data = null
     let error = null
@@ -1001,15 +1204,16 @@ async function viewUser(userId) {
     } else {
         ;({ data, error } = await callAdminRpc('admin_get_user_detail', { p_user_id: userId }))
     }
+    if (seq !== profileDetailSeq) return
     if (error || !data?.profile) {
-        return showModalError('User Profile', `UID: ${userId}`, error?.message || 'Profile not found')
+        detail.innerHTML = `<p class="text-pink text-xs">${escapeHtml(error?.message || 'Profile not found')}</p>`
+        return
     }
 
     const profile = data.profile
     allProfiles[userId] = { ...(allProfiles[userId] || {}), ...profile }
 
     const counts = data.counts || {}
-    const canonicalList = Array.isArray(data.canonical_counts) ? data.canonical_counts : []
     const recentNotes = Array.isArray(data.recent_notes) ? data.recent_notes : []
     const openTabs = Array.isArray(data.open_tabs) ? data.open_tabs : []
     const recentSessions = Array.isArray(data.recent_sessions) ? data.recent_sessions : []
@@ -1049,6 +1253,8 @@ async function viewUser(userId) {
                     <i data-lucide="database" class="w-3.5 h-3.5"></i> View User's Data →
                 </button>
             </div>
+
+            ${profileOverview(userId, data)}
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div class="neo bg-surface-muted p-3.5 border-2 border-line-muted">
@@ -1125,28 +1331,6 @@ async function viewUser(userId) {
                     </div>
                 </div>
             </div>` : ''}
-
-            <div class="neo bg-surface-muted p-4 border-2 border-line-muted">
-                <h3 class="font-heading text-sm text-ink mb-3 flex items-center gap-2">
-                    <i data-lucide="grid-2x2" class="w-4 h-4 text-blue"></i>
-                    Adopted Tools & Activity Volume (${canonicalList.length})
-                    <span class="text-[10px] font-body font-normal text-ink-muted ml-auto">Click tool to inspect</span>
-                </h3>
-                ${canonicalList.length ? `
-                <div class="flex flex-wrap gap-2">
-                    ${canonicalList.map(item => {
-                        const cid = item.canonical_tool
-                        const meta = getToolMeta(cid)
-                        const hasBreakdown = item.saves !== undefined || item.tab_opens !== undefined
-                        const countText = hasBreakdown
-                            ? `(${Number(item.count) || 0} · ${Number(item.saves) || 0}S / ${Number(item.tab_opens) || 0}O)`
-                            : `(${Number(item.count) || 0})`
-                        return `<button type="button" onclick="filterDataByUser('${escapeJsAttr(userId)}', '${escapeJsAttr(cid)}')"
-                            class="chip bg-blue/10 text-blue border-blue/40 hover:bg-blue/20 transition-colors cursor-pointer">${escapeHtml(meta.name)} <span class="ml-1 opacity-80 font-mono">${countText}</span></button>`
-                    }).join('')}
-                </div>
-                ` : '<div class="text-xs text-ink-muted italic">No tool activity</div>'}
-            </div>
 
             ${openTabs.length ? `
             <div class="neo bg-surface-muted p-4 border-2 border-line-muted">
@@ -1231,12 +1415,12 @@ async function viewUser(userId) {
 
     const roleLabel = role === 'pro' ? '⭐ PRO USER' : role === 'admin' ? '🛡️ ADMIN' : '👤 USER'
     const lastActiveStr = profile.last_active_ts ? formatTs(profile.last_active_ts) : 'Never'
-    setViewModalState({
-        title: `${name} — Profile Details`,
-        sub: `Role: ${roleLabel} · Last Active: ${lastActiveStr}`,
-        html,
-        copyText: ''
-    })
+    detail.innerHTML = `<div class="mb-4">
+        <h2 class="font-heading text-lg text-ink">${escapeHtml(name)} — Profile Details</h2>
+        <p class="text-xs text-ink-muted">Role: ${escapeHtml(roleLabel)} · Last Active: ${escapeHtml(lastActiveStr)}</p>
+    </div>${html}`
+    lucide.createIcons({ root: detail })
+    renderProfileCharts()
 }
 
 // ── DELETE MODAL ──

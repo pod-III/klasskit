@@ -179,6 +179,26 @@
   display: flex;
 }
 
+.setup-layout {
+  display: grid;
+  gap: 1rem;
+}
+
+.sets-sidebar {
+  height: 14rem;
+  min-height: 0;
+}
+
+@media (min-width: 768px) {
+  .setup-layout {
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  }
+
+  .sets-sidebar {
+    height: 24rem;
+  }
+}
+
 /* --- Toast Banner --- */
 #toastBanner {
   position: fixed;

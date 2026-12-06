@@ -216,7 +216,7 @@ function setView(view) {
         toggleSidebar()
     }
 
-    ['dashboard', 'users', 'data-details', 'logs', 'announcements', 'cloud', 'settings'].forEach(v => {
+    ['dashboard', 'users', 'profile', 'data-details', 'logs', 'announcements', 'cloud', 'settings'].forEach(v => {
         const viewEl = document.getElementById('view-' + v)
         if (viewEl) viewEl.classList.toggle('hidden', v !== view)
 
@@ -224,6 +224,7 @@ function setView(view) {
             const titles = {
                 dashboard: 'Dashboard',
                 users: 'User Management',
+                profile: 'User Profile',
                 'data-details': 'Data Details',
                 logs: 'Audit Logs',
                 announcements: 'Announcements',
@@ -243,6 +244,7 @@ function setView(view) {
     })
     currentView = view
     if (view === 'dashboard') updateStats()
+    if (view === 'profile' && typeof renderProfileCharts === 'function') renderProfileCharts()
     if (view === 'users' && typeof loadUsersView === 'function') loadUsersView()
     if (view === 'data-details' && typeof loadDataDetailsTab === 'function') loadDataDetailsTab(true)
     if (view === 'cloud' && typeof renderCloudTable === 'function') renderCloudTable()

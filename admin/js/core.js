@@ -3,6 +3,7 @@
 let allProfiles = {} // Incremental cache for display names/emails across views & modals
 let allAnnouncements = []
 let dashboardSummary = null
+let dashboardSummaryContext = null
 let allGamesCatalog = []
 let catalogLoaded = false
 let healthyTablesCount = 0
@@ -424,21 +425,25 @@ async function loadDashboardSummary() {
     const excludedIds = getValidExcludedUserIds()
     const catalogPromise = loadGamesCatalog()
 
+    const timezoneOffset = getLocalTzOffsetMin()
     const baseParams = {
         p_excluded_ids: excludedIds,
         p_days: chartDaysWindow || 14
     }
     let data = null
     let error = null
+    let usedTimezone = false
 
     if (adminRpcCapabilities.dashboardTz) {
+        usedTimezone = true
         ;({ data, error } = await callAdminRpc('admin_dashboard_summary', {
             ...baseParams,
-            p_tz_offset_min: getLocalTzOffsetMin()
+            p_tz_offset_min: timezoneOffset
         }, { silent: true }))
 
         if (error?.code === 'PGRST202') {
             adminRpcCapabilities.dashboardTz = false
+            usedTimezone = false
             ;({ data, error } = await callAdminRpc('admin_dashboard_summary', baseParams))
         } else if (error) {
             console.error('[AdminRPC] admin_dashboard_summary failed:', error)
@@ -456,6 +461,12 @@ async function loadDashboardSummary() {
     }
 
     dashboardSummary = data
+    dashboardSummaryContext = {
+        loaded_at: new Date().toISOString(),
+        chart_days: baseParams.p_days,
+        excluded_user_ids: excludedIds,
+        timezone_offset_minutes: usedTimezone ? timezoneOffset : null
+    }
     totalQueriedTables = data.healthy_tables || 21
     healthyTablesCount = data.healthy_tables || 21
 
@@ -480,9 +491,42 @@ async function loadDashboardSummary() {
     return true
 }
 
+function exportDashboardSummary() {
+    if (!dashboardSummary || !dashboardSummaryContext) {
+        showToast('Dashboard data is not available to export', 'error')
+        return
+    }
+    const exportedAt = new Date()
+    const payload = {
+        format: 'klasskit_admin_dashboard',
+        version: 1,
+        exported_at: exportedAt.toISOString(),
+        context: dashboardSummaryContext,
+        summary: dashboardSummary
+    }
+    let url
+    let link
+    try {
+        url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }))
+        link = document.createElement('a')
+        link.href = url
+        link.download = `klasskit-dashboard-${exportedAt.toISOString().slice(0, 10)}.json`
+        document.body.appendChild(link)
+        link.click()
+    } catch (error) {
+        console.error('[Admin] Failed to export dashboard:', error)
+        showToast('Failed to export dashboard data', 'error')
+    } finally {
+        if (link) link.remove()
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
+}
+
 async function refreshCurrentView() {
     if (currentView === 'users' && typeof loadUsersView === 'function') {
         await loadUsersView()
+    } else if (currentView === 'profile' && selectedProfileId) {
+        await viewUser(selectedProfileId)
     } else if (currentView === 'data-details' && typeof loadDataDetailsTab === 'function') {
         await loadDataDetailsTab(true)
     } else if (currentView === 'cloud' && typeof renderCloudTable === 'function') {

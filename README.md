@@ -4,7 +4,7 @@
 ![Activities](https://img.shields.io/badge/activities-84%20Active-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-Active%20Development-orange?style=for-the-badge)
 ![Aesthetic](https://img.shields.io/badge/aesthetic-Soft%20Brutalism-pink?style=for-the-badge)
-![Themes](https://img.shields.io/badge/themes-6%20Palettes%20%2B%20Dark%20Mode-purple?style=for-the-badge)
+![Themes](https://img.shields.io/badge/themes-9%20Palettes%20%2B%20Dark%20Mode-purple?style=for-the-badge)
 
 KlassKit is a curated, **no-build ecosystem of 84 active interactive tools, printables, and classroom games** (plus 0 modules in active development) built for ELT (English Language Teaching) and modern classrooms. Tailored for students aged 3–18, it turns any browser into a fast, zero-installation teaching workspace optimized for classroom projectors and 1366×768 Chromebooks.
 
@@ -16,7 +16,7 @@ KlassKit is a curated, **no-build ecosystem of 84 active interactive tools, prin
 
 - [🌟 The KlassKit Experience](#-the-klasskit-experience)
 - [🛡️ Operating Modes: Sandbox vs. Cloud & Storage Isolation](#️-operating-modes-sandbox-vs-cloud--storage-isolation)
-- [🎨 Design System: Soft Brutalism & 6-Theme Engine](#-design-system-soft-brutalism--6-theme-engine)
+- [🎨 Design System: Soft Brutalism & 9-Theme Engine](#-design-system-soft-brutalism--9-theme-engine)
 - [🏗️ System Architecture & Core Subsystems](#️-system-architecture--core-subsystems)
 - [🧩 The KlassKit Library (84 Active Modules)](#-the-klasskit-library)
 - [🛡️ Admin Panel](#️-admin-panel)
@@ -41,7 +41,7 @@ KlassKit isn't a loose folder of widgets—it is a unified classroom workspace d
 - **📑 Multi-Tab Workspace, Tab Groups & Split Screen**: Keep up to **20 persistent activity tabs** open (`openTabs`), organize them into **8 color-coded collapsible tab groups** (`tabGroups`: Blue, Pink, Green, Orange, Purple, Teal, Red, Amber), drag-reorder tabs, or run two tools side-by-side in **Split Screen** (stacking vertically on mobile).
 - **🔍 Discovery, Pinning & View Modes**: Press `/` anywhere to fuzzy-search across titles, descriptions, and tags. Switch between **Icons**, **Cards**, and **List** layouts, filter by category/difficulty/tags, sort (`A–Z`, `Z–A`, `Recently Used`, `Pinned First`), pin favorite activities, and resume from the **Recently Used** bar (up to 5 recent apps).
 - **⏱️ Universal Floating Timer & Focus Mode**: Draggable countdown timer floating above every workspace tab with `1m`, `2m`, `3m`, `5m`, and `10m` presets, custom durations, synthesized Web Audio alarm, and distraction-free Focus Mode.
-- **⚙️ Hub Settings & Theme Picker**: Structured 4-section settings modal (`Appearance`, `Library & Tabs`, `Audio & Timer`, `Data & Controls`) supporting 6 color palettes, Blackboard Dark Mode, Reduce Motion (`klasskit_reduceMotion`), synthesized UI click SFX (`AudioEngine`), live Announcements, a 10 MB storage usage meter, and the integrated **Media Manager**.
+- **⚙️ Hub Settings & Theme Picker**: Structured 4-section settings modal (`Appearance`, `Library & Tabs`, `Audio & Timer`, `Data & Controls`) supporting 9 color palettes, Blackboard Dark Mode, Reduce Motion (`klasskit_reduceMotion`), synthesized UI click SFX (`AudioEngine`), live Announcements, a 10 MB storage usage meter, and the integrated **Media Manager**.
 - **📚 Standardized App Tooling**:
   - **My Library (`components/sets-library.js`)**: Local-first workspace auto-persistence, optional inline saved-set sidebar or slide-over set drawer, Save/Rename/Save-as-Copy modal, `Ctrl/Cmd+S`, JSON backup, and 30-day tombstone cloud merge across **50 apps**.
   - **Guided Bulk Import (`components/bulk-import-modal.js`)**: Copyable AI-ready templates, syntax guides, live parser previews, and validation badges/warnings across **26 apps**.
@@ -103,9 +103,9 @@ Three user roles exist in `profiles.role`: **`teacher`** (default), **`pro`**, a
 
 ---
 
-## 🎨 Design System: Soft Brutalism & 6-Theme Engine
+## 🎨 Design System: Soft Brutalism & 9-Theme Engine
 
-KlassKit pairs a tactile **Soft Brutalism** aesthetic with a centralized 6-theme CSS token engine (`css/base.css`, `css/tailwind.input.css`, `js/theme-init.js`).
+KlassKit pairs a tactile **Soft Brutalism** aesthetic with a centralized 9-theme CSS token engine (`css/base.css`, `css/tailwind.input.css`, `js/theme-init.js`).
 
 ### 🧱 Core Visual Rules
 - **Typography**: `Fredoka` (`font-heading`, bold/uppercase with tight tracking) for titles, buttons, and badges; `Nunito` (`font-body`, weights 400/600/700/800) for body copy; `JetBrains Mono` (`font-mono`) for timers, shortcuts, and numeric readouts (plus display/handwriting utilities `font-hand`, `font-bebas`, `font-cinzel`, `font-lora`, `font-sigCaveat`, `font-sigDancing`, `font-sigPacifico` in `tailwind.config.js`).
@@ -113,23 +113,26 @@ KlassKit pairs a tactile **Soft Brutalism** aesthetic with a centralized 6-theme
 - **Glassmorphism & Grid Canvas**: Frosted panels (`backdrop-filter: blur(16px)`) over a `32px` grid overlay canvas (`--grid-color`), paired with **Lucide Icons** (`lucide@1.16.0`), `animate-pop-in` / `animate-slide-down` micro-interactions, `focus-visible` outlines, and `prefers-reduced-motion` / `hub-reduce-motion` safeguards.
 - **Custom Breakpoints (`tailwind.config.js`)**: `xs: 475px`, `ipad: 820px`, `3xl: 1600px`, `4xl: 1920px`.
 
-### 🎨 6 Brand Color Themes (Light + Dark + Dynamic SVG Logo)
+### 🎨 9 Brand Color Themes (Light + Dark + Dynamic SVG Logo)
 `js/theme-init.js` runs synchronously in `<head>` to prevent first-paint flashes, sets `html.dark` and `data-theme`, dynamically re-renders the SVG K-logo favicon & `<meta name="theme-color">`, and syncs theme changes across browser tabs (`storage` event) and workspace iframes (`postMessage` `'klasskit:theme-sync'`).
 
 | Theme ID (`data-theme`) | Display Name | Aesthetic | Primary Swatches |
 | :--- | :--- | :--- | :--- |
-| `legacy` *(default, attr omitted)* | **Legacy** | Classic KlassKit (`#f8fafc` / `#020617` OLED) | `#ff4785` `#ff7e33` `#00d063` `#1ea7fd` |
+| `rainbow` *(default, attr omitted)* | **Rainbow** | Colorful KlassKit (`#f8fafc` / `#020617` OLED) | `#ff4785` `#ff7e33` `#00d063` `#1ea7fd` |
+| `earthy` | **Earthy** | Warm Parchment & Terracotta | `#4d6b45` `#a84a32` `#c9963b` `#efe8d8` |
+| `sky` | **Sky** | Airy & High-Energy | `#1da1f2` `#ffe066` `#8ba3e3` `#f2f8fd` |
+| `forest` | **Forest** | Botanical & Calm | `#183b2b` `#108a4e` `#b5ce4b` `#f4f1e4` |
 | `sunset-coral` | **Sunset Coral** | Warm Editorial | `#d43f35` `#e5a135` `#b85612` `#fff8ee` |
 | `berry-pop` | **Berry Pop** | Expressive & High-Energy | `#c0267d` `#6b2158` `#f472b6` `#faf5ff` |
 | `solaris-gold` | **Solaris Gold** | High-Contrast Command | `#facc15` `#18181b` `#f59e0b` `#f8f9fa` |
 | `cobalt-lime` | **Cobalt & Lime** | Fresh Modern SaaS | `#a3e635` `#0f294a` `#38bdf8` `#f4f8fb` |
 | `paper` | **B&W Paper** | Ink & Worksheet Minimal | `#111111` `#52525b` `#d4d4d8` `#faf9f6` |
 
-> Legacy stored theme names are automatically migrated in `js/theme-init.js`: `classic` → `legacy`, `pastel` → `berry-pop`, `botanical` → `sunset-coral`, `oceanic` → `cobalt-lime`, `monochrome` → `paper`.
+> Older stored theme names are automatically migrated in `js/theme-init.js`: `classic` and `legacy` → `rainbow`, `pastel` → `berry-pop`, `botanical` → `sunset-coral`, `oceanic` → `cobalt-lime`, `monochrome` → `paper`.
 
 ### 🖍️ Semantic Tokens & Print Chrome
 - **Semantic Tailwind Tokens (`tailwind.config.js`)**: `bg-canvas`, `bg-card`, `bg-surface-muted`, `bg-glass`, `text-ink`, `text-ink-muted`, `border-line`, `border-line-muted`, contrast foregrounds (`text-on-pink`, `text-on-orange`, `text-on-green`, `text-on-blue`), high-contrast text accents (`text-pink-ink`, `text-orange-ink`, `text-green-ink`, `text-blue-ink`, `text-hero-accent`), plus an automatic `.bg-{color}.text-white` safety rule in `css/tailwind.input.css`.
-- **Unified Print Identity (`css/klasskit-print.css`)**: Provides `.kk-print-header` (`Name` / `Date` lines + `.kk-print-badge`), `.kk-print-brand-footer` (`Made with KlassKit`), and full-bleed board print backgrounds (`#print-area.print-full-board[data-board-background="grass"|"road"|"wood"]`).
+- **Unified Print Identity (`css/klasskit-print.css`)**: Provides `.kk-print-header` (customizable student fields + `.kk-print-badge`), `.kk-print-brand-footer` (`Made with KlassKit`), and full-bleed board print backgrounds (`#print-area.print-full-board[data-board-background="grass"|"road"|"wood"]`). Handouts use the shared header where practical; Note Maker uses matching SVG artwork to preserve its editable fields and exports, while customizable worksheets and specialized cut-outs and boards retain their own layouts.
 
 ---
 
@@ -330,9 +333,11 @@ Several parent modules host specialized sub-pages and editors:
 
 A dedicated dashboard at [`/admin/`](./admin/index.html) provides system-wide oversight for authorized `admin` users (`requireAdmin()`):
 
-- **7 Workspace Views**: `Dashboard`, `Users`, `Data Details`, `Cloud Usage`, `System Logs`, `Announcements`, and `Settings`.
+- **8 Workspace Views**: `Dashboard`, `Users`, `Profile`, `Data Details`, `Cloud Usage`, `System Logs`, `Announcements`, and `Settings`.
 - **Modular JS Architecture (`admin/js/`)**: `core.js`, `stats.js`, `users.js`, `cloud.js`, `audit.js`, and `settings.js`, visualized with **Chart.js 4.5.1** and powered by server-side `admin_*` Supabase RPCs (`phase3_admin_rpcs.sql`, `phase6_admin_user_breakdown.sql`).
 - **Operational Capabilities**: Filter/search users and records (`/`), inspect per-user Cloud Sync and My Space details, exclude test users from analytics, reconcile `storage_quotas`, inspect unified audit logs, and publish Hub announcements.
+- **Analysis export**: Download the currently loaded dashboard RPC summary as JSON, including its load time, chart window, timezone offset (JavaScript `getTimezoneOffset` minutes, when supported), and excluded user IDs. This is a summary, not a complete export of user records; its ranked and recent lists are limited by the RPC. It can contain identifiable users and activity, so review it before sharing with an AI service. Search the Profile view by name, email, or ID to inspect a user's activity and data breakdown, including accounts excluded from dashboard analytics.
+- **Profile overview**: The profile ranks tools by recorded activity and charts the available 14-day activity breakdown from `phase6_admin_user_breakdown.sql`. Saved records/items are attributed to their latest timestamps and tab history can retain only the latest open per tool; these figures are not usage duration or a complete event history. Older RPCs still show their available tool totals, with daily activity and detailed columns marked unavailable.
 
 ---
 
@@ -391,7 +396,7 @@ Every push/PR to `main` runs `.github/workflows/playwright.yml`, which enforces:
 1. **Auth Guard Required on Every App HTML**: Every `.html` page inside `apps/` must reference `requireAuth`, `requirePro`, or `requireAdmin` in HTML or an included JS file. Checked by `python3 scratch/check_guards.py` (only `apps/games/dnd/pages/character/reserve/index.html` is exempted).
 2. **Precompiled Tailwind CSS Only**: Never add `cdn.tailwindcss.com`. Always link `css/tailwind.generated.css` and run `npm run css:build` after adding or changing Tailwind classes. CI fails if `git diff --exit-code css/tailwind.generated.css` is dirty.
 3. **JS Syntax Check**: CI runs `node --check` on `js/hub/*.js`, `admin/js/*.js`, `components/*.js`, `apps/games/quiz-block/script.js`, and `tests/*.spec.js`.
-4. **Soft Brutalism & Theme Token Discipline**: Use semantic tokens (`bg-canvas`, `bg-card`, `bg-surface-muted`, `text-ink`, `text-ink-muted`, `border-line`, `border-line-muted`, `.btn-chunky`, `Fredoka`/`Nunito`, Lucide icons) so all **6 themes** and **Light/Dark modes** render cleanly without hardcoded slate assumptions.
+4. **Soft Brutalism & Theme Token Discipline**: Use semantic tokens (`bg-canvas`, `bg-card`, `bg-surface-muted`, `text-ink`, `text-ink-muted`, `border-line`, `border-line-muted`, `.btn-chunky`, `Fredoka`/`Nunito`, Lucide icons) so all **9 themes** and **Light/Dark modes** render cleanly without hardcoded slate assumptions.
 5. **Storage & Payload Rules**:
    - Store structured user inputs/configs in `localStorage` (prefer `window.KlassKitSets` for saveable multi-set apps).
    - Store binary images/media in `IndexedDB` locally or via `uploadMedia()` in Cloud mode. Never store `data:` URLs or >10 KB strings inside `saveProgress()` (`sanitizeCloudPayload()` strips them).
@@ -410,7 +415,7 @@ Model new standalone activities (3 directory levels deep, e.g., `apps/<category>
   <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
   <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-  <!-- Pre-paint dark mode, 6-theme palette, and iframe sync -->
+  <!-- Pre-paint dark mode, 9-theme palette, and iframe sync -->
   <script src="../../../js/theme-init.js"></script>
 
   <!-- Fonts -->
@@ -496,7 +501,7 @@ Every app registered in `games.json` follows this schema:
 ## 🛠️ Technology Stack
 
 - **Frontend Engine**: Vanilla ES6+ JavaScript (no-build static SPA)
-- **Styling**: Tailwind CSS v3.4 CLI (`css/tailwind.generated.css`) + CSS Custom Properties (`css/base.css` 6-theme Soft Brutalism system)
+- **Styling**: Tailwind CSS v3.4 CLI (`css/tailwind.generated.css`) + CSS Custom Properties (`css/base.css` 9-theme Soft Brutalism system)
 - **Backend, Auth & DB**: Supabase JS v2.105.4 (`supabase.js`), PostgreSQL 17 with RLS, private `klasskit-media` bucket, and RPCs
 - **Local Persistence & Sync**: `localStorage`, `IndexedDB` (with `kk_cloud_` isolation), `BroadcastChannel`, and Service Worker (`sw.js`)
 - **UI & Media Libraries**: Lucide Icons `1.16.0`, Chart.js `4.5.1` (Admin), `browser-image-compression` `2.0.2`, Web Audio API
@@ -553,7 +558,7 @@ node bump.js patch --dry-run
 1. Create your self-contained module under `apps/<category>/<slug>/` using the canonical boilerplate above (`js/theme-init.js`, `css/tailwind.generated.css`, `supabase.js`, and an auth guard).
 2. Add the entry to `games.json` (`printable`, `tool`, `game`, `workshop`, `myspace`, or `under-construction`).
 3. Run `npm run css:build`, verify `python3 scratch/check_guards.py`, and run `npx playwright test`.
-4. Your module automatically inherits Hub **Tabs, Tab Groups, Split Screen, Pins, Fuzzy Search, Floating Timer, and 6-Theme Light/Dark Sync**.
+4. Your module automatically inherits Hub **Tabs, Tab Groups, Split Screen, Pins, Fuzzy Search, Floating Timer, and 9-Theme Light/Dark Sync**.
 
 ---
 

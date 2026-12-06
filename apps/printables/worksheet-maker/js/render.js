@@ -479,12 +479,6 @@
         <div class="kk-print-brand-footer mt-auto pt-3">
           <span class="kk-print-footer-note">${leftText}${pageLabel}</span>
           <span class="kk-print-brand-mark">
-            <span class="kk-brand-dots" aria-hidden="true">
-              <span class="kk-brand-dot" style="background:#ff4785"></span>
-              <span class="kk-brand-dot" style="background:#ff7e33"></span>
-              <span class="kk-brand-dot" style="background:#00d063"></span>
-              <span class="kk-brand-dot" style="background:#1ea7fd"></span>
-            </span>
             <span>Made with <strong>KlassKit</strong></span>
           </span>
         </div>

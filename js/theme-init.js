@@ -7,10 +7,11 @@
   var scriptEl = document.currentScript;
   var appKey = scriptEl ? scriptEl.getAttribute('data-theme-key') : null;
 
-  var DEFAULT_THEME = 'legacy';
+  var DEFAULT_THEME = 'rainbow';
 
   var LEGACY_THEME_MAP = {
-    classic: 'legacy',
+    classic: 'rainbow',
+    legacy: 'rainbow',
     pastel: 'berry-pop',
     botanical: 'sunset-coral',
     oceanic: 'cobalt-lime',
@@ -19,9 +20,9 @@
 
   var THEMES = [
     {
-      id: 'legacy',
-      label: 'Legacy',
-      tagline: 'Classic KlassKit (Default)',
+      id: 'rainbow',
+      label: 'Rainbow',
+      tagline: 'Colorful KlassKit (Default)',
       swatches: ['#ff4785', '#ff7e33', '#00d063', '#1ea7fd'],
       light: {
         bg: '#FFFFFF',
@@ -307,6 +308,10 @@
       }
     }
   ];
+
+  THEMES.sort(function (a, b) {
+    return Number(a.label.includes(' ')) - Number(b.label.includes(' '));
+  });
 
   function isValidThemeId(id) {
     for (var i = 0; i < THEMES.length; i++) {

@@ -936,11 +936,11 @@
 
             const xMin = state.marginLeft;
             const xMax = W - state.marginRight;
-            const headerHeight = state.showHeader ? 16 : 0;
+            const headerHeight = state.showHeader ? 23 : 0;
             const footerHeight = state.showPageNumber ? 10 : 0;
 
             const yMin = state.marginTop + headerHeight;
-            const yMax = H - state.marginBottom - footerHeight;
+            const yMax = Math.min(H - state.marginBottom - footerHeight, H - (state.showPageNumber ? 16 : 13));
 
             const svgContent = [];
 
@@ -949,17 +949,24 @@
 
             // 2. Optional Header Block
             if (state.showHeader) {
-                const headerY = state.marginTop + 10;
+                const headerY = state.marginTop + 19;
                 const splitX = Math.max(xMin + 40, xMax - 55);
+                const hasNameField = [state.headerLeft, state.headerRight].some(label => /^\s*name\s*:?\s*$/i.test(label));
 
                 svgContent.push(`
-                    <g stroke="${strokeColor}" stroke-opacity="${Math.min(1, parseFloat(opacity) + 0.25)}" stroke-width="0.35">
-                        <line x1="${xMin}" y1="${headerY}" x2="${xMax}" y2="${headerY}" />
-                        <line x1="${splitX}" y1="${state.marginTop + 2}" x2="${splitX}" y2="${headerY}" />
-                    </g>
-                    <g fill="${strokeColor}" fill-opacity="${Math.min(1, parseFloat(opacity) + 0.35)}" font-family="Nunito, sans-serif" font-size="2.8" font-weight="700" letter-spacing="0.2">
-                        <text x="${xMin + 1}" y="${headerY - 2}">${escapeXML(state.headerLeft)}</text>
-                        <text x="${splitX + 2.5}" y="${headerY - 2}">${escapeXML(state.headerRight)}</text>
+                    <g id="note-print-header" fill="#1e293b">
+                        <text x="${xMin}" y="${state.marginTop + 6}" font-family="Fredoka, sans-serif" font-size="6.5" font-weight="700">NOTE PAPER</text>
+                        <g font-family="Nunito, sans-serif" font-size="2.8" font-weight="800">
+                            <text x="${xMin}" y="${state.marginTop + 14}">${escapeXML(state.headerLeft)}</text>
+                            ${hasNameField ? '' : `<text x="${splitX}" y="${state.marginTop + 5}">Name:</text>`}
+                            <text x="${splitX}" y="${state.marginTop + 14}">${escapeXML(state.headerRight)}</text>
+                        </g>
+                        <g stroke="#1e293b" fill="none">
+                            <line x1="${xMin}" y1="${state.marginTop + 15.5}" x2="${splitX - 4}" y2="${state.marginTop + 15.5}" stroke-width="0.5" />
+                            ${hasNameField ? '' : `<line x1="${splitX}" y1="${state.marginTop + 6.5}" x2="${xMax}" y2="${state.marginTop + 6.5}" stroke-width="0.5" />`}
+                            <line x1="${splitX}" y1="${state.marginTop + 15.5}" x2="${xMax}" y2="${state.marginTop + 15.5}" stroke-width="0.5" />
+                            <line x1="${xMin}" y1="${headerY}" x2="${xMax}" y2="${headerY}" stroke-width="0.9" />
+                        </g>
                     </g>
                 `);
             }
@@ -981,13 +988,21 @@
 
             // 4. Optional Page Number Footer
             if (state.showPageNumber) {
-                const footerY = H - Math.max(6, state.marginBottom - 4);
+                const footerY = H - Math.max(12, state.marginBottom - 4);
                 svgContent.push(`
                     <text x="${W / 2}" y="${footerY}" text-anchor="middle" fill="${strokeColor}" fill-opacity="${Math.min(1, parseFloat(opacity) + 0.3)}" font-family="Nunito, sans-serif" font-size="2.8" font-weight="600">
                         ${escapeXML(state.pageNumberText)}
                     </text>
                 `);
             }
+
+            svgContent.push(`
+                <g id="note-print-footer">
+                    <line x1="${xMin}" y1="${H - 10}" x2="${xMax}" y2="${H - 10}" stroke="#cbd5e1" stroke-width="0.4" stroke-dasharray="1.5 1.5" />
+                    <text x="${xMin}" y="${H - 6}" fill="#475569" font-family="Nunito, sans-serif" font-size="2.8" font-weight="700">Note Paper</text>
+                    <text x="${xMax}" y="${H - 6}" text-anchor="end" fill="#64748b" font-family="Nunito, sans-serif" font-size="2.8" font-weight="700">Made with <tspan fill="#1e293b" font-family="Fredoka, sans-serif">KlassKit</tspan></text>
+                </g>
+            `);
 
             svg.innerHTML = svgContent.join('');
         }
@@ -1004,7 +1019,7 @@
 
             if (state.showMarginLine && state.marginLinePos > xMin && state.marginLinePos < xMax) {
                 const marginYStart = state.showHeader ? yMin - 6 : 0;
-                const marginYEnd = state.showPageNumber ? yMax + 4 : H;
+                const marginYEnd = state.showPageNumber ? yMax + 2 : yMax;
                 svg.push(`
                     <line x1="${state.marginLinePos}" y1="${marginYStart}" x2="${state.marginLinePos}" y2="${marginYEnd}"
                           stroke="#ef4444" stroke-opacity="${Math.min(0.85, parseFloat(opacity) + 0.15)}" stroke-width="0.35" />

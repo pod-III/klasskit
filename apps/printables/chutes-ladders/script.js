@@ -2353,10 +2353,6 @@
     <g transform="translate(0 ${headerH})">${innerBody}</g>
     <text x="20" y="${totalH - 12}" font-family="Nunito, sans-serif" font-weight="700" font-size="11" fill="#475569">START at 1 -&gt; FINISH at ${state.totalTiles} | Ladders go UP | Slides &amp; Snakes go DOWN</text>
     <g transform="translate(${totalW - 20}, ${totalH - 12})">
-        <circle cx="-118" cy="-4" r="3" fill="#ff4785"/>
-        <circle cx="-110" cy="-4" r="3" fill="#ff7e33"/>
-        <circle cx="-102" cy="-4" r="3" fill="#00d063"/>
-        <circle cx="-94" cy="-4" r="3" fill="#1ea7fd"/>
         <text x="0" y="0" text-anchor="end" font-family="Nunito, sans-serif" font-weight="700" font-size="11.5" fill="#64748b">Made with <tspan font-family="Fredoka, sans-serif" font-weight="700" fill="#1e293b">KlassKit</tspan></text>
     </g>
 </svg>`;

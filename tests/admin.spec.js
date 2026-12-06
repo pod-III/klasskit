@@ -1,0 +1,219 @@
+const { test, expect } = require('@playwright/test');
+
+const alice = '11111111-1111-4111-8111-111111111111';
+const bob = '22222222-2222-4222-8222-222222222222';
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(({ alice }) => {
+    localStorage.setItem('kk_admin_settings', JSON.stringify({ excluded_ids: alice, defaultChartDays: 7 }));
+  }, { alice });
+  await page.route('**/supabase.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `
+      window.adminMock = { calls: [], failSummary: false, legacySummary: false, failSearch: false, failDetail: false, delays: {}, details: {} };
+      const users = [
+        { id: '${alice}', display_name: 'Alice', email: 'alice@example.test', role: 'user' },
+        { id: '${bob}', display_name: 'Bob', email: 'bob@example.test', role: 'pro' }
+      ];
+      const db = { rpc: async (name, params) => {
+        adminMock.calls.push({ name, params });
+        const key = params.p_search || params.p_user_id || '';
+        if (adminMock.delays[key]) await new Promise(resolve => setTimeout(resolve, adminMock.delays[key]));
+        if (name === 'admin_dashboard_summary' && adminMock.legacySummary && 'p_tz_offset_min' in params) {
+          return { data: null, error: { code: 'PGRST202', message: 'Legacy RPC' } };
+        }
+        if ((name === 'admin_dashboard_summary' && adminMock.failSummary) ||
+            (name === 'admin_search_profiles' && adminMock.failSearch) ||
+            (name === 'admin_get_user_detail' && adminMock.failDetail)) {
+          return { data: null, error: { message: 'Test failure' } };
+        }
+        if (name === 'admin_dashboard_summary') return { data: {
+          community: { total_users: 3 }, engagement: {}, storage: {}, ecosystem: {},
+          tool_stats: [], daily_series: [], top_teachers: [{ user_id: '${alice}', display_name: 'Alice', saves: 5 }],
+          recent_activity: [], distinct_tool_keys: ['card-match-text-img', 'cardmatch', 'quiz']
+        }, error: null };
+        if (name === 'admin_search_profiles') return { data: {
+          matches: users.filter(u => (u.display_name + u.email + u.id).toLowerCase().includes(params.p_search.toLowerCase()))
+        }, error: null };
+        if (name === 'admin_get_user_detail') return { data: adminMock.details[params.p_user_id] || {
+          profile: users.find(u => u.id === params.p_user_id),
+          counts: { notes: params.p_user_id === '${alice}' ? 4 : 2, total_saves: 6, sessions: 1 },
+          canonical_counts: [{ canonical_tool: 'quiz', count: 6, saves: 6 }],
+          recent_notes: [], recent_sessions: [], recent_logs: []
+        }, error: null };
+        return { data: { items: [], total: 0 }, error: null };
+      } };
+      async function requireAdmin() { return { user: { email: 'admin@example.test' }, profile: { display_name: 'Admin' } }; }
+    `
+  }));
+  await page.route(/^https:\/\//, route => {
+    const url = route.request().url();
+    if (url.includes('lucide')) return route.fulfill({ contentType: 'application/javascript', body: 'window.lucide = { createIcons() {} };' });
+    if (url.includes('chart.js')) return route.fulfill({ contentType: 'application/javascript', body: `
+      window.profileChartCalls = [];
+      window.Chart = class {
+        constructor(canvas, config) {
+          if (canvas.id && canvas.id.startsWith('profile-')) {
+            this.call = { id: canvas.id, config, destroyed: false };
+            profileChartCalls.push(this.call);
+          }
+        }
+        destroy() { if (this.call) this.call.destroyed = true; }
+        resize() {}
+      };
+    ` });
+    return route.fulfill({ status: 200, body: '' });
+  });
+  await page.goto('/admin/index.html');
+  await expect(page.locator('#statUsers')).toHaveText('3');
+});
+
+test('exports the loaded overview with its actual filter and range context', async ({ page }) => {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export JSON' }).click()
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^klasskit-dashboard-\d{4}-\d{2}-\d{2}\.json$/);
+  const stream = await download.createReadStream();
+  let contents = '';
+  for await (const chunk of stream) contents += chunk;
+  const payload = JSON.parse(contents);
+  expect(payload).toMatchObject({
+    format: 'klasskit_admin_dashboard',
+    version: 1,
+    context: { chart_days: 7, excluded_user_ids: [alice] },
+    summary: { community: { total_users: 3 }, top_teachers: [{ user_id: alice, display_name: 'Alice', saves: 5 }] }
+  });
+  expect(Date.parse(payload.exported_at)).not.toBeNaN();
+  expect(Date.parse(payload.context.loaded_at)).not.toBeNaN();
+  expect(payload.context.timezone_offset_minutes).toBe(await page.evaluate(() => new Date().getTimezoneOffset()));
+
+  await page.evaluate(() => { dashboardSummary = null; });
+  await page.getByRole('button', { name: 'Export JSON' }).click();
+  await expect(page.locator('#toast-container')).toContainText('Dashboard data is not available to export');
+});
+
+test('searches all profiles and displays their breakdown and linked data', async ({ page }) => {
+  await page.locator('#nav-profile').click();
+  await page.locator('#profile-search').fill('alice@example.test');
+  await expect(page.locator('#profile-search-results')).toContainText('Alice');
+  const searchCall = await page.evaluate(() => adminMock.calls.find(c => c.name === 'admin_search_profiles'));
+  expect(searchCall.params.p_selected_ids).toEqual([]);
+  await page.locator('#profile-search-results button').click();
+  await expect(page.locator('#profile-detail')).toContainText('Alice — Profile Details');
+  await expect(page.locator('#profile-detail')).toContainText('Notes');
+  await expect(page.locator('#profile-detail')).toContainText('Hub Telemetry & Sessions');
+  await expect(page.locator('#profile-detail')).toContainText('Adopted Tools & Activity Volume');
+  await expect(page.locator('#profile-detail')).toContainText('4');
+  await page.getByRole('button', { name: /View User's Data/ }).click();
+  await expect(page.locator('#view-data-details')).toBeVisible();
+  await expect(page.locator('#searchInput')).toHaveValue(alice);
+});
+
+test('exports the successful snapshot after a failed refresh and labels legacy timezone correctly', async ({ page }) => {
+  await page.evaluate(async () => {
+    adminMock.legacySummary = true;
+    chartDaysWindow = 30;
+    await loadDashboardSummary();
+    adminMock.failSummary = true;
+    chartDaysWindow = 14;
+    await loadDashboardSummary();
+  });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export JSON' }).click()
+  ]);
+  const stream = await download.createReadStream();
+  let contents = '';
+  for await (const chunk of stream) contents += chunk;
+  expect(JSON.parse(contents).context).toMatchObject({
+    chart_days: 30,
+    timezone_offset_minutes: null,
+    excluded_user_ids: [alice]
+  });
+  await page.locator('#topTeachersList').getByText('Alice').click();
+  await expect(page.locator('#view-profile')).toBeVisible();
+  await expect(page.locator('#profile-detail')).toContainText('Alice — Profile Details');
+});
+
+test('ignores stale searches and profile requests and reports errors', async ({ page }) => {
+  await page.locator('#nav-profile').click();
+  await page.evaluate(() => { adminMock.delays.Alice = 800; adminMock.delays['11111111-1111-4111-8111-111111111111'] = 800; });
+  await page.locator('#profile-search').fill('Alice');
+  await expect.poll(() => page.evaluate(() => adminMock.calls.some(c => c.name === 'admin_search_profiles' && c.params.p_search === 'Alice'))).toBe(true);
+  await page.locator('#profile-search').fill('Bob');
+  await expect(page.locator('#profile-search-results')).toContainText('Bob');
+  await page.waitForTimeout(900);
+  await expect(page.locator('#profile-search-results')).not.toContainText('Alice');
+
+  await page.evaluate(({ alice, bob }) => { viewUser(alice); viewUser(bob); }, { alice, bob });
+  await expect(page.locator('#profile-detail')).toContainText('Bob — Profile Details');
+  await page.waitForTimeout(900);
+  await expect(page.locator('#profile-detail')).not.toContainText('Alice — Profile Details');
+  await page.evaluate(() => { adminMock.failDetail = true; });
+  await page.evaluate(bob => viewUser(bob), bob);
+  await expect(page.locator('#profile-detail')).toContainText('Test failure');
+  await page.evaluate(() => { adminMock.failSearch = true; });
+  await page.locator('#profile-search').fill('missing');
+  await expect(page.locator('#profile-search-results')).toContainText('Failed to search users');
+});
+
+test('ranks combined tool aliases and plots the actual 14-day breakdown', async ({ page }) => {
+  await page.evaluate(({ alice, bob }) => {
+    adminMock.details[alice] = {
+      profile: { id: alice, display_name: 'Alice', created_at: '2024-01-01T00:00:00Z' },
+      counts: { active_days: 4, total_activity: 23, total_saves: 17, tab_opens: 4, sessions: 2 },
+      canonical_counts: [
+        { canonical_tool: 'quiz', count: 6, saves: 5, tab_opens: 1, last_ts: '2026-11-01T12:00:00Z' },
+        { canonical_tool: 'card-match-text-img', count: 8, saves: 6, tab_opens: 2, last_ts: '2026-11-02T12:00:00Z' },
+        { canonical_tool: 'cardmatch', count: 7, saves: 6, tab_opens: 1, last_ts: '2026-11-03T12:00:00Z' }
+      ],
+      activity_breakdown: [
+        { date: '2026-11-01', saves: 3, logs: 2, total: 5 },
+        { date: '2026-11-02', saves: 0, logs: 1, total: 1 }
+      ]
+    };
+    adminMock.details[bob] = { profile: { id: bob, display_name: 'Bob' }, counts: {}, canonical_counts: [] };
+    viewUser(alice);
+  }, { alice, bob });
+  const detail = page.locator('#profile-detail');
+  await expect(detail).toContainText('Top tool by recorded activity');
+  await expect(detail).toContainText('15 recorded');
+  await expect(detail).toContainText('21 recorded across tools');
+  const firstTool = page.locator('#profile-tool-breakdown').getByRole('row').nth(1);
+  await expect(firstTool).toContainText('15');
+  await expect(firstTool).toContainText('12');
+  await expect(firstTool).toContainText('card-match-text-img');
+  await detail.getByText('Daily values').click();
+  await expect(detail.getByRole('row', { name: /2026-11-01/ })).toContainText('5');
+  const charts = await page.evaluate(() => profileChartCalls.map(c => ({ id: c.id, labels: c.config.data.labels, values: c.config.data.datasets.map(d => d.data) })));
+  expect(charts).toHaveLength(2);
+  expect(charts[0].values).toEqual([[15, 6]]);
+  expect(charts[1].values).toEqual([[3, 0], [2, 1]]);
+  await firstTool.getByRole('button', { name: 'card-match-text-img' }).click();
+  await expect(page.locator('#toolFilter')).toHaveValue('card-match-text-img');
+  await page.locator('#nav-profile').click();
+  expect(await page.evaluate(() => profileChartCalls.length)).toBe(4);
+  expect(await page.evaluate(() => profileChartCalls.slice(0, 2).every(c => c.destroyed))).toBe(true);
+  await page.evaluate(bob => viewUser(bob), bob);
+  await expect(detail).toContainText('No tool activity recorded');
+  await expect(detail).toContainText('Daily activity is not available from this server');
+  expect(await page.evaluate(() => profileChartCalls.every(c => c.destroyed))).toBe(true);
+});
+
+test('shows legacy totals without inventing detailed or daily activity', async ({ page }) => {
+  await page.evaluate(alice => {
+    adminMock.details[alice] = {
+      profile: { id: alice, display_name: 'Alice' },
+      counts: {},
+      canonical_counts: [{ canonical_tool: 'quiz', count: 3 }]
+    };
+    viewUser(alice);
+  }, alice);
+  const detail = page.locator('#profile-detail');
+  await expect(detail).toContainText('Daily activity is not available from this server');
+  const cells = page.locator('#profile-tool-breakdown').getByRole('row').nth(1).getByRole('cell');
+  await expect(cells.nth(1)).toHaveText('3');
+  await expect(cells.nth(2)).toHaveText('—');
+  await expect(cells.nth(3)).toHaveText('—');
+});

@@ -752,8 +752,7 @@
                 gap: 1rem;
             }
 
-            .wall-header h1,
-            .ws-title h1 {
+            .wall-header h1 {
                 font-family: 'Fredoka', sans-serif;
                 text-transform: uppercase;
                 font-size: 2.2rem;
@@ -774,35 +773,6 @@
                 border-radius: 999px;
                 background: #ffedd5;
             }
-
-            .ws-header {
-                display: flex;
-                justify-content: space-between;
-                align-items: flex-end;
-                gap: 1rem;
-                margin-bottom: 1.25rem;
-                padding-bottom: 10px;
-                border-bottom: 4px solid #1e293b;
-            }
-
-            .ws-title p {
-                font-size: 0.95rem;
-                font-weight: 800;
-                color: #475569;
-                margin: 6px 0 0;
-            }
-
-            .ws-meta {
-                display: flex;
-                flex-direction: column;
-                gap: 8px;
-                min-width: 230px;
-                font-size: 1.05rem;
-                font-weight: 700;
-            }
-
-            .meta-line { display: flex; justify-content: space-between; align-items: flex-end; }
-            .meta-line span:last-child { flex-grow: 1; margin-left: 10px; border-bottom: 2px solid #1e293b; }
 
             .key-list {
                 margin-top: 1.25rem;
@@ -1151,12 +1121,6 @@
             <div class="kk-print-brand-footer" style="margin-top: 14px;">
                 <span class="kk-print-footer-note">Running Dictation · Wall Poster</span>
                 <span class="kk-print-brand-mark">
-                    <span class="kk-brand-dots" aria-hidden="true">
-                        <span class="kk-brand-dot" style="background:#ff4785"></span>
-                        <span class="kk-brand-dot" style="background:#ff7e33"></span>
-                        <span class="kk-brand-dot" style="background:#00d063"></span>
-                        <span class="kk-brand-dot" style="background:#1ea7fd"></span>
-                    </span>
                     <span>Made with <strong>KlassKit</strong></span>
                 </span>
             </div>
@@ -1164,15 +1128,15 @@
 
         <!-- Page 2: Student Worksheet -->
         <section class="page-worksheet">
-            <div class="ws-header">
-                <div class="ws-title">
+            <div class="kk-print-header">
+                <div class="kk-print-title">
                     <h1 class="print-title-text">Running Dictation</h1>
                     <p>Listen to your runner and write the missing words in the numbered blanks.</p>
                 </div>
-                <div class="ws-meta">
-                    <div class="meta-line"><span>Runner:</span><span></span></div>
-                    <div class="meta-line"><span>Writer:</span><span></span></div>
-                    <div class="meta-line"><span>Date:</span><span></span></div>
+                <div class="kk-print-meta">
+                    <div class="kk-meta-line"><span>Runner:</span><span class="kk-line"></span></div>
+                    <div class="kk-meta-line"><span>Writer:</span><span class="kk-line"></span></div>
+                    <div class="kk-meta-line"><span>Date:</span><span class="kk-line"></span></div>
                 </div>
             </div>
             <div id="print-ws-content" class="ws-text"></div>
@@ -1183,12 +1147,6 @@
             <div class="kk-print-brand-footer" style="margin-top: 14px;">
                 <span class="kk-print-footer-note">Running Dictation · Student Sheet</span>
                 <span class="kk-print-brand-mark">
-                    <span class="kk-brand-dots" aria-hidden="true">
-                        <span class="kk-brand-dot" style="background:#ff4785"></span>
-                        <span class="kk-brand-dot" style="background:#ff7e33"></span>
-                        <span class="kk-brand-dot" style="background:#00d063"></span>
-                        <span class="kk-brand-dot" style="background:#1ea7fd"></span>
-                    </span>
                     <span>Made with <strong>KlassKit</strong></span>
                 </span>
             </div>
@@ -1196,10 +1154,10 @@
 
         <!-- Page 3: Teacher Answer Key -->
         <section class="page-teacher-key">
-            <div class="wall-header">
-                <div>
+            <div class="kk-print-header">
+                <div class="kk-print-title">
                     <h1 class="print-title-text">Running Dictation</h1>
-                    <span class="wall-badge" style="background:#d9f8e7;">Teacher Answer Key</span>
+                    <span class="kk-print-badge kk-badge-green">Teacher Answer Key</span>
                 </div>
             </div>
             <div id="print-key-passage" class="ws-text"></div>
@@ -1207,12 +1165,6 @@
             <div class="kk-print-brand-footer" style="margin-top: 14px;">
                 <span class="kk-print-footer-note">Running Dictation · Teacher Key</span>
                 <span class="kk-print-brand-mark">
-                    <span class="kk-brand-dots" aria-hidden="true">
-                        <span class="kk-brand-dot" style="background:#ff4785"></span>
-                        <span class="kk-brand-dot" style="background:#ff7e33"></span>
-                        <span class="kk-brand-dot" style="background:#00d063"></span>
-                        <span class="kk-brand-dot" style="background:#1ea7fd"></span>
-                    </span>
                     <span>Made with <strong>KlassKit</strong></span>
                 </span>
             </div>

@@ -9,6 +9,8 @@
     var LS_KEY_SENTENCES = 'sentenceBuilderSentences_v2';
     var LS_KEY_THEME = 'theme_sentence-unscrambler';
     var PREFS_KEY = 'kk_sentence_unscrambler_prefs_v2';
+    var setsLib = null;
+    var hasLibraryWorkspace = false;
 
     var PRESETS = [
         {
@@ -228,10 +230,14 @@
     }
 
     function syncProgressToCloud(immediate) {
-        if (typeof window.saveProgress !== 'function') return;
+        if (!setsLib && typeof window.saveProgress !== 'function') return;
         if (state.cloudSyncTimer) clearTimeout(state.cloudSyncTimer);
         var delay = immediate ? 0 : 400;
         state.cloudSyncTimer = setTimeout(function () {
+            if (setsLib) {
+                setsLib.syncNow();
+                return;
+            }
             try {
                 window.saveProgress('sentence_unscrambler', {
                     rawText: state.rawText,
@@ -239,6 +245,86 @@
                 });
             } catch (e) { /* ignore */ }
         }, delay);
+    }
+
+    function getWorkspace() {
+        var input = $('sentenceInput');
+        return { rawText: input ? input.value : state.rawText };
+    }
+
+    function applyWorkspace(workspace) {
+        var input = $('sentenceInput');
+        if (!input || !workspace || typeof workspace.rawText !== 'string') return;
+        input.value = workspace.rawText;
+        updateSetupSentenceCount();
+    }
+
+    function markWorkspaceDirty() {
+        if (setsLib) setsLib.markDirty();
+    }
+
+    function initSetsLibrary() {
+        if (!window.KlassKitSets || typeof window.KlassKitSets.create !== 'function') {
+            hydrateCloudProgress();
+            return;
+        }
+        setsLib = window.KlassKitSets.create({
+            id: 'sentence-unscrambler',
+            appId: 'sentence-unscrambler',
+            title: 'Saved Sentence Sets',
+            accentColor: 'orange',
+            unitLabel: 'set',
+            unitLabelPlural: 'sets',
+            untitledLabel: 'Untitled Set',
+            unsavedSessionLabel: 'Unsaved Set',
+            mountBar: '#sets-library-slot',
+            inlineLibrary: true,
+            storageKey: 'kk_sentence_unscrambler_workspace',
+            libraryKey: 'kk_sentence_unscrambler_sets',
+            metaKey: 'kk_sentence_unscrambler_meta',
+            cloudToolKey: 'sentence_unscrambler',
+            getWorkspace: getWorkspace,
+            applyWorkspace: applyWorkspace,
+            serializeSet: function (workspace) { return { rawText: workspace.rawText }; },
+            deserializeSet: function (record) { return { rawText: record.rawText }; },
+            getSetMeta: function (record) {
+                var count = parseSentences(record.rawText).length;
+                return count + (count === 1 ? ' sentence' : ' sentences');
+            },
+            isWorkspacePristine: function (workspace) {
+                return !String(workspace.rawText || '').trim() && !(setsLib && setsLib.isDirty());
+            },
+            createBlankWorkspace: function () { applyWorkspace({ rawText: '' }); },
+            parseCloudPayload: function (raw) {
+                if (!raw || typeof raw !== 'object') return {};
+                var hadLocalLesson = Boolean(state.rawText.trim());
+                if (!hadLocalLesson && typeof raw.rawText === 'string' && raw.rawText.trim()) {
+                    persistSentencesLocally(raw.rawText);
+                    buildSentenceQueue(raw.rawText, typeof raw.currentIndex === 'number' ? raw.currentIndex : 0);
+                    loadRound();
+                }
+                var workspace = raw.workspace;
+                if (!workspace && !hadLocalLesson && typeof raw.rawText === 'string' && raw.rawText.trim() && !hasLibraryWorkspace) {
+                    workspace = { rawText: raw.rawText, updatedAt: Date.now() };
+                }
+                return { workspace: workspace, sets: raw.sets, meta: raw.meta, deletedIds: raw.deletedIds };
+            },
+            buildCloudPayload: function (data) {
+                return {
+                    rawText: state.rawText,
+                    currentIndex: state.currentIndex,
+                    workspace: data.workspace,
+                    sets: data.sets,
+                    meta: data.meta,
+                    deletedIds: data.deletedIds
+                };
+            }
+        });
+        var boot = setsLib.initLocal();
+        hasLibraryWorkspace = Boolean(boot && boot.workspace);
+        if (hasLibraryWorkspace) applyWorkspace(boot.workspace);
+        setsLib.renderBar();
+        setsLib.syncFromCloud();
     }
 
     async function hydrateCloudProgress() {
@@ -353,11 +439,7 @@
 
     function openSetupModal() {
         var modal = $('setupModal');
-        var inputEl = $('sentenceInput');
-        if (inputEl) {
-            inputEl.value = state.rawText || PRESETS[0].text;
-            updateSetupSentenceCount();
-        }
+        updateSetupSentenceCount();
         if (modal) modal.classList.add('open');
         playTone('click');
     }
@@ -379,6 +461,7 @@
         if (!inputEl) return;
         inputEl.value = '';
         updateSetupSentenceCount();
+        markWorkspaceDirty();
         playTone('click');
         inputEl.focus();
     }
@@ -393,6 +476,7 @@
         if (inputEl) {
             inputEl.value = preset.text;
             updateSetupSentenceCount();
+            markWorkspaceDirty();
         }
 
         if (modalIsOpen) {
@@ -985,7 +1069,12 @@
 
         var sentenceInput = $('sentenceInput');
         if (sentenceInput) {
-            sentenceInput.addEventListener('input', updateSetupSentenceCount);
+            sentenceInput.value = state.rawText || PRESETS[0].text;
+            updateSetupSentenceCount();
+            sentenceInput.addEventListener('input', function () {
+                updateSetupSentenceCount();
+                markWorkspaceDirty();
+            });
         }
 
         var setupModal = $('setupModal');
@@ -1010,7 +1099,7 @@
         });
 
         refreshIcons();
-        hydrateCloudProgress();
+        initSetsLibrary();
     }
 
     if (document.readyState === 'loading') {
