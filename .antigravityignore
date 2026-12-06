@@ -1,0 +1,18 @@
+# Dependencies & lockfiles
+node_modules/
+package-lock.json
+
+# Generated CSS
+css/tailwind.generated.css
+
+# Media & test artifacts
+media/
+playwright-report/
+test-results/
+
+# Large static JSON data files
+games.json
+words.json
+activities.json
+**/words.json
+**/activities.json
