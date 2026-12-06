@@ -1,10 +1,13 @@
 // KlassKit Admin — Audit Logs & Announcements (RPC / Bounded Queries)
 
 const AUDIT_SOURCE_STYLES = {
-    session:  { label: 'Session',  cls: 'bg-pink/10 text-pink border-pink/30' },
-    tab_open: { label: 'Tab Open', cls: 'bg-orange/10 text-orange border-orange/30' },
-    progress: { label: 'Progress', cls: 'bg-blue/10 text-blue border-blue/30' },
-    notes:    { label: 'Note',     cls: 'bg-green/10 text-green border-green/30' }
+    session:  { label: 'Session',   cls: 'bg-pink/10 text-pink border-pink/30' },
+    tab_open: { label: 'Tab Open',  cls: 'bg-orange/10 text-orange border-orange/30' },
+    progress: { label: 'Progress',  cls: 'bg-blue/10 text-blue border-blue/30' },
+    tool_set: { label: 'Saved Set', cls: 'bg-blue/10 text-blue border-blue/30' },
+    note:     { label: 'Note',      cls: 'bg-green/10 text-green border-green/30' },
+    notes:    { label: 'Note',      cls: 'bg-green/10 text-green border-green/30' },
+    studio:   { label: 'Studio',    cls: 'bg-green/10 text-green border-green/30' }
 }
 
 const ANNOUNCEMENT_TYPE_STYLES = {

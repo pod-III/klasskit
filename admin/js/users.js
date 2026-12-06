@@ -1372,9 +1372,11 @@ async function viewUser(userId) {
                 </h3>
                 <div class="space-y-1.5 max-h-56 overflow-y-auto scrollbar text-xs">
                     ${recentLogs.map(log => {
-                        const badgeCls = log.action_type === 'tab_open'
+                        const badgeCls = (log.source === 'tab_open' || log.action_type === 'Tab_Open')
                             ? 'bg-orange/10 text-orange border-orange/30'
-                            : (log.action_type === 'session' ? 'bg-green/10 text-green border-green/30' : 'bg-blue/10 text-blue border-blue/30')
+                            : ((log.source === 'session' || log.action_type === 'Session_Login')
+                                ? 'bg-green/10 text-green border-green/30'
+                                : 'bg-blue/10 text-blue border-blue/30')
                         const target = log.label || log.canonical_tool || log.tool_key || 'hub'
                         return `
                         <div class="flex flex-wrap items-center justify-between gap-2 bg-card px-3 py-1.5 rounded-xl border border-line-muted">
