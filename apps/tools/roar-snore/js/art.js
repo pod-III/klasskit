@@ -331,11 +331,11 @@
             </g>
           </g>
 
-          <g data-rig="browL" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
-            <path d="M329 147 L350 132 L375 157"/>
+          <g data-rig="browL" style="display:none" stroke="#1E293B" stroke-width="2" stroke-linejoin="round">
+            <path d="M322 146 L380 168 L374 178 L320 156 Z" fill="#1E293B"/>
           </g>
-          <g data-rig="browR" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
-            <path d="M405 157 L430 132 L451 147"/>
+          <g data-rig="browR" style="display:none" stroke="#1E293B" stroke-width="2" stroke-linejoin="round">
+            <path d="M460 146 L402 168 L408 178 L462 156 Z" fill="#1E293B"/>
           </g>
 
           <!-- Mouth States + Slumber Breath Bubble -->
@@ -517,11 +517,11 @@
             </g>
           </g>
 
-          <g data-rig="browL" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
-            <path d="M330 143 L350 128 L375 153"/>
+          <g data-rig="browL" style="display:none" stroke="#1E293B" stroke-width="2" stroke-linejoin="round">
+            <path d="M324 144 L380 166 L374 176 L322 154 Z" fill="#1E293B"/>
           </g>
-          <g data-rig="browR" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
-            <path d="M405 153 L430 128 L450 143"/>
+          <g data-rig="browR" style="display:none" stroke="#1E293B" stroke-width="2" stroke-linejoin="round">
+            <path d="M456 144 L400 166 L406 176 L458 154 Z" fill="#1E293B"/>
           </g>
 
           <path d="M372 196 Q390 190 408 196 Q408 210 390 218 Q372 210 372 196 Z" fill="#FB7185" stroke-width="3.5"/>
@@ -710,11 +710,11 @@
             </g>
           </g>
 
-          <g data-rig="browL" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
-            <path d="M330 147 L350 132 L375 157"/>
+          <g data-rig="browL" style="display:none" stroke="#1E293B" stroke-width="2" stroke-linejoin="round">
+            <path d="M324 148 L380 170 L374 180 L322 158 Z" fill="#1E293B"/>
           </g>
-          <g data-rig="browR" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
-            <path d="M405 157 L430 132 L450 147"/>
+          <g data-rig="browR" style="display:none" stroke="#1E293B" stroke-width="2" stroke-linejoin="round">
+            <path d="M456 148 L400 170 L406 180 L458 158 Z" fill="#1E293B"/>
           </g>
 
           <path d="M374 198 Q390 192 406 198 Q404 210 390 218 Q376 210 374 198 Z" fill="#FB7185" stroke-width="3.5"/>
@@ -887,11 +887,11 @@
             </g>
           </g>
 
-          <g data-rig="browL" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
-            <path d="M322 146 L346 132 L370 158"/>
+          <g data-rig="browL" style="display:none" stroke="#1E293B" stroke-width="2" stroke-linejoin="round">
+            <path d="M318 152 L374 176 L368 186 L316 162 Z" fill="#1E293B"/>
           </g>
-          <g data-rig="browR" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
-            <path d="M390 158 L414 132 L438 146"/>
+          <g data-rig="browR" style="display:none" stroke="#1E293B" stroke-width="2" stroke-linejoin="round">
+            <path d="M442 152 L386 176 L392 186 L444 162 Z" fill="#1E293B"/>
           </g>
 
           <g data-rig="nostrilGlow">
@@ -1063,11 +1063,11 @@
             </g>
           </g>
 
-          <g data-rig="browL" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
-            <path d="M320 152 L342 138 L366 162"/>
+          <g data-rig="browL" style="display:none" stroke="#1E293B" stroke-width="2" stroke-linejoin="round">
+            <path d="M318 154 L372 176 L366 186 L316 164 Z" fill="#1E293B"/>
           </g>
-          <g data-rig="browR" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
-            <path d="M394 162 L418 138 L440 152"/>
+          <g data-rig="browR" style="display:none" stroke="#1E293B" stroke-width="2" stroke-linejoin="round">
+            <path d="M442 154 L388 176 L394 186 L444 164 Z" fill="#1E293B"/>
           </g>
 
           <ellipse cx="380" cy="208" rx="12" ry="8" fill="#1E293B"/>
@@ -1270,11 +1270,11 @@
             </g>
           </g>
 
-          <g data-rig="browL" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
-            <path d="M318 164 L342 150 L366 174"/>
+          <g data-rig="browL" style="display:none" stroke="#1E293B" stroke-width="2" stroke-linejoin="round">
+            <path d="M312 164 L372 188 L366 198 L310 174 Z" fill="#1E293B"/>
           </g>
-          <g data-rig="browR" style="display:none" fill="none" stroke="#1E293B" stroke-width="10" stroke-linecap="square" stroke-linejoin="miter">
-            <path d="M394 174 L418 150 L442 164"/>
+          <g data-rig="browR" style="display:none" stroke="#1E293B" stroke-width="2" stroke-linejoin="round">
+            <path d="M448 164 L388 188 L394 198 L450 174 Z" fill="#1E293B"/>
           </g>
 
           <g data-rig="mouthSleep">
@@ -2247,6 +2247,9 @@
     anim.stirWeight = damp(anim.stirWeight, isStir ? 1 : 0, 7, dt);
     anim.awakeWeight = damp(anim.awakeWeight, isAwake ? 1 : 0, 9, dt);
     const ratio = anim.ratio;
+    const isCalmSleep = isSleep && anim.stirWeight < 0.02 && anim.awakeWeight < 0.02;
+    const d = isCalmSleep ? 1 : 2;
+    const sd = isCalmSleep ? 3 : 4;
 
     // Smooth organic blink pulse during stirring (sine bell instead of hard step)
     const blinkCycle = time % 3.8;
@@ -2260,7 +2263,7 @@
       const baseOpen = Math.max(0.08, 0.55 - (wakeUpMeter / 100) * 0.45);
       targetEyeClose = baseOpen + (0.96 - baseOpen) * blinkAmount;
     } else if (isAwake) {
-      targetEyeClose = 0.38;
+      targetEyeClose = 0.14;
     }
     anim.eyeClose = damp(anim.eyeClose, targetEyeClose, isStir && blinkAmount > 0 ? 28 : 10, dt);
     const eyeCloseAmount = anim.eyeClose;
@@ -2293,11 +2296,11 @@
     anim.headTilt = damp(anim.headTilt, targetHeadTilt, 10, dt);
     const headTiltDeg = anim.headTilt;
 
-    setRigTransform(svgEl, 'chest', `scale(${chestScaleX.toFixed(4)}, ${chestScaleY.toFixed(4)})`, P.chest);
+    setRigTransform(svgEl, 'chest', `scale(${chestScaleX.toFixed(sd)}, ${chestScaleY.toFixed(sd)})`, P.chest);
     setRigTransform(
       svgEl,
       'head',
-      `translate(${(stirTremorX + awakeShakeX).toFixed(2)}px, ${(headBobY + awakeShakeY).toFixed(2)}px) rotate(${headTiltDeg.toFixed(2)}deg)`,
+      `translate(${(stirTremorX + awakeShakeX).toFixed(d)}px, ${(headBobY + awakeShakeY).toFixed(d)}px) rotate(${headTiltDeg.toFixed(d)}deg)`,
       P.head
     );
 
@@ -2310,8 +2313,8 @@
     const targetPupilDy = isStir ? Math.cos(time * 2.3) * 1.6 : isAwake ? 2.6 : 0;
     anim.pupilDx = damp(anim.pupilDx, targetPupilDx, 10, dt);
     anim.pupilDy = damp(anim.pupilDy, targetPupilDy, 10, dt);
-    setRigTransform(svgEl, 'pupilL', `translate(${anim.pupilDx.toFixed(2)}px, ${anim.pupilDy.toFixed(2)}px)`, P.pupilL);
-    setRigTransform(svgEl, 'pupilR', `translate(${anim.pupilDx.toFixed(2)}px, ${anim.pupilDy.toFixed(2)}px)`, P.pupilR);
+    setRigTransform(svgEl, 'pupilL', `translate(${anim.pupilDx.toFixed(d)}px, ${anim.pupilDy.toFixed(d)}px)`, P.pupilL);
+    setRigTransform(svgEl, 'pupilR', `translate(${anim.pupilDx.toFixed(d)}px, ${anim.pupilDy.toFixed(d)}px)`, P.pupilR);
 
     // 2-joint overlapping Tail sway (Base -> lagged TailTip, phase-continuous)
     anim.tailSpeed = damp(anim.tailSpeed, isSleep ? 1.6 : isStir ? 5.8 : 13.0, 6, dt);
@@ -2320,14 +2323,14 @@
     anim.tailPhase += dt * anim.tailSpeed;
     const tailDeg = anim.tailAmp * Math.sin(anim.tailPhase) + ratio * 4;
     const tailTipDeg = anim.tailTipAmp * Math.sin(anim.tailPhase - 0.9);
-    setRigTransform(svgEl, 'tail', `rotate(${tailDeg.toFixed(2)}deg)`, P.tail);
-    setRigTransform(svgEl, 'tailTip', `rotate(${tailTipDeg.toFixed(2)}deg)`, P.tailTip);
+    setRigTransform(svgEl, 'tail', `rotate(${tailDeg.toFixed(d)}deg)`, P.tail);
+    setRigTransform(svgEl, 'tailTip', `rotate(${tailTipDeg.toFixed(d)}deg)`, P.tailTip);
 
     // Sound-reactive Ear Perk + Quick Organic Ear Twitch
     const earTwitchPulse = (1 - anim.awakeWeight) * Math.pow(Math.max(0, Math.sin(time * 2.1)), 18) * 7.5;
     const earPerk = Math.min(15, ratio * 12) * (0.85 + anim.awakeWeight * 0.3) + earTwitchPulse;
-    setRigTransform(svgEl, 'earL', `rotate(${(-earPerk).toFixed(2)}deg)`, P.earL);
-    setRigTransform(svgEl, 'earR', `rotate(${(earPerk * 0.85).toFixed(2)}deg)`, P.earR);
+    setRigTransform(svgEl, 'earL', `rotate(${(-earPerk).toFixed(d)}deg)`, P.earL);
+    setRigTransform(svgEl, 'earR', `rotate(${(earPerk * 0.85).toFixed(d)}deg)`, P.earR);
 
     // 2-Joint Wings / Kraken Tentacles / Fox Ribbons (phase-continuous)
     const targetWingSpeed = isSleep ? (charKey === 'kraken' ? 2.2 : 1.8) : isStir ? 7.2 : 16.0;
@@ -2345,16 +2348,16 @@
     const wingTipBend = anim.wingTipAmp * Math.sin(anim.wingPhase - 0.8);
 
     if (P.wingL) {
-      setRigTransform(svgEl, 'wingL', `rotate(${wingLift.toFixed(2)}deg) scale(${anim.wingScale.toFixed(3)})`, P.wingL);
+      setRigTransform(svgEl, 'wingL', `rotate(${wingLift.toFixed(d)}deg) scale(${anim.wingScale.toFixed(3)})`, P.wingL);
     }
     if (P.wingR) {
-      setRigTransform(svgEl, 'wingR', `rotate(${(-wingLift).toFixed(2)}deg) scale(${anim.wingScale.toFixed(3)})`, P.wingR);
+      setRigTransform(svgEl, 'wingR', `rotate(${(-wingLift).toFixed(d)}deg) scale(${anim.wingScale.toFixed(3)})`, P.wingR);
     }
     if (P.wingTipL) {
-      setRigTransform(svgEl, 'wingTipL', `rotate(${wingTipBend.toFixed(2)}deg)`, P.wingTipL);
+      setRigTransform(svgEl, 'wingTipL', `rotate(${wingTipBend.toFixed(d)}deg)`, P.wingTipL);
     }
     if (P.wingTipR) {
-      setRigTransform(svgEl, 'wingTipR', `rotate(${(-wingTipBend).toFixed(2)}deg)`, P.wingTipR);
+      setRigTransform(svgEl, 'wingTipR', `rotate(${(-wingTipBend).toFixed(d)}deg)`, P.wingTipR);
     }
 
     // Subtle Paw / Talon / Front Tentacle Flex (phase-continuous)
@@ -2364,9 +2367,9 @@
     anim.pawAmp = damp(anim.pawAmp, targetPawAmp, 6, dt);
     anim.pawPhase += dt * anim.pawSpeed;
     const pawWave = anim.pawAmp * Math.sin(anim.pawPhase);
-    if (P.pawL) setRigTransform(svgEl, 'pawL', `translateY(${(pawWave * 0.35).toFixed(2)}px) rotate(${pawWave.toFixed(2)}deg)`, P.pawL);
-    if (P.pawR) setRigTransform(svgEl, 'pawR', `translateY(${(-pawWave * 0.35).toFixed(2)}px) rotate(${(-pawWave).toFixed(2)}deg)`, P.pawR);
-    if (P.pawMid) setRigTransform(svgEl, 'pawMid', `translateY(${(Math.sin(anim.pawPhase - 0.7) * 3.2).toFixed(2)}px)`, P.pawMid);
+    if (P.pawL) setRigTransform(svgEl, 'pawL', `translateY(${(pawWave * 0.35).toFixed(d)}px) rotate(${pawWave.toFixed(d)}deg)`, P.pawL);
+    if (P.pawR) setRigTransform(svgEl, 'pawR', `translateY(${(-pawWave * 0.35).toFixed(d)}px) rotate(${(-pawWave).toFixed(d)}deg)`, P.pawR);
+    if (P.pawMid) setRigTransform(svgEl, 'pawMid', `translateY(${(Math.sin(anim.pawPhase - 0.7) * 3.2).toFixed(d)}px)`, P.pawMid);
 
     // Whisker Twitch (Lion, Tiger, Fox, phase-continuous)
     if (P.whiskerL) {
@@ -2374,8 +2377,8 @@
       anim.whiskerAmp = damp(anim.whiskerAmp, isSleep ? 1.5 : 4.5, 6, dt);
       anim.whiskerPhase += dt * anim.whiskerSpeed;
       const wDeg = anim.whiskerAmp * Math.sin(anim.whiskerPhase) + earTwitchPulse * 0.3;
-      setRigTransform(svgEl, 'whiskerL', `rotate(${wDeg.toFixed(2)}deg)`, P.whiskerL);
-      setRigTransform(svgEl, 'whiskerR', `rotate(${(-wDeg).toFixed(2)}deg)`, P.whiskerR);
+      setRigTransform(svgEl, 'whiskerL', `rotate(${wDeg.toFixed(d)}deg)`, P.whiskerL);
+      setRigTransform(svgEl, 'whiskerR', `rotate(${(-wDeg).toFixed(d)}deg)`, P.whiskerR);
     }
 
     // Lion Mane Puff
@@ -2396,28 +2399,7 @@
       setRigTransform(svgEl, 'nostrilGlow', `scale(${emberScale.toFixed(3)})`, P.nostrilGlow);
     }
 
-    // Habitat Props (Lantern swing, Crystal glint, Rising bubbles, Floating sakura/fox wisps)
-    if (P.propA) {
-      if (charKey === 'tiger') {
-        const swing = Math.sin(time * 1.45) * 4.5 + ratio * 1.8;
-        setRigTransform(svgEl, 'propA', `rotate(${swing.toFixed(2)}deg)`, P.propA);
-      } else if (charKey === 'kraken') {
-        const lift = -((time * 14) % 24);
-        setRigTransform(svgEl, 'propA', `translate(${(Math.sin(time * 2.2) * 5).toFixed(2)}px, ${lift.toFixed(2)}px)`, P.propA);
-      } else {
-        const propScale = 0.94 + Math.sin(time * 2.2) * 0.08;
-        setRigTransform(svgEl, 'propA', `scale(${propScale.toFixed(3)}) translateY(${(Math.sin(time * 1.3) * 3).toFixed(2)}px)`, P.propA);
-      }
-    }
-    if (P.propB) {
-      if (charKey === 'tiger' || charKey === 'owl' || charKey === 'kraken' || charKey === 'lion') {
-        const sway = Math.sin(time * 1.6) * 3.5;
-        setRigTransform(svgEl, 'propB', `rotate(${sway.toFixed(2)}deg)`, P.propB);
-      } else {
-        const shimmer = 0.92 + Math.cos(time * 2.6) * 0.1;
-        setRigTransform(svgEl, 'propB', `scale(${shimmer.toFixed(3)}) translateY(${(Math.cos(time * 1.8) * 4).toFixed(2)}px)`, P.propB);
-      }
-    }
+    // Habitat Props (propA, propB) are animated via lightweight CSS @keyframes on the compositor thread.
 
     // Sleep Bubble rhythmic exhale
     setRigDisplay(svgEl, 'sleepBubble', isSleep);

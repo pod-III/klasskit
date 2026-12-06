@@ -660,8 +660,6 @@ function initWsSetsLib() {
                 return {
                     puzzles,
                     currentPresetId: wsSetsLib?.getActiveId() || null,
-                    wordInput: workspace?.words || '',
-                    currentGame: workspace?.currentGame || null,
                     workspace,
                     meta,
                     deletedIds,

@@ -808,6 +808,15 @@ body.fullscreen-stage .gauge-telemetry-strip {
   transform-origin: 380px 230px;
 }
 
+/* Promote only major animated limb groups to GPU compositor layers */
+.beast-svg [data-rig="head"],
+.beast-svg [data-rig="chest"],
+.beast-svg [data-rig="tail"],
+.beast-svg [data-rig="wingL"],
+.beast-svg [data-rig="wingR"] {
+  will-change: transform;
+}
+
 /* Comic Stamps */
 .comic-stamp {
   position: absolute;

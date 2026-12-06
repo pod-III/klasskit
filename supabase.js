@@ -781,6 +781,16 @@ function isValidUuid(str) {
   return typeof str === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str);
 }
 
+const _SIGNED_MEDIA_TOKEN_RE = /(https:\/\/[^"'\s<>\\]*\/storage\/v1\/object\/sign\/klasskit-media\/[^"'?\s<>\\]+)\?token=[^"'\s<>\\]+/g;
+
+function stripSignedMediaTokens(str) {
+  if (typeof str !== 'string' || !str.includes('/storage/v1/object/sign/klasskit-media/') || !str.includes('?token=')) {
+    return str;
+  }
+  return str.replace(_SIGNED_MEDIA_TOKEN_RE, '$1');
+}
+window.stripSignedMediaTokens = stripSignedMediaTokens;
+
 function sanitizeCloudPayload(data) {
   if (!data) return data
   const clean = JSON.parse(JSON.stringify(data))
@@ -790,11 +800,14 @@ function sanitizeCloudPayload(data) {
       const val = obj[key]
 
       if (typeof val === 'string') {
-        const isDataUrl = val.startsWith('data:')
-        const isTooLong = val.length > 10000
+        const cleanedVal = stripSignedMediaTokens(val)
+        const isDataUrl = cleanedVal.startsWith('data:')
+        const isTooLong = cleanedVal.length > 10000
 
         if (isDataUrl || isTooLong) {
           obj[key] = `[STRIPPED_FOR_CLOUD_SECURITY: ${isDataUrl ? 'Media' : 'LargePayload'}]`
+        } else if (cleanedVal !== val) {
+          obj[key] = cleanedVal
         }
       } else if (typeof val === 'object' && val !== null) {
         traverse(val)
@@ -1835,7 +1848,7 @@ async function vttSaveMap(map) {
 
   const payload = { name, campaign_id: campaign_id || null, grid_cols, grid_rows, grid_size,
     grid_metres_per_square, is_grid_visible, los_enabled, los_dark_map, los_view_distance,
-    image_url, image_path };
+    image_url: stripSignedMediaTokens(image_url), image_path };
 
   if (id && isValidUuid(id)) {
     const { error } = await db.from('vtt_maps').update(payload).eq('id', id).eq('user_id', user.id);
@@ -1955,7 +1968,7 @@ async function vttSaveTokens(mapId, tokens) {
     map_id: mapId,
     user_id: user.id,
     name: t.name || '',
-    image_url: t.imageUrl || t.image_url || null,
+    image_url: stripSignedMediaTokens(t.imageUrl || t.image_url || null),
     x: t.x ?? null,
     y: t.y ?? null,
     size: t.size || 1,
@@ -2016,7 +2029,7 @@ async function vttSaveTokenLibraryEntry(entry) {
   const user = await getUser();
   if (!user) return { error: 'Not authenticated' };
   const { data, error } = await db.from('vtt_token_library')
-    .insert({ user_id: user.id, name: entry.name, image_url: entry.image_url, image_path: entry.image_path })
+    .insert({ user_id: user.id, name: entry.name, image_url: stripSignedMediaTokens(entry.image_url), image_path: entry.image_path })
     .select('id').single();
   if (error) { console.error('[VTT] saveTokenLibraryEntry:', error); return { error }; }
   return { id: data.id, success: true };

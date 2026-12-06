@@ -76,6 +76,7 @@
   let lastRenderedStarSig = '';
   let rafId = null;
   let lastTime = performance.now();
+  let lastBeastRigMs = 0;
   let zzzAcc = 0;
 
   function el(id) {
@@ -1381,7 +1382,7 @@
     if (fullscreenReadout) fullscreenReadout.textContent = meterReadout;
 
     // 5. Mode State Machines
-    const isMonitoring = state.micActive || state.testMode || typeof mockVolOverride === 'number';
+    const isMicOn = Boolean(state.micActive);
     const timeSec = now * 0.001;
 
     if (state.mode === 'quiet') {
@@ -1418,7 +1419,7 @@
         if (state.wakeUpMeter >= 100) {
           triggerBeastWakeUp(now);
         } else if (state.quietState === 'sleeping') {
-          if (isMonitoring) {
+          if (isMicOn) {
             state.quietStreakSec += dt;
             if (state.quietStreakSec >= starInterval) {
               state.quietStreakSec = 0;
@@ -1450,28 +1451,32 @@
         }
       }
 
-      if (activeBeastSvg) {
-        ArtMod.updateBeastRig(activeBeastSvg, {
-          character: state.character,
-          time: timeSec,
-          vol,
-          threshold: state.threshold,
-          quietState: state.quietState,
-          wakeUpMeter: state.wakeUpMeter
-        });
+      if (activeBeastSvg && !document.hidden) {
+        const isCalmSleep = state.quietState === 'sleeping' && state.wakeUpMeter < 2;
+        if (!isCalmSleep || (now - lastBeastRigMs) >= 41.6) {
+          lastBeastRigMs = now;
+          ArtMod.updateBeastRig(activeBeastSvg, {
+            character: state.character,
+            time: timeSec,
+            vol,
+            threshold: state.threshold,
+            quietState: state.quietState,
+            wakeUpMeter: state.wakeUpMeter
+          });
+        }
       }
 
       const wakeFill = el('wakeUpFill');
       const streakReadout = el('quietStreakReadout');
       if (wakeFill) wakeFill.style.width = `${Math.round(state.wakeUpMeter)}%`;
       if (streakReadout) {
-        streakReadout.textContent = !isMonitoring
+        streakReadout.textContent = !isMicOn
           ? 'Start Mic'
           : (isQuietPausedByNoise && state.starBreakMode === 'pause')
             ? 'Paused'
             : `★ in ${formatStarDuration(Math.max(1, Math.ceil(starInterval - state.quietStreakSec)))}`;
       }
-      renderStageStarProgress(isMonitoring, isQuietPausedByNoise);
+      renderStageStarProgress(isMicOn, isQuietPausedByNoise);
     } else if (state.mode === 'loud') {
       const lvl = Config.BOSS_LEVELS[state.loudLevelIdx];
       if (!state.bossDefeated && lvl) {
@@ -1672,7 +1677,7 @@
         } else {
           state.starNoiseAcc = 0;
           state.gaugeOverLimitActive = false;
-          if (isMonitoring) {
+          if (isMicOn) {
             state.gaugeQuietStreakSec += dt;
             if (state.gaugeQuietStreakSec >= starInterval) {
               state.gaugeQuietStreakSec = 0;
@@ -1686,17 +1691,17 @@
         const streakPct = (state.gaugeQuietStreakSec / starInterval) * 100;
         if (el('dockGaugeFill')) el('dockGaugeFill').style.width = `${Math.min(100, streakPct).toFixed(1)}%`;
         if (el('dockGaugeReadout')) {
-          el('dockGaugeReadout').textContent = !isMonitoring
+          el('dockGaugeReadout').textContent = !isMicOn
             ? 'Start Mic'
             : (isGaugeNoisy && state.starBreakMode === 'pause')
               ? 'Paused'
               : `★ in ${formatStarDuration(Math.max(1, Math.ceil(starInterval - state.gaugeQuietStreakSec)))}`;
         }
         if (el('gaugeStatValue')) el('gaugeStatValue').textContent = String(state.gaugeOverLimitCount);
-        renderStageStarProgress(isMonitoring, isGaugeNoisy);
+        renderStageStarProgress(isMicOn, isGaugeNoisy);
       }
       if (state.gaugeSubMode === 'projection') {
-        renderStageStarProgress(isMonitoring, false);
+        renderStageStarProgress(isMicOn, false);
       }
     } else if (state.mode === 'bouncy') {
       const tooLoud = vol >= state.threshold;
@@ -1710,31 +1715,33 @@
       } else {
         setBanner('QUIET ZONE — NICE WORK!', 'var(--status-safe)', 'var(--status-safe-ink)');
       }
-      renderStageStarProgress(isMonitoring, false);
+      renderStageStarProgress(isMicOn, false);
     }
 
     if (state.mode === 'loud') {
-      renderStageStarProgress(isMonitoring, false);
+      renderStageStarProgress(isMicOn, false);
     }
 
-    // 6. Render HiDPI Canvas Frame
-    const isFullscreen = document.body.classList.contains('fullscreen-stage');
-    const spectrumBands = state.mode === 'gauge' ? AudioMod.readFrequencyBands(24, state.micGain) : null;
-    FxMod.renderFrame({
-      mode: state.mode,
-      character: state.character,
-      bouncyTheme: state.bouncyTheme,
-      vol,
-      threshold: state.threshold,
-      isAttacking: state.isAttacking,
-      isFullscreen,
-      gaugeSubMode: state.gaugeSubMode,
-      activeSpeechSec: state.activeSpeechSec,
-      targetSpeechSec: state.targetSpeechSec,
-      spectrumBands,
-      dt,
-      now
-    });
+    // 6. Render HiDPI Canvas Frame (skip when tab is hidden)
+    if (!document.hidden) {
+      const isFullscreen = document.body.classList.contains('fullscreen-stage');
+      const spectrumBands = state.mode === 'gauge' ? AudioMod.readFrequencyBands(24, state.micGain) : null;
+      FxMod.renderFrame({
+        mode: state.mode,
+        character: state.character,
+        bouncyTheme: state.bouncyTheme,
+        vol,
+        threshold: state.threshold,
+        isAttacking: state.isAttacking,
+        isFullscreen,
+        gaugeSubMode: state.gaugeSubMode,
+        activeSpeechSec: state.activeSpeechSec,
+        targetSpeechSec: state.targetSpeechSec,
+        spectrumBands,
+        dt,
+        now
+      });
+    }
   }
 
   function mainLoop(now) {
@@ -1748,6 +1755,9 @@
      DOM EVENT BINDINGS
      ========================================================================= */
   function bindEvents() {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) lastTime = performance.now();
+    });
     el('tabQuiet')?.addEventListener('click', () => setMode('quiet'));
     el('tabLoud')?.addEventListener('click', () => setMode('loud'));
     el('tabGauge')?.addEventListener('click', () => setMode('gauge'));

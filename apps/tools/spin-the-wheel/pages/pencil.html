@@ -736,13 +736,51 @@
             };
         }
 
+        let csResolveSeq = 0;
+
+        async function resolvePencilImages() {
+            const seq = ++csResolveSeq;
+            if (typeof isSandbox === 'function' && isSandbox()) return;
+            const pending = [];
+            for (const list of [appState?.data?.players, appState?.data?.history]) {
+                if (!Array.isArray(list)) continue;
+                for (const item of list) {
+                    if (item && typeof item === 'object' && typeof item.img === 'string' && item.img.includes('klasskit-media') && !item.img.startsWith('data:')) {
+                        pending.push({ item, url: item.img });
+                    }
+                }
+            }
+            if (pending.length === 0) return;
+
+            let signedUrls;
+            if (typeof resolveMediaUrls === 'function') {
+                signedUrls = await resolveMediaUrls(pending.map(p => p.url)).catch(() => pending.map(p => p.url));
+            } else if (typeof resolveMediaUrl === 'function') {
+                signedUrls = await Promise.all(pending.map(p => resolveMediaUrl(p.url).catch(() => p.url)));
+            } else {
+                return;
+            }
+            if (seq !== csResolveSeq) return;
+
+            let changed = false;
+            pending.forEach((entry, idx) => {
+                const fresh = signedUrls[idx];
+                if (fresh && fresh !== entry.url) {
+                    entry.item.img = fresh;
+                    changed = true;
+                }
+            });
+            if (changed) updateUI();
+        }
+
         function applyPencilWorkspaceData(ws, ctx = {}) {
             csApplyingWorkspace = true;
             try {
+                const cloneItems = (arr) => arr.map(item => (item && typeof item === 'object' ? { ...item } : item));
                 if (Array.isArray(ws)) {
                     appState.data = {
                         name: ctx?.record?.title || '',
-                        players: [...ws],
+                        players: cloneItems(ws),
                         history: [],
                         totalSpins: 0
                     };
@@ -750,8 +788,8 @@
                     const d = ws && typeof ws === 'object' ? ws : {};
                     appState.data = {
                         name: typeof d.name === 'string' ? d.name : (ctx?.record?.title || ''),
-                        players: Array.isArray(d.players) ? [...d.players] : [],
-                        history: Array.isArray(d.history) ? [...d.history] : [],
+                        players: Array.isArray(d.players) ? cloneItems(d.players) : [],
+                        history: Array.isArray(d.history) ? cloneItems(d.history) : [],
                         totalSpins: Number(d.totalSpins || 0)
                     };
                 }
@@ -764,6 +802,7 @@
                     eliminatedIndices.clear();
                 }
                 updateUI();
+                resolvePencilImages();
             } finally {
                 csApplyingWorkspace = false;
             }

@@ -1097,12 +1097,16 @@ Object.assign(app, {
 
                 this.setSyncBadge('Syncing...', 'loader-circle', 'text-blue animate-spin');
 
+                const cloudContent = typeof stripSignedMediaTokens === 'function'
+                    ? stripSignedMediaTokens(note.content || '')
+                    : (note.content || '');
+
                 if (shouldUpsert) {
                     const { error } = await db.from('notes').upsert({
                         id: note.id,
                         user_id: user.id,
                         title: note.title || '',
-                        content: note.content || '',
+                        content: cloudContent,
                         folder_id: note.folderId || null,
                         deleted: Boolean(note.deleted),
                         updated_at: note.updatedAt
@@ -1122,7 +1126,7 @@ Object.assign(app, {
                 const { data, error } = await db.from('notes')
                     .update({
                         title: note.title || '',
-                        content: note.content || '',
+                        content: cloudContent,
                         updated_at: note.updatedAt
                     })
                     .eq('id', note.id)

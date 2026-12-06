@@ -689,13 +689,49 @@
             };
         }
 
+        let egResolveSeq = 0;
+
+        async function resolveElimImages() {
+            const seq = ++egResolveSeq;
+            if (typeof isSandbox === 'function' && isSandbox()) return;
+            const list = Array.isArray(appState?.data?.participants) ? appState.data.participants : [];
+            const pending = [];
+            for (const item of list) {
+                if (item && typeof item === 'object' && typeof item.img === 'string' && item.img.includes('klasskit-media') && !item.img.startsWith('data:')) {
+                    pending.push({ item, url: item.img });
+                }
+            }
+            if (pending.length === 0) return;
+
+            let signedUrls;
+            if (typeof resolveMediaUrls === 'function') {
+                signedUrls = await resolveMediaUrls(pending.map(p => p.url)).catch(() => pending.map(p => p.url));
+            } else if (typeof resolveMediaUrl === 'function') {
+                signedUrls = await Promise.all(pending.map(p => resolveMediaUrl(p.url).catch(() => p.url)));
+            } else {
+                return;
+            }
+            if (seq !== egResolveSeq) return;
+
+            let changed = false;
+            pending.forEach((entry, idx) => {
+                const fresh = signedUrls[idx];
+                if (fresh && fresh !== entry.url) {
+                    entry.item.img = fresh;
+                    changed = true;
+                }
+            });
+            if (changed) updateUI();
+        }
+
         function applyElimWorkspaceData(ws, ctx = {}) {
             egApplyingWorkspace = true;
             try {
+                const cloneItems = (arr) => arr.map(p => (p && typeof p === 'object' ? { ...p } : p));
                 if (Array.isArray(ws)) {
                     appState.data = {
                         name: ctx?.record?.title || '',
-                        participants: [...ws],
+                        participants: cloneItems(ws),
                         eliminatedIndices: [],
                         totalEliminations: 0
                     };
@@ -703,7 +739,7 @@
                     const d = ws && typeof ws === 'object' ? ws : {};
                     appState.data = {
                         name: typeof d.name === 'string' ? d.name : (ctx?.record?.title || ''),
-                        participants: Array.isArray(d.participants) ? [...d.participants] : [],
+                        participants: Array.isArray(d.participants) ? cloneItems(d.participants) : [],
                         eliminatedIndices: ctx?.source === 'library' ? [] : (Array.isArray(d.eliminatedIndices) ? [...d.eliminatedIndices] : []),
                         totalEliminations: ctx?.source === 'library' ? 0 : Number(d.totalEliminations || 0)
                     };
@@ -714,6 +750,7 @@
                     appState.activeId = null;
                 }
                 updateUI();
+                resolveElimImages();
             } finally {
                 egApplyingWorkspace = false;
             }

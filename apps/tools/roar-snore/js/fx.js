@@ -1369,9 +1369,6 @@
     if (!ctx) return;
     ctx.clearRect(0, 0, canvasW, canvasH);
 
-    const habitatKey = mode === 'bouncy' ? 'bouncy' : mode === 'gauge' ? 'gauge' : mode === 'loud' ? 'battle' : character;
-    drawAmbientHabitat(habitatKey, dt, now * 0.001);
-
     if (mode === 'bouncy') {
       updateAndDrawBalls(vol, threshold, bouncyTheme, dt, isFullscreen, now);
     } else if (mode === 'gauge') {

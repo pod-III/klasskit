@@ -771,13 +771,49 @@
             };
         }
 
+        let woResolveSeq = 0;
+
+        async function resolveOddImages() {
+            const seq = ++woResolveSeq;
+            if (typeof isSandbox === 'function' && isSandbox()) return;
+            const list = Array.isArray(appState?.data?.players) ? appState.data.players : [];
+            const pending = [];
+            for (const item of list) {
+                if (item && typeof item === 'object' && typeof item.img === 'string' && item.img.includes('klasskit-media') && !item.img.startsWith('data:')) {
+                    pending.push({ item, url: item.img });
+                }
+            }
+            if (pending.length === 0) return;
+
+            let signedUrls;
+            if (typeof resolveMediaUrls === 'function') {
+                signedUrls = await resolveMediaUrls(pending.map(p => p.url)).catch(() => pending.map(p => p.url));
+            } else if (typeof resolveMediaUrl === 'function') {
+                signedUrls = await Promise.all(pending.map(p => resolveMediaUrl(p.url).catch(() => p.url)));
+            } else {
+                return;
+            }
+            if (seq !== woResolveSeq) return;
+
+            let changed = false;
+            pending.forEach((entry, idx) => {
+                const fresh = signedUrls[idx];
+                if (fresh && fresh !== entry.url) {
+                    entry.item.img = fresh;
+                    changed = true;
+                }
+            });
+            if (changed) updateUI();
+        }
+
         function applyOddWorkspaceData(ws, ctx = {}) {
             woApplyingWorkspace = true;
             try {
+                const cloneItems = (arr) => arr.map(p => (p && typeof p === 'object' ? { ...p } : p));
                 if (Array.isArray(ws)) {
                     appState.data = {
                         name: ctx?.record?.title || '',
-                        players: [...ws],
+                        players: cloneItems(ws),
                         spinDuration: appState.data.spinDuration || 5,
                         isMuted: Boolean(appState.data.isMuted)
                     };
@@ -785,7 +821,7 @@
                     const d = ws && typeof ws === 'object' ? ws : {};
                     appState.data = {
                         name: typeof d.name === 'string' ? d.name : (ctx?.record?.title || ''),
-                        players: Array.isArray(d.players) ? [...d.players] : [],
+                        players: Array.isArray(d.players) ? cloneItems(d.players) : [],
                         spinDuration: ctx?.source === 'library'
                             ? Number(appState.data.spinDuration || 5)
                             : (d.spinDuration !== undefined ? Number(d.spinDuration) : 5),
@@ -800,6 +836,7 @@
                     appState.activeId = null;
                 }
                 updateUI();
+                resolveOddImages();
             } finally {
                 woApplyingWorkspace = false;
             }

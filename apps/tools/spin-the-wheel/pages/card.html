@@ -827,13 +827,49 @@
             };
         }
 
+        let cpResolveSeq = 0;
+
+        async function resolveCardImages() {
+            const seq = ++cpResolveSeq;
+            if (typeof isSandbox === 'function' && isSandbox()) return;
+            const list = Array.isArray(appState?.data?.cards) ? appState.data.cards : [];
+            const pending = [];
+            for (const item of list) {
+                if (item && typeof item === 'object' && typeof item.img === 'string' && item.img.includes('klasskit-media') && !item.img.startsWith('data:')) {
+                    pending.push({ item, url: item.img });
+                }
+            }
+            if (pending.length === 0) return;
+
+            let signedUrls;
+            if (typeof resolveMediaUrls === 'function') {
+                signedUrls = await resolveMediaUrls(pending.map(p => p.url)).catch(() => pending.map(p => p.url));
+            } else if (typeof resolveMediaUrl === 'function') {
+                signedUrls = await Promise.all(pending.map(p => resolveMediaUrl(p.url).catch(() => p.url)));
+            } else {
+                return;
+            }
+            if (seq !== cpResolveSeq) return;
+
+            let changed = false;
+            pending.forEach((entry, idx) => {
+                const fresh = signedUrls[idx];
+                if (fresh && fresh !== entry.url) {
+                    entry.item.img = fresh;
+                    changed = true;
+                }
+            });
+            if (changed) updateUI();
+        }
+
         function applyCardWorkspaceData(ws, ctx = {}) {
             cpApplyingWorkspace = true;
             try {
+                const cloneItems = (arr) => arr.map(c => (c && typeof c === 'object' ? { ...c } : c));
                 if (Array.isArray(ws)) {
                     appState.data = {
                         name: ctx?.record?.title || '',
-                        cards: [...ws],
+                        cards: cloneItems(ws),
                         eliminatedIndices: [],
                         viewMode: appState.data.viewMode || 'spread'
                     };
@@ -841,7 +877,7 @@
                     const d = ws && typeof ws === 'object' ? ws : {};
                     appState.data = {
                         name: typeof d.name === 'string' ? d.name : (ctx?.record?.title || ''),
-                        cards: Array.isArray(d.cards) ? [...d.cards] : [],
+                        cards: Array.isArray(d.cards) ? cloneItems(d.cards) : [],
                         eliminatedIndices: ctx?.source === 'library'
                             ? []
                             : (Array.isArray(d.eliminatedIndices) ? [...d.eliminatedIndices] : []),
@@ -854,6 +890,7 @@
                     appState.activeId = null;
                 }
                 updateUI();
+                resolveCardImages();
             } finally {
                 cpApplyingWorkspace = false;
             }
