@@ -803,6 +803,18 @@ const QuizBlock = (function() {
             libraryKey: 'kk_quiz_block_sets',
             metaKey: 'kk_quiz_block_meta',
             cloudToolKey: 'quiz_block',
+            useToolSetsTable: true,
+            hydrateCloudSet: (rec) => {
+                const norm = normalizeState(rec?.state || rec);
+                const cleanTitle = rec?.title || rec?.name || norm.gameName || 'Custom Quiz';
+                return {
+                    ...rec,
+                    ...norm,
+                    id: rec?.id,
+                    title: cleanTitle,
+                    name: cleanTitle
+                };
+            },
             onToast: (msg, type) => showToast(msg, type === 'error' ? 'bg-brand-pink' : (type === 'info' ? 'bg-brand-blue' : 'bg-brand-green')),
             getWorkspace: getQuizBlockWorkspace,
             serializeSet: (ws, title) => {
@@ -910,7 +922,7 @@ const QuizBlock = (function() {
                     presetEditsData = mergePresetEdits(presetEditsData, raw.presetEdits);
                     localStorage.setItem(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
                 }
-                if (raw.workspace || Array.isArray(raw.sets)) {
+                if (raw.workspace || Array.isArray(raw.sets) || raw.meta || raw.deletedIds) {
                     return {
                         workspace: raw.workspace,
                         sets: Array.isArray(raw.sets) ? raw.sets : [],
@@ -941,8 +953,18 @@ const QuizBlock = (function() {
                     deletedIds: raw.deletedIds
                 };
             },
-            buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+            buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
                 const ws = normalizeState(workspace || state);
+                const editsClone = JSON.parse(JSON.stringify(presetEditsData || {}));
+                if (useToolSetsTable) {
+                    return {
+                        workspace: workspace || ws,
+                        meta,
+                        deletedIds,
+                        presetEdits: editsClone,
+                        updatedAt: ws.updatedAt || Date.now()
+                    };
+                }
                 return {
                     ...ws,
                     workspace: workspace || ws,
@@ -958,7 +980,7 @@ const QuizBlock = (function() {
                             state: norm
                         };
                     }),
-                    presetEdits: JSON.parse(JSON.stringify(presetEditsData || {}))
+                    presetEdits: editsClone
                 };
             }
         });

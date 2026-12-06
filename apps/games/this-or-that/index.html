@@ -825,6 +825,21 @@
                 libraryKey: TOT_SETS_LS_KEY,
                 metaKey: "kk_this_or_that_meta_v1",
                 cloudToolKey: "this_or_that",
+                useToolSetsTable: true,
+                prepareCloudSet: (s) => ({
+                    ...s,
+                    slides: externalizeTotSlides(s?.slides || s?.data)
+                }),
+                hydrateCloudSet: (s) => {
+                    const extSlides = externalizeTotSlides(s?.slides || s?.data);
+                    let localSets = [];
+                    try {
+                        const lr = localStorage.getItem(TOT_SETS_LS_KEY);
+                        if (lr) localSets = JSON.parse(lr) || [];
+                    } catch (_) {}
+                    const lp = localSets.find((x) => String(x?.id) === String(s?.id));
+                    return { ...s, slides: lp ? mergeTotLocalImages(extSlides, lp.slides) : extSlides };
+                },
                 onToast: (msg) => showToast(msg),
                 onStateChange: ({ currentId }) => {
                     currentPresetId = currentId || "states";
@@ -931,8 +946,8 @@
                     } catch (e) {}
                     const localMap = new Map(localSets.map((s) => [s.id, s]));
 
-                    if (Array.isArray(raw.sets)) {
-                        const sets = raw.sets.map((s) => {
+                    if (Array.isArray(raw.sets) || raw.workspace || raw.meta) {
+                        const sets = (Array.isArray(raw.sets) ? raw.sets : []).map((s) => {
                             const extSlides = externalizeTotSlides(s.slides || s.data);
                             const lp = localMap.get(s.id);
                             return { ...s, slides: lp ? mergeTotLocalImages(extSlides, lp.slides) : extSlides };
@@ -965,8 +980,18 @@
                         : null;
                     return { sets, deletedIds, meta: null, workspace: ws };
                 },
-                buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+                buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
                     const extWs = externalizeTotSlides(workspace?.slides);
+                    if (useToolSetsTable) {
+                        return {
+                            currentPresetId: meta?.id || "states",
+                            workspace: { slides: extWs },
+                            meta: meta || null,
+                            activeSetId: meta?.id || null,
+                            deletedIds: deletedIds || {},
+                            v: 2
+                        };
+                    }
                     const cleanSets = (Array.isArray(sets) ? sets : []).map((s) => ({
                         ...s,
                         slides: externalizeTotSlides(s.slides || s.data)

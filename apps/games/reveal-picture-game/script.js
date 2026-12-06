@@ -457,6 +457,22 @@ function createRevealSetsLibrary() {
         libraryKey: RV_SETS_LS_KEY,
         metaKey: 'kk_reveal_picture_meta_v1',
         cloudToolKey: 'reveal_picture',
+        useToolSetsTable: true,
+        prepareCloudSet: (s) => ({
+            ...s,
+            ...normalizeRvWorkspace(s)
+        }),
+        hydrateCloudSet: (s) => {
+            const norm = normalizeRvWorkspace(s);
+            let localSets = [];
+            try {
+                const lr = localStorage.getItem(RV_SETS_LS_KEY);
+                if (lr) localSets = JSON.parse(lr) || [];
+            } catch (_) {}
+            const lp = localSets.find((x) => String(x?.id) === String(s?.id));
+            const mergedImages = norm.images.length > 0 ? norm.images : (lp && Array.isArray(lp.images) ? lp.images : []);
+            return { ...s, ...norm, images: mergedImages };
+        },
         onToast: (msg, type) => UI.showToast(msg, type === 'error' ? 'error' : type === 'success' ? 'success' : 'info'),
         onStateChange: ({ currentId }) => {
             app.activePresetId = currentId || 'workspace';
@@ -633,10 +649,28 @@ function createRevealSetsLibrary() {
                     workspace: null
                 };
             }
+            if (raw.workspace || raw.meta || raw.deletedIds) {
+                const fallbackId = raw.activeSetId || raw.activePresetId || null;
+                return {
+                    sets: [],
+                    deletedIds,
+                    meta: raw.meta || (fallbackId ? { id: fallbackId } : null),
+                    workspace: raw.workspace ? normalizeRvWorkspace(raw.workspace) : null
+                };
+            }
             return null;
         },
-        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+        buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
             const ws = normalizeRvWorkspace(workspace);
+            if (useToolSetsTable) {
+                return {
+                    workspace: ws,
+                    meta: meta || null,
+                    activeSetId: meta?.id || null,
+                    deletedIds: deletedIds || {},
+                    v: 2
+                };
+            }
             const cleanSets = (Array.isArray(sets) ? sets : []).map((s) => ({
                 ...s,
                 ...normalizeRvWorkspace(s)

@@ -747,6 +747,11 @@
                     storageKey: 'klasskit_team_picker_workspace_v1',
                     libraryKey: 'klasskit_team_picker_sets_v1',
                     cloudToolKey: 'team_picker_data',
+                    useToolSetsTable: true,
+                    hydrateCloudSet: (rec) => ({
+                        ...rec,
+                        roster: this._normalizeRosterArray(rec?.roster, rec?.names)
+                    }),
                     getWorkspace: () => this._getWorkspaceSnapshot(),
                     applyWorkspace: (data) => this._applyWorkspaceData(data),
                     createBlankWorkspace: () => {
@@ -843,8 +848,17 @@
                         if (legacyActiveId) out.activeId = legacyActiveId;
                         return out;
                     },
-                    buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
-                        this._mirrorLegacyState(sets, workspace, meta?.id);
+                    buildCloudPayload: ({ workspace, sets, allSets, meta, deletedIds, useToolSetsTable }) => {
+                        this._mirrorLegacyState(allSets || sets, workspace, meta?.id);
+                        if (useToolSetsTable) {
+                            return {
+                                activeClassId: meta?.id || null,
+                                updatedAt: Date.now(),
+                                workspace,
+                                meta,
+                                deletedIds
+                            };
+                        }
                         const classes = this._classesMapFromSets(sets, workspace, meta?.id);
                         const activeClassId = meta?.id && classes[String(meta.id)] ? String(meta.id) : Object.keys(classes)[0];
                         return {

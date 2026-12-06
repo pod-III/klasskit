@@ -7,7 +7,7 @@
   var scriptEl = document.currentScript;
   var appKey = scriptEl ? scriptEl.getAttribute('data-theme-key') : null;
 
-  var DEFAULT_THEME = 'rainbow';
+  var DEFAULT_THEME = 'nusantara';
 
   var LEGACY_THEME_MAP = {
     classic: 'rainbow',
@@ -20,9 +20,41 @@
 
   var THEMES = [
     {
+      id: 'nusantara',
+      label: 'Nusantara',
+      tagline: 'Batik Indigo & Emas (Default)',
+      swatches: ['#26468F', '#E5A229', '#C95B34', '#FAF7F0'],
+      light: {
+        bg: '#FAF7F0',
+        ruler: '#26468F',
+        pencil: '#E5A229',
+        pencilLower: '#1B3168',
+        eraser: '#C95B34',
+        wood: '#F3E7CE',
+        tip: '#152039',
+        stripe: 'rgba(255,255,255,0.35)',
+        stroke: '#152039',
+        shadow: '#1B3168',
+        themeColor: '#26468f'
+      },
+      dark: {
+        bg: '#15223D',
+        ruler: '#5C86DA',
+        pencil: '#F0B43A',
+        pencilLower: '#3B62B8',
+        eraser: '#E0724A',
+        wood: '#F3E7CE',
+        tip: '#0C1324',
+        stripe: 'rgba(255,255,255,0.32)',
+        stroke: '#0C1324',
+        shadow: '#000000',
+        themeColor: '#0c1324'
+      }
+    },
+    {
       id: 'rainbow',
       label: 'Rainbow',
-      tagline: 'Colorful KlassKit (Default)',
+      tagline: 'Classic Colorful KlassKit',
       swatches: ['#ff4785', '#ff7e33', '#00d063', '#1ea7fd'],
       light: {
         bg: '#FFFFFF',
@@ -310,6 +342,8 @@
   ];
 
   THEMES.sort(function (a, b) {
+    if (a.id === DEFAULT_THEME) return -1;
+    if (b.id === DEFAULT_THEME) return 1;
     return Number(a.label.includes(' ')) - Number(b.label.includes(' '));
   });
 

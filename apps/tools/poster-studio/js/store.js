@@ -43,11 +43,18 @@ const Store = {
     },
 
     _normalizePosterObj(raw, fallbackId = null) {
+        const preservedId = (raw && raw.id !== undefined && raw.id !== null && String(raw.id).trim() !== '')
+            ? raw.id
+            : fallbackId;
+        const preservedLm = (raw && Number.isFinite(Number(raw.lastModified)) && Number(raw.lastModified) > 0)
+            ? Number(raw.lastModified)
+            : null;
         const clean = typeof sanitizePosterSchema === 'function'
             ? sanitizePosterSchema(raw || {})
             : JSON.parse(JSON.stringify(raw || {}));
-        if (fallbackId && !clean.id) clean.id = fallbackId;
+        if (preservedId) clean.id = preservedId;
         if (!clean.id) clean.id = makeId();
+        if (preservedLm) clean.lastModified = preservedLm;
         if (!Array.isArray(clean.modules)) clean.modules = [];
         if (!clean.global || typeof clean.global !== 'object') {
             clean.global = { title: 'UNTITLED', subtitle: '', badge: '1', layout: 'landscape', pattern: 'graph', gridSize: 'md' };
@@ -135,10 +142,10 @@ const Store = {
             useToolSetsTable: true,
             hydrateCloudSet: (rec) => {
                 const p = Store._normalizePosterObj(rec, rec?.id);
-                const ts = p.lastModified || rec?.updatedAt || rec?.updated || Date.now();
+                const ts = rec?.lastModified || rec?.updatedAt || rec?.updated || p.lastModified || Date.now();
                 return {
                     ...rec,
-                    id: p.id,
+                    id: rec?.id || p.id,
                     title: rec?.title || p.global?.title || 'Untitled Poster',
                     name: rec?.name || rec?.title || p.global?.title || 'Untitled Poster',
                     global: p.global,

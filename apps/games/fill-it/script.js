@@ -273,6 +273,7 @@
             libraryKey: 'kk_fill_it_sets',
             metaKey: 'kk_fill_it_meta',
             cloudToolKey: 'fill_it',
+            useToolSetsTable: true,
             getWorkspace: getWorkspace,
             serializeSet: function (workspace) { return { questions: workspace.questions || [] }; },
             deserializeSet: function (record) { return { questions: record.questions || [] }; },
@@ -294,15 +295,16 @@
                 return { workspace: raw.workspace, sets: raw.sets, meta: raw.meta, deletedIds: raw.deletedIds };
             },
             buildCloudPayload: function (data) {
-                return {
+                var base = {
                     questions: state.questions,
                     score: state.score,
                     theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
                     workspace: data.workspace,
-                    sets: data.sets,
                     meta: data.meta,
                     deletedIds: data.deletedIds
                 };
+                if (!data.useToolSetsTable) base.sets = data.sets;
+                return base;
             }
         });
         return setsLib;

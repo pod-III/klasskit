@@ -566,6 +566,8 @@ function initWsSetsLib() {
         storageKey: WS_LOCAL_KEY,
         libraryKey: WS_SETS_KEY,
         cloudToolKey: WS_CLOUD_KEY,
+        useToolSetsTable: true,
+        hydrateCloudSet: (rec) => normalizeWsLegacyPreset(rec) || rec,
         getWorkspace: () => getWsWorkspaceSnapshot(),
         applyWorkspace: (data, ctx) => applyWsWorkspaceData(data, ctx),
         createBlankWorkspace: () => {
@@ -652,8 +654,19 @@ function initWsSetsLib() {
             if (mappedActiveId) result.activeId = mappedActiveId;
             return result;
         },
-        buildCloudPayload: async ({ workspace, sets, meta, deletedIds }) => {
+        buildCloudPayload: async ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
             const puzzles = await getAllSavedPuzzles();
+            if (useToolSetsTable) {
+                return {
+                    puzzles,
+                    currentPresetId: wsSetsLib?.getActiveId() || null,
+                    wordInput: workspace?.words || '',
+                    currentGame: workspace?.currentGame || null,
+                    workspace,
+                    meta,
+                    deletedIds,
+                };
+            }
             return {
                 presets: sets,
                 puzzles,

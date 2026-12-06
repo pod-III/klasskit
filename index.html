@@ -15,7 +15,7 @@
 
   <link rel="apple-touch-icon" href="./media/icon-180.png" />
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#1ea7fd">
+  <meta name="theme-color" content="#26468f">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -699,7 +699,7 @@
     function syncPaletteMenu() {
       const list = document.getElementById('palette-menu-list');
       if (!list) return;
-      const current = window.KlassKitTheme?.getColorTheme?.() || 'rainbow';
+      const current = window.KlassKitTheme?.getColorTheme?.() || window.KlassKitTheme?.DEFAULT_THEME || 'nusantara';
       list.querySelectorAll('button[data-theme-id]').forEach((btn) => {
         const isActive = btn.dataset.themeId === current;
         btn.setAttribute('aria-checked', String(isActive));

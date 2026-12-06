@@ -1247,6 +1247,7 @@ Dog | 🐶🦴🎾`;
                         libraryKey: 'kk_emoji_game_sets',
                         metaKey: 'kk_emoji_game_meta',
                         cloudToolKey: 'emoji_game',
+                        useToolSetsTable: true,
                         getWorkspace: () => this.getWorkspaceSnapshot(),
                         serializeSet: (ws, title) => ({
                             name: title,
@@ -1320,7 +1321,7 @@ Dog | 🐶🦴🎾`;
                         },
                         parseCloudPayload: (raw) => {
                             if (!raw || typeof raw !== 'object') return {};
-                            if (raw.workspace || Array.isArray(raw.sets)) {
+                            if (raw.workspace || Array.isArray(raw.sets) || raw.meta || raw.deletedIds) {
                                 return {
                                     workspace: raw.workspace || (raw.questions ? { questions: raw.questions, timer: raw.timer || 10, presetId: raw.presetId || 'world' } : null),
                                     sets: Array.isArray(raw.sets) ? raw.sets : [],
@@ -1351,16 +1352,28 @@ Dog | 🐶🦴🎾`;
                             }
                             return {};
                         },
-                        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
-                            workspace,
-                            sets,
-                            meta,
-                            deletedIds,
-                            activeId: meta?.id || null,
-                            questions: workspace?.questions || [],
-                            timer: workspace?.timer || 10,
-                            presetId: workspace?.presetId || 'world'
-                        })
+                        buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
+                            if (useToolSetsTable) {
+                                return {
+                                    workspace,
+                                    meta,
+                                    deletedIds,
+                                    activeId: meta?.id || null,
+                                    timer: workspace?.timer || 10,
+                                    presetId: workspace?.presetId || 'world'
+                                };
+                            }
+                            return {
+                                workspace,
+                                sets,
+                                meta,
+                                deletedIds,
+                                activeId: meta?.id || null,
+                                questions: workspace?.questions || [],
+                                timer: workspace?.timer || 10,
+                                presetId: workspace?.presetId || 'world'
+                            };
+                        }
                     });
 
                     this.isHydrating = true;

@@ -549,6 +549,8 @@ function initPgSetsLib() {
         storageKey: LOCAL_KEY,
         libraryKey: SETS_KEY,
         cloudToolKey: CLOUD_KEY,
+        useToolSetsTable: true,
+        hydrateCloudSet: (rec) => normalizePgLegacySet(rec) || rec,
         getWorkspace: () => buildPgWorkspaceSnapshot(),
         applyWorkspace: (data, ctx) => applyPgWorkspaceData(data, ctx),
         createBlankWorkspace: () => {
@@ -634,13 +636,18 @@ function initPgSetsLib() {
             }
             return result;
         },
-        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
-            state: workspace,
-            workspace,
-            sets,
-            meta,
-            deletedIds,
-        }),
+        buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
+            if (useToolSetsTable) {
+                return { workspace, meta, deletedIds };
+            }
+            return {
+                state: workspace,
+                workspace,
+                sets,
+                meta,
+                deletedIds,
+            };
+        },
         parseCloudPayload: (cloudRaw) => {
             if (!cloudRaw || typeof cloudRaw !== "object") return {};
             const workspace = cloudRaw.workspace || cloudRaw.state || null;

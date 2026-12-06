@@ -2136,6 +2136,7 @@
             storageKey: WS_STORAGE_KEY,
             libraryKey: SETS_STORAGE_KEY,
             cloudToolKey: CLOUD_TOOL_KEY,
+            useToolSetsTable: true,
             getWorkspace: () => getWorkspaceData(),
             deserializeSet: (rec) => ({
                 ...rec,

@@ -165,6 +165,17 @@ async function init() {
             libraryKey: 'kk_hot_seat_sets',
             metaKey: 'kk_hot_seat_meta',
             cloudToolKey: 'hot_seat',
+            useToolSetsTable: true,
+            hydrateCloudSet: (rec) => {
+                const content = typeof rec?.content === 'string'
+                    ? rec.content
+                    : (Array.isArray(rec?.words) ? rec.words.join(', ') : '');
+                return {
+                    ...rec,
+                    content,
+                    words: Array.isArray(rec?.words) ? rec.words : parseWordsList(content)
+                };
+            },
             getWorkspace: getHotSeatWorkspace,
             serializeSet: (ws) => ({
                 content: String(ws.content || ''),
@@ -236,7 +247,7 @@ async function init() {
             },
             parseCloudPayload: (raw) => {
                 if (!raw || typeof raw !== 'object') return {};
-                if (raw.workspace || Array.isArray(raw.sets)) {
+                if (raw.workspace || Array.isArray(raw.sets) || raw.meta || raw.deletedIds) {
                     return {
                         workspace: raw.workspace,
                         sets: Array.isArray(raw.sets) ? raw.sets : [],
@@ -270,19 +281,31 @@ async function init() {
                     deletedIds: raw.deletedIds
                 };
             },
-            buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
-                workspace,
-                sets,
-                meta,
-                deletedIds,
-                customLists: (sets || []).map(s => ({
-                    name: s.title || s.name || 'Untitled Word List',
-                    content: String(s.content ?? (Array.isArray(s.words) ? s.words.join(', ') : ''))
-                })),
-                activeListName: meta?.title || 'Custom',
-                gameMode: workspace?.gameMode || 'classic',
-                timer: String(workspace?.timer ?? 60)
-            })
+            buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
+                if (useToolSetsTable) {
+                    return {
+                        workspace,
+                        meta,
+                        deletedIds,
+                        activeListName: meta?.title || 'Custom',
+                        gameMode: workspace?.gameMode || 'classic',
+                        timer: String(workspace?.timer ?? 60)
+                    };
+                }
+                return {
+                    workspace,
+                    sets,
+                    meta,
+                    deletedIds,
+                    customLists: (sets || []).map(s => ({
+                        name: s.title || s.name || 'Untitled Word List',
+                        content: String(s.content ?? (Array.isArray(s.words) ? s.words.join(', ') : ''))
+                    })),
+                    activeListName: meta?.title || 'Custom',
+                    gameMode: workspace?.gameMode || 'classic',
+                    timer: String(workspace?.timer ?? 60)
+                };
+            }
         });
 
         isHydrating = true;

@@ -1736,6 +1736,7 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                     storageKey: STORAGE_KEY,
                     libraryKey: SETS_KEY,
                     cloudToolKey: CLOUD_TOOL_KEY,
+                    useToolSetsTable: true,
                     getWorkspace: () => getWorkspaceData(),
                     getSetMeta: (s) => `${parseWords(s.words || '').length} words · ${s.shape || 'circle'}`,
                     applyWorkspace(data) {

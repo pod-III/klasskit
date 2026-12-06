@@ -687,7 +687,10 @@
             const hydrated = typeof config.hydrateCloudSet === 'function'
                 ? (config.hydrateCloudSet(raw) || raw)
                 : raw;
-            return normalizeSetRecord(hydrated, untitledLabel);
+            const pinned = (hydrated && typeof hydrated === 'object')
+                ? { ...hydrated, id: row.client_id }
+                : raw;
+            return normalizeSetRecord(pinned, untitledLabel);
         }
 
         async function getAuthenticatedCloudUser() {

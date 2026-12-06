@@ -514,6 +514,21 @@ function createCmSetsLibrary(mode, entry) {
         libraryKey: LIBRARY_LS_KEY,
         metaKey: `kk_card_match_meta_v1__${mode}`,
         cloudToolKey: `card-match-${mode}`,
+        useToolSetsTable: true,
+        prepareCloudSet: (s) => ({
+            ...s,
+            pairs: externalizeCmPairs(s?.pairs)
+        }),
+        hydrateCloudSet: (s) => {
+            const ext = { ...s, pairs: externalizeCmPairs(s?.pairs) };
+            let localSets = [];
+            try {
+                const lr = localStorage.getItem(LIBRARY_LS_KEY);
+                if (lr) localSets = JSON.parse(lr) || [];
+            } catch (_) {}
+            const lp = localSets.find((x) => String(x?.id) === String(ext?.id));
+            return lp ? mergePresetWithLocalImages(ext, lp) : ext;
+        },
         onToast: (msg, type) => app.toast(msg, type === 'error' ? 'error' : type === 'success' ? 'success' : 'info'),
         onStateChange: ({ currentId, currentTitle, sets }) => {
             if (!isActive()) return;
@@ -666,10 +681,27 @@ function createCmSetsLibrary(mode, entry) {
                 }).filter(Boolean);
                 return { sets, deletedIds, meta: null, workspace: null };
             }
+            if (raw.workspace || raw.meta || raw.deletedIds) {
+                return {
+                    sets: [],
+                    deletedIds,
+                    meta: raw.meta || (raw.activeSetId ? { id: raw.activeSetId } : null),
+                    workspace: raw.workspace ? { pairs: externalizeCmPairs(raw.workspace.pairs) } : null
+                };
+            }
             return null;
         },
-        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+        buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
             const extWsPairs = externalizeCmPairs(workspace?.pairs);
+            if (useToolSetsTable) {
+                return {
+                    workspace: { pairs: extWsPairs },
+                    meta: meta || null,
+                    activeSetId: meta?.id || null,
+                    deletedIds: deletedIds || {},
+                    v: 2
+                };
+            }
             const cleanSets = (Array.isArray(sets) ? sets : []).map((s) => ({
                 ...s,
                 pairs: externalizeCmPairs(s.pairs)

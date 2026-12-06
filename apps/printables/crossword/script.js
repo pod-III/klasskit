@@ -203,6 +203,7 @@ function initCrosswordSetsLibrary() {
         storageKey: CW_WS_KEY,
         libraryKey: CW_SETS_KEY,
         cloudToolKey: CW_CLOUD_KEY,
+        useToolSetsTable: true,
         getWorkspace: () => getCrosswordWorkspaceData(),
         serializeSet: (ws, title, baseRec) => ({
             ...(baseRec || {}),
@@ -273,7 +274,10 @@ function initCrosswordSetsLibrary() {
                 activeId: savedActiveSetId ?? null
             };
         },
-        buildCloudPayload({ workspace, sets, meta, deletedIds }) {
+        buildCloudPayload({ workspace, sets, meta, deletedIds, useToolSetsTable }) {
+            if (useToolSetsTable) {
+                return { workspace, meta, deletedIds };
+            }
             return {
                 game_state: workspace,
                 word_sets: sets.map((s) => ({

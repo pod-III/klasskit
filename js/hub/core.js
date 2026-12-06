@@ -256,16 +256,16 @@ const Storage = {
   },
 
   async syncWithCloud() {
-    if (typeof isSandbox === 'function' && isSandbox()) return;
+    if (typeof isSandbox === 'function' && isSandbox()) return false;
     const user = await getUser();
-    if (!user) return;
+    if (!user) return false;
 
     console.log('[CloudPersistence] Syncing with cloud...');
     const cloudHubState = await loadProgress('klasskit_hub');
+    let changed = false;
 
     if (cloudHubState) {
       console.log('[CloudPersistence] Found cloud state:', cloudHubState);
-      let changed = false;
       Object.keys(cloudHubState).forEach(key => {
         const localVal = localStorage.getItem(key);
         const cloudVal = JSON.stringify(cloudHubState[key]);
@@ -274,9 +274,36 @@ const Storage = {
           changed = true;
         }
       });
-      return changed;
     }
-    return false;
+
+    // Preserve legacy Rainbow theme for existing accounts active in the past 30 days
+    // that haven't explicitly saved a theme preference yet.
+    const themeKey = CONFIG.storageKeys.colorTheme;
+    const hasCloudTheme = Boolean(cloudHubState && cloudHubState[themeKey]);
+    const hasLocalTheme = Boolean(localStorage.getItem(themeKey));
+    if (!hasCloudTheme && !hasLocalTheme && typeof db !== 'undefined') {
+      try {
+        const { data: latestProgress } = await db
+          .from('user_progress')
+          .select('updated_at')
+          .eq('user_id', user.id)
+          .order('updated_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        const updatedAtMs = latestProgress?.updated_at ? Date.parse(latestProgress.updated_at) : NaN;
+        const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+        if (Number.isFinite(updatedAtMs) && (Date.now() - updatedAtMs) <= thirtyDaysMs) {
+          localStorage.setItem(themeKey, JSON.stringify('rainbow'));
+          this.triggerCloudSave();
+          changed = true;
+        }
+      } catch (err) {
+        console.warn('[CloudPersistence] Legacy theme check skipped:', err);
+      }
+    }
+
+    return changed;
   }
 };
 
@@ -347,9 +374,15 @@ const AudioEngine = {
 const Theme = {
   colorThemes: (window.KlassKitTheme?.THEMES || [
     {
+      id: 'nusantara',
+      label: 'Nusantara',
+      tagline: 'Batik Indigo & Emas (Default)',
+      swatches: ['#26468F', '#E5A229', '#C95B34', '#FAF7F0']
+    },
+    {
       id: 'rainbow',
       label: 'Rainbow',
-      tagline: 'Colorful KlassKit (Default)',
+      tagline: 'Classic Colorful KlassKit',
       swatches: ['#ff4785', '#ff7e33', '#00d063', '#1ea7fd']
     },
     {
@@ -401,7 +434,12 @@ const Theme = {
       swatches: ['#183B2B', '#108A4E', '#B5CE4B', '#F4F1E4']
     }
   ]).map(({ id, label, tagline, swatches }) => ({ id, label, tagline, swatches }))
-    .sort((a, b) => Number(a.label.includes(' ')) - Number(b.label.includes(' '))),
+    .sort((a, b) => {
+      const def = window.KlassKitTheme?.DEFAULT_THEME || 'nusantara';
+      if (a.id === def) return -1;
+      if (b.id === def) return 1;
+      return Number(a.label.includes(' ')) - Number(b.label.includes(' '));
+    }),
 
   load() {
     if (window.KlassKitTheme?.applyMode) {
@@ -434,7 +472,7 @@ const Theme = {
   },
 
   getColorTheme() {
-    const fallback = window.KlassKitTheme?.DEFAULT_THEME || 'rainbow';
+    const fallback = window.KlassKitTheme?.DEFAULT_THEME || 'nusantara';
     const saved = Storage.get(CONFIG.storageKeys.colorTheme, fallback);
     if (window.KlassKitTheme?.normalizeThemeId) {
       const normalized = window.KlassKitTheme.normalizeThemeId(saved, false);
@@ -448,9 +486,10 @@ const Theme = {
 
   loadColorTheme() {
     const themeId = this.getColorTheme();
+    const defaultTheme = window.KlassKitTheme?.DEFAULT_THEME || 'nusantara';
     if (window.KlassKitTheme?.applyColorTheme) {
       window.KlassKitTheme.applyColorTheme(themeId);
-    } else if (themeId === 'rainbow') {
+    } else if (themeId === defaultTheme) {
       document.documentElement.removeAttribute('data-theme');
     } else {
       document.documentElement.setAttribute('data-theme', themeId);
@@ -458,7 +497,7 @@ const Theme = {
   },
 
   setColorTheme(themeId) {
-    const fallback = window.KlassKitTheme?.DEFAULT_THEME || 'rainbow';
+    const fallback = window.KlassKitTheme?.DEFAULT_THEME || 'nusantara';
     const valid = window.KlassKitTheme?.normalizeThemeId
       ? window.KlassKitTheme.normalizeThemeId(themeId, false)
       : (this.colorThemes.some(t => t.id === themeId) ? themeId : fallback);
@@ -477,7 +516,7 @@ const Theme = {
     if (!iframe) return;
     const isDark = document.documentElement.classList.contains('dark');
     const colorTheme = this.getColorTheme();
-    const defaultTheme = window.KlassKitTheme?.DEFAULT_THEME || 'rainbow';
+    const defaultTheme = window.KlassKitTheme?.DEFAULT_THEME || 'nusantara';
     try {
       const root = iframe.contentDocument?.documentElement;
       if (root) {
@@ -590,7 +629,7 @@ const HubSettings = {
       ViewMode.set('icons');
     }
     if (typeof Theme !== 'undefined' && Theme.setColorTheme) {
-      Theme.setColorTheme(window.KlassKitTheme?.DEFAULT_THEME || 'rainbow');
+      Theme.setColorTheme(window.KlassKitTheme?.DEFAULT_THEME || 'nusantara');
     }
     Storage.set(CONFIG.storageKeys.timerDuration, 300);
     if (typeof Timer !== 'undefined' && !Timer.running && Timer.setDuration) {
