@@ -207,7 +207,7 @@ The catalog in `games.json` organizes **84 active modules** into five core zones
 | Printable | ID & Path | Description |
 | :--- | :--- | :--- |
 | **Bingo Maker** | `bingomaker` · [`apps/printables/bingo/`](./apps/printables/bingo/index.html) | Interactive Bingo Studio |
-| **Cards Maker** | `card-maker` · [`apps/printables/card-maker/`](./apps/printables/card-maker/index.html) | Flashcard Generator |
+| **Cards Maker** | `card-maker` · [`apps/printables/card-maker/`](./apps/printables/card-maker/index.html) | Flashcard generator; smaller grids move overflow cards to additional pages, and replacing cards or removing pictures requires confirmation. Removing pictures from a workspace leaves saved-set images intact. |
 | **Crossword** `?player` | `crossword` · [`apps/printables/crossword/`](./apps/printables/crossword/index.html) | Dynamic Puzzle Studio |
 | **Dice Maker** | `dice-maker` · [`apps/printables/dice-maker/`](./apps/printables/dice-maker/index.html) | Printable 3D Paper Dice & Cube Net Maker |
 | **Domino Maker** | `domino-maker` · [`apps/printables/domino-maker/`](./apps/printables/domino-maker/index.html) | Printable Domino Card Maker |

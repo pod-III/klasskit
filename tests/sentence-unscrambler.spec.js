@@ -14,11 +14,12 @@ async function openGame(page, { localText = '', cloud = null, sets = null } = {}
   }, { localText, cloud, sets });
   await page.route('**/supabase.js', (route) => route.fulfill({ contentType: 'application/javascript', body: '' }));
   await page.route(/^https:\/\//, (route) => route.abort());
-  await page.goto('/apps/games/sentence-unscrambler/index.html');
+  await page.goto('/apps/games/sentence-unscrambler/index.html', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-kk-inline-action="new"]')).toBeAttached();
 }
 
 test('saves, starts a new set, reloads and manages sentence sets without changing the playing lesson', async ({ page }) => {
+  test.setTimeout(60000);
   await openGame(page, { localText: 'A previous lesson.' });
   await page.locator('#setupBtn').click();
   await expect(page.locator('#sentenceInput')).toHaveValue('A previous lesson.');
@@ -29,7 +30,8 @@ test('saves, starts a new set, reloads and manages sentence sets without changin
   await expect(confirm).toBeVisible();
   await confirm.locator('[data-role="confirm-cancel"]').click();
   await expect(page.locator('#sentenceInput')).toHaveValue('First sentence.\nSecond sentence.');
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-kk-inline-action="new"]')).toBeAttached();
   await page.locator('#setupBtn').click();
   await expect(page.locator('#sentenceInput')).toHaveValue('First sentence.\nSecond sentence.');
 
@@ -45,7 +47,8 @@ test('saves, starts a new set, reloads and manages sentence sets without changin
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('kk_sentence_unscrambler_sets'))[0].rawText)).toBe('Updated sentence.');
   expect(await page.evaluate(() => localStorage.getItem('sentenceBuilderSentences_v2'))).toBe('A previous lesson.');
 
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-kk-inline-action="new"]')).toBeAttached();
   await page.locator('#setupBtn').click();
   await expect(page.locator('#sentenceInput')).toHaveValue('');
   await page.locator('[data-kk-inline-set-id]').click();

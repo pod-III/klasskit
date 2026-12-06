@@ -75,6 +75,7 @@ const IMAGES_STORE = 'card_images';
 
 let lastFocusedCard = null; // { pageIndex, cardIndex }
 let rightPanelOpen = localStorage.getItem('cardmaker_right_panel') !== 'closed';
+let pendingStateWrite = Promise.resolve();
 
 async function initDB() {
     return new Promise((resolve, reject) => {
@@ -89,16 +90,28 @@ async function initDB() {
         req.onerror = (e) => reject(e.target.error);
     });
 }
-async function dbPut(key, data) {
+function dbPut(key, data) {
+    const snapshot = structuredClone(data);
+    pendingStateWrite = pendingStateWrite.then(() => writeStateSnapshot(key, snapshot));
+    return pendingStateWrite;
+}
+
+async function writeStateSnapshot(key, data) {
     try {
         const db = await initDB();
-        return new Promise((res) => {
+        await new Promise((resolve, reject) => {
             const tx = db.transaction(STATE_STORE, 'readwrite');
             tx.objectStore(STATE_STORE).put(data, key);
-            tx.oncomplete = () => res(true);
-            tx.onerror = () => res(false);
+            tx.oncomplete = resolve;
+            tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
+            tx.onerror = () => reject(tx.error || new Error('IndexedDB transaction failed'));
         });
-    } catch(e) { console.error(e); return false; }
+        return true;
+    } catch (e) {
+        console.error('Card Maker workspace save failed:', e);
+        showToast('Could not save this workspace locally. Your latest changes may be lost.', 'error');
+        return false;
+    }
 }
 async function dbGet(key) {
     try {
@@ -114,6 +127,7 @@ async function dbPutImage(id, dataUrl, name = '') {
             tx.objectStore(IMAGES_STORE).put({ id, dataUrl, name, createdAt: Date.now() });
             tx.oncomplete = () => res(true);
             tx.onerror = () => res(false);
+            tx.onabort = () => res(false);
         });
     } catch (e) { console.error(e); return false; }
 }
@@ -127,29 +141,6 @@ async function dbGetImage(id) {
         });
     } catch (e) { return null; }
 }
-async function dbDeleteImage(id) {
-    try {
-        const db = await initDB();
-        return new Promise((res) => {
-            const tx = db.transaction(IMAGES_STORE, 'readwrite');
-            tx.objectStore(IMAGES_STORE).delete(id);
-            tx.oncomplete = () => res(true);
-            tx.onerror = () => res(false);
-        });
-    } catch (e) { return false; }
-}
-async function dbClearImages() {
-    try {
-        const db = await initDB();
-        return new Promise((res) => {
-            const tx = db.transaction(IMAGES_STORE, 'readwrite');
-            tx.objectStore(IMAGES_STORE).clear();
-            tx.oncomplete = () => res(true);
-            tx.onerror = () => res(false);
-        });
-    } catch (e) { return false; }
-}
-
 async function fileToDataUrl(file) {
     let targetFile = file;
     if (typeof compressImage === 'function') {
@@ -171,14 +162,21 @@ async function storeImageFile(file) {
     const user = await getCloudUser();
     if (user) {
         try {
-            return await uploadMedia(file, 'card_maker', state.id);
+            const uniqueFile = new File([file], `${Date.now()}_${Math.random().toString(36).slice(2, 10)}_${file.name}`, {
+                type: file.type,
+                lastModified: file.lastModified
+            });
+            return await uploadMedia(uniqueFile, 'card_maker', state.id);
         } catch (err) {
             console.warn('Cloud upload failed, storing in IndexedDB:', err);
+            showToast('Cloud upload failed. The picture will be stored on this device only.', 'warning');
         }
     }
     const dataUrl = await fileToDataUrl(file);
     const id = `cm-img://${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    await dbPutImage(id, dataUrl, file.name || '');
+    if (!await dbPutImage(id, dataUrl, file.name || '')) {
+        throw new Error('Could not save picture to IndexedDB');
+    }
     return id;
 }
 
@@ -282,7 +280,7 @@ function harvestCardsFromDOM() {
                 label: label,
             });
         });
-        return cards;
+        return cards.concat((prevPages[pIdx] || []).slice(cards.length));
     });
 }
 
@@ -566,30 +564,36 @@ function initCardSetsLib() {
             },
             saveSet: async (record, existingId) => {
                 if ((typeof isSandbox === 'function' && isSandbox()) || typeof db === 'undefined') return null;
-                const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
-                if (!user) return null;
-                const cleanState = deserializeCmSet(record);
-                const payload = typeof sanitizeCloudPayload === 'function' ? sanitizeCloudPayload(cleanState) : cleanState;
-                const row = {
-                    user_id: user.id,
-                    name: record.name || record.title || 'Untitled Set',
-                    state_data: payload,
-                    last_used: new Date().toISOString()
-                };
-                if (existingId && isCmUuid(String(existingId))) {
+                try {
+                    const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
+                    if (!user) return null;
+                    const cleanState = deserializeCmSet(record);
+                    const payload = typeof sanitizeCloudPayload === 'function' ? sanitizeCloudPayload(cleanState) : cleanState;
+                    const row = {
+                        user_id: user.id,
+                        name: record.name || record.title || 'Untitled Set',
+                        state_data: payload,
+                        last_used: new Date().toISOString()
+                    };
+                    if (existingId && isCmUuid(String(existingId))) {
+                        const { data, error } = await db.from('tools_cardmaker')
+                            .update({ name: row.name, state_data: row.state_data, last_used: row.last_used })
+                            .eq('id', existingId)
+                            .eq('user_id', user.id)
+                            .select('id').single();
+                        if (error) throw error;
+                        return data?.id || null;
+                    }
                     const { data, error } = await db.from('tools_cardmaker')
-                        .update({ name: row.name, state_data: row.state_data, last_used: row.last_used })
-                        .eq('id', existingId)
-                        .eq('user_id', user.id)
+                        .insert([row])
                         .select('id').single();
-                    if (error) { console.error(error); return null; }
+                    if (error) throw error;
                     return data?.id || null;
+                } catch (error) {
+                    console.error('[CardSets] Cloud save failed:', error);
+                    showToast('Cloud set save failed. The set will only be saved locally.', 'error');
+                    return null;
                 }
-                const { data, error } = await db.from('tools_cardmaker')
-                    .insert([row])
-                    .select('id').single();
-                if (error) { console.error(error); return null; }
-                return data?.id || null;
             },
             touchSet: async (record) => {
                 if ((typeof isSandbox === 'function' && isSandbox()) || typeof db === 'undefined') return;
@@ -634,7 +638,23 @@ function initCardSetsLib() {
                 cloudState.imagePool = (Array.isArray(cloudState.imagePool) ? cloudState.imagePool : []).filter(
                     item => item?.src && item.src.startsWith('http')
                 );
-                await saveProgress('card_maker_state', cloudState);
+                try {
+                    localStorage.setItem('prog_card_maker_state', JSON.stringify(cloudState));
+                    const user = await getCloudUser();
+                    if (!user) return;
+                    const data = typeof sanitizeCloudPayload === 'function' ? sanitizeCloudPayload(cloudState) : cloudState;
+                    const { error } = await db.from('user_progress').upsert({
+                        user_id: user.id,
+                        tool_key: CM_CLOUD_KEY,
+                        data,
+                        updated_at: new Date().toISOString()
+                    }, { onConflict: 'user_id,tool_key' });
+                    if (error) throw error;
+                } catch (error) {
+                    console.error('[CardSets] Workspace sync failed:', error);
+                    showToast('Workspace sync failed. Check your connection or local storage.', 'error');
+                    throw error;
+                }
             }
         },
         exportSetPayload: (wsOrRec, title) => ({
@@ -713,7 +733,6 @@ async function loadState() {
 
 function saveState() {
     harvestCardsFromDOM();
-    // Persist full state (including image references) to IndexedDB first
     dbPut('cardMakerState', state);
     if (!cmInitializing && cmSetsLib) {
         cmSetsLib.markDirty();
@@ -721,6 +740,33 @@ function saveState() {
 }
 
 // --- Page Manipulation ---
+
+function changeGrid(cols, rows) {
+    harvestCardsFromDOM();
+    const capacity = cols * rows;
+    state.pages = state.pages.flatMap(page => {
+        if (!page.length) return [[]];
+        const chunks = [];
+        for (let i = 0; i < page.length; i += capacity) {
+            chunks.push(page.slice(i, i + capacity));
+        }
+        return chunks;
+    });
+    state.gridCols = cols;
+    state.gridRows = rows;
+    lastFocusedCard = null;
+    renderAllPages();
+}
+
+function hasCardContent() {
+    harvestCardsFromDOM();
+    return state.pages.some(page => page.some(card => card.text?.trim() || card.label?.trim() || card.img));
+}
+
+async function confirmCardReplacement() {
+    if (!hasCardContent()) return true;
+    return showConfirm('Replace Cards', 'Replace all cards on every page? Existing card text, labels, and pictures will be removed from the workspace. Saved sets and the Picture Bank are kept.');
+}
 
 function addNewPage() {
     saveState();
@@ -858,11 +904,12 @@ Creative | Trait`,
                     })
                 };
             },
-            onImport(result, optionValues) {
+            async onImport(result, optionValues) {
                 const items = result.items || [];
                 if (!items.length) return false;
                 const autoNumber = !!(optionValues && optionValues.autoNumber);
                 const replaceAll = !!(optionValues && optionValues.replaceAll);
+                if (replaceAll && !await confirmCardReplacement()) return false;
                 const cards = items.map((item, idx) => ({
                     text: item.text,
                     img: "",
@@ -886,13 +933,14 @@ function initCardBulkImport() {
         title: "CEFR Card Decks",
         collapsible: true,
         getMeta: (p) => ({ icon: "layers", label: `${(p.cards || []).length} cards` }),
-        onSelect: (preset) => {
+        onSelect: async (preset) => {
             const cards = (preset.cards || []).map(c => ({
                 text: c.text || "",
                 img: "",
                 label: c.label || ""
             }));
             if (!cards.length) return;
+            if (!await confirmCardReplacement()) return;
             applyCardBatchToPages(cards, true);
             showToast(`Loaded "${preset.title}" (${preset.level})`, "success");
         }
@@ -956,7 +1004,12 @@ async function handleBulkImageImport(input) {
     renderAllPages();
     await renderImageTray();
     input.value = "";
-    showToast(`Imported ${newCards.length} images into cards & Picture Bank`, "success");
+    const failed = files.length - newCards.length;
+    if (failed) {
+        showToast(`${failed} image${failed === 1 ? '' : 's'} could not be imported. ${newCards.length} imported.`, "error");
+    } else {
+        showToast(`Imported ${newCards.length} images into cards & Picture Bank`, "success");
+    }
 }
 
 async function deletePage(index) {
@@ -1202,17 +1255,18 @@ function setOrientation(type, shouldSave = true) {
 
 
 function handleCustomGrid() {
-    state.gridCols = Math.max(
+    const cols = Math.max(
         1,
         Math.min(10, parseInt(inputCols.value) || 1),
     );
-    state.gridRows = Math.max(
+    const rows = Math.max(
         1,
         Math.min(10, parseInt(inputRows.value) || 1),
     );
+    inputCols.value = cols;
+    inputRows.value = rows;
     gridSelect.value = ""; // clear preset selection
-    saveState();
-    renderAllPages();
+    changeGrid(cols, rows);
 }
 
 function syncFromPreset() {
@@ -1220,10 +1274,7 @@ function syncFromPreset() {
     const [cols, rows] = gridSelect.value.split(",").map(Number);
     inputCols.value = cols;
     inputRows.value = rows;
-    state.gridCols = cols;
-    state.gridRows = rows;
-    saveState();
-    renderAllPages();
+    changeGrid(cols, rows);
 }
 
 function removeImage(pageIndex, cardIndex) {
@@ -1233,10 +1284,6 @@ function removeImage(pageIndex, cardIndex) {
     const delBtn = document.getElementById(`del-${uid}`);
 
     if (img) {
-        const url = img.dataset.original || img.src;
-        if (url && url.includes('klasskit-media')) {
-            deleteMediaFromUrl(url).catch(e => console.error("Cloud delete failed", e));
-        }
         delete img.dataset.original;
         img.dataset.removed = "1";
         img.src = "";
@@ -1754,6 +1801,8 @@ async function addImagesToTray(fileList) {
         await renderImageTray();
         showToast(`Saved ${added} picture${added > 1 ? 's' : ''} to Picture Bank`, 'success');
     }
+    const failed = files.length - added;
+    if (failed) showToast(`${failed} picture${failed === 1 ? '' : 's'} could not be saved.`, 'error');
 }
 
 async function renderImageTray() {
@@ -1886,24 +1935,16 @@ async function applyTrayImagesToCards() {
     showToast(`Applied ${pool.length} picture${pool.length > 1 ? 's' : ''} to cards`, 'success');
 }
 
-function isCardImageUsedInOtherSets(imgSrc) {
-    if (!cmSetsLib || !imgSrc) return false;
-    const activeId = cmSetsLib.getActiveId();
-    const sets = cmSetsLib.getSets() || [];
-    return sets.some((s) => {
-        if (activeId !== null && activeId !== undefined && String(s.id) === String(activeId)) return false;
-        const srcData = (s.stateData && typeof s.stateData === 'object') ? s.stateData : s;
-        return Boolean(
-            srcData?.pages?.some(p => p?.some(c => c?.img === imgSrc)) ||
-            srcData?.imagePool?.some(i => i?.src === imgSrc)
-        );
-    });
-}
-
 async function deleteTrayImage(id) {
     if (!Array.isArray(state.imagePool)) return;
     const idx = state.imagePool.findIndex(item => item.id === id);
     if (idx === -1) return;
+    const confirmed = await showConfirm(
+        'Remove Picture',
+        'Remove this picture from the Picture Bank and all cards in this workspace? Saved sets are not changed.'
+    );
+    if (!confirmed) return;
+    saveState();
     const [removed] = state.imagePool.splice(idx, 1);
 
     // Clear this image from any cards in the current set
@@ -1911,11 +1952,6 @@ async function deleteTrayImage(id) {
         state.pages = state.pages.map(page =>
             page.map(card => (card?.img === removed.src ? { ...card, img: '' } : card))
         );
-        if (removed.src.startsWith('cm-img://')) {
-            if (!isCardImageUsedInOtherSets(removed.src)) {
-                await dbDeleteImage(removed.src);
-            }
-        }
     }
 
     renderAllPages();
@@ -1929,27 +1965,15 @@ async function clearImageTray() {
 
     const confirmed = await showConfirm(
         'Delete All Pictures',
-        'Delete all pictures from the Picture Bank and remove them from all cards in this set?'
+        'Remove all pictures from the Picture Bank and cards in this workspace? Saved sets are not changed.'
     );
     if (!confirmed) return;
 
-    const removedSrcs = new Set([
-        ...pool.map(i => i?.src).filter(Boolean),
-        ...state.pages.flatMap(p => p.map(c => c?.img).filter(Boolean))
-    ]);
-
+    saveState();
     state.imagePool = [];
     state.pages = state.pages.map(page =>
         page.map(card => (card?.img ? { ...card, img: '' } : card))
     );
-
-    for (const src of removedSrcs) {
-        if (src.startsWith('cm-img://')) {
-            if (!isCardImageUsedInOtherSets(src)) {
-                await dbDeleteImage(src);
-            }
-        }
-    }
 
     renderAllPages();
     await renderImageTray();

@@ -42,12 +42,14 @@ test.describe('KlassKit Hub & Landing', () => {
       }
     });
 
-    await page.evaluate(() => {
+    await page.evaluate(() => new Promise(resolve => {
       const iframe = document.createElement('iframe');
       iframe.id = 'theme-test-iframe';
+      iframe.srcdoc = '<!doctype html><html><body></body></html>';
+      iframe.addEventListener('load', resolve, { once: true });
       document.getElementById('tab-content-area').appendChild(iframe);
-      Theme.setColorTheme('sky');
-    });
+    }));
+    await page.evaluate(() => Theme.setColorTheme('sky'));
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'sky');
     await expect(page.frameLocator('#theme-test-iframe').locator('html')).toHaveAttribute('data-theme', 'sky');
     await page.evaluate(() => Theme.setColorTheme('rainbow'));
@@ -58,6 +60,9 @@ test.describe('KlassKit Hub & Landing', () => {
   });
 
   test('applies Rainbow and older default IDs in the standalone app bootstrap', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('kk_mode', 'sandbox');
+    });
     await page.goto('/apps/printables/domino-maker/index.html', { waitUntil: 'domcontentloaded' });
     const themes = await page.evaluate(() => {
       return ['legacy', 'classic', 'rainbow', 'sky'].map(theme => {
