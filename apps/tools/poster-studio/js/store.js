@@ -132,6 +132,21 @@ const Store = {
             storageKey: 'klasskit_poster_studio_workspace_v1',
             libraryKey: 'klasskit_poster_studio_sets_v1',
             cloudToolKey: 'poster_studio_data',
+            useToolSetsTable: true,
+            hydrateCloudSet: (rec) => {
+                const p = Store._normalizePosterObj(rec, rec?.id);
+                const ts = p.lastModified || rec?.updatedAt || rec?.updated || Date.now();
+                return {
+                    ...rec,
+                    id: p.id,
+                    title: rec?.title || p.global?.title || 'Untitled Poster',
+                    name: rec?.name || rec?.title || p.global?.title || 'Untitled Poster',
+                    global: p.global,
+                    modules: p.modules,
+                    zoom: p.zoom || 0.5,
+                    lastModified: ts
+                };
+            },
             onToast: typeof showToast === 'function' ? showToast : undefined,
             getWorkspace: () => {
                 if (!Store.current) return {};
@@ -289,8 +304,17 @@ const Store = {
                 if (!importedSets.length && !legacyWs) return null;
                 return { sets: importedSets, workspace: legacyWs, activeId };
             },
-            buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
-                Store._mirrorLegacyLocal(sets, workspace, meta?.id);
+            buildCloudPayload: ({ workspace, sets, allSets, meta, deletedIds, useToolSetsTable }) => {
+                Store._mirrorLegacyLocal(allSets || sets, workspace, meta?.id);
+                if (useToolSetsTable) {
+                    return {
+                        currentId: meta?.id ?? workspace?.id ?? 'default',
+                        theme: Store.state.theme || 'light',
+                        workspace: workspace || null,
+                        meta: meta || {},
+                        deletedIds: (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {}
+                    };
+                }
                 const posters = (sets || []).map(rec => Store._normalizePosterObj({
                     id: rec.id,
                     global: rec.global,
@@ -343,6 +367,14 @@ const Store = {
                         workspace: act ? Store._normalizePosterObj(act) : null,
                         meta: act ? { id: act.id, title: act.global?.title || 'Untitled Poster' } : {},
                         deletedIds: {}
+                    };
+                }
+                if (cloudRaw.workspace || cloudRaw.meta || cloudRaw.deletedIds) {
+                    return {
+                        sets: [],
+                        workspace: cloudRaw.workspace || null,
+                        meta: cloudRaw.meta || {},
+                        deletedIds: (cloudRaw.deletedIds && typeof cloudRaw.deletedIds === 'object' && !Array.isArray(cloudRaw.deletedIds)) ? cloudRaw.deletedIds : {}
                     };
                 }
                 return null;

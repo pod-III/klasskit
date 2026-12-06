@@ -99,6 +99,8 @@ const RAW_TOOL_TO_CATALOG_ID = {
     'cardmemory': 'cardmemory',
     'undercover': 'undercover',
     'quiz_maker': 'quiz',
+    'quiz_maker_v2': 'quiz',
+    'quiz_maker_v3': 'quiz',
     'quiz': 'quiz',
     'hangman': 'hangman',
     'word-animator': 'wordanimator',
@@ -148,6 +150,8 @@ const RAW_TOOL_TO_CATALOG_ID = {
     'reveal-picture-game': 'reveal-picture-game',
     'mystery_tiles': 'mystery-tiles',
     'mystery-tiles': 'mystery-tiles',
+    'paper_grass': 'paper-grass',
+    'paper-grass': 'paper-grass',
     'dnd-hub': 'dnd-hub',
     'tools_dnd': 'dnd-hub',
     'vtt_maps': 'dnd-hub',
@@ -160,6 +164,7 @@ const RAW_TOOL_TO_CATALOG_ID = {
     'tracer-whiteboard': 'tracer-whiteboard',
     'act_lesson_plan': 'actbank',
     'act_custom_workspace': 'actbank',
+    'act_bank_v2': 'actbank',
     'actbank': 'actbank',
     'bingo_presets_data': 'bingomaker',
     'bingomaker': 'bingomaker',
@@ -204,6 +209,14 @@ const RAW_TOOL_TO_CATALOG_ID = {
     'class_spinner_library_v2': 'spinwheel',
     'class_spinner_session_state': 'spinwheel',
     'cardpicker_library_v2': 'spinwheel',
+    'multispin_wheel_data': 'spinwheel',
+    'card_picker_data': 'spinwheel',
+    'weighted_odds_data': 'spinwheel',
+    'elimination_grid_data': 'spinwheel',
+    'elimination_picker_data': 'spinwheel',
+    'pencil_spinner_data': 'spinwheel',
+    'class_spinner_data': 'spinwheel',
+    'spin_odds_data': 'spinwheel',
     'spinwheel': 'spinwheel',
     'task_assigner_presets': 'taskassigner',
     'taskassigner': 'taskassigner',
@@ -241,6 +254,7 @@ const RAW_TOOL_TO_CATALOG_ID = {
     'obs': 'obs',
     'kk_lesson_planner_saved_v1': 'lesson-planner',
     'kk_lesson_planner_draft_v1': 'lesson-planner',
+    'lesson_planner': 'lesson-planner',
     'lesson-planner': 'lesson-planner',
     'klasskit_roar_snore_v3': 'roar-snore',
     'roar-snore': 'roar-snore',
@@ -279,7 +293,7 @@ const RAW_TOOL_TO_CATALOG_ID = {
     'admin_tracker_data': 'admin-tracker',
 
     // WIP
-    'poster_data': 'poster',
+    'poster_data': 'poster-studio',
     'poster': 'poster'
 }
 

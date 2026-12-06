@@ -18,21 +18,21 @@
     rel="stylesheet"
   />
 
-  <!-- KlassKit Shared & Modular App Stylesheets (?v=2) -->
-  <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=2" />
-  <link rel="stylesheet" href="../../../css/base.css?v=2" />
-  <link rel="stylesheet" href="../../../css/components.css?v=2" />
-  <link rel="stylesheet" href="./style.css?v=2" />
+  <!-- KlassKit Shared & Modular App Stylesheets (?v=5) -->
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=5" />
+  <link rel="stylesheet" href="../../../css/base.css?v=5" />
+  <link rel="stylesheet" href="../../../css/components.css?v=5" />
+  <link rel="stylesheet" href="./style.css?v=5" />
 
-  <!-- Auth, Icons, Modules & Analytics (?v=2) -->
+  <!-- Auth, Icons, Modules & Analytics (?v=5) -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
   <script defer src="/supabase.js"></script>
   <script defer src="https://unpkg.com/lucide@1.16.0"></script>
-  <script defer src="./js/config.js?v=2"></script>
-  <script defer src="./js/audio.js?v=2"></script>
-  <script defer src="./js/art.js?v=2"></script>
-  <script defer src="./js/fx.js?v=2"></script>
-  <script defer src="./script.js?v=2"></script>
+  <script defer src="./js/config.js?v=5"></script>
+  <script defer src="./js/audio.js?v=5"></script>
+  <script defer src="./js/art.js?v=5"></script>
+  <script defer src="./js/fx.js?v=5"></script>
+  <script defer src="./script.js?v=5"></script>
   <script defer src="/js/analytics.js"></script>
 </head>
 <body class="opacity-0 transition-opacity duration-200 flex flex-col min-h-screen md:h-screen">
@@ -101,7 +101,7 @@
         </div>
       </div>
 
-      <!-- Center: 3-Mode Segmented Switcher -->
+      <!-- Center: 4-Mode Segmented Switcher -->
       <nav class="mode-switcher" aria-label="App Modes">
         <button id="tabQuiet" type="button" class="mode-tab active">
           <i data-lucide="moon" class="w-4 h-4"></i>
@@ -110,6 +110,10 @@
         <button id="tabLoud" type="button" class="mode-tab">
           <i data-lucide="swords" class="w-4 h-4"></i>
           <span>Roar Battle</span>
+        </button>
+        <button id="tabGauge" type="button" class="mode-tab">
+          <i data-lucide="gauge" class="w-4 h-4"></i>
+          <span>Voice Gauge</span>
         </button>
         <button id="tabBouncy" type="button" class="mode-tab">
           <i data-lucide="smile" class="w-4 h-4"></i>
@@ -163,25 +167,65 @@
 
       <!-- Stage Top Overlay Bar (Hidden in Monster-Only Fullscreen) -->
       <div class="stage-top-bar">
-        <!-- Left: Beast Character Switcher (Quiet Mode) -->
+        <!-- Left: 6 Guardian Beast Character Switcher (Quiet Mode) -->
         <div id="beastSwitcher" class="sub-switcher" role="group" aria-label="Choose Guardian Beast">
           <button id="subDragon" type="button" class="sub-pill active" data-beast="dragon">
-            <i data-lucide="flame" class="w-4 h-4"></i>
+            <i data-lucide="flame" class="w-3.5 h-3.5"></i>
             <span>Ember</span>
           </button>
           <button id="subLion" type="button" class="sub-pill" data-beast="lion">
-            <i data-lucide="crown" class="w-4 h-4"></i>
+            <i data-lucide="crown" class="w-3.5 h-3.5"></i>
             <span>Leo</span>
           </button>
           <button id="subTiger" type="button" class="sub-pill" data-beast="tiger">
-            <i data-lucide="zap" class="w-4 h-4"></i>
+            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
             <span>Kira</span>
+          </button>
+          <button id="subOwl" type="button" class="sub-pill" data-beast="owl">
+            <i data-lucide="feather" class="w-3.5 h-3.5"></i>
+            <span>Luna</span>
+          </button>
+          <button id="subFox" type="button" class="sub-pill" data-beast="fox">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Pip</span>
+          </button>
+          <button id="subKraken" type="button" class="sub-pill" data-beast="kraken">
+            <i data-lucide="waves" class="w-3.5 h-3.5"></i>
+            <span>Ollie</span>
           </button>
         </div>
 
-        <!-- Left: Roar Battle Boss Selector -->
-        <div id="battleBossInfo" class="is-hidden flex items-center gap-2">
+        <!-- Left: Roar Battle Boss & Duration Selector -->
+        <div id="battleBossInfo" class="is-hidden battle-controls-group">
           <select id="levelSelect" class="nb-select" aria-label="Select Boss Monster Level"></select>
+          <select id="battleDurationSelect" class="nb-select" aria-label="Select Battle Pacing Duration">
+            <option value="quick">Arcade Burst (~8s)</option>
+            <option value="60">1 Min Speech</option>
+            <option value="120">2 Min Speech</option>
+            <option value="180">3 Min Speech</option>
+            <option value="300">5 Min Speech</option>
+          </select>
+        </div>
+
+        <!-- Left: Studio Voice Gauge Mode Controls (Teens & Presentations) -->
+        <div id="gaugeControls" class="is-hidden gauge-controls-group">
+          <div class="sub-switcher" role="group" aria-label="Voice Gauge Mode">
+            <button id="btnGaugeProjection" type="button" class="sub-pill active" data-gaugesub="projection">
+              <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+              <span>Projection Goal</span>
+            </button>
+            <button id="btnGaugeQuiet" type="button" class="sub-pill" data-gaugesub="quiet">
+              <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+              <span>Quiet Limit</span>
+            </button>
+          </div>
+          <select id="gaugeDurationSelect" class="nb-select" aria-label="Select Speech Target Duration">
+            <option value="30">30s Drill</option>
+            <option value="60">1 Min Speech</option>
+            <option value="120" selected>2 Min Speech</option>
+            <option value="180">3 Min Speech</option>
+            <option value="300">5 Min Speech</option>
+          </select>
         </div>
 
         <!-- Left: Bouncy Theme Switcher -->
@@ -198,7 +242,7 @@
           ZZZ... DEEP SLEEP
         </div>
 
-        <!-- Right: Traffic Light Voice Level Pill (Quiet & Bouncy) -->
+        <!-- Right: Traffic Light Voice Level Pill (Quiet, Gauge, Bouncy) -->
         <button id="trafficPill" type="button" class="traffic-pill" title="Click to cycle Voice Level Preset">
           <span class="tl-dots">
             <span id="tlGreen" class="tl-dot green"></span>
@@ -227,6 +271,7 @@
           <div class="flex items-center gap-2 min-w-0">
             <span id="bossLevelTag" class="px-2 py-0.5 rounded-lg border-2 border-line kk-solid-pink font-heading text-xs font-bold uppercase shrink-0">BOSS 1</span>
             <span id="bossNameLabel" class="font-heading text-sm sm:text-base font-bold uppercase tracking-tight truncate">Grumble Blob</span>
+            <span id="bossSpeechTimerTag" class="is-hidden px-2 py-0.5 rounded-lg border-2 border-line kk-solid-blue font-mono text-xs font-bold shrink-0">00:00 / 02:00</span>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <span id="bossPhaseBadge" class="boss-phase-badge">Full Armor</span>
@@ -236,6 +281,39 @@
         <div class="boss-hp-track">
           <div id="bossHpTrail" class="boss-hp-trail" style="width: 100%;"></div>
           <div id="bossHpFill" class="boss-hp-fill" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Studio Voice Gauge Telemetry Strip (Hidden in Fullscreen) -->
+      <div id="gaugeTelemetryStrip" class="gauge-telemetry-strip is-hidden" aria-live="polite">
+        <span>PEAK: <strong id="gaugePeakReadout">0</strong></span>
+        <span>|</span>
+        <span id="gaugeStatLabel">SPOKEN:</span>
+        <strong id="gaugeStatValue">00:00 / 02:00</strong>
+      </div>
+
+      <!-- High-Visibility Stage Star HUD (Bottom-Left Normal / Top-Left Fullscreen) -->
+      <div id="stageStarHud" class="stage-star-hud" aria-live="polite">
+        <div class="stage-star-top">
+          <div class="stage-star-main">
+            <span class="stage-star-badge-icon">
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            </span>
+            <span id="stageStarCount" class="stage-star-count">0 / 10</span>
+            <span id="stageStarRuleBadge" class="star-rule-pill">Strict</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="stageStarEventTag" class="star-event-tag kind-earn is-hidden">+1 ★</span>
+            <button id="btnStageStarAdd" type="button" class="star-plus-btn" title="Award 1 Class Star" aria-label="Award 1 Class Star">+</button>
+          </div>
+        </div>
+        <div id="stageStarIcons" class="stage-star-icons" aria-hidden="true"></div>
+        <div class="star-streak-row">
+          <span id="stageStarNextText" class="font-mono">Start Mic</span>
+          <span id="stageStarIntervalPill" class="font-mono opacity-75">15s / ★</span>
+        </div>
+        <div class="star-streak-track">
+          <div id="stageStarProgressFill" class="star-streak-fill"></div>
         </div>
       </div>
 
@@ -352,6 +430,16 @@
           </div>
           <div class="mini-bar-track">
             <div id="loudChargeFill" class="mini-bar-fill" style="background: #EF4444; width: 100%;"></div>
+          </div>
+        </div>
+
+        <div id="dockGaugeBox" class="is-hidden">
+          <div class="meter-header">
+            <span id="dockGaugeLabel">Speech Progress</span>
+            <span class="font-mono" id="dockGaugeReadout">00:00 / 02:00</span>
+          </div>
+          <div class="mini-bar-track">
+            <div id="dockGaugeFill" class="mini-bar-fill" style="background: #10B981; width: 0%;"></div>
           </div>
         </div>
 
@@ -581,10 +669,10 @@
           </label>
         </section>
 
-        <!-- 5. Class Star Reward Goal -->
+        <!-- 5. Class Star Reward Goal & Streak Rules -->
         <section class="drawer-section">
           <div class="drawer-title">
-            <span>Class Star Goal</span>
+            <span>Class Star Goal &amp; Rules</span>
             <span id="drawerStarReadout" class="font-mono">0 / 10</span>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
@@ -594,6 +682,39 @@
             <button type="button" class="btn-chunky px-2.5 py-1 text-xs" data-stargoal="15">15</button>
             <button type="button" class="btn-chunky px-2.5 py-1 text-xs" data-stargoal="20">20</button>
           </div>
+
+          <div class="bell-subcard">
+            <div class="bell-subcard-header">
+              <span>Quiet Time per Star</span>
+              <span id="drawerStarIntervalReadout" class="font-mono">15s</span>
+            </div>
+            <div class="flex gap-1.5 flex-wrap">
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-starsec="15">15s</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-starsec="30">30s</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-starsec="60">1m</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-starsec="120">2m</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-starsec="180">3m</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-starsec="300">5m</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="inputStarSec" class="nb-input" type="number" min="5" max="600" value="15" aria-label="Custom seconds to earn 1 star" />
+              <span class="text-xs font-bold opacity-75">sec</span>
+              <button id="btnApplyStarSec" type="button" class="btn-chunky kk-solid-blue px-3 py-1 text-xs">Set</button>
+            </div>
+
+            <label for="selectStarBreakMode" class="text-[11px] font-extrabold uppercase tracking-wider opacity-75 pt-1">If Class Gets Too Loud</label>
+            <select id="selectStarBreakMode" class="nb-select w-full">
+              <option value="pause">Keep Progress (Pause on Noise)</option>
+              <option value="reset-streak">Reset Streak to 0 on Noise</option>
+              <option value="lose-star">Break Streak &amp; Lose 1 Star</option>
+            </select>
+
+            <label class="nb-switch pt-1">
+              <input type="checkbox" id="chkShowStageStars" checked />
+              <span>Show Large Star Bar on Stage &amp; Fullscreen</span>
+            </label>
+          </div>
+
           <div class="flex gap-2">
             <button id="btnDrawerStarAdd" type="button" class="btn-chunky kk-solid-orange flex-1 py-2 text-xs">+1 Star</button>
             <button id="btnDrawerStarSub" type="button" class="btn-chunky px-3 py-2 text-xs">-1</button>
@@ -633,7 +754,7 @@
       </div>
       <div class="p-5 space-y-1">
         <div class="shortcut-row"><span>Start / Stop Microphone</span><span class="kbd-hint">Space</span></div>
-        <div class="shortcut-row"><span>Switch Modes (Quiet / Roar Battle / Bouncy)</span><span class="kbd-hint">1 / 2 / 3</span></div>
+        <div class="shortcut-row"><span>Switch Modes (Quiet / Battle / Gauge / Bouncy)</span><span class="kbd-hint">1 / 2 / 3 / 4</span></div>
         <div class="shortcut-row"><span>Monster-Only Fullscreen Stage</span><span class="kbd-hint">F</span></div>
         <div class="shortcut-row"><span>Ring Classroom Attention Bell &amp; VFX</span><span class="kbd-hint">B</span></div>
         <div class="shortcut-row"><span>Reset Current Round / Rematch Boss</span><span class="kbd-hint">R</span></div>

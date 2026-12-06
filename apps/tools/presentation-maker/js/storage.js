@@ -76,6 +76,18 @@ Object.assign(app, {
                 libraryKey: LIBRARY_KEY,
                 metaKey: META_KEY,
                 cloudToolKey: 'presentation_data',
+                useToolSetsTable: true,
+                prepareCloudSet: (rec) => ({
+                    ...rec,
+                    slides: sanitizeDeckSchema(deepClone(rec?.slides || [])).map((s) => ({
+                        ...s,
+                        image: this._prepareCloudImageRef(s.image)
+                    }))
+                }),
+                hydrateCloudSet: (rec) => ({
+                    ...rec,
+                    slides: sanitizeDeckSchema(deepClone(rec?.slides || []))
+                }),
                 onToast: (msg, type) => {
                     const icon = type === 'success'
                         ? 'circle-check'
@@ -136,26 +148,41 @@ Object.assign(app, {
                         });
                     }
                 },
-                buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+                buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
                     const wsSlides = Array.isArray(workspace) ? workspace : (workspace?.slides || this.slides || []);
                     const cleanSlides = wsSlides.map((s) => ({
                         ...s,
-                        image: (s.image && String(s.image).startsWith('klasskit-local:')) ? null : s.image
+                        image: this._prepareCloudImageRef(s.image)
                     }));
+                    const cleanImages = this.imageLibrary
+                        .filter((img) => img && img.src && !String(img.src).startsWith('klasskit-local:'))
+                        .map((img) => ({
+                            ...img,
+                            src: this._prepareCloudImageRef(img.src)
+                        }))
+                        .filter((img) => Boolean(img.src));
+                    const cleanDeleted = (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {};
+                    if (useToolSetsTable) {
+                        return {
+                            slides: cleanSlides,
+                            images: cleanImages,
+                            meta,
+                            deletedIds: cleanDeleted
+                        };
+                    }
                     const cleanLibrary = sanitizeLibrary(sets || []).map((deck) => ({
                         ...deck,
                         slides: (deck.slides || []).map((s) => ({
                             ...s,
-                            image: (s.image && String(s.image).startsWith('klasskit-local:')) ? null : s.image
+                            image: this._prepareCloudImageRef(s.image)
                         }))
                     }));
-                    const cleanImages = this.imageLibrary.filter((img) => img && img.src && !String(img.src).startsWith('klasskit-local:'));
                     return {
                         slides: cleanSlides,
                         library: cleanLibrary,
                         images: cleanImages,
                         meta,
-                        deletedIds: (deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds)) ? deletedIds : {}
+                        deletedIds: cleanDeleted
                     };
                 },
                 parseCloudPayload: (cloudData) => {
@@ -164,7 +191,8 @@ Object.assign(app, {
                         const cloudImgs = sanitizeImageLibrary(cloudData.images);
                         let imgChanged = false;
                         cloudImgs.forEach((ci) => {
-                            if (!this.imageLibrary.some((existing) => existing.src === ci.src)) {
+                            const ciKey = this._mediaRefKey(ci.src);
+                            if (!this.imageLibrary.some((existing) => this._mediaRefKey(existing.src) === ciKey)) {
                                 this.imageLibrary.push(ci);
                                 imgChanged = true;
                             }
@@ -1462,13 +1490,32 @@ Object.assign(app, {
             );
         },
 
+        _mediaRefKey(url) {
+            if (typeof url !== 'string') return url;
+            const idx = url.indexOf('klasskit-media/');
+            if (idx === -1) return url;
+            const path = url.slice(idx + 'klasskit-media/'.length).split('?')[0];
+            return path ? `klasskit-media/${path}` : url;
+        },
+
+        _prepareCloudImageRef(url) {
+            if (!url || typeof url !== 'string') return null;
+            if (url.startsWith('klasskit-local:')) return null;
+            if (url.includes('klasskit-media/')) {
+                const compact = this._mediaRefKey(url);
+                return sanitizeImageUrl(compact) ? compact : url;
+            }
+            return url;
+        },
+
         isImageStillReferenced(url) {
             if (!url) return false;
-            if (this.imageLibrary.some((img) => img && img.src === url)) return true;
-            if (this.slides.some((s) => s && s.image === url)) return true;
-            if (this.library.some((deck) => Array.isArray(deck.slides) && deck.slides.some((s) => s && s.image === url))) return true;
-            if (this.undoStack.some((snap) => Array.isArray(snap.slides) && snap.slides.some((s) => s && s.image === url))) return true;
-            return this.redoStack.some((snap) => Array.isArray(snap.slides) && snap.slides.some((s) => s && s.image === url));
+            const key = this._mediaRefKey(url);
+            if (this.imageLibrary.some((img) => img && this._mediaRefKey(img.src) === key)) return true;
+            if (this.slides.some((s) => s && this._mediaRefKey(s.image) === key)) return true;
+            if (this.library.some((deck) => Array.isArray(deck.slides) && deck.slides.some((s) => s && this._mediaRefKey(s.image) === key))) return true;
+            if (this.undoStack.some((snap) => Array.isArray(snap.slides) && snap.slides.some((s) => s && this._mediaRefKey(s.image) === key))) return true;
+            return this.redoStack.some((snap) => Array.isArray(snap.slides) && snap.slides.some((s) => s && this._mediaRefKey(s.image) === key));
         },
 
         cleanupUnreferencedImage(url) {
@@ -1492,6 +1539,9 @@ Object.assign(app, {
             const s = String(url);
             if (s.startsWith('klasskit-local:')) {
                 return this.blobUrlCache.get(s) || null;
+            }
+            if (s.includes('klasskit-media/')) {
+                return null;
             }
             if (/^(https?:\/\/|data:image\/|blob:)/i.test(s)) {
                 return s;

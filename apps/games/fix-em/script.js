@@ -179,6 +179,7 @@ async function loadData(){
         libraryKey: 'kk_fix_em_sets',
         metaKey: 'kk_fix_em_meta',
         cloudToolKey: 'fix_em',
+        useToolSetsTable: true,
         getWorkspace: getFixEmWorkspace,
         serializeSet: (ws, title) => ({
             name: title,
@@ -287,20 +288,31 @@ async function loadData(){
             }
             return {};
         },
-        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
-            workspace,
-            sets,
-            meta,
-            deletedIds,
-            collections: (sets || []).map(s => ({
-                id: s.id,
-                name: s.title || s.name || 'Untitled Grammar Set',
-                passages: Array.isArray(s.passages) ? s.passages : [],
-                timestamp: s.updated || s.createdAt || Date.now()
-            })),
-            lastId: meta?.id || null,
-            updatedAt: Date.now()
-        })
+        buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
+            if (useToolSetsTable) {
+                return {
+                    workspace,
+                    meta,
+                    deletedIds,
+                    lastId: meta?.id || null,
+                    updatedAt: Date.now()
+                };
+            }
+            return {
+                workspace,
+                sets,
+                meta,
+                deletedIds,
+                collections: (sets || []).map(s => ({
+                    id: s.id,
+                    name: s.title || s.name || 'Untitled Grammar Set',
+                    passages: Array.isArray(s.passages) ? s.passages : [],
+                    timestamp: s.updated || s.createdAt || Date.now()
+                })),
+                lastId: meta?.id || null,
+                updatedAt: Date.now()
+            };
+        }
     });
 
     isHydrating = true;

@@ -11,6 +11,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_5Fd483qrg6bEFa_T1oNyLg_gymEgi4P';
 
 const { createClient } = supabase
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+if (typeof window !== 'undefined') window.db = db
 
 /* ── STORAGE ISOLATION & SANDBOX VAULT ── */
 const CLOUD_IDB_PREFIX = 'kk_cloud_';
@@ -864,6 +865,17 @@ async function saveProgress(toolKey, data) {
   if (!user) return
 
   const sanitizedData = sanitizeCloudPayload(data)
+
+  if (
+    toolKey !== 'klasskit_hub' &&
+    toolKey !== 'hub' &&
+    sanitizedData &&
+    typeof sanitizedData === 'object' &&
+    !Array.isArray(sanitizedData) &&
+    Object.keys(sanitizedData).length === 0
+  ) {
+    return
+  }
 
   const { error } = await db.from('user_progress').upsert(
     {

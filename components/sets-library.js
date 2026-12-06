@@ -428,6 +428,8 @@
         const libraryKey = config.libraryKey || `klasskit_${appId}_sets_v1`;
         const metaKey = config.metaKey || `${storageKey}__meta`;
         const cloudToolKey = config.cloudToolKey || appId;
+        const useToolSetsTable = Boolean(config.useToolSetsTable && cloudToolKey);
+        let toolSetsTableAvailable = useToolSetsTable;
         const themeClass = typeof config.themeClass === 'string' ? config.themeClass.trim() : '';
         const withTheme = (base) => (themeClass ? `${base} ${themeClass}` : base);
 
@@ -585,6 +587,200 @@
         function findActiveRecord() {
             if (currentId === null || currentId === undefined) return null;
             return sets.find((s) => String(s.id) === String(currentId)) || null;
+        }
+
+        const TOOL_SET_WRAPPER_KEYS = new Set([
+            'id', 'createdAt', 'created_at', 'updated', 'updatedAt',
+            'lastUsed', 'last_used', 'usageCount', '_kkSetsV1'
+        ]);
+
+        function getSupabaseClient() {
+            if (typeof global.db !== 'undefined' && global.db && typeof global.db.from === 'function') {
+                return global.db;
+            }
+            if (typeof db !== 'undefined' && db && typeof db.from === 'function') {
+                return db;
+            }
+            return null;
+        }
+
+        function isMissingToolSetsError(err) {
+            if (!err) return false;
+            const code = String(err.code || '').toUpperCase();
+            const msg = String(err.message || err.details || err.hint || '').toLowerCase();
+            return code === '42P01'
+                || code === 'PGRST205'
+                || (msg.includes('tool_sets') && (
+                    msg.includes('does not exist')
+                    || msg.includes('schema cache')
+                    || msg.includes('could not find')
+                ));
+        }
+
+        function formatIsoTs(val, fallbackMs = Date.now()) {
+            const ms = parseTimestamp(val, fallbackMs);
+            return new Date(ms > 0 ? ms : Date.now()).toISOString();
+        }
+
+        function buildToolSetRow(userId, rec) {
+            const cloned = typeof config.prepareCloudSet === 'function'
+                ? (config.prepareCloudSet(deepClone(rec)) || deepClone(rec))
+                : deepClone(rec);
+            let body = {};
+            if (cloned && typeof cloned === 'object') {
+                for (const k of Object.keys(cloned)) {
+                    if (!TOOL_SET_WRAPPER_KEYS.has(k) && cloned[k] !== undefined) {
+                        body[k] = cloned[k];
+                    }
+                }
+            }
+            if (typeof global.sanitizeCloudPayload === 'function') {
+                body = global.sanitizeCloudPayload(body);
+            }
+            if (!body || typeof body !== 'object' || Array.isArray(body)) {
+                body = {};
+            }
+            const cleanTitle = String(rec?.title || rec?.name || untitledLabel).trim().slice(0, 200) || untitledLabel;
+            const summary = typeof config.getSetMeta === 'function'
+                ? String(config.getSetMeta(rec) || '').trim().slice(0, 160)
+                : '';
+            const nowMs = Date.now();
+            const createdMs = parseTimestamp(rec?.createdAt ?? rec?.created_at, nowMs);
+            const updatedMs = parseTimestamp(rec?.updated ?? rec?.updatedAt, createdMs);
+            const lastUsedMs = parseTimestamp(rec?.lastUsed ?? rec?.last_used, updatedMs);
+            return {
+                user_id: userId,
+                tool_key: cloudToolKey,
+                client_id: String(rec.id),
+                title: cleanTitle,
+                summary,
+                data: body,
+                usage_count: Math.max(0, Math.floor(Number(rec?.usageCount) || 0)),
+                last_used: new Date(lastUsedMs > 0 ? lastUsedMs : updatedMs).toISOString(),
+                created_at: new Date(createdMs > 0 ? createdMs : nowMs).toISOString(),
+                updated_at: new Date(updatedMs > 0 ? updatedMs : nowMs).toISOString(),
+            };
+        }
+
+        function hydrateToolSetRow(row) {
+            if (!row || typeof row !== 'object') return null;
+            const body = (row.data && typeof row.data === 'object' && !Array.isArray(row.data))
+                ? deepClone(row.data)
+                : {};
+            const nowMs = Date.now();
+            const createdAt = parseTimestamp(row.created_at, nowMs);
+            const updated = parseTimestamp(row.updated_at, createdAt);
+            const lastUsed = parseTimestamp(row.last_used, updated);
+            const title = String(row.title || body.title || body.name || untitledLabel).trim() || untitledLabel;
+            const raw = {
+                ...body,
+                id: row.client_id,
+                title,
+                name: title,
+                createdAt,
+                updated,
+                updatedAt: updated,
+                lastUsed,
+                usageCount: Math.max(0, Math.floor(Number(row.usage_count) || 0)),
+                _kkSetsV1: true,
+            };
+            const hydrated = typeof config.hydrateCloudSet === 'function'
+                ? (config.hydrateCloudSet(raw) || raw)
+                : raw;
+            return normalizeSetRecord(hydrated, untitledLabel);
+        }
+
+        async function getAuthenticatedCloudUser() {
+            const client = getSupabaseClient();
+            if (!client) return null;
+            const user = typeof global.getCloudUser === 'function' ? await global.getCloudUser() : null;
+            const sandbox = typeof global.isSandbox === 'function' ? global.isSandbox() : !user;
+            if (!user || sandbox || user.is_sandbox) return null;
+            return user;
+        }
+
+        async function deleteToolSetRows(clientIds) {
+            if (!toolSetsTableAvailable) return false;
+            const ids = Array.from(new Set((Array.isArray(clientIds) ? clientIds : []).map((id) => String(id || '').trim()).filter(Boolean)));
+            if (!ids.length) return true;
+            const user = await getAuthenticatedCloudUser();
+            const client = getSupabaseClient();
+            if (!user || !client) return false;
+
+            for (let i = 0; i < ids.length; i += 50) {
+                const chunk = ids.slice(i, i + 50);
+                const { error } = await client
+                    .from('tool_sets')
+                    .delete()
+                    .eq('user_id', user.id)
+                    .eq('tool_key', cloudToolKey)
+                    .in('client_id', chunk);
+                if (error) {
+                    if (isMissingToolSetsError(error)) {
+                        toolSetsTableAvailable = false;
+                        return false;
+                    }
+                    console.warn(`[KlassKitSets:${appId}] tool_sets delete failed:`, error);
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        async function upsertToolSetRows(records, prevIdToRemove = null) {
+            if (!toolSetsTableAvailable) return false;
+            const list = Array.isArray(records) ? records.filter((r) => r && r.id !== undefined && r.id !== null) : [];
+            const user = await getAuthenticatedCloudUser();
+            const client = getSupabaseClient();
+            if (!user || !client) return false;
+
+            if (prevIdToRemove !== null && prevIdToRemove !== undefined) {
+                const okDel = await deleteToolSetRows([String(prevIdToRemove)]);
+                if (!okDel && !toolSetsTableAvailable) return false;
+            }
+            if (!list.length) return true;
+
+            for (let i = 0; i < list.length; i += 25) {
+                const chunk = list.slice(i, i + 25).map((r) => buildToolSetRow(user.id, r));
+                const { error } = await client
+                    .from('tool_sets')
+                    .upsert(chunk, { onConflict: 'user_id,tool_key,client_id' });
+                if (error) {
+                    if (isMissingToolSetsError(error)) {
+                        toolSetsTableAvailable = false;
+                        return false;
+                    }
+                    console.warn(`[KlassKitSets:${appId}] tool_sets upsert failed:`, error);
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        async function touchToolSetRow(rec) {
+            if (!toolSetsTableAvailable || !rec || rec.id === undefined || rec.id === null) return false;
+            const user = await getAuthenticatedCloudUser();
+            const client = getSupabaseClient();
+            if (!user || !client) return false;
+
+            const { error } = await client
+                .from('tool_sets')
+                .update({
+                    usage_count: Math.max(0, Math.floor(Number(rec.usageCount) || 0)),
+                    last_used: formatIsoTs(rec.lastUsed || Date.now()),
+                })
+                .eq('user_id', user.id)
+                .eq('tool_key', cloudToolKey)
+                .eq('client_id', String(rec.id));
+            if (error) {
+                if (isMissingToolSetsError(error)) {
+                    toolSetsTableAvailable = false;
+                    return false;
+                }
+                console.warn(`[KlassKitSets:${appId}] tool_sets touch failed:`, error);
+                return false;
+            }
+            return true;
         }
 
         // --- Inject Drawer, Save Modal, Confirm Modal & Hidden File Input ---
@@ -1125,9 +1321,19 @@
                         await config.cloudAdapter.saveWorkspace(ws, { id: currentId, title: currentTitle, unsaved: hasUnsavedChanges, deletedIds, sets });
                     } else if (typeof global.saveProgress === 'function') {
                         const meta = { id: currentId, title: currentTitle, unsaved: hasUnsavedChanges, updated: Date.now() };
+                        const slimMode = toolSetsTableAvailable && Boolean(getSupabaseClient());
                         const payload = typeof config.buildCloudPayload === 'function'
-                            ? await config.buildCloudPayload({ workspace: ws, sets, meta, deletedIds })
-                            : { workspace: ws, sets, meta, deletedIds };
+                            ? await config.buildCloudPayload({
+                                workspace: ws,
+                                sets: slimMode ? [] : sets,
+                                allSets: sets,
+                                meta,
+                                deletedIds,
+                                useToolSetsTable: slimMode,
+                            })
+                            : (slimMode
+                                ? { workspace: ws, meta, deletedIds }
+                                : { workspace: ws, sets, meta, deletedIds });
                         await global.saveProgress(cloudToolKey, payload);
                     }
 
@@ -1211,6 +1417,13 @@
                     }
                 }
 
+                if (toolSetsTableAvailable) {
+                    await upsertToolSetRows(
+                        [updatedRec],
+                        String(updatedRec.id) !== String(prevRec.id) ? prevRec.id : null
+                    );
+                }
+
                 persistLibraryLocal();
                 persistWorkspaceLocal();
                 renderLibrary();
@@ -1234,6 +1447,13 @@
                 } catch (err) {
                     console.warn(`[KlassKitSets:${appId}] Adapter saveSet failed:`, err);
                 }
+            }
+
+            if (toolSetsTableAvailable) {
+                await upsertToolSetRows(
+                    [record],
+                    (prevActiveId !== null && String(prevActiveId) !== String(record.id)) ? prevActiveId : null
+                );
             }
 
             const existingIdx = sets.findIndex(
@@ -1307,6 +1527,9 @@
 
             if (config.cloudAdapter && typeof config.cloudAdapter.touchSet === 'function') {
                 config.cloudAdapter.touchSet(rec).catch(() => {});
+            } else if (toolSetsTableAvailable) {
+                touchToolSetRow(rec).catch(() => {});
+                syncToCloud({ immediate: false });
             } else {
                 syncToCloud({ immediate: false });
             }
@@ -1343,11 +1566,18 @@
                 }
             }
 
+            let pushedToToolSets = false;
+            if (toolSetsTableAvailable) {
+                pushedToToolSets = await upsertToolSetRows([clone]);
+            }
+
             sets.unshift(clone);
             persistLibraryLocal();
             renderLibrary();
             notify(`Duplicated "${rec.title || rec.name}"`, 'success');
-            await syncToCloud({ immediate: true });
+            if (!pushedToToolSets || !toolSetsTableAvailable) {
+                await syncToCloud({ immediate: true });
+            }
             return clone;
         }
 
@@ -1374,6 +1604,10 @@
                 } catch (err) {
                     console.warn(`[KlassKitSets:${appId}] Delete sync failed:`, err);
                 }
+            }
+
+            if (toolSetsTableAvailable) {
+                await deleteToolSetRows([String(id)]);
             }
 
             persistLibraryLocal();
@@ -1748,6 +1982,101 @@
                 }
 
                 let pushCleanedToCloud = false;
+                let deltaSynced = false;
+                let hadUnmigratedLegacyCloudSets = false;
+                const cloudMetaById = new Map();
+                const staleCloudIdsToDelete = [];
+                const legacyCloudSets = Array.isArray(cloudSets) ? cloudSets : null;
+
+                const canUseDeltaTable = toolSetsTableAvailable
+                    && user
+                    && !sandbox
+                    && !user.is_sandbox
+                    && getSupabaseClient()
+                    && !(config.cloudAdapter && typeof config.cloudAdapter.loadAll === 'function');
+
+                if (canUseDeltaTable) {
+                    const client = getSupabaseClient();
+                    const { data: metaRows, error: metaErr } = await client
+                        .from('tool_sets')
+                        .select('client_id, title, summary, usage_count, last_used, created_at, updated_at')
+                        .eq('user_id', user.id)
+                        .eq('tool_key', cloudToolKey)
+                        .order('last_used', { ascending: false });
+
+                    if (metaErr) {
+                        if (isMissingToolSetsError(metaErr)) {
+                            toolSetsTableAvailable = false;
+                        } else {
+                            throw metaErr;
+                        }
+                    } else {
+                        deltaSynced = true;
+                        const localById = new Map(sets.map((s) => [String(s.id), s]));
+                        const idsToFetch = [];
+                        const deltaCloudSets = [];
+
+                        for (const mr of (Array.isArray(metaRows) ? metaRows : [])) {
+                            const cid = String(mr.client_id || '').trim();
+                            if (!cid) continue;
+                            cloudMetaById.set(cid, mr);
+
+                            const cloudUpdatedMs = parseTimestamp(mr.updated_at, 0);
+                            const cloudLastUsedMs = parseTimestamp(mr.last_used, cloudUpdatedMs);
+                            const cloudUsage = Math.max(0, Math.floor(Number(mr.usage_count) || 0));
+                            const tombTs = combinedDeleted[cid] || 0;
+
+                            if (tombTs >= cloudUpdatedMs) {
+                                staleCloudIdsToDelete.push(cid);
+                                continue;
+                            }
+
+                            const localRec = localById.get(cid);
+                            const localUpdatedMs = localRec
+                                ? parseTimestamp(localRec.updated || localRec.updatedAt, 0)
+                                : 0;
+
+                            if (!localRec || cloudUpdatedMs > localUpdatedMs) {
+                                idsToFetch.push(cid);
+                            } else {
+                                const clonedLocal = deepClone(localRec);
+                                clonedLocal.usageCount = Math.max(clonedLocal.usageCount || 0, cloudUsage);
+                                clonedLocal.lastUsed = Math.max(parseTimestamp(clonedLocal.lastUsed, 0), cloudLastUsedMs);
+                                deltaCloudSets.push(clonedLocal);
+                            }
+                        }
+
+                        for (let i = 0; i < idsToFetch.length; i += 50) {
+                            const chunk = idsToFetch.slice(i, i + 50);
+                            const { data: fullRows, error: fullErr } = await client
+                                .from('tool_sets')
+                                .select('client_id, title, summary, data, usage_count, last_used, created_at, updated_at')
+                                .eq('user_id', user.id)
+                                .eq('tool_key', cloudToolKey)
+                                .in('client_id', chunk);
+                            if (fullErr) throw fullErr;
+                            for (const fr of (Array.isArray(fullRows) ? fullRows : [])) {
+                                const hydrated = hydrateToolSetRow(fr);
+                                if (hydrated) deltaCloudSets.push(hydrated);
+                            }
+                        }
+
+                        if (Array.isArray(legacyCloudSets) && legacyCloudSets.length > 0) {
+                            for (const ls of legacyCloudSets) {
+                                const normLegacy = normalizeSetRecord(ls, untitledLabel);
+                                if (!normLegacy) continue;
+                                const lcid = String(normLegacy.id);
+                                if (!cloudMetaById.has(lcid)) {
+                                    deltaCloudSets.push(normLegacy);
+                                    hadUnmigratedLegacyCloudSets = true;
+                                }
+                            }
+                        }
+
+                        cloudSets = deltaCloudSets;
+                    }
+                }
+
                 if (Array.isArray(cloudSets)) {
                     const merged = mergeSets(sets, cloudSets, combinedDeleted, { fallbackTitle: untitledLabel });
                     const deduped = dedupeSets(merged.sets, { activeId: currentId });
@@ -1766,6 +2095,30 @@
                     persistLibraryLocal();
                     persistMetaLocal();
                     changed = true;
+
+                    if (deltaSynced) {
+                        const setsToPush = sets.filter((s) => {
+                            if (!s || isSeedRecord(s)) return false;
+                            const cid = String(s.id);
+                            const cm = cloudMetaById.get(cid);
+                            if (!cm) return true;
+                            return parseTimestamp(s.updated || s.updatedAt, 0) > parseTimestamp(cm.updated_at, 0);
+                        });
+                        let pushOk = true;
+                        if (setsToPush.length > 0) {
+                            pushOk = await upsertToolSetRows(setsToPush);
+                            if (pushOk && hadUnmigratedLegacyCloudSets) {
+                                pushCleanedToCloud = true;
+                            }
+                        }
+                        if (pushOk) {
+                            const removedCloudIds = deduped.removedIds.filter((rid) => cloudMetaById.has(String(rid)));
+                            const allToDelete = Array.from(new Set([...staleCloudIdsToDelete, ...removedCloudIds]));
+                            if (allToDelete.length > 0) {
+                                await deleteToolSetRows(allToDelete);
+                            }
+                        }
+                    }
                 }
 
                 const localWs = getWorkspaceSnapshot();

@@ -367,6 +367,11 @@
                 libraryKey: 'kk_quiz_maker_sets',
                 metaKey: 'kk_quiz_maker_meta',
                 cloudToolKey: 'quiz_maker',
+                useToolSetsTable: true,
+                hydrateCloudSet: (rec) => ({
+                    ...rec,
+                    questions: migrateQuestions(Array.isArray(rec?.questions) ? rec.questions : [])
+                }),
                 getWorkspace: getQuizWorkspace,
                 serializeSet: (ws, title) => ({
                     name: title,
@@ -487,20 +492,31 @@
                     }
                     return {};
                 },
-                buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => ({
-                    workspace,
-                    sets,
-                    meta,
-                    deletedIds,
-                    collections: (sets || []).map(s => ({
-                        id: s.id,
-                        name: s.title || s.name || 'Untitled Quiz',
-                        questions: Array.isArray(s.questions) ? s.questions : [],
-                        timestamp: s.updated || s.createdAt || Date.now()
-                    })),
-                    lastId: meta?.id || null,
-                    updatedAt: Date.now()
-                })
+                buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
+                    if (useToolSetsTable) {
+                        return {
+                            workspace,
+                            meta,
+                            deletedIds,
+                            lastId: meta?.id || null,
+                            updatedAt: Date.now()
+                        };
+                    }
+                    return {
+                        workspace,
+                        sets,
+                        meta,
+                        deletedIds,
+                        collections: (sets || []).map(s => ({
+                            id: s.id,
+                            name: s.title || s.name || 'Untitled Quiz',
+                            questions: Array.isArray(s.questions) ? s.questions : [],
+                            timestamp: s.updated || s.createdAt || Date.now()
+                        })),
+                        lastId: meta?.id || null,
+                        updatedAt: Date.now()
+                    };
+                }
             });
 
             isHydrating = true;

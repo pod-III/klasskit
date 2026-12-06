@@ -1037,6 +1037,26 @@ function generateSVG() {
     return svg;
 }
 
+function roundCoord1(n) {
+    return (typeof n === 'number' && Number.isFinite(n)) ? Math.round(n * 10) / 10 : n;
+}
+
+function compactWhiteboardPathForCloud(path) {
+    if (!path || typeof path !== 'object') return path;
+    const compact = { ...path };
+    if (Array.isArray(path.points)) {
+        compact.points = path.points.map((pt) => (
+            pt && typeof pt === 'object'
+                ? { ...pt, x: roundCoord1(pt.x), y: roundCoord1(pt.y) }
+                : pt
+        ));
+    }
+    ['startX', 'startY', 'endX', 'endY', 'x', 'y', 'w', 'h', 'width', 'height'].forEach((k) => {
+        if (typeof compact[k] === 'number') compact[k] = roundCoord1(compact[k]);
+    });
+    return compact;
+}
+
 async function saveToCloud() {
     try {
         // Prevent overwriting legacy image-based cloud data with empty vector paths before any user edit
@@ -1044,7 +1064,9 @@ async function saveToCloud() {
             return;
         }
         // Images are local-only / temporary; don't sync base64 data to cloud
-        const cloudPaths = boardPaths.filter(p => p.type !== 'image');
+        const cloudPaths = boardPaths
+            .filter(p => p.type !== 'image')
+            .map(compactWhiteboardPathForCloud);
         await saveProgress('whiteboard_canvas_data', {
             boardPaths: cloudPaths,
             width: canvasMain.width,

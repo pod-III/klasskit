@@ -9,6 +9,7 @@
   let analyser = null;
   let micStream = null;
   let timeData = null;
+  let freqData = null;
   let micActive = false;
   let micGuardUntil = 0;
 
@@ -97,6 +98,7 @@
       analyser.smoothingTimeConstant = 0.7;
       source.connect(analyser);
       timeData = new Uint8Array(analyser.fftSize);
+      freqData = new Uint8Array(analyser.frequencyBinCount);
       micActive = true;
 
       return { ok: true, deviceId: fallbackToDefault ? '' : (deviceId || '') };
@@ -109,6 +111,7 @@
       micActive = false;
       analyser = null;
       timeData = null;
+      freqData = null;
       micStream = null;
       return { ok: false, error: err };
     }
@@ -123,6 +126,7 @@
     }
     analyser = null;
     timeData = null;
+    freqData = null;
     micActive = false;
   }
 
@@ -138,6 +142,30 @@
     }
     const rms = Math.sqrt(sum / timeData.length);
     return Math.min(100, rms * 265 * micGain);
+  }
+
+  function readFrequencyBands(bandCount = 24, micGain = 1.2) {
+    if (!micActive || !analyser || !freqData || typeof analyser.getByteFrequencyData !== 'function') {
+      return null;
+    }
+    if (isMicGuarded(performance.now())) return null;
+
+    analyser.getByteFrequencyData(freqData);
+    const usableBins = Math.max(bandCount, Math.floor(freqData.length * 0.65));
+    const gainScale = Math.max(0.5, Number(micGain) || 1.2);
+    const bands = new Array(bandCount);
+
+    for (let b = 0; b < bandCount; b++) {
+      const start = Math.floor((b / bandCount) * usableBins);
+      const end = Math.max(start + 1, Math.floor(((b + 1) / bandCount) * usableBins));
+      let acc = 0;
+      for (let i = start; i < end; i++) {
+        acc += freqData[i];
+      }
+      const avg = acc / Math.max(1, end - start);
+      bands[b] = Math.max(0, Math.min(1, (avg / 255) * gainScale));
+    }
+    return bands;
   }
 
   function scheduleStrike(ctx, startAt, baseFreq, gainScale, decaySec) {
@@ -374,6 +402,26 @@
         return true;
       }
 
+      if (type === 'starBreak') {
+        triggerMicGuard(900);
+        const notes = [520, 330, 210];
+        notes.forEach((f, idx) => {
+          const t = now + idx * 0.085;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(f, t);
+          osc.frequency.exponentialRampToValueAtTime(f * 0.85, t + 0.14);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.16 * vol, t + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          osc.connect(g).connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.18);
+        });
+        return true;
+      }
+
       if (type === 'levelup' || type === 'victory' || type === 'star') {
         triggerMicGuard(1600);
         const notes = type === 'star' ? [523.25, 659.25, 783.99] : [523.25, 659.25, 783.99, 1046.5];
@@ -407,6 +455,7 @@
     startMic,
     stopMic,
     readMicVolume,
+    readFrequencyBands,
     playBell,
     playSfx
   };

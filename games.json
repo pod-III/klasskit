@@ -1853,7 +1853,7 @@
       "path": "./apps/tools/roar-snore/index.html",
       "icon": "volume-2",
       "color": "text-blue",
-      "description": "Classroom Sound Monitor, Quiet Beast, Roar Battle & Bouncy Lab",
+      "description": "Classroom Sound Monitor, Quiet Beast, Roar Battle, Voice Gauge & Bouncy Lab",
       "new": true,
       "tags": [
         "teacher",
@@ -1863,15 +1863,15 @@
         "tool"
       ],
       "difficulty": "easy",
-      "ageRange": "3-14",
+      "ageRange": "3-18",
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Interactive classroom sound monitor featuring 3 animated guardian beasts (Quiet Beast), a 10-stage Roar Battle boss mode where students roar to defeat monsters, monster-only fullscreen stage, Bouncy Lab physics, class timer, star rewards, and an attention bell with separated sound and VFX settings.",
+        "short": "Interactive classroom sound monitor featuring 6 animated guardian beasts (Quiet Beast), a 12-stage Roar Battle boss mode with both quick burst and 1–5 minute speech endurance durations, a teenager-friendly Studio Voice Gauge with FFT spectrum, Bouncy Lab rigid-body physics, fullscreen stage, class timer, star rewards, and an attention bell with separated sound and VFX settings.",
         "steps": [
-          "Click Start Mic (or Demo to test without a microphone) and drag the sound meter line to set your room's Limit or Roar threshold.",
-          "Choose Quiet Beast to keep Ember, Leo, or Kira asleep, Roar Battle to blast and defeat 10 boss monsters with sonic roars, or Bouncy Lab for physics visuals; press F for monster-only fullscreen.",
-          "Open Tools (S) for separated Attention Bell Sound & Bell VFX styles (hotkey B), voice presets, mic calibration, class timer, and star reward goals."
+          "Click Start Mic (or Demo to test without a microphone) and drag the sound meter line to set your room's Limit or Projection Target.",
+          "Choose Quiet Beast (6 guardian beasts), Roar Battle (12 bosses with Arcade Burst or 1–5 Min Speech durations), Voice Gauge (Studio VU arc + spectrum for older learners), or Bouncy Lab rigid-body physics; press F for fullscreen.",
+          "Open Tools (S) for separated Attention Bell Sound & Bell VFX styles (hotkey B), voice presets, mic calibration, class timer, and customizable star earn duration & streak-break rules."
         ]
       }
     },

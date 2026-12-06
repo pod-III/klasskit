@@ -161,10 +161,15 @@ async function initDB() {
 async function getImg(key) {
     try {
         const database = await initDB();
-        return new Promise((res) => {
-            const r = database.transaction(IMG_STORE, 'readonly').objectStore(IMG_STORE).get(key);
-            r.onsuccess = () => res(r.result);
-            r.onerror = () => res(null);
+        if (!database || !database.objectStoreNames.contains(IMG_STORE)) return null;
+        return await new Promise((res) => {
+            try {
+                const r = database.transaction(IMG_STORE, 'readonly').objectStore(IMG_STORE).get(key);
+                r.onsuccess = () => res(r.result);
+                r.onerror = () => res(null);
+            } catch (_) {
+                res(null);
+            }
         });
     } catch (e) {
         return null;
@@ -174,11 +179,16 @@ async function getImg(key) {
 async function putImg(key, blob) {
     try {
         const database = await initDB();
-        return new Promise((res, rej) => {
-            const tx = database.transaction(IMG_STORE, 'readwrite');
-            tx.objectStore(IMG_STORE).put(blob, key);
-            tx.oncomplete = () => res();
-            tx.onerror = () => rej(tx.error);
+        if (!database || !database.objectStoreNames.contains(IMG_STORE)) return;
+        await new Promise((res, rej) => {
+            try {
+                const tx = database.transaction(IMG_STORE, 'readwrite');
+                tx.objectStore(IMG_STORE).put(blob, key);
+                tx.oncomplete = () => res();
+                tx.onerror = () => rej(tx.error);
+            } catch (err) {
+                rej(err);
+            }
         });
     } catch (e) { }
 }
@@ -186,11 +196,16 @@ async function putImg(key, blob) {
 async function deleteImg(key) {
     try {
         const database = await initDB();
-        return new Promise((res) => {
-            const tx = database.transaction(IMG_STORE, 'readwrite');
-            tx.objectStore(IMG_STORE).delete(key);
-            tx.oncomplete = () => res();
-            tx.onerror = () => res();
+        if (!database || !database.objectStoreNames.contains(IMG_STORE)) return;
+        await new Promise((res) => {
+            try {
+                const tx = database.transaction(IMG_STORE, 'readwrite');
+                tx.objectStore(IMG_STORE).delete(key);
+                tx.oncomplete = () => res();
+                tx.onerror = () => res();
+            } catch (_) {
+                res();
+            }
         });
     } catch (e) { }
 }
@@ -254,10 +269,15 @@ function markSsDirty() {
 async function dbGet(key) {
     try {
         const database = await initDB();
-        return new Promise((res) => {
-            const r = database.transaction(STATE_STORE, 'readonly').objectStore(STATE_STORE).get(key);
-            r.onsuccess = () => res(r.result);
-            r.onerror = () => res(null);
+        if (!database || !database.objectStoreNames.contains(STATE_STORE)) return null;
+        return await new Promise((res) => {
+            try {
+                const r = database.transaction(STATE_STORE, 'readonly').objectStore(STATE_STORE).get(key);
+                r.onsuccess = () => res(r.result);
+                r.onerror = () => res(null);
+            } catch (_) {
+                res(null);
+            }
         });
     } catch (e) {
         return null;
@@ -267,10 +287,15 @@ async function dbGet(key) {
 async function getAllLegacySets() {
     try {
         const database = await initDB();
-        return new Promise((res) => {
-            const r = database.transaction(SETS_STORE, 'readonly').objectStore(SETS_STORE).getAll();
-            r.onsuccess = () => res(r.result || []);
-            r.onerror = () => res([]);
+        if (!database || !database.objectStoreNames.contains(SETS_STORE)) return [];
+        return await new Promise((res) => {
+            try {
+                const r = database.transaction(SETS_STORE, 'readonly').objectStore(SETS_STORE).getAll();
+                r.onsuccess = () => res(r.result || []);
+                r.onerror = () => res([]);
+            } catch (_) {
+                res([]);
+            }
         });
     } catch (e) {
         return [];
@@ -410,6 +435,20 @@ function initSpeedySetsLib() {
         storageKey: SS_WS_KEY,
         libraryKey: SS_SETS_KEY,
         cloudToolKey: SS_CLOUD_KEY,
+        useToolSetsTable: true,
+        prepareCloudSet: (s) => {
+            const sImgs = filterCloudImages(s?.images);
+            return {
+                ...s,
+                name: s?.title || s?.name || 'Untitled Deck',
+                title: s?.title || s?.name || 'Untitled Deck',
+                text: s?.text || '',
+                images: sImgs,
+                imageCaptions: filterCloudCaptions(s?.imageCaptions, sImgs),
+                settings: s?.settings && typeof s.settings === 'object' ? { ...s.settings } : undefined
+            };
+        },
+        hydrateCloudSet: (s) => normalizeSpeedyLegacySet(s) || s,
         mountBar: '#sets-library-slot',
         inlineLibrary: true,
         enableCtrlS: false,
@@ -489,9 +528,26 @@ function initSpeedySetsLib() {
                 } : null
             };
         },
-        buildCloudPayload: ({ workspace, sets, meta, deletedIds }) => {
+        buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
             const cleanImages = filterCloudImages(workspace?.images);
             const cleanCaptions = filterCloudCaptions(workspace?.imageCaptions, cleanImages);
+            const basePayload = {
+                text: workspace?.text || '',
+                images: cleanImages,
+                imageCaptions: cleanCaptions,
+                settings: workspace?.settings || app.settings,
+                updatedAt: workspace?.updatedAt || Date.now(),
+                workspace: {
+                    ...workspace,
+                    images: cleanImages,
+                    imageCaptions: cleanCaptions
+                },
+                meta,
+                deletedIds
+            };
+            if (useToolSetsTable) {
+                return basePayload;
+            }
             const cleanSets = (Array.isArray(sets) ? sets : []).map(s => {
                 const sImgs = filterCloudImages(s.images);
                 return {
@@ -505,19 +561,8 @@ function initSpeedySetsLib() {
                 };
             });
             return {
-                text: workspace?.text || '',
-                images: cleanImages,
-                imageCaptions: cleanCaptions,
-                settings: workspace?.settings || app.settings,
-                updatedAt: workspace?.updatedAt || Date.now(),
-                workspace: {
-                    ...workspace,
-                    images: cleanImages,
-                    imageCaptions: cleanCaptions
-                },
-                sets: cleanSets,
-                meta,
-                deletedIds
+                ...basePayload,
+                sets: cleanSets
             };
         },
         parseCloudPayload: (cloudRaw) => {
