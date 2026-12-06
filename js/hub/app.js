@@ -1274,7 +1274,7 @@ const SettingsModal = {
           btn.setAttribute('aria-pressed', String(isSelected));
           btn.className = `btn-chunky flex flex-col items-start gap-1.5 p-2.5 rounded-xl border-2 text-left transition-all ${
             isSelected
-              ? 'border-blue-ink bg-blue/10 dark:bg-blue/20 shadow-hard-sm'
+              ? 'border-line bg-surface-muted shadow-hard-sm'
               : 'border-line-muted bg-card hover:border-line'
           }`;
 
@@ -1366,7 +1366,7 @@ const SettingsModal = {
           btn.setAttribute('aria-pressed', String(active));
           btn.className = `btn-chunky flex flex-col items-start gap-1.5 p-2.5 rounded-xl border-2 text-left transition-all ${
             active
-              ? 'border-blue-ink bg-blue/10 dark:bg-blue/20 shadow-hard-sm'
+              ? 'border-line bg-surface-muted shadow-hard-sm'
               : 'border-line-muted bg-card hover:border-line'
           }`;
         });
@@ -1474,15 +1474,25 @@ const ThemePicker = {
         dots.appendChild(dot);
       });
 
+      const defaultId = window.KlassKitTheme?.DEFAULT_THEME || 'nusantara';
       const textWrap = document.createElement('div');
       textWrap.className = 'min-w-0';
+      const titleRow = document.createElement('div');
+      titleRow.className = 'flex items-center gap-1.5 min-w-0';
       const title = document.createElement('span');
-      title.className = 'block font-heading font-bold text-xs text-ink leading-tight truncate';
+      title.className = 'font-heading font-bold text-xs text-ink leading-tight truncate';
       title.textContent = theme.label;
+      titleRow.appendChild(title);
+      if (theme.id === defaultId) {
+        const defBadge = document.createElement('span');
+        defBadge.className = 'px-1.5 py-0.5 rounded bg-surface-muted border border-line-muted text-[9px] font-extrabold uppercase tracking-wider text-ink-muted shrink-0 leading-none';
+        defBadge.textContent = 'Default';
+        titleRow.appendChild(defBadge);
+      }
       const sub = document.createElement('span');
       sub.className = 'block text-[10px] font-bold text-ink-muted leading-tight truncate';
       sub.textContent = theme.tagline || '';
-      textWrap.appendChild(title);
+      textWrap.appendChild(titleRow);
       textWrap.appendChild(sub);
 
       left.appendChild(dots);
@@ -1490,7 +1500,7 @@ const ThemePicker = {
 
       const checkWrap = document.createElement('span');
       checkWrap.className = `w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
-        isActive ? 'bg-green text-on-green' : 'opacity-0'
+        isActive ? 'hub-cta-btn' : 'opacity-0'
       }`;
       checkWrap.innerHTML = '<i data-lucide="check" class="w-3 h-3" aria-hidden="true"></i>';
 
@@ -1521,7 +1531,7 @@ const ThemePicker = {
       const checkWrap = btn.lastElementChild;
       if (checkWrap) {
         checkWrap.className = `w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
-          isActive ? 'bg-green text-on-green' : 'opacity-0'
+          isActive ? 'hub-cta-btn' : 'opacity-0'
         }`;
       }
     });

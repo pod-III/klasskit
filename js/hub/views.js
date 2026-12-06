@@ -154,7 +154,7 @@ const GameGrid = {
       <article class="hub-card group cursor-pointer" 
         data-action="openGame" data-param="${game.id}" role="button" tabindex="0"
         aria-label="Launch ${safeTitle}: ${safeDesc}">
-        <div class="${bgClass} hub-card-visual p-6 border-b-4 border-line h-40 flex items-center justify-center relative overflow-hidden transition-colors">
+        <div class="${bgClass} hub-card-visual p-6 h-40 flex items-center justify-center relative overflow-hidden transition-colors">
           <button data-action="togglePin" data-param="${game.id}" type="button"
             class="pin-btn ${isPinned ? 'is-pinned bg-pink text-on-pink border-line opacity-100' : 'bg-glass/75 text-ink border-line/30'} backdrop-blur-md border-2 absolute top-3 right-3 z-30 w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:scale-110"
             title="${pinTitle}" aria-label="${isPinned ? `Unpin ${safeTitle}` : `Pin ${safeTitle}`}" aria-pressed="${isPinned}">
@@ -469,7 +469,7 @@ const ViewManager = {
 
     container.innerHTML = `
       <!-- Dashboard Title Widget -->
-      <div class="hero-banner rounded-[2rem] p-6 md:p-8 mb-6 relative overflow-hidden flex flex-col justify-center min-h-[150px] mt-4">
+      <div class="hero-banner p-6 md:p-8 mb-6 relative overflow-hidden flex flex-col justify-center min-h-[150px] mt-4">
         <div class="hero-gradient-bg"></div>
         <div class="hero-dot-overlay"></div>
 
@@ -493,8 +493,8 @@ const ViewManager = {
                   <i data-lucide="shuffle" class="w-4 h-4"></i>
                   <span class="font-heading font-bold text-xs uppercase tracking-tight">Surprise Me</span>
                 </button>
-                <button data-action="continueGame" class="btn-chunky continue-btn bg-blue text-on-blue border-line px-5 py-2.5 rounded-xl flex items-center gap-2 hover:translate-y-[-2px] active:translate-y-[2px] transition-all hidden">
-                  <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                <button data-action="continueGame" class="btn-chunky continue-btn bg-card text-ink hover:bg-surface-muted border-line px-5 py-2.5 rounded-xl flex items-center gap-2 hover:translate-y-[-2px] active:translate-y-[2px] transition-all hidden">
+                  <i data-lucide="play" class="w-4 h-4 fill-current text-hero-accent"></i>
                   <span class="font-heading font-bold text-xs uppercase tracking-tight whitespace-nowrap continue-label">Continue</span>
                 </button>
              </div>
@@ -513,7 +513,7 @@ const ViewManager = {
       <section id="recent-section" class="mb-8 hidden">
         <div class="flex items-center justify-between mb-3 px-2">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 bg-blue text-on-blue rounded-xl border-2 border-line flex items-center justify-center shadow-hard-sm">
+            <div class="w-9 h-9 bg-blue/15 text-blue-ink rounded-xl border-2 border-line flex items-center justify-center shadow-hard-sm">
               <i data-lucide="clock" class="w-4 h-4"></i>
             </div>
             <h3 class="text-xl font-heading font-black text-ink uppercase tracking-tight">Recently Used</h3>
@@ -536,7 +536,7 @@ const ViewManager = {
       <section id="pinned-section" class="mb-10 hidden">
         <div class="flex items-center justify-between mb-4 px-2">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 bg-pink text-on-pink rounded-xl border-2 border-line flex items-center justify-center shadow-hard-sm">
+            <div class="w-10 h-10 bg-pink/15 text-pink-ink rounded-xl border-2 border-line flex items-center justify-center shadow-hard-sm">
               <i data-lucide="pin" class="w-5 h-5"></i>
             </div>
             <h3 class="text-2xl font-heading font-black text-ink uppercase tracking-tight">Pinned Activities</h3>
@@ -711,7 +711,7 @@ const ViewManager = {
         const scopeLabel = categoryNames[category] || category;
         const safeTerm = escapeHtml(searchTerm);
         const searchAllBtn = category !== 'all'
-          ? `<button data-action="filterGames" data-param="all" class="px-3 py-1.5 rounded-lg bg-blue text-on-blue text-xs font-bold border-2 border-line hover:brightness-110 transition-all">Search All Activities</button>`
+          ? `<button data-action="filterGames" data-param="all" class="px-3 py-1.5 rounded-lg hub-cta-btn text-xs font-bold border-2 border-line hover:brightness-110 transition-all">Search All Activities</button>`
           : '';
         bannerEl.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-card border-[3px] border-line shadow-hard-sm">
@@ -740,7 +740,7 @@ const ViewManager = {
       if (searchTerm) {
         const safeTerm = escapeHtml(searchTerm);
         const searchAllCta = category !== 'all'
-          ? `<button data-action="filterGames" data-param="all" class="btn-chunky bg-blue text-on-blue px-5 py-2.5 rounded-xl text-sm font-heading font-bold uppercase tracking-wider flex items-center gap-2"><i data-lucide="grid-2x2" class="w-4 h-4"></i> Search All Activities</button>`
+          ? `<button data-action="filterGames" data-param="all" class="btn-chunky hub-cta-btn px-5 py-2.5 rounded-xl text-sm font-heading font-bold uppercase tracking-wider flex items-center gap-2"><i data-lucide="grid-2x2" class="w-4 h-4"></i> Search All Activities</button>`
           : '';
         const resetFiltersCta = (quickFilter !== 'all' || difficultyFilter !== 'all')
           ? `<button data-action="resetLibraryFilters" class="btn-chunky bg-orange text-on-orange px-5 py-2.5 rounded-xl text-sm font-heading font-bold uppercase tracking-wider flex items-center gap-2"><i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Filters</button>`
@@ -773,7 +773,7 @@ const ViewManager = {
             </div>
             <p class="font-heading font-bold text-2xl uppercase text-ink mb-1">${emptyTitle}</p>
             <p class="text-sm font-bold text-ink-muted mb-6">${emptySub}</p>
-            <button data-action="resetLibraryFilters" class="btn-chunky bg-blue text-on-blue px-5 py-2.5 rounded-xl text-sm font-heading font-bold uppercase tracking-wider flex items-center gap-2">
+            <button data-action="resetLibraryFilters" class="btn-chunky hub-cta-btn px-5 py-2.5 rounded-xl text-sm font-heading font-bold uppercase tracking-wider flex items-center gap-2">
               <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Filters
             </button>
           </div>

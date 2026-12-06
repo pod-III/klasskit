@@ -54,6 +54,8 @@ Object.assign(app, {
 
             if (targetMode === 'buffer') {
                 this.purgeExpiredBuffers(false);
+            } else if (targetMode === 'trash') {
+                await this.purgeExpiredTrash();
             }
 
             this.updateHeaderAndModeUI();
@@ -984,24 +986,41 @@ Object.assign(app, {
         },
 
         async purgeExpiredTrash() {
-            const now = Date.now();
-            const expired = this.noteIndex.filter((n) => n.deleted && (now - (n.updatedAt || 0)) > TRASH_TTL_MS);
-            if (!expired.length) return 0;
+            if (this._purgingExpiredTrash) return 0;
+            this._purgingExpiredTrash = true;
+            try {
+                const now = Date.now();
+                const expired = this.noteIndex.filter((n) => n.deleted && (now - (n.updatedAt || 0)) > TRASH_TTL_MS);
+                if (!expired.length) return 0;
 
-            for (const meta of expired) {
-                const full = await LessonDB.getNote(meta.id);
-                if (full) await this.deleteImagesInContent(full.content);
-                await LessonDB.deleteNote(meta.id);
-                this.noteBodyCache.delete(meta.id);
+                for (const meta of expired) {
+                    const full = await LessonDB.getNote(meta.id);
+                    if (full) await this.deleteImagesInContent(full.content);
+                    await LessonDB.deleteNote(meta.id);
+                    this.noteBodyCache.delete(meta.id);
+                }
+
+                const expIds = new Set(expired.map((e) => e.id));
+                this.noteIndex = this.noteIndex.filter((n) => !expIds.has(n.id));
+                await this.persistIndex();
+                this.updateCacheStatusLabel();
+
+                if (this.mode === 'trash' && this.currentNoteId && expIds.has(this.currentNoteId)) {
+                    const nextTrash = this.noteIndex.find((n) => n.deleted);
+                    if (nextTrash) {
+                        await this.loadNote(nextTrash.id, { skipFlush: true });
+                    } else {
+                        this.showEmptyEditorState('trash');
+                    }
+                }
+
+                this.updateHeaderAndModeUI();
+                this.renderNotesList();
+                this.refreshFileManagerIfOpen();
+                return expired.length;
+            } finally {
+                this._purgingExpiredTrash = false;
             }
-
-            const expIds = new Set(expired.map((e) => e.id));
-            this.noteIndex = this.noteIndex.filter((n) => !expIds.has(n.id));
-            await this.persistIndex();
-            this.updateHeaderAndModeUI();
-            this.renderNotesList();
-            this.refreshFileManagerIfOpen();
-            return expired.length;
         },
 
         /* ========================================================
@@ -1422,6 +1441,7 @@ Object.assign(app, {
                     }
 
                     this._lastCloudSyncAt = Date.now();
+                    this.purgeExpiredTrash().catch(() => {});
                     this.setSyncBadge('Cloud Synced', 'cloud', 'text-green');
                 } catch (e) {
                     console.warn('Metadata cloud sync failed cleanly:', e);

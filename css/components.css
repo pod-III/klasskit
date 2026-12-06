@@ -116,7 +116,7 @@ html:where(.dark) :where(.glass-card) {
 
   background: var(--surface-card);
   border: var(--hub-border-w, var(--border-width-thick)) solid var(--border-primary);
-  border-radius: var(--radius-xl);
+  border-radius: var(--hub-radius-card, var(--radius-xl));
   box-shadow: var(--hub-shadow-card, var(--shadow-md));
 
   overflow: hidden;
@@ -129,6 +129,10 @@ html:where(.dark) :where(.glass-card) {
   /* Enable 3D transforms */
   transform-style: preserve-3d;
   perspective: 1000px;
+}
+
+.hub-card-visual {
+  border-bottom: var(--hub-border-w, var(--border-width-thick)) solid var(--border-primary);
 }
 
 .hub-card::before {

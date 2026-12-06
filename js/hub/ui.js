@@ -1090,7 +1090,7 @@ const PinnedGames = {
       const safeId = Utils.escapeHtml(game.id);
       const safeTitle = Utils.escapeHtml(game.title);
       return `
-        <article class="pinned-card group relative bg-card rounded-2xl border-3 border-line shadow-hard-sm hover:shadow-hard hover:-translate-y-1 active:translate-y-[2px] active:shadow-none cursor-pointer transition-all duration-200 animate-pop-in overflow-hidden"
+        <article class="pinned-card group relative bg-card hover:-translate-y-1 active:translate-y-[2px] active:shadow-none cursor-pointer transition-all duration-200 animate-pop-in overflow-hidden"
           data-action="openGame" data-param="${safeId}" role="button" tabindex="0" aria-label="Open ${safeTitle}">
           <div class="flex items-center gap-3 p-3">
             <div class="w-10 h-10 rounded-xl ${Utils.getColorClass(game.color)} flex items-center justify-center text-white border-2 border-line shadow-sm shrink-0">

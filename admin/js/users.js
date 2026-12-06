@@ -750,7 +750,7 @@ function renderScheduleTable(rows) {
           </td>
           <td class="px-5 py-3">
             <div class="flex items-center justify-end gap-2 opacity-100 md:opacity-75 md:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-              <button type="button" onclick="openScheduleModal('${escapeJsAttr(ev.id)}')"
+              <button type="button" onclick="openScheduleModal('${escapeJsAttr(ev.id)}', '${escapeJsAttr(ev.user_id || '')}')"
                 class="neo-btn px-3 py-1.5 bg-blue text-white rounded-xl text-xs">
                 <i data-lucide="eye" class="w-3 h-3"></i> View
               </button>
@@ -933,13 +933,13 @@ async function openNoteModal(noteId, userId = null) {
     })
 }
 
-async function openScheduleModal(id) {
+async function openScheduleModal(id, userId = null) {
     showModalLoading('Loading Schedule Event…', `ID: ${id}`)
 
     const { data, error } = await callAdminRpc('admin_get_record_detail', {
         p_table: 'myspace_events',
         p_id: String(id),
-        p_user_id: null
+        p_user_id: userId || null
     })
     if (error || !data?.record) {
         return showModalError('Schedule Event', `ID: ${id}`, error?.message || 'Event not found')

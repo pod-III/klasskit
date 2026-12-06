@@ -208,7 +208,7 @@
     const rows = events.map(e => sanitiseForCloud(e, userId)).filter(r => r !== null);
     if (rows.length === 0) return;
     const { error } = await db.from('myspace_events')
-      .upsert(rows, { onConflict: 'id' });
+      .upsert(rows, { onConflict: 'id,user_id' });
     if (error) console.error('[Sync] Save events error:', error);
   }
 
@@ -238,7 +238,7 @@
     );
 
     const { error: upsertErr } = await db.from('myspace_events')
-      .upsert(sortedRows, { onConflict: 'id' });
+      .upsert(sortedRows, { onConflict: 'id,user_id' });
     if (upsertErr) {
       console.error('[Sync] Replace events upsert error:', upsertErr);
       return;
@@ -759,8 +759,8 @@
       const myClassData = JSON.parse(localStorage.getItem('prog_my-class') || '{"classes":{}}');
 
       await Promise.all([
-        db.from('myspace_events').upsert(mastersRows, { onConflict: 'id' }),
-        db.from('myspace_events').upsert(promotedRows, { onConflict: 'id' }),
+        db.from('myspace_events').upsert(mastersRows, { onConflict: 'id,user_id' }),
+        db.from('myspace_events').upsert(promotedRows, { onConflict: 'id,user_id' }),
         cloudSaveSettings(userId, settings),
         cloudSaveClassAdmin(userId, adm),
         cloudSaveClassUnits(userId, uns),
@@ -1092,7 +1092,7 @@
         if (!row) return;
 
         db.from('myspace_events')
-          .upsert(row, { onConflict: 'id' })
+          .upsert(row, { onConflict: 'id,user_id' })
           .then(({ error }) => {
             if (error) {
               console.error('[Sync] Promoted upsert failed:', error);
