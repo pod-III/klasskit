@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Allow: /hub.html
+Allow: /apps/
+Disallow: /admin/
+Disallow: /api/
+Disallow: /login.html
+Disallow: /apps/my-space/
+
+Sitemap: https://klasskit.fun/sitemap.xml

@@ -140,7 +140,7 @@
 
   <style>
     .btn-chunky:focus-visible,
-    .carousel-card:focus-visible,
+    .bento-card:focus-visible,
     .link-focus:focus-visible {
       outline: 3px solid var(--blue-ink, #1ea7fd);
       outline-offset: 3px;
@@ -148,51 +148,6 @@
 
     .link-focus:focus-visible {
       border-radius: 0.5rem;
-    }
-
-    /* Seamless Infinite Carousel */
-    .carousel-container {
-      width: 100%;
-      overflow: hidden;
-      position: relative;
-      padding-block: 0.75rem;
-      mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
-      -webkit-mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
-    }
-
-    .carousel-track {
-      display: flex;
-      width: max-content;
-      animation: landing-scroll 48s linear infinite;
-      will-change: transform;
-    }
-
-    .carousel-track:hover,
-    .carousel-track:focus-within {
-      animation-play-state: paused;
-    }
-
-    .carousel-group {
-      display: flex;
-      flex-shrink: 0;
-      gap: 1.25rem;
-      padding-right: 1.25rem;
-    }
-
-    @media (min-width: 768px) {
-      .carousel-group {
-        gap: 1.5rem;
-        padding-right: 1.5rem;
-      }
-    }
-
-    @keyframes landing-scroll {
-      0% {
-        transform: translateX(0);
-      }
-      100% {
-        transform: translateX(-50%);
-      }
     }
 
     /* Entrance Animation */
@@ -212,14 +167,8 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .carousel-track {
+      .animate-pop-in {
         animation: none;
-      }
-
-      .carousel-container {
-        overflow-x: auto;
-        mask-image: none;
-        -webkit-mask-image: none;
       }
     }
   </style>
@@ -232,7 +181,7 @@
   <!-- FULL-WIDTH STICKY GLASS HEADER -->
   <nav aria-label="Primary Navigation"
     class="w-full sticky top-0 z-20 border-b-[3px] border-line bg-glass/85 backdrop-blur-md">
-    <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
         <div
           class="w-10 h-10 kk-logo-tile rounded-xl border-[3px] border-line flex items-center justify-center p-1 shadow-hard-sm dark:shadow-hard-sm-dark shrink-0 overflow-hidden">
@@ -258,10 +207,6 @@
         </div>
         <span class="font-heading font-bold text-xl sm:text-2xl text-ink uppercase tracking-tight leading-none">
           KlassKit
-        </span>
-        <span
-          class="hidden sm:inline-flex -rotate-2 px-2.5 py-0.5 rounded-full bg-pink/10 dark:bg-pink/15 text-pink-ink border-2 border-pink/30 text-[10px] font-extrabold uppercase tracking-wider">
-          75+ Tools
         </span>
       </div>
 
@@ -295,470 +240,228 @@
   </nav>
 
   <main id="main-content" class="w-full flex-1 flex flex-col">
-    <!-- COMPACT HERO -->
-    <header class="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 text-center animate-pop-in">
-      <h1 class="font-heading font-bold text-3xl sm:text-4xl md:text-5xl text-ink uppercase tracking-tight leading-tight">
+    <!-- CALM DESKTOP-FIRST HERO -->
+    <header class="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 lg:pt-14 text-center animate-pop-in">
+      <h1 class="font-heading font-bold text-4xl sm:text-5xl lg:text-[3.25rem] text-ink uppercase tracking-tight leading-[1.1]">
         English Teaching Tools, <span class="text-hero-accent">Ready in Seconds</span>
       </h1>
 
-      <p class="text-sm sm:text-base font-bold text-ink-muted max-w-2xl mx-auto mt-2.5">
-        75+ free, ad-free ESL games, classroom timers, and printable generators built for ESL/EFL classrooms — projector-ready and instant.
+      <p class="text-base lg:text-lg font-semibold text-ink-muted max-w-2xl mx-auto mt-3 leading-relaxed">
+        75+ free, ad-free ESL games, classroom timers, and printables for ESL/EFL classrooms — projector-ready and offline-friendly.
       </p>
-
-      <div class="flex flex-wrap justify-center gap-2 mt-3.5">
-        <span
-          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-pink/10 dark:bg-pink/15 text-pink-ink border-2 border-pink/30 text-[11px] font-extrabold uppercase tracking-wider">
-          <i data-lucide="gamepad-2" class="w-3 h-3" aria-hidden="true"></i> ESL Games
-        </span>
-        <span
-          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-green/10 dark:bg-green/15 text-green-ink border-2 border-green/30 text-[11px] font-extrabold uppercase tracking-wider">
-          <i data-lucide="wrench" class="w-3 h-3" aria-hidden="true"></i> Class Tools
-        </span>
-        <span
-          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange/10 dark:bg-orange/15 text-orange-ink border-2 border-orange/30 text-[11px] font-extrabold uppercase tracking-wider">
-          <i data-lucide="printer" class="w-3 h-3" aria-hidden="true"></i> Printables
-        </span>
-        <span
-          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue/10 dark:bg-blue/15 text-blue-ink border-2 border-blue/30 text-[11px] font-extrabold uppercase tracking-wider">
-          <i data-lucide="sparkles" class="w-3 h-3" aria-hidden="true"></i> Text & PDF Workshop
-        </span>
-      </div>
     </header>
 
-    <!-- DOMINANT PRIMARY CTA + SECONDARY SYNC OPTION -->
-    <section class="w-full max-w-3xl mx-auto px-4 sm:px-6 mt-5 animate-pop-in" style="animation-delay: 0.06s">
-      <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5">
-        <button type="button" onclick="choosePath('sandbox')"
-          class="btn-chunky group w-full sm:w-auto sm:min-w-[320px] px-6 py-4 sm:px-7 sm:py-4 rounded-2xl bg-green text-on-green text-left flex items-center justify-between gap-4">
+    <!-- EQUAL-WEIGHT 50/50 DUAL CTA -->
+    <section aria-label="Get Started" class="w-full max-w-3xl mx-auto px-4 sm:px-6 mt-7 animate-pop-in" style="animation-delay: 0.06s">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <button id="cta-launch-tools" type="button" onclick="choosePath('sandbox')"
+          class="btn-chunky group w-full px-6 py-5 rounded-2xl bg-green text-on-green text-left flex items-center justify-between gap-4">
           <div class="flex items-center gap-3.5 min-w-0">
-            <div class="w-11 h-11 rounded-xl bg-on-green/15 border-2 border-on-green/30 flex items-center justify-center shrink-0">
+            <div class="w-11 h-11 rounded-xl bg-on-green/15 border-2 border-on-green/25 flex items-center justify-center shrink-0">
               <i data-lucide="play" class="w-5 h-5 text-on-green" aria-hidden="true"></i>
             </div>
             <div class="min-w-0">
-              <span class="block font-heading font-bold text-xl sm:text-2xl uppercase tracking-wide leading-tight">
+              <span class="block font-heading font-bold text-xl uppercase tracking-wide leading-tight">
                 Launch Class Tools
               </span>
               <span class="block text-xs font-bold text-on-green/90 mt-0.5">
-                Free • Instant • No login required
+                Use all 75+ tools now · No login
               </span>
             </div>
           </div>
-          <span class="w-9 h-9 rounded-full bg-on-green/15 border-2 border-on-green/30 flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform">
+          <span class="w-9 h-9 rounded-full bg-on-green/15 border-2 border-on-green/25 flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform">
             <i data-lucide="arrow-right" class="w-5 h-5" aria-hidden="true"></i>
           </span>
         </button>
 
-        <button type="button" onclick="choosePath('cloud')"
-          class="btn-chunky group w-full sm:w-auto px-5 py-3 sm:py-3.5 rounded-2xl bg-card/90 text-ink text-left inline-flex items-center justify-center sm:justify-start gap-2.5">
-          <i data-lucide="cloud" class="w-4 h-4 text-blue-ink shrink-0" aria-hidden="true"></i>
-          <div class="leading-tight">
-            <span class="block font-heading font-bold text-sm uppercase tracking-wide">Save & Sync</span>
-            <span class="block text-[11px] font-bold text-ink-muted">Optional free account</span>
+        <button id="cta-sign-in" type="button" onclick="choosePath('cloud')"
+          class="btn-chunky group w-full px-6 py-5 rounded-2xl bg-blue text-on-blue text-left flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-11 h-11 rounded-xl bg-on-blue/15 border-2 border-on-blue/25 flex items-center justify-center shrink-0">
+              <i data-lucide="log-in" class="w-5 h-5 text-on-blue" aria-hidden="true"></i>
+            </div>
+            <div class="min-w-0">
+              <span class="block font-heading font-bold text-xl uppercase tracking-wide leading-tight">
+                Sign In / Sign Up
+              </span>
+              <span class="block text-xs font-bold text-on-blue/90 mt-0.5">
+                Free account · Sync across devices
+              </span>
+            </div>
           </div>
+          <span class="w-9 h-9 rounded-full bg-on-blue/15 border-2 border-on-blue/25 flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform">
+            <i data-lucide="arrow-right" class="w-5 h-5" aria-hidden="true"></i>
+          </span>
         </button>
       </div>
 
-      <!-- COMPACT TRUST STRIP -->
-      <div class="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">
+      <!-- QUIET TRUST LINE -->
+      <p class="mt-5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs font-bold text-ink-muted text-center">
+        <span>Free &amp; Ad-Free</span>
+        <span aria-hidden="true">·</span>
+        <span>Works Offline (PWA)</span>
+        <span aria-hidden="true">·</span>
+        <span>Local-First, Zero Trackers</span>
+        <span aria-hidden="true">·</span>
+        <span>Built by a Teacher</span>
+        <span aria-hidden="true">·</span>
         <a href="https://github.com/pod-III/klasskit" target="_blank" rel="noopener noreferrer"
-          class="link-focus inline-flex items-center gap-1.5 hover:text-hero-accent transition-colors">
-          <i data-lucide="code-2" class="w-3.5 h-3.5 text-green-ink" aria-hidden="true"></i>
-          <span>MIT Open Source · GitHub</span>
-        </a>
-        <div class="flex items-center gap-1.5">
-          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-blue-ink" aria-hidden="true"></i>
-          <span>Local-First • Zero Trackers</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <i data-lucide="heart-handshake" class="w-3.5 h-3.5 text-pink-ink" aria-hidden="true"></i>
-          <span>Built by a Teacher</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <i data-lucide="wifi-off" class="w-3.5 h-3.5 text-orange-ink" aria-hidden="true"></i>
-          <span>Works Offline (PWA)</span>
-        </div>
-      </div>
+          class="link-focus underline decoration-line-muted underline-offset-2 hover:text-hero-accent transition-colors">MIT Open Source on GitHub</a>
+      </p>
     </section>
 
-    <!-- FULL-BLEED ABOVE-THE-FOLD TOOLKIT CAROUSEL -->
-    <section class="w-full mt-6 sm:mt-7 mb-10 animate-pop-in" style="animation-delay: 0.12s">
-      <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-2 flex flex-col sm:flex-row items-center justify-between gap-1.5">
-        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs font-extrabold uppercase tracking-[0.2em] text-ink-muted">
-          <span>Explore the Toolkit</span>
-          <span class="hidden sm:inline opacity-60">•</span>
-          <span class="normal-case tracking-normal font-bold text-ink">Click any preview to try</span>
+    <!-- SIMPLIFIED 5-TILE DESKTOP BENTO BOX -->
+    <section aria-labelledby="bento-toolkit-heading" class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16 mb-14 lg:mb-16 animate-pop-in" style="animation-delay: 0.12s">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+        <div>
+          <span class="block text-xs font-extrabold uppercase tracking-[0.18em] text-hero-accent mb-1">
+            Essential ESL Toolkit
+          </span>
+          <h2 id="bento-toolkit-heading" class="font-heading font-bold text-2xl sm:text-3xl text-ink uppercase tracking-tight leading-tight">
+            Built for the Classroom Screen
+          </h2>
         </div>
         <a href="./hub.html" onclick="goToHub(); return false;"
-          class="link-focus group inline-flex items-center gap-1.5 text-sm font-extrabold text-hero-accent hover:underline">
-          <span>View full tool registry</span>
+          class="link-focus group inline-flex items-center gap-1.5 text-sm font-extrabold text-hero-accent hover:underline shrink-0">
+          <span>Explore all 75+ tools</span>
           <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
         </a>
       </div>
 
-      <div class="carousel-container">
-        <div class="carousel-track">
-          <div class="carousel-group">
-            <button type="button" onclick="tryTool('findball')"
-              class="carousel-card group relative shrink-0 w-64 sm:w-72 md:w-[320px] bg-card border-[3px] border-line rounded-2xl shadow-hard dark:shadow-hard-dark overflow-hidden text-left transition-transform duration-200 hover:-translate-y-1.5 cursor-pointer">
-              <div class="aspect-video w-full overflow-hidden bg-surface-muted relative">
-                <img src="./media/magic_cups_preview.webp" alt="Magic Cups classroom game preview" decoding="async"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                <div class="absolute inset-0 bg-dark/0 group-hover:bg-dark/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                  <span class="bg-card text-ink px-3 py-1 rounded-full border-2 border-line shadow-hard-sm text-xs font-extrabold uppercase tracking-wider">Launch Magic Cups</span>
-                </div>
-              </div>
-              <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
-                <div>
-                  <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Magic Cups</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-ink">Game</span>
-                </div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
-                  Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
-                </span>
-              </div>
-            </button>
-
-            <button type="button" onclick="tryTool('wordsearch')"
-              class="carousel-card group relative shrink-0 w-64 sm:w-72 md:w-[320px] bg-card border-[3px] border-line rounded-2xl shadow-hard dark:shadow-hard-dark overflow-hidden text-left transition-transform duration-200 hover:-translate-y-1.5 cursor-pointer">
-              <div class="aspect-video w-full overflow-hidden bg-surface-muted relative">
-                <img src="./media/word_search_preview.webp" alt="Word Search generator preview" decoding="async"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                <div class="absolute inset-0 bg-dark/0 group-hover:bg-dark/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                  <span class="bg-card text-ink px-3 py-1 rounded-full border-2 border-line shadow-hard-sm text-xs font-extrabold uppercase tracking-wider">Launch Word Search</span>
-                </div>
-              </div>
-              <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
-                <div>
-                  <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Word Search</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-ink">Printable</span>
-                </div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
-                  Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
-                </span>
-              </div>
-            </button>
-
-            <button type="button" onclick="tryTool('hangman')"
-              class="carousel-card group relative shrink-0 w-64 sm:w-72 md:w-[320px] bg-card border-[3px] border-line rounded-2xl shadow-hard dark:shadow-hard-dark overflow-hidden text-left transition-transform duration-200 hover:-translate-y-1.5 cursor-pointer">
-              <div class="aspect-video w-full overflow-hidden bg-surface-muted relative">
-                <img src="./media/hangman_preview.webp" alt="Hangman classroom game preview" decoding="async"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                <div class="absolute inset-0 bg-dark/0 group-hover:bg-dark/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                  <span class="bg-card text-ink px-3 py-1 rounded-full border-2 border-line shadow-hard-sm text-xs font-extrabold uppercase tracking-wider">Launch Hangman</span>
-                </div>
-              </div>
-              <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
-                <div>
-                  <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Hangman</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-ink">Game</span>
-                </div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
-                  Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
-                </span>
-              </div>
-            </button>
-
-            <button type="button" onclick="tryTool('teampicker')"
-              class="carousel-card group relative shrink-0 w-64 sm:w-72 md:w-[320px] bg-card border-[3px] border-line rounded-2xl shadow-hard dark:shadow-hard-dark overflow-hidden text-left transition-transform duration-200 hover:-translate-y-1.5 cursor-pointer">
-              <div class="aspect-video w-full overflow-hidden bg-surface-muted relative">
-                <img src="./media/teampicker_preview.webp" alt="Team Picker classroom tool preview" loading="lazy" decoding="async"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                <div class="absolute inset-0 bg-dark/0 group-hover:bg-dark/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                  <span class="bg-card text-ink px-3 py-1 rounded-full border-2 border-line shadow-hard-sm text-xs font-extrabold uppercase tracking-wider">Launch Team Picker</span>
-                </div>
-              </div>
-              <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
-                <div>
-                  <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Team Picker</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-ink">Tool</span>
-                </div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
-                  Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
-                </span>
-              </div>
-            </button>
-
-            <button type="button" onclick="tryTool('whiteboard')"
-              class="carousel-card group relative shrink-0 w-64 sm:w-72 md:w-[320px] bg-card border-[3px] border-line rounded-2xl shadow-hard dark:shadow-hard-dark overflow-hidden text-left transition-transform duration-200 hover:-translate-y-1.5 cursor-pointer">
-              <div class="aspect-video w-full overflow-hidden bg-surface-muted relative">
-                <img src="./media/whiteboard_preview.webp" alt="Whiteboard classroom tool preview" loading="lazy" decoding="async"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                <div class="absolute inset-0 bg-dark/0 group-hover:bg-dark/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                  <span class="bg-card text-ink px-3 py-1 rounded-full border-2 border-line shadow-hard-sm text-xs font-extrabold uppercase tracking-wider">Launch Whiteboard</span>
-                </div>
-              </div>
-              <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
-                <div>
-                  <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Whiteboard</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-ink">Tool</span>
-                </div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
-                  Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
-                </span>
-              </div>
-            </button>
-
-            <button type="button" onclick="tryTool('speedyslides')"
-              class="carousel-card group relative shrink-0 w-64 sm:w-72 md:w-[320px] bg-card border-[3px] border-line rounded-2xl shadow-hard dark:shadow-hard-dark overflow-hidden text-left transition-transform duration-200 hover:-translate-y-1.5 cursor-pointer">
-              <div class="aspect-video w-full overflow-hidden bg-surface-muted relative">
-                <img src="./media/presentation_preview.webp" alt="Speedy Slides presentation tool preview" loading="lazy" decoding="async"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                <div class="absolute inset-0 bg-dark/0 group-hover:bg-dark/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                  <span class="bg-card text-ink px-3 py-1 rounded-full border-2 border-line shadow-hard-sm text-xs font-extrabold uppercase tracking-wider">Launch Speedy Slides</span>
-                </div>
-              </div>
-              <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
-                <div>
-                  <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Speedy Slides</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-ink">Tool</span>
-                </div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
-                  Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
-                </span>
-              </div>
-            </button>
-
-            <button type="button" onclick="tryTool('quizblock')"
-              class="carousel-card group relative shrink-0 w-64 sm:w-72 md:w-[320px] bg-card border-[3px] border-line rounded-2xl shadow-hard dark:shadow-hard-dark overflow-hidden text-left transition-transform duration-200 hover:-translate-y-1.5 cursor-pointer">
-              <div class="aspect-video w-full overflow-hidden bg-surface-muted relative">
-                <img src="./media/quiz_preview.webp" alt="Quiz Block classroom game preview" loading="lazy" decoding="async"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                <div class="absolute inset-0 bg-dark/0 group-hover:bg-dark/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                  <span class="bg-card text-ink px-3 py-1 rounded-full border-2 border-line shadow-hard-sm text-xs font-extrabold uppercase tracking-wider">Launch Quiz Block</span>
-                </div>
-              </div>
-              <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
-                <div>
-                  <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Quiz Block</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-ink">Game</span>
-                </div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
-                  Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
-                </span>
-              </div>
-            </button>
-
-            <button type="button" onclick="tryTool('spinwheel')"
-              class="carousel-card group relative shrink-0 w-64 sm:w-72 md:w-[320px] bg-card border-[3px] border-line rounded-2xl shadow-hard dark:shadow-hard-dark overflow-hidden text-left transition-transform duration-200 hover:-translate-y-1.5 cursor-pointer">
-              <div class="aspect-video w-full overflow-hidden bg-surface-muted relative">
-                <img src="./media/spinwheel_preview.webp" alt="Spin Wheel classroom tool preview" loading="lazy" decoding="async"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                <div class="absolute inset-0 bg-dark/0 group-hover:bg-dark/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                  <span class="bg-card text-ink px-3 py-1 rounded-full border-2 border-line shadow-hard-sm text-xs font-extrabold uppercase tracking-wider">Launch Spin Wheel</span>
-                </div>
-              </div>
-              <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
-                <div>
-                  <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Spin Wheel</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-ink">Tool</span>
-                </div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
-                  Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
-                </span>
-              </div>
-            </button>
-
-            <button type="button" onclick="tryTool('connect-four')"
-              class="carousel-card group relative shrink-0 w-64 sm:w-72 md:w-[320px] bg-card border-[3px] border-line rounded-2xl shadow-hard dark:shadow-hard-dark overflow-hidden text-left transition-transform duration-200 hover:-translate-y-1.5 cursor-pointer">
-              <div class="aspect-video w-full overflow-hidden bg-surface-muted relative">
-                <img src="./media/connect_four_preview.webp" alt="Four in a Row classroom game preview" loading="lazy" decoding="async"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                <div class="absolute inset-0 bg-dark/0 group-hover:bg-dark/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                  <span class="bg-card text-ink px-3 py-1 rounded-full border-2 border-line shadow-hard-sm text-xs font-extrabold uppercase tracking-wider">Launch Four in a Row</span>
-                </div>
-              </div>
-              <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
-                <div>
-                  <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Four in a Row</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-ink">Game</span>
-                </div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
-                  Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
-                </span>
-              </div>
-            </button>
-
-            <button type="button" onclick="tryTool('cardmatch')"
-              class="carousel-card group relative shrink-0 w-64 sm:w-72 md:w-[320px] bg-card border-[3px] border-line rounded-2xl shadow-hard dark:shadow-hard-dark overflow-hidden text-left transition-transform duration-200 hover:-translate-y-1.5 cursor-pointer">
-              <div class="aspect-video w-full overflow-hidden bg-surface-muted relative">
-                <img src="./media/card_match_preview.webp" alt="Card Match classroom game preview" loading="lazy" decoding="async"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                <div class="absolute inset-0 bg-dark/0 group-hover:bg-dark/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                  <span class="bg-card text-ink px-3 py-1 rounded-full border-2 border-line shadow-hard-sm text-xs font-extrabold uppercase tracking-wider">Launch Card Match</span>
-                </div>
-              </div>
-              <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
-                <div>
-                  <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Card Match</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-ink">Game</span>
-                </div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
-                  Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
-                </span>
-              </div>
-            </button>
-
-            <button type="button" onclick="tryTool('classtally')"
-              class="carousel-card group relative shrink-0 w-64 sm:w-72 md:w-[320px] bg-card border-[3px] border-line rounded-2xl shadow-hard dark:shadow-hard-dark overflow-hidden text-left transition-transform duration-200 hover:-translate-y-1.5 cursor-pointer">
-              <div class="aspect-video w-full overflow-hidden bg-surface-muted relative">
-                <img src="./media/classtally_preview.webp" alt="Class Tally classroom tool preview" loading="lazy" decoding="async"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                <div class="absolute inset-0 bg-dark/0 group-hover:bg-dark/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                  <span class="bg-card text-ink px-3 py-1 rounded-full border-2 border-line shadow-hard-sm text-xs font-extrabold uppercase tracking-wider">Launch Class Tally</span>
-                </div>
-              </div>
-              <div class="px-3.5 py-2.5 border-t-[3px] border-line flex items-center justify-between gap-2 bg-card">
-                <div>
-                  <span class="block font-heading font-bold text-sm sm:text-base text-ink leading-tight">Class Tally</span>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-ink">Tool</span>
-                </div>
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-muted text-xs font-extrabold text-ink">
-                  Try <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
-                </span>
-              </div>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- SPLIT-SCREEN WORKSPACE VISUAL PREVIEW -->
-    <section aria-labelledby="workspace-preview-heading" class="w-full max-w-5xl mx-auto px-4 sm:px-6 mb-10 animate-pop-in" style="animation-delay: 0.16s">
-      <div class="bg-card border-[3px] border-line rounded-3xl shadow-hard dark:shadow-hard-dark overflow-hidden">
-        <!-- Workspace Chrome Bar -->
-        <div class="px-4 py-3 bg-surface-muted border-b-[3px] border-line flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-pink text-on-pink border-2 border-line text-xs font-heading font-bold uppercase tracking-wide">
-              <i data-lucide="columns-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
-              Split-Screen Workspace
-            </span>
-            <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-card border-2 border-line text-xs font-bold text-ink">
-              Tense Diver
-            </span>
-            <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-card border-2 border-line text-xs font-bold text-ink">
-              Timer + Scoreboard
-            </span>
-          </div>
-          <button type="button" onclick="choosePath('sandbox')"
-            class="link-focus inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-green text-on-green border-2 border-line text-xs font-heading font-bold uppercase tracking-wide shadow-hard-sm dark:shadow-hard-sm-dark hover:-translate-y-0.5 transition-transform">
-            <span>Try Split View</span>
-            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
-          </button>
-        </div>
-
-        <!-- Workspace Body -->
-        <div class="p-4 sm:p-5 bg-canvas grid md:grid-cols-12 gap-4 items-stretch">
-          <!-- Left Pane: Active ESL Activity -->
-          <div class="md:col-span-7 bg-card border-[3px] border-line rounded-2xl p-4 shadow-hard-sm dark:shadow-hard-sm-dark flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-ink">Left Pane • Grammar &amp; Speaking</span>
-                <span class="px-2 py-0.5 rounded-full bg-blue/15 text-blue-ink border border-blue/30 text-[10px] font-extrabold uppercase">Projector Ready</span>
-              </div>
-              <h2 id="workspace-preview-heading" class="font-heading font-bold text-lg sm:text-xl text-ink leading-snug">
-                Run Two Classroom Tools Side by Side
-              </h2>
-              <p class="text-xs sm:text-sm font-semibold text-ink-muted mt-1">
-                Keep an ESL game, sentence builder, or verb tense timeline open on the left while managing rounds, timers, and team points on the right.
-              </p>
-            </div>
-            <div class="mt-4 p-3 rounded-xl bg-surface-muted border-2 border-line flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="px-2.5 py-1 rounded-lg bg-pink text-on-pink border-2 border-line text-xs font-heading font-bold">She ___ (go)</span>
-                <span class="text-xs font-extrabold text-ink-muted">→</span>
-                <span class="px-2.5 py-1 rounded-lg bg-green text-on-green border-2 border-line text-xs font-heading font-bold">has gone</span>
-              </div>
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">Present Perfect</span>
-            </div>
-          </div>
-
-          <!-- Right Pane: Timer & Team Scoreboard -->
-          <div class="md:col-span-5 bg-card border-[3px] border-line rounded-2xl p-4 shadow-hard-sm dark:shadow-hard-sm-dark flex flex-col justify-between gap-3">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-ink">Right Pane • Live Control</span>
-              <span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-green-ink">
-                <span class="w-2 h-2 rounded-full bg-green inline-block"></span> Active
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6">
+        <!-- Row 1 Left (7 cols): Split-Screen Classroom Hub -->
+        <a href="./hub.html" onclick="goToHub(); return false;"
+          class="bento-card lg:col-span-7 group bg-card border-[3px] border-line rounded-3xl p-6 shadow-hard dark:shadow-hard-dark flex flex-col justify-between gap-5 hover:-translate-y-1 transition-transform duration-200">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-widest text-pink-ink">Workspace</span>
+              <span class="inline-flex items-center gap-1 text-xs font-extrabold text-ink-muted group-hover:text-hero-accent transition-colors">
+                Open Hub <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" aria-hidden="true"></i>
               </span>
             </div>
-            <div class="p-3 rounded-xl bg-surface-muted border-2 border-line flex items-center justify-between">
+            <h3 class="font-heading font-bold text-2xl text-ink leading-tight">
+              Split-Screen Classroom Hub
+            </h3>
+            <p class="text-sm font-semibold text-ink-muted mt-1.5">
+              Run an ESL game on one side and a live timer or team scoreboard on the other — no tab-switching on the projector.
+            </p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-surface-muted border border-line-muted/80">
+            <div class="bg-card rounded-xl p-3.5 border border-line-muted flex flex-col justify-between gap-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">Activity · Fix-Em</span>
+              <div class="flex items-center gap-2 text-sm font-bold text-ink">
+                <span class="line-through text-ink-muted">He don&rsquo;t</span>
+                <span aria-hidden="true">→</span>
+                <span class="px-2 py-0.5 rounded-md bg-green text-on-green font-heading">He doesn&rsquo;t</span>
+              </div>
+            </div>
+            <div class="bg-card rounded-xl p-3.5 border border-line-muted flex items-center justify-between gap-3">
               <div>
-                <span class="block text-[10px] font-extrabold uppercase tracking-wider text-ink-muted">Round Timer</span>
+                <span class="block text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">Timer</span>
                 <span class="font-heading font-bold text-2xl text-ink tabular-nums">02:30</span>
               </div>
-              <div class="flex items-center gap-1.5">
-                <span class="w-8 h-8 rounded-lg bg-orange text-on-orange border-2 border-line flex items-center justify-center">
-                  <i data-lucide="timer" class="w-4 h-4" aria-hidden="true"></i>
-                </span>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div class="p-2.5 rounded-xl bg-pink/10 dark:bg-pink/15 border-2 border-line flex items-center justify-between">
-                <span class="text-xs font-heading font-bold text-ink">Team A</span>
-                <span class="font-heading font-bold text-base text-pink-ink">40</span>
-              </div>
-              <div class="p-2.5 rounded-xl bg-blue/10 dark:bg-blue/15 border-2 border-line flex items-center justify-between">
-                <span class="text-xs font-heading font-bold text-ink">Team B</span>
-                <span class="font-heading font-bold text-base text-blue-ink">35</span>
+              <div class="text-right">
+                <span class="block text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">Teams</span>
+                <span class="font-heading font-bold text-lg text-blue-ink tabular-nums">40 – 35</span>
               </div>
             </div>
           </div>
-        </div>
+        </a>
+
+        <!-- Row 1 Right (5 cols): Tense Diver -->
+        <a href="/apps/tools/tenses-101/index.html"
+          class="bento-card lg:col-span-5 group bg-card border-[3px] border-line rounded-3xl p-6 shadow-hard dark:shadow-hard-dark flex flex-col justify-between gap-5 hover:-translate-y-1 transition-transform duration-200">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-widest text-blue-ink">Grammar &amp; ELT</span>
+              <span class="inline-flex items-center gap-1 text-xs font-extrabold text-ink-muted group-hover:text-hero-accent transition-colors">
+                Launch <i data-lucide="arrow-up-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </span>
+            </div>
+            <h3 class="font-heading font-bold text-2xl text-ink leading-tight">
+              Tense Diver
+            </h3>
+            <p class="text-sm font-semibold text-ink-muted mt-1.5">
+              Visual English verb tense timelines, rules, and examples built for the whiteboard.
+            </p>
+          </div>
+          <div class="p-4 rounded-2xl bg-surface-muted border border-line-muted/80 space-y-3">
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <span class="py-1.5 px-2 rounded-lg bg-card border border-line-muted text-xs font-bold text-ink-muted">Past</span>
+              <span class="py-1.5 px-2 rounded-lg bg-blue text-on-blue text-xs font-heading font-bold">Present Perfect</span>
+              <span class="py-1.5 px-2 rounded-lg bg-card border border-line-muted text-xs font-bold text-ink-muted">Future</span>
+            </div>
+            <p class="text-xs font-bold text-ink pt-1 border-t border-line-muted/60">
+              &ldquo;She <span class="underline decoration-2 decoration-blue">has taught</span> ESL for five years.&rdquo;
+            </p>
+          </div>
+        </a>
+
+        <!-- Row 2 Left (4 cols): Word Search Maker -->
+        <a href="/apps/printables/word-search/index.html"
+          class="bento-card lg:col-span-4 group bg-card border-[3px] border-line rounded-3xl overflow-hidden shadow-hard dark:shadow-hard-dark flex flex-col justify-between hover:-translate-y-1 transition-transform duration-200">
+          <div class="aspect-[16/10] w-full overflow-hidden bg-surface-muted border-b-[3px] border-line">
+            <img src="./media/word_search_preview.webp" alt="Word Search printable generator preview" decoding="async"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+          </div>
+          <div class="p-5 flex items-start justify-between gap-3">
+            <div>
+              <span class="block text-[11px] font-extrabold uppercase tracking-widest text-orange-ink mb-1">Printable</span>
+              <h3 class="font-heading font-bold text-lg text-ink leading-tight">Word Search Maker</h3>
+              <p class="text-xs font-semibold text-ink-muted mt-1">Custom A4 ESL vocabulary puzzles in seconds.</p>
+            </div>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-ink-muted group-hover:text-hero-accent shrink-0 mt-1" aria-hidden="true"></i>
+          </div>
+        </a>
+
+        <!-- Row 2 Center (4 cols): Quiz Block -->
+        <a href="/apps/games/quiz-block/index.html"
+          class="bento-card lg:col-span-4 group bg-card border-[3px] border-line rounded-3xl overflow-hidden shadow-hard dark:shadow-hard-dark flex flex-col justify-between hover:-translate-y-1 transition-transform duration-200">
+          <div class="aspect-[16/10] w-full overflow-hidden bg-surface-muted border-b-[3px] border-line">
+            <img src="./media/quiz_preview.webp" alt="Quiz Block classroom review game preview" loading="lazy" decoding="async"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+          </div>
+          <div class="p-5 flex items-start justify-between gap-3">
+            <div>
+              <span class="block text-[11px] font-extrabold uppercase tracking-widest text-pink-ink mb-1">ESL Game</span>
+              <h3 class="font-heading font-bold text-lg text-ink leading-tight">Quiz Block</h3>
+              <p class="text-xs font-semibold text-ink-muted mt-1">Team review board with live Student View sync.</p>
+            </div>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-ink-muted group-hover:text-hero-accent shrink-0 mt-1" aria-hidden="true"></i>
+          </div>
+        </a>
+
+        <!-- Row 2 Right (4 cols): Team Picker -->
+        <a href="/apps/tools/team-picker/index.html"
+          class="bento-card lg:col-span-4 group bg-card border-[3px] border-line rounded-3xl overflow-hidden shadow-hard dark:shadow-hard-dark flex flex-col justify-between hover:-translate-y-1 transition-transform duration-200">
+          <div class="aspect-[16/10] w-full overflow-hidden bg-surface-muted border-b-[3px] border-line">
+            <img src="./media/teampicker_preview.webp" alt="Team Picker classroom randomizer preview" loading="lazy" decoding="async"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+          </div>
+          <div class="p-5 flex items-start justify-between gap-3">
+            <div>
+              <span class="block text-[11px] font-extrabold uppercase tracking-widest text-green-ink mb-1">Class Tool</span>
+              <h3 class="font-heading font-bold text-lg text-ink leading-tight">Team Picker</h3>
+              <p class="text-xs font-semibold text-ink-muted mt-1">Instant fair student groups and random picker.</p>
+            </div>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-ink-muted group-hover:text-hero-accent shrink-0 mt-1" aria-hidden="true"></i>
+          </div>
+        </a>
       </div>
     </section>
 
-    <!-- CLASSROOM FEATURE HIGHLIGHTS -->
-    <section class="w-full max-w-5xl mx-auto px-4 sm:px-6 mb-12 animate-pop-in" style="animation-delay: 0.18s">
-      <div class="grid sm:grid-cols-3 gap-4">
-        <div class="glass-card rounded-2xl p-5 text-left hover:-translate-y-1 transition-transform duration-200">
-          <div class="w-10 h-10 rounded-xl bg-pink text-on-pink border-2 border-line shadow-hard-sm dark:shadow-hard-sm-dark flex items-center justify-center mb-3">
-            <i data-lucide="layers" class="w-5 h-5" aria-hidden="true"></i>
-          </div>
-          <h2 class="font-heading font-bold text-lg text-ink uppercase tracking-tight mb-1">
-            Split-Screen &amp; Multi-Tab
-          </h2>
-          <p class="text-sm font-semibold text-ink-muted leading-snug">
-            Run a timer, team picker, and live ESL game side by side inside one workspace.
-          </p>
-        </div>
-
-        <div class="glass-card rounded-2xl p-5 text-left hover:-translate-y-1 transition-transform duration-200">
-          <div class="w-10 h-10 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm dark:shadow-hard-sm-dark flex items-center justify-center mb-3">
-            <i data-lucide="printer" class="w-5 h-5" aria-hidden="true"></i>
-          </div>
-          <h2 class="font-heading font-bold text-lg text-ink uppercase tracking-tight mb-1">
-            Instant Printables
-          </h2>
-          <p class="text-sm font-semibold text-ink-muted leading-snug">
-            Generate word searches, crosswords, running dictations, and info-gap sheets ready to print.
-          </p>
-        </div>
-
-        <div class="glass-card rounded-2xl p-5 text-left hover:-translate-y-1 transition-transform duration-200">
-          <div class="w-10 h-10 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm dark:shadow-hard-sm-dark flex items-center justify-center mb-3">
-            <i data-lucide="sparkles" class="w-5 h-5" aria-hidden="true"></i>
-          </div>
-          <h2 class="font-heading font-bold text-lg text-ink uppercase tracking-tight mb-1">
-            Projector &amp; Dark Mode
-          </h2>
-          <p class="text-sm font-semibold text-ink-muted leading-snug">
-            High-contrast Chunky Neo-Brutalism built for bright whiteboards and Blackboard dark mode.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- CRAWLABLE FLAGSHIP TOOL SHOWCASE -->
-    <section aria-labelledby="tool-showcase-heading" class="w-full max-w-5xl mx-auto px-4 sm:px-6 mb-12">
+    <!-- UNIFIED 4-COLUMN DESKTOP TOOL DIRECTORY -->
+    <section aria-labelledby="tool-showcase-heading" class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mb-14 lg:mb-16">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
         <div>
-          <span class="inline-block text-[11px] font-extrabold uppercase tracking-[0.2em] text-hero-accent mb-1">
+          <span class="block text-xs font-extrabold uppercase tracking-[0.18em] text-hero-accent mb-1">
             Built for ESL/EFL Classrooms
           </span>
           <h2 id="tool-showcase-heading" class="font-heading font-bold text-2xl sm:text-3xl text-ink uppercase tracking-tight leading-tight">
             Popular English Teaching Tools
           </h2>
           <p class="text-sm font-semibold text-ink-muted mt-1">
-            Jump straight into any standalone tool below — no sign-up required.
+            Launch any standalone tool directly — no login required.
           </p>
         </div>
         <a href="./hub.html" onclick="goToHub(); return false;"
@@ -768,192 +471,223 @@
         </a>
       </div>
 
-      <div class="grid md:grid-cols-2 gap-5">
-        <!-- Category 1: Games -->
-        <div class="bg-card border-[3px] border-line rounded-2xl p-5 shadow-hard dark:shadow-hard-dark">
-          <div class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b-2 border-line-muted">
-            <h3 class="font-heading font-bold text-lg text-ink uppercase tracking-tight flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-pink text-on-pink border-2 border-line inline-flex items-center justify-center">
-                <i data-lucide="gamepad-2" class="w-4 h-4" aria-hidden="true"></i>
-              </span>
+      <div class="bg-card border-[3px] border-line rounded-3xl p-6 lg:p-8 shadow-hard dark:shadow-hard-dark">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          <!-- Column 1: ESL Games -->
+          <div>
+            <h3 class="font-heading font-bold text-base uppercase tracking-wider text-ink flex items-center gap-2 pb-2.5 mb-3 border-b-2 border-line-muted/70">
+              <span class="w-2.5 h-2.5 rounded-full bg-pink shrink-0" aria-hidden="true"></span>
               ESL Games
             </h3>
-            <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-ink">Interactive</span>
+            <ul class="space-y-2.5">
+              <li>
+                <a href="/apps/games/fix-em/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Fix-Em</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Error-correction &amp; grammar battle</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/games/sentence-unscrambler/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Unscramble Sentence</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Word-order &amp; syntax builder</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/games/stop-the-bus/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Stop the Bus</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Fast-paced vocabulary category race</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/games/role-and-speak/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Role &amp; Speak</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Virtual speaking dice &amp; role-play</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/games/fill-it/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Fill in The Blank</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Cloze reading &amp; gap-fill challenge</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/games/quiz-block/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Quiz Block</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Team review board with Student View</span>
+                </a>
+              </li>
+            </ul>
           </div>
-          <ul class="space-y-2">
-            <li>
-              <a href="/apps/games/fix-em/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Fix-Em</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Error-correction &amp; grammar battle</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/games/sentence-unscrambler/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Unscramble Sentence</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Word-order &amp; syntax builder</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/games/stop-the-bus/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Stop the Bus</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Fast-paced vocabulary category race</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/games/role-and-speak/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Role &amp; Speak</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Virtual speaking dice &amp; role-play</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/games/fill-it/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Fill in The Blank</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Cloze reading &amp; gap-fill challenge</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/games/quiz-block/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Quiz Block</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Team review board with Student View</span>
-              </a>
-            </li>
-          </ul>
-        </div>
 
-        <!-- Category 2: Class Tools -->
-        <div class="bg-card border-[3px] border-line rounded-2xl p-5 shadow-hard dark:shadow-hard-dark">
-          <div class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b-2 border-line-muted">
-            <h3 class="font-heading font-bold text-lg text-ink uppercase tracking-tight flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-green text-on-green border-2 border-line inline-flex items-center justify-center">
-                <i data-lucide="wrench" class="w-4 h-4" aria-hidden="true"></i>
-              </span>
+          <!-- Column 2: Class Tools -->
+          <div>
+            <h3 class="font-heading font-bold text-base uppercase tracking-wider text-ink flex items-center gap-2 pb-2.5 mb-3 border-b-2 border-line-muted/70">
+              <span class="w-2.5 h-2.5 rounded-full bg-green shrink-0" aria-hidden="true"></span>
               Class Tools
             </h3>
-            <span class="text-[11px] font-extrabold uppercase tracking-wider text-green-ink">Management &amp; ELT</span>
+            <ul class="space-y-2.5">
+              <li>
+                <a href="/apps/tools/tenses-101/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Tense Diver</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Visual English verb tenses timeline</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/tools/team-picker/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Team Picker</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Fair student &amp; group randomizer</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/tools/act/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Activity Bank</span>
+                  <span class="block text-xs font-semibold text-ink-muted">140+ ESL warmers &amp; lesson flows</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/tools/clock/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Clock &amp; Timer</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Fullscreen classroom timer &amp; stopwatch</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/tools/spin-the-wheel/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Spin Wheel</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Custom wheel for names &amp; prompts</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/tools/dictionary/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Smart Dictionary</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Classroom vocabulary &amp; definitions</span>
+                </a>
+              </li>
+            </ul>
           </div>
-          <ul class="space-y-2">
-            <li>
-              <a href="/apps/tools/tenses-101/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Tense Diver</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Visual English verb tenses timeline</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/tools/team-picker/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Team Picker</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Fair student &amp; group randomizer</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/tools/act/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Activity Bank</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">140+ ESL warmers &amp; lesson flows</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/tools/clock/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Clock &amp; Timer</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Fullscreen classroom timer &amp; stopwatch</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/tools/spin-the-wheel/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Spin Wheel</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Custom wheel for names &amp; prompts</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/tools/dictionary/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Smart Dictionary</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Classroom vocabulary &amp; definitions</span>
-              </a>
-            </li>
-          </ul>
-        </div>
 
-        <!-- Category 3: Printables -->
-        <div class="bg-card border-[3px] border-line rounded-2xl p-5 shadow-hard dark:shadow-hard-dark">
-          <div class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b-2 border-line-muted">
-            <h3 class="font-heading font-bold text-lg text-ink uppercase tracking-tight flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-orange text-on-orange border-2 border-line inline-flex items-center justify-center">
-                <i data-lucide="printer" class="w-4 h-4" aria-hidden="true"></i>
-              </span>
+          <!-- Column 3: Printables -->
+          <div>
+            <h3 class="font-heading font-bold text-base uppercase tracking-wider text-ink flex items-center gap-2 pb-2.5 mb-3 border-b-2 border-line-muted/70">
+              <span class="w-2.5 h-2.5 rounded-full bg-orange shrink-0" aria-hidden="true"></span>
               Printables
             </h3>
-            <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-ink">A4 &amp; PDF Ready</span>
+            <ul class="space-y-2.5">
+              <li>
+                <a href="/apps/printables/running-dictation/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Running Dictation</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Wall strips &amp; team dictation sheets</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/printables/info-gap/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Info Gap Maker</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Paired A/B speaking worksheets</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/printables/word-search/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Word Search</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Custom ESL vocabulary puzzle maker</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/printables/crossword/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Crossword</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Printable clue-based crosswords</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/printables/worksheet-maker/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Worksheet Maker</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Custom A4 reading &amp; grammar handouts</span>
+                </a>
+              </li>
+            </ul>
           </div>
-          <ul class="space-y-2">
-            <li>
-              <a href="/apps/printables/running-dictation/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Running Dictation</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Wall strips &amp; team dictation sheets</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/printables/info-gap/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Info Gap Maker</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Paired A/B speaking worksheets</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/printables/word-search/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Word Search</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Custom ESL vocabulary puzzle maker</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/printables/crossword/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Crossword</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Printable clue-based crosswords</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/printables/worksheet-maker/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Worksheet Maker</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Custom A4 reading &amp; grammar handouts</span>
-              </a>
-            </li>
-          </ul>
-        </div>
 
-        <!-- Category 4: Workshop -->
-        <div class="bg-card border-[3px] border-line rounded-2xl p-5 shadow-hard dark:shadow-hard-dark">
-          <div class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b-2 border-line-muted">
-            <h3 class="font-heading font-bold text-lg text-ink uppercase tracking-tight flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-blue text-on-blue border-2 border-line inline-flex items-center justify-center">
-                <i data-lucide="wand-2" class="w-4 h-4" aria-hidden="true"></i>
-              </span>
+          <!-- Column 4: Workshop -->
+          <div>
+            <h3 class="font-heading font-bold text-base uppercase tracking-wider text-ink flex items-center gap-2 pb-2.5 mb-3 border-b-2 border-line-muted/70">
+              <span class="w-2.5 h-2.5 rounded-full bg-blue shrink-0" aria-hidden="true"></span>
               Workshop
             </h3>
-            <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-ink">Prep Utilities</span>
+            <ul class="space-y-2.5">
+              <li>
+                <a href="/apps/workshop/lesson-parser/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Lesson Extractor</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Extract vocab &amp; sentences from texts</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/workshop/text-workshop/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Text Workshop</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Format &amp; clean classroom reading texts</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/workshop/pdf-studio/index.html" class="link-focus group block py-0.5">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">PDF Studio</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Merge, split &amp; organize teaching PDFs</span>
+                </a>
+              </li>
+            </ul>
           </div>
-          <ul class="space-y-2">
-            <li>
-              <a href="/apps/workshop/lesson-parser/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Lesson Extractor</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Extract vocab &amp; sentences from texts</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/workshop/text-workshop/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Text Workshop</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Format &amp; clean classroom reading texts</span>
-              </a>
-            </li>
-            <li>
-              <a href="/apps/workshop/pdf-studio/index.html" class="link-focus group flex items-baseline justify-between gap-3 py-1">
-                <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">PDF Studio</span>
-                <span class="text-xs font-semibold text-ink-muted text-right">Merge, split &amp; organize teaching PDFs</span>
-              </a>
-            </li>
-          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- CALM SPLIT-COLUMN FAQ -->
+    <section aria-labelledby="faq-heading" class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mb-14">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <div class="lg:col-span-4">
+          <span class="block text-xs font-extrabold uppercase tracking-[0.18em] text-hero-accent mb-1">
+            Teacher FAQ
+          </span>
+          <h2 id="faq-heading" class="font-heading font-bold text-2xl sm:text-3xl text-ink uppercase tracking-tight leading-tight">
+            Quick Answers
+          </h2>
+          <p class="text-sm font-semibold text-ink-muted mt-1.5">
+            Everything you need to know before your next lesson.
+          </p>
+        </div>
+
+        <div class="lg:col-span-8 bg-card border-[3px] border-line rounded-3xl shadow-hard-sm dark:shadow-hard-sm-dark divide-y-2 divide-line-muted/60 overflow-hidden">
+          <details class="group p-5">
+            <summary class="link-focus cursor-pointer list-none flex items-center justify-between gap-3 font-heading font-bold text-base sm:text-lg text-ink">
+              <span>Is KlassKit really free and ad-free?</span>
+              <i data-lucide="chevron-down" class="w-5 h-5 text-ink-muted shrink-0 transition-transform group-open:rotate-180" aria-hidden="true"></i>
+            </summary>
+            <p class="mt-2.5 text-sm font-semibold text-ink-muted leading-relaxed">
+              Yes. All 75+ English teaching tools, ESL games, and printable generators on KlassKit are 100% free and completely ad-free with zero pop-ups or trackers.
+            </p>
+          </details>
+
+          <details class="group p-5">
+            <summary class="link-focus cursor-pointer list-none flex items-center justify-between gap-3 font-heading font-bold text-base sm:text-lg text-ink">
+              <span>Can I use KlassKit offline in my classroom?</span>
+              <i data-lucide="chevron-down" class="w-5 h-5 text-ink-muted shrink-0 transition-transform group-open:rotate-180" aria-hidden="true"></i>
+            </summary>
+            <p class="mt-2.5 text-sm font-semibold text-ink-muted leading-relaxed">
+              Yes. KlassKit is built as a Progressive Web App (PWA) with local-first storage, so your classroom tools, timers, and saved sets work reliably even with spotty school Wi-Fi.
+            </p>
+          </details>
+
+          <details class="group p-5">
+            <summary class="link-focus cursor-pointer list-none flex items-center justify-between gap-3 font-heading font-bold text-base sm:text-lg text-ink">
+              <span>Do students need accounts or logins to play?</span>
+              <i data-lucide="chevron-down" class="w-5 h-5 text-ink-muted shrink-0 transition-transform group-open:rotate-180" aria-hidden="true"></i>
+            </summary>
+            <p class="mt-2.5 text-sm font-semibold text-ink-muted leading-relaxed">
+              No. Neither teachers nor students need an account to launch any tool or game. Optional teacher sign-in is only needed if you want to sync custom word sets across devices.
+            </p>
+          </details>
         </div>
       </div>
     </section>
   </main>
 
   <!-- FOOTER -->
-  <footer class="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-2 border-t-2 border-line-muted/80 text-center text-ink-muted font-bold text-sm">
+  <footer class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2 border-t-2 border-line-muted/80 text-center text-ink-muted font-bold text-sm">
     <div class="flex flex-wrap justify-center gap-x-6 gap-y-2 mb-3">
       <a href="https://forms.gle/VRqg4f3KFHoJXFUu9" target="_blank" rel="noopener noreferrer"
         class="link-focus hover:text-hero-accent transition-colors">Request a Tool</a>
@@ -970,6 +704,10 @@
 
   <script>
     function choosePath(mode, gameId = null) {
+      if (mode === 'cloud' && !hasLocalCloudSession()) {
+        window.location.href = './login.html';
+        return;
+      }
       localStorage.setItem('kk_mode', mode);
       if (gameId) {
         window.location.href = 'hub.html#' + gameId;
@@ -1165,18 +903,6 @@
         window.lucide.createIcons();
       }
       syncThemeToggleState();
-
-      const track = document.querySelector('.carousel-track');
-      const group = track?.querySelector('.carousel-group');
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (track && group && !reduceMotion) {
-        const clone = group.cloneNode(true);
-        clone.setAttribute('aria-hidden', 'true');
-        clone.querySelectorAll('button, a').forEach((el) => {
-          el.tabIndex = -1;
-        });
-        track.appendChild(clone);
-      }
     });
 
     // Register Service Worker
