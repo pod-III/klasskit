@@ -28,8 +28,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Cap workers to avoid browser-launch contention. */
-  workers: 2,
+  /* Serialize by default to avoid Linux WebKit multi-worker IPC contention; Chromium npm scripts pass --workers=2. */
+  workers: 1,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */

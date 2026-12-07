@@ -14,12 +14,16 @@ function loadKlassKitSets() {
 
 async function setupAuthHarness(page, { routePath = '/__test__/auth-harness.html', storage = {}, authMock = {} } = {}) {
   const errors = trackErrors(page);
+  const nonce = `${Date.now()}_${Math.random()}`;
 
-  await page.addInitScript(({ storage, authMock }) => {
-    localStorage.clear();
-    for (const [k, v] of Object.entries(storage)) {
-      if (v !== null && v !== undefined) {
-        localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+  await page.addInitScript(({ routePath, nonce, storage, authMock }) => {
+    if (location.pathname === routePath && sessionStorage.getItem('__kk_harness_nonce') !== nonce) {
+      sessionStorage.setItem('__kk_harness_nonce', nonce);
+      localStorage.clear();
+      for (const [k, v] of Object.entries(storage)) {
+        if (v !== null && v !== undefined) {
+          localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+        }
       }
     }
     window.__authMock = {
@@ -28,7 +32,7 @@ async function setupAuthHarness(page, { routePath = '/__test__/auth-harness.html
       displayName: 'Test User',
       ...authMock,
     };
-  }, { storage, authMock });
+  }, { routePath, nonce, storage, authMock });
 
   await page.route(`http://localhost:4173${routePath}`, (route) =>
     route.fulfill({

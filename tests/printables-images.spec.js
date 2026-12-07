@@ -2,6 +2,8 @@ const { test, expect } = require('@playwright/test');
 const { TINY_PNG_DATA_URL, setupTestEnv, trackErrors } = require('./helpers/test-env');
 
 test.describe('Printables Clue Image Support', () => {
+  test.describe.configure({ mode: 'serial' });
+
   test('Crossword: live-update clue image after build, image-only clue, all print modes, and student view', async ({ context }) => {
     await setupTestEnv(context);
     const hostPage = await context.newPage();

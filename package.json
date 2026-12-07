@@ -7,8 +7,8 @@
     "css:build": "tailwindcss -i ./css/tailwind.input.css -o ./css/tailwind.generated.css --minify",
     "css:watch": "tailwindcss -i ./css/tailwind.input.css -o ./css/tailwind.generated.css --watch",
     "test": "playwright test",
-    "test:chromium": "playwright test --project=chromium",
-    "test:smoke": "playwright test tests/catalog.spec.js --project=chromium"
+    "test:chromium": "playwright test --project=chromium --workers=2",
+    "test:smoke": "playwright test tests/catalog.spec.js --project=chromium --workers=2"
   },
   "repository": {
     "type": "git",
