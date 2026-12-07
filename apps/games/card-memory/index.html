@@ -2,921 +2,342 @@
 <html lang="en">
 
 <head>
-    <!-- Supabase Auth -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Memory Card</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Memory Card | KlassKit</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <!-- Early Theme Init -->
-    <script>
-        (function () {
-            const saved = localStorage.getItem('theme_card-memory');
-            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if (saved === 'dark' || (!saved && prefersDark)) {
-                document.documentElement.classList.add('dark');
-            }
-        })();
-    </script>
+    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
+    <script src="../../../js/theme-init.js" data-theme-key="theme_card-memory"></script>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap"
-        rel="stylesheet">
+    <!-- Core Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
 
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    <script src="../../../components/input-modal.js"></script>
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=4" />
+    <link rel="stylesheet" href="../../../css/base.css?v=4" />
+    <link rel="stylesheet" href="../../../css/components.css?v=4" />
+    <link rel="stylesheet" href="./style.css?v=4" />
 
-
-    <link rel="stylesheet" href="../../../css/base.css" />
-    <link rel="stylesheet" href="../../../css/components.css" />
-
-    <style>
-        :focus-visible {
-            outline: 3px solid #1ea7fd;
-            outline-offset: 2px;
-        }
-
-        .dark .shadow-neo {
-            box-shadow: 4px 4px 0px 0px #000000;
-        }
-
-        .dark .shadow-neo-sm {
-            box-shadow: 2px 2px 0px 0px #000000;
-        }
-
-        .dark .shadow-neo-lg {
-            box-shadow: 8px 8px 0px 0px #000000;
-        }
-
-        /* 3D Mechanics */
-        .perspective-1000 {
-            perspective: 1000px;
-        }
-
-        .transform-style-3d {
-            transform-style: preserve-3d;
-        }
-
-        .backface-hidden {
-            backface-visibility: hidden;
-            -webkit-backface-visibility: hidden;
-        }
-
-        .rotate-y-180 {
-            transform: rotateY(180deg);
-        }
-
-        /* Button Interaction */
-        .btn-neo {
-            transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s ease;
-        }
-
-        .btn-neo:hover:not(:disabled) {
-            transform: translate(-2px, -2px);
-            box-shadow: 6px 6px 0px 0px #1e293b;
-        }
-
-        .dark .btn-neo:hover:not(:disabled) {
-            box-shadow: 6px 6px 0px 0px #000000;
-        }
-
-        .btn-neo:active:not(:disabled) {
-            transform: translate(2px, 2px);
-            box-shadow: 0px 0px 0px 0px #1e293b;
-        }
-
-        .dark .btn-neo:active:not(:disabled) {
-            box-shadow: 0px 0px 0px 0px #000000;
-        }
-
-        /* Image Handling */
-        .card-img {
-            object-fit: contain;
-            width: 85%;
-            height: 85%;
-            pointer-events: none;
-            filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.07));
-        }
-
-        /* Drop Zone */
-        .drop-zone {
-            transition: all 0.2s;
-        }
-
-        .drop-zone.drag-over {
-            background-color: rgba(30, 167, 253, 0.12);
-            border-color: #1ea7fd;
-            transform: scale(1.01);
-        }
-    </style>
-
-  <script defer src="/js/analytics.js"></script>
+    <!-- Deferred Runtime Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="../../../components/media-input.js"></script>
+    <script defer src="./script.js?v=4"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="text-brand-dark dark:text-white min-h-screen flex flex-col font-sans transition-colors duration-300">
+<body class="min-h-screen w-screen overflow-x-hidden font-body text-ink flex flex-col">
 
-    <!-- Unified Top Glassmorphic Header -->
-    <header class="sticky top-0 z-40 w-full glass-panel border-b-4 border-brand-dark dark:border-slate-500 px-4 py-2.5">
-        <div class="max-w-6xl mx-auto flex justify-between items-center gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 bg-brand-blue rounded-xl border-3 border-brand-dark dark:border-slate-500 shadow-neo-sm text-white flex items-center justify-center shrink-0 -rotate-3">
-                    <i data-lucide="brain" class="w-6 h-6"></i>
+    <!-- TOP GLASSMORPHIC HEADER -->
+    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
+        <div class="max-w-6xl mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                    <i data-lucide="brain" class="w-5 h-5"></i>
                 </div>
                 <div class="min-w-0">
-                    <h1 class="font-heading text-xl sm:text-2xl font-bold text-brand-dark dark:text-brand-chalk leading-none tracking-tight uppercase truncate">
-                        Memory Card</h1>
-                    <div id="status-text"
-                        class="font-sans text-xs sm:text-sm font-extrabold text-brand-orange dark:text-brand-green uppercase tracking-wider truncate mt-0.5">
-                        Shuffle Edition</div>
+                    <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none text-ink truncate">
+                        Memory Card
+                    </h1>
+                    <p id="status-text" class="text-[11px] font-extrabold uppercase tracking-wider text-orange truncate mt-0.5">
+                        Ready to memorize!
+                    </p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
-                <button onclick="Game.toggleSound()" id="sound-btn" type="button"
-                    class="btn-neo bg-white dark:bg-slate-800 text-brand-dark dark:text-white w-10 h-10 rounded-xl border-3 border-brand-dark dark:border-slate-500 shadow-neo-sm flex items-center justify-center"
-                    title="Toggle Sound" aria-label="Toggle Sound" aria-pressed="true">
-                    <i data-lucide="volume-2" class="w-5 h-5"></i>
+            <!-- Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+                <button type="button" id="setup-btn" onclick="Game.openSetup()" title="Deck &amp; Mode Setup"
+                    class="btn-chunky bg-orange text-on-orange rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Setup</span>
                 </button>
-                <button onclick="Game.toggleTheme()" id="theme-btn" type="button"
-                    class="btn-neo bg-white dark:bg-slate-800 text-brand-dark dark:text-white w-10 h-10 rounded-xl border-3 border-brand-dark dark:border-slate-500 shadow-neo-sm flex items-center justify-center"
-                    title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
-                    <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
-                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-brand-orange"></i>
+
+                <button type="button" id="sound-btn" onclick="Game.toggleSound()" title="Toggle Sound Effects" aria-label="Toggle Sound" aria-pressed="true"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="sound-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i></span>
                 </button>
-                <button onclick="Game.openSetup()" type="button"
-                    class="btn-neo bg-brand-orange text-white font-heading font-bold text-sm sm:text-base px-4 py-2 rounded-xl border-3 border-brand-dark dark:border-slate-500 shadow-neo-sm flex items-center gap-2"
-                    aria-label="Open Setup">
-                    <i data-lucide="settings" class="w-4 h-4"></i> <span class="hidden sm:inline uppercase">Setup</span>
+
+                <button type="button" id="fullscreen-btn" onclick="Game.toggleFullscreen()" title="Toggle Fullscreen (F)" aria-label="Toggle Fullscreen"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="fullscreen-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
+                </button>
+
+                <button type="button" id="theme-btn" onclick="Game.toggleTheme()" title="Toggle Dark Mode" aria-label="Toggle Dark Mode"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="theme-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="moon" class="w-4 h-4"></i></span>
                 </button>
             </div>
         </div>
     </header>
 
-    <main class="w-full max-w-6xl mx-auto flex-1 flex flex-col items-center justify-center p-4 relative z-10">
+    <!-- MAIN WORKSPACE -->
+    <main id="stageMain" class="w-full max-w-6xl mx-auto flex-1 flex flex-col items-center justify-center p-3 sm:p-5 gap-4">
 
+        <!-- Pairs Mode Team Scoreboard -->
+        <section id="pairs-scoreboard" class="is-hidden glass-surface w-full px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div id="pairs-teams-list" class="flex flex-wrap items-center gap-2 flex-1 min-w-0"></div>
+            <div class="flex items-center gap-2 shrink-0">
+                <span id="pairs-progress-badge" class="sticker bg-green text-on-green px-2.5 py-1 rounded-lg text-xs">0 / 0 pairs</span>
+                <span id="pairs-moves-badge" class="sticker bg-card text-ink px-2.5 py-1 rounded-lg text-xs">0 moves</span>
+            </div>
+        </section>
+
+        <!-- Countdown Bar -->
         <div id="timer-container"
-            class="w-full max-w-3xl h-8 bg-brand-dark dark:bg-slate-900 rounded-full mb-5 overflow-hidden border-3 border-brand-dark dark:border-slate-500 shadow-neo hidden relative">
-            <div id="timer-fill" class="h-full bg-brand-green w-full origin-left"></div>
+            class="is-hidden w-full max-w-3xl h-8 bg-surface-muted rounded-full overflow-hidden border-3 border-line shadow-hard-sm relative">
+            <div id="timer-fill" class="h-full bg-green w-full origin-left"></div>
             <div id="timer-number"
-                class="absolute inset-0 flex items-center justify-center font-heading font-bold text-white text-base drop-shadow-md tracking-wider">
-                00s</div>
-        </div>
-
-        <div id="game-grid" class="grid grid-cols-2 md:grid-cols-4 gap-4 w-full px-1">
-            <div
-                class="col-span-full flex flex-col items-center justify-center h-72 sm:h-80 bg-white/75 dark:bg-slate-800/75 border-4 border-dashed border-brand-dark/25 dark:border-slate-500/50 rounded-3xl backdrop-blur-md">
-                <div class="bg-brand-pink/20 p-5 rounded-full mb-4 animate-bounce">
-                    <i data-lucide="layers" class="w-14 h-14 text-brand-pink"></i>
-                </div>
-                <p class="font-heading text-2xl sm:text-3xl font-bold text-brand-dark/70 dark:text-white/80">Ready to Play?</p>
-                <button onclick="Game.openSetup()" type="button"
-                    class="btn-neo mt-4 px-6 py-2.5 bg-brand-blue text-white font-heading font-bold rounded-xl border-3 border-brand-dark dark:border-slate-500 shadow-neo-sm uppercase">
-                    Open Setup
-                </button>
+                class="absolute inset-0 flex items-center justify-center font-heading font-bold text-ink text-sm tracking-wider">
+                20s
             </div>
         </div>
 
-        <div class="mt-6 flex flex-wrap justify-center gap-3 w-full">
+        <!-- Card Grid -->
+        <div id="game-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 w-full"></div>
+
+        <!-- Dynamic Mode Controls -->
+        <div class="flex flex-wrap justify-center items-center gap-2.5 w-full pt-1">
+            <!-- Blitz Controls -->
             <button id="btn-start" onclick="Game.startMemorization()" type="button"
-                class="hidden btn-neo bg-brand-green text-brand-dark font-heading font-black text-xl px-10 py-3.5 rounded-2xl border-4 border-brand-dark dark:border-slate-500 shadow-neo uppercase tracking-wide">
-                Start Memorizing
+                class="is-hidden btn-chunky bg-green text-on-green font-heading text-base sm:text-lg px-8 py-3 rounded-xl flex items-center gap-2">
+                <i data-lucide="play" class="w-5 h-5"></i>
+                <span>Start Memorizing</span>
             </button>
 
             <button id="btn-hide" onclick="Game.hideCards()" type="button"
-                class="hidden btn-neo bg-brand-pink text-white font-heading font-black text-xl px-10 py-3.5 rounded-2xl border-4 border-brand-dark dark:border-slate-500 shadow-neo uppercase tracking-wide">
-                Hide Now!
+                class="is-hidden btn-chunky bg-pink text-on-pink font-heading text-base sm:text-lg px-8 py-3 rounded-xl flex items-center gap-2">
+                <i data-lucide="eye-off" class="w-5 h-5"></i>
+                <span>Hide Now!</span>
             </button>
 
-            <div id="controls-reveal" class="hidden flex flex-wrap justify-center gap-3">
+            <div id="controls-reveal" class="is-hidden flex flex-wrap justify-center gap-2.5">
                 <button onclick="Game.shuffleAndRestart()" type="button"
-                    class="btn-neo bg-brand-orange text-white font-heading font-bold text-base sm:text-lg px-6 py-3 rounded-2xl border-3 border-brand-dark dark:border-slate-500 shadow-neo flex items-center gap-2 uppercase">
-                    <i data-lucide="shuffle" class="w-5 h-5"></i> Shuffle &amp; Play Again
+                    class="btn-chunky bg-orange text-on-orange px-5 py-2.5 rounded-xl text-sm sm:text-base flex items-center gap-2">
+                    <i data-lucide="shuffle" class="w-4 h-4"></i>
+                    <span>Shuffle &amp; Replay</span>
                 </button>
                 <button onclick="Game.startMemorization()" type="button"
-                    class="btn-neo bg-white dark:bg-slate-800 text-brand-dark dark:text-white font-heading font-bold text-base sm:text-lg px-6 py-3 rounded-2xl border-3 border-brand-dark dark:border-slate-500 shadow-neo flex items-center gap-2 uppercase">
-                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i> Restart Same
+                    class="btn-chunky bg-card text-ink px-5 py-2.5 rounded-xl text-sm sm:text-base flex items-center gap-2">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>Restart Same</span>
                 </button>
                 <button onclick="Game.revealAll()" type="button"
-                    class="btn-neo bg-brand-blue text-white font-heading font-bold text-base sm:text-lg px-7 py-3 rounded-2xl border-3 border-brand-dark dark:border-slate-500 shadow-neo uppercase">
-                    Reveal Answers
+                    class="btn-chunky bg-blue text-on-blue px-6 py-2.5 rounded-xl text-sm sm:text-base flex items-center gap-2">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                    <span>Reveal Answers</span>
+                </button>
+            </div>
+
+            <!-- What's Missing Controls -->
+            <div id="controls-missing-ready" class="is-hidden flex flex-wrap justify-center gap-2.5">
+                <button id="btn-missing-study" onclick="Game.startMissingStudy()" type="button"
+                    class="btn-chunky bg-green text-on-green px-7 py-3 rounded-xl text-base flex items-center gap-2">
+                    <i data-lucide="play" class="w-5 h-5"></i>
+                    <span>Start Study Timer</span>
+                </button>
+                <button id="btn-vanish" onclick="Game.triggerMissingVanish()" type="button"
+                    class="btn-chunky bg-pink text-on-pink px-6 py-3 rounded-xl text-base flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    <span>Vanish Now!</span>
+                </button>
+            </div>
+
+            <div id="controls-missing-guess" class="is-hidden flex flex-wrap justify-center gap-2.5">
+                <button id="btn-reveal-missing" onclick="Game.revealMissingCards()" type="button"
+                    class="btn-chunky bg-blue text-on-blue px-7 py-3 rounded-xl text-base flex items-center gap-2">
+                    <i data-lucide="eye" class="w-5 h-5"></i>
+                    <span>Reveal Missing</span>
+                </button>
+                <button id="btn-next-missing" onclick="Game.nextMissingRound()" type="button"
+                    class="btn-chunky bg-orange text-on-orange px-6 py-3 rounded-xl text-base flex items-center gap-2">
+                    <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                    <span>Next Round</span>
+                </button>
+            </div>
+
+            <!-- Pairs Match Controls -->
+            <div id="controls-pairs" class="is-hidden flex flex-wrap justify-center gap-2.5">
+                <button id="btn-pairs-peek" onclick="Game.peekPairs()" type="button"
+                    class="btn-chunky bg-card text-ink px-5 py-2.5 rounded-xl text-sm flex items-center gap-2">
+                    <i data-lucide="eye" class="w-4 h-4 text-blue-ink"></i>
+                    <span>Quick Peek (2s)</span>
+                </button>
+                <button id="btn-pairs-reset" onclick="Game.resetPairsGame()" type="button"
+                    class="btn-chunky bg-orange text-on-orange px-5 py-2.5 rounded-xl text-sm flex items-center gap-2">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>New Pairs Game</span>
                 </button>
             </div>
         </div>
     </main>
 
-    <div id="setup-modal"
-        class="fixed inset-0 bg-brand-dark/80 flex items-center justify-center z-50 hidden backdrop-blur-md p-4">
-        <div
-            class="bg-white dark:bg-slate-800 border-4 border-brand-dark dark:border-slate-500 shadow-neo-lg rounded-3xl p-5 sm:p-6 max-w-2xl w-full max-h-[92vh] overflow-y-auto custom-scrollbar relative animate-pop-in">
-
-            <div class="flex justify-between items-center mb-4 border-b-3 border-brand-dark/10 dark:border-slate-700 pb-3">
-                <div class="flex items-center gap-3">
-                    <h2 class="font-heading text-2xl sm:text-3xl font-black text-brand-dark dark:text-brand-chalk tracking-tight uppercase">GAME SETUP</h2>
-                    <span id="setup-item-count" class="px-2.5 py-0.5 text-xs font-heading font-bold rounded-full bg-brand-blue text-white border-2 border-brand-dark dark:border-slate-500">0 items</span>
+    <!-- DECK & MODE SETUP MODAL -->
+    <div id="setup-modal" class="kk-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-modal-title">
+        <div class="setup-shell">
+            <div class="px-5 py-3.5 border-b-3 border-line bg-surface-muted flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 id="setup-modal-title" class="text-xl font-heading font-bold uppercase text-ink leading-none">Deck Studio</h2>
+                            <span id="setup-item-count" class="sticker bg-blue text-on-blue px-2 py-0.5 rounded-full text-[11px]">0 items</span>
+                        </div>
+                        <p class="text-[11px] font-bold text-ink-muted mt-0.5">Save decks, attach images, or import word/pair lists</p>
+                    </div>
                 </div>
-                <button onclick="Game.closeSetup()" type="button" aria-label="Close Setup"
-                    class="p-1.5 rounded-xl text-brand-dark dark:text-white hover:text-brand-pink hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-                    <i data-lucide="x" class="w-7 h-7"></i>
+                <button type="button" onclick="Game.closeSetup()" aria-label="Close Setup"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
-            <div class="space-y-4">
+            <div class="setup-body">
+                <aside class="setup-library-pane">
+                    <div id="sets-library-slot" class="min-h-0"></div>
+                </aside>
 
-                <div>
-                    <div class="flex items-center justify-between gap-2 mb-2">
-                        <label for="input-words"
-                            class="font-heading text-lg font-bold text-brand-dark dark:text-brand-chalk flex items-center gap-2">
-                            <span class="bg-brand-orange text-white p-1 rounded border-2 border-brand-dark dark:border-slate-500 inline-flex"><i
-                                    data-lucide="type" class="w-4 h-4"></i></span>
-                            Vocabulary Words
+                <div class="setup-editor-pane p-4 sm:p-6 space-y-4">
+                    <!-- Words / Pairs Input -->
+                    <div class="space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label for="input-words" class="font-heading text-base font-bold text-ink flex items-center gap-2">
+                                <i data-lucide="type" class="w-4 h-4 text-orange"></i>
+                                <span>Vocabulary Words or Pairs (<code class="text-xs px-1 rounded bg-surface-muted border border-line-muted">Word | Match</code>)</span>
+                            </label>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="Game.dedupeWords()" class="btn-chunky bg-card text-ink px-2.5 py-1 rounded-lg text-xs">
+                                    Dedupe
+                                </button>
+                                <button type="button" id="bulk-import-btn" onclick="Game.openBulkImport()" class="btn-chunky bg-orange text-on-orange px-3 py-1 rounded-lg text-xs flex items-center gap-1">
+                                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                                    <span>Bulk Import</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <textarea id="input-words" rows="4"
+                            class="w-full bg-canvas border-3 border-line rounded-2xl p-3.5 font-body font-bold text-base text-ink focus:outline-none focus:border-blue resize-y"
+                            placeholder="Apple, Banana, Orange&#10;or pairs:&#10;Hot | Cold&#10;Big | Small"></textarea>
+
+                        <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                            <span class="text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted mr-1">Presets:</span>
+                            <button type="button" class="preset-pill-btn" onclick="Game.usePreset('animals')">Animals</button>
+                            <button type="button" class="preset-pill-btn" onclick="Game.usePreset('fruits')">Fruits</button>
+                            <button type="button" class="preset-pill-btn" onclick="Game.usePreset('classroom')">Classroom</button>
+                            <button type="button" class="preset-pill-btn" onclick="Game.usePreset('actions')">Actions</button>
+                            <button type="button" class="preset-pill-btn" onclick="Game.usePreset('opposites')">Opposites Pairs</button>
+                        </div>
+                    </div>
+
+                    <!-- Media Cards via KlassKitMediaInput -->
+                    <div id="drop-area" class="drop-zone border-3 border-dashed border-line-muted rounded-2xl p-4 bg-surface-muted/70 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-heading text-base font-bold text-ink flex items-center gap-2">
+                                <i data-lucide="image" class="w-4 h-4 text-pink"></i>
+                                <span>Image Cards</span>
+                            </span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" id="add-image-url-btn" onclick="Game.addImageUrl()"
+                                    class="btn-chunky bg-card text-ink px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+                                    <i data-lucide="link" class="w-3.5 h-3.5 text-blue-ink"></i>
+                                    <span>Image URL</span>
+                                </button>
+                                <button type="button" onclick="document.getElementById('input-file').click()"
+                                    class="btn-chunky bg-blue text-on-blue px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+                                    <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+                                    <span>Upload Files</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <p class="text-xs font-bold text-ink-muted text-center">Drag &amp; drop images here, browse files, or paste an image link</p>
+                        <input type="file" id="input-file" multiple accept="image/*" class="is-hidden" onchange="Game.handleFiles(this.files)" />
+
+                        <div id="image-preview" class="flex flex-wrap gap-2.5 empty:hidden"></div>
+                    </div>
+
+                    <!-- Mode & Settings Grid -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-surface-muted/80 p-3.5 rounded-2xl border-2 border-line-muted">
+                        <div>
+                            <label for="input-mode" class="block font-heading font-bold text-[11px] uppercase text-ink-muted mb-1">Mode</label>
+                            <select id="input-mode" class="w-full p-2 border-2 border-line rounded-xl font-bold text-sm bg-canvas text-ink">
+                                <option value="blitz">Memory Blitz</option>
+                                <option value="missing">What's Missing?</option>
+                                <option value="pairs">Pairs Match</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="input-time" class="block font-heading font-bold text-[11px] uppercase text-ink-muted mb-1">Timer (3-180s)</label>
+                            <input type="number" id="input-time" value="20" min="3" max="180"
+                                class="w-full p-2 border-2 border-line rounded-xl text-center font-bold text-sm bg-canvas text-ink" />
+                        </div>
+                        <div>
+                            <label for="input-color" class="block font-heading font-bold text-[11px] uppercase text-ink-muted mb-1">Card Theme</label>
+                            <select id="input-color" class="w-full p-2 border-2 border-line rounded-xl font-bold text-sm bg-canvas text-ink">
+                                <option value="random">Colorful Mix</option>
+                                <option value="white">Clean Card</option>
+                                <option value="pink">Pink Solid</option>
+                                <option value="blue">Blue Solid</option>
+                                <option value="orange">Orange Solid</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="input-teams" class="block font-heading font-bold text-[11px] uppercase text-ink-muted mb-1">Pairs Teams</label>
+                            <select id="input-teams" class="w-full p-2 border-2 border-line rounded-xl font-bold text-sm bg-canvas text-ink">
+                                <option value="1">1 (Solo)</option>
+                                <option value="2" selected>2 Teams</option>
+                                <option value="3">3 Teams</option>
+                                <option value="4">4 Teams</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-ink-muted">
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <span>Missing Cards in "What's Missing?":</span>
+                            <select id="input-missing-count" class="px-2 py-1 border-2 border-line rounded-lg bg-canvas text-ink font-bold">
+                                <option value="1">1 Card</option>
+                                <option value="2">2 Cards</option>
+                            </select>
                         </label>
-                        <button onclick="Game.dedupeWords()" type="button"
-                            class="px-2.5 py-1 text-xs font-heading font-bold rounded-lg border-2 border-brand-dark dark:border-slate-500 bg-brand-chalk dark:bg-slate-700 text-brand-dark dark:text-white hover:bg-brand-orange hover:text-white transition-colors"
-                            title="Remove duplicate words">
-                            Dedupe
-                        </button>
-                    </div>
-
-                    <textarea id="input-words" rows="3"
-                        class="w-full font-sans text-base sm:text-lg font-bold p-3 border-3 border-brand-dark dark:border-slate-500 rounded-xl shadow-neo-sm focus:outline-none focus:ring-4 focus:ring-brand-blue/30 dark:bg-slate-900 dark:text-white transition-all resize-none"
-                        placeholder="Apple, Banana, Orange..."></textarea>
-
-                    <div class="flex flex-wrap gap-2 mt-2.5">
-                        <span
-                            class="text-xs font-black text-brand-dark/50 dark:text-slate-400 self-center mr-1 uppercase tracking-wider">Quick
-                            Sets:</span>
-                        <button onclick="Game.usePreset('animals')" type="button"
-                            class="px-3 py-1 bg-brand-green/10 text-brand-green border-2 border-brand-green rounded-lg font-bold text-xs sm:text-sm hover:bg-brand-green hover:text-white transition">Animals</button>
-                        <button onclick="Game.usePreset('fruits')" type="button"
-                            class="px-3 py-1 bg-brand-orange/10 text-brand-orange border-2 border-brand-orange rounded-lg font-bold text-xs sm:text-sm hover:bg-brand-orange hover:text-white transition">Fruits</button>
-                        <button onclick="Game.usePreset('classroom')" type="button"
-                            class="px-3 py-1 bg-brand-blue/10 text-brand-blue border-2 border-brand-blue rounded-lg font-bold text-xs sm:text-sm hover:bg-brand-blue hover:text-white transition">Classroom</button>
-                        <button onclick="Game.usePreset('actions')" type="button"
-                            class="px-3 py-1 bg-brand-pink/10 text-brand-pink border-2 border-brand-pink rounded-lg font-bold text-xs sm:text-sm hover:bg-brand-pink hover:text-white transition">Actions</button>
-                    </div>
-                </div>
-
-                <div class="drop-zone border-3 border-dashed border-brand-dark/30 dark:border-slate-500 rounded-2xl p-4 bg-brand-chalk dark:bg-slate-900/60"
-                    id="drop-area">
-                    <div class="flex items-center justify-between gap-2 mb-3">
-                        <label
-                            class="font-heading text-lg font-bold text-brand-dark dark:text-brand-chalk flex items-center gap-2">
-                            <span class="bg-brand-pink text-white p-1 rounded border-2 border-brand-dark dark:border-slate-500 inline-flex"><i
-                                    data-lucide="image" class="w-4 h-4"></i></span>
-                            Images
+                        <label class="inline-flex items-center gap-2 cursor-pointer text-ink">
+                            <input type="checkbox" id="input-tts-toggle" checked class="w-4 h-4 accent-blue cursor-pointer" onchange="Game.setTtsEnabled(this.checked)" />
+                            <span>Pronounce word on flip (TTS)</span>
                         </label>
-                        <button onclick="document.getElementById('input-file').click()" type="button"
-                            class="btn-neo bg-brand-blue text-white font-bold py-1.5 px-4 rounded-xl border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm flex items-center gap-1.5 text-sm">
-                            <i data-lucide="upload-cloud" class="w-4 h-4"></i> Browse Files
-                        </button>
-                    </div>
-
-                    <p class="text-brand-dark/60 dark:text-slate-400 font-bold text-xs sm:text-sm text-center py-1">Drag &amp; Drop images anywhere in this box</p>
-                    <input type="file" id="input-file" multiple accept="image/*" class="hidden"
-                        onchange="Game.handleFiles(this.files)">
-
-                    <div id="image-preview" class="flex flex-wrap gap-2.5 mt-3 min-h-[0px] transition-all">
                     </div>
                 </div>
+            </div>
 
-                <div class="grid grid-cols-2 gap-4 bg-brand-dark/5 dark:bg-slate-900/60 p-3.5 rounded-xl border-2 border-brand-dark/15 dark:border-slate-600">
-                    <div>
-                        <label for="input-time"
-                            class="block font-bold text-xs text-brand-dark/70 dark:text-slate-300 uppercase mb-1">Timer (3–300 Sec)</label>
-                        <input type="number" id="input-time" value="30" min="3" max="300"
-                            class="w-full p-2 border-3 border-brand-dark dark:border-slate-500 rounded-lg text-center font-bold text-lg bg-white dark:bg-slate-900 dark:text-white">
-                    </div>
-                    <div>
-                        <label for="input-color" class="block font-bold text-xs text-brand-dark/70 dark:text-slate-300 uppercase mb-1">Card Style</label>
-                        <select id="input-color"
-                            class="w-full p-2 border-3 border-brand-dark dark:border-slate-500 rounded-lg font-bold text-brand-dark bg-white cursor-pointer dark:bg-slate-900 dark:text-white text-base">
-                            <option value="random">Colorful Mix</option>
-                            <option value="white">Clean White</option>
-                            <option value="pink">Hot Pink</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="flex gap-3 pt-1">
-                    <button onclick="Game.saveSetup()" type="button"
-                        class="flex-[2] btn-neo bg-brand-green text-brand-dark font-heading font-black text-lg py-3 rounded-xl border-3 border-brand-dark dark:border-slate-500 shadow-neo uppercase">
-                        START GAME
+            <div class="px-5 py-3.5 border-t-3 border-line bg-surface-muted flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+                <button type="button" onclick="Game.clearAll()" class="btn-chunky bg-card text-ink px-4 py-2.5 rounded-xl text-sm">
+                    Clear Inputs
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="Game.closeSetup()" class="btn-chunky bg-card text-ink px-5 py-2.5 rounded-xl text-sm">
+                        Cancel
                     </button>
-                    <button onclick="Game.clearAll()" type="button"
-                        class="flex-1 btn-neo bg-slate-200 dark:bg-slate-700 text-brand-dark dark:text-white font-heading font-bold text-lg py-3 rounded-xl border-3 border-brand-dark dark:border-slate-500 shadow-neo">
-                        Clear
+                    <button type="button" onclick="Game.saveSetup()" class="btn-chunky bg-green text-on-green px-7 py-2.5 rounded-xl text-sm sm:text-base flex items-center gap-2">
+                        <i data-lucide="play" class="w-4 h-4"></i>
+                        <span>Apply &amp; Play</span>
                     </button>
                 </div>
             </div>
         </div>
     </div>
 
-    <script>
-        function escapeHTML(str) {
-            if (str === null || str === undefined) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function shuffleArray(arr) {
-            const copy = arr.slice();
-            for (let i = copy.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [copy[i], copy[j]] = [copy[j], copy[i]];
-            }
-            return copy;
-        }
-
-        const AudioFX = {
-            ctx: null,
-            muted: localStorage.getItem('sound_card-memory') === 'muted',
-            init() {
-                if (!this.ctx) {
-                    const Ctx = window.AudioContext || window.webkitAudioContext;
-                    if (Ctx) this.ctx = new Ctx();
-                }
-                if (this.ctx && this.ctx.state === 'suspended') {
-                    this.ctx.resume().catch(() => { });
-                }
-            },
-            playTone(freq, type, duration, vol = 0.08) {
-                if (this.muted) return;
-                this.init();
-                if (!this.ctx) return;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start();
-                osc.stop(this.ctx.currentTime + duration);
-            },
-            playFlip() { this.playTone(440, 'sine', 0.08, 0.05); },
-            playHide() {
-                this.playTone(520, 'triangle', 0.12, 0.08);
-                setTimeout(() => this.playTone(390, 'triangle', 0.18, 0.08), 90);
-            },
-            playReveal() {
-                this.playTone(523.25, 'triangle', 0.12, 0.08);
-                setTimeout(() => this.playTone(659.25, 'triangle', 0.18, 0.08), 90);
-            }
-        };
-
-        /**
-         * Game Module
-         * Handles hybrid input (text + images), drag-and-drop, and game states.
-         */
-        const Game = (function () {
-            // --- State ---
-            let state = {
-                items: [],         // Final mixed list for game
-                pendingImages: [], // Base64 strings from upload
-                duration: 30,
-                theme: 'random',
-                timerInterval: null,
-                flipTimeouts: [],
-                isRevealing: false
-            };
-
-            // --- Presets Data ---
-            const presets = {
-                animals: "Lion, Tiger, Elephant, Monkey, Zebra, Giraffe, Bear",
-                fruits: "Apple, Banana, Orange, Grape, Melon, Kiwi, Lemon",
-                classroom: "Pencil, Ruler, Book, Desk, Chair, Eraser, Bag",
-                actions: "Run, Jump, Sleep, Eat, Drink, Read, Write"
-            };
-
-            const colors = {
-                pink: 'bg-brand-pink text-white',
-                white: 'bg-white dark:bg-slate-800 text-brand-dark dark:text-white',
-                random: ['bg-brand-pink text-white', 'bg-brand-orange text-white', 'bg-brand-green text-brand-dark', 'bg-brand-blue text-white']
-            };
-
-            // --- DOM Elements ---
-            const els = {
-                grid: document.getElementById('game-grid'),
-                modal: document.getElementById('setup-modal'),
-                timerBar: document.getElementById('timer-container'),
-                timerFill: document.getElementById('timer-fill'),
-                timerNum: document.getElementById('timer-number'),
-                preview: document.getElementById('image-preview'),
-                dropZone: document.getElementById('drop-area'),
-                itemCount: document.getElementById('setup-item-count'),
-                soundBtn: document.getElementById('sound-btn'),
-                inputs: {
-                    words: document.getElementById('input-words'),
-                    time: document.getElementById('input-time'),
-                    theme: document.getElementById('input-color')
-                },
-                btns: {
-                    start: document.getElementById('btn-start'),
-                    hide: document.getElementById('btn-hide'),
-                    revealGroup: document.getElementById('controls-reveal')
-                },
-                status: document.getElementById('status-text')
-            };
-
-            // --- Init ---
-            async function init() {
-                await requireAuth();
-                updateSoundUI();
-                lucide.createIcons();
-                setupDragDrop();
-                setupKeyboardAndInputs();
-                updateSetupCount();
-
-                // Load Cloud Progress
-                try {
-                    const data = await loadProgress('card-memory');
-                    if (data) {
-                        state.items = data.items || [];
-                        state.duration = clampDuration(data.duration);
-                        state.theme = data.theme || 'random';
-
-                        if (state.items.length > 0) {
-                            els.inputs.words.value = state.items
-                                .filter(i => i.type === 'text')
-                                .map(i => i.value).join(', ');
-                            els.inputs.time.value = state.duration;
-                            els.inputs.theme.value = state.theme;
-
-                            state.pendingImages = state.items
-                                .filter(i => i.type === 'image')
-                                .map(i => i.value);
-                            updatePreview();
-                            updateSetupCount();
-
-                            renderGrid();
-                            resetUI();
-                            els.status.textContent = `${state.items.length} items restored. Press Start!`;
-                        }
-                    }
-                } catch (e) {
-                    console.error("Cloud load failed", e);
-                }
-            }
-
-            function clampDuration(val) {
-                const n = parseInt(val, 10);
-                if (isNaN(n)) return 30;
-                return Math.min(300, Math.max(3, n));
-            }
-
-            function clearFlipTimeouts() {
-                state.flipTimeouts.forEach(id => clearTimeout(id));
-                state.flipTimeouts = [];
-            }
-
-            function setupKeyboardAndInputs() {
-                els.inputs.words.addEventListener('input', updateSetupCount);
-                els.modal.addEventListener('click', (e) => {
-                    if (e.target === els.modal) closeSetup();
-                });
-
-                document.addEventListener('keydown', (e) => {
-                    const isSetupOpen = !els.modal.classList.contains('hidden');
-                    const inputModal = document.getElementById('universalInputModal');
-                    const isAlertOpen = inputModal && !inputModal.classList.contains('hidden');
-
-                    if (e.key === 'Escape' && isSetupOpen && !isAlertOpen) {
-                        closeSetup();
-                        return;
-                    }
-
-                    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
-                    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) {
-                        return;
-                    }
-                    if (isSetupOpen || isAlertOpen) return;
-
-                    if (e.key === ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-                        if (tag === 'BUTTON' || (e.target && e.target.getAttribute && e.target.getAttribute('role') === 'button')) {
-                            return;
-                        }
-                        if (!els.btns.start.classList.contains('hidden')) {
-                            e.preventDefault();
-                            startMemorization();
-                        } else if (!els.btns.hide.classList.contains('hidden')) {
-                            e.preventDefault();
-                            hideCards();
-                        }
-                    } else if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-                        if (!els.btns.revealGroup.classList.contains('hidden')) {
-                            e.preventDefault();
-                            revealAll();
-                        }
-                    }
-                });
-            }
-
-            function updateSetupCount() {
-                if (!els.itemCount) return;
-                const textWords = els.inputs.words.value
-                    .split(/[\n,]+/)
-                    .map(w => w.trim())
-                    .filter(Boolean).length;
-                const total = textWords + state.pendingImages.length;
-                els.itemCount.textContent = `${total} item${total === 1 ? '' : 's'}`;
-            }
-
-            function setupDragDrop() {
-                const zone = els.dropZone;
-
-                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-                    zone.addEventListener(eventName, preventDefaults, false);
-                });
-
-                function preventDefaults(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                }
-
-                ['dragenter', 'dragover'].forEach(eventName => {
-                    zone.addEventListener(eventName, () => zone.classList.add('drag-over'), false);
-                });
-
-                ['dragleave', 'drop'].forEach(eventName => {
-                    zone.addEventListener(eventName, () => zone.classList.remove('drag-over'), false);
-                });
-
-                zone.addEventListener('drop', (e) => {
-                    const dt = e.dataTransfer;
-                    const files = dt.files;
-                    handleFiles(files);
-                });
-            }
-
-            // --- Setup Logic ---
-
-            function openSetup() {
-                updateSetupCount();
-                els.modal.classList.remove('hidden');
-            }
-
-            function closeSetup() {
-                els.modal.classList.add('hidden');
-            }
-
-            function usePreset(key) {
-                const current = els.inputs.words.value.trim();
-                const newVal = presets[key];
-
-                if (current.length > 0) {
-                    els.inputs.words.value = current + ", " + newVal;
-                } else {
-                    els.inputs.words.value = newVal;
-                }
-                updateSetupCount();
-            }
-
-            function dedupeWords() {
-                const raw = els.inputs.words.value;
-                const words = raw.split(/[\n,]+/).map(w => w.trim()).filter(Boolean);
-                const seen = new Set();
-                const unique = [];
-                for (const w of words) {
-                    const k = w.toLowerCase();
-                    if (!seen.has(k)) {
-                        seen.add(k);
-                        unique.push(w);
-                    }
-                }
-                els.inputs.words.value = unique.join(', ');
-                updateSetupCount();
-            }
-
-            function handleFiles(files) {
-                if (files && files.length > 0) {
-                    const fileList = Array.from(files);
-                    if (els.inputs.file) els.inputs.file.value = '';
-                    fileList.forEach(file => {
-                        if (!file.type.startsWith('image/')) return;
-
-                        const reader = new FileReader();
-                        reader.onload = function (e) {
-                            state.pendingImages.push(e.target.result);
-                            updatePreview();
-                            updateSetupCount();
-                        };
-                        reader.readAsDataURL(file);
-                    });
-                }
-            }
-
-            function updatePreview() {
-                els.preview.innerHTML = '';
-                if (state.pendingImages.length === 0) return;
-
-                state.pendingImages.forEach((src, idx) => {
-                    const thumb = document.createElement('div');
-                    thumb.className = "w-14 h-14 border-2 border-brand-dark dark:border-slate-500 rounded-lg relative shadow-sm hover:scale-105 transition-transform bg-white overflow-visible";
-
-                    const img = document.createElement('img');
-                    img.src = src;
-                    img.alt = `Uploaded image ${idx + 1}`;
-                    img.className = "w-full h-full object-cover rounded-md";
-
-                    const delBtn = document.createElement('button');
-                    delBtn.type = "button";
-                    delBtn.setAttribute('aria-label', `Remove image ${idx + 1}`);
-                    delBtn.className = "absolute -top-2 -right-2 bg-brand-pink text-white rounded-full w-5 h-5 flex items-center justify-center text-xs border-2 border-brand-dark hover:bg-red-600 shadow-sm font-bold";
-                    delBtn.textContent = "×";
-                    delBtn.onclick = () => removeImage(idx);
-
-                    thumb.appendChild(img);
-                    thumb.appendChild(delBtn);
-                    els.preview.appendChild(thumb);
-                });
-            }
-
-            function removeImage(idx) {
-                state.pendingImages.splice(idx, 1);
-                updatePreview();
-                updateSetupCount();
-            }
-
-            function clearAll() {
-                state.pendingImages = [];
-                els.inputs.words.value = '';
-                updatePreview();
-                updateSetupCount();
-            }
-
-            async function saveSetup() {
-                state.items = [];
-
-                const textRaw = els.inputs.words.value;
-                if (textRaw.trim()) {
-                    const words = textRaw.split(/[\n,]+/).map(w => w.trim()).filter(w => w.length > 0);
-                    words.forEach(w => state.items.push({ type: 'text', value: w }));
-                }
-
-                state.pendingImages.forEach(src => {
-                    state.items.push({ type: 'image', value: src });
-                });
-
-                state.duration = clampDuration(els.inputs.time.value);
-                els.inputs.time.value = state.duration;
-                state.theme = els.inputs.theme.value;
-
-                if (state.items.length === 0) {
-                    await showAlertModal("Please add some words or images first!", { title: "No Items", icon: "alert-circle", iconColor: "orange" });
-                    return;
-                }
-
-                clearInterval(state.timerInterval);
-                clearFlipTimeouts();
-                state.isRevealing = false;
-
-                shuffleItems();
-                renderGrid();
-                resetUI();
-                closeSetup();
-                els.status.textContent = `${state.items.length} items loaded. Press Start!`;
-                els.status.className = "font-sans text-xs sm:text-sm font-extrabold text-brand-orange dark:text-brand-green uppercase tracking-wider truncate mt-0.5";
-
-                try {
-                    const p = saveProgress('card-memory', {
-                        items: state.items,
-                        duration: state.duration,
-                        theme: state.theme
-                    });
-                    if (p && typeof p.catch === 'function') {
-                        p.catch(err => console.warn('Cloud/local progress save warning:', err));
-                    }
-                } catch (err) {
-                    console.warn('Could not persist card-memory setup locally (quota exceeded?):', err);
-                }
-            }
-
-            function shuffleItems() {
-                state.items = shuffleArray(state.items);
-            }
-
-            // --- Game Logic ---
-
-            function resetUI() {
-                els.btns.start.classList.remove('hidden');
-                els.btns.hide.classList.add('hidden');
-                els.btns.revealGroup.classList.add('hidden');
-                els.timerBar.classList.add('hidden');
-            }
-
-            function renderGrid() {
-                els.grid.innerHTML = '';
-                const count = state.items.length;
-
-                let gridClass = "grid gap-3 sm:gap-4 w-full ";
-                let cardHeightClass = "h-32 sm:h-36 md:h-40";
-                if (count <= 4) {
-                    gridClass += "grid-cols-2 md:grid-cols-2 max-w-3xl";
-                    cardHeightClass = "h-36 sm:h-44 md:h-48";
-                } else if (count <= 8) {
-                    gridClass += "grid-cols-3 md:grid-cols-4 max-w-5xl";
-                } else if (count <= 10) {
-                    gridClass += "grid-cols-3 md:grid-cols-5 max-w-6xl";
-                } else if (count <= 20) {
-                    gridClass += "grid-cols-3 md:grid-cols-5 max-w-6xl";
-                    cardHeightClass = "h-28 sm:h-32";
-                } else {
-                    gridClass += "grid-cols-3 md:grid-cols-5 lg:grid-cols-6 max-w-6xl";
-                    cardHeightClass = "h-24 sm:h-28";
-                }
-
-                els.grid.className = gridClass;
-
-                state.items.forEach((item, index) => {
-                    let bgClass = '';
-                    if (state.theme === 'random') {
-                        bgClass = colors.random[index % colors.random.length];
-                    } else {
-                        bgClass = colors[state.theme] || colors.random[0];
-                    }
-
-                    const card = document.createElement('div');
-                    card.className = `group ${cardHeightClass} perspective-1000 cursor-pointer select-none`;
-                    card.setAttribute('role', 'button');
-                    card.setAttribute('tabindex', '0');
-                    card.setAttribute('aria-label', `Card ${index + 1}`);
-
-                    let content = '';
-                    if (item.type === 'text') {
-                        const safeVal = escapeHTML(item.value);
-                        const len = String(item.value).length;
-                        const txtSize = len > 18 ? 'text-lg md:text-xl' : len > 10 ? 'text-xl md:text-2xl' : 'text-2xl md:text-3xl';
-                        content = `<span class="font-heading ${txtSize} font-black break-words px-3 leading-tight drop-shadow-sm">${safeVal}</span>`;
-                    } else {
-                        const safeSrc = escapeHTML(item.value);
-                        content = `<img src="${safeSrc}" alt="Memory card" class="card-img bg-white rounded-lg border-2 border-brand-dark/10">`;
-                    }
-
-                    card.innerHTML = `
-                        <div class="card-inner relative w-full h-full text-center transition-all duration-700 transform-style-3d shadow-neo rounded-2xl border-[3px] border-brand-dark dark:border-slate-500" id="card-${index}">
-                            <div class="absolute inset-0 w-full h-full ${bgClass} rounded-xl backface-hidden flex items-center justify-center z-20 overflow-hidden">
-                                ${content}
-                            </div>
-                            <div class="absolute inset-0 w-full h-full bg-brand-dark dark:bg-slate-800 rounded-xl rotate-y-180 backface-hidden flex items-center justify-center z-10 border-[3px] border-white/15 dark:border-slate-500/40">
-                                <span class="font-heading text-5xl text-brand-chalk opacity-40 dark:opacity-50 font-black">?</span>
-                            </div>
-                        </div>
-                    `;
-
-                    card.onclick = () => toggleCard(index);
-                    card.onkeydown = (e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            toggleCard(index);
-                        }
-                    };
-                    els.grid.appendChild(card);
-                });
-            }
-
-            function toggleCard(index) {
-                if (!state.isRevealing) return;
-                const card = document.getElementById(`card-${index}`);
-                if (card) {
-                    card.classList.toggle('rotate-y-180');
-                    AudioFX.playFlip();
-                }
-            }
-
-            function startMemorization() {
-                clearFlipTimeouts();
-                clearInterval(state.timerInterval);
-                state.isRevealing = false;
-
-                document.querySelectorAll('.card-inner').forEach(c => c.classList.remove('rotate-y-180'));
-
-                els.btns.start.classList.add('hidden');
-                els.btns.revealGroup.classList.add('hidden');
-                els.btns.hide.classList.remove('hidden');
-
-                AudioFX.init();
-                startTimer();
-                els.status.textContent = "Memorize the items!";
-                els.status.className = "font-sans text-xs sm:text-sm font-extrabold text-brand-blue uppercase tracking-wider animate-pulse truncate mt-0.5";
-            }
-
-            function shuffleAndRestart() {
-                clearFlipTimeouts();
-                clearInterval(state.timerInterval);
-                document.querySelectorAll('.card-inner').forEach(c => c.classList.remove('rotate-y-180'));
-
-                const tid = setTimeout(() => {
-                    shuffleItems();
-                    renderGrid();
-                    startMemorization();
-                }, 300);
-                state.flipTimeouts.push(tid);
-            }
-
-            function startTimer() {
-                els.timerBar.classList.remove('hidden');
-                let timeLeft = state.duration;
-
-                els.timerFill.classList.remove('bg-brand-pink');
-                els.timerFill.classList.add('bg-brand-green');
-
-                els.timerNum.textContent = timeLeft + "s";
-                els.timerFill.style.transition = 'none';
-                els.timerFill.style.width = '100%';
-                void els.timerFill.offsetWidth;
-
-                els.timerFill.style.transition = `width ${state.duration}s linear`;
-                els.timerFill.style.width = '0%';
-
-                clearInterval(state.timerInterval);
-                state.timerInterval = setInterval(() => {
-                    timeLeft--;
-                    els.timerNum.textContent = Math.max(0, timeLeft) + "s";
-
-                    if (timeLeft <= 5) {
-                        els.timerFill.classList.remove('bg-brand-green');
-                        els.timerFill.classList.add('bg-brand-pink');
-                    } else {
-                        els.timerFill.classList.remove('bg-brand-pink');
-                        els.timerFill.classList.add('bg-brand-green');
-                    }
-
-                    if (timeLeft <= 0) hideCards();
-                }, 1000);
-            }
-
-            function hideCards() {
-                clearInterval(state.timerInterval);
-                clearFlipTimeouts();
-                state.isRevealing = true;
-                AudioFX.playHide();
-
-                document.querySelectorAll('.card-inner').forEach((c, i) => {
-                    const tid = setTimeout(() => c.classList.add('rotate-y-180'), i * 30);
-                    state.flipTimeouts.push(tid);
-                });
-
-                els.timerBar.classList.add('hidden');
-                els.btns.hide.classList.add('hidden');
-                els.btns.revealGroup.classList.remove('hidden');
-                els.status.textContent = "TIME'S UP! Write it down!";
-                els.status.className = "font-sans text-xs sm:text-sm font-extrabold text-brand-pink uppercase tracking-wider truncate mt-0.5";
-            }
-
-            function revealAll() {
-                clearFlipTimeouts();
-                AudioFX.playReveal();
-                document.querySelectorAll('.card-inner').forEach((c, i) => {
-                    const tid = setTimeout(() => c.classList.remove('rotate-y-180'), i * 30);
-                    state.flipTimeouts.push(tid);
-                });
-                els.status.textContent = "Checking answers...";
-                els.status.className = "font-sans text-xs sm:text-sm font-extrabold text-brand-green uppercase tracking-wider truncate mt-0.5";
-            }
-
-            function toggleTheme() {
-                const isDark = document.documentElement.classList.toggle('dark');
-                localStorage.setItem('theme_card-memory', isDark ? 'dark' : 'light');
-                lucide.createIcons();
-            }
-
-            function toggleSound() {
-                AudioFX.muted = !AudioFX.muted;
-                localStorage.setItem('sound_card-memory', AudioFX.muted ? 'muted' : 'unmuted');
-                updateSoundUI();
-                if (!AudioFX.muted) AudioFX.playFlip();
-            }
-
-            function updateSoundUI() {
-                if (!els.soundBtn) return;
-                els.soundBtn.setAttribute('aria-pressed', String(!AudioFX.muted));
-                els.soundBtn.title = AudioFX.muted ? 'Unmute Sound' : 'Mute Sound';
-                els.soundBtn.innerHTML = `<i data-lucide="${AudioFX.muted ? 'volume-x' : 'volume-2'}" class="w-5 h-5 ${AudioFX.muted ? 'text-slate-400' : ''}"></i>`;
-                lucide.createIcons();
-            }
-
-            // Public API
-            return {
-                init, openSetup, closeSetup, usePreset, dedupeWords,
-                handleFiles, removeImage, clearAll, saveSetup,
-                startMemorization, hideCards, revealAll, toggleCard,
-                shuffleAndRestart, toggleTheme, toggleSound
-            };
-        })();
-
-        Game.init();
-    </script>
 </body>
 
 </html>

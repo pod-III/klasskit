@@ -2,1235 +2,268 @@
 <html lang="en">
 
 <head>
-    <!-- Supabase Auth -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
-    <script src="/supabase.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Memory Block</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Memory Block | KlassKit</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
     <script src="../../../js/theme-init.js" data-theme-key="theme_memory-block"></script>
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-    <link
-        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Nunito:wght@400;700;800&display=swap"
-        rel="stylesheet">
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    <script src="../../../components/input-modal.js"></script>
-    <script src="../../../components/sets-library.js"></script>
-    <style>
-        :root {
-            --pink: #FF6B95;
-            --orange: #FF8C42;
-            --green: #00E676;
-            --blue: #2979FF;
-            --purple: #d946ef;
-            --yellow: #facc15;
-            --red: #ef4444;
-            --teal: #14b8a6;
-            --indigo: #6366f1;
-            --dark: #1e293b;
-            --chalk: #f8fafc;
-        }
 
-        body {
-            font-family: 'Nunito', sans-serif;
-            background-color: var(--chalk);
-            background-image:
-                linear-gradient(rgba(30, 41, 59, 0.07) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(30, 41, 59, 0.07) 1px, transparent 1px);
-            background-size: 40px 40px;
-            background-attachment: fixed;
-            -webkit-tap-highlight-color: transparent;
-        }
+    <!-- Core Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
 
-        h1,
-        h2,
-        h3,
-        button,
-        .font-display {
-            font-family: 'Fredoka', sans-serif;
-        }
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=4" />
+    <link rel="stylesheet" href="../../../css/base.css?v=4" />
+    <link rel="stylesheet" href="../../../css/components.css?v=4" />
+    <link rel="stylesheet" href="./style.css?v=4" />
 
-        /* Neo-Brutalism Utilities */
-        .neo-border {
-            border: 3px solid var(--dark);
-        }
-
-        .neo-shadow {
-            box-shadow: 6px 6px 0px 0px rgba(30, 41, 59, 1);
-        }
-
-        .neo-shadow-sm {
-            box-shadow: 3px 3px 0px 0px rgba(30, 41, 59, 1);
-        }
-
-        .neo-btn {
-            transition: all 0.15s ease;
-        }
-
-        .neo-btn:active {
-            transform: translate(3px, 3px);
-            box-shadow: 0px 0px 0px 0px rgba(30, 41, 59, 1);
-        }
-
-        /* Game Pad Specifics */
-        .active-pad {
-            transform: translate(4px, 4px) !important;
-            box-shadow: 0px 0px 0px 0px rgba(30, 41, 59, 1) !important;
-            filter: brightness(1.1) saturate(1.2);
-        }
-
-        .flash {
-            filter: brightness(1.4) saturate(1.2);
-            transform: scale(0.98);
-        }
-
-        /* Color Classes */
-        .pad-pink {
-            background-color: var(--pink);
-            border-color: var(--dark);
-        }
-
-        .pad-orange {
-            background-color: var(--orange);
-            border-color: var(--dark);
-        }
-
-        .pad-green {
-            background-color: var(--green);
-            border-color: var(--dark);
-        }
-
-        .pad-blue {
-            background-color: var(--blue);
-            border-color: var(--dark);
-        }
-
-        .pad-purple {
-            background-color: var(--purple);
-            border-color: var(--dark);
-        }
-
-        .pad-yellow {
-            background-color: var(--yellow);
-            border-color: var(--dark);
-        }
-
-        .pad-red {
-            background-color: var(--red);
-            border-color: var(--dark);
-        }
-
-        .pad-teal {
-            background-color: var(--teal);
-            border-color: var(--dark);
-        }
-
-        .pad-indigo {
-            background-color: var(--indigo);
-            border-color: var(--dark);
-        }
-
-        .game-card {
-            max-width: 600px;
-            width: 95%;
-        }
-
-        #sets-library-slot {
-            height: 180px;
-            max-height: 35%;
-        }
-
-        @media (min-width: 768px) {
-            #sets-library-slot {
-                width: 20rem;
-                height: auto;
-                max-height: none;
-            }
-        }
-
-        /* Animations */
-        .shake {
-            animation: shake 0.5s cubic-bezier(.36, .07, .19, .97) both;
-        }
-
-        @keyframes shake {
-
-            10%,
-            90% {
-                transform: translate3d(-1px, 0, 0);
-            }
-
-            20%,
-            80% {
-                transform: translate3d(2px, 0, 0);
-            }
-
-            30%,
-            50%,
-            70% {
-                transform: translate3d(-4px, 0, 0);
-            }
-
-            40%,
-            60% {
-                transform: translate3d(4px, 0, 0);
-            }
-        }
-
-        .pad-content {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100%;
-            padding: 10px;
-            pointer-events: none;
-            user-select: none;
-        }
-
-        .pad-img {
-            max-width: 80%;
-            max-height: 60%;
-            object-fit: contain;
-            border-radius: 8px;
-            filter: drop-shadow(2px 2px 0px rgba(0, 0, 0, 0.2));
-        }
-
-        .file-input-wrapper {
-            position: relative;
-            overflow: hidden;
-            display: inline-block;
-        }
-
-        .file-input-wrapper input[type=file] {
-            font-size: 100px;
-            position: absolute;
-            left: 0;
-            top: 0;
-            opacity: 0;
-            cursor: pointer;
-        }
-
-        /* Toggle Switch */
-        .toggle-checkbox:checked {
-            right: 0;
-            border-color: #00E676;
-        }
-
-        .toggle-checkbox:checked+.toggle-label {
-            background-color: #00E676;
-        }
-
-        .dark .neo-border {
-            border-color: #64748b;
-        }
-
-        .dark .neo-shadow {
-            box-shadow: 6px 6px 0px 0px #000000;
-        }
-
-        .dark .neo-shadow-sm {
-            box-shadow: 3px 3px 0px 0px #000000;
-        }
-
-        .dark .neo-btn:active,
-        .dark .active-pad {
-            box-shadow: 0px 0px 0px 0px #000000 !important;
-        }
-
-        .dark [class*="pad-"] {
-            border-color: #475569;
-        }
-    </style>
-    <link rel="stylesheet" href="../../../css/base.css" />
-    <link rel="stylesheet" href="../../../css/components.css" />
-    
-  <script defer src="/js/analytics.js"></script>
+    <!-- Deferred Runtime Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="../../../components/media-input.js"></script>
+    <script defer src="./script.js?v=4"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="min-h-screen flex items-center justify-center p-4">
+<body class="min-h-screen w-screen overflow-x-hidden font-body text-ink flex flex-col">
 
-    <div id="game-container"
-        class="game-card bg-white dark:bg-slate-900 neo-border rounded-[2.5rem] p-6 sm:p-10 neo-shadow relative z-10 hidden">
+    <!-- TOP GLASSMORPHIC HEADER -->
+    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
+        <div class="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                    <i data-lucide="grid-2x2" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none text-ink truncate">
+                        Memory Block
+                    </h1>
+                    <p class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted truncate mt-0.5">
+                        Pattern &amp; Listening Studio
+                    </p>
+                </div>
+            </div>
 
-        <div class="flex justify-between items-start mb-6">
-            <div>
-                <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white leading-none mb-1">Memory Block</h1>
-                <h2 class="text-xl sm:text-2xl font-bold text-slate-500 dark:text-slate-400 leading-none mb-1" id="level-title">Level 1</h2>
+            <!-- Utilities -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+                <button type="button" id="customize-btn" onclick="openSetup()" title="Setup, Pads &amp; Modes"
+                    class="btn-chunky bg-orange text-on-orange rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Setup</span>
+                </button>
+
+                <button type="button" id="sound-toggle-btn" onclick="toggleSound()" title="Toggle Sound Effects" aria-label="Toggle Sound" aria-pressed="true"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="sound-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i></span>
+                </button>
+
+                <button type="button" id="fullscreen-btn" onclick="toggleFullscreen()" title="Toggle Fullscreen (F)" aria-label="Toggle Fullscreen"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="fullscreen-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
+                </button>
+
+                <button type="button" id="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Dark Mode" aria-label="Toggle Dark Mode"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="theme-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="moon" class="w-4 h-4"></i></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN FULL-BLEED ARCADE STAGE (Immediately Visible on Boot) -->
+    <main id="stageMain" class="w-full max-w-4xl mx-auto flex-1 flex flex-col justify-center p-3 sm:p-5 gap-3.5">
+
+        <section id="game-container" class="glass-surface w-full p-4 sm:p-6 space-y-4">
+            <!-- Top HUD: Status, Level, Score, Best -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <span id="level-title" class="sticker bg-orange text-on-orange px-3 py-1 rounded-xl text-sm">Level 1</span>
+                    <span id="play-mode-badge" class="sticker bg-surface-muted text-ink px-2.5 py-1 rounded-xl text-xs">Classic Order</span>
+                    <span class="hidden sm:inline-block text-xs font-extrabold text-ink-muted">Keys 1–9 supported</span>
+                </div>
+
                 <div class="flex items-center gap-2">
-                    <div id="turn-indicator" class="w-3 h-3 rounded-full bg-red-500 border-2 border-slate-900 dark:border-slate-500"></div>
-                    <p class="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-xs" id="turn-text">Wait</p>
+                    <div class="px-3 py-1.5 rounded-xl bg-surface-muted border-2 border-line shadow-hard-sm flex items-center gap-2">
+                        <span class="text-[10px] font-heading font-bold uppercase text-ink-muted">Score</span>
+                        <span id="score" class="font-heading font-bold text-xl text-ink leading-none">0</span>
+                    </div>
+                    <div class="px-3 py-1.5 rounded-xl bg-surface-muted border-2 border-line shadow-hard-sm flex items-center gap-2">
+                        <span class="text-[10px] font-heading font-bold uppercase text-ink-muted">Best</span>
+                        <span id="best-score" class="font-heading font-bold text-xl text-blue-ink leading-none">0</span>
+                    </div>
                 </div>
             </div>
 
-            <div
-                class="bg-slate-900 dark:bg-slate-800 text-white px-5 py-3 rounded-xl border-2 border-slate-900 dark:border-slate-500 neo-shadow-sm flex flex-col items-center min-w-[80px]">
-                <span class="text-[10px] font-bold uppercase opacity-80 tracking-widest">Score</span>
-                <span id="score" class="font-display font-bold text-3xl leading-none mt-1">0</span>
-            </div>
-        </div>
+            <!-- Team Turn Strip (visible when 2+ teams) -->
+            <div id="team-strip" class="is-hidden flex flex-wrap items-center gap-2"></div>
 
-        <div id="pad-grid" class="grid gap-4 sm:gap-5 aspect-square mb-8 transition-all duration-300">
-        </div>
+            <!-- Interactive Arcade Pad Grid -->
+            <div id="pad-grid" class="grid grid-cols-2 gap-3 sm:gap-4 w-full"></div>
 
-        <div class="flex items-center gap-3">
-            <div class="flex-1 flex items-center justify-center gap-2 text-center text-slate-700 dark:text-slate-200 font-bold py-3 bg-slate-100 dark:bg-slate-800 rounded-xl border-2 border-slate-900 dark:border-slate-500 min-h-[56px]"
-                id="status-bar">
-                <span id="status-text">Watch the pattern...</span>
-            </div>
-            <button onclick="toggleTheme()"
-                class="p-3 bg-white dark:bg-slate-800 border-2 border-slate-900 dark:border-slate-500 rounded-xl neo-shadow-sm hover:-translate-y-1 transition-transform neo-btn"
-                aria-label="Toggle Dark Mode" title="Toggle Dark Mode">
-                <i data-lucide="moon" class="w-6 h-6 text-slate-900 dark:hidden"></i>
-                <i data-lucide="sun" class="w-6 h-6 hidden dark:block text-amber-300"></i>
-            </button>
-            <button onclick="openSetup()"
-                class="p-3 bg-white dark:bg-slate-800 border-2 border-slate-900 dark:border-slate-500 rounded-xl neo-shadow-sm hover:-translate-y-1 transition-transform neo-btn"
-                aria-label="Settings">
-                <i data-lucide="settings-2" class="w-6 h-6 text-slate-900 dark:text-white"></i>
-            </button>
-        </div>
+            <!-- Status Bar & Start / Replay Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                <div id="status-bar" class="flex-1 min-w-[200px] flex items-center justify-center sm:justify-start gap-2.5 px-4 py-2.5 rounded-xl bg-surface-muted border-2 border-line min-h-[50px]">
+                    <div id="turn-indicator" class="w-3 h-3 rounded-full bg-orange border-2 border-line shrink-0"></div>
+                    <span id="turn-text" class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted shrink-0">READY</span>
+                    <span id="status-text" class="font-bold text-sm text-ink truncate">Press Start to watch the first sequence!</span>
+                </div>
 
-        <div class="text-center mt-4">
-            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">KlassKit • Learning Tool</p>
-        </div>
-    </div>
-
-    <div id="modal-overlay"
-        class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity duration-300">
-        <div
-            class="bg-white dark:bg-slate-900 border-[3px] border-slate-900 dark:border-slate-500 rounded-[2.5rem] p-8 neo-shadow max-w-sm w-full text-center transform transition-all scale-100 relative">
-            <button onclick="toggleTheme()" title="Toggle Dark Mode" aria-label="Toggle Dark Mode"
-                class="absolute top-5 right-5 p-2.5 bg-slate-100 dark:bg-slate-800 border-2 border-slate-900 dark:border-slate-500 rounded-xl neo-shadow-sm hover:-translate-y-0.5 transition-transform">
-                <i data-lucide="moon" class="w-4 h-4 text-slate-900 dark:hidden"></i>
-                <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-300"></i>
-            </button>
-            <div class="inline-flex p-5 bg-blue-100 dark:bg-blue-900/40 rounded-full border-2 border-slate-900 dark:border-slate-500 mb-6 relative">
-                <i data-lucide="brain-circuit" class="w-12 h-12 text-slate-900 dark:text-blue-300 relative z-10"></i>
-                <div class="absolute inset-0 bg-blue-200 dark:bg-blue-500/20 rounded-full blur opacity-50"></div>
-            </div>
-
-            <h2 id="modal-title" class="text-3xl font-display font-bold text-slate-900 dark:text-white mb-2">Memory Master</h2>
-            <p id="modal-desc" class="text-slate-600 dark:text-slate-300 font-medium mb-6 leading-relaxed">Challenge your memory! Follow the
-                pattern.</p>
-
-            <div class="bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-600 rounded-xl p-3 mb-6">
-                <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Difficulty</p>
-                <div class="flex gap-2">
-                    <button id="mode-2x2" onclick="setMode(2)"
-                        class="flex-1 py-2 rounded-lg font-bold text-sm border-2 border-slate-900 dark:border-slate-400 bg-[#2979FF] text-white shadow-[2px_2px_0px_0px_rgba(30,41,59,1)] dark:shadow-[2px_2px_0px_0px_#000000] transition-transform active:translate-y-1 active:shadow-none">
-                        2x2 (Easy)
+                <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
+                    <button type="button" id="replay-btn" onclick="replaySequence()" disabled
+                        class="btn-chunky bg-card text-ink px-4 py-2.5 rounded-xl text-sm flex items-center gap-1.5 disabled:opacity-40">
+                        <i data-lucide="repeat" class="w-4 h-4 text-blue-ink"></i>
+                        <span>Replay Pattern</span>
                     </button>
-                    <button id="mode-3x3" onclick="setMode(3)"
-                        class="flex-1 py-2 rounded-lg font-bold text-sm border-2 border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-300 hover:border-slate-400 transition-colors">
-                        3x3 (Hard)
+                    <button type="button" id="start-btn" onclick="startGame()"
+                        class="btn-chunky bg-green text-on-green px-6 py-2.5 rounded-xl text-base flex items-center gap-2 flex-1 sm:flex-initial">
+                        <i data-lucide="play" class="w-4 h-4"></i>
+                        <span id="start-btn-label">Start Game</span>
                     </button>
                 </div>
             </div>
+        </section>
+    </main>
 
-            <div class="flex flex-col gap-3">
-                <button id="start-btn"
-                    class="w-full bg-[#00E676] hover:bg-[#00d66c] text-slate-900 neo-border rounded-2xl py-4 font-display font-bold text-xl neo-shadow-sm neo-btn flex items-center justify-center gap-2">
-                    <i data-lucide="play" class="w-6 h-6 fill-slate-900"></i> START GAME
+    <!-- NON-DESTRUCTIVE ROUND OVER / WINNER MODAL -->
+    <div id="result-modal" class="kk-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="glass-surface max-w-sm w-full p-6 text-center space-y-4">
+            <div class="inline-flex w-14 h-14 rounded-2xl bg-pink text-on-pink border-3 border-line shadow-hard-sm items-center justify-center mx-auto">
+                <i data-lucide="award" class="w-7 h-7"></i>
+            </div>
+            <div>
+                <h2 id="modal-title" class="text-2xl font-heading font-bold uppercase text-ink">Round Complete!</h2>
+                <p id="modal-desc" class="text-sm font-bold text-ink-muted mt-1 leading-relaxed">Great run!</p>
+            </div>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" id="close-result-btn" onclick="closeResultModal()" class="btn-chunky bg-card text-ink px-4 py-2.5 rounded-xl text-sm flex-1">
+                    Close
                 </button>
-                <button onclick="openSetup()"
-                    class="w-full bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 neo-border rounded-2xl py-3 font-display font-bold text-lg neo-shadow-sm neo-btn flex items-center justify-center gap-2">
-                    <i data-lucide="pencil" class="w-5 h-5"></i> CUSTOMIZE BLOCKS
+                <button type="button" id="play-again-btn" onclick="playAgainFromModal()" class="btn-chunky bg-green text-on-green px-5 py-2.5 rounded-xl text-sm flex-[2] flex items-center justify-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>Play Again</span>
                 </button>
             </div>
         </div>
     </div>
 
-    <div id="setup-modal"
-        class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-[60] hidden transition-opacity duration-300">
-        <div
-            class="bg-white dark:bg-slate-900 border-[3px] border-slate-900 dark:border-slate-500 rounded-[2.5rem] p-6 sm:p-8 neo-shadow max-w-5xl w-full mx-4 h-[90vh] flex flex-col min-h-0 overflow-hidden">
-            <div class="flex justify-between items-center mb-6 border-b-2 border-slate-100 dark:border-slate-700 pb-4">
-                <div>
-                    <h2 class="text-2xl font-display font-bold text-slate-900 dark:text-white">Classroom Setup</h2>
-                    <p class="text-sm text-slate-500 dark:text-slate-400 font-bold">Editing for: <span id="setup-mode-text"
-                            class="text-blue-600 dark:text-blue-400">2x2 Grid</span></p>
+    <!-- CUSTOMIZE SETUP MODAL -->
+    <div id="setup-modal" class="kk-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-modal-title">
+        <div class="setup-shell">
+            <div class="px-5 py-3.5 border-b-3 border-line bg-surface-muted flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h2 id="setup-modal-title" class="text-xl font-heading font-bold uppercase text-ink leading-none">Classroom Setup</h2>
+                        <p class="text-xs font-bold text-ink-muted mt-0.5">
+                            Editing: <span id="setup-mode-text" class="text-blue-ink">2×2 Grid (4 Pads)</span>
+                        </p>
+                    </div>
                 </div>
-                <button onclick="hideSetup()" class="p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"><i
-                        data-lucide="x" class="w-6 h-6"></i></button>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" id="bulk-import-btn" onclick="openBulkImport()"
+                        class="btn-chunky bg-orange text-on-orange px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+                        <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                        <span>Bulk Import Labels</span>
+                    </button>
+                    <button type="button" onclick="hideSetup()" aria-label="Close Setup"
+                        class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
             </div>
 
-            <div class="flex flex-col md:flex-row gap-4 flex-1 min-h-0">
-                <div id="sets-library-slot" class="shrink-0 min-h-0"></div>
-                <div id="setup-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 content-start flex-1 min-h-0 overflow-y-auto pr-2"></div>
+            <div class="setup-body">
+                <aside class="setup-library-pane">
+                    <div id="sets-library-slot" class="min-h-0"></div>
+                </aside>
+
+                <div class="setup-editor-pane p-4 sm:p-5 space-y-4">
+                    <!-- Game Mode, Speed & Teams Settings inside Setup -->
+                    <div class="p-3 rounded-2xl bg-surface-muted/80 border-2 border-line-muted space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Grid layout">
+                                <span class="text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted mr-1">Layout:</span>
+                                <button type="button" id="mode-2x2" class="seg-pill-btn is-active" data-setup-grid="2" onclick="switchSetupGrid(2)">2×2</button>
+                                <button type="button" id="mode-2x3" class="seg-pill-btn" data-setup-grid="6" onclick="switchSetupGrid(6)">2×3</button>
+                                <button type="button" id="mode-3x3" class="seg-pill-btn" data-setup-grid="3" onclick="switchSetupGrid(3)">3×3</button>
+                            </div>
+
+                            <select id="team-mode-select" aria-label="Team mode" onchange="setTeamCount(this.value)"
+                                class="px-2.5 py-1.5 rounded-xl border-2 border-line bg-card text-ink font-heading font-bold text-xs cursor-pointer">
+                                <option value="1">Solo</option>
+                                <option value="2">2 Teams</option>
+                                <option value="3">3 Teams</option>
+                                <option value="4">4 Teams</option>
+                            </select>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line-muted">
+                            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Play mode">
+                                <button type="button" class="seg-pill-btn is-active" data-play-mode="classic" onclick="setPlayMode('classic')">Classic</button>
+                                <button type="button" class="seg-pill-btn" data-play-mode="reverse" onclick="setPlayMode('reverse')">Reverse</button>
+                                <button type="button" class="seg-pill-btn" data-play-mode="listen" onclick="setPlayMode('listen')">Listen &amp; Tap</button>
+                                <label id="audio-only-wrap" class="is-hidden inline-flex items-center gap-1.5 text-xs font-heading font-bold text-ink px-2.5 py-1 rounded-lg bg-card border-2 border-line cursor-pointer">
+                                    <input type="checkbox" id="audio-only-toggle" class="w-3.5 h-3.5 accent-blue cursor-pointer" />
+                                    <span>No Flash</span>
+                                </label>
+                            </div>
+
+                            <div class="inline-flex items-center gap-1" role="group" aria-label="Playback speed">
+                                <button type="button" class="seg-pill-btn" data-speed="slow" onclick="setSpeed('slow')">Slow</button>
+                                <button type="button" class="seg-pill-btn is-active" data-speed="normal" onclick="setSpeed('normal')">Normal</button>
+                                <button type="button" class="seg-pill-btn" data-speed="fast" onclick="setSpeed('fast')">Fast</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted">Quick Labels:</span>
+                            <button type="button" class="preset-pill-btn" onclick="applyLabelPreset('colors')">Colors</button>
+                            <button type="button" class="preset-pill-btn" onclick="applyLabelPreset('animals')">Animals</button>
+                            <button type="button" class="preset-pill-btn" onclick="applyLabelPreset('verbs')">Verbs</button>
+                            <button type="button" class="preset-pill-btn" onclick="applyLabelPreset('classroom')">Classroom</button>
+                        </div>
+                    </div>
+
+                    <div id="setup-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+                </div>
             </div>
 
-            <div class="flex flex-col sm:flex-row gap-3 mt-auto pt-4 border-t-2 border-slate-100 dark:border-slate-700">
-                <button onclick="clearData()"
-                    class="px-6 py-4 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-300 border-2 border-red-200 dark:border-red-700 hover:border-red-600 rounded-2xl font-bold text-sm transition-colors flex items-center justify-center gap-2">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i> Reset
+            <div class="px-5 py-3.5 border-t-3 border-line bg-surface-muted flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+                <button type="button" onclick="clearData()" class="btn-chunky bg-card text-ink px-4 py-2.5 rounded-xl text-sm flex items-center gap-1.5">
+                    <i data-lucide="trash-2" class="w-4 h-4 text-pink"></i>
+                    <span>Reset Pads</span>
                 </button>
-                <button onclick="saveSetup()" id="save-btn"
-                    class="flex-1 bg-[#2979FF] text-white neo-border rounded-2xl py-4 font-display font-bold text-xl neo-shadow-sm neo-btn flex items-center justify-center gap-2">
-                    <i data-lucide="save" class="w-5 h-5"></i> SAVE CHANGES
-                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="hideSetup()" class="btn-chunky bg-card text-ink px-5 py-2.5 rounded-xl text-sm">
+                        Cancel
+                    </button>
+                    <button type="button" onclick="saveSetup()" id="save-btn"
+                        class="btn-chunky bg-blue text-on-blue px-7 py-2.5 rounded-xl text-sm sm:text-base flex items-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Save Changes</span>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 
-    <script>
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-
-        function playTone(freq, type = 'sine', duration = 0.4) {
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-
-            gain.gain.setValueAtTime(0, audioCtx.currentTime);
-            gain.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + 0.05);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start();
-            osc.stop(audioCtx.currentTime + duration + 0.05);
-        }
-
-        function playGameOverSound() {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.8);
-
-            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-            gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.8);
-
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start();
-            osc.stop(audioCtx.currentTime + 0.8);
-        }
-
-        function playLevelUpSound() {
-            const now = audioCtx.currentTime;
-            playTone(523.25, 'triangle', 0.2); // C5
-            setTimeout(() => playTone(659.25, 'triangle', 0.2), 100); // E5
-            setTimeout(() => playTone(783.99, 'triangle', 0.4), 200); // G5
-        }
-    </script>
-
-    <script>
-        const DB_NAME = 'MemoryBlockKlassKitDB_V2';
-        const DB_VERSION = 2; // Bumped for images store
-        const STORE_NAME = 'settings';
-        const IMG_STORE = 'images';
-        const LEGACY_MB_IDB_HASH = '0f374bd6';
-        let dataBase;
-        let dbInitPromise = null;
-
-        function _hashDbName(str) {
-            let h = 0x811c9dc5;
-            for (let i = 0; i < str.length; i++) {
-                h ^= str.charCodeAt(i);
-                h = Math.imul(h, 0x01000193);
-            }
-            return (h >>> 0).toString(16).padStart(8, '0');
-        }
-
-        async function migrateLegacyMemoryBlockDB(targetDb) {
-            try {
-                const migFlag = 'kk_mb_idb_migrated_' + targetDb.name;
-                if (localStorage.getItem(migFlag) === '1') return;
-                if (!indexedDB.databases) return;
-                const CLOUD_PREFIX = 'kk_cloud_';
-                const isCloudDb = targetDb.name.startsWith(CLOUD_PREFIX);
-                const dbs = await indexedDB.databases();
-                const legacyInfo = dbs.find((db) => {
-                    if (!db || !db.name) return false;
-                    if (isCloudDb) {
-                        return db.name.startsWith(CLOUD_PREFIX) &&
-                            _hashDbName(db.name.slice(CLOUD_PREFIX.length)) === LEGACY_MB_IDB_HASH;
-                    }
-                    return !db.name.startsWith(CLOUD_PREFIX) && _hashDbName(db.name) === LEGACY_MB_IDB_HASH;
-                });
-                if (!legacyInfo) {
-                    localStorage.setItem(migFlag, '1');
-                    return;
-                }
-                const nativeOpen = window.__kkNativeIdbOpen || indexedDB.open;
-                const oldDb = await new Promise((resolve, reject) => {
-                    const req = nativeOpen.call(indexedDB, legacyInfo.name);
-                    req.onsuccess = (ev) => resolve(ev.target.result);
-                    req.onerror = (ev) => reject(ev.target.error);
-                });
-                const stores = [STORE_NAME, IMG_STORE].filter(
-                    (s) => oldDb.objectStoreNames.contains(s) && targetDb.objectStoreNames.contains(s)
-                );
-                for (const storeName of stores) {
-                    const entries = await new Promise((resolve, reject) => {
-                        const tx = oldDb.transaction(storeName, 'readonly');
-                        const store = tx.objectStore(storeName);
-                        const keysReq = store.getAllKeys();
-                        const valsReq = store.getAll();
-                        tx.oncomplete = () => {
-                            const keys = keysReq.result || [];
-                            const vals = valsReq.result || [];
-                            resolve(keys.map((k, i) => [k, vals[i]]));
-                        };
-                        tx.onerror = (ev) => reject(ev.target.error);
-                    });
-                    if (entries.length > 0) {
-                        await new Promise((resolve, reject) => {
-                            const tx = targetDb.transaction(storeName, 'readwrite');
-                            const store = tx.objectStore(storeName);
-                            for (const [k, v] of entries) {
-                                const checkReq = store.getKey(k);
-                                checkReq.onsuccess = () => {
-                                    if (checkReq.result === undefined) {
-                                        store.put(v, k);
-                                    }
-                                };
-                            }
-                            tx.oncomplete = () => resolve();
-                            tx.onerror = (ev) => reject(ev.target.error);
-                        });
-                    }
-                }
-                oldDb.close();
-                localStorage.setItem(migFlag, '1');
-            } catch (err) {
-                console.warn('[MemoryBlock] Legacy DB migration skipped:', err);
-            }
-        }
-
-        function initDB() {
-            if (dbInitPromise) return dbInitPromise;
-            dbInitPromise = new Promise((resolve, reject) => {
-                const request = indexedDB.open(DB_NAME, DB_VERSION);
-                request.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains(STORE_NAME)) {
-                        db.createObjectStore(STORE_NAME);
-                    }
-                    if (!db.objectStoreNames.contains(IMG_STORE)) {
-                        db.createObjectStore(IMG_STORE);
-                    }
-                };
-                request.onsuccess = async (e) => {
-                    dataBase = e.target.result;
-                    await migrateLegacyMemoryBlockDB(dataBase);
-                    resolve(dataBase);
-                };
-                request.onerror = (e) => {
-                    dbInitPromise = null;
-                    reject(e.target.error);
-                };
-            });
-            return dbInitPromise;
-        }
-
-        async function getImg(url) {
-            try {
-                const db = await initDB();
-                return new Promise((res) => {
-                    const r = db.transaction(IMG_STORE, 'readonly').objectStore(IMG_STORE).get(url);
-                    r.onsuccess = () => res(r.result);
-                    r.onerror = () => res(null);
-                });
-            } catch(e) { return null; }
-        }
-
-        async function putImg(url, blob) {
-            const db = await initDB();
-            return new Promise((resolve, reject) => {
-                const transaction = db.transaction(IMG_STORE, 'readwrite');
-                transaction.objectStore(IMG_STORE).put(blob, url);
-                transaction.oncomplete = () => resolve();
-                transaction.onerror = () => reject(transaction.error || new Error('Image storage failed'));
-                transaction.onabort = () => reject(transaction.error || new Error('Image storage was aborted'));
-            });
-        }
-
-        const blobCache = new Map();
-
-        const IDB_IMG_PREFIX = 'kk_idb_img:';
-        const refToData = new Map();
-        const dataToRef = new Map();
-
-        // Local (guest) images are kept in IndexedDB so saved sets only store a short reference.
-        async function externalizeImg(val) {
-            if (typeof val !== 'string' || !val.startsWith('data:')) return val || '';
-            const existing = dataToRef.get(val);
-            if (existing) return existing;
-            const ref = IDB_IMG_PREFIX + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
-            await putImg(ref, val);
-            dataToRef.set(val, ref);
-            refToData.set(ref, val);
-            return ref;
-        }
-
-        async function resolveAndCache(url) {
-            if (typeof url === 'string' && url.startsWith(IDB_IMG_PREFIX)) {
-                if (refToData.has(url)) return refToData.get(url);
-                const stored = await getImg(url);
-                if (typeof stored === 'string' && stored) {
-                    refToData.set(url, stored);
-                    dataToRef.set(stored, url);
-                    return stored;
-                }
-                return '';
-            }
-            if (!url || !url.includes('klasskit-media')) return url;
-            if (blobCache.has(url)) return blobCache.get(url);
-
-            // 1. Check IDB
-            const cachedBlob = await getImg(url);
-            if (cachedBlob) {
-                const bUrl = URL.createObjectURL(cachedBlob);
-                blobCache.set(url, bUrl);
-                return bUrl;
-            }
-
-            // 2. Fetch from Cloud and Cache
-            try {
-                const signedUrl = await resolveMediaUrl(url);
-                const resp = await fetch(signedUrl);
-                const blob = await resp.blob();
-                
-                await putImg(url, blob);
-                const bUrl = URL.createObjectURL(blob);
-                blobCache.set(url, bUrl);
-                return bUrl;
-            } catch (e) {
-                console.warn("Cloud cache failed", e);
-                return url;
-            }
-        }
-
-        async function saveSettings(settings) {
-            return new Promise((resolve, reject) => {
-                const transaction = dataBase.transaction([STORE_NAME], 'readwrite');
-                transaction.objectStore(STORE_NAME).put(settings, 'current_config');
-                transaction.oncomplete = () => resolve();
-                transaction.onerror = () => reject(transaction.error);
-                transaction.onabort = () => reject(transaction.error);
-            });
-        }
-
-        function loadSettings() {
-            return new Promise((resolve) => {
-                const transaction = dataBase.transaction([STORE_NAME], 'readonly');
-                const store = transaction.objectStore(STORE_NAME);
-                const request = store.get('current_config');
-                request.onsuccess = () => resolve(request.result || {});
-                request.onerror = () => resolve({});
-            });
-        }
-
-        function clearSettings() {
-            const transaction = dataBase.transaction([STORE_NAME], 'readwrite');
-            const store = transaction.objectStore(STORE_NAME);
-            store.clear();
-        }
-    </script>
-
-    <script>
-        lucide.createIcons();
-
-        // --- Configuration ---
-        // Expanded Palette for 3x3 Grid
-        const ALL_COLORS = {
-            pink: { id: 'pink', hex: '#FF6B95', freq: 329.63, label: 'Pink', cls: 'pad-pink' },
-            orange: { id: 'orange', hex: '#FF8C42', freq: 261.63, label: 'Orange', cls: 'pad-orange' },
-            green: { id: 'green', hex: '#00E676', freq: 392.00, label: 'Green', cls: 'pad-green' },
-            blue: { id: 'blue', hex: '#2979FF', freq: 523.25, label: 'Blue', cls: 'pad-blue' },
-            purple: { id: 'purple', hex: '#d946ef', freq: 587.33, label: 'Purple', cls: 'pad-purple' }, // D5
-            yellow: { id: 'yellow', hex: '#facc15', freq: 659.25, label: 'Yellow', cls: 'pad-yellow' }, // E5
-            red: { id: 'red', hex: '#ef4444', freq: 440.00, label: 'Red', cls: 'pad-red' },    // A4
-            teal: { id: 'teal', hex: '#14b8a6', freq: 493.88, label: 'Teal', cls: 'pad-teal' },   // B4
-            indigo: { id: 'indigo', hex: '#6366f1', freq: 698.46, label: 'Indigo', cls: 'pad-indigo' }  // F5
-        };
-
-        // Define Grid Layouts
-        const GRIDS = {
-            2: ['pink', 'orange', 'green', 'blue'],
-            3: ['pink', 'orange', 'green', 'blue', 'purple', 'yellow', 'red', 'teal', 'indigo']
-        };
-
-        let gridSize = 2; // Default 2x2
-        let currentColors = GRIDS[2];
-        let gameSequence = [];
-        let userClickedPattern = [];
-        let started = false;
-        let canClick = false;
-        let level = 0;
-        let gameVersion = 0;
-
-        // Stores text/images. Keys match IDs in ALL_COLORS
-        let customData = {};
-        let draftData = null;
-        let draftFiles = {};
-        let draftVersion = 0;
-        let pendingImages = 0;
-        let setsLib = null;
-        let isHydrating = true;
-
-        // --- DOM Elements ---
-        const modal = document.getElementById('modal-overlay');
-        const setupModal = document.getElementById('setup-modal');
-        const startBtn = document.getElementById('start-btn');
-        const gameContainer = document.getElementById('game-container');
-        const padGrid = document.getElementById('pad-grid');
-        const levelTitle = document.getElementById('level-title');
-        const scoreDisplay = document.getElementById('score');
-        const statusText = document.getElementById('status-text');
-        const turnIndicator = document.getElementById('turn-indicator');
-        const turnText = document.getElementById('turn-text');
-        const statusBar = document.getElementById('status-bar');
-        const setupGrid = document.getElementById('setup-grid');
-
-        function normalizeWorkspace(ws) {
-            const size = Number(ws?.gridSize) === 3 ? 3 : 2;
-            const data = ws?.customData && typeof ws.customData === 'object' ? ws.customData : {};
-            const modes = data['2'] || data['3'] ? data : { [size]: data };
-            const clean = JSON.parse(JSON.stringify({ 2: modes[2] || {}, 3: modes[3] || {} }));
-            return { gridSize: size, customData: clean };
-        }
-
-        async function normalizeWorkspaceImages(ws) {
-            const normalized = normalizeWorkspace(ws);
-            for (const mode of [2, 3]) {
-                for (const item of Object.values(normalized.customData[mode])) {
-                    if (item && typeof item.img === 'string') item.img = await externalizeImg(item.img);
-                }
-            }
-            return normalized;
-        }
-
-        function getWorkspace() {
-            return normalizeWorkspace({ gridSize, customData: draftData || customData });
-        }
-
-        async function applyWorkspace(ws, { source } = {}) {
-            const previousHydrating = isHydrating;
-            isHydrating = true;
-            try {
-                const normalized = await normalizeWorkspaceImages(ws);
-                if (started && normalized.gridSize !== gridSize) {
-                    gameVersion++;
-                    started = false;
-                    canClick = false;
-                    gameContainer.classList.add('hidden');
-                    modal.classList.remove('hidden');
-                }
-                customData = normalized.customData;
-                draftVersion++;
-                draftFiles = {};
-                draftData = setupModal.classList.contains('hidden') ? null : normalized.customData;
-                setMode(normalized.gridSize);
-                if (draftData) {
-                    renderSetupInputs();
-                    updateSetupModeText();
-                }
-                renderGameGrid();
-                if (source !== 'initial') await saveSettings(customData);
-            } catch (error) {
-                console.error('Could not persist workspace image', error);
-                showToast('Could not load this set because an image could not be saved locally.', 'error');
-                throw error;
-            } finally {
-                isHydrating = previousHydrating;
-            }
-        }
-
-        function legacyCloudFields() {
-            const data = normalizeWorkspace({ gridSize, customData }).customData;
-            for (const mode of [2, 3]) {
-                for (const item of Object.values(data[mode])) {
-                    item.img = typeof item.img === 'string' && item.img.startsWith('http') ? item.img : '';
-                }
-            }
-            return { gridSize, customData: data };
-        }
-
-        function cloudSafeWorkspace(workspace) {
-            const data = normalizeWorkspace(workspace);
-            for (const mode of [2, 3]) {
-                for (const item of Object.values(data.customData[mode])) {
-                    item.img = typeof item.img === 'string' && item.img.startsWith('http') ? item.img : '';
-                }
-            }
-            return data;
-        }
-
-        // --- Initialization ---
-        window.onload = async () => {
-            await requireAuth();
-            try {
-                await initDB();
-                const cloudData = await loadProgress('memory_block');
-                const saved = cloudData || { gridSize: 2, customData: await loadSettings() };
-                const legacyWorkspace = normalizeWorkspace(saved);
-                await applyWorkspace(legacyWorkspace, { source: 'initial' });
-                if (window.KlassKitSets?.create) {
-                    setsLib = window.KlassKitSets.create({
-                        id: 'memory-block', appId: 'memory-block', title: 'Saved Block Sets',
-                        accentColor: 'blue', unitLabel: 'set', unitLabelPlural: 'sets',
-                        untitledLabel: 'Untitled Set', unsavedSessionLabel: 'Unsaved Set',
-                        mountBar: '#sets-library-slot', inlineLibrary: true, enableCtrlS: true,
-                        storageKey: 'kk_memory_block_ws', libraryKey: 'kk_memory_block_sets',
-                        metaKey: 'kk_memory_block_meta', cloudToolKey: 'memory_block',
-                        useToolSetsTable: true,
-                        prepareCloudSet: (s) => ({ ...s, ...cloudSafeWorkspace(s) }),
-                        getWorkspace,
-                        serializeSet: (ws) => normalizeWorkspace(ws),
-                        deserializeSet: (rec) => normalizeWorkspace(rec),
-                        getSetMeta: (rec) => `${Number(rec.gridSize) === 3 ? '3×3' : '2×2'} grid`,
-                        isWorkspacePristine: (ws) => {
-                            const data = normalizeWorkspace(ws).customData;
-                            return [2, 3].every(mode => Object.values(data[mode]).every(item => !item.text && !item.img));
-                        },
-                        applyWorkspace,
-                        createBlankWorkspace: () => applyWorkspace({ gridSize: 2, customData: { 2: {}, 3: {} } }),
-                        legacyImport: async () => ({ sets: [] }),
-                        parseCloudPayload: (raw) => ({
-                            workspace: raw.workspace || null, sets: raw.sets || [],
-                            meta: raw.meta, deletedIds: raw.deletedIds
-                        }),
-                        buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
-                            if (useToolSetsTable) {
-                                return {
-                                    ...legacyCloudFields(),
-                                    workspace: cloudSafeWorkspace(workspace),
-                                    meta,
-                                    deletedIds
-                                };
-                            }
-                            return {
-                                ...legacyCloudFields(),
-                                workspace: cloudSafeWorkspace(workspace),
-                                sets: (sets || []).map((set) => ({ ...set, ...cloudSafeWorkspace(set) })),
-                                meta,
-                                deletedIds
-                            };
-                        }
-                    });
-                    const boot = setsLib.initLocal();
-                    if (boot?.workspace) await applyWorkspace(boot.workspace);
-                    setsLib.renderBar();
-                    await setsLib.runLegacyImport();
-                    await setsLib.syncFromCloud();
-                    if (!boot?.workspace) setsLib.flush();
-                }
-            } catch (err) {
-                console.error('DB Error', err);
-            } finally {
-                isHydrating = false;
-            }
-        };
-
-        function syncToCloud() {
-            if (isHydrating) return;
-            if (setsLib) {
-                setsLib.markDirty();
-            } else {
-                if (window.syncTimeout) clearTimeout(window.syncTimeout);
-                window.syncTimeout = setTimeout(() => saveProgress('memory_block', legacyCloudFields()), 2000);
-            }
-        }
-
-        // --- Mode Switching ---
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme_memory-block', isDark ? 'dark' : 'light');
-        }
-
-        function setMode(size) {
-            gridSize = size;
-            currentColors = GRIDS[size];
-
-            // Update Toggle UI
-            const btn2 = document.getElementById('mode-2x2');
-            const btn3 = document.getElementById('mode-3x3');
-            const activeClass = "border-slate-900 dark:border-slate-400 bg-[#2979FF] text-white shadow-[2px_2px_0px_0px_rgba(30,41,59,1)] dark:shadow-[2px_2px_0px_0px_#000000]";
-            const inactiveClass = "border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-300 hover:border-slate-400";
-
-            if (size === 2) {
-                btn2.className = `flex-1 py-2 rounded-lg font-bold text-sm border-2 transition-all ${activeClass}`;
-                btn3.className = `flex-1 py-2 rounded-lg font-bold text-sm border-2 transition-all ${inactiveClass}`;
-            } else {
-                btn2.className = `flex-1 py-2 rounded-lg font-bold text-sm border-2 transition-all ${inactiveClass}`;
-                btn3.className = `flex-1 py-2 rounded-lg font-bold text-sm border-2 transition-all ${activeClass}`;
-            }
-            syncToCloud();
-        }
-
-        // --- Rendering ---
-        function renderGameGrid() {
-            padGrid.innerHTML = '';
-
-            if (gridSize === 2) {
-                padGrid.className = "grid grid-cols-2 gap-4 sm:gap-6 aspect-square mb-8";
-            } else {
-                padGrid.className = "grid grid-cols-3 gap-3 sm:gap-4 aspect-square mb-8";
-            }
-
-            currentColors.forEach(colorKey => {
-                const config = ALL_COLORS[colorKey];
-                const modeData = customData[gridSize] || {};
-                const data = modeData[colorKey] || { text: "", img: "" };
-
-                const btn = document.createElement('button');
-                btn.id = colorKey;
-                btn.className = `${config.cls} border-[3px] rounded-[1.5rem] sm:rounded-[2rem] neo-shadow transition-transform hover:-translate-y-1 active:active-pad h-full w-full overflow-hidden relative group`;
-
-                // Add click handler specifically
-                btn.onclick = () => handlePadClick(colorKey);
-
-                const contentDiv = document.createElement('div');
-                contentDiv.className = "pad-content";
-
-                // Image
-                const img = document.createElement('img');
-                img.id = `img-display-${colorKey}`;
-                img.className = "pad-img mb-2 transition-transform group-hover:scale-105 " + (data.img ? "" : "hidden");
-                if (data.img) {
-                    resolveAndCache(data.img).then(url => {
-                        img.src = url;
-                    });
-                }
-
-                // Text
-                const span = document.createElement('span');
-                span.id = `text-display-${colorKey}`;
-                span.className = "text-white font-display font-bold text-md sm:text-xl drop-shadow-md tracking-wide uppercase";
-                span.innerText = data.text || '';
-
-                contentDiv.appendChild(img);
-                contentDiv.appendChild(span);
-                btn.appendChild(contentDiv);
-                padGrid.appendChild(btn);
-            });
-        }
-
-        // --- Game Logic ---
-        startBtn.addEventListener('click', () => {
-            renderGameGrid(); // Build grid based on selected mode
-            modal.classList.add('hidden');
-            gameContainer.classList.remove('hidden');
-            resetGame();
-            nextSequence();
-        });
-
-        function handlePadClick(colorKey) {
-            if (!started || !canClick) return;
-
-            userClickedPattern.push(colorKey);
-            animatePress(colorKey);
-            playTone(ALL_COLORS[colorKey].freq);
-
-            checkAnswer(userClickedPattern.length - 1);
-        }
-
-        function checkAnswer(currentLevel) {
-            if (gameSequence[currentLevel] === userClickedPattern[currentLevel]) {
-                if (userClickedPattern.length === gameSequence.length) {
-                    canClick = false;
-                    playLevelUpSound();
-                    statusBar.innerHTML = `<span class="text-[#00E676] flex items-center gap-2"><i data-lucide="check-circle" class="w-5 h-5"></i> Great Job!</span>`;
-                    lucide.createIcons();
-                    const version = gameVersion;
-                    setTimeout(() => { if (version === gameVersion) nextSequence(); }, 1200);
-                }
-            } else {
-                handleGameOver();
-            }
-        }
-
-        function nextSequence() {
-            userClickedPattern = [];
-            level++;
-            levelTitle.innerText = "Level " + level;
-            scoreDisplay.innerText = level - 1;
-            setTurn(false);
-
-            const randomIdx = Math.floor(Math.random() * currentColors.length);
-            const randomColor = currentColors[randomIdx];
-            gameSequence.push(randomColor);
-
-            const speed = Math.max(300, 800 - (level * 40));
-
-            const version = gameVersion;
-            setTimeout(() => {
-                if (version !== gameVersion) return;
-                let i = 0;
-                const interval = setInterval(() => {
-                    if (version !== gameVersion) { clearInterval(interval); return; }
-                    flashButton(gameSequence[i]);
-                    playTone(ALL_COLORS[gameSequence[i]].freq);
-                    i++;
-                    if (i >= gameSequence.length) {
-                        clearInterval(interval);
-                        setTimeout(() => { if (version === gameVersion) setTurn(true); }, speed);
-                    }
-                }, speed);
-            }, 800);
-        }
-
-        // --- Setup Logic ---
-        function openSetup() {
-            draftVersion++;
-            draftData = normalizeWorkspace({ gridSize, customData }).customData;
-            draftFiles = {};
-            renderSetupInputs();
-            updateSetupModeText();
-            setupModal.classList.remove('hidden');
-        }
-
-        function updateSetupModeText() {
-            document.getElementById('setup-mode-text').innerText = gridSize === 2 ? "2x2 Grid (Easy)" : "3x3 Grid (Hard)";
-        }
-
-        function hideSetup() {
-            const changed = draftData && JSON.stringify(draftData) !== JSON.stringify(customData);
-            draftVersion++;
-            draftData = null;
-            draftFiles = {};
-            setupModal.classList.add('hidden');
-            if (changed) syncToCloud();
-        }
-
-        function renderSetupInputs() {
-            setupGrid.innerHTML = '';
-            // Only show inputs for the colors used in the current difficulty
-            currentColors.forEach(key => {
-                const config = ALL_COLORS[key];
-                const modeData = (draftData || customData)[gridSize] || {};
-                const data = modeData[key] || { text: "", img: "" };
-
-                // Card HTML
-                const div = document.createElement('div');
-                div.className = `p-4 rounded-2xl border-2 border-slate-900 dark:border-slate-500 bg-slate-50 dark:bg-slate-800 relative group flex flex-col items-center`;
-                // Add slight tint based on color
-                div.style.backgroundColor = config.hex + '15'; // 15 = low opacity hex
-
-                div.innerHTML = `
-                    <div class="flex items-center gap-2 mb-3 w-full">
-                        <div class="w-4 h-4 rounded-full border border-slate-900 dark:border-slate-400" style="background-color: ${config.hex}"></div>
-                        <span class="font-bold text-slate-900 dark:text-white">${config.label} Block</span>
-                    </div>
-                    
-                    <div id="preview-${key}" class="w-full aspect-square rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600 mb-3 overflow-hidden flex items-center justify-center bg-white/50 dark:bg-slate-900/60">
-                        ${data.img ? `<img src="" class="w-full h-full object-cover">` : `<i data-lucide="image" class="w-8 h-8 text-slate-300 dark:text-slate-600"></i>`}
-                    </div>
-
-                    <input type="text" id="input-text-${key}" placeholder="e.g. Word" class="w-full border-2 border-slate-200 dark:border-slate-600 focus:border-slate-900 dark:focus:border-slate-400 rounded-xl p-2 mb-3 text-sm font-bold text-slate-700 dark:text-white focus:outline-none transition-colors bg-white dark:bg-slate-900">
-                    
-                    <div class="file-input-wrapper w-full">
-                        <button class="w-full bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-600 hover:border-slate-900 dark:hover:border-slate-400 text-slate-600 dark:text-slate-300 rounded-xl py-2 text-xs font-bold flex items-center justify-center gap-2 transition-colors">
-                            <i data-lucide="image-plus" class="w-4 h-4"></i> <span id="label-${key}">${data.img ? 'Change Image' : 'Upload Image'}</span>
-                        </button>
-                        <input type="file" id="input-img-${key}" accept="image/*" onchange="updateFileLabel('${key}')">
-                    </div>
-                `;
-                setupGrid.appendChild(div);
-                const textInput = div.querySelector(`#input-text-${key}`);
-                textInput.value = data.text || '';
-                textInput.addEventListener('input', () => {
-                    if (!draftData[gridSize][key]) draftData[gridSize][key] = {};
-                    draftData[gridSize][key].text = textInput.value;
-                    syncToCloud();
-                });
-
-                // Resolve preview image if exists
-                if (data.img) {
-                    const pImg = div.querySelector('img');
-                    resolveAndCache(data.img).then(url => { if (pImg) pImg.src = url; });
-                }
-            });
-            lucide.createIcons();
-        }
-
-        function updateFileLabel(key) {
-            const input = document.getElementById(`input-img-${key}`);
-            const file = input.files?.[0];
-            if (!file) return;
-            const version = draftVersion;
-            const mode = gridSize;
-            const reader = new FileReader();
-            pendingImages++;
-            document.getElementById('sets-library-slot').inert = true;
-            document.getElementById('save-btn').disabled = true;
-            const finish = () => {
-                pendingImages--;
-                if (!pendingImages) {
-                    document.getElementById('sets-library-slot').inert = false;
-                    document.getElementById('save-btn').disabled = false;
-                }
-            };
-            reader.onload = async () => {
-                try {
-                    if (version !== draftVersion || !draftData || input.files?.[0] !== file) return;
-                    const imageRef = await externalizeImg(reader.result);
-                    if (version !== draftVersion || !draftData || input.files?.[0] !== file) return;
-                    if (!draftData[mode][key]) draftData[mode][key] = {};
-                    draftData[mode][key].img = imageRef;
-                    draftFiles[key] = file;
-                    document.getElementById(`label-${key}`).innerText = 'New Image Selected';
-                    syncToCloud();
-                } catch (error) {
-                    console.error('Could not save image locally', error);
-                    showToast('Could not save image locally. Please try again.', 'error');
-                } finally {
-                    finish();
-                }
-            };
-            reader.onerror = () => {
-                showToast('Could not read image', 'error');
-                finish();
-            };
-            reader.onabort = () => {
-                showToast('Image reading was cancelled', 'error');
-                finish();
-            };
-            reader.readAsDataURL(file);
-        }
-
-        async function saveSetup() {
-            if (pendingImages || !draftData) return;
-            const saveBtn = document.getElementById('save-btn');
-            const version = draftVersion;
-            const mode = gridSize;
-            const nextData = normalizeWorkspace({ gridSize, customData: draftData }).customData;
-            const files = { ...draftFiles };
-            saveBtn.disabled = true;
-            setupGrid.inert = true;
-            document.getElementById('sets-library-slot').inert = true;
-            saveBtn.innerHTML = `<i data-lucide="loader-2" class="animate-spin w-5 h-5"></i> Saving...`;
-            lucide.createIcons();
-            try {
-                const user = await getCloudUser();
-                if (user) {
-                    const uploads = await Promise.allSettled(Object.entries(files).map(
-                        ([key, file]) => uploadMedia(file, 'memory_block', setsLib?.getActiveId() || 'workspace')
-                    ));
-                    const failedUpload = uploads.find((result) => result.status === 'rejected');
-                    if (failedUpload) {
-                        console.error('Image upload failed', failedUpload.reason);
-                        showToast('Could not upload image. Please try again.', 'error');
-                        return;
-                    }
-                    Object.entries(files).forEach(([key], index) => {
-                        nextData[mode][key].img = uploads[index].value;
-                    });
-                }
-                if (version !== draftVersion) return;
-                customData = nextData;
-                draftData = normalizeWorkspace({ gridSize, customData }).customData;
-                draftFiles = {};
-                await saveSettings(customData);
-                renderGameGrid();
-                syncToCloud();
-                hideSetup();
-            } finally {
-                saveBtn.disabled = false;
-                setupGrid.inert = false;
-                document.getElementById('sets-library-slot').inert = false;
-                saveBtn.innerHTML = `<i data-lucide="save" class="w-5 h-5"></i> SAVE CHANGES`;
-                lucide.createIcons();
-            }
-        }
-
-        async function clearData() {
-            const confirmed = await showConfirmModal("Reset all customizations for this mode? Saved sets and their images will be kept.", {
-                title: "Reset Data?",
-                confirmText: "Reset",
-                cancelText: "Cancel",
-                icon: "rotate-ccw",
-                iconColor: "red"
-            });
-            if (confirmed) {
-                draftVersion++;
-                draftFiles = {};
-                if (!customData[gridSize]) customData[gridSize] = {};
-                currentColors.forEach(k => {
-                    customData[gridSize][k] = { text: "", img: "" };
-                });
-                draftData = normalizeWorkspace({ gridSize, customData }).customData;
-                await saveSettings(customData);
-                syncToCloud();
-                renderSetupInputs();
-                renderGameGrid();
-                showToast("Cleared all data for this mode", "success");
-            }
-        }
-
-        // --- Visual Helpers ---
-        function setTurn(isPlayer) {
-            canClick = isPlayer;
-            if (isPlayer) {
-                turnIndicator.className = "w-3 h-3 rounded-full bg-[#00E676] border-2 border-slate-900 dark:border-slate-500 animate-pulse";
-                turnText.innerText = "YOUR TURN";
-                turnText.className = "text-[#00E676] font-bold uppercase tracking-wider text-xs";
-                statusText.innerText = "Repeat the pattern!";
-                statusBar.className = "flex-1 flex items-center justify-center gap-2 text-center text-slate-900 dark:text-white font-bold py-3 bg-white dark:bg-slate-800 rounded-xl border-2 border-slate-900 dark:border-slate-500 min-h-[56px] neo-shadow-sm";
-                gameContainer.classList.add('cursor-pointer');
-            } else {
-                turnIndicator.className = "w-3 h-3 rounded-full bg-red-500 border-2 border-slate-900 dark:border-slate-500";
-                turnText.innerText = "WAIT";
-                turnText.className = "text-red-500 font-bold uppercase tracking-wider text-xs";
-                statusText.innerText = "Watch carefully...";
-                statusBar.className = "flex-1 flex items-center justify-center gap-2 text-center text-slate-500 dark:text-slate-400 font-bold py-3 bg-slate-100 dark:bg-slate-800 rounded-xl border-2 border-slate-900 dark:border-slate-500 min-h-[56px]";
-                gameContainer.classList.remove('cursor-pointer');
-            }
-        }
-
-        function flashButton(id) {
-            const btn = document.getElementById(id);
-            if (btn) {
-                btn.classList.add("flash");
-                setTimeout(() => btn.classList.remove("flash"), 250);
-            }
-        }
-
-        function animatePress(id) {
-            const btn = document.getElementById(id);
-            if (btn) {
-                btn.classList.add("active-pad");
-                setTimeout(() => btn.classList.remove("active-pad"), 100);
-            }
-        }
-
-        function handleGameOver() {
-            canClick = false;
-            playGameOverSound();
-            gameContainer.classList.add("shake");
-            document.body.style.backgroundColor = "#fee2e2";
-
-            setTimeout(() => {
-                gameContainer.classList.remove("shake");
-                gameContainer.classList.add('hidden'); // Hide game
-                document.body.style.backgroundColor = "var(--chalk)";
-
-                document.getElementById('modal-title').innerText = "Game Over!";
-                document.getElementById('modal-desc').innerHTML = `Mode: <b>${gridSize}x${gridSize}</b><br>Score: <b>${level - 1}</b>`;
-                startBtn.innerHTML = `<i data-lucide="rotate-ccw" class="w-6 h-6"></i> PLAY AGAIN`;
-                lucide.createIcons();
-                modal.classList.remove('hidden');
-            }, 1000);
-            started = false;
-        }
-
-        function resetGame() {
-            gameVersion++;
-            level = 0;
-            gameSequence = [];
-            started = true;
-            userClickedPattern = [];
-        }
-    </script>
 </body>
 
 </html>

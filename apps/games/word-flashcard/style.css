@@ -1,0 +1,212 @@
+/* ============================================
+   FLASHCARDS - Digital Flashcard Suite
+   KlassKit Editorial Soft Brutalism + Glassmorphism
+   ============================================ */
+
+.is-hidden {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+/* --- Glassmorphic Surfaces --- */
+.glass-topbar {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 3px solid var(--border-primary);
+}
+
+.glass-surface {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 3px solid var(--border-primary);
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-xl);
+}
+
+.dark .glass-surface {
+  background: rgb(var(--surface-card-rgb) / 0.88);
+}
+
+/* --- Fullscreen Stage Mode --- */
+body.is-stage-fullscreen #stageMain {
+  padding: 0.75rem 1.25rem;
+}
+
+body.is-stage-fullscreen #game-screen {
+  max-width: 72rem;
+}
+
+body.is-stage-fullscreen .flashcard-face {
+  min-height: 380px;
+}
+
+/* --- 3-Mode Segmented Picker --- */
+.mode-segmented-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .mode-segmented-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.mode-tab-card {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-lg);
+  border: 2.5px solid var(--border-secondary);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.mode-tab-card:hover:not(.is-active) {
+  border-color: var(--color-blue);
+  transform: translateY(-1px);
+}
+
+.mode-tab-card.is-active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-color: var(--border-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+/* --- Preset Pills --- */
+.preset-pill-btn {
+  padding: 0.28rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-primary);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.preset-pill-btn:hover {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  transform: translateY(-1px);
+}
+
+/* --- 3D Flashcard Mechanics --- */
+.flashcard-scene {
+  perspective: 1400px;
+}
+
+.flashcard-scene.is-interactive {
+  cursor: pointer;
+}
+
+.flashcard-3d {
+  display: grid;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flashcard-3d.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flashcard-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  width: 100%;
+}
+
+.flashcard-face-front {
+  z-index: 2;
+}
+
+.flashcard-face-back {
+  transform: rotateY(180deg);
+  pointer-events: none;
+}
+
+.flashcard-3d.is-flipped .flashcard-face-front {
+  pointer-events: none;
+}
+
+.flashcard-3d.is-flipped .flashcard-face-back {
+  pointer-events: auto;
+}
+
+/* --- Card Visual Image --- */
+.card-stage-img {
+  max-height: 11rem;
+  max-width: 18rem;
+  object-fit: contain;
+  border-radius: var(--radius-lg);
+  border: 3px solid var(--border-primary);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-sm);
+  padding: 0.25rem;
+}
+
+/* --- Quick Peek Curtain --- */
+.peek-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border-radius: calc(var(--radius-xl) - 2px);
+  background: var(--bg-tertiary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  animation: wf-pop-in 0.2s ease-out;
+}
+
+.peek-curtain.hidden,
+.peek-curtain.is-hidden {
+  display: none !important;
+}
+
+/* --- Dynamic Word Typography --- */
+.word-display {
+  font-family: 'Fredoka', sans-serif;
+  color: var(--text-primary);
+  transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), color 0.2s ease;
+}
+
+.word-display.prep {
+  color: var(--orange-ink);
+}
+
+.word-display.active {
+  color: var(--text-primary);
+}
+
+.word-display.paused {
+  color: var(--pink-ink);
+}
+
+@keyframes wf-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

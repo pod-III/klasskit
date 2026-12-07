@@ -1,0 +1,345 @@
+/* ============================================
+   STORY ORDERING - Magnetic Sequencing Stage
+   KlassKit Editorial Soft Brutalism + Glassmorphism
+   ============================================ */
+
+.is-hidden {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+.glass-topbar {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 3px solid var(--border-primary);
+}
+
+.glass-surface {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 3px solid var(--border-primary);
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-xl);
+}
+
+.dark .glass-surface {
+  background: rgb(var(--surface-card-rgb) / 0.9);
+}
+
+body.is-stage-fullscreen #stageMain {
+  max-width: 72rem;
+  padding-top: 1rem;
+  padding-bottom: 1.5rem;
+}
+
+/* --- Modal Overlay --- */
+.kk-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  background: rgb(15 23 42 / 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.kk-modal-backdrop.open {
+  display: flex;
+}
+
+.kk-modal-backdrop.hidden {
+  display: none !important;
+}
+
+.setup-shell {
+  width: 100%;
+  max-width: 66rem;
+  max-height: calc(100dvh - 1.5rem);
+  background: var(--surface-card);
+  border: 4px solid var(--border-primary);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.setup-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.setup-library-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  max-height: 13.5rem;
+  padding: 0.9rem;
+  border-bottom: 3px solid var(--border-primary);
+  background: var(--bg-tertiary);
+}
+
+#sets-library-slot {
+  flex: 1;
+  min-height: 0;
+}
+
+.setup-editor-pane {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (min-width: 768px) {
+  .setup-shell {
+    height: min(44rem, calc(100dvh - 2rem));
+  }
+
+  .setup-body {
+    flex-direction: row;
+  }
+
+  .setup-library-pane {
+    flex: 0 0 21rem;
+    max-height: none;
+    border-bottom: 0;
+    border-right: 3px solid var(--border-primary);
+  }
+}
+
+/* --- Magnetic Timeline Rail & Sentence Cards --- */
+.timeline-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-left: 0.25rem;
+}
+
+.sentence-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 0.95rem;
+  background: var(--surface-card);
+  color: var(--text-primary);
+  border: 3px solid var(--border-primary);
+  border-left-width: 8px;
+  border-left-color: var(--color-orange);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.sentence-card:hover:not([data-locked="true"]) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.sentence-card.is-dragging {
+  opacity: 0.55;
+  transform: scale(0.98);
+  border-style: dashed;
+}
+
+.sentence-card.is-drop-target {
+  border-top: 4px solid var(--color-blue);
+  box-shadow: 0 -4px 0 var(--color-blue), var(--shadow-sm);
+}
+
+.sentence-card.is-selected {
+  border-color: var(--color-blue);
+  border-left-color: var(--color-blue);
+  background: rgb(var(--color-blue-rgb) / 0.1);
+  box-shadow: 0 0 0 3px rgb(var(--color-blue-rgb) / 0.28), var(--shadow-md);
+}
+
+.sentence-card[data-status="correct"] {
+  border-left-color: var(--color-green);
+  background: rgb(var(--color-green-rgb) / 0.12);
+}
+
+.sentence-card[data-locked="true"] {
+  cursor: default;
+}
+
+.sentence-card[data-status="wrong"] {
+  border-left-color: var(--color-pink);
+  background: rgb(var(--color-pink-rgb) / 0.1);
+  animation: cardShake 0.4s ease;
+}
+
+.sentence-card.is-speaking {
+  border-color: var(--color-orange);
+  box-shadow: 0 0 0 3px rgb(var(--color-orange-rgb) / 0.35), var(--shadow-md);
+}
+
+.slot-number-badge {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.7rem;
+  border: 2.5px solid var(--border-primary);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+.sentence-card.is-selected .slot-number-badge {
+  background: var(--color-blue);
+  color: var(--on-blue);
+}
+
+.sentence-card[data-status="correct"] .slot-number-badge {
+  background: var(--color-green);
+  color: var(--on-green);
+}
+
+.sentence-card[data-status="wrong"] .slot-number-badge {
+  background: var(--color-pink);
+  color: var(--on-pink);
+}
+
+.card-action-btn {
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 0.65rem;
+  border: 2px solid var(--border-primary);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s ease, background-color 0.12s ease, color 0.12s ease;
+  cursor: pointer;
+}
+
+.card-action-btn:hover:not(:disabled) {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  transform: translateY(-1px);
+}
+
+.card-action-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.connector-mark {
+  background: rgb(var(--color-orange-rgb) / 0.24);
+  color: inherit;
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.35rem;
+  border-bottom: 2px solid var(--color-orange);
+  font-weight: 900;
+}
+
+/* --- Preset & Control Pills --- */
+.preset-pill-btn {
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-primary);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.78rem;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.preset-pill-btn:hover {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  transform: translateY(-1px);
+}
+
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 2px solid var(--border-primary);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.toggle-chip.is-active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+}
+
+/* --- Message Pill --- */
+.message-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 0.85rem;
+  border: 2.5px solid var(--border-primary);
+  font-weight: 800;
+  font-size: 0.85rem;
+  box-shadow: var(--shadow-sm);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.message-pill[data-tone="default"] {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.message-pill[data-tone="info"] {
+  background: rgb(var(--color-blue-rgb) / 0.14);
+  color: var(--text-primary);
+  border-color: var(--color-blue);
+}
+
+.message-pill[data-tone="success"] {
+  background: var(--color-green);
+  color: var(--on-green);
+}
+
+.message-pill[data-tone="error"] {
+  background: var(--color-pink);
+  color: var(--on-pink);
+}
+
+@keyframes cardShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(6px); }
+  70% { transform: translateX(-4px); }
+}
+
+.animate-stage-shake {
+  animation: cardShake 0.42s ease;
+}

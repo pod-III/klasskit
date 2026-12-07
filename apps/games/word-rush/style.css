@@ -1,0 +1,215 @@
+/* ============================================
+   WORD RUSH - The Final Countdown Race
+   KlassKit Editorial Soft Brutalism + Glassmorphism
+   ============================================ */
+
+.is-hidden {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+.glass-topbar {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 3px solid var(--border-primary);
+}
+
+.glass-surface {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 3px solid var(--border-primary);
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-xl);
+}
+
+.dark .glass-surface {
+  background: rgb(var(--surface-card-rgb) / 0.88);
+}
+
+body.is-stage-fullscreen #stageMain {
+  max-width: 90rem;
+  padding: 0.75rem 1.25rem;
+}
+
+/* --- Range Slider --- */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 8px;
+  background: var(--bg-tertiary);
+  border-radius: 9999px;
+  border: 2px solid var(--border-primary);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 22px;
+  width: 22px;
+  border-radius: 9999px;
+  background: var(--color-pink);
+  border: 2.5px solid var(--border-primary);
+  margin-top: -9px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+
+input[type="range"]::-moz-range-track {
+  width: 100%;
+  height: 8px;
+  background: var(--bg-tertiary);
+  border-radius: 9999px;
+  border: 2px solid var(--border-primary);
+}
+
+input[type="range"]::-moz-range-thumb {
+  height: 22px;
+  width: 22px;
+  border-radius: 9999px;
+  background: var(--color-pink);
+  border: 2.5px solid var(--border-primary);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+
+/* --- Preset Pills --- */
+.preset-pill-btn {
+  padding: 0.28rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-primary);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.preset-pill-btn:hover {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  transform: translateY(-1px);
+}
+
+/* --- Letter Grid Tiles --- */
+.letter-tile-btn {
+  position: relative;
+  height: 4.25rem;
+  width: 100%;
+  border: 3px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 1.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.14s ease;
+}
+
+@media (min-width: 640px) {
+  .letter-tile-btn {
+    height: 4.85rem;
+    font-size: 2rem;
+  }
+}
+
+.letter-tile-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: var(--shadow-md);
+  z-index: 5;
+}
+
+.letter-tile-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.letter-tile-btn.is-claimed,
+.letter-tile-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+  background: var(--bg-tertiary) !important;
+  color: var(--text-muted, var(--text-secondary)) !important;
+}
+
+.tile-team-tag {
+  position: absolute;
+  bottom: 4px;
+  right: 6px;
+  font-size: 0.62rem;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  opacity: 0.9;
+}
+
+/* --- Team Turn Pills --- */
+.team-turn-pill {
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-secondary);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
+}
+
+.team-turn-pill.is-active-turn {
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 2px rgb(var(--color-blue-rgb) / 0.25), var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.team-turn-pill.is-eliminated {
+  opacity: 0.45;
+  border-style: dashed;
+  text-decoration: line-through;
+}
+
+/* --- Timer Urgent State --- */
+.timer-urgent {
+  border-color: var(--color-pink) !important;
+  background: rgb(var(--color-pink-rgb) / 0.16) !important;
+  animation: wr-pulse 0.85s ease-in-out infinite;
+}
+
+/* --- Toast --- */
+#toastBanner {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translate(-50%, 140%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 90;
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.22s ease;
+}
+
+#toastBanner.open {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+
+@keyframes wr-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.018); }
+}

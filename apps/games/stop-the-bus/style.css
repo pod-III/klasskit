@@ -1,0 +1,272 @@
+/* ============================================
+   STOP THE BUS - High-Speed Vocabulary Race
+   KlassKit Editorial Soft Brutalism + Glassmorphism
+   ============================================ */
+
+.is-hidden {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+.glass-topbar {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 3px solid var(--border-primary);
+}
+
+.glass-surface {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 3px solid var(--border-primary);
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-xl);
+}
+
+.dark .glass-surface {
+  background: rgb(var(--surface-card-rgb) / 0.88);
+}
+
+/* --- Fullscreen Stage --- */
+body.is-stage-fullscreen #stageMain {
+  max-width: 90rem;
+  padding: 0.75rem 1.25rem;
+}
+
+/* --- Tumbler & Buzzer FX --- */
+.blur-motion {
+  filter: blur(4px);
+  transform: scale(0.92);
+  opacity: 0.72;
+}
+
+.tumbler-locked {
+  animation: stb-pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.bus-flash {
+  animation: stb-flash 0.55s ease;
+}
+
+.animate-shake {
+  animation: stb-shake 0.42s ease-in-out;
+}
+
+/* --- Custom Range Slider --- */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 8px;
+  cursor: pointer;
+  background: var(--bg-tertiary);
+  border-radius: 9999px;
+  border: 2px solid var(--border-primary);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 20px;
+  width: 20px;
+  border-radius: 6px;
+  background: var(--color-blue);
+  cursor: pointer;
+  border: 2px solid var(--border-primary);
+  box-shadow: var(--shadow-sm);
+  margin-top: -8px;
+}
+
+input[type="range"]::-moz-range-track {
+  width: 100%;
+  height: 8px;
+  cursor: pointer;
+  background: var(--bg-tertiary);
+  border-radius: 9999px;
+  border: 2px solid var(--border-primary);
+}
+
+input[type="range"]::-moz-range-thumb {
+  height: 20px;
+  width: 20px;
+  border-radius: 6px;
+  background: var(--color-blue);
+  cursor: pointer;
+  border: 2px solid var(--border-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+/* --- Category & Team Cards --- */
+.category-card {
+  cursor: pointer;
+  transition: transform var(--transition-fast), opacity var(--transition-fast), border-color var(--transition-fast);
+}
+
+.category-card:hover {
+  transform: translateY(-2px);
+}
+
+.category-card.is-checked {
+  opacity: 0.68;
+  border-style: dashed;
+}
+
+.category-card.is-checked .cat-title {
+  text-decoration: line-through;
+}
+
+.team-leader-ring {
+  border-color: var(--color-orange) !important;
+  box-shadow: 0 0 0 2px rgb(var(--color-orange-rgb) / 0.28), var(--shadow-sm);
+}
+
+.preset-chip-btn {
+  padding: 0.28rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-primary);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.74rem;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.preset-chip-btn:hover {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  transform: translateY(-1px);
+}
+
+/* --- Alphabet Filter Buttons --- */
+.alpha-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+@media (min-width: 640px) {
+  .alpha-filter-grid {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .alpha-filter-grid {
+    grid-template-columns: repeat(13, minmax(0, 1fr));
+  }
+}
+
+.alpha-toggle-btn {
+  height: 2.15rem;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: transform var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast);
+}
+
+.alpha-toggle-btn.is-active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  box-shadow: var(--shadow-sm);
+}
+
+.alpha-toggle-btn.is-excluded {
+  background: var(--bg-tertiary);
+  color: var(--text-tertiary);
+  border-style: dashed;
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+/* --- Modals & Setup Workspace --- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: var(--backdrop-bg, rgba(2, 6, 23, 0.72));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  z-index: 60;
+}
+
+.modal-overlay.open {
+  display: flex;
+}
+
+.modal-card {
+  animation: stb-pop 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.setup-workspace {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.setup-library {
+  flex: 0 1 36%;
+  max-height: 36%;
+  padding: 1rem 1rem 0;
+}
+
+@media (min-width: 768px) {
+  .setup-workspace {
+    flex-direction: row;
+  }
+  .setup-library {
+    flex: 0 0 300px;
+    max-height: none;
+    padding: 1rem 0 1rem 1rem;
+  }
+}
+
+/* --- Toast --- */
+#toastBanner {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translate(-50%, 140%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 90;
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.22s ease;
+}
+
+#toastBanner.open {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+
+@keyframes stb-pop {
+  0% { opacity: 0; transform: scale(0.9); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes stb-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-7px); }
+  40%, 80% { transform: translateX(7px); }
+}
+
+@keyframes stb-flash {
+  0% { box-shadow: 0 0 0 0 rgb(var(--color-pink-rgb) / 0.7); }
+  50% { box-shadow: 0 0 0 14px rgb(var(--color-pink-rgb) / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(var(--color-pink-rgb) / 0); }
+}

@@ -1,6 +1,6 @@
 /* ============================================
    SPELL IT - Phonics Spelling Arena
-   KlassKit 1.9.1 Soft Brutalism + Glassmorphism
+   KlassKit Editorial Soft Brutalism + Glassmorphism
    ============================================ */
 
 /* --- Visibility & Accessibility --- */
@@ -54,7 +54,16 @@
 }
 
 .dark .glass-surface {
-  background: rgba(15, 23, 42, 0.86);
+  background: rgb(var(--surface-card-rgb) / 0.88);
+}
+
+/* --- Fullscreen Stage Mode --- */
+body.is-stage-fullscreen #mainWrapper {
+  padding: 0.75rem 1.25rem;
+}
+
+body.is-stage-fullscreen #gameBoard {
+  max-width: 72rem;
 }
 
 /* --- Reach Mode Layout --- */
@@ -69,6 +78,88 @@
 .main-wrapper.reach-active {
   justify-content: flex-end;
   padding-bottom: 1.75rem;
+}
+
+/* --- Word Progress Dots --- */
+.word-dot {
+  min-width: 1.65rem;
+  height: 1.45rem;
+  padding: 0 0.35rem;
+  border-radius: 9999px;
+  border: 2px solid var(--border-secondary);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.word-dot:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-blue);
+}
+
+.word-dot.is-active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-color: var(--border-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.word-dot.is-clean:not(.is-active) {
+  background: var(--color-green);
+  color: var(--on-green);
+  border-color: var(--border-primary);
+}
+
+.word-dot.is-assisted:not(.is-active) {
+  background: var(--color-orange);
+  color: var(--on-orange);
+  border-color: var(--border-primary);
+}
+
+/* --- Clue Banner Image --- */
+.clue-image-frame {
+  max-height: 9rem;
+  max-width: 14rem;
+  border-radius: var(--radius-lg);
+  border: 3px solid var(--border-primary);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-sm);
+  object-fit: contain;
+  padding: 0.25rem;
+}
+
+@media (min-width: 768px) {
+  .clue-image-frame {
+    max-height: 10.5rem;
+    max-width: 16rem;
+  }
+}
+
+.preset-chip-btn {
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-primary);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.preset-chip-btn:hover {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  transform: translateY(-1px);
 }
 
 /* --- Game Board & Shake Feedback --- */
@@ -92,7 +183,7 @@
 
 .letter-slot:hover:not(.is-filled) {
   border-color: var(--color-blue);
-  background: rgba(30, 167, 253, 0.08);
+  background: rgb(var(--color-blue-rgb) / 0.08);
 }
 
 .letter-slot.is-filled {
@@ -107,6 +198,7 @@
 }
 
 .letter-tile {
+  position: relative;
   width: 100%;
   height: 100%;
   min-width: 3.35rem;
@@ -121,7 +213,7 @@
   font-weight: 700;
   font-size: 2rem;
   line-height: 1;
-  color: #111827;
+  color: var(--text-primary);
   cursor: pointer;
   user-select: none;
   transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.14s ease;
@@ -139,14 +231,31 @@
 
 .letter-tile.in-slot {
   background: var(--color-orange);
-  color: #ffffff;
+  color: var(--on-orange);
 }
 
 .letter-tile.in-pool {
   width: 3.5rem;
   height: 4.1rem;
   background: var(--color-pink);
-  color: #ffffff;
+  color: var(--on-pink);
+}
+
+.letter-tile.is-vowel-highlight {
+  background: var(--color-blue);
+  color: var(--on-blue);
+}
+
+.letter-tile.is-vowel-highlight::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--color-green);
+  border: 1.5px solid var(--border-primary);
 }
 
 .letter-tile.is-compact {
@@ -166,7 +275,8 @@
 
 .letter-tile.is-wrong-tile {
   background: var(--color-pink) !important;
-  box-shadow: 0 0 0 3px #ffffff, 0 4px 0 var(--shadow-color);
+  color: var(--on-pink) !important;
+  box-shadow: 0 0 0 3px var(--surface-card), 0 4px 0 var(--shadow-color);
 }
 
 @media (min-width: 768px) {
@@ -202,7 +312,7 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(2, 6, 23, 0.72);
+  background: var(--backdrop-bg, rgba(2, 6, 23, 0.72));
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   z-index: 60;

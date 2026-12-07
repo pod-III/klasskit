@@ -1,679 +1,248 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <!-- Supabase Auth -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Story Order</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Story Order | KlassKit</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
     <script src="../../../js/theme-init.js" data-theme-key="theme_story-ordering"></script>
-    
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <script src="../../../components/sets-library.js"></script>
-    
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+    <!-- Core Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
 
-    <style>
-        body { 
-            font-family: 'Nunito', sans-serif;
-            background-color: #f8fafc; /* Chalk */
-            color: #1e293b; /* Dark */
-            /* Graph Paper Pattern */
-            background-image: 
-                linear-gradient(rgba(30, 41, 59, 0.1) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(30, 41, 59, 0.1) 1px, transparent 1px);
-            background-size: 20px 20px;
-            min-height: 100vh;
-        }
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=4" />
+    <link rel="stylesheet" href="../../../css/base.css?v=4" />
+    <link rel="stylesheet" href="../../../css/components.css?v=4" />
+    <link rel="stylesheet" href="./style.css?v=4" />
 
-        html.dark body {
-            background-color: #0f172a;
-            color: #f8fafc;
-            background-image:
-                linear-gradient(rgba(248, 250, 252, 0.06) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(248, 250, 252, 0.06) 1px, transparent 1px);
-        }
-
-        /* Neo-Brutal Component Base */
-        .neo-card {
-            background: white;
-            border: 3px solid #1e293b;
-            box-shadow: 4px 4px 0px 0px rgba(30, 41, 59, 1);
-            border-radius: 1rem;
-        }
-
-        html.dark .neo-card,
-        html.dark .sentence-card {
-            background-color: #1e293b;
-            border-color: #64748b;
-            border-left-color: #ff8c42;
-            color: #f8fafc;
-            box-shadow: 4px 4px 0 #000;
-        }
-
-        html.dark header {
-            background-color: #0f172a;
-            border-color: #475569;
-        }
-
-        html.dark #message-box.bg-slate-200 {
-            background-color: #334155;
-            border-color: #64748b;
-            color: #e2e8f0;
-        }
-
-        html.dark #story-input {
-            background-color: #0f172a;
-            border-color: #64748b;
-            color: #f8fafc;
-        }
-
-        html.dark .preset-btn {
-            background-color: #334155;
-            border-color: #64748b;
-            color: #f8fafc;
-        }
-
-        /* Button Logic */
-        .btn-neo {
-            border: 3px solid #1e293b;
-            box-shadow: 4px 4px 0px 0px rgba(30, 41, 59, 1);
-            transition: all 0.1s;
-            transform: translate(0, 0);
-            font-family: 'Fredoka', sans-serif;
-            font-weight: 600;
-            letter-spacing: 0.05em;
-        }
-        .btn-neo:hover:not(:disabled) {
-            transform: translate(-1px, -1px);
-            box-shadow: 5px 5px 0px 0px rgba(30, 41, 59, 1);
-        }
-        .btn-neo:active:not(:disabled) {
-            transform: translate(4px, 4px);
-            box-shadow: 0px 0px 0px 0px rgba(30, 41, 59, 1);
-        }
-        .btn-neo:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            box-shadow: none;
-            transform: translate(4px, 4px);
-        }
-
-        /* Draggable Sentence Cards */
-        .sentence-card {
-            cursor: grab;
-            background: white;
-            border: 2px solid #1e293b;
-            border-left-width: 8px;
-            border-left-color: #FF8C42; /* Orange default */
-            padding: 1rem;
-            border-radius: 0.75rem;
-            margin-bottom: 0.75rem;
-            font-weight: 700;
-            transition: transform 0.2s, box-shadow 0.2s;
-            user-select: none;
-        }
-        .sentence-card:hover {
-            transform: scale(1.01) rotate(-0.5deg);
-            box-shadow: 3px 3px 0px 0px rgba(30, 41, 59, 0.2);
-        }
-        .sentence-card.dragging {
-            opacity: 0.5;
-            transform: scale(0.95);
-            border-style: dashed;
-        }
-
-        .drop-target {
-            border-top: 4px solid #2979FF;
-            margin-top: 10px;
-        }
-
-        /* Modal Overlay */
-        .modal-overlay {
-            background-color: rgba(30, 41, 59, 0.7); /* Dark/70 */
-            backdrop-filter: blur(4px);
-        }
-        
-        .setup-card { max-width: 64rem; max-height: calc(100dvh - 2rem); }
-        .setup-content { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: hidden; }
-        .setup-library { display: flex; flex-direction: column; flex: 0 1 13rem; min-height: 0; padding: 1rem; }
-        #sets-library-slot { flex: 1; min-height: 0; }
-        .setup-editor { min-height: 0; overflow-y: auto; }
-        @media (min-width: 768px) {
-            .setup-card { height: min(42rem, calc(100dvh - 2rem)); }
-            .setup-content { flex-direction: row; }
-            .setup-library { flex: 0 0 20rem; border-right: 3px solid #1e293b; }
-            html.dark .setup-library { border-color: #64748b; }
-            .setup-editor { flex: 1; }
-        }
-
-        /* Scrollbar */
-        textarea::-webkit-scrollbar { width: 10px; }
-        textarea::-webkit-scrollbar-track { background: #f1f5f9; border-left: 2px solid #1e293b; }
-        textarea::-webkit-scrollbar-thumb { background: #cbd5e1; border: 2px solid #1e293b; border-radius: 5px; }
-    </style>
-    <link rel="stylesheet" href="../../../css/base.css" />
-    <link rel="stylesheet" href="../../../css/components.css" />
-  
-  <script defer src="/js/analytics.js"></script>
+    <!-- Deferred Runtime Scripts (Tone.js removed — pure Web Audio SFX) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="./script.js?v=4"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="flex flex-col">
+<body class="min-h-screen w-screen overflow-x-hidden font-body text-ink flex flex-col">
 
-    <header class="w-full bg-white border-b-4 border-dark sticky top-0 z-40">
-        <div class="max-w-5xl mx-auto px-4 h-20 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="bg-orange w-10 h-10 rounded-lg border-2 border-dark flex items-center justify-center text-dark shadow-neo-sm">
-                    <i data-lucide="book-open" class="w-6 h-6"></i>
+    <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
+    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
+        <div class="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
                 </div>
-                <h1 class="text-2xl md:text-3xl font-heading text-dark dark:text-white mt-1">Story Order</h1>
+                <div class="min-w-0">
+                    <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none text-ink truncate">
+                        Story Order
+                    </h1>
+                    <p class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted truncate mt-0.5">
+                        Magnetic Sequence Studio
+                    </p>
+                </div>
             </div>
 
-            <div class="flex items-center gap-2">
-                <button id="theme-toggle" onclick="toggleTheme()" class="p-2 rounded-xl border-2 border-transparent hover:border-dark hover:bg-chalk dark:hover:border-slate-500 dark:hover:bg-slate-800 transition-all text-dark dark:text-white" title="Toggle Dark Mode" aria-label="Toggle dark mode">
-                    <i data-lucide="moon" class="w-6 h-6 dark:hidden"></i>
-                    <i data-lucide="sun" class="w-6 h-6 hidden dark:block"></i>
+            <!-- Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+                <div id="accuracy-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface-muted border-2 border-line shadow-hard-sm font-heading font-bold text-xs text-ink">
+                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-green-ink"></i>
+                    <span id="accuracy-text">0 / 0</span>
+                </div>
+
+                <div id="moves-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface-muted border-2 border-line shadow-hard-sm font-heading font-bold text-xs text-ink">
+                    <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-blue-ink"></i>
+                    <span id="moves-text">0 moves</span>
+                </div>
+
+                <button type="button" id="settings-btn" title="Edit Stories &amp; Presets"
+                    class="btn-chunky bg-orange text-on-orange rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Stories</span>
                 </button>
-                <button id="sound-toggle" class="p-2 rounded-xl border-2 border-transparent hover:border-dark hover:bg-chalk dark:hover:border-slate-500 dark:hover:bg-slate-800 transition-all text-dark dark:text-white" title="Toggle Sound">
-                    <i data-lucide="volume-2" class="w-6 h-6"></i>
+
+                <button type="button" id="restart-btn" title="Reshuffle Current Story" aria-label="Reshuffle Story"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                 </button>
-                <button id="settings-btn" class="p-2 rounded-xl border-2 border-transparent hover:border-dark hover:bg-chalk dark:hover:border-slate-500 dark:hover:bg-slate-800 transition-all text-dark dark:text-white" title="Settings">
-                    <i data-lucide="settings" class="w-6 h-6"></i>
+
+                <button type="button" id="sound-toggle-btn" title="Toggle Sound Effects" aria-label="Toggle Sound Effects"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="sound-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i></span>
                 </button>
-                <button id="restart-btn" class="p-2 rounded-xl border-2 border-transparent hover:border-dark hover:bg-chalk dark:hover:border-slate-500 dark:hover:bg-slate-800 transition-all text-dark dark:text-white" title="Restart">
-                    <i data-lucide="rotate-ccw" class="w-6 h-6"></i>
+
+                <button type="button" id="fullscreen-btn" title="Toggle Fullscreen (F)" aria-label="Toggle Fullscreen"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="fullscreen-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
+                </button>
+
+                <button type="button" id="theme-toggle-btn" title="Toggle Dark Mode" aria-label="Toggle Dark Mode"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="theme-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="moon" class="w-4 h-4"></i></span>
                 </button>
             </div>
         </div>
     </header>
 
-    <main class="flex-grow flex items-center justify-center p-4 w-full max-w-4xl mx-auto">
-        
-        <div id="game-section-el" class="neo-card w-full p-6 md:p-10 hidden animate-pop relative">
-            
-            <div class="absolute -top-5 left-1/2 transform -translate-x-1/2 bg-blue text-white border-2 border-dark px-6 py-2 rounded-lg font-heading text-lg tracking-wider shadow-neo-sm rotate-[1deg]">
-                Reading Comprehension
-            </div>
+    <!-- MAIN WORKSPACE -->
+    <main id="stageMain" class="flex-1 w-full max-w-4xl mx-auto p-3 sm:p-6 flex flex-col justify-center gap-4">
 
-            <div class="mt-4 text-center mb-8">
-                <h2 class="text-3xl font-heading text-dark dark:text-white mb-2">Reorder the Story</h2>
-                <div id="message-box" class="inline-block px-4 py-2 bg-slate-200 border-2 border-dark rounded-lg font-bold text-slate-600 text-sm">
-                    Drag and drop to fix the sequence.
+        <!-- Multi-Story Deck Switcher (shown when deck has 2+ stories) -->
+        <section id="story-deck-nav" class="is-hidden glass-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <button type="button" id="prev-story-btn" class="btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                <span>Prev</span>
+            </button>
+            <div class="flex items-center gap-2 min-w-0 text-center">
+                <span class="sticker bg-blue text-on-blue px-2.5 py-0.5 rounded-lg text-[11px]">Deck</span>
+                <span id="story-deck-label" class="font-heading font-bold text-sm sm:text-base text-ink truncate">Story 1 of 1</span>
+            </div>
+            <button type="button" id="next-story-btn" class="btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1">
+                <span>Next</span>
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+        </section>
+
+        <!-- Primary Ordering Card -->
+        <section id="game-section-el" class="glass-surface w-full p-4 sm:p-7 relative">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b-2 border-line-muted">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="story-title-badge" class="sticker bg-blue text-on-blue px-3 py-0.5 rounded-lg text-xs">Reading Comprehension</span>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-ink-muted">Drag, tap-to-swap, or use arrows</span>
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-heading font-bold text-ink mt-1.5 leading-tight">Reorder the Story</h2>
+                </div>
+
+                <div id="message-box" class="message-pill" data-tone="default" role="status" aria-live="polite">
+                    <i data-lucide="move-vertical" class="w-4 h-4"></i>
+                    <span>Order the sentences from first to last.</span>
                 </div>
             </div>
 
-            <div id="sentences-container" class="space-y-2 min-h-[200px] p-2">
+            <!-- Magnetic Timeline Cards -->
+            <div id="sentences-container" class="timeline-list min-h-[200px]" aria-label="Story sentences timeline"></div>
+
+            <!-- Action Footer -->
+            <div class="mt-6 pt-4 border-t-2 border-line-muted flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="read-story-btn" class="btn-chunky bg-card text-ink rounded-xl px-3.5 py-2.5 text-xs sm:text-sm flex items-center gap-1.5">
+                        <i data-lucide="volume-2" class="w-4 h-4 text-blue-ink"></i>
+                        <span id="read-story-label">Read Aloud</span>
+                    </button>
+                    <button type="button" id="hint-btn" class="btn-chunky bg-card text-ink rounded-xl px-4 py-2.5 text-xs sm:text-sm flex items-center gap-1.5">
+                        <i data-lucide="lightbulb" class="w-4 h-4 text-orange"></i>
+                        <span>Hint Next</span>
+                    </button>
+                    <button type="button" id="reveal-btn" class="btn-chunky bg-card text-ink rounded-xl px-4 py-2.5 text-xs sm:text-sm flex items-center gap-1.5">
+                        <i data-lucide="eye" class="w-4 h-4 text-pink"></i>
+                        <span>Reveal Order</span>
+                    </button>
                 </div>
 
-            <div class="mt-8 flex justify-center">
-                <button id="check-btn" class="btn-neo bg-green text-dark dark:text-slate-900 px-10 py-4 rounded-xl text-xl w-full md:w-auto flex items-center justify-center gap-2" disabled>
-                    <i data-lucide="check-circle" class="w-6 h-6"></i> CHECK SEQUENCE
+                <button type="button" id="check-btn" class="btn-chunky bg-green text-on-green px-7 py-3 rounded-xl text-base sm:text-lg flex items-center justify-center gap-2 flex-1 sm:flex-initial">
+                    <i data-lucide="check-circle" class="w-5 h-5"></i>
+                    <span>Check Sequence</span>
                 </button>
             </div>
-        </div>
-
+        </section>
     </main>
 
-    <div id="setup-modal" class="modal-overlay fixed inset-0 z-50 hidden flex items-center justify-center p-4">
-        <div class="setup-card neo-card w-full flex flex-col animate-pop bg-white dark:bg-slate-900 overflow-hidden">
-            
-            <div class="p-5 border-b-4 border-dark bg-chalk flex justify-between items-center">
-                <h2 class="text-2xl font-heading text-dark dark:text-white">NEW STORY</h2>
-                <div class="bg-pink px-3 py-1 border-2 border-dark rounded text-xs font-bold uppercase">Setup</div>
+    <!-- STORY SETUP & LIBRARY MODAL -->
+    <div id="setup-modal" class="kk-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-modal-title">
+        <div class="setup-shell">
+            <div class="px-5 py-3.5 border-b-3 border-line bg-surface-muted flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                        <i data-lucide="list-ordered" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h2 id="setup-modal-title" class="text-xl font-heading font-bold uppercase text-ink leading-none">Story Studio</h2>
+                        <p class="text-[11px] font-bold text-ink-muted mt-0.5">Save decks, import multiple stories, or pick a preset</p>
+                    </div>
+                </div>
+                <button type="button" id="close-setup-btn" aria-label="Close Story Studio"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
             </div>
 
-            <div class="setup-content">
-                <aside class="setup-library"><div id="sets-library-slot" class="min-h-0"></div></aside>
-                <div class="setup-editor p-6 space-y-4">
-                    <p class="text-slate-600 dark:text-slate-300 font-bold text-sm">
-                        Enter sentences in the <span class="text-green underline decoration-2">correct order</span>. Ensure each sentence is on a new line.
-                    </p>
+            <div class="setup-body">
+                <aside class="setup-library-pane">
+                    <div id="sets-library-slot" class="min-h-0"></div>
+                </aside>
 
-                    <textarea id="story-input" rows="6"
-                        class="w-full bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-xl p-4 text-dark dark:text-white focus:ring-4 focus:ring-blue/20 outline-none resize-none font-body font-bold text-lg shadow-inner leading-relaxed"
-                        placeholder="1. The sun rose.&#10;2. The bird sang.&#10;3. I woke up."></textarea>
+                <div class="setup-editor-pane p-4 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-xs sm:text-sm font-bold text-ink-muted">
+                            Enter sentences in the <span class="text-green-ink font-black underline">correct order</span> (one sentence per line). Separate multiple stories with <code class="px-1.5 py-0.5 rounded bg-surface-muted border border-line-muted text-xs">---</code> or <code class="px-1.5 py-0.5 rounded bg-surface-muted border border-line-muted text-xs">## Title</code>.
+                        </p>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="split-sentences-btn" class="btn-chunky bg-card text-ink rounded-xl px-2.5 py-1.5 text-xs flex items-center gap-1" title="Auto-split paragraphs into one sentence per line">
+                                <i data-lucide="scissors" class="w-3.5 h-3.5 text-blue-ink"></i>
+                                <span>Split Paragraph</span>
+                            </button>
+                            <button type="button" id="bulk-import-btn" class="btn-chunky bg-orange text-on-orange rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                                <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                                <span>Bulk Import</span>
+                            </button>
+                        </div>
+                    </div>
 
-                    <p id="setup-error" class="hidden text-pink font-extrabold text-center bg-pink/10 p-2 rounded border-2 border-pink border-dashed">
-                        <i data-lucide="alert-circle" class="inline w-4 h-4 mb-1"></i> Please enter at least 3 sentences.
-                    </p>
+                    <textarea id="story-input" rows="8"
+                        class="w-full bg-canvas border-3 border-line rounded-2xl p-4 text-ink font-body font-bold text-base focus:outline-none focus:border-blue resize-y leading-relaxed"
+                        placeholder="First, I wake up at 6 a.m.&#10;Next, I brush my teeth.&#10;Then, I eat a healthy breakfast.&#10;Finally, I walk to school."></textarea>
+
+                    <div id="setup-error" class="is-hidden px-3.5 py-2 rounded-xl bg-pink text-on-pink border-2 border-line font-bold text-xs flex items-center gap-2">
+                        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                        <span>Please enter at least 3 sentences in a story.</span>
+                    </div>
 
                     <div class="space-y-2">
-                        <label class="text-xs font-bold text-slate-400 uppercase tracking-widest">Quick Presets</label>
-                        <div class="flex gap-2 flex-wrap">
-                            <button data-story="The boy put on his jacket. He grabbed his school bag. He walked out the door and ran to the bus stop."
-                                class="preset-btn px-3 py-1 bg-white dark:bg-slate-800 hover:bg-blue hover:text-white border-2 border-dark dark:border-slate-500 rounded font-bold text-sm transition shadow-[2px_2px_0px_0px_rgba(30,41,59,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px]">
-                                Morning Routine
-                            </button>
-                            <button data-story="First, add the flour and sugar. Next, mix in the eggs and milk. Finally, pour the batter into the pan and bake."
-                                class="preset-btn px-3 py-1 bg-white dark:bg-slate-800 hover:bg-orange hover:text-white border-2 border-dark dark:border-slate-500 rounded font-bold text-sm transition shadow-[2px_2px_0px_0px_rgba(30,41,59,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px]">
-                                Recipe
-                            </button>
+                        <span class="block text-[11px] font-heading font-bold uppercase tracking-widest text-ink-muted">Quick ELT Presets</span>
+                        <div id="presets-container" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <!-- Activity Options (kept in Setup menu) -->
+                    <div class="space-y-2 pt-2 border-t border-line-muted">
+                        <span class="block text-[11px] font-heading font-bold uppercase tracking-widest text-ink-muted">Activity Options</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="toggle-chip" id="lock-correct-chip" title="Keep correctly placed sentences locked after checking">
+                                <input type="checkbox" id="lock-correct-toggle" checked class="w-4 h-4 accent-blue cursor-pointer" />
+                                <span>Lock Correct</span>
+                            </label>
+                            <label class="toggle-chip" id="connector-chip" title="Highlight sequence signal words (First, Next, Then, Finally...)">
+                                <input type="checkbox" id="connector-toggle" checked class="w-4 h-4 accent-orange cursor-pointer" />
+                                <span>Highlight Connectors</span>
+                            </label>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="p-5 border-t-4 border-dark bg-chalk">
-                <button id="start-game-btn" class="btn-neo w-full bg-blue text-white px-6 py-3 rounded-xl text-xl">
-                    START ACTIVITY
+            <div class="px-5 py-3.5 border-t-3 border-line bg-surface-muted flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+                <button type="button" id="cancel-setup-btn" class="btn-chunky bg-card text-ink px-5 py-2.5 rounded-xl text-sm">
+                    Cancel
+                </button>
+                <button type="button" id="start-game-btn" class="btn-chunky bg-blue text-on-blue px-7 py-2.5 rounded-xl text-sm sm:text-base flex items-center gap-2">
+                    <i data-lucide="play" class="w-4 h-4"></i>
+                    <span>Apply &amp; Scramble</span>
                 </button>
             </div>
         </div>
     </div>
 
-    <script>
-        // --- LOCAL STORAGE KEY ---
-        const LS_KEY_STORY = 'storyOrderSentences_v2';
-        
-        // --- CLOUD PERSISTENCE ---
-        let syncTimeout = null;
-        let setsLib = null;
-        let isHydrating = false;
-        let cloudPayload = {};
-        async function syncToCloud() {
-            if (syncTimeout) clearTimeout(syncTimeout);
-            syncTimeout = setTimeout(async () => {
-                await saveProgress('story_ordering', {
-                    ...cloudPayload,
-                    storyText: storyInput.value,
-                    ...(cloudPayload.workspace ? { workspace: { ...cloudPayload.workspace, storyText: storyInput.value } } : {})
-                });
-            }, 1500);
-        }
-
-        async function loadFromCloud() {
-            const cloudData = await loadProgress('story_ordering');
-            if (cloudData && typeof cloudData === 'object') cloudPayload = cloudData;
-            if (cloudData && cloudData.storyText) {
-                storyInput.value = cloudData.storyText;
-                saveStory(cloudData.storyText);
-            }
-        }
-        
-        // DOM Elements
-        const setupModal = document.getElementById('setup-modal');
-        const gameSectionEl = document.getElementById('game-section-el');
-        const storyInput = document.getElementById('story-input');
-        const startGameBtn = document.getElementById('start-game-btn');
-        const setupError = document.getElementById('setup-error');
-        const messageBoxEl = document.getElementById('message-box');
-        const sentencesContainer = document.getElementById('sentences-container');
-        const checkBtn = document.getElementById('check-btn');
-        const soundToggleBtn = document.getElementById('sound-toggle');
-        const settingsBtn = document.getElementById('settings-btn');
-        const restartBtn = document.getElementById('restart-btn');
-
-        // Game State
-        let originalOrder = []; // Stores sentences in correct order
-        let audioEnabled = true; 
-        let draggedItem = null;
-
-        // --- PERSISTENCE ---
-
-        function saveStory(text) {
-             try { localStorage.setItem(LS_KEY_STORY, text); } catch (e) {}
-             if (!setsLib) syncToCloud();
-        }
-
-        function loadStory() {
-            try {
-                const savedStory = localStorage.getItem(LS_KEY_STORY);
-                if (savedStory) storyInput.value = savedStory;
-            } catch (e) {}
-        }
-
-        // --- AUDIO ENGINE ---
-        const AudioEngine = {
-            init: async () => { try { await Tone.start(); } catch(e){} },
-            playClick: () => {
-                if(!audioEnabled) return;
-                const synth = new Tone.MembraneSynth().toDestination();
-                synth.triggerAttackRelease("C2", "32n", Tone.now(), 0.1);
-            },
-            playError: () => {
-                if(!audioEnabled) return;
-                const synth = new Tone.PluckSynth().toDestination();
-                synth.triggerAttackRelease("Eb2", "16n");
-            },
-            playSuccess: () => {
-                if(!audioEnabled) return;
-                const synth = new Tone.PolySynth().toDestination();
-                synth.triggerAttackRelease(["C4", "E4", "G4"], "16n");
-            },
-            playWin: () => {
-                if(!audioEnabled) return;
-                const synth = new Tone.PolySynth(Tone.Synth).toDestination();
-                const now = Tone.now();
-                synth.triggerAttackRelease(["C4", "E4", "G4", "C5"], "8n", now);
-                synth.triggerAttackRelease(["G4", "B4", "D5", "G5"], "4n", now + 0.3);
-            }
-        };
-
-        // --- UTILITIES ---
-
-        function shuffleArray(array) {
-            for (let i = array.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [array[i], array[j]] = [array[j], array[i]];
-            }
-        }
-
-        function updateMessageBox(message, type) {
-            messageBoxEl.innerHTML = message;
-            // Reset base classes
-            messageBoxEl.className = 'inline-block px-4 py-2 border-2 border-dark rounded-lg font-bold text-sm transition-all';
-            
-            if(type === 'success') {
-                messageBoxEl.classList.add('bg-green', 'text-dark');
-            } else if (type === 'error') {
-                messageBoxEl.classList.add('bg-pink', 'text-dark');
-            } else {
-                messageBoxEl.classList.add('bg-slate-200', 'text-slate-600');
-            }
-        }
-
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme_story-ordering', isDark ? 'dark' : 'light');
-        }
-
-        // --- DRAG AND DROP HANDLERS ---
-        function handleDragStart(e) {
-            draggedItem = this;
-            setTimeout(() => this.classList.add('dragging'), 0);
-            AudioEngine.playClick();
-        }
-
-        function handleDragEnd(e) {
-            this.classList.remove('dragging');
-            document.querySelectorAll('.drop-target').forEach(el => el.classList.remove('drop-target'));
-        }
-
-        function handleDragOver(e) {
-            e.preventDefault(); 
-            const targetCard = e.currentTarget;
-            if (targetCard !== draggedItem) {
-                // targetCard.classList.add('drop-target'); 
-                // Simplified visual feedback handled by cursor for now in simple list
-            }
-        }
-
-        function handleDrop(e) {
-            e.preventDefault();
-            
-            if (draggedItem !== e.currentTarget) {
-                const targetCard = e.currentTarget;
-                const container = targetCard.parentNode;
-                const bounding = targetCard.getBoundingClientRect();
-                const offset = bounding.y + (bounding.height / 2);
-
-                if (e.clientY < offset) {
-                    container.insertBefore(draggedItem, targetCard);
-                } else {
-                    container.insertBefore(draggedItem, targetCard.nextSibling);
-                }
-                AudioEngine.playClick();
-            }
-            checkBtn.disabled = false;
-        }
-
-        // --- GAME FLOW ---
-
-        function renderCards(sentences) {
-            sentencesContainer.innerHTML = '';
-            
-            sentences.forEach((sentence) => {
-                const card = document.createElement('div');
-                card.textContent = sentence;
-                card.className = 'sentence-card'; // Styling defined in CSS
-                
-                card.setAttribute('draggable', true);
-                card.addEventListener('dragstart', handleDragStart);
-                card.addEventListener('dragend', handleDragEnd);
-                card.addEventListener('dragover', handleDragOver);
-                card.addEventListener('drop', handleDrop);
-
-                sentencesContainer.appendChild(card);
-            });
-        }
-
-        function initGame(sentences, showGame = true) {
-            originalOrder = sentences.map(s => s.trim()).filter(s => s.length > 0);
-            
-            let shuffledSentences = [...originalOrder];
-            shuffleArray(shuffledSentences);
-            
-            if (JSON.stringify(shuffledSentences) === JSON.stringify(originalOrder)) {
-                 shuffledSentences = shuffledSentences.reverse(); 
-            }
-
-            renderCards(shuffledSentences);
-
-            if (showGame) {
-                setupModal.classList.add('hidden');
-                gameSectionEl.classList.remove('hidden');
-            }
-            checkBtn.disabled = false;
-            updateMessageBox(`Order the ${originalOrder.length} sentences.`, 'default');
-        }
-        
-        function checkAnswer() {
-            const currentOrder = Array.from(sentencesContainer.children).map(card => card.textContent.trim());
-            
-            const userSequence = JSON.stringify(currentOrder);
-            const correctSequence = JSON.stringify(originalOrder);
-
-            if (userSequence === correctSequence) {
-                // WIN
-                updateMessageBox(`<span><i data-lucide="check" class="inline w-4 h-4"></i> Great Job! Correct.</span>`, 'success');
-                AudioEngine.playWin();
-                confetti({
-                    particleCount: 150,
-                    spread: 70,
-                    origin: { y: 0.6 },
-                    colors: ['#FF6B95', '#FF8C42', '#00E676', '#2979FF']
-                });
-                checkBtn.disabled = true;
-                
-                // Visual Success
-                Array.from(sentencesContainer.children).forEach(card => {
-                    card.style.borderLeftColor = '#00E676'; // Green
-                    card.style.backgroundColor = document.documentElement.classList.contains('dark') ? '#14532d' : '#f0fdf4';
-                    card.setAttribute('draggable', false);
-                    card.style.cursor = 'default';
-                });
-
-            } else {
-                // FAIL
-                updateMessageBox(`<span><i data-lucide="x" class="inline w-4 h-4"></i> Not quite. Try again.</span>`, 'error');
-                AudioEngine.playError();
-                
-                // Shake Animation
-                gameSectionEl.classList.add('animate-pulse'); // Simple pulse for error
-                setTimeout(() => gameSectionEl.classList.remove('animate-pulse'), 500);
-            }
-            lucide.createIcons();
-        }
-
-        function openSetupModal() {
-            setupModal.classList.remove('hidden');
-            gameSectionEl.classList.add('hidden');
-        }
-
-        function restartGame() {
-            if (originalOrder.length > 0) {
-                initGame(originalOrder); 
-            } else {
-                openSetupModal();
-            }
-        }
-
-        // --- EVENT LISTENERS ---
-        
-        checkBtn.addEventListener('click', checkAnswer);
-
-        soundToggleBtn.addEventListener('click', (e) => {
-            audioEnabled = !audioEnabled;
-            const icon = audioEnabled ? 'volume-2' : 'volume-x';
-            e.currentTarget.innerHTML = `<i data-lucide="${icon}" class="w-6 h-6"></i>`;
-            lucide.createIcons();
-        });
-        
-        settingsBtn.addEventListener('click', openSetupModal);
-        
-        restartBtn.addEventListener('click', restartGame);
-
-        startGameBtn.addEventListener('click', () => {
-            const rawSentences = storyInput.value.split('\n').map(s => s.trim()).filter(s => s.length > 0);
-            saveStory(storyInput.value);
-            if (setsLib) setsLib.syncNow();
-
-            if (rawSentences.length < 3) {
-                setupError.classList.remove('hidden');
-                AudioEngine.playError();
-                return;
-            }
-
-            setupError.classList.add('hidden');
-            AudioEngine.init(); // Ensure Audio Context starts on user interaction
-            initGame(rawSentences);
-        });
-        
-        document.querySelectorAll('.preset-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const newStory = e.target.dataset.story.split('. ').join('.\n');
-                storyInput.value = newStory;
-                saveStory(newStory);
-                if (!isHydrating && setsLib) setsLib.markDirty();
-            });
-        });
-
-        // --- INITIALIZATION ---
-        
-        async function initializeApplication() {
-            await requireAuth();
-            loadStory();
-
-            if (window.KlassKitSets && typeof window.KlassKitSets.create === 'function') {
-                let hadWorkspace = false;
-                const applyWorkspace = (workspace) => {
-                    const wasHydrating = isHydrating;
-                    isHydrating = true;
-                    try {
-                        storyInput.value = typeof workspace?.storyText === 'string' ? workspace.storyText : '';
-                        saveStory(storyInput.value);
-                        setupError.classList.add('hidden');
-                        const sentences = storyInput.value.split('\n').map(s => s.trim()).filter(Boolean);
-                        if (sentences.length >= 3) {
-                            initGame(sentences, false);
-                        } else {
-                            originalOrder = [];
-                            renderCards([]);
-                            checkBtn.disabled = true;
-                        }
-                    } finally {
-                        isHydrating = wasHydrating;
-                    }
-                };
-                setsLib = window.KlassKitSets.create({
-                    id: 'story-ordering',
-                    appId: 'story-ordering',
-                    title: 'Saved Stories',
-                    accentColor: 'orange',
-                    unitLabel: 'story',
-                    unitLabelPlural: 'stories',
-                    untitledLabel: 'Untitled Story',
-                    unsavedSessionLabel: 'Unsaved Story',
-                    mountBar: '#sets-library-slot',
-                    inlineLibrary: true,
-                    enableCtrlS: true,
-                    storageKey: 'kk_story_ordering_ws',
-                    libraryKey: 'kk_story_ordering_sets',
-                    metaKey: 'kk_story_ordering_meta',
-                    cloudToolKey: 'story_ordering',
-                    useToolSetsTable: true,
-                    getWorkspace: () => ({ storyText: storyInput.value }),
-                    serializeSet: ws => ({ storyText: String(ws.storyText || '') }),
-                    deserializeSet: rec => ({ storyText: String(rec.storyText || '') }),
-                    getSetMeta: rec => {
-                        const count = String(rec.storyText || '').split('\n').filter(s => s.trim()).length;
-                        return `${count} ${count === 1 ? 'sentence' : 'sentences'}`;
-                    },
-                    isWorkspacePristine: ws => !String(ws?.storyText || '').trim(),
-                    applyWorkspace,
-                    createBlankWorkspace: () => applyWorkspace({ storyText: '' }),
-                    legacyImport: () => {
-                        let text = null;
-                        try { text = localStorage.getItem(LS_KEY_STORY); } catch (e) {}
-                        return { workspace: text !== null ? { storyText: text } : null };
-                    },
-                    parseCloudPayload: raw => {
-                        if (!raw || typeof raw !== 'object') return {};
-                        cloudPayload = raw;
-                        if (raw.workspace || Array.isArray(raw.sets) || raw.meta || raw.deletedIds) {
-                            return {
-                                workspace: raw.workspace,
-                                sets: Array.isArray(raw.sets) ? raw.sets : [],
-                                meta: raw.meta,
-                                deletedIds: raw.deletedIds
-                            };
-                        }
-                        return {
-                            workspace: !hadWorkspace && raw.storyText ? { storyText: raw.storyText, updatedAt: Date.now() + 1000 } : null
-                        };
-                    },
-                    buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
-                        const { sets: _drop, ...cachedRest } = cloudPayload || {};
-                        if (useToolSetsTable) {
-                            return {
-                                ...cachedRest,
-                                storyText: String(workspace?.storyText || ''),
-                                workspace, meta, deletedIds
-                            };
-                        }
-                        return {
-                            ...cloudPayload,
-                            storyText: String(workspace?.storyText || ''),
-                            workspace, sets, meta, deletedIds
-                        };
-                    }
-                });
-
-                isHydrating = true;
-                try {
-                    const boot = setsLib.initLocal();
-                    hadWorkspace = Boolean(boot?.workspace);
-                    if (boot?.workspace) applyWorkspace(boot.workspace);
-                    setsLib.renderBar();
-                    await setsLib.runLegacyImport();
-                    await setsLib.syncFromCloud();
-                } finally {
-                    isHydrating = false;
-                }
-            } else {
-                await loadFromCloud();
-            }
-            storyInput.addEventListener('input', (e) => {
-                saveStory(e.target.value);
-                if (!isHydrating && setsLib) setsLib.markDirty();
-            });
-            openSetupModal();
-            lucide.createIcons();
-        }
-
-        window.onload = initializeApplication;
-
-    </script>
-
 </body>
+
 </html>

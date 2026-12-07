@@ -1,6 +1,6 @@
 /* ============================================
    FILL IN THE BLANK - Cloze Grammar Studio
-   KlassKit 1.9.1 Soft Brutalism + Glassmorphism
+   KlassKit Editorial Soft Brutalism + Glassmorphism
    ============================================ */
 
 /* --- Visibility & Accessibility --- */
@@ -54,7 +54,144 @@
 }
 
 .dark .glass-surface {
-  background: rgba(15, 23, 42, 0.86);
+  background: rgb(var(--surface-card-rgb) / 0.88);
+}
+
+/* --- Fullscreen Stage Mode --- */
+body.is-stage-fullscreen #stageMain {
+  padding: 0.75rem 1.25rem;
+}
+
+body.is-stage-fullscreen #challengeCard {
+  max-width: 72rem;
+}
+
+body.is-stage-fullscreen .stage-well {
+  max-height: 58vh;
+}
+
+/* --- Segmented Play Mode Switcher --- */
+.mode-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-primary);
+  background: var(--bg-tertiary);
+}
+
+.mode-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: calc(var(--radius-md) - 4px);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.mode-pill-btn:hover:not(.is-active) {
+  color: var(--text-primary);
+}
+
+.mode-pill-btn.is-active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-color: var(--border-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+/* --- Passage Progress Stepper Dots --- */
+.passage-dot {
+  min-width: 1.75rem;
+  height: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: 9999px;
+  border: 2px solid var(--border-secondary);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.passage-dot:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-blue);
+}
+
+.passage-dot.is-active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-color: var(--border-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.passage-dot.is-solved:not(.is-active) {
+  background: var(--color-green);
+  color: var(--on-green);
+  border-color: var(--border-primary);
+}
+
+.passage-dot.is-revealed:not(.is-active) {
+  background: var(--color-orange);
+  color: var(--on-orange);
+  border-color: var(--border-primary);
+}
+
+/* --- Optional Team Scoreboard Cards --- */
+.team-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-secondary);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.team-card.is-active-team {
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 2px rgb(var(--color-blue-rgb) / 0.25), var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.team-score-btn {
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 0.45rem;
+  border: 2px solid var(--border-primary);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.team-score-btn:hover {
+  background: var(--color-blue);
+  color: var(--on-blue);
 }
 
 /* --- Passage Display & Inline Blank Inputs --- */
@@ -75,7 +212,7 @@
   border-bottom-width: 5px;
   border-radius: var(--radius-md);
   background: var(--surface-card);
-  color: var(--color-blue);
+  color: var(--blue-ink);
   font-family: var(--font-body);
   font-weight: 800;
   margin: 0 0.3rem;
@@ -88,38 +225,42 @@
   color: var(--text-tertiary);
   font-weight: 700;
   font-size: 0.72em;
-  opacity: 0.85;
+  opacity: 0.9;
 }
 
 .blank-input:focus {
   border-color: var(--color-blue);
-  box-shadow: 0 0 0 3px rgba(30, 167, 253, 0.25);
+  box-shadow: 0 0 0 3px rgb(var(--color-blue-rgb) / 0.25);
   outline: none;
 }
 
-.dark .blank-input {
-  background: rgba(15, 23, 42, 0.95);
-  color: var(--color-blue);
-  border-color: var(--border-primary);
+.blank-input.is-tap-mode {
+  cursor: pointer;
+  caret-color: transparent;
+}
+
+.blank-input.is-tap-target:not(:disabled) {
+  border-color: var(--color-orange);
+  box-shadow: 0 0 0 3px rgb(var(--color-orange-rgb) / 0.3);
 }
 
 .blank-input.is-correct {
   border-color: var(--color-green);
-  background: rgba(0, 208, 99, 0.14);
-  color: var(--color-green);
+  background: rgb(var(--color-green-rgb) / 0.16);
+  color: var(--green-ink);
 }
 
 .blank-input.is-wrong {
   border-color: var(--color-pink);
-  background: rgba(255, 71, 133, 0.14);
-  color: var(--color-pink);
+  background: rgb(var(--color-pink-rgb) / 0.16);
+  color: var(--pink-ink);
   animation: fi-shake 0.36s ease-in-out;
 }
 
 .blank-input.is-revealed {
   border-color: var(--color-orange);
-  background: rgba(255, 126, 51, 0.14);
-  color: var(--color-orange);
+  background: rgb(var(--color-orange-rgb) / 0.16);
+  color: var(--orange-ink);
 }
 
 /* --- Word Bank Chips --- */
@@ -127,29 +268,29 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.35rem 0.75rem;
+  padding: 0.4rem 0.85rem;
   border-radius: var(--radius-md);
   border: 2px solid var(--border-primary);
   background: var(--surface-card);
   color: var(--text-primary);
   font-family: 'Fredoka', sans-serif;
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   box-shadow: var(--shadow-sm);
   cursor: pointer;
-  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.15s ease, background-color 0.15s ease;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
 .word-bank-chip:hover:not(:disabled) {
   transform: translateY(-2px);
   box-shadow: var(--shadow-md);
   background: var(--color-blue);
-  color: #ffffff;
+  color: var(--on-blue);
 }
 
 .word-bank-chip.is-used,
 .word-bank-chip:disabled {
-  opacity: 0.45;
+  opacity: 0.42;
   text-decoration: line-through;
   cursor: default;
   transform: none;
@@ -194,17 +335,17 @@
 
 .token.is-blank {
   background: var(--color-blue);
-  color: #ffffff;
+  color: var(--on-blue);
   border: 2px solid var(--border-primary);
   box-shadow: var(--shadow-sm);
   transform: translateY(-1px);
 }
 
 .clue-mini-input {
-  width: 120px;
-  margin-top: 0.3rem;
+  width: 124px;
+  margin-top: 0.25rem;
   padding: 0.2rem 0.45rem;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   border: 2px solid var(--border-primary);
   border-radius: var(--radius-sm);
   background: var(--surface-card);
@@ -217,6 +358,26 @@
   outline: none;
 }
 
+.preset-chip-btn {
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-primary);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.preset-chip-btn:hover {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  transform: translateY(-1px);
+}
+
 /* --- Modals & Overlays --- */
 .modal-overlay {
   position: fixed;
@@ -225,7 +386,7 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(2, 6, 23, 0.72);
+  background: var(--backdrop-bg, rgba(2, 6, 23, 0.72));
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   z-index: 60;
@@ -245,15 +406,19 @@
   flex-direction: column;
   overflow: hidden;
 }
+
 .editor-library {
   flex: 0 1 36%;
   max-height: 36%;
   padding: 1rem 1rem 0;
 }
+
 @media (min-width: 768px) {
-  .editor-workspace { flex-direction: row; }
+  .editor-workspace {
+    flex-direction: row;
+  }
   .editor-library {
-    flex: 0 0 320px;
+    flex: 0 0 310px;
     max-height: none;
     padding: 1rem 0 1rem 1rem;
   }

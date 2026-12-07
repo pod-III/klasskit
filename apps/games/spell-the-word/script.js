@@ -1,6 +1,6 @@
 /* ============================================
    SPELL IT - Phonics Spelling Engine
-   KlassKit 1.9.1 Modular Script
+   KlassKit Modernized Modular Script
    ============================================ */
 
 (function () {
@@ -12,10 +12,42 @@
     var PREFS_KEY = 'kk_spell_prefs_v2';
     var DEFAULT_WORDS = ['ENGLISH', 'KLASSKIT', 'CODING'];
 
+    var PRESETS = [
+        {
+            id: 'cvc',
+            label: 'CVC Phonics',
+            text: 'CAT | A small pet that purrs\nDOG | A friendly barking pet\nSUN | Bright star in the sky\nHAT | You wear it on your head\nBUS | Big vehicle for students'
+        },
+        {
+            id: 'animals',
+            label: 'Animals',
+            text: 'TIGER | Big striped wild cat\nMONKEY | Loves climbing trees\nGIRAFFE | Has a very long neck\nDOLPHIN | Smart ocean swimmer\nRABBIT | Hops with long ears'
+        },
+        {
+            id: 'classroom',
+            label: 'Classroom',
+            text: 'PENCIL | Used for writing or drawing\nNOTEBOOK | Paper pages for notes\nTEACHER | Helps students learn\nBACKPACK | Carries books to school\nERASER | Removes pencil marks'
+        },
+        {
+            id: 'verbs',
+            label: 'Action Verbs',
+            text: 'LISTEN | Pay attention to sounds\nWRITE | Put words on paper\nEXPLORE | Discover new places\nCREATE | Make something new\nSHARE | Let others use with you'
+        },
+        {
+            id: 'challenge',
+            label: 'Challenge Vocab',
+            text: 'ADVENTURE | An exciting journey\nCOMMUNITY | People living together\nINVENTION | A brand new creation\nDISCOVERY | Finding something hidden'
+        }
+    ];
+
     var IS_PLAYER_WINDOW = new URLSearchParams(window.location ? window.location.search : '').has('player');
 
     var state = {
         wordList: DEFAULT_WORDS.slice(),
+        roundQueue: [0, 1, 2],
+        queuePos: 0,
+        hints: {},
+        images: {},
         draftText: '',
         currentWordIndex: 0,
         targetWord: '',
@@ -26,7 +58,12 @@
         wrongPulse: false,
         isReachMode: false,
         sfxEnabled: true,
+        difficulty: 'normal', // 'normal' | 'challenge'
+        clueMode: 'all', // 'all' | 'audio'
+        colorVowels: false,
         streak: 0,
+        bestStreak: 0,
+        wordStats: {}, // { [wordIdx]: { hinted: bool, wrongAttempts: number, solved: bool } }
         pendingFeedbackAction: 'close',
         pendingConfirmFn: null,
         syncTimeout: null,
@@ -35,10 +72,13 @@
         bcLastSent: 0,
         playerRetryInterval: null,
         audioCache: new Map(),
-        isHydrating: false
+        isHydrating: false,
+        isFullscreenFallback: false
     };
 
     var setsLib = null;
+    var bulkImportModal = null;
+    var mediaPanelController = null;
 
     var bc = typeof window.BroadcastChannel === 'function'
         ? new window.BroadcastChannel('spell-the-word-sync')
@@ -84,6 +124,17 @@
         state.toastTimer = setTimeout(function () {
             banner.classList.remove('open');
         }, 2400);
+    }
+
+    function triggerConfetti() {
+        if (IS_PLAYER_WINDOW || typeof window.confetti !== 'function') return;
+        try {
+            window.confetti({
+                particleCount: 95,
+                spread: 70,
+                origin: { y: 0.62 }
+            });
+        } catch (e) {}
     }
 
     // --- Web Audio Feedback ---
@@ -139,7 +190,7 @@
     };
 
     // --- Pronunciation Audio (Dictionary API + TTS Fallback) ---
-    function speakWithTTS(word) {
+    function speakWithTTS(word, rate) {
         if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') {
             showToast('Audio unavailable on this browser', 'volume-x');
             return;
@@ -148,11 +199,17 @@
             window.speechSynthesis.cancel();
             var utter = new window.SpeechSynthesisUtterance(word);
             utter.lang = 'en-US';
-            utter.rate = 0.88;
+            utter.rate = typeof rate === 'number' ? rate : 0.88;
             window.speechSynthesis.speak(utter);
         } catch (e) {
             showToast('Audio unavailable on this browser', 'volume-x');
         }
+    }
+
+    function playSlowWordAudio() {
+        var word = String(state.targetWord || '').trim();
+        if (!word) return;
+        speakWithTTS(word, 0.56);
     }
 
     async function playTargetWordAudio() {
@@ -168,7 +225,7 @@
                     return;
                 } catch (e) {}
             }
-            speakWithTTS(word);
+            speakWithTTS(word, 0.88);
             return;
         }
 
@@ -197,7 +254,7 @@
             state.audioCache.set(key, '');
         }
 
-        speakWithTTS(word);
+        speakWithTTS(word, 0.88);
     }
 
     // --- Persistence & Theme ---
@@ -207,7 +264,12 @@
             localStorage.setItem(WORDS_KEY, JSON.stringify(state.wordList));
             localStorage.setItem(REACH_KEY, String(state.isReachMode));
             localStorage.setItem(THEME_KEY, document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-            localStorage.setItem(PREFS_KEY, JSON.stringify({ sfxEnabled: state.sfxEnabled }));
+            localStorage.setItem(PREFS_KEY, JSON.stringify({
+                sfxEnabled: state.sfxEnabled,
+                difficulty: state.difficulty,
+                clueMode: state.clueMode,
+                colorVowels: state.colorVowels
+            }));
         } catch (e) {}
     }
 
@@ -225,7 +287,9 @@
                 window.saveProgress('spell_word', {
                     theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
                     reachMode: state.isReachMode,
-                    wordList: state.wordList
+                    wordList: state.wordList,
+                    hints: state.hints,
+                    images: state.images
                 });
             }
         }, 1000);
@@ -239,9 +303,42 @@
     function toggleDarkMode() {
         var isDark = !document.documentElement.classList.contains('dark');
         document.documentElement.classList.toggle('dark', isDark);
+        if (window.KlassKitTheme && typeof window.KlassKitTheme.applyMode === 'function') {
+            window.KlassKitTheme.applyMode(isDark);
+        }
         syncThemeIcon();
         saveToCloud();
         broadcastState({ immediate: true });
+    }
+
+    function syncFullscreenUI() {
+        var active = Boolean(document.fullscreenElement) || state.isFullscreenFallback;
+        document.body.classList.toggle('is-stage-fullscreen', active);
+        setSlotIcon('fullscreenIconSlot', active ? 'minimize-2' : 'maximize-2', 'w-4 h-4');
+    }
+
+    function toggleFullscreen() {
+        var active = Boolean(document.fullscreenElement) || state.isFullscreenFallback;
+        if (active) {
+            state.isFullscreenFallback = false;
+            if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+                document.exitFullscreen().catch(function () {});
+            }
+            syncFullscreenUI();
+            return;
+        }
+        var root = document.documentElement;
+        if (root && typeof root.requestFullscreen === 'function') {
+            root.requestFullscreen().then(function () {
+                syncFullscreenUI();
+            }).catch(function () {
+                state.isFullscreenFallback = true;
+                syncFullscreenUI();
+            });
+        } else {
+            state.isFullscreenFallback = true;
+            syncFullscreenUI();
+        }
     }
 
     function applyReachMode() {
@@ -260,7 +357,7 @@
     }
 
     function syncSfxUI() {
-        setSlotIcon('sfxIconSlot', state.sfxEnabled ? 'volume-2' : 'volume-x', state.sfxEnabled ? 'w-4 h-4 text-green' : 'w-4 h-4 text-slate-400');
+        setSlotIcon('sfxIconSlot', state.sfxEnabled ? 'volume-2' : 'volume-x', state.sfxEnabled ? 'w-4 h-4 text-green-ink' : 'w-4 h-4 text-ink-muted');
     }
 
     function toggleSfx() {
@@ -269,24 +366,180 @@
         saveToCloud();
     }
 
+    function syncPedagogicalUI() {
+        var diffBtn = $('difficultyToggleBtn');
+        var diffLbl = $('difficultyLabel');
+        if (diffBtn && diffLbl) {
+            var isChall = state.difficulty === 'challenge';
+            diffBtn.className = isChall
+                ? 'btn-chunky bg-orange text-on-orange rounded-xl px-2.5 py-1 text-[11px] flex items-center gap-1'
+                : 'btn-chunky bg-card text-ink rounded-xl px-2.5 py-1 text-[11px] flex items-center gap-1';
+            diffLbl.textContent = isChall ? 'Challenge (+Extra)' : 'Normal';
+        }
+
+        var clueBtn = $('clueModeToggleBtn');
+        var clueLbl = $('clueModeLabel');
+        if (clueBtn && clueLbl) {
+            var isAudio = state.clueMode === 'audio';
+            clueBtn.className = isAudio
+                ? 'btn-chunky bg-pink text-on-pink rounded-xl px-2.5 py-1 text-[11px] flex items-center gap-1'
+                : 'btn-chunky bg-card text-ink rounded-xl px-2.5 py-1 text-[11px] flex items-center gap-1';
+            clueLbl.textContent = isAudio ? 'Listen Only' : 'All Clues';
+        }
+
+        var vowelBtn = $('vowelColorToggleBtn');
+        if (vowelBtn) {
+            vowelBtn.className = state.colorVowels
+                ? 'btn-chunky bg-blue text-on-blue rounded-xl px-2.5 py-1 text-[11px] flex items-center gap-1'
+                : 'btn-chunky bg-card text-ink rounded-xl px-2.5 py-1 text-[11px] flex items-center gap-1';
+        }
+    }
+
+    function toggleDifficulty() {
+        state.difficulty = state.difficulty === 'challenge' ? 'normal' : 'challenge';
+        syncPedagogicalUI();
+        saveLocalPrefsAndWords();
+        loadCurrentWord();
+        showToast(state.difficulty === 'challenge' ? 'Challenge Mode: Extra decoy tiles added' : 'Normal Mode: Exact letters', 'sparkles');
+    }
+
+    function toggleClueMode() {
+        state.clueMode = state.clueMode === 'audio' ? 'all' : 'audio';
+        syncPedagogicalUI();
+        saveLocalPrefsAndWords();
+        renderClueBanner();
+        broadcastState({ immediate: true });
+        showToast(state.clueMode === 'audio' ? 'Listen-Only Dictation Mode' : 'Visual & Text Clues Shown', 'eye');
+    }
+
+    function toggleVowelHighlight() {
+        state.colorVowels = !state.colorVowels;
+        syncPedagogicalUI();
+        saveLocalPrefsAndWords();
+        renderBoard(null);
+    }
+
     function updateStreakUI() {
         if ($('streakCount')) $('streakCount').textContent = String(state.streak);
     }
 
-    // --- Word & Tile Arena ---
-    function loadCurrentWord() {
+    function ensureRoundQueue() {
         if (!Array.isArray(state.wordList) || state.wordList.length === 0) {
             state.wordList = DEFAULT_WORDS.slice();
         }
-        if (state.currentWordIndex < 0 || state.currentWordIndex >= state.wordList.length) {
-            state.currentWordIndex = 0;
+        if (!Array.isArray(state.roundQueue) || state.roundQueue.length === 0) {
+            state.roundQueue = state.wordList.map(function (_, i) { return i; });
+            state.queuePos = 0;
+        }
+        state.roundQueue = state.roundQueue.filter(function (i) { return i >= 0 && i < state.wordList.length; });
+        if (state.roundQueue.length === 0) {
+            state.roundQueue = state.wordList.map(function (_, i) { return i; });
+        }
+        if (state.queuePos < 0 || state.queuePos >= state.roundQueue.length) {
+            state.queuePos = 0;
+        }
+        state.currentWordIndex = state.roundQueue[state.queuePos];
+    }
+
+    function resetRoundStats() {
+        state.wordStats = {};
+        state.roundQueue = state.wordList.map(function (_, i) { return i; });
+        state.queuePos = 0;
+        state.currentWordIndex = 0;
+    }
+
+    function renderWordProgressDots() {
+        var container = $('wordProgressDots');
+        if (!container) return;
+        container.innerHTML = '';
+        state.roundQueue.forEach(function (wIdx, pos) {
+            var dot = document.createElement('button');
+            dot.type = 'button';
+            var st = state.wordStats[wIdx];
+            var isCurrent = pos === state.queuePos;
+            var statusCls = '';
+            if (st && st.solved) {
+                statusCls = (st.hinted || st.wrongAttempts > 0) ? ' is-assisted' : ' is-clean';
+            }
+            dot.className = 'word-dot' + (isCurrent ? ' is-active' : '') + statusCls;
+            dot.textContent = String(pos + 1);
+            dot.title = 'Word ' + (pos + 1);
+            dot.onclick = function () { jumpToWord(pos); };
+            container.appendChild(dot);
+        });
+    }
+
+    function jumpToWord(queuePos) {
+        if (IS_PLAYER_WINDOW || queuePos < 0 || queuePos >= state.roundQueue.length) return;
+        state.queuePos = queuePos;
+        loadCurrentWord();
+    }
+
+    // --- Visual & Text Clue Banner ---
+    function applyClueMedia(imgEl, url) {
+        if (!imgEl) return;
+        if (!url) {
+            imgEl.classList.add('is-hidden');
+            imgEl.removeAttribute('src');
+            return;
+        }
+        imgEl.classList.remove('is-hidden');
+        if (window.KlassKitMediaInput && typeof window.KlassKitMediaInput.applyImgSrc === 'function') {
+            window.KlassKitMediaInput.applyImgSrc(imgEl, url, {
+                onError: function () { imgEl.classList.add('is-hidden'); }
+            });
+        } else {
+            imgEl.src = url;
+        }
+    }
+
+    function renderClueBanner(overrideOpts) {
+        var banner = $('clueBanner');
+        var imgEl = $('clueImage');
+        var hintWrap = $('clueHintWrap');
+        var hintTextEl = $('clueHintText');
+        if (!banner) return;
+
+        var mode = overrideOpts && overrideOpts.clueMode ? overrideOpts.clueMode : state.clueMode;
+        var word = overrideOpts && typeof overrideOpts.targetWord === 'string' ? overrideOpts.targetWord : state.targetWord;
+        var hint = overrideOpts && overrideOpts.hintText !== undefined ? overrideOpts.hintText : (state.hints[word] || '');
+        var imgUrl = overrideOpts && overrideOpts.imageUrl !== undefined ? overrideOpts.imageUrl : (state.images[word] || '');
+
+        var hideAll = mode === 'audio' || (!hint && !imgUrl);
+        banner.classList.toggle('is-hidden', hideAll);
+
+        if (hideAll) {
+            applyClueMedia(imgEl, '');
+            if (hintWrap) hintWrap.classList.add('is-hidden');
+            return;
         }
 
+        applyClueMedia(imgEl, imgUrl);
+        if (hintWrap && hintTextEl) {
+            if (hint) {
+                hintTextEl.textContent = hint;
+                hintWrap.classList.remove('is-hidden');
+            } else {
+                hintTextEl.textContent = '';
+                hintWrap.classList.add('is-hidden');
+            }
+        }
+        refreshIcons();
+    }
+
+    // --- Word & Tile Arena ---
+    function loadCurrentWord() {
+        ensureRoundQueue();
         state.targetWord = String(state.wordList[state.currentWordIndex]).toUpperCase();
-        var progressText = 'Word ' + (state.currentWordIndex + 1) + ' of ' + state.wordList.length;
+
+        if (!state.wordStats[state.currentWordIndex]) {
+            state.wordStats[state.currentWordIndex] = { hinted: false, wrongAttempts: 0, solved: false };
+        }
+
+        var progressText = 'Word ' + (state.queuePos + 1) + ' of ' + state.roundQueue.length;
         if ($('progressBadge')) $('progressBadge').textContent = progressText;
         if ($('mobileProgressBadge')) {
-            $('mobileProgressBadge').textContent = (state.currentWordIndex + 1) + ' / ' + state.wordList.length;
+            $('mobileProgressBadge').textContent = (state.queuePos + 1) + ' / ' + state.roundQueue.length;
         }
 
         var chars = buildScrambledChars(state.targetWord);
@@ -297,11 +550,30 @@
         state.wrongMask = [];
         clearTimeout(state.wrongTimer);
 
+        renderWordProgressDots();
+        renderClueBanner();
         renderBoard(null);
     }
 
     function buildScrambledChars(word) {
         var chars = word.split('');
+        if (state.difficulty === 'challenge') {
+            var extraCount = word.length <= 5 ? 2 : 3;
+            var maxTiles = Math.max(chars.length, Math.min(14, chars.length + extraCount));
+            var pool = 'AEIOURSTLNMPCD'.split('');
+            var extras = [];
+            for (var p = 0; p < pool.length && chars.length + extras.length < maxTiles; p++) {
+                var candidate = pool[Math.floor(Math.random() * pool.length)];
+                if (extras.indexOf(candidate) === -1) {
+                    extras.push(candidate);
+                }
+            }
+            while (chars.length + extras.length < maxTiles) {
+                extras.push(pool[Math.floor(Math.random() * pool.length)]);
+            }
+            chars = chars.concat(extras);
+        }
+
         var uniqueCount = new Set(chars).size;
         for (var attempt = 0; attempt < 6; attempt++) {
             for (var i = chars.length - 1; i > 0; i--) {
@@ -316,9 +588,11 @@
     }
 
     function createTileElement(tile, inSlot, shouldAnimate, isCompact, slotIdx, isWrong) {
+        var isVowel = state.colorVowels && 'AEIOU'.indexOf(tile.char) !== -1;
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'letter-tile ' + (inSlot ? 'in-slot' : 'in-pool') +
+            (isVowel && !inSlot ? ' is-vowel-highlight' : '') +
             (isCompact ? ' is-compact' : '') +
             (shouldAnimate ? ' is-popping' : '') +
             (isWrong ? ' is-wrong-tile' : '');
@@ -337,7 +611,7 @@
         var lettersContainer = $('lettersContainer');
         if (!slotsContainer || !lettersContainer) return;
 
-        var isCompact = state.targetWord.length >= 9;
+        var isCompact = state.targetWord.length >= 9 || state.letterTiles.length >= 11;
 
         slotsContainer.innerHTML = '';
         state.placedLetters.forEach(function (tileId, index) {
@@ -420,7 +694,6 @@
 
     function useHint() {
         if (IS_PLAYER_WINDOW) return;
-        // Find first slot that is empty OR holds the wrong letter
         var slotIdx = -1;
         for (var i = 0; i < state.targetWord.length; i++) {
             var curTileId = state.placedLetters[i];
@@ -433,14 +706,12 @@
         if (slotIdx === -1) return;
 
         var neededChar = state.targetWord[slotIdx];
-        // If current slot has a wrong tile, return it to pool first
         if (state.placedLetters[slotIdx]) {
             var wrongTile = state.letterTiles.find(function (t) { return t.id === state.placedLetters[slotIdx]; });
             if (wrongTile) wrongTile.isPlaced = false;
             state.placedLetters[slotIdx] = null;
         }
 
-        // Find matching tile in pool, or pull from a later wrong slot
         var candidate = state.letterTiles.find(function (t) { return !t.isPlaced && t.char === neededChar; });
         if (!candidate) {
             for (var k = slotIdx + 1; k < state.placedLetters.length; k++) {
@@ -456,6 +727,12 @@
         }
         if (!candidate) return;
 
+        if (!state.wordStats[state.currentWordIndex]) {
+            state.wordStats[state.currentWordIndex] = { hinted: false, wrongAttempts: 0, solved: false };
+        }
+        state.wordStats[state.currentWordIndex].hinted = true;
+        renderWordProgressDots();
+
         state.placedLetters[slotIdx] = candidate.id;
         candidate.isPlaced = true;
         Sfx.play('place');
@@ -464,15 +741,22 @@
     }
 
     function prevWord() {
-        if (IS_PLAYER_WINDOW || state.wordList.length === 0) return;
-        state.currentWordIndex = (state.currentWordIndex - 1 + state.wordList.length) % state.wordList.length;
+        if (IS_PLAYER_WINDOW || state.roundQueue.length === 0) return;
+        state.queuePos = (state.queuePos - 1 + state.roundQueue.length) % state.roundQueue.length;
         loadCurrentWord();
     }
 
     function nextWord() {
-        if (IS_PLAYER_WINDOW || state.wordList.length === 0) return;
-        state.currentWordIndex = (state.currentWordIndex + 1) % state.wordList.length;
+        if (IS_PLAYER_WINDOW || state.roundQueue.length === 0) return;
+        state.queuePos = (state.queuePos + 1) % state.roundQueue.length;
         loadCurrentWord();
+    }
+
+    function getMissedWordIndices() {
+        return state.roundQueue.filter(function (wIdx) {
+            var st = state.wordStats[wIdx];
+            return st && (st.hinted || st.wrongAttempts > 0 || !st.solved);
+        });
     }
 
     function checkWin() {
@@ -483,19 +767,29 @@
             return tile ? tile.char : '';
         }).join('');
 
-        if (spelledWord === state.targetWord) {
-            state.streak += 1;
-            updateStreakUI();
-            Sfx.play('win');
+        if (!state.wordStats[state.currentWordIndex]) {
+            state.wordStats[state.currentWordIndex] = { hinted: false, wrongAttempts: 0, solved: false };
+        }
 
-            if (state.currentWordIndex < state.wordList.length - 1) {
+        if (spelledWord === state.targetWord) {
+            state.wordStats[state.currentWordIndex].solved = true;
+            state.streak += 1;
+            if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+            updateStreakUI();
+            renderWordProgressDots();
+            Sfx.play('win');
+            triggerConfetti();
+
+            if (state.queuePos < state.roundQueue.length - 1) {
                 openFeedbackModal('Awesome!', 'You spelled "' + state.targetWord + '" right!', true, 'next');
             } else {
-                openFeedbackModal('Level Complete!', 'You spelled all ' + state.wordList.length + ' words perfectly!', true, 'finish');
+                openFeedbackModal('Level Complete!', 'You spelled all ' + state.roundQueue.length + ' words!', true, 'finish');
             }
         } else {
+            state.wordStats[state.currentWordIndex].wrongAttempts += 1;
             state.streak = 0;
             updateStreakUI();
+            renderWordProgressDots();
             Sfx.play('error');
 
             state.wrongMask = state.placedLetters.map(function (id, idx) {
@@ -535,36 +829,96 @@
         var badge = $('feedbackBadge');
         var btn = $('feedbackActionBtn');
         var iconSlot = $('feedbackIconSlot');
+        var summaryBox = $('sessionSummaryBox');
+        var retryBtn = $('retryMissedBtn');
 
         if (isSuccess) {
             if (iconSlot) {
-                iconSlot.className = 'w-16 h-16 rounded-2xl bg-green text-white border-3 border-dark dark:border-slate-500 shadow-hard-md mx-auto flex items-center justify-center mb-3';
+                iconSlot.className = 'w-16 h-16 rounded-2xl bg-green text-on-green border-3 border-line shadow-hard-md mx-auto flex items-center justify-center mb-3';
                 setSlotIcon('feedbackIconSlot', 'circle-check', 'w-8 h-8');
             }
             if (badge) {
                 badge.textContent = actionType === 'finish' ? 'Set Complete' : 'Streak x' + state.streak;
-                badge.className = 'sticker -rotate-2 bg-orange text-white px-3 py-1 rounded-full text-xs uppercase mb-2';
+                badge.className = 'sticker -rotate-2 bg-orange text-on-orange px-3 py-1 rounded-full text-xs uppercase mb-2';
             }
             if (btn) {
-                btn.className = 'btn-chunky bg-green text-white rounded-xl px-6 py-3 text-base w-full';
-                btn.textContent = actionType === 'finish' ? 'Play Again' : 'Next Word';
+                btn.className = 'btn-chunky bg-green text-on-green rounded-xl px-6 py-3 text-base w-full';
+                btn.textContent = actionType === 'finish' ? 'Play Full List Again' : 'Next Word';
             }
         } else {
             if (iconSlot) {
-                iconSlot.className = 'w-16 h-16 rounded-2xl bg-pink text-white border-3 border-dark dark:border-slate-500 shadow-hard-md mx-auto flex items-center justify-center mb-3';
+                iconSlot.className = 'w-16 h-16 rounded-2xl bg-pink text-on-pink border-3 border-line shadow-hard-md mx-auto flex items-center justify-center mb-3';
                 setSlotIcon('feedbackIconSlot', 'triangle-alert', 'w-8 h-8');
             }
             if (badge) {
                 badge.textContent = 'Try Again';
-                badge.className = 'sticker rotate-2 bg-pink text-white px-3 py-1 rounded-full text-xs uppercase mb-2';
+                badge.className = 'sticker rotate-2 bg-pink text-on-pink px-3 py-1 rounded-full text-xs uppercase mb-2';
             }
             if (btn) {
-                btn.className = 'btn-chunky bg-blue text-white rounded-xl px-6 py-3 text-base w-full';
+                btn.className = 'btn-chunky bg-blue text-on-blue rounded-xl px-6 py-3 text-base w-full';
                 btn.textContent = 'Keep Trying';
             }
         }
 
+        if (summaryBox && retryBtn) {
+            if (actionType === 'finish') {
+                var total = state.roundQueue.length;
+                var cleanCount = state.roundQueue.filter(function (idx) {
+                    var st = state.wordStats[idx];
+                    return st && st.solved && !st.hinted && st.wrongAttempts === 0;
+                }).length;
+                var accuracy = total > 0 ? Math.round((cleanCount / total) * 100) : 100;
+                var missed = getMissedWordIndices();
+
+                summaryBox.innerHTML =
+                    '<div class="grid grid-cols-3 gap-2">' +
+                        '<div class="p-2.5 rounded-xl bg-surface-muted border-2 border-line-muted text-center">' +
+                            '<div class="font-heading font-bold text-lg text-green-ink">' + accuracy + '%</div>' +
+                            '<div class="text-[10px] font-extrabold uppercase text-ink-muted">Accuracy</div>' +
+                        '</div>' +
+                        '<div class="p-2.5 rounded-xl bg-surface-muted border-2 border-line-muted text-center">' +
+                            '<div class="font-heading font-bold text-lg text-blue-ink">' + cleanCount + '/' + total + '</div>' +
+                            '<div class="text-[10px] font-extrabold uppercase text-ink-muted">Clean</div>' +
+                        '</div>' +
+                        '<div class="p-2.5 rounded-xl bg-surface-muted border-2 border-line-muted text-center">' +
+                            '<div class="font-heading font-bold text-lg text-orange-ink">' + state.bestStreak + '</div>' +
+                            '<div class="text-[10px] font-extrabold uppercase text-ink-muted">Best Streak</div>' +
+                        '</div>' +
+                    '</div>' +
+                    (missed.length > 0
+                        ? '<div class="p-2.5 rounded-xl bg-surface-muted border-2 border-line-muted">' +
+                              '<div class="text-[10px] font-extrabold uppercase text-ink-muted mb-1">Words with Hints / Retries</div>' +
+                              '<div class="flex flex-wrap gap-1.5">' +
+                                  missed.map(function (idx) {
+                                      return '<span class="px-2 py-0.5 rounded-lg bg-pink/15 text-pink-ink border border-pink/40 font-heading text-xs font-bold">' + escapeHTML(state.wordList[idx]) + '</span>';
+                                  }).join('') +
+                              '</div>' +
+                          '</div>'
+                        : '');
+                summaryBox.classList.remove('is-hidden');
+                retryBtn.classList.toggle('is-hidden', missed.length === 0);
+            } else {
+                summaryBox.classList.add('is-hidden');
+                retryBtn.classList.add('is-hidden');
+            }
+        }
+
         if ($('feedbackModal')) $('feedbackModal').classList.add('open');
+    }
+
+    function retryMissedWords() {
+        var missed = getMissedWordIndices();
+        if ($('feedbackModal')) $('feedbackModal').classList.remove('open');
+        if (missed.length === 0) {
+            resetRoundStats();
+            loadCurrentWord();
+            return;
+        }
+        state.wordStats = {};
+        state.roundQueue = missed;
+        state.queuePos = 0;
+        loadCurrentWord();
+        showToast('Practicing ' + missed.length + ' tricky word' + (missed.length === 1 ? '' : 's'), 'rotate-ccw');
     }
 
     function handleFeedbackAction() {
@@ -572,10 +926,10 @@
         if ($('feedbackModal')) $('feedbackModal').classList.remove('open');
 
         if (action === 'next') {
-            state.currentWordIndex += 1;
+            state.queuePos += 1;
             loadCurrentWord();
         } else if (action === 'finish') {
-            state.currentWordIndex = 0;
+            resetRoundStats();
             loadCurrentWord();
         }
     }
@@ -598,18 +952,220 @@
         if (typeof fn === 'function') fn();
     }
 
-    // --- Word Sets Manager (KlassKitSets) ---
+    // --- Word, Hints & Media Parsing ---
+    function normalizeWordToken(str) {
+        return String(str || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+    }
+
+    function parseWordsAndHintsFromText(rawText) {
+        var wordList = [];
+        var hints = {};
+        var lines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
+
+        lines.forEach(function (line) {
+            var trimmed = line.trim();
+            if (!trimmed) return;
+            var pipeIdx = trimmed.indexOf('|');
+            if (pipeIdx !== -1) {
+                var w = normalizeWordToken(trimmed.slice(0, pipeIdx));
+                var h = trimmed.slice(pipeIdx + 1).trim();
+                if (w) {
+                    wordList.push(w);
+                    if (h) hints[w] = h;
+                }
+            } else {
+                trimmed.split(',').forEach(function (part) {
+                    var w = normalizeWordToken(part);
+                    if (w) wordList.push(w);
+                });
+            }
+        });
+
+        return { wordList: wordList, hints: hints };
+    }
+
     function parseWordsFromText(rawText) {
-        return String(rawText || '')
-            .split(/[,\n]+/)
-            .map(function (w) { return w.trim().toUpperCase().replace(/[^A-Z]/g, ''); })
-            .filter(function (w) { return w.length > 0; });
+        return parseWordsAndHintsFromText(rawText).wordList;
+    }
+
+    function formatWordsAndHintsText(wordList, hints) {
+        var hasHints = hints && Object.keys(hints).length > 0;
+        if (!hasHints) return wordList.join(', ');
+        return wordList.map(function (w) {
+            return hints[w] ? (w + ' | ' + hints[w]) : w;
+        }).join('\n');
+    }
+
+    function normalizeHintsMap(raw) {
+        var out = {};
+        if (!raw || typeof raw !== 'object') return out;
+        Object.keys(raw).forEach(function (k) {
+            var key = normalizeWordToken(k);
+            var val = typeof raw[k] === 'string' ? raw[k].trim() : '';
+            if (key && val) out[key] = val;
+        });
+        return out;
+    }
+
+    function normalizeImagesMapFallback(raw) {
+        if (window.KlassKitMediaInput && typeof window.KlassKitMediaInput.normalizeImageMap === 'function') {
+            return window.KlassKitMediaInput.normalizeImageMap(raw);
+        }
+        var out = {};
+        if (!raw || typeof raw !== 'object') return out;
+        Object.keys(raw).forEach(function (k) {
+            var key = normalizeWordToken(k);
+            var val = typeof raw[k] === 'string' ? raw[k].trim() : '';
+            if (key && val) out[key] = val;
+        });
+        return out;
+    }
+
+    // --- Presets, Image Panel & Guided Bulk Import ---
+    function renderPresets() {
+        var container = $('spellPresetChips');
+        if (!container) return;
+        container.innerHTML = '';
+        PRESETS.forEach(function (preset) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'preset-chip-btn';
+            btn.textContent = preset.label;
+            btn.onclick = function () { loadPreset(preset.id); };
+            container.appendChild(btn);
+        });
+    }
+
+    function loadPreset(presetId) {
+        var preset = PRESETS.find(function (p) { return p.id === presetId; });
+        if (!preset) return;
+        var parsed = parseWordsAndHintsFromText(preset.text);
+        state.draftText = preset.text;
+        state.wordList = parsed.wordList;
+        state.hints = parsed.hints;
+        if ($('wordsInput')) $('wordsInput').value = preset.text;
+        if (mediaPanelController) mediaPanelController.render();
+        if (setsLib && !state.isHydrating) {
+            setsLib.detachActiveSet();
+            setsLib.markDirty({ syncBar: true });
+        }
+        showToast('Loaded "' + preset.label + '" — click Play This List Now', 'sparkles');
+    }
+
+    function mountSpellImagePanel() {
+        if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.mountWordImagePanel !== 'function') return;
+        mediaPanelController = window.KlassKitMediaInput.mountWordImagePanel({
+            toggleBtn: $('spellImgToggle'),
+            panelEl: $('spellImgPanel'),
+            chevronEl: $('spellImgChevron'),
+            listEl: $('spellImgList'),
+            countEl: $('spellImgCount'),
+            prefix: 'spell',
+            getWords: function () {
+                var raw = ($('wordsInput') && $('wordsInput').value) || state.draftText || state.wordList.join(', ');
+                return Array.from(new Set(parseWordsFromText(raw)));
+            },
+            getImages: function () { return state.images; },
+            setImage: function (word, url) {
+                var key = normalizeWordToken(word);
+                if (!key) return;
+                if (url) state.images[key] = url;
+                else delete state.images[key];
+            },
+            toolId: 'spell-the-word',
+            getSetId: function () {
+                return setsLib && typeof setsLib.getActiveId === 'function' ? setsLib.getActiveId() : null;
+            },
+            onChange: function () {
+                saveToCloud();
+                renderClueBanner();
+                broadcastState({ immediate: true });
+            },
+            onToast: function (msg, type) {
+                showToast(msg, type === 'error' ? 'triangle-alert' : 'circle-check');
+            }
+        });
+    }
+
+    function initBulkImport() {
+        if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
+        bulkImportModal = window.KlassKitBulkImport.create({
+            id: 'spell-bulk-import',
+            title: 'Bulk Import Word List',
+            subtitle: 'Paste words with optional clues (WORD | Hint)',
+            accentColor: 'green',
+            unitLabel: 'word',
+            unitLabelPlural: 'words',
+            guideItems: [
+                { label: 'Word + Hint', syntax: 'TIGER | Big striped cat', color: 'green', desc: 'One word per line with an optional clue.' },
+                { label: 'Quick List', syntax: 'CAT, DOG, BIRD, FISH', color: 'blue', desc: 'Comma-separated words work too.' }
+            ],
+            tips: [
+                'Non-letter characters are cleaned automatically for spelling tiles.',
+                'Attach picture clues afterward using the Clue Images drawer.'
+            ],
+            placeholder: 'TIGER | Big striped cat\nRAINBOW | Colors after rain\nGIRAFFE | Tallest land animal',
+            template: 'ELEPHANT | Largest land mammal\nMOUNTAIN | Very high landform\nLIBRARY | Quiet place full of books',
+            sample: 'TIGER | Big striped cat\nDOLPHIN | Clever ocean swimmer\nVOLCANO | Mountain that erupts lava\nRAINBOW | Seven colors in the sky',
+            options: [
+                { id: 'playImmediately', label: 'Start playing immediately after import', defaultChecked: true }
+            ],
+            parse: function (rawText) {
+                var parsed = parseWordsAndHintsFromText(rawText);
+                var items = parsed.wordList.map(function (w) {
+                    return { word: w, hint: parsed.hints[w] || '' };
+                });
+                var badges = items.map(function (it) {
+                    return {
+                        label: it.word,
+                        meta: it.hint ? 'Has clue' : '',
+                        tone: it.hint ? 'green' : 'blue',
+                        title: it.hint ? (it.word + ' — ' + it.hint) : it.word
+                    };
+                });
+                return { items: items, warnings: [], badges: badges };
+            },
+            onImport: function (result, opts) {
+                var items = result.items || [];
+                if (items.length === 0) return false;
+                var newWords = items.map(function (it) { return it.word; });
+                var newHints = {};
+                items.forEach(function (it) {
+                    if (it.hint) newHints[it.word] = it.hint;
+                });
+                var formatted = formatWordsAndHintsText(newWords, newHints);
+                state.wordList = newWords;
+                state.hints = newHints;
+                state.draftText = formatted;
+                if ($('wordsInput')) $('wordsInput').value = formatted;
+                if (mediaPanelController) mediaPanelController.render();
+                if (setsLib && !state.isHydrating) setsLib.markDirty({ syncBar: true });
+
+                if (opts && opts.playImmediately) {
+                    resetRoundStats();
+                    saveToCloud({ immediate: true });
+                    closeSettings();
+                    loadCurrentWord();
+                    broadcastState({ immediate: true });
+                }
+                showToast('Imported ' + newWords.length + ' word' + (newWords.length === 1 ? '' : 's') + '!', 'circle-check');
+                return true;
+            }
+        });
+    }
+
+    function openBulkImport() {
+        if (!bulkImportModal) initBulkImport();
+        if (bulkImportModal) bulkImportModal.open();
     }
 
     function openSettings() {
         if ($('wordsInput')) {
-            $('wordsInput').value = state.draftText || state.wordList.join(', ');
+            $('wordsInput').value = state.draftText || formatWordsAndHintsText(state.wordList, state.hints);
         }
+        renderPresets();
+        mountSpellImagePanel();
+        if (mediaPanelController) mediaPanelController.render();
         if (setsLib) setsLib.renderBar();
         if ($('settingsModal')) $('settingsModal').classList.add('open');
         refreshIcons();
@@ -625,19 +1181,25 @@
     }
 
     function smPlayCurrent() {
-        var words = smParseWords();
-        if (words.length === 0) {
+        var raw = ($('wordsInput') && $('wordsInput').value) || '';
+        var parsed = parseWordsAndHintsFromText(raw);
+        if (parsed.wordList.length === 0) {
             showToast('Enter at least one word first', 'triangle-alert');
             return;
         }
-        state.wordList = words;
-        state.draftText = ($('wordsInput') && $('wordsInput').value) || words.join(', ');
-        state.currentWordIndex = 0;
+        state.wordList = parsed.wordList;
+        state.hints = Object.assign({}, state.hints, parsed.hints);
+        // Remove stale hints only if line syntax replaced them cleanly when pipes exist
+        if (raw.indexOf('|') !== -1) {
+            state.hints = parsed.hints;
+        }
+        state.draftText = raw || formatWordsAndHintsText(state.wordList, state.hints);
+        resetRoundStats();
         saveToCloud({ immediate: true });
         closeSettings();
         loadCurrentWord();
         broadcastState({ immediate: true });
-        showToast('Loaded ' + words.length + ' words!', 'play');
+        showToast('Loaded ' + parsed.wordList.length + ' words!', 'play');
     }
 
     function readLegacySpellIDB() {
@@ -679,29 +1241,47 @@
     }
 
     function normalizeSpellSetPayload(raw) {
-        if (!raw) return { text: DEFAULT_WORDS.join(', '), wordList: DEFAULT_WORDS.slice() };
+        if (!raw) {
+            return {
+                text: DEFAULT_WORDS.join(', '),
+                wordList: DEFAULT_WORDS.slice(),
+                hints: {},
+                images: {}
+            };
+        }
         var text = '';
         var list = [];
+        var hints = {};
+        var images = {};
+
         if (typeof raw === 'string') {
             text = raw;
-            list = parseWordsFromText(raw);
+            var p = parseWordsAndHintsFromText(raw);
+            list = p.wordList;
+            hints = p.hints;
         } else if (Array.isArray(raw)) {
-            list = raw.map(function (w) { return String(w || '').trim().toUpperCase().replace(/[^A-Z]/g, ''); }).filter(Boolean);
+            list = raw.map(normalizeWordToken).filter(Boolean);
             text = list.join(', ');
         } else if (typeof raw === 'object') {
             text = typeof raw.text === 'string' ? raw.text : '';
+            var parsedFromText = text ? parseWordsAndHintsFromText(text) : { wordList: [], hints: {} };
             if (Array.isArray(raw.wordList) && raw.wordList.length > 0) {
-                list = raw.wordList.map(function (w) { return String(w || '').trim().toUpperCase().replace(/[^A-Z]/g, ''); }).filter(Boolean);
+                list = raw.wordList.map(normalizeWordToken).filter(Boolean);
             } else if (Array.isArray(raw.words) && raw.words.length > 0) {
-                list = raw.words.map(function (w) { return String(w || '').trim().toUpperCase().replace(/[^A-Z]/g, ''); }).filter(Boolean);
-            } else if (text) {
-                list = parseWordsFromText(text);
+                list = raw.words.map(normalizeWordToken).filter(Boolean);
+            } else if (parsedFromText.wordList.length > 0) {
+                list = parsedFromText.wordList;
             }
-            if (!text && list.length > 0) text = list.join(', ');
+            hints = Object.assign({}, normalizeHintsMap(raw.hints), parsedFromText.hints);
+            images = normalizeImagesMapFallback(raw.images);
+            if (!text && list.length > 0) text = formatWordsAndHintsText(list, hints);
         }
+
         return {
             text: text,
-            wordList: list.length > 0 ? list : DEFAULT_WORDS.slice()
+            wordList: list.length > 0 ? list : DEFAULT_WORDS.slice(),
+            hints: hints,
+            images: images
         };
     }
 
@@ -710,9 +1290,12 @@
         try {
             var norm = normalizeSpellSetPayload(wsData);
             state.wordList = norm.wordList.slice();
+            state.hints = Object.assign({}, norm.hints);
+            state.images = Object.assign({}, norm.images);
             state.draftText = norm.text;
-            state.currentWordIndex = 0;
-            if ($('wordsInput')) $('wordsInput').value = norm.text || norm.wordList.join(', ');
+            resetRoundStats();
+            if ($('wordsInput')) $('wordsInput').value = norm.text || formatWordsAndHintsText(norm.wordList, norm.hints);
+            if (mediaPanelController) mediaPanelController.render();
             saveLocalPrefsAndWords();
             if (!ctx || ctx.source !== 'init') {
                 loadCurrentWord();
@@ -741,22 +1324,24 @@
             metaKey: 'kk_spell_word_meta_v1',
             cloudToolKey: 'spell_word',
             useToolSetsTable: true,
-            hydrateCloudSet: (s) => ({
-                ...s,
-                ...normalizeSpellSetPayload(s)
-            }),
+            hydrateCloudSet: function (s) {
+                return Object.assign({}, s, normalizeSpellSetPayload(s));
+            },
             onToast: function (msg, type) {
                 var icon = type === 'error' ? 'triangle-alert' : type === 'success' ? 'circle-check' : 'info';
                 showToast(msg, icon);
             },
             getWorkspace: function () {
                 var modalOpen = $('settingsModal') && $('settingsModal').classList.contains('open');
-                var rawText = modalOpen && $('wordsInput') ? $('wordsInput').value : (state.draftText || state.wordList.join(', '));
-                var parsed = parseWordsFromText(rawText);
-                var wordList = parsed.length > 0 ? parsed : state.wordList.slice();
+                var rawText = modalOpen && $('wordsInput') ? $('wordsInput').value : (state.draftText || formatWordsAndHintsText(state.wordList, state.hints));
+                var parsed = parseWordsAndHintsFromText(rawText);
+                var wordList = parsed.wordList.length > 0 ? parsed.wordList : state.wordList.slice();
+                var hints = rawText.indexOf('|') !== -1 ? parsed.hints : Object.assign({}, state.hints, parsed.hints);
                 return {
-                    text: rawText || wordList.join(', '),
-                    wordList: wordList
+                    text: rawText || formatWordsAndHintsText(wordList, hints),
+                    wordList: wordList,
+                    hints: hints,
+                    images: Object.assign({}, state.images)
                 };
             },
             applyWorkspace: function (wsData, ctx) {
@@ -765,19 +1350,25 @@
             createBlankWorkspace: function () {
                 applySpellWorkspace({
                     text: DEFAULT_WORDS.join(', '),
-                    wordList: DEFAULT_WORDS.slice()
+                    wordList: DEFAULT_WORDS.slice(),
+                    hints: {},
+                    images: {}
                 }, { source: 'blank' });
             },
             isWorkspacePristine: function (ws) {
                 var norm = normalizeSpellSetPayload(ws);
-                return norm.wordList.join(',') === DEFAULT_WORDS.join(',');
+                return norm.wordList.join(',') === DEFAULT_WORDS.join(',') &&
+                    Object.keys(norm.hints).length === 0 &&
+                    Object.keys(norm.images).length === 0;
             },
             serializeSet: function (payload, title) {
                 var norm = normalizeSpellSetPayload(payload);
                 return {
                     title: title,
                     text: norm.text,
-                    wordList: norm.wordList
+                    wordList: norm.wordList,
+                    hints: norm.hints,
+                    images: norm.images
                 };
             },
             deserializeSet: function (rec) {
@@ -791,10 +1382,12 @@
                 var norm = normalizeSpellSetPayload(rawOrWs);
                 return {
                     app: 'klasskit-spell-it',
-                    version: 2,
+                    version: 3,
                     title: title,
                     text: norm.text,
-                    wordList: norm.wordList
+                    wordList: norm.wordList,
+                    hints: norm.hints,
+                    images: norm.images
                 };
             },
             importSetPayload: function (parsed) {
@@ -834,6 +1427,8 @@
                         title: String(s.name || 'Untitled Set').trim() || 'Untitled Set',
                         text: norm.text,
                         wordList: norm.wordList,
+                        hints: norm.hints,
+                        images: norm.images,
                         createdAt: Number(s.createdAt) || Date.now(),
                         updatedAt: Number(s.lastUsed || s.createdAt) || Date.now(),
                         lastUsed: Number(s.lastUsed) || 0,
@@ -875,7 +1470,7 @@
                 var deletedIds = raw.deletedIds && typeof raw.deletedIds === 'object' ? raw.deletedIds : {};
                 var ws = raw.workspace ? normalizeSpellSetPayload(raw.workspace) : null;
                 if ((!ws || !ws.wordList || ws.wordList.length === 0) && Array.isArray(raw.wordList) && raw.wordList.length > 0) {
-                    ws = normalizeSpellSetPayload(raw.wordList);
+                    ws = normalizeSpellSetPayload({ wordList: raw.wordList, hints: raw.hints, images: raw.images });
                 }
                 return {
                     sets: sets,
@@ -891,11 +1486,13 @@
                     theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
                     reachMode: state.isReachMode,
                     wordList: ws.wordList,
+                    hints: ws.hints,
+                    images: ws.images,
                     activeSetId: activeId,
                     meta: arg.meta || null,
                     deletedIds: arg.deletedIds || {},
                     workspace: ws,
-                    v: 2
+                    v: 3
                 };
                 if (!arg.useToolSetsTable) {
                     base.sets = Array.isArray(arg.sets) ? arg.sets : [];
@@ -922,12 +1519,15 @@
                 lettersHTML: ($('lettersContainer') && $('lettersContainer').innerHTML) || '',
                 progressText: ($('progressBadge') && $('progressBadge').textContent) || '',
                 targetWord: state.targetWord,
-                currentWordIndex: state.currentWordIndex,
-                totalWords: state.wordList.length,
+                currentWordIndex: state.queuePos,
+                totalWords: state.roundQueue.length,
                 streak: state.streak,
                 wrongPulse: pulse,
                 isDark: document.documentElement.classList.contains('dark'),
-                isReachMode: state.isReachMode
+                isReachMode: state.isReachMode,
+                clueMode: state.clueMode,
+                hintText: state.hints[state.targetWord] || '',
+                imageUrl: state.images[state.targetWord] || ''
             });
         };
 
@@ -945,7 +1545,7 @@
 
     function initStudentView() {
         document.title = 'Student View | Spell It';
-        ['btnOpenPlayer', 'settingsBtn', 'poolControls', 'prevWordBtn', 'nextWordBtn', 'keyboardHintLine'].forEach(function (id) {
+        ['btnOpenPlayer', 'settingsBtn', 'poolControls', 'prevWordBtn', 'nextWordBtn', 'keyboardHintLine', 'pedagogicalBar', 'wordProgressDots'].forEach(function (id) {
             var el = $(id);
             if (el) el.classList.add('is-hidden');
         });
@@ -994,6 +1594,14 @@
                 if (typeof data.targetWord === 'string') {
                     state.targetWord = data.targetWord;
                 }
+
+                renderClueBanner({
+                    targetWord: data.targetWord || '',
+                    clueMode: data.clueMode || 'all',
+                    hintText: data.hintText || '',
+                    imageUrl: data.imageUrl || ''
+                });
+
                 if (typeof data.streak === 'number') {
                     state.streak = data.streak;
                     updateStreakUI();
@@ -1031,14 +1639,19 @@
         if (wordsInputEl) {
             wordsInputEl.addEventListener('input', function () {
                 state.draftText = wordsInputEl.value;
-                var parsed = parseWordsFromText(wordsInputEl.value);
-                if (parsed.length > 0) state.wordList = parsed;
+                var parsed = parseWordsAndHintsFromText(wordsInputEl.value);
+                if (parsed.wordList.length > 0) state.wordList = parsed.wordList;
+                if (wordsInputEl.value.indexOf('|') !== -1) state.hints = parsed.hints;
+                if (mediaPanelController) mediaPanelController.render();
                 if (setsLib && !state.isHydrating) setsLib.markDirty({ syncBar: true });
             });
         }
 
+        document.addEventListener('fullscreenchange', syncFullscreenUI);
+        window.addEventListener('klasskit:theme-change', syncThemeIcon);
+
         document.addEventListener('keydown', function (e) {
-            if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) {
+            if (document.querySelector('.kk-import-overlay.open, .kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open, #kk-media-url-modal')) {
                 return;
             }
             if (e.target && e.target.closest && e.target.closest('.kk-sets-root, .kk-sets-modal-overlay, .kk-sets-confirm-overlay, .kk-sets-drawer-overlay')) {
@@ -1056,6 +1669,10 @@
                 }
                 if ($('settingsModal') && $('settingsModal').classList.contains('open')) {
                     closeSettings();
+                    return;
+                }
+                if (state.isFullscreenFallback) {
+                    toggleFullscreen();
                 }
                 return;
             }
@@ -1073,7 +1690,7 @@
 
             var activeEl = document.activeElement;
             var tag = activeEl && activeEl.tagName ? activeEl.tagName.toUpperCase() : '';
-            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (activeEl && activeEl.isContentEditable)) return;
 
             var upper = String(e.key || '').toUpperCase();
             if (upper === 'BACKSPACE') {
@@ -1116,6 +1733,9 @@
             if (prefsRaw) {
                 var prefs = JSON.parse(prefsRaw);
                 if (prefs && typeof prefs.sfxEnabled === 'boolean') state.sfxEnabled = prefs.sfxEnabled;
+                if (prefs && (prefs.difficulty === 'normal' || prefs.difficulty === 'challenge')) state.difficulty = prefs.difficulty;
+                if (prefs && (prefs.clueMode === 'all' || prefs.clueMode === 'audio')) state.clueMode = prefs.clueMode;
+                if (prefs && typeof prefs.colorVowels === 'boolean') state.colorVowels = prefs.colorVowels;
             }
             var savedReach = localStorage.getItem(REACH_KEY);
             if (savedReach !== null) state.isReachMode = savedReach === 'true';
@@ -1138,9 +1758,12 @@
 
         syncThemeIcon();
         syncSfxUI();
+        syncPedagogicalUI();
         applyReachMode();
         updateStreakUI();
-        state.currentWordIndex = 0;
+        renderPresets();
+        mountSpellImagePanel();
+        resetRoundStats();
         loadCurrentWord();
         refreshIcons();
     }
@@ -1148,12 +1771,18 @@
     window.App = {
         init: init,
         toggleDarkMode: toggleDarkMode,
+        toggleFullscreen: toggleFullscreen,
         toggleReachMode: toggleReachMode,
         toggleSfx: toggleSfx,
+        toggleDifficulty: toggleDifficulty,
+        toggleClueMode: toggleClueMode,
+        toggleVowelHighlight: toggleVowelHighlight,
         openStudentView: openStudentView,
         playTargetWordAudio: playTargetWordAudio,
+        playSlowWordAudio: playSlowWordAudio,
         prevWord: prevWord,
         nextWord: nextWord,
+        jumpToWord: jumpToWord,
         useHint: useHint,
         shufflePool: shufflePool,
         clearSlots: clearSlots,
@@ -1161,8 +1790,11 @@
         handleSlotClick: handleSlotClick,
         openSettings: openSettings,
         closeSettings: closeSettings,
+        openBulkImport: openBulkImport,
+        loadPreset: loadPreset,
         smPlayCurrent: smPlayCurrent,
         handleFeedbackAction: handleFeedbackAction,
+        retryMissedWords: retryMissedWords,
         cancelConfirm: cancelConfirm,
         executeConfirm: executeConfirm,
         _getState: function () { return state; }

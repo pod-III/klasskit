@@ -1,663 +1,368 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <!-- Supabase Auth -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Word Rush</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Word Rush | KlassKit</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
-    
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-    <script>
-        (function () {
-            const savedTheme = localStorage.getItem('theme_word-rush');
-            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark');
-            }
-        })();
-    </script>
-    
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <script src="../../../components/input-modal.js"></script>
 
+    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
+    <script src="../../../js/theme-init.js" data-theme-key="theme_word-rush"></script>
 
-    <style>
-        /* Graph Paper Background */
-        .bg-graph-paper {
-            background-color: #f8fafc;
-            background-image: 
-                linear-gradient(to right, #cbd5e1 1px, transparent 1px),
-                linear-gradient(to bottom, #cbd5e1 1px, transparent 1px);
-            background-size: 24px 24px;
-        }
-        
-        .dark .bg-graph-paper {
-            background-color: #0f172a;
-            background-image: 
-                linear-gradient(to right, #334155 1px, transparent 1px),
-                linear-gradient(to bottom, #334155 1px, transparent 1px);
-            background-size: 24px 24px;
-        }
+    <!-- Core Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
 
-        /* Neo-Brutalism Interactive Classes */
-        .btn-neo {
-            transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .btn-neo:active {
-            transform: translate(4px, 4px);
-            box-shadow: 0px 0px 0px 0px rgba(30, 41, 59, 1) !important;
-        }
-        .dark .btn-neo:active {
-             box-shadow: 0px 0px 0px 0px #94a3b8 !important;
-        }
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=4" />
+    <link rel="stylesheet" href="../../../css/base.css?v=4" />
+    <link rel="stylesheet" href="../../../css/components.css?v=4" />
+    <link rel="stylesheet" href="./style.css?v=4" />
 
-        /* Dark Mode Shadows */
-        .dark .shadow-neo, .dark .shadow-neo-lg {
-            box-shadow: 4px 4px 0px 0px #94a3b8;
-        }
-        .dark .shadow-neo-lg {
-            box-shadow: 8px 8px 0px 0px #94a3b8;
-        }
-
-        /* Range Slider Customization */
-        input[type=range] {
-            -webkit-appearance: none; 
-            background: transparent; 
-        }
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            height: 24px;
-            width: 24px;
-            border-radius: 50%;
-            background: #FF6B95;
-            border: 3px solid #1e293b;
-            margin-top: -10px; 
-            cursor: pointer;
-            box-shadow: 2px 2px 0px 0px rgba(30,41,59,1);
-        }
-        input[type=range]::-webkit-slider-runnable-track {
-            width: 100%;
-            height: 8px;
-            background: #cbd5e1;
-            border-radius: 4px;
-            border: 2px solid #1e293b;
-        }
-    </style>
-    <link rel="stylesheet" href="../../../css/base.css" />
-    <link rel="stylesheet" href="../../../css/components.css" />
-  
-  <script defer src="/js/analytics.js"></script>
+    <!-- Deferred Runtime Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="./script.js?v=4"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
-<body class="bg-graph-paper text-eng_dark dark:text-white min-h-screen font-nunito flex flex-col items-center py-6 transition-colors duration-300 overflow-x-hidden">
 
-    <nav class="w-full max-w-5xl px-4 flex justify-between items-center mb-8 z-10">
-        <div class="group flex items-center gap-3 bg-white dark:bg-slate-800 border-4 border-eng_dark p-3 rounded-2xl shadow-neo transform -rotate-2 hover:rotate-0 transition-transform">
-            <div class="bg-eng_pink p-2 rounded-lg border-2 border-eng_dark text-white">
-                <i data-lucide="zap" class="w-6 h-6 fill-current"></i>
+<body class="min-h-screen w-screen overflow-x-hidden font-body text-ink flex flex-col">
+
+    <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
+    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
+        <div class="max-w-6xl mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-pink text-on-pink border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                    <i data-lucide="zap" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none text-ink truncate">
+                        Word Rush
+                    </h1>
+                    <p class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted truncate mt-0.5">
+                        The Final Countdown Race
+                    </p>
+                </div>
             </div>
-            <div>
-                <h1 class="font-fredoka font-bold text-2xl leading-none">Word Rush</h1>
-                <span class="text-xs font-bold text-eng_blue uppercase tracking-wider">Classroom Ed.</span>
+
+            <!-- Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button type="button" id="setupNavBtn" onclick="App.restartGame()" title="Back to Setup"
+                    class="is-hidden btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-orange"></i>
+                    <span class="hidden sm:inline">Setup</span>
+                </button>
+
+                <button type="button" id="btn-open-player" title="Open Student View"
+                    class="btn-chunky bg-green text-on-green rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="monitor" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Student View</span>
+                </button>
+
+                <button type="button" id="sfxToggleBtn" onclick="App.toggleSfx()" aria-label="Toggle sound effects" title="Toggle Sound Effects"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="sfxIconSlot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i></span>
+                </button>
+
+                <button type="button" id="fullscreenBtn" onclick="App.toggleFullscreen()" aria-label="Toggle fullscreen stage" title="Fullscreen Stage"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="fullscreenIconSlot" class="inline-flex items-center justify-center"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
+                </button>
+
+                <button type="button" id="themeToggleBtn" onclick="App.toggleTheme()" aria-label="Toggle Dark Mode" title="Toggle Dark Mode"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="themeToggleIconSlot" class="inline-flex items-center justify-center"><i data-lucide="moon" class="w-4 h-4"></i></span>
+                </button>
             </div>
         </div>
-        
-        <div class="flex gap-2 items-center">
-            <button id="btn-open-player" title="Open Student View"
-                class="btn-neo p-3 rounded-xl border-4 border-white"
-                style="background:#16a34a;color:#fff;">
-                <i data-lucide="monitor" class="w-6 h-6"></i>
-            </button>
-            <button onclick="toggleTheme()" class="btn-neo bg-eng_dark text-white p-3 rounded-xl border-4 border-white shadow-neo hover:bg-slate-700">
-                <i data-lucide="moon" class="w-6 h-6"></i>
-            </button>
-        </div>
-    </nav>
+    </header>
 
-    <main id="setup-screen" class="w-full max-w-3xl px-4 block relative">
-        
-        <div class="bg-white dark:bg-slate-800 border-4 border-eng_dark rounded-[2rem] p-6 md:p-10 shadow-neo-lg relative overflow-hidden">
-            
-            <div class="text-center mb-10">
-                <h2 class="font-fredoka text-4xl md:text-5xl font-bold text-eng_dark dark:text-white mb-2">Game Setup</h2>
-                <p class="font-bold text-slate-500 dark:text-slate-400">Customize your rules for today's lesson</p>
-            </div>
+    <!-- MAIN STAGE -->
+    <main id="stageMain" class="flex-1 w-full max-w-6xl mx-auto p-3 sm:p-6 flex flex-col justify-center">
 
-            <div class="grid md:grid-cols-2 gap-8">
-                
-                <div class="space-y-6">
-                    <div class="bg-eng_chalk dark:bg-slate-900 p-4 rounded-2xl border-2 border-eng_dark border-dashed">
-                        <label class="font-fredoka font-bold text-xl mb-3 flex items-center gap-2">
-                            <i data-lucide="tag" class="text-eng_pink w-6 h-6"></i> Category
-                        </label>
+        <!-- 1. SETUP SCREEN -->
+        <section id="setup-screen" class="glass-surface w-full p-5 sm:p-7 animate-pop-in">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- Left Column: Saved Category Sets & Starter Packs -->
+                <div class="lg:col-span-4 flex flex-col gap-4">
+                    <div id="sets-library-slot" class="min-h-0"></div>
+
+                    <div class="rounded-2xl border-2 border-line-muted bg-card p-3.5 space-y-2.5">
+                        <span class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange"></i>
+                            Starter Category Packs
+                        </span>
+                        <div id="wrPresetPills" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Category Playlist, Rules & Start -->
+                <div class="lg:col-span-8 flex flex-col gap-4">
+
+                    <!-- Single Category + Playlist -->
+                    <div class="rounded-2xl border-2 border-line-muted bg-surface-muted/75 p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label for="categoryInput" class="font-heading font-bold text-base sm:text-lg text-ink flex items-center gap-2">
+                                <i data-lucide="tag" class="w-4 h-4 text-pink"></i>
+                                <span>Active Category</span>
+                            </label>
+                            <button type="button" id="bulkImportBtn" onclick="App.openBulkImport()"
+                                class="btn-chunky bg-orange text-on-orange rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                                <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                                <span>Bulk Import</span>
+                            </button>
+                        </div>
+
                         <div class="flex gap-2">
-                            <input type="text" id="categoryInput" placeholder="e.g. Verbs, Zoo Animals" 
-                                class="w-full bg-white dark:bg-slate-800 border-4 border-eng_dark rounded-xl p-3 font-bold text-lg focus:outline-none focus:border-eng_blue transition-colors">
-                            <button onclick="randomizeCategory()" class="btn-neo bg-eng_blue text-white p-3 rounded-xl border-4 border-eng_dark shadow-neo" title="Random Category">
-                                <i data-lucide="dices"></i>
+                            <input type="text" id="categoryInput" placeholder="e.g. Action Verbs, Zoo Animals"
+                                class="flex-1 bg-canvas border-3 border-line rounded-xl px-3.5 py-2.5 font-bold text-base text-ink focus:outline-none focus:border-blue" />
+                            <button type="button" id="randomCatBtn" onclick="App.randomizeCategory()" title="Random Category"
+                                class="btn-chunky bg-blue text-on-blue px-3.5 rounded-xl flex items-center justify-center">
+                                <i data-lucide="dices" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="categoryPlaylistInput" class="text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted">
+                                    Multi-Round Playlist (one category per line, optional)
+                                </label>
+                                <span id="playlistCountBadge" class="text-[11px] font-mono font-bold text-blue-ink">0 rounds</span>
+                            </div>
+                            <textarea id="categoryPlaylistInput" rows="3"
+                                class="w-full bg-canvas border-2 border-line rounded-xl p-2.5 text-sm font-bold text-ink resize-y focus:outline-none focus:border-blue"
+                                placeholder="Animals&#10;Countries&#10;Action Verbs"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Timer & Modes -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Timer Slider -->
+                        <div class="rounded-2xl border-2 border-line-muted bg-card p-4 flex flex-col justify-between gap-3">
+                            <div class="flex items-center justify-between">
+                                <span class="font-heading font-bold text-base text-ink flex items-center gap-2">
+                                    <i data-lucide="timer" class="w-4 h-4 text-orange"></i>
+                                    <span>Turn Timer</span>
+                                </span>
+                                <span id="timerValueDisplay" class="sticker bg-orange text-on-orange px-2.5 py-0.5 rounded-lg text-xs font-mono">15s</span>
+                            </div>
+                            <input type="range" id="timeSlider" min="5" max="60" value="15" step="5"
+                                class="w-full cursor-pointer" oninput="App.updateTimerLabel(this.value)" />
+                            <div class="flex justify-between text-[11px] font-bold text-ink-muted">
+                                <span>Fast (5s)</span>
+                                <span>Slow (60s)</span>
+                            </div>
+                        </div>
+
+                        <!-- Rule Toggles -->
+                        <div class="space-y-2">
+                            <label class="flex items-center justify-between bg-card px-3.5 py-2.5 rounded-xl border-2 border-line cursor-pointer hover:border-blue transition-colors">
+                                <div class="flex items-center gap-2.5">
+                                    <i data-lucide="baby" class="w-4 h-4 text-green-ink"></i>
+                                    <div>
+                                        <div class="font-heading font-bold text-sm text-ink">Kids Mode</div>
+                                        <div class="text-[11px] font-bold text-ink-muted">Removes Q, X, Z, J</div>
+                                    </div>
+                                </div>
+                                <input type="checkbox" id="kidsModeToggle" class="w-5 h-5 accent-green cursor-pointer" />
+                            </label>
+
+                            <label class="flex items-center justify-between bg-card px-3.5 py-2.5 rounded-xl border-2 border-line cursor-pointer hover:border-blue transition-colors">
+                                <div class="flex items-center gap-2.5">
+                                    <i data-lucide="bomb" class="w-4 h-4 text-pink"></i>
+                                    <div>
+                                        <div class="font-heading font-bold text-sm text-ink">Sudden Death</div>
+                                        <div class="text-[11px] font-bold text-ink-muted">Time -1s each turn</div>
+                                    </div>
+                                </div>
+                                <input type="checkbox" id="suddenDeathToggle" class="w-5 h-5 accent-pink cursor-pointer" />
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Team Pass-the-Bomb & Sound Controls -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="bg-card px-3.5 py-2.5 rounded-xl border-2 border-line space-y-2">
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <div class="flex items-center gap-2.5">
+                                    <i data-lucide="users" class="w-4 h-4 text-blue"></i>
+                                    <div>
+                                        <div class="font-heading font-bold text-sm text-ink">Team Turn Tracker</div>
+                                        <div class="text-[11px] font-bold text-ink-muted">Pass turn on every letter</div>
+                                    </div>
+                                </div>
+                                <input type="checkbox" id="teamModeToggle" class="w-5 h-5 accent-blue cursor-pointer" />
+                            </label>
+                            <div id="teamConfigRow" class="is-hidden flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line-muted text-xs font-bold">
+                                <label class="inline-flex items-center gap-1.5 text-ink cursor-pointer">
+                                    <input type="checkbox" id="eliminationModeToggle" class="w-4 h-4 accent-pink cursor-pointer" />
+                                    <span>Last Team Standing</span>
+                                </label>
+                                <select id="teamCountSelect" aria-label="Number of teams"
+                                    class="bg-canvas border-2 border-line rounded-lg px-2 py-0.5 font-heading font-bold text-xs text-ink">
+                                    <option value="2">2 Teams</option>
+                                    <option value="3">3 Teams</option>
+                                    <option value="4">4 Teams</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <label class="flex items-center justify-between bg-card px-3.5 py-2.5 rounded-xl border-2 border-line cursor-pointer hover:border-blue transition-colors">
+                            <div class="flex items-center gap-2.5">
+                                <i data-lucide="volume-2" class="w-4 h-4 text-blue"></i>
+                                <div>
+                                    <div class="font-heading font-bold text-sm text-ink">Sound FX</div>
+                                    <div class="text-[11px] font-bold text-ink-muted">Ticks, chimes &amp; alarm</div>
+                                </div>
+                            </div>
+                            <input type="checkbox" id="soundToggle" checked class="w-5 h-5 accent-blue cursor-pointer" />
+                        </label>
+                    </div>
+
+                    <button type="button" id="startGameBtn" onclick="App.startGame()"
+                        class="btn-chunky w-full bg-green text-on-green font-heading font-bold text-2xl py-4 rounded-2xl flex items-center justify-center gap-2.5">
+                        <i data-lucide="play" class="w-6 h-6"></i>
+                        <span>START GAME</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. GAME STAGE -->
+        <section id="game-screen" class="hidden w-full">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+                <!-- Left Column: Category, Timer & Teams -->
+                <div class="lg:col-span-4 flex flex-col gap-4">
+
+                    <!-- Category Card -->
+                    <div class="glass-surface p-5 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span id="roundPlaylistBadge" class="sticker bg-blue text-on-blue px-2.5 py-0.5 rounded-lg text-[11px] uppercase">Round 1</span>
+                            <div id="catNavBtns" class="flex items-center gap-1">
+                                <button type="button" id="prevCatBtn" onclick="App.prevCategory()" title="Previous category" aria-label="Previous category"
+                                    class="btn-chunky bg-card text-ink rounded-lg w-8 h-8 p-0">
+                                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" id="randomLiveCatBtn" onclick="App.randomizeLiveCategory()" title="Random category" aria-label="Random category"
+                                    class="btn-chunky bg-card text-ink rounded-lg w-8 h-8 p-0">
+                                    <i data-lucide="dices" class="w-4 h-4 text-pink"></i>
+                                </button>
+                                <button type="button" id="nextCatBtn" onclick="App.nextCategory()" title="Next category" aria-label="Next category"
+                                    class="btn-chunky bg-card text-ink rounded-lg w-8 h-8 p-0">
+                                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <h2 id="displayCategory" class="font-heading text-3xl sm:text-4xl font-bold text-ink leading-tight break-words">
+                            Loading...
+                        </h2>
+                    </div>
+
+                    <!-- Countdown Timer Card -->
+                    <div id="timerContainer" class="glass-surface bg-card p-6 text-center relative overflow-hidden">
+                        <div id="timerBar" class="absolute bottom-0 left-0 h-3 bg-green transition-all duration-200 w-full"></div>
+
+                        <div id="timerDisplay" class="font-mono text-7xl font-bold tracking-tighter tabular-nums text-ink">15</div>
+                        <div id="timerSubLabel" class="text-xs font-heading font-bold text-ink-muted mt-1 uppercase tracking-widest">Seconds Left</div>
+
+                        <div id="timerActions" class="grid grid-cols-2 gap-2.5 mt-5">
+                            <button type="button" id="pauseTimerBtn" onclick="App.togglePause()"
+                                class="btn-chunky bg-blue text-on-blue rounded-xl py-2.5 text-sm flex items-center justify-center gap-1.5">
+                                <span id="pauseBtnIconSlot" class="inline-flex"><i data-lucide="pause" class="w-4 h-4"></i></span>
+                                <span id="pauseBtnLabel">Pause</span>
+                            </button>
+                            <button type="button" id="resetTimerBtn" onclick="App.resetTurnTimer()"
+                                class="btn-chunky bg-orange text-on-orange rounded-xl py-2.5 text-sm flex items-center justify-center gap-1.5">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                <span>Reset</span>
                             </button>
                         </div>
                     </div>
 
-                    <div class="bg-eng_chalk dark:bg-slate-900 p-4 rounded-2xl border-2 border-eng_dark border-dashed">
-                        <label class="font-fredoka font-bold text-xl mb-2 flex items-center justify-between">
-                            <div class="flex items-center gap-2"><i data-lucide="timer" class="text-eng_orange w-6 h-6"></i> Timer</div>
-                            <span id="timerValueDisplay" class="bg-eng_orange text-white px-3 py-1 rounded-lg border-2 border-eng_dark text-sm">15s</span>
-                        </label>
-                        <input type="range" id="timeSlider" min="5" max="60" value="15" step="5" 
-                            class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer mt-4"
-                            oninput="updateTimerLabel(this.value)">
-                        <div class="flex justify-between text-xs font-bold text-gray-400 mt-2">
-                            <span>Fast (5s)</span>
-                            <span>Slow (60s)</span>
+                    <!-- Time's Up / Victory Callout -->
+                    <div id="statusCallout" class="is-hidden glass-surface p-4 border-pink space-y-2.5 text-center">
+                        <div id="calloutTitle" class="font-heading text-xl font-bold uppercase text-pink-ink">Time's Up!</div>
+                        <p id="calloutDesc" class="text-xs font-bold text-ink-muted"></p>
+                        <div id="statusCalloutActions" class="flex flex-wrap justify-center gap-2">
+                            <button type="button" id="eliminateTeamBtn" onclick="App.eliminateActiveTeam()"
+                                class="is-hidden btn-chunky bg-pink text-on-pink rounded-xl px-3.5 py-2 text-xs">
+                                Eliminate Team
+                            </button>
+                            <button type="button" id="resumeTurnBtn" onclick="App.resumeAfterTimeout()"
+                                class="btn-chunky bg-green text-on-green rounded-xl px-3.5 py-2 text-xs">
+                                Continue Turn
+                            </button>
                         </div>
+                    </div>
+
+                    <!-- Team Turn Tracker -->
+                    <div id="teamTurnCard" class="is-hidden glass-surface p-4 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted">Team Turns</span>
+                            <span class="text-[10px] font-bold text-ink-muted">Tap team to select</span>
+                        </div>
+                        <div id="teamTurnList" class="grid grid-cols-2 gap-2"></div>
+                    </div>
+
+                    <!-- Board Controls -->
+                    <div id="boardFooterActions" class="grid grid-cols-3 gap-2">
+                        <button type="button" id="undoBtn" onclick="App.undoLastLetter()" title="Undo last letter (Backspace)"
+                            class="btn-chunky bg-card text-ink rounded-xl py-2.5 text-xs flex items-center justify-center gap-1">
+                            <i data-lucide="undo-2" class="w-4 h-4"></i>
+                            <span>Undo</span>
+                        </button>
+                        <button type="button" id="newRoundBtn" onclick="App.resetBoard()"
+                            class="btn-chunky bg-blue text-on-blue rounded-xl py-2.5 text-xs flex items-center justify-center gap-1">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            <span>New Round</span>
+                        </button>
+                        <button type="button" id="backSetupBtn" onclick="App.restartGame()"
+                            class="btn-chunky bg-card text-ink rounded-xl py-2.5 text-xs flex items-center justify-center gap-1">
+                            <i data-lucide="settings-2" class="w-4 h-4"></i>
+                            <span>Setup</span>
+                        </button>
                     </div>
                 </div>
 
-                <div class="space-y-4">
-                    <h3 class="font-fredoka font-bold text-lg text-eng_blue uppercase tracking-wider mb-2">Modes & Difficulty</h3>
-                    
-                    <label class="flex items-center justify-between bg-white dark:bg-slate-700 p-4 rounded-xl border-4 border-eng_dark shadow-neo cursor-pointer group hover:bg-eng_chalk transition-colors">
-                        <div class="flex items-center gap-3">
-                            <div class="bg-eng_green/20 p-2 rounded-lg text-eng_green border-2 border-eng_green group-hover:bg-eng_green group-hover:text-white transition-colors">
-                                <i data-lucide="baby" class="w-6 h-6"></i>
-                            </div>
-                            <div>
-                                <div class="font-fredoka font-bold text-lg">Kids Mode</div>
-                                <div class="text-xs font-bold text-gray-400">Removes Q, X, Z, J</div>
-                            </div>
-                        </div>
-                        <input type="checkbox" id="kidsModeToggle" class="w-6 h-6 border-4 border-eng_dark rounded text-eng_green focus:ring-0">
-                    </label>
-
-                    <label class="flex items-center justify-between bg-white dark:bg-slate-700 p-4 rounded-xl border-4 border-eng_dark shadow-neo cursor-pointer group hover:bg-eng_chalk transition-colors">
-                        <div class="flex items-center gap-3">
-                            <div class="bg-eng_pink/20 p-2 rounded-lg text-eng_pink border-2 border-eng_pink group-hover:bg-eng_pink group-hover:text-white transition-colors">
-                                <i data-lucide="bomb" class="w-6 h-6"></i>
-                            </div>
-                            <div>
-                                <div class="font-fredoka font-bold text-lg">Sudden Death</div>
-                                <div class="text-xs font-bold text-gray-400">Time -1s each turn</div>
-                            </div>
-                        </div>
-                        <input type="checkbox" id="suddenDeathToggle" class="w-6 h-6 border-4 border-eng_dark rounded text-eng_pink focus:ring-0">
-                    </label>
-
-                    <label class="flex items-center justify-between bg-white dark:bg-slate-700 p-4 rounded-xl border-4 border-eng_dark shadow-neo cursor-pointer group hover:bg-eng_chalk transition-colors">
-                        <div class="flex items-center gap-3">
-                            <div class="bg-eng_blue/20 p-2 rounded-lg text-eng_blue border-2 border-eng_blue group-hover:bg-eng_blue group-hover:text-white transition-colors">
-                                <i data-lucide="volume-2" class="w-6 h-6"></i>
-                            </div>
-                            <div>
-                                <div class="font-fredoka font-bold text-lg">Sound FX</div>
-                                <div class="text-xs font-bold text-gray-400">Beeps & Ticks</div>
-                            </div>
-                        </div>
-                        <input type="checkbox" id="soundToggle" checked class="w-6 h-6 border-4 border-eng_dark rounded text-eng_blue focus:ring-0">
-                    </label>
-                </div>
-            </div>
-
-            <button onclick="startGame()" class="w-full btn-neo mt-8 bg-eng_green text-eng_dark font-fredoka font-bold text-3xl py-5 rounded-2xl border-4 border-eng_dark shadow-neo flex justify-center items-center gap-3 hover:bg-emerald-400">
-                <i data-lucide="play" class="w-8 h-8 fill-current"></i> START GAME
-            </button>
-        </div>
-    </main>
-
-    <main id="game-screen" class="w-full max-w-6xl px-4 hidden">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            
-            <div class="lg:col-span-4 space-y-4 lg:sticky lg:top-4">
-                
-                <div class="bg-white dark:bg-slate-800 border-4 border-eng_dark rounded-3xl p-6 shadow-neo transform rotate-1">
-                    <div class="flex justify-between items-start mb-2">
-                        <span class="bg-eng_blue text-white text-xs font-bold px-2 py-1 rounded border border-eng_dark">CATEGORY</span>
-                        <i data-lucide="hash" class="text-gray-300 dark:text-gray-600"></i>
+                <!-- Right Column: Alphabet Tile Grid -->
+                <div class="lg:col-span-8 flex flex-col gap-3">
+                    <div class="glass-surface p-5 sm:p-7">
+                        <div id="letterGrid" class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-3"></div>
                     </div>
-                    <h2 id="displayCategory" class="font-fredoka text-4xl font-bold text-eng_dark dark:text-white leading-tight break-words">
-                        Loading...
-                    </h2>
+                    <p id="keyboardHintLine" class="text-[11px] font-bold text-ink-muted text-center">
+                        Click tiles or press <kbd class="px-1.5 py-0.5 rounded bg-surface-muted border border-line font-heading text-[10px]">A–Z</kbd> to claim · <kbd class="px-1.5 py-0.5 rounded bg-surface-muted border border-line font-heading text-[10px]">Space</kbd> Pause · <kbd class="px-1.5 py-0.5 rounded bg-surface-muted border border-line font-heading text-[10px]">Backspace</kbd> Undo
+                    </p>
                 </div>
 
-                <div id="timerContainer" class="bg-eng_dark text-white border-4 border-eng_dark rounded-3xl p-8 shadow-neo text-center relative overflow-hidden transform -rotate-1">
-                    <div id="timerBar" class="absolute bottom-0 left-0 h-3 bg-eng_green transition-all duration-100 w-full"></div>
-                    
-                    <div class="font-mono text-7xl font-bold tracking-tighter tabular-nums" id="timerDisplay">15</div>
-                    <div class="text-xs font-bold text-slate-400 mt-1 uppercase tracking-widest">Seconds Left</div>
-                    
-                    <button onclick="resetTurnTimer()" class="mt-6 btn-neo w-full bg-eng_orange text-white font-fredoka font-bold text-xl py-3 rounded-xl border-2 border-white/20 flex justify-center items-center gap-2 hover:bg-orange-400">
-                        <i data-lucide="rotate-ccw"></i> RESET TIMER
-                    </button>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <button onclick="restartGame()" class="btn-neo bg-eng_chalk dark:bg-slate-700 border-4 border-eng_dark rounded-xl py-3 font-bold text-sm flex items-center justify-center gap-2 hover:bg-white">
-                        <i data-lucide="settings-2" class="w-4 h-4"></i> Setup
-                    </button>
-                    <button onclick="resetBoard()" class="btn-neo bg-eng_blue text-white border-4 border-eng_dark rounded-xl py-3 font-bold text-sm flex items-center justify-center gap-2 hover:bg-blue-500">
-                        <i data-lucide="refresh-cw" class="w-4 h-4"></i> New Round
-                    </button>
-                </div>
             </div>
+        </section>
 
-            <div class="lg:col-span-8">
-                <div class="bg-white dark:bg-slate-800 border-4 border-eng_dark rounded-[2rem] p-6 md:p-8 shadow-neo-lg relative">
-                    <div class="absolute -top-3 left-8 w-4 h-8 bg-gray-300 border-2 border-black rounded-full z-10 hidden md:block"></div>
-                    <div class="absolute -top-3 left-16 w-4 h-8 bg-gray-300 border-2 border-black rounded-full z-10 hidden md:block"></div>
-                    <div class="absolute -top-3 left-24 w-4 h-8 bg-gray-300 border-2 border-black rounded-full z-10 hidden md:block"></div>
-
-                    <div class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-3 md:gap-4" id="letterGrid">
-                        </div>
-                </div>
-            </div>
-
-        </div>
     </main>
 
-    <script>
-        // --- Configuration & State ---
-        const fullAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-        const kidsExclusions = ['Q', 'X', 'Z', 'J'];
-        
-        // Colors for random assignment
-        const palette = [
-            'bg-eng_pink text-white', 
-            'bg-eng_orange text-white', 
-            'bg-eng_green text-eng_dark', 
-            'bg-eng_blue text-white'
-        ];
-
-        // State
-        let settings = {
-            time: 15,
-            kidsMode: false,
-            suddenDeath: false,
-            sound: true
-        };
-        
-        let gameState = {
-            currentTurnTime: 15,
-            remainingTime: 15,
-            timerInterval: null,
-            isRunning: false,
-            lettersLeft: 26
-        };
-
-        // --- CLOUD PERSISTENCE ---
-        let syncTimeout = null;
-        async function syncToCloud() {
-            if (syncTimeout) clearTimeout(syncTimeout);
-            syncTimeout = setTimeout(async () => {
-                await saveProgress('word_rush', settings);
-            }, 1500);
-        }
-
-        async function loadFromCloud() {
-            const cloudData = await loadProgress('word_rush');
-            if (cloudData) {
-                settings = { ...settings, ...cloudData };
-                // Update UI
-                if (document.getElementById('timeSlider')) {
-                    document.getElementById('timeSlider').value = settings.time;
-                    updateTimerLabel(settings.time);
-                }
-                if (document.getElementById('kidsModeToggle')) document.getElementById('kidsModeToggle').checked = settings.kidsMode;
-                if (document.getElementById('suddenDeathToggle')) document.getElementById('suddenDeathToggle').checked = settings.suddenDeath;
-                if (document.getElementById('soundToggle')) document.getElementById('soundToggle').checked = settings.sound;
-            }
-        }
-
-        const categories = [
-            "Animals", "Countries", "Fruits", "Jobs", "Colors", 
-            "Action Verbs", "Adjectives", "In the Classroom", "Sports", 
-            "Movies", "Brands", "Cities", "Body Parts", "Clothing",
-            "Furniture", "Transport", "Hobbies", "Drinks", "Video Games"
-        ];
-
-        // --- Audio Context for Simple Beeps ---
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        
-        function playSound(type) {
-            if (!settings.sound) return;
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-
-            const osc = audioCtx.createOscillator();
-            const gainNode = audioCtx.createGain();
-            
-            osc.connect(gainNode);
-            gainNode.connect(audioCtx.destination);
-
-            if (type === 'click') {
-                osc.type = 'square';
-                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.1);
-                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.1);
-            } else if (type === 'alarm') {
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(200, audioCtx.currentTime);
-                osc.frequency.linearRampToValueAtTime(100, audioCtx.currentTime + 0.1);
-                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.2);
-            } else if (type === 'start') {
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(300, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.3);
-                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-                gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.3);
-            }
-        }
-
-        // --- UI Setup ---
-        lucide.createIcons();
-
-        function updateTimerLabel(val) {
-            document.getElementById('timerValueDisplay').innerText = val + "s";
-        }
-
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme_word-rush', isDark ? 'dark' : 'light');
-        }
-
-        function randomizeCategory() {
-            const randomCat = categories[Math.floor(Math.random() * categories.length)];
-            const catInput = document.getElementById('categoryInput');
-            if (catInput) catInput.value = randomCat;
-            const btn = document.querySelector('button[title="Random Category"] i');
-            if (btn) { btn.classList.add('animate-spin'); setTimeout(() => btn.classList.remove('animate-spin'), 500); }
-        }
-
-        // --- Game Logic ---
-
-        function startGame() {
-            // Harvest Settings
-            settings.time = parseInt(document.getElementById('timeSlider').value);
-            settings.kidsMode = document.getElementById('kidsModeToggle').checked;
-            settings.suddenDeath = document.getElementById('suddenDeathToggle').checked;
-            settings.sound = document.getElementById('soundToggle').checked;
-            syncToCloud();
-            
-            let cat = document.getElementById('categoryInput').value;
-            if(!cat) cat = "Any Word!";
-            
-            // Set Initial State
-            gameState.currentTurnTime = settings.time;
-            document.getElementById('displayCategory').innerText = cat;
-            
-            // UI Transition
-            document.getElementById('setup-screen').classList.add('hidden');
-            document.getElementById('game-screen').classList.remove('hidden');
-            document.getElementById('game-screen').classList.add('block');
-
-            playSound('start');
-            generateGrid();
-            resetTurnTimer();
-            broadcastState({ immediate: true });
-        }
-
-        function restartGame() {
-            stopTimer();
-            document.getElementById('game-screen').classList.add('hidden');
-            document.getElementById('game-screen').classList.remove('block');
-            document.getElementById('setup-screen').classList.remove('hidden');
-        }
-
-        function generateGrid() {
-            const grid = document.getElementById('letterGrid');
-            grid.innerHTML = '';
-            
-            let alphabetToUse = fullAlphabet;
-            if (settings.kidsMode) {
-                alphabetToUse = fullAlphabet.filter(l => !kidsExclusions.includes(l));
-            }
-            gameState.lettersLeft = alphabetToUse.length;
-
-            alphabetToUse.forEach((letter, index) => {
-                // Pick a random color style from the palette
-                const colorClass = palette[index % palette.length];
-                
-                const btn = document.createElement('button');
-                btn.className = `
-                    letter-btn relative h-16 sm:h-20 w-full 
-                    ${colorClass}
-                    border-b-4 border-r-4 border-t-2 border-l-2 border-eng_dark 
-                    rounded-2xl text-3xl font-fredoka font-bold shadow-neo-sm
-                    hover:scale-105 hover:z-10
-                    active:border-b-2 active:border-r-2 active:translate-y-1 active:translate-x-1 active:shadow-none
-                    disabled:opacity-30 disabled:cursor-not-allowed disabled:transform-none disabled:bg-slate-300 disabled:text-slate-500 disabled:border-slate-400 disabled:shadow-none
-                    transition-all duration-150 ease-out
-                `;
-                btn.innerText = letter;
-                btn.onclick = () => handleLetterClick(btn);
-                grid.appendChild(btn);
-            });
-        }
-
-        function handleLetterClick(btn) {
-            if (btn.disabled) return;
-            
-            playSound('click');
-            
-            // "Claim" the letter
-            btn.disabled = true;
-            btn.innerHTML = `<i data-lucide="check" class="w-8 h-8"></i>`; // Replace text with checkmark
-            lucide.createIcons();
-            
-            gameState.lettersLeft--;
-            broadcastState();
-
-            // Sudden Death Logic
-            if (settings.suddenDeath && gameState.currentTurnTime > 3) {
-                gameState.currentTurnTime--; // Reduce max time by 1 sec
-            }
-
-            // Win Condition
-            if (gameState.lettersLeft === 0) {
-                stopTimer();
-                confetti({
-                    particleCount: 150,
-                    spread: 70,
-                    origin: { y: 0.6 },
-                    colors: ['#FF6B95', '#FF8C42', '#00E676', '#2979FF']
-                });
-                document.getElementById('timerDisplay').innerText = "WIN";
-                return;
-            }
-            
-            resetTurnTimer();
-        }
-
-        function resetBoard() {
-            generateGrid();
-            // Reset Sudden Death timer back to original setting
-            gameState.currentTurnTime = settings.time;
-            resetTurnTimer();
-        }
-
-        function resetTurnTimer() {
-            stopTimer();
-            gameState.remainingTime = gameState.currentTurnTime;
-            
-            // Visual Reset
-            const timerContainer = document.getElementById('timerContainer');
-            timerContainer.classList.remove('animate-pulse-fast', 'bg-red-500', 'border-red-700');
-            timerContainer.classList.add('bg-eng_dark', 'border-eng_dark');
-            
-            const timerBar = document.getElementById('timerBar');
-            timerBar.classList.remove('bg-red-400');
-            timerBar.classList.add('bg-eng_green');
-
-            updateTimerDisplay();
-            startTimer();
-        }
-
-        function startTimer() {
-            if (gameState.isRunning) return;
-            gameState.isRunning = true;
-            
-            gameState.timerInterval = setInterval(() => {
-                gameState.remainingTime--;
-                updateTimerDisplay();
-
-                // Warning State (Last 5 seconds)
-                if (gameState.remainingTime <= 5 && gameState.remainingTime > 0) {
-                    playSound('alarm');
-                    const timerContainer = document.getElementById('timerContainer');
-                    const timerBar = document.getElementById('timerBar');
-                    
-                    timerContainer.classList.remove('bg-eng_dark', 'border-eng_dark');
-                    timerContainer.classList.add('bg-red-500', 'border-red-700', 'animate-pulse-fast');
-                    
-                    timerBar.classList.remove('bg-eng_green');
-                    timerBar.classList.add('bg-white');
-                }
-
-                if (gameState.remainingTime <= 0) {
-                    stopTimer();
-                    playSound('alarm');
-                    document.getElementById('timerDisplay').innerText = "XX";
-                    document.getElementById('timerContainer').classList.remove('animate-pulse-fast');
-                }
-            }, 1000);
-        }
-
-        function stopTimer() {
-            clearInterval(gameState.timerInterval);
-            gameState.isRunning = false;
-        }
-
-        function updateTimerDisplay() {
-            const display = document.getElementById('timerDisplay');
-            const bar = document.getElementById('timerBar');
-            
-            if (gameState.remainingTime >= 0) {
-                display.innerText = gameState.remainingTime < 10 ? "0" + gameState.remainingTime : gameState.remainingTime;
-                const percentage = (gameState.remainingTime / gameState.currentTurnTime) * 100;
-                bar.style.width = percentage + "%";
-            }
-            broadcastState();
-        }
-
-        // ── Broadcast System ──
-        const IS_PLAYER_WINDOW = new URLSearchParams(location.search).has('player');
-        const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('word-rush-sync') : null;
-        let _bcThrottle = null, _bcLastTime = 0;
-
-        function broadcastState(options = {}) {
-            if (!bc || IS_PLAYER_WINDOW) return;
-            const now = performance.now();
-            const minInterval = options.immediate ? 0 : 80;
-            if (_bcThrottle) clearTimeout(_bcThrottle);
-            const go = () => { _bcLastTime = performance.now(); _performBroadcast(); };
-            if (now - _bcLastTime >= minInterval) go();
-            else _bcThrottle = setTimeout(go, minInterval - (now - _bcLastTime));
-        }
-        function broadcastFullState() { broadcastState({ immediate: true }); }
-
-        function _performBroadcast() {
-            const gameVisible = !document.getElementById('game-screen')?.classList.contains('hidden');
-            const letterBtns = [];
-            document.querySelectorAll('#letterGrid button').forEach(btn => {
-                letterBtns.push({ text: btn.innerText, disabled: btn.disabled, className: btn.className });
-            });
-            bc.postMessage({
-                type: 'state-update',
-                gameVisible,
-                category: document.getElementById('displayCategory')?.innerText || '',
-                timerDisplay: document.getElementById('timerDisplay')?.innerText || '',
-                timerPct: (() => { const bar = document.getElementById('timerBar'); return bar ? bar.style.width : '100%'; })(),
-                letterBtns,
-            });
-        }
-
-        if (bc && IS_PLAYER_WINDOW) {
-            bc.onmessage = ({ data }) => {
-                if (data.type !== 'state-update') return;
-                if (window._playerRetryInterval) { clearInterval(window._playerRetryInterval); window._playerRetryInterval = null; }
-                window._playerLoadingEl?.remove(); window._playerLoadingEl = null;
-
-                if (data.gameVisible) {
-                    document.getElementById('setup-screen')?.classList.add('hidden');
-                    document.getElementById('game-screen')?.classList.remove('hidden');
-                    document.getElementById('game-screen')?.classList.add('block');
-
-                    const cat = document.getElementById('displayCategory');
-                    if (cat) cat.innerText = data.category;
-                    const td = document.getElementById('timerDisplay');
-                    if (td) td.innerText = data.timerDisplay;
-                    const bar = document.getElementById('timerBar');
-                    if (bar) bar.style.width = data.timerPct;
-
-                    const grid = document.getElementById('letterGrid');
-                    if (grid && data.letterBtns.length > 0) {
-                        if (grid.children.length !== data.letterBtns.length) { grid.innerHTML = ''; }
-                        data.letterBtns.forEach((btn, i) => {
-                            let el = grid.children[i];
-                            if (!el) { el = document.createElement('button'); grid.appendChild(el); }
-                            el.className = btn.className;
-                            el.innerHTML = btn.text;
-                            el.disabled = btn.disabled;
-                            el.style.pointerEvents = 'none';
-                        });
-                    }
-                } else {
-                    document.getElementById('game-screen')?.classList.add('hidden');
-                }
-
-                const sd = document.getElementById('student-info-display');
-                if (sd) sd.textContent = data.gameVisible ? data.category : 'Waiting...';
-            };
-        }
-
-        // Initialize Defaults
-        async function initialize() {
-            if (IS_PLAYER_WINDOW) {
-                document.title = 'Student View | Word Rush';
-                document.getElementById('btn-open-player')?.style.setProperty('display', 'none');
-                document.getElementById('player-toolbar')?.classList.remove('hidden');
-                document.getElementById('setup-screen')?.classList.add('hidden');
-                lucide.createIcons();
-                const loadingEl = document.createElement('div');
-                loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-white/95 border-4 border-eng_dark rounded-full shadow-neo';
-                loadingEl.innerHTML = `<svg class="w-4 h-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-bold text-xs text-slate-500 uppercase tracking-widest">Connecting...</span>`;
-                document.body.appendChild(loadingEl);
-                window._playerLoadingEl = loadingEl;
-                const ping = () => bc?.postMessage({ type: 'player-ready' });
-                ping(); window._playerRetryInterval = setInterval(ping, 2000);
-                return;
-            }
-            await requireAuth();
-            randomizeCategory();
-            await loadFromCloud();
-            if (bc) bc.onmessage = (evt) => { if (evt.data?.type === 'player-ready') broadcastFullState(); };
-            document.getElementById('btn-open-player')?.addEventListener('click', () => {
-                window.open(location.pathname + '?player=1', 'rush-student', 'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
-            });
-        }
-
-        initialize();
-
-    </script>
-
-    <!-- Student Toolbar -->
-    <div id="player-toolbar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-white/95 dark:bg-slate-800/95 border-4 border-eng_dark rounded-2xl shadow-neo backdrop-blur-sm">
-        <span class="font-fredoka font-bold text-xs uppercase tracking-widest text-slate-400">Student View</span>
-        <div class="w-px h-5 bg-slate-300"></div>
-        <span id="student-info-display" class="font-fredoka text-sm font-bold text-eng_dark dark:text-white">Waiting...</span>
+    <!-- Student Toolbar (?player=1) -->
+    <div id="player-toolbar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-2.5 glass-surface">
+        <span class="sticker bg-green text-on-green px-2.5 py-0.5 rounded-lg text-[10px] uppercase">Student View</span>
+        <span id="student-info-display" class="font-heading text-sm font-bold text-ink">Waiting...</span>
     </div>
+
+    <!-- FLOATING TOAST -->
+    <div id="toastBanner" role="status" aria-live="polite"
+        class="glass-surface bg-card text-ink px-4 py-2.5 rounded-xl flex items-center gap-2 text-xs sm:text-sm font-heading font-bold uppercase tracking-wide shadow-hard-md">
+        <span id="toastIconSlot" class="inline-flex items-center justify-center shrink-0"><i data-lucide="info" class="w-4 h-4 text-blue"></i></span>
+        <span id="toastText">Notification</span>
+    </div>
+
 </body>
+
 </html>
