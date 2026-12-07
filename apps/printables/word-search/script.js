@@ -460,9 +460,23 @@ function syncToCloud() {
     }, 1200);
 }
 
+let wordImages = {};
+
+function normalizeWordImagesMap(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const [k, v] of Object.entries(raw)) {
+        const key = String(k || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+        const val = typeof v === 'string' ? v.trim() : '';
+        if (key && val) out[key] = val;
+    }
+    return out;
+}
+
 function getWsWorkspaceSnapshot() {
     return {
         words: els.input?.value || '',
+        wordImages: { ...wordImages },
         size: String(els.sizeSlider?.value || 10),
         allowBackwards: Boolean(Difficulty.allowBackwards),
         allowDiagonal: Boolean(Difficulty.allowDiagonal),
@@ -513,6 +527,8 @@ function applyWsWorkspaceData(data, ctx = {}) {
         if (typeof src.words === 'string' && els.input) {
             els.input.value = src.words;
         }
+        wordImages = normalizeWordImagesMap(src.wordImages);
+        if (typeof renderWordImagesPanel === 'function') renderWordImagesPanel();
         const sizeVal = parseInt(src.size, 10);
         if (Number.isFinite(sizeVal) && sizeVal >= 6 && sizeVal <= 20 && els.sizeSlider) {
             els.sizeSlider.value = String(sizeVal);
@@ -527,7 +543,7 @@ function applyWsWorkspaceData(data, ctx = {}) {
             document.getElementById('toggle-diagonal')?.classList.toggle('active', Difficulty.allowDiagonal);
         }
         updateDifficultyLabel();
-        if (src.bankMode && ['full', 'hints', 'count'].includes(src.bankMode)) {
+        if (src.bankMode && ['full', 'hints', 'pictures', 'count'].includes(src.bankMode)) {
             Settings.bankMode = src.bankMode;
         }
         if (src.letterCase && ['upper', 'lower'].includes(src.letterCase)) {
@@ -576,6 +592,8 @@ function initWsSetsLib() {
             activePrintTitle = '';
             currentSavedPuzzleId = null;
             if (els.input) els.input.value = '';
+            wordImages = {};
+            if (typeof renderWordImagesPanel === 'function') renderWordImagesPanel();
             if (els.savedPuzzleNameInput) els.savedPuzzleNameInput.value = '';
             if (els.savedPuzzleSelect) els.savedPuzzleSelect.value = '';
             clearCurrentGame();
@@ -587,10 +605,11 @@ function initWsSetsLib() {
             const printTitle = (typeof src.printTitle === 'string' && src.printTitle.trim()) ? src.printTitle.trim() : title;
             return {
                 words: typeof src.words === 'string' ? src.words : '',
+                wordImages: normalizeWordImagesMap(src.wordImages ?? wordImages),
                 size: String(src.size || '10'),
                 allowBackwards: Boolean(src.allowBackwards),
                 allowDiagonal: Boolean(src.allowDiagonal),
-                bankMode: src.bankMode && ['full', 'hints', 'count'].includes(src.bankMode) ? src.bankMode : 'full',
+                bankMode: src.bankMode && ['full', 'hints', 'pictures', 'count'].includes(src.bankMode) ? src.bankMode : 'full',
                 letterCase: src.letterCase && ['upper', 'lower'].includes(src.letterCase) ? src.letterCase : 'upper',
                 printTitle,
             };
@@ -599,6 +618,7 @@ function initWsSetsLib() {
             const src = record && record.data && typeof record.data === 'object' ? record.data : (record || {});
             return {
                 words: typeof src.words === 'string' ? src.words : '',
+                wordImages: normalizeWordImagesMap(src.wordImages),
                 size: String(src.size || '10'),
                 allowBackwards: Boolean(src.allowBackwards),
                 allowDiagonal: Boolean(src.allowDiagonal),
@@ -1082,14 +1102,34 @@ function renderWordBank(words) {
         return;
     }
     els.emptyBankMsg?.classList.add('hidden');
-    const displayMode = Settings.bankMode === 'hints' ? 'hints' : 'full';
+    const displayMode = (Settings.bankMode === 'hints' || Settings.bankMode === 'pictures') ? 'hints' : 'full';
 
     [...words].sort().forEach(w => {
         const li = document.createElement('li');
-        li.className = 'word-tag' + (State.foundWords.has(w) ? ' found' : '');
-        li.innerText = formatWordDisplay(w, displayMode, Settings.letterCase);
+        li.className = 'word-tag flex items-center gap-1.5' + (State.foundWords.has(w) ? ' found' : '');
+        li.dataset.word = w;
         li.id = `tag-${w}`;
         li.title = 'Click to pulse first letter hint on board';
+
+        const imgUrl = wordImages[w] || '';
+        if (imgUrl) {
+            const img = document.createElement('img');
+            img.alt = 'Clue visual';
+            img.className = 'w-6 h-6 rounded object-cover border border-slate-300 dark:border-slate-600 bg-white shrink-0';
+            if (window.KlassKitMediaInput) {
+                window.KlassKitMediaInput.applyImgSrc(img, imgUrl);
+            } else {
+                img.src = imgUrl;
+            }
+            li.appendChild(img);
+        }
+
+        if (!(Settings.bankMode === 'pictures' && imgUrl)) {
+            const span = document.createElement('span');
+            span.textContent = formatWordDisplay(w, displayMode, Settings.letterCase);
+            li.appendChild(span);
+        }
+
         li.onclick = () => hintWordFirstCell(w);
         els.bank.appendChild(li);
     });
@@ -1262,6 +1302,7 @@ function _performBroadcast() {
         grid: State.grid,
         placedWords: State.placedWords,
         validWords: [...State.validWords],
+        wordImages: { ...wordImages },
         foundWords: [...State.foundWords],
         foundCells,
         revealedCells,
@@ -1284,6 +1325,7 @@ if (bc && IS_PLAYER_WINDOW) {
         State.grid = data.grid || [];
         State.placedWords = data.placedWords || [];
         State.validWords = new Set(data.validWords || []);
+        wordImages = normalizeWordImagesMap(data.wordImages);
         State.foundWords = new Set(data.foundWords || []);
         State.isActive = Boolean(data.isActive);
         State.totalWords = data.totalWords || 0;
@@ -1453,6 +1495,10 @@ window.onload = async () => {
 
     if (window.innerWidth < 768) toggleControlPanel(true);
 
+    bindWordImagesEvents();
+    els.input?.addEventListener('input', () => renderWordImagesPanel());
+    renderWordImagesPanel();
+
     if (bc) {
         bc.onmessage = (evt) => { if (evt.data?.type === 'player-ready') broadcastFullState(); };
     }
@@ -1605,6 +1651,10 @@ TELESCOPE`,
             markWsDirty();
             await initGame(parseInt(els.sizeSlider.value, 10) || 10, words);
             if (window.innerWidth < 768) toggleControlPanel(true);
+
+    bindWordImagesEvents();
+    els.input?.addEventListener('input', () => renderWordImagesPanel());
+    renderWordImagesPanel();
             showToast(`Loaded "${preset.title}" (${preset.level})`, 'success');
         }
     });
@@ -1667,14 +1717,17 @@ window.setCustomPrintSize = function (size) {
 
 window.applyCustomPrint = function () {
     const hintsEl = document.getElementById('ws-custom-hints');
+    const picsEl = document.getElementById('ws-custom-pictures');
     const lenEl = document.getElementById('ws-custom-lengths');
-    CustomPrintConfig.mode = hintsEl?.checked ? 'hints' : 'full';
+    CustomPrintConfig.mode = picsEl?.checked ? 'pictures' : (hintsEl?.checked ? 'hints' : 'full');
     CustomPrintConfig.showLengths = lenEl ? Boolean(lenEl.checked) : true;
     closeCustomPrintModal();
     window.setPrintMode('custom-words', false);
 };
 
-window.setPrintMode = function (mode, asKey = false) {
+let skipNextBeforePrint = false;
+
+window.setPrintMode = async function (mode, asKey = false) {
     if (!State.grid || !State.grid.length) {
         showToast('Build a puzzle first before printing!', 'warning');
         Sound.error();
@@ -1691,6 +1744,10 @@ window.setPrintMode = function (mode, asKey = false) {
     }
     printingAsKey = Boolean(asKey);
     preparePrintVersion(printingAsKey);
+    if (window.KlassKitMediaInput?.waitForImages) {
+        await window.KlassKitMediaInput.waitForImages(printArea);
+    }
+    skipNextBeforePrint = true;
     originalPrint.call(window);
 };
 
@@ -1701,10 +1758,15 @@ window.print = function () {
 };
 
 window.addEventListener('beforeprint', () => {
+    if (skipNextBeforePrint) {
+        skipNextBeforePrint = false;
+        return;
+    }
     preparePrintVersion(printingAsKey);
 });
 
 window.addEventListener('afterprint', () => {
+    skipNextBeforePrint = false;
     printingAsKey = false;
     printingCustomWords = false;
     const printArea = document.getElementById('print-area');
@@ -1859,6 +1921,8 @@ function preparePrintVersion(asKey = false) {
             subEl.textContent = `Challenge Mode: Find and circle all hidden words without a word list (${dirSummary}).`;
         } else if (Settings.bankMode === 'hints') {
             subEl.textContent = `Use the first-letter hints below to find and circle each hidden word (${dirSummary}).`;
+        } else if (Settings.bankMode === 'pictures') {
+            subEl.textContent = `Use the picture clues below to find and circle each hidden word (${dirSummary}).`;
         } else {
             subEl.textContent = `Find and circle all hidden words in the grid (${dirSummary}).`;
         }
@@ -1905,11 +1969,13 @@ function preparePrintVersion(asKey = false) {
     if (isSeparate) {
         gridSizeMm = 170;
     } else {
+        const hasImages = effectiveBankMode !== 'count' && wordsList.some(w => Boolean(wordImages[w]));
+        const rowStep = hasImages ? 13.5 : (bankRows > 7 ? 5.2 : bankRows > 5 ? 6.0 : 6.8);
         const estBankH = effectiveBankMode === 'count'
             ? 24
-            : (bankRows > 7 ? (15 + bankRows * 5.2) : bankRows > 5 ? (16 + bankRows * 6.0) : (18 + bankRows * 6.8));
+            : (18 + bankRows * rowStep);
         const overhead = asKey ? 48 : 43;
-        gridSizeMm = Math.max(96, Math.min(162, 268 - overhead - estBankH));
+        gridSizeMm = Math.max(90, Math.min(162, 268 - overhead - estBankH));
     }
 
     const { svgEl } = buildPrintWordSearchSVG({
@@ -1929,10 +1995,27 @@ function preparePrintVersion(asKey = false) {
             countBanner.textContent = `Challenge: Find and circle all ${wordsList.length} hidden word${wordsList.length === 1 ? '' : 's'} in the grid above!`;
         }
     } else {
+        const modeForText = (effectiveBankMode === 'hints' || effectiveBankMode === 'pictures') ? 'hints' : 'full';
         wordsList.forEach(w => {
             const li = document.createElement('li');
             li.className = 'print-word';
-            li.textContent = formatWordDisplay(w, effectiveBankMode, Settings.letterCase);
+            const imgUrl = wordImages[w] || '';
+            if (imgUrl) {
+                const img = document.createElement('img');
+                img.alt = 'Clue visual';
+                img.className = 'ws-print-word-img';
+                if (window.KlassKitMediaInput) {
+                    window.KlassKitMediaInput.applyImgSrc(img, imgUrl);
+                } else {
+                    img.src = imgUrl;
+                }
+                li.appendChild(img);
+            }
+            if (!(effectiveBankMode === 'pictures' && imgUrl)) {
+                const span = document.createElement('span');
+                span.textContent = formatWordDisplay(w, modeForText, Settings.letterCase);
+                li.appendChild(span);
+            }
             printBank.appendChild(li);
         });
     }
@@ -1953,14 +2036,19 @@ function renderCustomPrintWords({ baseTitle, wordsList }) {
     const scissorSvg = '<svg class="ws-cut-scissor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>';
 
     const buildWordMarkup = (w, i) => {
-        const display = formatWordDisplay(w, CustomPrintConfig.mode, Settings.letterCase);
+        const imgUrl = wordImages[w] || '';
+        const modeForText = CustomPrintConfig.mode === 'pictures' ? 'hints' : CustomPrintConfig.mode;
+        const display = formatWordDisplay(w, modeForText, Settings.letterCase);
         const lenBadge = CustomPrintConfig.showLengths ? `<span class="ws-custom-len">(${w.length} letters)</span>` : '';
+        const imgHtml = imgUrl ? `<img class="ws-custom-img" data-ws-custom-img="${escapeHtml(w)}" alt="Clue visual">` : '';
+        const textHtml = (CustomPrintConfig.mode === 'pictures' && imgUrl) ? '' : `<div class="ws-custom-text">${escapeHtml(display)}</div>`;
         return `
             <div class="ws-custom-meta">
                 <span class="ws-custom-num">#${i + 1}</span>
                 ${lenBadge}
             </div>
-            <div class="ws-custom-text">${escapeHtml(display)}</div>
+            ${imgHtml}
+            ${textHtml}
         `;
     };
 
@@ -2017,4 +2105,169 @@ function renderCustomPrintWords({ baseTitle, wordsList }) {
             </div>
         `;
     }
+    if (window.KlassKitMediaInput) {
+        container.querySelectorAll('img[data-ws-custom-img]').forEach((imgEl) => {
+            const w = imgEl.getAttribute('data-ws-custom-img');
+            if (w && wordImages[w]) window.KlassKitMediaInput.applyImgSrc(imgEl, wordImages[w]);
+        });
+    }
+}
+
+function parseInputWordsForImages() {
+    const raw = els.input ? els.input.value : '';
+    const seen = new Set();
+    const out = [];
+    for (const line of raw.split(/[,\n]+/)) {
+        const w = line.split(/[:|\-]/)[0].trim().toUpperCase().replace(/[^A-Z]/g, '');
+        if (w.length >= 2 && !seen.has(w)) {
+            seen.add(w);
+            out.push(w);
+        }
+    }
+    return out;
+}
+
+function renderWordImagesPanel() {
+    const listEl = document.getElementById('ws-images-list');
+    const countEl = document.getElementById('ws-images-count');
+    if (!listEl) return;
+
+    const words = parseInputWordsForImages();
+    const attachedCount = words.filter(w => Boolean(wordImages[w])).length;
+    if (countEl) countEl.textContent = String(attachedCount);
+
+    if (words.length === 0) {
+        listEl.innerHTML = '<p class="text-[11px] font-bold text-slate-400 text-center py-2">Type words above to attach clue images.</p>';
+        return;
+    }
+
+    listEl.innerHTML = words.map((w) => {
+        const imgUrl = wordImages[w] || '';
+        return `
+            <div class="flex items-center gap-2 p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" data-ws-img-row="${w}">
+                <span class="font-mono font-extrabold text-[11px] text-dark dark:text-slate-100 truncate flex-1 min-w-0">${w}</span>
+                <input type="file" accept="image/*" class="hidden" data-ws-img-file="${w}">
+                ${imgUrl ? `
+                    <img data-ws-img-preview="${w}" alt="${w}" class="w-7 h-7 rounded border border-slate-300 dark:border-slate-600 object-cover bg-white shrink-0">
+                    <button type="button" data-ws-img-del="${w}" class="p-1 rounded bg-pink/15 text-pink hover:bg-pink hover:text-white transition-colors" title="Remove image">
+                        <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>
+                ` : ''}
+                <button type="button" data-ws-img-upload="${w}" class="p-1 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 hover:border-blue text-slate-600 dark:text-slate-200" title="Upload image">
+                    <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-ws-img-url="${w}" class="p-1 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 hover:border-blue text-slate-600 dark:text-slate-200" title="Paste image URL">
+                    <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        `;
+    }).join('');
+
+    if (typeof lucide !== 'undefined') lucide.createIcons({ root: listEl });
+    if (window.KlassKitMediaInput) {
+        words.forEach((w) => {
+            if (!wordImages[w]) return;
+            const imgEl = listEl.querySelector(`[data-ws-img-preview="${w}"]`);
+            if (imgEl) window.KlassKitMediaInput.applyImgSrc(imgEl, wordImages[w]);
+        });
+    }
+}
+
+function bindWordImagesEvents() {
+    const toggleBtn = document.getElementById('toggle-ws-images-btn');
+    const panel = document.getElementById('ws-images-panel');
+    const chevron = document.getElementById('ws-images-chevron');
+    const listEl = document.getElementById('ws-images-list');
+
+    if (toggleBtn && panel) {
+        toggleBtn.addEventListener('click', () => {
+            const isHidden = panel.classList.toggle('hidden');
+            if (chevron) chevron.style.transform = isHidden ? '' : 'rotate(180deg)';
+            if (!isHidden) renderWordImagesPanel();
+        });
+    }
+
+    if (!listEl) return;
+
+    listEl.addEventListener('change', async (e) => {
+        const fileInput = e.target.closest('[data-ws-img-file]');
+        if (!fileInput) return;
+        const file = fileInput.files?.[0];
+        if (!file) return;
+        const word = fileInput.dataset.wsImgFile;
+        const row = fileInput.closest('[data-ws-img-row]');
+        const btn = row?.querySelector(`[data-ws-img-upload="${word}"]`);
+        const origHTML = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>';
+            if (typeof lucide !== 'undefined') lucide.createIcons({ root: btn });
+        }
+        try {
+            const url = await window.KlassKitMediaInput.uploadFile(file, {
+                toolId: 'word_search',
+                setId: wsSetsLib?.getActiveId ? wsSetsLib.getActiveId() : null
+            });
+            wordImages[word] = url;
+            renderWordImagesPanel();
+            if (State.validWords.size) {
+                renderWordBank(Array.from(State.validWords));
+                broadcastFullState();
+            }
+            markWsDirty();
+            showToast(`Image attached to ${word}`, 'success');
+        } catch (err) {
+            console.error('Clue image upload failed:', err);
+            showToast(err.message || 'Could not upload image.', 'error');
+        } finally {
+            fileInput.value = '';
+            if (btn && btn.isConnected) {
+                btn.disabled = false;
+                btn.innerHTML = origHTML;
+                if (typeof lucide !== 'undefined') lucide.createIcons({ root: btn });
+            }
+        }
+    });
+
+    listEl.addEventListener('click', async (e) => {
+        const uploadBtn = e.target.closest('[data-ws-img-upload]');
+        if (uploadBtn) {
+            const word = uploadBtn.dataset.wsImgUpload;
+            listEl.querySelector(`[data-ws-img-file="${word}"]`)?.click();
+            return;
+        }
+        const delBtn = e.target.closest('[data-ws-img-del]');
+        if (delBtn) {
+            const word = delBtn.dataset.wsImgDel;
+            delete wordImages[word];
+            renderWordImagesPanel();
+            if (State.validWords.size) {
+                renderWordBank(Array.from(State.validWords));
+                broadcastFullState();
+            }
+            markWsDirty();
+            return;
+        }
+        const urlBtn = e.target.closest('[data-ws-img-url]');
+        if (urlBtn) {
+            const word = urlBtn.dataset.wsImgUrl;
+            const current = wordImages[word] || '';
+            const result = await window.KlassKitMediaInput.promptImageUrl({
+                title: `Image URL — ${word}`,
+                currentUrl: current
+            });
+            if (result === null) return;
+            if (!result) {
+                delete wordImages[word];
+            } else {
+                wordImages[word] = result;
+            }
+            renderWordImagesPanel();
+            if (State.validWords.size) {
+                renderWordBank(Array.from(State.validWords));
+                broadcastFullState();
+            }
+            markWsDirty();
+        }
+    });
 }

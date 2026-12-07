@@ -705,6 +705,34 @@ textarea {
         font-size: 11pt !important;
     }
 
+    .ws-print-word-img {
+        display: block;
+        width: 11mm;
+        height: 11mm;
+        object-fit: contain;
+        border-radius: 4px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        flex-shrink: 0;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    .ws-custom-img {
+        display: block;
+        max-width: 36mm;
+        max-height: 22mm;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        margin-top: 4px;
+        border-radius: 6px;
+        border: 1.5px solid #cbd5e1;
+        background: #ffffff;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
     /* --- CUSTOM WORDS PRINT (Paper Grass / Cards / Large) --- */
     #print-custom-words-container {
         display: none !important;

@@ -29,7 +29,9 @@
     <!-- Icons & Libraries -->
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/media-input.js"></script>
     <script src="../../../components/sets-library.js"></script>
 
     <!-- Fonts -->
@@ -135,6 +137,7 @@
                             class="w-full px-2 py-1.5 bg-white/75 dark:bg-slate-900/70 border border-slate-300 dark:border-slate-500/50 rounded-xl text-dark dark:text-slate-200 font-bold text-[11px] focus:outline-none focus:border-blue cursor-pointer">
                             <option value="full">Full Word List</option>
                             <option value="hints">First-Letter Hints</option>
+                            <option value="pictures">Picture Clues Only</option>
                             <option value="count">Count Only (Hard)</option>
                         </select>
                     </div>
@@ -163,6 +166,22 @@
                     <textarea id="word-input" spellcheck="false"
                         class="w-full h-32 p-3.5 bg-white/60 dark:bg-slate-900/60 text-dark dark:text-slate-200 font-mono text-sm border-[1px] border-slate-300 dark:border-slate-500/50 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
                         placeholder="APPLE, BANANA, CHERRY, DRAGONFRUIT"></textarea>
+
+                    <!-- Optional Clue Images Panel -->
+                    <div class="border border-slate-300 dark:border-slate-600/60 rounded-xl bg-white/50 dark:bg-slate-900/40 overflow-hidden">
+                        <button type="button" id="toggle-ws-images-btn"
+                            class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors">
+                            <span class="flex items-center gap-1.5">
+                                <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
+                                <span>Clue Images</span>
+                                <span id="ws-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue text-[10px] font-extrabold">0</span>
+                            </span>
+                            <i data-lucide="chevron-down" id="ws-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
+                        </button>
+                        <div id="ws-images-panel" class="hidden border-t border-slate-200 dark:border-slate-700/60 p-2 space-y-1.5 max-h-44 overflow-y-auto">
+                            <div id="ws-images-list" class="space-y-1.5"></div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Generate Button -->
@@ -460,6 +479,10 @@
                 <label class="flex items-center gap-2.5 text-sm font-bold text-dark dark:text-slate-200 cursor-pointer">
                     <input type="checkbox" id="ws-custom-hints" class="w-4 h-4 accent-pink rounded">
                     <span>Print as First-Letter Hints (e.g. A _ _ _ _)</span>
+                </label>
+                <label class="flex items-center gap-2.5 text-sm font-bold text-dark dark:text-slate-200 cursor-pointer">
+                    <input type="checkbox" id="ws-custom-pictures" class="w-4 h-4 accent-blue rounded">
+                    <span>Picture Clues Only (hide word when image is attached)</span>
                 </label>
             </div>
 
