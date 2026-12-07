@@ -1,0 +1,388 @@
+const TINY_PNG_DATA_URL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+const TINY_PNG_BUFFER = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64'
+);
+
+const SUPABASE_STUB_BODY = `
+window.supabase = {
+  createClient: () => {
+    const queryChain = () => {
+      const result = { data: null, error: null };
+      const chain = {
+        select: () => chain,
+        insert: () => chain,
+        update: () => chain,
+        upsert: () => chain,
+        delete: () => chain,
+        eq: () => chain,
+        neq: () => chain,
+        in: () => chain,
+        order: () => chain,
+        limit: () => chain,
+        maybeSingle: async () => result,
+        single: async () => result,
+        then: (resolve, reject) => Promise.resolve({ data: [], error: null }).then(resolve, reject),
+      };
+      return chain;
+    };
+    return {
+      auth: {
+        getSession: async () => ({ data: { session: null } }),
+        getUser: async () => ({ data: { user: null } }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+        signOut: async () => ({ error: null }),
+      },
+      from: () => queryChain(),
+      rpc: async () => ({ data: null, error: null }),
+      storage: {
+        from: () => ({
+          upload: async () => ({ data: null, error: null }),
+          createSignedUrl: async () => ({ data: null, error: null }),
+          list: async () => ({ data: [], error: null }),
+          remove: async () => ({ data: [], error: null }),
+        }),
+      },
+    };
+  }
+};
+`;
+
+const TONE_STUB_BODY = `
+(function () {
+  function makeSynth() {
+    return {
+      volume: { value: 0 },
+      toDestination() { return this; },
+      connect() { return this; },
+      triggerAttackRelease() { return this; },
+      triggerAttack() { return this; },
+      triggerRelease() { return this; },
+      dispose() {},
+    };
+  }
+  class SynthBase { constructor() { return makeSynth(); } }
+  window.Tone = {
+    context: { state: 'running' },
+    Destination: {},
+    start: async () => {},
+    now: () => 0,
+    Synth: SynthBase,
+    PolySynth: SynthBase,
+    MembraneSynth: SynthBase,
+    NoiseSynth: SynthBase,
+    AMSynth: SynthBase,
+    FMSynth: SynthBase,
+    MetalSynth: SynthBase,
+    PluckSynth: SynthBase,
+  };
+})();
+`;
+
+const QUILL_STUB_BODY = `
+window.Quill = class Quill {
+  constructor(selector) {
+    const el = typeof selector === 'string' ? document.querySelector(selector) : selector;
+    this.container = el;
+    this._listeners = {};
+    this._toolbar = document.createElement('div');
+    this._toolbar.className = 'ql-toolbar ql-snow';
+    this._toolbar.innerHTML = '<span class="ql-formats"><button type="button" class="ql-bold">B</button></span>';
+    this.root = document.createElement('div');
+    this.root.className = 'ql-editor';
+    this.root.contentEditable = 'true';
+    this.root.style.minHeight = '100px';
+    if (el) {
+      if (el.parentNode) el.parentNode.insertBefore(this._toolbar, el);
+      el.innerHTML = '';
+      el.appendChild(this.root);
+    }
+    this.root.addEventListener('input', () => {
+      const handlers = this._listeners['text-change'] || [];
+      for (const fn of handlers) fn({ ops: [] }, { ops: [] }, 'user');
+    });
+    this._modules = {
+      toolbar: { container: this._toolbar, addHandler() {} },
+      table: { insertTable() {} },
+    };
+    this.clipboard = {
+      dangerouslyPasteHTML: (html) => { this.root.innerHTML = html || ''; },
+      convert: () => ({ ops: [] }),
+    };
+  }
+  getModule(name) { return this._modules[name] || null; }
+  on(evt, fn) { (this._listeners[evt] = this._listeners[evt] || []).push(fn); }
+  off(evt, fn) {
+    if (!this._listeners[evt]) return;
+    this._listeners[evt] = this._listeners[evt].filter((h) => h !== fn);
+  }
+  enable() { this.root.contentEditable = 'true'; }
+  disable() { this.root.contentEditable = 'false'; }
+  getText() { return (this.root.textContent || '') + '\\n'; }
+  getLength() { return this.getText().length; }
+  getSelection() { return { index: 0, length: 0 }; }
+  setSelection() {}
+  setText(text) { this.root.textContent = text || ''; }
+  setContents() {}
+  updateContents() {}
+  getContents() { return { ops: [] }; }
+  focus() { this.root.focus(); }
+  getBounds() { return { top: 0, left: 0, bottom: 20, right: 20, width: 20, height: 20 }; }
+  insertEmbed() {}
+  insertText(idx, text) { this.root.textContent = (this.root.textContent || '') + (text || ''); }
+  deleteText() {}
+  formatText() {}
+  formatLine() {}
+};
+`;
+
+async function setupTestEnv(target, options = {}) {
+  const {
+    sandbox = true,
+    stubPrint = true,
+    reducedMotion = true,
+    storage = null,
+    clearStorage = false,
+    stubExternal = true,
+    customRoute = null,
+  } = options;
+
+  if (reducedMotion && typeof target.emulateMedia === 'function') {
+    await target.emulateMedia({ reducedMotion: 'reduce' });
+  }
+
+  await target.addInitScript(({ sandbox, stubPrint, storage, clearStorage }) => {
+    if (clearStorage) {
+      localStorage.clear();
+    }
+    if (sandbox) {
+      localStorage.setItem('kk_mode', 'sandbox');
+    }
+    if (storage) {
+      for (const [key, val] of Object.entries(storage)) {
+        if (val === null || val === undefined) {
+          localStorage.removeItem(key);
+        } else {
+          localStorage.setItem(key, typeof val === 'string' ? val : JSON.stringify(val));
+        }
+      }
+    }
+    if (stubPrint) {
+      window.print = () => {};
+    }
+  }, { sandbox, stubPrint, storage, clearStorage });
+
+  if (stubExternal) {
+    await target.route(/^https:\/\//, async (route) => {
+      const url = route.request().url();
+      if (customRoute) {
+        const handled = await customRoute(route, url);
+        if (handled) return;
+      }
+
+      if (
+        url.includes('fonts.googleapis.com') ||
+        url.includes('fonts.gstatic.com') ||
+        /\.css(\?|$)/i.test(url)
+      ) {
+        return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+      }
+
+      if (
+        url.includes('transparenttextures.com') ||
+        /\.(png|jpe?g|webp|gif|svg|ico)(\?|$)/i.test(url)
+      ) {
+        return route.fulfill({ status: 200, contentType: 'image/png', body: TINY_PNG_BUFFER });
+      }
+
+      if (url.includes('dictionaryapi.dev')) {
+        return route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
+      }
+
+      if (url.includes('supabase-js')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: SUPABASE_STUB_BODY,
+        });
+      }
+
+      if (url.includes('lucide')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: 'window.lucide = { createIcons: () => {} };',
+        });
+      }
+
+      if (url.includes('canvas-confetti')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: 'window.confetti = Object.assign(() => {}, { create: () => () => {}, reset: () => {} });',
+        });
+      }
+
+      if (url.includes('browser-image-compression')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: 'window.imageCompression = async (file) => file;',
+        });
+      }
+
+      if (/tone(\.min)?\.js/i.test(url) || url.includes('tone@')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: TONE_STUB_BODY,
+        });
+      }
+
+      if (/sortablejs|Sortable/i.test(url)) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: 'window.Sortable = class Sortable { static create() { return new Sortable(); } destroy() {} option() {} };',
+        });
+      }
+
+      if (url.includes('chart.js')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: 'window.Chart = class Chart { constructor() {} destroy() {} update() {} resize() {} };',
+        });
+      }
+
+      if (url.includes('quill')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: QUILL_STUB_BODY,
+        });
+      }
+
+      if (/pdf(\.min)?\.js/i.test(url)) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: 'window.pdfjsLib = { GlobalWorkerOptions: {}, getDocument: () => ({ promise: Promise.resolve({ numPages: 0 }) }) };',
+        });
+      }
+
+      if (url.includes('pdf-lib')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: 'window.PDFLib = { PDFDocument: { create: async () => ({}), load: async () => ({}) } };',
+        });
+      }
+
+      if (url.includes('jszip')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: 'window.JSZip = class JSZip { file() {} async generateAsync() { return new Blob(); } };',
+        });
+      }
+
+      if (url.includes('jspdf')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: 'window.jspdf = { jsPDF: class jsPDF { save() {} } };',
+        });
+      }
+
+      if (url.includes('html2canvas')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: 'window.html2canvas = async () => document.createElement("canvas");',
+        });
+      }
+
+      if (url.includes('emoji-picker-element')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: 'if (!customElements.get("emoji-picker")) customElements.define("emoji-picker", class extends HTMLElement {});',
+        });
+      }
+
+      if (url.includes('auto-animate')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: 'export default function autoAnimate() { return { destroy() {}, disable() {}, enable() {}, isEnabled: () => true }; }',
+        });
+      }
+
+      return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
+    });
+  }
+}
+
+function trackErrors(page, { ignoreLocalPaths = ['/favicon.ico'] } = {}) {
+  const pageErrors = [];
+  const consoleErrors = [];
+  const failedLocalRequests = [];
+
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  page.on('response', (res) => {
+    const url = res.url();
+    if (!url.startsWith('http://localhost:4173') || res.status() < 400) return;
+    try {
+      const pathname = new URL(url).pathname;
+      if (ignoreLocalPaths.includes(pathname)) return;
+    } catch (_) {}
+    failedLocalRequests.push(`${res.status()} ${url}`);
+  });
+
+  return {
+    pageErrors,
+    consoleErrors,
+    failedLocalRequests,
+    assertClean(expect, { console = false, local404 = true } = {}) {
+      expect(pageErrors).toEqual([]);
+      if (local404) expect(failedLocalRequests).toEqual([]);
+      if (console) expect(consoleErrors).toEqual([]);
+    },
+  };
+}
+
+async function assertModernGameChrome(page, expect, { themeBtn, themeKey, restoreLight = true } = {}) {
+  const layoutInfo = await page.evaluate(() => ({
+    hasThemeApi: Boolean(window.KlassKitTheme && typeof window.KlassKitTheme.applyMode === 'function'),
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(layoutInfo.hasThemeApi).toBe(true);
+  expect(layoutInfo.scrollWidth).toBeLessThanOrEqual(layoutInfo.innerWidth + 4);
+
+  await expect(page.locator('a[href*="index.html"]:not(#kk-standalone-bar a)')).toHaveCount(0);
+
+  if (themeBtn && themeKey) {
+    await page.click(themeBtn);
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    expect(await page.evaluate((k) => localStorage.getItem(k), themeKey)).toBe('dark');
+    if (restoreLight) {
+      await page.click(themeBtn);
+      await expect(page.locator('html')).not.toHaveClass(/dark/);
+    }
+  }
+}
+
+module.exports = {
+  TINY_PNG_DATA_URL,
+  TINY_PNG_BUFFER,
+  setupTestEnv,
+  trackErrors,
+  assertModernGameChrome,
+};

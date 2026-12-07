@@ -1,28 +1,10 @@
 const { test, expect } = require('@playwright/test');
-
-const TRANSPARENT_PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-  'base64'
-);
+const { setupTestEnv, trackErrors } = require('./helpers/test-env');
 
 test.describe('RPG Hub & Arcane Tabletop Smoke Tests (Sandbox Mode)', () => {
   test('RPG Hub landing page loads cleanly and displays all 4 tool cards', async ({ page }) => {
-    test.setTimeout(60000);
-
-    const pageErrors = [];
-    const consoleErrors = [];
-    page.on('pageerror', (err) => pageErrors.push(err.message));
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text());
-    });
-
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.addInitScript(() => {
-      localStorage.setItem('kk_mode', 'sandbox');
-    });
-    await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
-      route.fulfill({ status: 200, contentType: 'text/css', body: '' })
-    );
+    const errors = trackErrors(page);
+    await setupTestEnv(page);
 
     const response = await page.goto('/apps/games/dnd/index.html', { waitUntil: 'domcontentloaded' });
     expect(response?.status()).toBe(200);
@@ -39,30 +21,12 @@ test.describe('RPG Hub & Arcane Tabletop Smoke Tests (Sandbox Mode)', () => {
     await expect(page.locator('a[data-shortcut="4"]')).toBeVisible();
     await expect(page.locator('a[data-shortcut="4"]')).toContainText('Arcane Soundboard');
 
-    expect(pageErrors).toEqual([]);
-    expect(consoleErrors).toEqual([]);
+    errors.assertClean(expect, { console: true });
   });
 
   test('Arcane Tabletop (dnd-map) loads cleanly and toggles DM/Player view', async ({ page }) => {
-    test.setTimeout(60000);
-
-    const pageErrors = [];
-    const consoleErrors = [];
-    page.on('pageerror', (err) => pageErrors.push(err.message));
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text());
-    });
-
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.addInitScript(() => {
-      localStorage.setItem('kk_mode', 'sandbox');
-    });
-    await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
-      route.fulfill({ status: 200, contentType: 'text/css', body: '' })
-    );
-    await page.route(/^https:\/\/www\.transparenttextures\.com\//, (route) =>
-      route.fulfill({ status: 200, contentType: 'image/png', body: TRANSPARENT_PNG })
-    );
+    const errors = trackErrors(page);
+    await setupTestEnv(page);
 
     const response = await page.goto('/apps/games/dnd/pages/dnd-map/index.html', { waitUntil: 'load' });
     expect(response?.status()).toBe(200);
@@ -94,7 +58,6 @@ test.describe('RPG Hub & Arcane Tabletop Smoke Tests (Sandbox Mode)', () => {
     await expect(page.locator('#player-toolbar')).toBeHidden();
     await expect(page.locator('#mode-toggle')).toContainText('Enter Player View');
 
-    expect(pageErrors).toEqual([]);
-    expect(consoleErrors).toEqual([]);
+    errors.assertClean(expect, { console: true });
   });
 });

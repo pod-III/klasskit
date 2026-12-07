@@ -1,23 +1,10 @@
 const { test, expect } = require('@playwright/test');
+const { setupTestEnv, trackErrors } = require('./helpers/test-env');
 
 test.describe('Lesson Note Smoke Tests (Sandbox Mode)', () => {
   test('loads cleanly with zero console errors and renders the main editor', async ({ page }) => {
-    test.setTimeout(60000);
-
-    const pageErrors = [];
-    const consoleErrors = [];
-    page.on('pageerror', (err) => pageErrors.push(err.message));
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text());
-    });
-
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.addInitScript(() => {
-      localStorage.setItem('kk_mode', 'sandbox');
-    });
-    await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
-      route.fulfill({ status: 200, contentType: 'text/css', body: '' })
-    );
+    const errors = trackErrors(page);
+    await setupTestEnv(page);
 
     const response = await page.goto('/apps/tools/lesson-note/index.html', { waitUntil: 'domcontentloaded' });
     expect(response?.status()).toBe(200);
@@ -38,7 +25,6 @@ test.describe('Lesson Note Smoke Tests (Sandbox Mode)', () => {
     await expect(page.locator('#noteTitle')).toHaveValue('Smoke Test Lesson');
     await expect(page.locator('#editor-container .ql-editor')).toContainText('Hello KlassKit');
 
-    expect(pageErrors).toEqual([]);
-    expect(consoleErrors).toEqual([]);
+    errors.assertClean(expect, { console: true });
   });
 });

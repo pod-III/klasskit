@@ -1,23 +1,10 @@
 const { test, expect } = require('@playwright/test');
+const { setupTestEnv, trackErrors } = require('./helpers/test-env');
 
 test.describe('Worksheet Maker Smoke Tests (Sandbox Mode)', () => {
   test('loads cleanly, renders builder, adds a question, and switches to A4 preview', async ({ page }) => {
-    test.setTimeout(60000);
-
-    const pageErrors = [];
-    const consoleErrors = [];
-    page.on('pageerror', (err) => pageErrors.push(err.message));
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text());
-    });
-
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.addInitScript(() => {
-      localStorage.setItem('kk_mode', 'sandbox');
-    });
-    await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
-      route.fulfill({ status: 200, contentType: 'text/css', body: '' })
-    );
+    const errors = trackErrors(page);
+    await setupTestEnv(page);
 
     const presetsPromise = page.waitForResponse(
       (res) => res.url().includes('/apps/printables/worksheet-maker/presets.json') && res.status() === 200,
@@ -38,7 +25,6 @@ test.describe('Worksheet Maker Smoke Tests (Sandbox Mode)', () => {
     await expect(page.locator('#print-sheet-container')).toBeVisible();
     await expect(page.locator('#a4-pages-stack .a4-sheet').first()).toBeVisible();
 
-    expect(pageErrors).toEqual([]);
-    expect(consoleErrors).toEqual([]);
+    errors.assertClean(expect, { console: true });
   });
 });

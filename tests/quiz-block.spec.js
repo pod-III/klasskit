@@ -1,27 +1,21 @@
 const { test, expect } = require('@playwright/test');
+const { setupTestEnv, trackErrors } = require('./helpers/test-env');
 
 test.describe('Quiz Block Student View (?player=1 BroadcastChannel Sync)', () => {
   test('syncs board, question reveal without answer leak, timer, and scoreboard to student window', async ({ context }) => {
-    test.setTimeout(90000);
-
-    const hostErrors = [];
-    const studentErrors = [];
-
-    await context.addInitScript(() => {
-      localStorage.setItem('kk_mode', 'sandbox');
-    });
-    await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.abort());
+    test.setTimeout(60000);
+    await setupTestEnv(context);
 
     const hostPage = await context.newPage();
     await hostPage.emulateMedia({ reducedMotion: 'reduce' });
-    hostPage.on('pageerror', (err) => hostErrors.push(err.message));
+    const hostErrors = trackErrors(hostPage);
 
     await hostPage.goto('/apps/games/quiz-block/index.html', { waitUntil: 'domcontentloaded' });
     await expect(hostPage.locator('#presets-list button').first()).toBeVisible({ timeout: 15000 });
 
     const studentPage = await context.newPage();
     await studentPage.emulateMedia({ reducedMotion: 'reduce' });
-    studentPage.on('pageerror', (err) => studentErrors.push(err.message));
+    const studentErrors = trackErrors(studentPage);
 
     await studentPage.goto('/apps/games/quiz-block/index.html?player=1', { waitUntil: 'domcontentloaded' });
     await expect(studentPage.locator('#student-waiting-overlay')).toBeVisible({ timeout: 10000 });
@@ -78,7 +72,7 @@ test.describe('Quiz Block Student View (?player=1 BroadcastChannel Sync)', () =>
     await expect(studentPage.locator('#scoreboard-container')).toContainText('100');
     await expect(studentPage.locator('#game-board button').first()).toBeDisabled();
 
-    expect(hostErrors).toEqual([]);
-    expect(studentErrors).toEqual([]);
+    hostErrors.assertClean(expect);
+    studentErrors.assertClean(expect);
   });
 });

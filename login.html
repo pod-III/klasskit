@@ -637,18 +637,23 @@
       refreshIcons();
     }
 
-    function consumeSafeAfterLoginRedirect() {
-      const raw = localStorage.getItem('after_login');
-      localStorage.removeItem('after_login');
-      if (!raw) return './hub.html';
+    function resolveSafeRedirectUrl(raw) {
+      if (!raw) return null;
       try {
         const u = new URL(raw, window.location.origin);
-        if (u.origin !== window.location.origin) return './hub.html';
-        if (u.pathname.endsWith('/login.html')) return './hub.html';
+        if (u.origin !== window.location.origin) return null;
+        if (u.pathname.endsWith('/login.html')) return null;
         return u.pathname + u.search + u.hash;
       } catch (_) {
-        return './hub.html';
+        return null;
       }
+    }
+
+    function consumeSafeAfterLoginRedirect() {
+      const returnTo = new URLSearchParams(window.location.search).get('returnTo');
+      const storedAfterLogin = localStorage.getItem('after_login');
+      localStorage.removeItem('after_login');
+      return resolveSafeRedirectUrl(returnTo) || resolveSafeRedirectUrl(storedAfterLogin) || './hub.html';
     }
 
     async function handleSignIn() {
@@ -794,6 +799,11 @@
           if (user) {
             const banner = document.getElementById('active-session-banner');
             const emailEl = document.getElementById('active-session-email');
+            const continueLink = banner ? banner.querySelector('a[href="./hub.html"]') : null;
+            const safeReturnTo = resolveSafeRedirectUrl(new URLSearchParams(window.location.search).get('returnTo'));
+            if (continueLink && safeReturnTo) {
+              continueLink.href = safeReturnTo;
+            }
             if (emailEl) emailEl.textContent = user.email || 'Active Teacher';
             if (banner) {
               banner.classList.remove('hidden');

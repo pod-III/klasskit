@@ -29,6 +29,12 @@ Modernize and upgrade 10 KlassKit classroom games in 4 waves across visual theme
     - Removed all Back-to-Hub (`index.html`) header/toolbar links across `story-ordering`, `card-memory`, `memory-block`, and `find-the-ball` so hub-iframed games cannot recursively nest the hub.
     - Moved configuration toggles and settings out of the live game displays into each game's Setup/Settings modal or collapsible drawer across `fill-it`, `spell-the-word`, `stop-the-bus`, `role-and-speak`, `story-ordering`, `card-memory`, `memory-block`, and `find-the-ball` (with `find-the-ball` booting with its drawer collapsed by default).
   - Rebuilt `css/tailwind.generated.css` (`npm run css:build`) and verified all 4 Waves + Catalog Integrity sequentially in Chromium (`wave1`: 3 passed; `wave2`: 3 passed; `wave3`: 3 passed; `wave4`: 11 passed; `catalog`: 1 passed).
+- **Public App Auto-Sandbox Mode & Route Classification**:
+  - `supabase.js`: added route classification (`isPrivateRoute`, `isPublicRoute`, `isPublicAppRoute`), guarded `supabase.createClient` / `db.auth` when offline, updated `requireAuth()` and `requirePro()` to auto-initialize Sandbox Mode (`kk_mode = 'sandbox'`) on public routes (`/`, `/hub.html`, `/apps/games/*`, `/apps/tools/*`, `/apps/printables/*`, `/apps/workshop/*`) when no session exists, preserved strict auth redirect with `?returnTo=` on private routes (`/admin/*`, `/apps/my-space/*`), added `promptSignInForCloud()` for soft-gating cloud actions, and added `renderStandaloneNavBar()` (`#kk-standalone-bar`) for direct public app visits outside `hub.html` iframes (`More Free English Teaching Tools on KlassKit` + `Sandbox Mode · Sign in to save`).
+  - `login.html`: updated `consumeSafeAfterLoginRedirect()` and `active-session-banner` to honor same-origin `?returnTo=` URLs.
+  - `index.html`: added lightweight returning-user check that detects Supabase auth tokens and redirects active sessions to `/hub.html` while keeping logged-out visitors and crawlers on `index.html`.
+  - `components/sets-library.js`: soft-gated `[data-kk-sets-sync]` and `[data-role="cloud-pill"]` in Sandbox Mode to show `Sandbox Mode · Sign in to sync` and trigger `promptSignInForCloud()`.
+  - Verified with Playwright (`tests/auto-sandbox.spec.js` — 5 passed in Chromium in clean browser contexts; `tests/admin.spec.js` — 6 passed; `tests/wave1-games.spec.js` — 3 passed).
 
 ## In Progress
 - All 4 planned modernization waves (10/10 target games) are complete and verified.

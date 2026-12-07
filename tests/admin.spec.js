@@ -1,16 +1,38 @@
 const { test, expect } = require('@playwright/test');
+const { setupTestEnv, trackErrors } = require('./helpers/test-env');
 
 const alice = '11111111-1111-4111-8111-111111111111';
 const bob = '22222222-2222-4222-8222-222222222222';
 
+let errors;
+
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(({ alice }) => {
-    localStorage.setItem('kk_admin_settings', JSON.stringify({ excluded_ids: alice, defaultChartDays: 7 }));
-  }, { alice });
-  await page.route('**/supabase.js', route => route.fulfill({
+  errors = trackErrors(page);
+
+  await page.route('**/supabase.js', (route) => route.fulfill({
     contentType: 'application/javascript',
     body: `
-      window.adminMock = { calls: [], failSummary: false, legacySummary: false, failSearch: false, failDetail: false, delays: {}, details: {} };
+      window.adminMock = {
+        calls: [],
+        failSummary: false,
+        legacySummary: false,
+        failSearch: false,
+        failDetail: false,
+        gates: {},
+        details: {},
+        block(key) {
+          let resolve;
+          const promise = new Promise((r) => { resolve = r; });
+          this.gates[key] = { promise, resolve, started: false };
+        },
+        release(key) {
+          const gate = this.gates[key];
+          if (gate) {
+            gate.resolve();
+            delete this.gates[key];
+          }
+        }
+      };
       const users = [
         { id: '${alice}', display_name: 'Alice', email: 'alice@example.test', role: 'user' },
         { id: '${bob}', display_name: 'Bob', email: 'bob@example.test', role: 'pro' }
@@ -18,7 +40,11 @@ test.beforeEach(async ({ page }) => {
       const db = { rpc: async (name, params) => {
         adminMock.calls.push({ name, params });
         const key = params.p_search || params.p_user_id || '';
-        if (adminMock.delays[key]) await new Promise(resolve => setTimeout(resolve, adminMock.delays[key]));
+        const gate = adminMock.gates[key];
+        if (gate) {
+          gate.started = true;
+          await gate.promise;
+        }
         if (name === 'admin_dashboard_summary' && adminMock.legacySummary && 'p_tz_offset_min' in params) {
           return { data: null, error: { code: 'PGRST202', message: 'Legacy RPC' } };
         }
@@ -44,34 +70,47 @@ test.beforeEach(async ({ page }) => {
         return { data: { items: [], total: 0 }, error: null };
       } };
       async function requireAdmin() { return { user: { email: 'admin@example.test' }, profile: { display_name: 'Admin' } }; }
-    `
+    `,
   }));
-  await page.route(/^https:\/\//, route => {
-    const url = route.request().url();
-    if (url.includes('lucide')) return route.fulfill({ contentType: 'application/javascript', body: 'window.lucide = { createIcons() {} };' });
-    if (url.includes('chart.js')) return route.fulfill({ contentType: 'application/javascript', body: `
-      window.profileChartCalls = [];
-      window.Chart = class {
-        constructor(canvas, config) {
-          if (canvas.id && canvas.id.startsWith('profile-')) {
-            this.call = { id: canvas.id, config, destroyed: false };
-            profileChartCalls.push(this.call);
-          }
-        }
-        destroy() { if (this.call) this.call.destroyed = true; }
-        resize() {}
-      };
-    ` });
-    return route.fulfill({ status: 200, body: '' });
+
+  await setupTestEnv(page, {
+    sandbox: false,
+    stubPrint: false,
+    reducedMotion: false,
+    storage: { kk_admin_settings: { excluded_ids: alice, defaultChartDays: 7 } },
+    customRoute: (route, url) => {
+      if (!url.includes('chart.js')) return false;
+      return route.fulfill({
+        contentType: 'application/javascript',
+        body: `
+          window.profileChartCalls = [];
+          window.Chart = class {
+            constructor(canvas, config) {
+              if (canvas.id && canvas.id.startsWith('profile-')) {
+                this.call = { id: canvas.id, config, destroyed: false };
+                profileChartCalls.push(this.call);
+              }
+            }
+            destroy() { if (this.call) this.call.destroyed = true; }
+            resize() {}
+          };
+        `,
+      }).then(() => true);
+    },
   });
+
   await page.goto('/admin/index.html');
   await expect(page.locator('#statUsers')).toHaveText('3');
+});
+
+test.afterEach(() => {
+  errors.assertClean(expect);
 });
 
 test('exports the loaded overview with its actual filter and range context', async ({ page }) => {
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Export JSON' }).click()
+    page.getByRole('button', { name: 'Export JSON' }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/^klasskit-dashboard-\d{4}-\d{2}-\d{2}\.json$/);
   const stream = await download.createReadStream();
@@ -82,7 +121,7 @@ test('exports the loaded overview with its actual filter and range context', asy
     format: 'klasskit_admin_dashboard',
     version: 1,
     context: { chart_days: 7, excluded_user_ids: [alice] },
-    summary: { community: { total_users: 3 }, top_teachers: [{ user_id: alice, display_name: 'Alice', saves: 5 }] }
+    summary: { community: { total_users: 3 }, top_teachers: [{ user_id: alice, display_name: 'Alice', saves: 5 }] },
   });
   expect(Date.parse(payload.exported_at)).not.toBeNaN();
   expect(Date.parse(payload.context.loaded_at)).not.toBeNaN();
@@ -121,7 +160,7 @@ test('exports the successful snapshot after a failed refresh and labels legacy t
   });
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Export JSON' }).click()
+    page.getByRole('button', { name: 'Export JSON' }).click(),
   ]);
   const stream = await download.createReadStream();
   let contents = '';
@@ -129,7 +168,7 @@ test('exports the successful snapshot after a failed refresh and labels legacy t
   expect(JSON.parse(contents).context).toMatchObject({
     chart_days: 30,
     timezone_offset_minutes: null,
-    excluded_user_ids: [alice]
+    excluded_user_ids: [alice],
   });
   await page.locator('#topTeachersList').getByText('Alice').click();
   await expect(page.locator('#view-profile')).toBeVisible();
@@ -138,20 +177,28 @@ test('exports the successful snapshot after a failed refresh and labels legacy t
 
 test('ignores stale searches and profile requests and reports errors', async ({ page }) => {
   await page.locator('#nav-profile').click();
-  await page.evaluate(() => { adminMock.delays.Alice = 800; adminMock.delays['11111111-1111-4111-8111-111111111111'] = 800; });
+  await page.evaluate((aliceId) => {
+    adminMock.block('Alice');
+    adminMock.block(aliceId);
+  }, alice);
+
   await page.locator('#profile-search').fill('Alice');
-  await expect.poll(() => page.evaluate(() => adminMock.calls.some(c => c.name === 'admin_search_profiles' && c.params.p_search === 'Alice'))).toBe(true);
+  await expect.poll(() => page.evaluate(() => Boolean(adminMock.gates.Alice?.started))).toBe(true);
   await page.locator('#profile-search').fill('Bob');
   await expect(page.locator('#profile-search-results')).toContainText('Bob');
-  await page.waitForTimeout(900);
+  await page.evaluate(() => { adminMock.release('Alice'); });
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 20)));
   await expect(page.locator('#profile-search-results')).not.toContainText('Alice');
 
   await page.evaluate(({ alice, bob }) => { viewUser(alice); viewUser(bob); }, { alice, bob });
   await expect(page.locator('#profile-detail')).toContainText('Bob — Profile Details');
-  await page.waitForTimeout(900);
+  await expect.poll(() => page.evaluate((id) => Boolean(adminMock.gates[id]?.started), alice)).toBe(true);
+  await page.evaluate((id) => { adminMock.release(id); }, alice);
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 20)));
   await expect(page.locator('#profile-detail')).not.toContainText('Alice — Profile Details');
+
   await page.evaluate(() => { adminMock.failDetail = true; });
-  await page.evaluate(bob => viewUser(bob), bob);
+  await page.evaluate((bobId) => viewUser(bobId), bob);
   await expect(page.locator('#profile-detail')).toContainText('Test failure');
   await page.evaluate(() => { adminMock.failSearch = true; });
   await page.locator('#profile-search').fill('missing');
@@ -166,12 +213,12 @@ test('ranks combined tool aliases and plots the actual 14-day breakdown', async 
       canonical_counts: [
         { canonical_tool: 'quiz', count: 6, saves: 5, tab_opens: 1, last_ts: '2026-11-01T12:00:00Z' },
         { canonical_tool: 'card-match-text-img', count: 8, saves: 6, tab_opens: 2, last_ts: '2026-11-02T12:00:00Z' },
-        { canonical_tool: 'cardmatch', count: 7, saves: 6, tab_opens: 1, last_ts: '2026-11-03T12:00:00Z' }
+        { canonical_tool: 'cardmatch', count: 7, saves: 6, tab_opens: 1, last_ts: '2026-11-03T12:00:00Z' },
       ],
       activity_breakdown: [
         { date: '2026-11-01', saves: 3, logs: 2, total: 5 },
-        { date: '2026-11-02', saves: 0, logs: 1, total: 1 }
-      ]
+        { date: '2026-11-02', saves: 0, logs: 1, total: 1 },
+      ],
     };
     adminMock.details[bob] = { profile: { id: bob, display_name: 'Bob' }, counts: {}, canonical_counts: [] };
     viewUser(alice);
@@ -195,20 +242,20 @@ test('ranks combined tool aliases and plots the actual 14-day breakdown', async 
   await page.locator('#nav-profile').click();
   expect(await page.evaluate(() => profileChartCalls.length)).toBe(4);
   expect(await page.evaluate(() => profileChartCalls.slice(0, 2).every(c => c.destroyed))).toBe(true);
-  await page.evaluate(bob => viewUser(bob), bob);
+  await page.evaluate((bobId) => viewUser(bobId), bob);
   await expect(detail).toContainText('No tool activity recorded');
   await expect(detail).toContainText('Daily activity is not available from this server');
   expect(await page.evaluate(() => profileChartCalls.every(c => c.destroyed))).toBe(true);
 });
 
 test('shows legacy totals without inventing detailed or daily activity', async ({ page }) => {
-  await page.evaluate(alice => {
-    adminMock.details[alice] = {
-      profile: { id: alice, display_name: 'Alice' },
+  await page.evaluate((aliceId) => {
+    adminMock.details[aliceId] = {
+      profile: { id: aliceId, display_name: 'Alice' },
       counts: {},
-      canonical_counts: [{ canonical_tool: 'quiz', count: 3 }]
+      canonical_counts: [{ canonical_tool: 'quiz', count: 3 }],
     };
-    viewUser(alice);
+    viewUser(aliceId);
   }, alice);
   const detail = page.locator('#profile-detail');
   await expect(detail).toContainText('Daily activity is not available from this server');

@@ -9,8 +9,10 @@
 const SUPABASE_URL = 'https://mkarfktuvtllaxpunwtb.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_5Fd483qrg6bEFa_T1oNyLg_gymEgi4P';
 
-const { createClient } = supabase
-const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+const _createSupabaseClient = (typeof supabase !== 'undefined' && typeof supabase.createClient === 'function')
+  ? supabase.createClient
+  : null;
+const db = _createSupabaseClient ? _createSupabaseClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 if (typeof window !== 'undefined') window.db = db
 
 /* ── STORAGE ISOLATION & SANDBOX VAULT ── */
@@ -553,6 +555,7 @@ async function getUser() {
   if (isSandbox()) {
     return { id: 'sandbox_user', is_sandbox: true, email: 'sandbox@local' };
   }
+  if (!db || !db.auth) return null;
   const { data: { session } } = await db.auth.getSession()
   return session?.user ?? null
 }
@@ -638,9 +641,114 @@ async function ensureSandboxStorageClean() {
   }
 }
 
+/* ── ROUTE CLASSIFICATION & RETURN-TO HELPERS ── */
+function isPrivateRoute(pathname) {
+  const p = (pathname || (typeof location !== 'undefined' ? location.pathname : '') || '/').toLowerCase();
+  return (
+    p === '/admin' || p.startsWith('/admin/') ||
+    p === '/apps/my-space' || p.startsWith('/apps/my-space/')
+  );
+}
+
+function isPublicRoute(pathname) {
+  return !isPrivateRoute(pathname);
+}
+
+function isPublicAppRoute(pathname) {
+  const p = (pathname || (typeof location !== 'undefined' ? location.pathname : '') || '/').toLowerCase();
+  return (
+    p.startsWith('/apps/games/') ||
+    p.startsWith('/apps/tools/') ||
+    p.startsWith('/apps/printables/') ||
+    p.startsWith('/apps/workshop/')
+  );
+}
+
+function getLoginUrlWithReturnTo(customUrl) {
+  const target = (typeof window !== 'undefined' && window !== window.top) ? window.top : window;
+  const returnPath = customUrl || (target.location.pathname + target.location.search + target.location.hash);
+  return '/login.html?returnTo=' + encodeURIComponent(returnPath);
+}
+
+function redirectToLoginWithReturnTo() {
+  const target = (typeof window !== 'undefined' && window !== window.top) ? window.top : window;
+  try {
+    target.localStorage.setItem('after_login', target.location.href);
+  } catch (_) {}
+  target.location.href = getLoginUrlWithReturnTo(target.location.pathname + target.location.search + target.location.hash);
+}
+
+async function promptSignInForCloud(featureName = 'cloud sync') {
+  const message = `Sign in to your KlassKit account to use ${featureName} and save your work to the cloud. You'll return right back here after signing in.`;
+  let confirmed = false;
+
+  if (typeof showConfirmModal === 'function') {
+    confirmed = await showConfirmModal(message, {
+      title: 'Sign In to Save to Cloud',
+      confirmText: 'Sign In',
+      cancelText: 'Stay in Sandbox',
+      icon: 'cloud',
+      iconColor: 'blue'
+    });
+  } else if (typeof document !== 'undefined' && document.body) {
+    confirmed = await new Promise((resolve) => {
+      const existing = document.getElementById('kk-cloud-auth-prompt');
+      if (existing) existing.remove();
+
+      const overlay = document.createElement('div');
+      overlay.id = 'kk-cloud-auth-prompt';
+      overlay.style.cssText = [
+        'position:fixed', 'inset:0', 'z-index:10050',
+        'background:rgba(15,23,42,0.55)', 'backdrop-filter:blur(4px)',
+        'display:flex', 'align-items:center', 'justify-content:center', 'padding:16px',
+        'font-family:Nunito,system-ui,sans-serif'
+      ].join(';');
+
+      const card = document.createElement('div');
+      const isDark = document.documentElement.classList.contains('dark');
+      card.style.cssText = [
+        `background:${isDark ? '#1e293b' : '#ffffff'}`,
+        `color:${isDark ? '#f8fafc' : '#1e293b'}`,
+        `border:3px solid ${isDark ? '#475569' : '#1e293b'}`,
+        'border-radius:20px', 'max-width:400px', 'width:100%', 'padding:22px',
+        `box-shadow:6px 6px 0 ${isDark ? '#020617' : '#1e293b'}`
+      ].join(';');
+
+      card.innerHTML = `
+        <h3 style="margin:0 0 8px;font-family:Fredoka,system-ui,sans-serif;font-size:18px;font-weight:700;">Sign In to Save to Cloud</h3>
+        <p style="margin:0 0 18px;font-size:13px;line-height:1.5;opacity:0.85;"></p>
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <button type="button" data-kk-prompt="cancel" style="padding:8px 14px;border-radius:12px;border:2px solid currentColor;background:transparent;color:inherit;font-weight:800;font-size:12px;cursor:pointer;">Stay in Sandbox</button>
+          <button type="button" data-kk-prompt="confirm" style="padding:8px 16px;border-radius:12px;border:2px solid #1e293b;background:#1ea7fd;color:#ffffff;font-weight:800;font-size:12px;cursor:pointer;">Sign In</button>
+        </div>
+      `;
+      card.querySelector('p').textContent = message;
+
+      const finish = (val) => {
+        overlay.remove();
+        resolve(val);
+      };
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) finish(false);
+      });
+      card.querySelector('[data-kk-prompt="cancel"]').addEventListener('click', () => finish(false));
+      card.querySelector('[data-kk-prompt="confirm"]').addEventListener('click', () => finish(true));
+
+      overlay.appendChild(card);
+      document.body.appendChild(overlay);
+    });
+  }
+
+  if (confirmed) {
+    redirectToLoginWithReturnTo();
+  }
+  return confirmed;
+}
+
 async function requireAuth() {
   if (isSandbox()) {
     await ensureSandboxStorageClean();
+    if (typeof renderStandaloneNavBar === 'function') renderStandaloneNavBar();
     console.log("[Auth] Sandbox Mode Active. Bypassing Auth.");
     return { id: 'sandbox_user', is_sandbox: true };
   }
@@ -651,13 +759,19 @@ async function requireAuth() {
       console.warn('[Auth] Session expired with cached cloud data. Cleaning up cloud cache...');
       await teardownCloudSession({ redirectUrl: null, skipAuthSignOut: true });
     }
-    const target = (window !== window.top) ? window.top : window
-    target.localStorage.setItem('after_login', target.location.href)
-    target.location.href = '/login.html'
+    if (isPublicRoute()) {
+      localStorage.setItem('kk_mode', 'sandbox');
+      await ensureSandboxStorageClean();
+      if (typeof renderStandaloneNavBar === 'function') renderStandaloneNavBar();
+      console.log("[Auth] Public route without session: Auto-initializing Sandbox Mode.");
+      return { id: 'sandbox_user', is_sandbox: true };
+    }
+    redirectToLoginWithReturnTo();
     return new Promise(() => { })
   }
 
   await prepareCloudSession(user)
+  if (typeof renderStandaloneNavBar === 'function') renderStandaloneNavBar();
 
   console.log("auth success");
   return user
@@ -674,7 +788,7 @@ async function requireAdmin() {
     if ((owner && owner.startsWith('cloud:')) || localStorage.getItem('kk_current_user_id')) {
       await teardownCloudSession({ redirectUrl: null, skipAuthSignOut: true });
     }
-    location.href = '/login.html'
+    redirectToLoginWithReturnTo();
     return new Promise(() => { })
   }
 
@@ -700,6 +814,7 @@ async function requireAdmin() {
 async function requirePro() {
   if (isSandbox()) {
     await ensureSandboxStorageClean();
+    if (typeof renderStandaloneNavBar === 'function') renderStandaloneNavBar();
     return { id: 'sandbox_user', is_sandbox: true };
   }
   const user = await getUser()
@@ -708,11 +823,18 @@ async function requirePro() {
     if ((owner && owner.startsWith('cloud:')) || localStorage.getItem('kk_current_user_id')) {
       await teardownCloudSession({ redirectUrl: null, skipAuthSignOut: true });
     }
-    location.href = '/login.html'
+    if (isPublicRoute()) {
+      localStorage.setItem('kk_mode', 'sandbox');
+      await ensureSandboxStorageClean();
+      if (typeof renderStandaloneNavBar === 'function') renderStandaloneNavBar();
+      return { id: 'sandbox_user', is_sandbox: true };
+    }
+    redirectToLoginWithReturnTo();
     return new Promise(() => { })
   }
 
   await prepareCloudSession(user)
+  if (typeof renderStandaloneNavBar === 'function') renderStandaloneNavBar();
 
   const profile = await getUserProfile()
 
@@ -2046,5 +2168,169 @@ async function vttDeleteTokenLibraryEntry(id) {
   const { error } = await db.from('vtt_token_library').delete().eq('id', id).eq('user_id', user.id);
   if (error) { console.error('[VTT] deleteTokenLibraryEntry:', error); return { error }; }
   return { success: true };
+}
+
+/* ── STANDALONE PUBLIC APP NAVIGATION BAR (SEO / PRODUCT-LED FUNNEL) ── */
+function renderStandaloneNavBar() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (window.self !== window.top) return;
+  if (!isPublicAppRoute()) return;
+  const params = new URLSearchParams(window.location.search);
+  if (params.has('player') || params.has('student')) return;
+  try {
+    if (sessionStorage.getItem('kk_standalone_bar_dismissed') === '1') return;
+  } catch (_) {}
+
+  if (!document.body) {
+    document.addEventListener('DOMContentLoaded', renderStandaloneNavBar, { once: true });
+    return;
+  }
+
+  const existing = document.getElementById('kk-standalone-bar');
+  if (existing) {
+    const sandboxActive = isSandbox();
+    const authLink = existing.querySelector('[data-kk-standalone-auth]');
+    const sepEl = existing.querySelector('.kk-sb-sep');
+    if (sepEl) sepEl.style.display = sandboxActive ? 'inline' : 'none';
+    if (authLink) {
+      authLink.style.display = sandboxActive ? 'inline-flex' : 'none';
+      authLink.href = getLoginUrlWithReturnTo();
+    }
+    return;
+  }
+
+  if (!document.getElementById('kk-standalone-bar-style')) {
+    const style = document.createElement('style');
+    style.id = 'kk-standalone-bar-style';
+    style.textContent = `
+      #kk-standalone-bar {
+        position: fixed;
+        bottom: 10px;
+        right: 12px;
+        z-index: 9990;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        max-width: calc(100vw - 24px);
+        padding: 5px 10px;
+        border-radius: 9999px;
+        border: 2px solid var(--border-primary, #1e293b);
+        background: var(--bg-card, rgba(255, 255, 255, 0.94));
+        color: var(--text-primary, #1e293b);
+        box-shadow: 3px 3px 0 var(--shadow-color, rgba(30, 41, 59, 0.25));
+        font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+        font-size: 11px;
+        font-weight: 800;
+        line-height: 1.2;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+      html.dark #kk-standalone-bar {
+        background: var(--bg-card, rgba(15, 23, 42, 0.92));
+        color: var(--text-primary, #f8fafc);
+        border-color: var(--border-primary, #475569);
+      }
+      #kk-standalone-bar a {
+        color: inherit;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+      }
+      #kk-standalone-bar a:hover {
+        text-decoration: underline;
+      }
+      #kk-standalone-bar .kk-sb-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 9999px;
+        background: var(--color-blue, #1ea7fd);
+        flex-shrink: 0;
+      }
+      #kk-standalone-bar .kk-sb-label-short { display: none; }
+      @media (max-width: 639px) {
+        #kk-standalone-bar .kk-sb-label-full { display: none; }
+        #kk-standalone-bar .kk-sb-label-short { display: inline; }
+      }
+      #kk-standalone-bar .kk-sb-sep {
+        opacity: 0.35;
+        user-select: none;
+      }
+      #kk-standalone-bar .kk-sb-auth {
+        color: var(--color-blue, #1ea7fd);
+      }
+      #kk-standalone-bar .kk-sb-close {
+        background: transparent;
+        border: none;
+        color: inherit;
+        opacity: 0.6;
+        cursor: pointer;
+        padding: 0 2px;
+        font-size: 14px;
+        line-height: 1;
+      }
+      #kk-standalone-bar .kk-sb-close:hover { opacity: 1; }
+      @media print {
+        #kk-standalone-bar { display: none !important; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  const bar = document.createElement('nav');
+  bar.id = 'kk-standalone-bar';
+  bar.className = 'no-print print:hidden';
+  bar.setAttribute('aria-label', 'KlassKit Navigation');
+
+  const hubLink = document.createElement('a');
+  hubLink.href = '/hub.html';
+  hubLink.title = 'Open KlassKit Activity Hub';
+  hubLink.innerHTML = '<span class="kk-sb-dot" aria-hidden="true"></span><span class="kk-sb-label-full">More Free English Teaching Tools on KlassKit</span><span class="kk-sb-label-short">KlassKit Hub</span>';
+
+  const sep = document.createElement('span');
+  sep.className = 'kk-sb-sep';
+  sep.setAttribute('aria-hidden', 'true');
+  sep.textContent = '·';
+  sep.style.display = isSandbox() ? 'inline' : 'none';
+
+  const authLink = document.createElement('a');
+  authLink.className = 'kk-sb-auth';
+  authLink.setAttribute('data-kk-standalone-auth', '1');
+  authLink.href = getLoginUrlWithReturnTo();
+  authLink.textContent = 'Sandbox Mode · Sign in to save';
+  authLink.style.display = isSandbox() ? 'inline-flex' : 'none';
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'kk-sb-close';
+  closeBtn.setAttribute('aria-label', 'Dismiss KlassKit bar');
+  closeBtn.title = 'Dismiss';
+  closeBtn.textContent = '×';
+  closeBtn.addEventListener('click', () => {
+    try { sessionStorage.setItem('kk_standalone_bar_dismissed', '1'); } catch (_) {}
+    bar.remove();
+  });
+
+  bar.appendChild(hubLink);
+  bar.appendChild(sep);
+  bar.appendChild(authLink);
+  bar.appendChild(closeBtn);
+  document.body.appendChild(bar);
+}
+
+if (typeof window !== 'undefined') {
+  window.isPrivateRoute = isPrivateRoute;
+  window.isPublicRoute = isPublicRoute;
+  window.isPublicAppRoute = isPublicAppRoute;
+  window.getLoginUrlWithReturnTo = getLoginUrlWithReturnTo;
+  window.promptSignInForCloud = promptSignInForCloud;
+  window.renderStandaloneNavBar = renderStandaloneNavBar;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderStandaloneNavBar, { once: true });
+  } else {
+    renderStandaloneNavBar();
+  }
 }
 

@@ -566,6 +566,7 @@
         }
 
         function updateStatusTexts(cloudConnected, label) {
+            const sandbox = typeof global.isSandbox === 'function' ? global.isSandbox() : !cloudConnected;
             if (label) {
                 syncStatusText = label;
             } else if (cloudConnected) {
@@ -576,15 +577,27 @@
 
             if (cloudConnected) {
                 cloudPillText = 'Synced to KlassKit Cloud';
+            } else if (sandbox && typeof global.promptSignInForCloud === 'function') {
+                cloudPillText = 'Sandbox Mode · Sign in to sync';
             } else if (typeof global.loadProgress === 'function') {
                 cloudPillText = 'Local Storage Ready';
             } else {
                 cloudPillText = 'Offline / Local Storage';
             }
 
-            if (cloudPillEl) cloudPillEl.textContent = cloudPillText;
+            if (cloudPillEl) {
+                cloudPillEl.textContent = cloudPillText;
+                cloudPillEl.classList.toggle('cursor-pointer', !cloudConnected && sandbox);
+                cloudPillEl.classList.toggle('hover:text-blue', !cloudConnected && sandbox);
+                cloudPillEl.title = (!cloudConnected && sandbox) ? 'Sign in to sync your sets to KlassKit Cloud' : '';
+            }
             const miniSync = findBarSyncEl();
-            if (miniSync) miniSync.textContent = syncStatusText;
+            if (miniSync) {
+                miniSync.textContent = syncStatusText;
+                miniSync.classList.toggle('cursor-pointer', !cloudConnected && sandbox);
+                miniSync.classList.toggle('hover:text-blue', !cloudConnected && sandbox);
+                miniSync.title = (!cloudConnected && sandbox) ? 'Sandbox Mode · Click to sign in and sync' : '';
+            }
             notifyStateChange();
         }
 
@@ -927,6 +940,13 @@
         }
 
         const cloudPillEl = drawerOverlay.querySelector('[data-role="cloud-pill"]');
+        if (cloudPillEl) {
+            cloudPillEl.addEventListener('click', () => {
+                if (typeof global.isSandbox === 'function' && global.isSandbox() && typeof global.promptSignInForCloud === 'function') {
+                    global.promptSignInForCloud('cloud set sync');
+                }
+            });
+        }
         const searchInput = drawerOverlay.querySelector('[data-role="search"]');
         const sortSelect = drawerOverlay.querySelector('[data-role="sort"]');
         const listEl = drawerOverlay.querySelector('[data-role="list"]');
@@ -1126,6 +1146,11 @@
             target.querySelector('[data-kk-bar="open-library"]')?.addEventListener('click', () => openLibrary());
             target.querySelector('[data-kk-bar="save"]')?.addEventListener('click', () => manualSave());
             target.querySelector('[data-kk-bar="new-set"]')?.addEventListener('click', () => createNew());
+            target.querySelector(`[data-kk-sets-sync="${instanceId}"]`)?.addEventListener('click', () => {
+                if (typeof global.isSandbox === 'function' && global.isSandbox() && typeof global.promptSignInForCloud === 'function') {
+                    global.promptSignInForCloud('cloud set sync');
+                }
+            });
 
             refreshIcons();
         }

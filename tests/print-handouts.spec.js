@@ -1,4 +1,6 @@
 const { test, expect } = require('@playwright/test');
+const fs = require('node:fs/promises');
+const { setupTestEnv, trackErrors } = require('./helpers/test-env');
 
 for (const app of [
   {
@@ -17,15 +19,8 @@ for (const app of [
   },
 ]) {
   test(`${app.name} keeps its print modes and handout fields`, async ({ page }) => {
-    test.setTimeout(60000);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.addInitScript(() => {
-      localStorage.setItem('kk_mode', 'sandbox');
-      window.print = () => {};
-    });
-    await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
-      route.fulfill({ status: 200, contentType: 'text/css', body: '' })
-    );
+    const errors = trackErrors(page);
+    await setupTestEnv(page);
     await page.goto(`/apps/printables/${app.name}/index.html`, { waitUntil: 'domcontentloaded' });
     await page.locator('#activity-title').fill('My Activity');
     await page.locator('#source-text').fill('The friendly cat sits beside the sunny window.');
@@ -74,19 +69,14 @@ for (const app of [
         await expect(mark.locator('.kk-brand-dots, .kk-brand-dot')).toHaveCount(0);
       }
     }
+
+    errors.assertClean(expect);
   });
 }
 
 test('Interview Maker retains editable title and date in the shared print header', async ({ page }) => {
-  test.setTimeout(60000);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(() => {
-    localStorage.setItem('kk_mode', 'sandbox');
-    window.print = () => {};
-  });
-  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
-    route.fulfill({ status: 200, contentType: 'text/css', body: '' })
-  );
+  const errors = trackErrors(page);
+  await setupTestEnv(page);
   await page.goto('/apps/printables/interview-maker/index.html', { waitUntil: 'domcontentloaded' });
   await page.locator('#doc-title').fill('Class Survey');
   await page.locator('#doc-date').fill('Friday');
@@ -99,14 +89,12 @@ test('Interview Maker retains editable title and date in the shared print header
   await expect(header.locator('.kk-meta-line')).toHaveText(['Name:', 'Class:']);
   await expect(page.locator('#paper-sheet .kk-print-brand-footer')).toBeVisible();
   await expect(page.locator('#paper-sheet .kk-print-brand-mark')).toHaveText('Made with KlassKit');
+  errors.assertClean(expect);
 });
 
 test('Note Maker preserves editable fields and its branded SVG exports', async ({ page }) => {
-  test.setTimeout(60000);
-  await page.addInitScript(() => localStorage.setItem('kk_mode', 'sandbox'));
-  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
-    route.fulfill({ status: 200, contentType: 'text/css', body: '' })
-  );
+  const errors = trackErrors(page);
+  await setupTestEnv(page);
   await page.goto('/apps/printables/note-maker/index.html', { waitUntil: 'domcontentloaded' });
   const svg = page.locator('#a4-svg');
   await expect(svg.locator('#note-print-header')).toContainText('NOTE PAPER');
@@ -143,7 +131,7 @@ test('Note Maker preserves editable fields and its branded SVG exports', async (
   const downloadPromise = page.waitForEvent('download');
   await page.locator('button[onclick="exportSVG()"]').click();
   const download = await downloadPromise;
-  const exported = await require('node:fs/promises').readFile(await download.path(), 'utf8');
+  const exported = await fs.readFile(await download.path(), 'utf8');
   expect(exported).toContain('SUBJECT &amp; TOPIC:');
   expect(exported).toContain('Made with');
   expect(exported).toContain('KlassKit');
@@ -152,6 +140,7 @@ test('Note Maker preserves editable fields and its branded SVG exports', async (
   await page.emulateMedia({ media: 'print' });
   await expect(svg.locator('#note-print-header')).toBeVisible();
   await expect(svg.locator('#note-print-footer')).toBeVisible();
+  errors.assertClean(expect);
 });
 
 for (const app of [
@@ -160,18 +149,17 @@ for (const app of [
   { name: 'chutes-ladders', button: '#export-svg-btn' },
 ]) {
   test(`${app.name} exports its footer without colored dots`, async ({ page }) => {
-    test.setTimeout(60000);
-    await page.addInitScript(() => localStorage.setItem('kk_mode', 'sandbox'));
-    await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
-      route.fulfill({ status: 200, contentType: 'text/css', body: '' })
-    );
+    const errors = trackErrors(page);
+    await setupTestEnv(page);
     await page.goto(`/apps/printables/${app.name}/index.html`, { waitUntil: 'domcontentloaded' });
     const downloadPromise = page.waitForEvent('download');
     await page.locator(app.button).click();
     const download = await downloadPromise;
-    const exported = await require('node:fs/promises').readFile(await download.path(), 'utf8');
-    expect(exported).toContain('Made with');
-    expect(exported).toContain('KlassKit');
-    expect(exported).not.toContain('<circle cx="-118" cy="-4"');
+    const exported = await fs.readFile(await download.path(), 'utf8');
+    const footerMatch = exported.match(/<g\b[^>]*>(?:(?!<\/?g\b)[\s\S])*?Made with(?:(?!<\/?g\b)[\s\S])*?<\/g>/);
+    expect(footerMatch).not.toBeNull();
+    expect(footerMatch[0]).toContain('KlassKit');
+    expect(footerMatch[0]).not.toContain('<circle');
+    errors.assertClean(expect);
   });
 }

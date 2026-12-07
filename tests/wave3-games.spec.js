@@ -1,61 +1,21 @@
-import { test, expect } from '@playwright/test';
-
-async function stubExternalEnvironment(target, { seedFn = null, seedArg = null } = {}) {
-  await target.addInitScript(({ seedFnStr, seedArg }) => {
-    localStorage.setItem('kk_mode', 'sandbox');
-    if (seedFnStr) {
-      const fn = eval('(' + seedFnStr + ')');
-      fn(seedArg);
-    }
-  }, {
-    seedFnStr: seedFn ? seedFn.toString() : null,
-    seedArg
-  });
-
-  await target.route(/^https:\/\//, (route) => {
-    const url = route.request().url();
-    if (url.includes('supabase-js')) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/javascript',
-        body: 'window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } }) };'
-      });
-    }
-    if (url.includes('lucide')) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/javascript',
-        body: 'window.lucide = { createIcons: () => {} };'
-      });
-    }
-    if (url.includes('canvas-confetti')) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/javascript',
-        body: 'window.confetti = () => {};'
-      });
-    }
-    return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
-  });
-}
+const { test, expect } = require('@playwright/test');
+const { setupTestEnv, trackErrors, assertModernGameChrome } = require('./helpers/test-env');
 
 test.describe('Wave 3 Modernized Games', () => {
-
   test.describe('Story Ordering (story-ordering)', () => {
     test('zero Tone.js, legacy load on open stage, tap-to-swap & up/down, hint & reveal, multi-story Bulk Import + KlassKitSets', async ({ page }) => {
-      const errors = [];
-      page.on('pageerror', (err) => errors.push(err.message));
-
-      await stubExternalEnvironment(page, {
-        seedFn: () => {
-          localStorage.setItem('storyOrderSentences_v2', [
+      const errors = trackErrors(page);
+      await setupTestEnv(page, {
+        storage: {
+          storyOrderSentences_v2: [
             'First, wake up early.',
             'Next, eat breakfast.',
             'Then, take the bus.',
-            'Finally, start class.'
-          ].join('\n'));
-        }
+            'Finally, start class.',
+          ].join('\n'),
+        },
       });
+      await page.setViewportSize({ width: 1280, height: 800 });
 
       await page.goto('/apps/games/story-ordering/index.html', { waitUntil: 'domcontentloaded' });
 
@@ -67,10 +27,11 @@ test.describe('Wave 3 Modernized Games', () => {
       const cards = page.locator('#sentences-container .sentence-card');
       await expect(cards).toHaveCount(4);
 
-      // Dark mode toggle via theme-init.js
-      await page.click('#theme-toggle-btn');
-      await expect(page.locator('html')).toHaveClass(/dark/);
-      expect(await page.evaluate(() => localStorage.getItem('theme_story-ordering'))).toBe('dark');
+      await assertModernGameChrome(page, expect, {
+        themeBtn: '#theme-toggle-btn',
+        themeKey: 'theme_story-ordering',
+        restoreLight: false,
+      });
 
       // Tap-to-swap card 0 and card 1
       const c0Before = (await cards.nth(0).locator('.flex-1').innerText()).trim();
@@ -123,22 +84,23 @@ test.describe('Wave 3 Modernized Games', () => {
       await expect(page.locator('#story-deck-nav')).toBeVisible();
       await expect(page.locator('#story-deck-label')).toContainText('Story A (1 of 2)');
 
-      expect(errors).toEqual([]);
+      errors.assertClean(expect);
     });
   });
 
   test.describe('Memory Card (card-memory)', () => {
     test('theme sync, Memory Blitz, Pairs Match with Bulk Import + Media URL + 2 teams, Whats Missing, and KlassKitSets reload', async ({ page }) => {
-      const errors = [];
-      page.on('pageerror', (err) => errors.push(err.message));
+      const errors = trackErrors(page);
+      await setupTestEnv(page);
+      await page.setViewportSize({ width: 1280, height: 800 });
 
-      await stubExternalEnvironment(page);
       await page.goto('/apps/games/card-memory/index.html', { waitUntil: 'domcontentloaded' });
 
-      // Theme sync via theme-init.js
-      await page.click('#theme-btn');
-      await expect(page.locator('html')).toHaveClass(/dark/);
-      expect(await page.evaluate(() => localStorage.getItem('theme_card-memory'))).toBe('dark');
+      await assertModernGameChrome(page, expect, {
+        themeBtn: '#theme-btn',
+        themeKey: 'theme_card-memory',
+        restoreLight: false,
+      });
 
       // Blitz mode: Start -> Hide -> Reveal
       await page.click('#btn-start');
@@ -198,26 +160,27 @@ test.describe('Wave 3 Modernized Games', () => {
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(page.locator('#game-grid')).toContainText('Hot');
 
-      expect(errors).toEqual([]);
+      errors.assertClean(expect);
     });
   });
 
   test.describe('Memory Block (memory-block)', () => {
     test('immediately visible board, 2x3 grid, Bulk Import + Media URL + KlassKitSets, Reverse mode + keyboard 1-6, and Team mode', async ({ page }) => {
-      const errors = [];
-      page.on('pageerror', (err) => errors.push(err.message));
+      const errors = trackErrors(page);
+      await setupTestEnv(page);
+      await page.setViewportSize({ width: 1280, height: 800 });
 
-      await stubExternalEnvironment(page);
       await page.goto('/apps/games/memory-block/index.html', { waitUntil: 'domcontentloaded' });
 
       // Immediately visible arcade board (no blocking modal)
       await expect(page.locator('#pad-grid')).toBeVisible();
       await expect(page.locator('#pad-grid > button')).toHaveCount(4);
 
-      // Theme sync via theme-init.js
-      await page.click('#theme-toggle-btn');
-      await expect(page.locator('html')).toHaveClass(/dark/);
-      expect(await page.evaluate(() => localStorage.getItem('theme_memory-block'))).toBe('dark');
+      await assertModernGameChrome(page, expect, {
+        themeBtn: '#theme-toggle-btn',
+        themeKey: 'theme_memory-block',
+        restoreLight: false,
+      });
 
       // Customize: switch to 2x3 + Reverse Mode + Fast + Bulk Import labels + URL image + 2 Teams + KlassKitSets save
       await page.click('#customize-btn');
@@ -297,8 +260,7 @@ test.describe('Wave 3 Modernized Games', () => {
       await expect(page.locator('#pad-grid > button')).toHaveCount(6);
       await expect(page.locator('#pad-grid')).toContainText('Apple');
 
-      expect(errors).toEqual([]);
+      errors.assertClean(expect);
     });
   });
-
 });

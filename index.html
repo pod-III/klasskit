@@ -31,8 +31,44 @@
   <script>
     (function () {
       const urlParams = new URLSearchParams(window.location.search);
-      if (localStorage.getItem('kk_mode') && !urlParams.has('home')) {
+      if (urlParams.has('home')) return;
+
+      if (localStorage.getItem('kk_mode')) {
         window.location.replace('hub.html');
+        return;
+      }
+
+      let hasAuthToken = false;
+      try {
+        hasAuthToken = Object.keys(localStorage).some(function (k) {
+          return k.startsWith('sb-') && k.includes('auth-token');
+        });
+      } catch (_) {}
+      if (!hasAuthToken) return;
+
+      function checkSupabaseSession() {
+        try {
+          if (!window.supabase || typeof window.supabase.createClient !== 'function') return;
+          const client = window.supabase.createClient(
+            'https://mkarfktuvtllaxpunwtb.supabase.co',
+            'sb_publishable_5Fd483qrg6bEFa_T1oNyLg_gymEgi4P'
+          );
+          client.auth.getSession().then(function (res) {
+            if (res && res.data && res.data.session && res.data.session.user) {
+              window.location.replace('hub.html');
+            }
+          }).catch(function () {});
+        } catch (_) {}
+      }
+
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        checkSupabaseSession();
+      } else {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4';
+        s.async = true;
+        s.onload = checkSupabaseSession;
+        document.head.appendChild(s);
       }
     })();
   </script>

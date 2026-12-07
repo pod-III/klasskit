@@ -1,70 +1,31 @@
-import { test, expect } from '@playwright/test';
-
-async function stubExternalEnvironment(target, { seedFn = null, seedArg = null } = {}) {
-  await target.addInitScript(({ seedFnStr, seedArg }) => {
-    localStorage.setItem('kk_mode', 'sandbox');
-    if (seedFnStr) {
-      const fn = eval('(' + seedFnStr + ')');
-      fn(seedArg);
-    }
-  }, {
-    seedFnStr: seedFn ? seedFn.toString() : null,
-    seedArg
-  });
-
-  await target.route(/^https:\/\//, (route) => {
-    const url = route.request().url();
-    if (url.includes('supabase-js')) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/javascript',
-        body: 'window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } }) };'
-      });
-    }
-    if (url.includes('lucide')) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/javascript',
-        body: 'window.lucide = { createIcons: () => {} };'
-      });
-    }
-    if (url.includes('canvas-confetti')) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/javascript',
-        body: 'window.confetti = () => {};'
-      });
-    }
-    return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
-  });
-}
+const { test, expect } = require('@playwright/test');
+const { setupTestEnv, trackErrors, assertModernGameChrome } = require('./helpers/test-env');
 
 test.describe('Wave 2 Modernized Games', () => {
-
   test.describe('Stop the Bus (stop-the-bus)', () => {
     test('legacy load, dark mode, letter filter, Bulk Import + KlassKitSets, STOP THE BUS scorer, and flexible teams', async ({ page }) => {
-      const errors = [];
-      page.on('pageerror', (err) => errors.push(err.message));
-
-      await stubExternalEnvironment(page, {
-        seedFn: () => {
-          localStorage.setItem('kk_stopbus_v3', JSON.stringify({
+      const errors = trackErrors(page);
+      await setupTestEnv(page, {
+        storage: {
+          kk_stopbus_v3: {
             categories: ['Legacy Animal', 'Legacy Country'],
             scores: [20, 10, 0, 0],
             teamNames: ['Alpha', 'Beta', 'Gamma', 'Delta'],
-            usedLetters: ['A']
-          }));
-        }
+            usedLetters: ['A'],
+          },
+        },
       });
+      await page.setViewportSize({ width: 1280, height: 800 });
 
       await page.goto('/apps/games/stop-the-bus/index.html', { waitUntil: 'domcontentloaded' });
       await expect(page.locator('#categories-grid')).toContainText('Legacy Animal');
       await expect(page.locator('#scoreboard-container')).toContainText('Alpha');
 
-      // Dark mode toggle via theme-init.js
-      await page.click('#themeToggleBtn');
-      await expect(page.locator('html')).toHaveClass(/dark/);
-      expect(await page.evaluate(() => localStorage.getItem('theme_stop-the-bus'))).toBe('dark');
+      await assertModernGameChrome(page, expect, {
+        themeBtn: '#themeToggleBtn',
+        themeKey: 'theme_stop-the-bus',
+        restoreLight: false,
+      });
 
       // Open Setup, adjust flexible teams (inside Setup), toggle Q on in letter filter, Bulk Import custom categories, save to KlassKitSets
       await page.click('#setupBtn');
@@ -109,27 +70,29 @@ test.describe('Wave 2 Modernized Games', () => {
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(page.locator('#categories-grid')).toContainText('Wild Animal');
 
-      expect(errors).toEqual([]);
+      errors.assertClean(expect);
     });
   });
 
   test.describe('Word Rush (word-rush)', () => {
     test('theme sync, Bulk Import playlist + KlassKitSets, Team Turns + A-Z keyboard + Student View, Undo, Pause, and Next Category', async ({ context }) => {
+      await setupTestEnv(context);
       const page = await context.newPage();
       const playerPage = await context.newPage();
-      const errors = [];
-      page.on('pageerror', (err) => errors.push(err.message));
-      playerPage.on('pageerror', (err) => errors.push(err.message));
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await playerPage.emulateMedia({ reducedMotion: 'reduce' });
+      const hostErrors = trackErrors(page);
+      const playerErrors = trackErrors(playerPage);
 
-      await stubExternalEnvironment(context);
+      await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto('/apps/games/word-rush/index.html', { waitUntil: 'domcontentloaded' });
       await playerPage.goto('/apps/games/word-rush/index.html?player=1', { waitUntil: 'domcontentloaded' });
 
-      // Theme toggle
-      await page.click('#themeToggleBtn');
-      await expect(page.locator('html')).toHaveClass(/dark/);
-      expect(await page.evaluate(() => localStorage.getItem('theme_word-rush'))).toBe('dark');
-      await page.click('#themeToggleBtn');
+      await assertModernGameChrome(page, expect, {
+        themeBtn: '#themeToggleBtn',
+        themeKey: 'theme_word-rush',
+        restoreLight: true,
+      });
 
       // Bulk Import 2-category playlist
       await page.click('#bulkImportBtn');
@@ -182,31 +145,37 @@ test.describe('Wave 2 Modernized Games', () => {
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(page.locator('#categoryPlaylistInput')).toHaveValue(/Animals\nFruits/);
 
-      expect(errors).toEqual([]);
+      hostErrors.assertClean(expect);
+      playerErrors.assertClean(expect);
     });
   });
 
   test.describe('Role & Speak (role-and-speak)', () => {
     test('no Font Awesome CDN, legacy restore, Virtual Dice Roll, Speaking Timer, clean Exit, 3-Dice Bulk Import + KlassKitSets', async ({ page }) => {
-      const errors = [];
-      page.on('pageerror', (err) => errors.push(err.message));
-
-      await stubExternalEnvironment(page, {
-        seedFn: () => {
-          localStorage.setItem('kk_role_speak_state', JSON.stringify({
+      const errors = trackErrors(page);
+      await setupTestEnv(page, {
+        storage: {
+          kk_role_speak_state: {
             rounds: [
               {
                 yellow: ['No Point', 'Quietly', 'Happily', 'Quickly', 'Always', 'Free Point'],
-                green: ['No Point', 'Sing', 'Dance', 'Jump', 'Laugh', 'Free Point']
-              }
+                green: ['No Point', 'Sing', 'Dance', 'Jump', 'Laugh', 'Free Point'],
+              },
             ],
             currentRoundIdx: 0,
-            scores: { 1: 3, 2: 5 }
-          }));
-        }
+            scores: { 1: 3, 2: 5 },
+          },
+        },
       });
+      await page.setViewportSize({ width: 1280, height: 800 });
 
       await page.goto('/apps/games/role-and-speak/index.html', { waitUntil: 'domcontentloaded' });
+
+      await assertModernGameChrome(page, expect, {
+        themeBtn: '#themeBtn',
+        themeKey: 'theme_role-and-speak',
+        restoreLight: true,
+      });
 
       // Zero Font Awesome links
       await expect(page.locator('link[href*="font-awesome"]')).toHaveCount(0);
@@ -266,8 +235,7 @@ test.describe('Wave 2 Modernized Games', () => {
       await page.click('#startSessionBtn');
       await expect(page.locator('#col3Board')).toBeVisible();
 
-      expect(errors).toEqual([]);
+      errors.assertClean(expect);
     });
   });
-
 });

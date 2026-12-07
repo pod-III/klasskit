@@ -26,7 +26,9 @@ jobs:
 
       - name: Verify auth guards and JS syntax
         run: |
-          for f in js/hub/*.js admin/js/*.js components/*.js apps/games/quiz-block/script.js tests/*.spec.js; do node --check "$f"; done
+          node --check supabase.js
+          node --check sw.js
+          find js admin/js components apps tests -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n 1 node --check
           unguarded=$(python3 scratch/check_guards.py | grep -v "^apps/games/dnd/pages/character/reserve/index.html$" || true)
           if [ -n "$unguarded" ]; then
             echo "Missing auth guard in:"

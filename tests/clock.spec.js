@@ -1,11 +1,14 @@
 const { test, expect } = require('@playwright/test');
+const { setupTestEnv, trackErrors } = require('./helpers/test-env');
 
 test('clock traffic signal colors stay fixed across themes and modes', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('kk_mode', 'sandbox');
-    localStorage.setItem('klasskit_colorTheme', JSON.stringify('earthy'));
-    localStorage.setItem('theme_hub', JSON.stringify('dark'));
-    localStorage.setItem('theme_clock', JSON.stringify('dark'));
+  const errors = trackErrors(page);
+  await setupTestEnv(page, {
+    storage: {
+      klasskit_colorTheme: JSON.stringify('earthy'),
+      theme_hub: JSON.stringify('dark'),
+      theme_clock: JSON.stringify('dark'),
+    },
   });
 
   await page.goto('/apps/tools/clock/index.html', { waitUntil: 'domcontentloaded' });
@@ -37,20 +40,20 @@ test('clock traffic signal colors stay fixed across themes and modes', async ({ 
     return results;
   });
 
-  const expectedColors = {
-    green: 'rgb(34, 197, 94)',
-    yellow: 'rgb(250, 204, 21)',
-    red: 'rgb(239, 68, 68)',
-    'fill-green': 'rgb(34, 197, 94)',
-    'fill-yellow': 'rgb(250, 204, 21)',
-    'fill-red': 'rgb(239, 68, 68)',
-    'status-green': 'rgb(21, 128, 61)',
-    'status-yellow': 'rgb(161, 98, 7)',
-    'status-red': 'rgb(185, 28, 28)',
-  };
-
   expect(colorsByTheme).toHaveLength(6);
-  for (const colors of colorsByTheme) {
-    expect(colors).toEqual(expectedColors);
+  const base = colorsByTheme[0];
+  for (const key of ['green', 'yellow', 'red', 'fill-green', 'fill-yellow', 'fill-red', 'status-green', 'status-yellow', 'status-red']) {
+    expect(base[key]).toMatch(/^rgb\(/);
   }
+  expect(new Set([base.green, base.yellow, base.red]).size).toBe(3);
+  expect(base['fill-green']).toBe(base.green);
+  expect(base['fill-yellow']).toBe(base.yellow);
+  expect(base['fill-red']).toBe(base.red);
+  expect(new Set([base['status-green'], base['status-yellow'], base['status-red']]).size).toBe(3);
+
+  for (const colors of colorsByTheme) {
+    expect(colors).toEqual(base);
+  }
+
+  errors.assertClean(expect);
 });

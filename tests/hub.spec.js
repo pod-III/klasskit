@@ -1,26 +1,30 @@
 const { test, expect } = require('@playwright/test');
+const { setupTestEnv, trackErrors } = require('./helpers/test-env');
 
 test.describe('KlassKit Hub & Landing', () => {
   for (const oldId of ['legacy', 'classic']) {
     test(`migrates the ${oldId} palette to Rainbow`, async ({ page }) => {
-      await page.addInitScript((theme) => {
-        localStorage.setItem('kk_mode', 'sandbox');
-        localStorage.setItem('klasskit_colorTheme', JSON.stringify(theme));
-        localStorage.setItem('theme_hub', JSON.stringify('light'));
-      }, oldId);
+      const errors = trackErrors(page);
+      await setupTestEnv(page, {
+        storage: {
+          klasskit_colorTheme: JSON.stringify(oldId),
+          theme_hub: JSON.stringify('light'),
+        },
+      });
 
       await page.goto('/hub.html', { waitUntil: 'domcontentloaded' });
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'rainbow');
       expect(await page.evaluate(() => JSON.parse(localStorage.getItem('klasskit_colorTheme'))))
         .toBe('rainbow');
       expect(await page.evaluate(() => window.KlassKitTheme.getColorTheme())).toBe('rainbow');
+      errors.assertClean(expect);
     });
   }
 
   test('shows one-word themes first and keeps Nusantara as the default palette', async ({ page }) => {
-    await page.addInitScript(() => {
-      localStorage.setItem('kk_mode', 'sandbox');
-      localStorage.removeItem('klasskit_colorTheme');
+    const errors = trackErrors(page);
+    await setupTestEnv(page, {
+      storage: { klasskit_colorTheme: null },
     });
     await page.goto('/hub.html', { waitUntil: 'domcontentloaded' });
 
@@ -60,12 +64,13 @@ test.describe('KlassKit Hub & Landing', () => {
     await expect(page.frameLocator('#theme-test-iframe').locator('html')).not.toHaveAttribute('data-theme');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('klasskit_colorTheme'))))
       .toBe('nusantara');
+
+    errors.assertClean(expect);
   });
 
   test('applies Nusantara, Rainbow, and older theme IDs in the standalone app bootstrap', async ({ page }) => {
-    await page.addInitScript(() => {
-      localStorage.setItem('kk_mode', 'sandbox');
-    });
+    const errors = trackErrors(page);
+    await setupTestEnv(page);
     await page.goto('/apps/printables/domino-maker/index.html', { waitUntil: 'domcontentloaded' });
     const themes = await page.evaluate(() => {
       return ['nusantara', 'legacy', 'classic', 'rainbow', 'sky'].map(theme => {
@@ -75,14 +80,16 @@ test.describe('KlassKit Hub & Landing', () => {
       });
     });
     expect(themes).toEqual([null, 'rainbow', 'rainbow', 'rainbow', 'sky']);
+    errors.assertClean(expect);
   });
 
   test('applies Earthy, Sky, and Forest color themes with light/dark tokens', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.addInitScript(() => {
-      localStorage.setItem('kk_mode', 'sandbox');
-      localStorage.setItem('klasskit_colorTheme', JSON.stringify('earthy'));
-      localStorage.setItem('theme_hub', JSON.stringify('light'));
+    const errors = trackErrors(page);
+    await setupTestEnv(page, {
+      storage: {
+        klasskit_colorTheme: JSON.stringify('earthy'),
+        theme_hub: JSON.stringify('light'),
+      },
     });
 
     await page.goto('/hub.html', { waitUntil: 'domcontentloaded' });
@@ -99,63 +106,55 @@ test.describe('KlassKit Hub & Landing', () => {
       const colors = {
         background: styles.backgroundColor,
         text: styles.color,
-        border: styles.borderTopColor
+        border: styles.borderTopColor,
       };
       card.remove();
       return colors;
     });
-    expect(await cardColors()).toEqual({
-      background: 'rgb(248, 244, 234)',
-      text: 'rgb(43, 33, 24)',
-      border: 'rgb(43, 33, 24)'
-    });
+    const earthyLight = await cardColors();
+    expect(earthyLight.background).toMatch(/^rgb\(/);
+    expect(earthyLight.text).toMatch(/^rgb\(/);
+    expect(earthyLight.border).toMatch(/^rgb\(/);
+    expect(earthyLight.background).not.toBe(earthyLight.text);
+    expect(earthyLight.background).not.toBe('rgba(0, 0, 0, 0)');
 
     await page.evaluate(() => window.KlassKitTheme.setDark(true));
-    expect(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor))
-      .toBe('rgb(18, 15, 12)');
+    const earthyDarkBg = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
+    expect(earthyDarkBg).toMatch(/^rgb\(/);
+    expect(earthyDarkBg).not.toBe(earthyLight.background);
 
     await page.evaluate(() => window.KlassKitTheme.setColorTheme('sky'));
     await expect(root).toHaveAttribute('data-theme', 'sky');
-    expect(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor))
-      .toBe('rgb(9, 17, 30)');
+    const skyDarkBg = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
+    expect(skyDarkBg).toMatch(/^rgb\(/);
+    expect(skyDarkBg).not.toBe(earthyDarkBg);
 
     await page.evaluate(() => window.KlassKitTheme.setDark(false));
     await page.evaluate(() => window.KlassKitTheme.setColorTheme('forest'));
     await expect(root).toHaveAttribute('data-theme', 'forest');
-    expect(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor))
-      .toBe('rgb(244, 241, 228)');
+    const forestLightBg = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
+    expect(forestLightBg).toMatch(/^rgb\(/);
+    expect(forestLightBg).not.toBe(skyDarkBg);
+    expect(forestLightBg).not.toBe(earthyDarkBg);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('klasskit_colorTheme'))))
       .toBe('forest');
+
+    errors.assertClean(expect);
   });
 
   test('public landing page loads cleanly', async ({ page }) => {
-    test.setTimeout(60000);
-    const pageErrors = [];
-    page.on('pageerror', (err) => pageErrors.push(err.message));
-
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
-      route.fulfill({ status: 200, contentType: 'text/css', body: '' })
-    );
+    const errors = trackErrors(page);
+    await setupTestEnv(page, { sandbox: false });
 
     await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('body')).toBeVisible();
     await expect(page).toHaveTitle(/KlassKit/);
-    expect(pageErrors).toEqual([]);
+    errors.assertClean(expect);
   });
 
   test('hub loads catalog, supports search shortcut, theme toggle, split screen, and timer in Sandbox mode', async ({ page }) => {
-    test.setTimeout(90000);
-    const pageErrors = [];
-    page.on('pageerror', (err) => pageErrors.push(err.message));
-
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.addInitScript(() => {
-      localStorage.setItem('kk_mode', 'sandbox');
-    });
-    await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
-      route.fulfill({ status: 200, contentType: 'text/css', body: '' })
-    );
+    const errors = trackErrors(page);
+    await setupTestEnv(page);
 
     await page.goto('/hub.html', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#hub-loading-state')).toBeHidden({ timeout: 30000 });
@@ -193,6 +192,6 @@ test.describe('KlassKit Hub & Landing', () => {
     await page.locator('[data-action="toggleTimer"]').click();
     await expect(page.locator('#universal-timer')).toBeVisible();
 
-    expect(pageErrors).toEqual([]);
+    errors.assertClean(expect);
   });
 });

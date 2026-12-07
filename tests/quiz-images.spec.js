@@ -1,40 +1,15 @@
-import { test, expect } from '@playwright/test';
-
-const TINY_PNG_DATA_URL =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-
-async function stubExternalCdns(target) {
-  await target.addInitScript(() => {
-    localStorage.setItem('kk_mode', 'sandbox');
-  });
-  await target.route(/^https:\/\/(cdn\.jsdelivr\.net|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//, (route) => {
-    const url = route.request().url();
-    if (url.includes('supabase-js')) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/javascript',
-        body: 'window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } }) };'
-      });
-    }
-    if (url.includes('lucide')) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/javascript',
-        body: 'window.lucide = { createIcons: () => {} };'
-      });
-    }
-    return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
-  });
-}
+const { test, expect } = require('@playwright/test');
+const { TINY_PNG_DATA_URL, setupTestEnv, trackErrors } = require('./helpers/test-env');
 
 test.describe('Quiz Games Image Feature Handling', () => {
   test('Mystery Tiles: attach image via Visual Cards, preserve on empty URL save, and render in host & player view', async ({ context }) => {
+    await setupTestEnv(context);
     const page = await context.newPage();
     const playerPage = await context.newPage();
-    const errors = [];
-    page.on('pageerror', (err) => errors.push(err.message));
-    playerPage.on('pageerror', (err) => errors.push(err.message));
-    await stubExternalCdns(context);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await playerPage.emulateMedia({ reducedMotion: 'reduce' });
+    const hostErrors = trackErrors(page);
+    const playerErrors = trackErrors(playerPage);
 
     await page.goto('/apps/games/mystery-tiles/index.html', { waitUntil: 'domcontentloaded' });
     await playerPage.goto('/apps/games/mystery-tiles/index.html?player=1', { waitUntil: 'domcontentloaded' });
@@ -86,18 +61,20 @@ test.describe('Quiz Games Image Feature Handling', () => {
     await expect(playerPage.locator('#modal-tile-q-img')).toBeVisible();
     await expect(playerPage.locator('#modal-tile-q-img')).toHaveAttribute('src', TINY_PNG_DATA_URL);
 
-    expect(errors).toEqual([]);
+    hostErrors.assertClean(expect);
+    playerErrors.assertClean(expect);
   });
 
   test('Quiz Block: image-only tile marks ready and renders without Edit Me in play & student view', async ({ context }) => {
+    await setupTestEnv(context);
     const hostPage = await context.newPage();
     const studentPage = await context.newPage();
-    const errors = [];
-    hostPage.on('pageerror', (err) => errors.push(err.message));
-    studentPage.on('pageerror', (err) => errors.push(err.message));
-    await stubExternalCdns(context);
-    await hostPage.setViewportSize({ width: 1280, height: 850 });
+    await hostPage.emulateMedia({ reducedMotion: 'reduce' });
+    await studentPage.emulateMedia({ reducedMotion: 'reduce' });
+    const hostErrors = trackErrors(hostPage);
+    const studentErrors = trackErrors(studentPage);
 
+    await hostPage.setViewportSize({ width: 1280, height: 850 });
     await hostPage.goto('/apps/games/quiz-block/index.html', { waitUntil: 'domcontentloaded' });
     await studentPage.goto('/apps/games/quiz-block/index.html?player=1', { waitUntil: 'domcontentloaded' });
 
@@ -134,18 +111,20 @@ test.describe('Quiz Games Image Feature Handling', () => {
     await expect(studentPage.locator('#play-image')).toHaveAttribute('src', TINY_PNG_DATA_URL);
     await expect(studentPage.locator('#play-text')).toBeHidden();
 
-    expect(errors).toEqual([]);
+    hostErrors.assertClean(expect);
+    studentErrors.assertClean(expect);
   });
 
   test('Quiz Maker: attach image via URL modal, preserve across question type switch, and render in host & player view', async ({ context }) => {
+    await setupTestEnv(context);
     const hostPage = await context.newPage();
     const playerPage = await context.newPage();
-    const errors = [];
-    hostPage.on('pageerror', (err) => errors.push(err.message));
-    playerPage.on('pageerror', (err) => errors.push(err.message));
-    await stubExternalCdns(context);
-    await hostPage.setViewportSize({ width: 1280, height: 850 });
+    await hostPage.emulateMedia({ reducedMotion: 'reduce' });
+    await playerPage.emulateMedia({ reducedMotion: 'reduce' });
+    const hostErrors = trackErrors(hostPage);
+    const playerErrors = trackErrors(playerPage);
 
+    await hostPage.setViewportSize({ width: 1280, height: 850 });
     await hostPage.goto('/apps/games/quiz/index.html', { waitUntil: 'domcontentloaded' });
     await playerPage.goto('/apps/games/quiz/index.html?player=1', { waitUntil: 'domcontentloaded' });
 
@@ -176,6 +155,7 @@ test.describe('Quiz Games Image Feature Handling', () => {
     await expect(playerPage.locator('#question-image')).toBeVisible();
     await expect(playerPage.locator('#question-image')).toHaveAttribute('src', TINY_PNG_DATA_URL);
 
-    expect(errors).toEqual([]);
+    hostErrors.assertClean(expect);
+    playerErrors.assertClean(expect);
   });
 });

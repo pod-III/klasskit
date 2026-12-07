@@ -1,9 +1,20 @@
 const { test, expect } = require('@playwright/test');
+const { setupTestEnv, trackErrors } = require('./helpers/test-env');
 
 async function openGame(page, { localText = '', cloud = null, sets = null } = {}) {
-  await page.addInitScript(({ localText, cloud, sets }) => {
-    if (localText) localStorage.setItem('sentenceBuilderSentences_v2', localText);
-    if (sets) localStorage.setItem('kk_sentence_unscrambler_sets', JSON.stringify(sets));
+  const errors = trackErrors(page);
+  const storage = {};
+  if (localText) storage.sentenceBuilderSentences_v2 = localText;
+  if (sets) storage.kk_sentence_unscrambler_sets = sets;
+
+  await setupTestEnv(page, {
+    sandbox: false,
+    stubPrint: false,
+    reducedMotion: false,
+    storage,
+  });
+
+  await page.addInitScript(({ cloud }) => {
     window.__cloud = cloud;
     window.__saves = [];
     window.requireAuth = async () => {};
@@ -11,16 +22,16 @@ async function openGame(page, { localText = '', cloud = null, sets = null } = {}
     window.isSandbox = () => false;
     window.loadProgress = async () => window.__cloud;
     window.saveProgress = async (key, payload) => window.__saves.push({ key, payload });
-  }, { localText, cloud, sets });
+  }, { cloud });
+
   await page.route('**/supabase.js', (route) => route.fulfill({ contentType: 'application/javascript', body: '' }));
-  await page.route(/^https:\/\//, (route) => route.abort());
   await page.goto('/apps/games/sentence-unscrambler/index.html', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-kk-inline-action="new"]')).toBeAttached();
+  return errors;
 }
 
 test('saves, starts a new set, reloads and manages sentence sets without changing the playing lesson', async ({ page }) => {
-  test.setTimeout(60000);
-  await openGame(page, { localText: 'A previous lesson.' });
+  const errors = await openGame(page, { localText: 'A previous lesson.' });
   await page.locator('#setupBtn').click();
   await expect(page.locator('#sentenceInput')).toHaveValue('A previous lesson.');
 
@@ -64,10 +75,12 @@ test('saves, starts a new set, reloads and manages sentence sets without changin
   await page.locator('[data-kk-inline-action="delete"]').click();
   await confirm.locator('[data-role="confirm-ok"]').click();
   await expect(page.locator('[data-kk-inline-set-id]')).toHaveCount(0);
+
+  errors.assertClean(expect);
 });
 
 test('restores legacy cloud lesson and preserves old progress fields in library saves', async ({ page }) => {
-  await openGame(page, { cloud: { rawText: 'One sentence.\nAnother sentence.', currentIndex: 1 } });
+  const errors = await openGame(page, { cloud: { rawText: 'One sentence.\nAnother sentence.', currentIndex: 1 } });
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sentenceBuilderSentences_v2'))).toBe('One sentence.\nAnother sentence.');
   await page.locator('#setupBtn').click();
   await expect(page.locator('#sentenceInput')).toHaveValue('One sentence.\nAnother sentence.');
@@ -81,20 +94,24 @@ test('restores legacy cloud lesson and preserves old progress fields in library 
   expect(saved.payload.currentIndex).toBe(1);
   expect(saved.payload.workspace.rawText).toBe('One sentence.\nAnother sentence.');
   expect(saved.payload.sets[0].title).toBe('Cloud lesson');
+
+  errors.assertClean(expect);
 });
 
 test('keeps a legacy local lesson ahead of a different legacy cloud lesson', async ({ page }) => {
-  await openGame(page, { localText: 'Local lesson.', cloud: { rawText: 'Cloud lesson.', currentIndex: 0 } });
+  const errors = await openGame(page, { localText: 'Local lesson.', cloud: { rawText: 'Cloud lesson.', currentIndex: 0 } });
   await page.locator('#setupBtn').click();
   await expect(page.locator('#sentenceInput')).toHaveValue('Local lesson.');
   expect(await page.evaluate(() => localStorage.getItem('sentenceBuilderSentences_v2'))).toBe('Local lesson.');
+
+  errors.assertClean(expect);
 });
 
 test('keeps a long saved-set list scrollable on desktop and mobile', async ({ page }) => {
   const sets = Array.from({ length: 25 }, (_, i) => ({
     id: String(i), title: `Lesson ${i}`, rawText: `Sentence ${i}.`, updated: Date.now() - i,
   }));
-  await openGame(page, { sets });
+  const errors = await openGame(page, { sets });
   await page.locator('#setupBtn').click();
   const list = page.locator('[data-kk-inline-list]');
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
@@ -103,4 +120,6 @@ test('keeps a long saved-set list scrollable on desktop and mobile', async ({ pa
     await list.evaluate((el) => { el.scrollTop = el.scrollHeight; });
     expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   }
+
+  errors.assertClean(expect);
 });

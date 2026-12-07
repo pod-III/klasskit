@@ -5,7 +5,10 @@
   "main": "js/hub/app.js",
   "scripts": {
     "css:build": "tailwindcss -i ./css/tailwind.input.css -o ./css/tailwind.generated.css --minify",
-    "css:watch": "tailwindcss -i ./css/tailwind.input.css -o ./css/tailwind.generated.css --watch"
+    "css:watch": "tailwindcss -i ./css/tailwind.input.css -o ./css/tailwind.generated.css --watch",
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium",
+    "test:smoke": "playwright test tests/catalog.spec.js --project=chromium"
   },
   "repository": {
     "type": "git",

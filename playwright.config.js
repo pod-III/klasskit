@@ -9,6 +9,14 @@ import { defineConfig, devices } from '@playwright/test';
 // import path from 'path';
 // dotenv.config({ path: path.resolve(__dirname, '.env') });
 
+const CROSS_BROWSER_SPECS = [
+  '**/hub.spec.js',
+  '**/quiz-block.spec.js',
+  '**/print-handouts.spec.js',
+  '**/printables-images.spec.js',
+  '**/card-maker.spec.js',
+];
+
 /**
  * @see https://playwright.dev/docs/test-configuration
  */
@@ -20,8 +28,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI; cap local workers to avoid browser-launch contention. */
-  workers: process.env.CI ? 1 : 2,
+  /* Cap workers to avoid browser-launch contention. */
+  workers: 2,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
@@ -40,16 +48,19 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testMatch: /.*\.spec\.js/,
       use: { ...devices['Desktop Chrome'] },
     },
 
     {
       name: 'firefox',
+      testMatch: CROSS_BROWSER_SPECS,
       use: { ...devices['Desktop Firefox'] },
     },
 
     {
       name: 'webkit',
+      testMatch: CROSS_BROWSER_SPECS,
       use: { ...devices['Desktop Safari'] },
     },
 

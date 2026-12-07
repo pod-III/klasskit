@@ -1,74 +1,27 @@
-import { test, expect } from '@playwright/test';
-
-const TINY_PNG_DATA_URL =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-
-async function stubExternalEnvironment(target, { seedFn = null, seedArg = null } = {}) {
-  await target.addInitScript(({ seedFnStr, seedArg }) => {
-    localStorage.setItem('kk_mode', 'sandbox');
-    if (seedFnStr) {
-      const fn = eval('(' + seedFnStr + ')');
-      fn(seedArg);
-    }
-  }, {
-    seedFnStr: seedFn ? seedFn.toString() : null,
-    seedArg
-  });
-
-  await target.route(/^https:\/\//, (route) => {
-    const url = route.request().url();
-    if (url.includes('supabase-js')) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/javascript',
-        body: 'window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } }) };'
-      });
-    }
-    if (url.includes('lucide')) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/javascript',
-        body: 'window.lucide = { createIcons: () => {} };'
-      });
-    }
-    if (url.includes('canvas-confetti')) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/javascript',
-        body: 'window.confetti = () => {};'
-      });
-    }
-    if (url.includes('dictionaryapi.dev')) {
-      return route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
-    }
-    return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
-  });
-}
+const { test, expect } = require('@playwright/test');
+const { TINY_PNG_DATA_URL, setupTestEnv, trackErrors, assertModernGameChrome } = require('./helpers/test-env');
 
 test.describe('Wave 1 Modernized Games', () => {
-
   test.describe('Fill in The Blank (fill-it)', () => {
     test('theme sync, Bulk Import alternative answers, Tap-to-Fill, Teams Mode, and legacy/sets persistence', async ({ page }) => {
-      const errors = [];
-      page.on('pageerror', (err) => errors.push(err.message));
-
-      await stubExternalEnvironment(page, {
-        seedFn: () => {
-          localStorage.setItem('englishGameQuestions', JSON.stringify([
-            { sentence: 'I _ home yesterday.', answer: 'went', clue: 'past of go' }
-          ]));
-        }
+      const errors = trackErrors(page);
+      await setupTestEnv(page, {
+        storage: {
+          englishGameQuestions: [
+            { sentence: 'I _ home yesterday.', answer: 'went', clue: 'past of go' },
+          ],
+        },
       });
+      await page.setViewportSize({ width: 1280, height: 800 });
 
       await page.goto('/apps/games/fill-it/index.html', { waitUntil: 'domcontentloaded' });
       await expect(page.locator('#sentenceContainer .answer-input')).toHaveCount(1);
 
-      // Theme toggle works via theme-init.js
-      await page.click('#themeToggleBtn');
-      await expect(page.locator('html')).toHaveClass(/dark/);
-      expect(await page.evaluate(() => localStorage.getItem('theme_fill-it'))).toBe('dark');
-      await page.click('#themeToggleBtn');
-      await expect(page.locator('html')).not.toHaveClass(/dark/);
+      await assertModernGameChrome(page, expect, {
+        themeBtn: '#themeToggleBtn',
+        themeKey: 'theme_fill-it',
+        restoreLight: true,
+      });
 
       // Open editor, enable Teams Mode, Bulk Import with [went/walked|past tense], Tap-to-Fill & save
       await page.click('#manageBtn');
@@ -122,21 +75,29 @@ test.describe('Wave 1 Modernized Games', () => {
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(page.locator('#passageTitleBadge')).toHaveText('Field Trip');
 
-      expect(errors).toEqual([]);
+      errors.assertClean(expect);
     });
   });
 
   test.describe('Spell It (spell-the-word)', () => {
     test('solves tiles, Challenge (+Distractors), Bulk Import hints, Clue Image + Listen-Only + Student View, and Retry Missed', async ({ context }) => {
+      await setupTestEnv(context);
       const page = await context.newPage();
       const playerPage = await context.newPage();
-      const errors = [];
-      page.on('pageerror', (err) => errors.push(err.message));
-      playerPage.on('pageerror', (err) => errors.push(err.message));
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await playerPage.emulateMedia({ reducedMotion: 'reduce' });
+      const hostErrors = trackErrors(page);
+      const playerErrors = trackErrors(playerPage);
 
-      await stubExternalEnvironment(context);
+      await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto('/apps/games/spell-the-word/index.html', { waitUntil: 'domcontentloaded' });
       await playerPage.goto('/apps/games/spell-the-word/index.html?player=1', { waitUntil: 'domcontentloaded' });
+
+      await assertModernGameChrome(page, expect, {
+        themeBtn: '#themeToggleBtn',
+        themeKey: 'theme_spell-the-word',
+        restoreLight: true,
+      });
 
       // Bulk Import with hints
       await page.click('#settingsBtn');
@@ -201,21 +162,30 @@ test.describe('Wave 1 Modernized Games', () => {
       await expect(page.locator('#progressBadge')).toHaveText('Word 1 of 1');
       await expect(page.locator('#clueHintText')).toHaveText('Big striped cat');
 
-      expect(errors).toEqual([]);
+      hostErrors.assertClean(expect);
+      playerErrors.assertClean(expect);
     });
   });
 
   test.describe('Flashcards (word-flashcard)', () => {
     test('Timed Drill, 3D Flip Deck + Bulk Import + Practice Missed, Quick Peek, Card Image + Student View, and KlassKitSets', async ({ context }) => {
+      await setupTestEnv(context);
       const page = await context.newPage();
       const playerPage = await context.newPage();
-      const errors = [];
-      page.on('pageerror', (err) => errors.push(err.message));
-      playerPage.on('pageerror', (err) => errors.push(err.message));
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await playerPage.emulateMedia({ reducedMotion: 'reduce' });
+      const hostErrors = trackErrors(page);
+      const playerErrors = trackErrors(playerPage);
 
-      await stubExternalEnvironment(context);
+      await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto('/apps/games/word-flashcard/index.html', { waitUntil: 'domcontentloaded' });
       await playerPage.goto('/apps/games/word-flashcard/index.html?player=1', { waitUntil: 'domcontentloaded' });
+
+      await assertModernGameChrome(page, expect, {
+        themeBtn: '#theme-toggle-btn',
+        themeKey: 'theme_word-flashcard',
+        restoreLight: true,
+      });
 
       // 1. Timed Drill: prep=0, pause (Space), skip (ArrowRight) -> Results
       await page.fill('#word-list-input', 'APPLE, BANANA');
@@ -227,7 +197,7 @@ test.describe('Wave 1 Modernized Games', () => {
       await expect(page.locator('#game-word')).toHaveText('APPLE');
 
       await page.keyboard.press('Space');
-      await expect(page.locator('#pause-overlay')).toHaveClass(/opacity-100|^(?!.*opacity-0)/);
+      await expect(page.locator('#pause-overlay')).not.toHaveClass(/opacity-0/);
       await page.keyboard.press('ArrowRight');
       await expect(page.locator('#game-word')).toHaveText('BANANA');
       await page.keyboard.press('ArrowRight');
@@ -296,8 +266,8 @@ test.describe('Wave 1 Modernized Games', () => {
       await page.click('#wfImgToggle');
       await expect(page.locator('[data-wf-img-preview="0"]')).toHaveAttribute('src', TINY_PNG_DATA_URL);
 
-      expect(errors).toEqual([]);
+      hostErrors.assertClean(expect);
+      playerErrors.assertClean(expect);
     });
   });
-
 });

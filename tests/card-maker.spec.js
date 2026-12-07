@@ -1,20 +1,24 @@
 const { test, expect } = require('@playwright/test');
+const { TINY_PNG_BUFFER, setupTestEnv, trackErrors } = require('./helpers/test-env');
 
 const image = {
   name: 'picture.png',
   mimeType: 'image/png',
-  buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l1sAAAAASUVORK5CYII=', 'base64'),
+  buffer: TINY_PNG_BUFFER,
 };
+
+let errors;
 
 test.beforeEach(async ({ page }) => {
   test.setTimeout(60000);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(() => localStorage.setItem('kk_mode', 'sandbox'));
-  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
-    route.fulfill({ status: 200, contentType: 'text/css', body: '' })
-  );
+  errors = trackErrors(page);
+  await setupTestEnv(page);
   await page.goto('/apps/printables/card-maker/index.html', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.brutalist-card')).toHaveCount(9);
+});
+
+test.afterEach(() => {
+  errors.assertClean(expect, { console: false, local404: true });
 });
 
 test('smaller grids preserve card order, labels, images, and page boundaries after reload', async ({ page }) => {

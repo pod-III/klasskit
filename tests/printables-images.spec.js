@@ -1,40 +1,15 @@
-import { test, expect } from '@playwright/test';
-
-const TINY_PNG_DATA_URL =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-
-async function stubExternalCdns(target) {
-  await target.addInitScript(() => {
-    localStorage.setItem('kk_mode', 'sandbox');
-  });
-  await target.route(/^https:\/\/(cdn\.jsdelivr\.net|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//, (route) => {
-    const url = route.request().url();
-    if (url.includes('supabase-js')) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/javascript',
-        body: 'window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } }) };'
-      });
-    }
-    if (url.includes('lucide')) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/javascript',
-        body: 'window.lucide = { createIcons: () => {} };'
-      });
-    }
-    return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
-  });
-}
+const { test, expect } = require('@playwright/test');
+const { TINY_PNG_DATA_URL, setupTestEnv, trackErrors } = require('./helpers/test-env');
 
 test.describe('Printables Clue Image Support', () => {
   test('Crossword: live-update clue image after build, image-only clue, all print modes, and student view', async ({ context }) => {
+    await setupTestEnv(context);
     const hostPage = await context.newPage();
     const studentPage = await context.newPage();
-    const errors = [];
-    hostPage.on('pageerror', (err) => errors.push(err.message));
-    studentPage.on('pageerror', (err) => errors.push(err.message));
-    await stubExternalCdns(context);
+    await hostPage.emulateMedia({ reducedMotion: 'reduce' });
+    await studentPage.emulateMedia({ reducedMotion: 'reduce' });
+    const hostErrors = trackErrors(hostPage);
+    const studentErrors = trackErrors(studentPage);
 
     await hostPage.goto('/apps/printables/crossword/index.html', { waitUntil: 'domcontentloaded' });
     await studentPage.goto('/apps/printables/crossword/index.html?player=1', { waitUntil: 'domcontentloaded' });
@@ -70,7 +45,6 @@ test.describe('Printables Clue Image Support', () => {
     await expect(hostPage.locator('img[data-cw-clue-img]')).toHaveAttribute('src', TINY_PNG_DATA_URL);
 
     // Print media check across 1-page, 2-page, key, and custom print
-    await hostPage.evaluate(() => { window.print = () => {}; });
     await hostPage.emulateMedia({ media: 'print' });
     for (const [mode, asKey] of [['combined', false], ['separate', false], ['combined', true]]) {
       await hostPage.evaluate(([m, k]) => window.setPrintMode(m, k), [mode, asKey]);
@@ -83,16 +57,18 @@ test.describe('Printables Clue Image Support', () => {
     await expect(hostPage.locator('.cw-custom-img')).toHaveAttribute('src', TINY_PNG_DATA_URL);
     await hostPage.emulateMedia({ media: 'screen' });
 
-    expect(errors).toEqual([]);
+    hostErrors.assertClean(expect);
+    studentErrors.assertClean(expect);
   });
 
   test('Word Snake: attach clue image, Picture Clues Only, all 3 print modes, and student view', async ({ context }) => {
+    await setupTestEnv(context);
     const hostPage = await context.newPage();
     const studentPage = await context.newPage();
-    const errors = [];
-    hostPage.on('pageerror', (err) => errors.push(err.message));
-    studentPage.on('pageerror', (err) => errors.push(err.message));
-    await stubExternalCdns(context);
+    await hostPage.emulateMedia({ reducedMotion: 'reduce' });
+    await studentPage.emulateMedia({ reducedMotion: 'reduce' });
+    const hostErrors = trackErrors(hostPage);
+    const studentErrors = trackErrors(studentPage);
 
     await hostPage.goto('/apps/printables/word-snake/index.html', { waitUntil: 'domcontentloaded' });
     await studentPage.goto('/apps/printables/word-snake/index.html?player=1', { waitUntil: 'domcontentloaded' });
@@ -140,16 +116,18 @@ test.describe('Printables Clue Image Support', () => {
     await expect(studentImg).toBeVisible({ timeout: 10000 });
     await expect(studentImg).toHaveAttribute('src', TINY_PNG_DATA_URL);
 
-    expect(errors).toEqual([]);
+    hostErrors.assertClean(expect);
+    studentErrors.assertClean(expect);
   });
 
   test('Word Search: preset toggle stability, clue image, bankMode persistence across reload, all print modes, and student view', async ({ context }) => {
+    await setupTestEnv(context);
     const hostPage = await context.newPage();
     const studentPage = await context.newPage();
-    const errors = [];
-    hostPage.on('pageerror', (err) => errors.push(err.message));
-    studentPage.on('pageerror', (err) => errors.push(err.message));
-    await stubExternalCdns(context);
+    await hostPage.emulateMedia({ reducedMotion: 'reduce' });
+    await studentPage.emulateMedia({ reducedMotion: 'reduce' });
+    const hostErrors = trackErrors(hostPage);
+    const studentErrors = trackErrors(studentPage);
 
     await hostPage.goto('/apps/printables/word-search/index.html', { waitUntil: 'domcontentloaded' });
     await studentPage.goto('/apps/printables/word-search/index.html?player=1', { waitUntil: 'domcontentloaded' });
@@ -177,7 +155,6 @@ test.describe('Printables Clue Image Support', () => {
     await expect(redTag.locator('span')).toHaveCount(0);
 
     // Print media check across 1-page, 2-page, key, and custom print
-    await hostPage.evaluate(() => { window.print = () => {}; });
     await hostPage.emulateMedia({ media: 'print' });
     for (const [mode, asKey] of [['combined', false], ['separate', false], ['combined', true]]) {
       await hostPage.evaluate(([m, k]) => window.setPrintMode(m, k), [mode, asKey]);
@@ -199,6 +176,7 @@ test.describe('Printables Clue Image Support', () => {
     await hostPage.reload({ waitUntil: 'domcontentloaded' });
     await expect(hostPage.locator('#ws-bank-mode')).toHaveValue('pictures');
 
-    expect(errors).toEqual([]);
+    hostErrors.assertClean(expect);
+    studentErrors.assertClean(expect);
   });
 });
