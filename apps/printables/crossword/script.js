@@ -91,6 +91,9 @@ async function getFromDB(key) {
 let clueImages = {};
 
 function normalizeClueImagesMap(raw) {
+    if (window.KlassKitMediaInput?.normalizeImageMap) {
+        return window.KlassKitMediaInput.normalizeImageMap(raw);
+    }
     const out = {};
     if (!raw || typeof raw !== 'object') return out;
     for (const [k, v] of Object.entries(raw)) {
@@ -1455,6 +1458,7 @@ function dedupeWords() {
 
     if (removed > 0) {
         els.input.value = kept.join('\n');
+        renderClueImagesPanel();
         saveGameState();
         showBuildFeedback(`Removed ${removed} duplicate word${removed === 1 ? '' : 's'}.`, 'success');
         Sound.click();
@@ -1503,132 +1507,55 @@ function parseWordsFromInput() {
     return out;
 }
 
-function renderClueImagesPanel() {
-    const listEl = document.getElementById('clue-images-list');
-    const countEl = document.getElementById('clue-images-count');
-    if (!listEl) return;
+let cwImagePanelCtrl = null;
 
-    const items = parseWordsFromInput();
-    const attachedCount = items.filter(it => Boolean(it.img)).length;
-    if (countEl) countEl.textContent = String(attachedCount);
-
-    if (items.length === 0) {
-        listEl.innerHTML = '<p class="text-[11px] font-bold text-slate-400 text-center py-2">Type words above to attach clue images.</p>';
-        return;
-    }
-
-    listEl.innerHTML = items.map((it) => `
-        <div class="flex items-center gap-2 p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" data-cw-img-row="${it.word}">
-            <span class="font-mono font-extrabold text-[11px] text-dark dark:text-slate-100 truncate flex-1 min-w-0">${it.word}</span>
-            <input type="file" accept="image/*" class="hidden" data-cw-img-file="${it.word}">
-            ${it.img ? `
-                <img data-cw-img-preview="${it.word}" alt="${it.word}" class="w-7 h-7 rounded border border-slate-300 dark:border-slate-600 object-cover bg-white shrink-0">
-                <button type="button" data-cw-img-del="${it.word}" class="p-1 rounded bg-pink/15 text-pink hover:bg-pink hover:text-white transition-colors" title="Remove image">
-                    <i data-lucide="x" class="w-3 h-3"></i>
-                </button>
-            ` : ''}
-            <button type="button" data-cw-img-upload="${it.word}" class="p-1 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 hover:border-blue text-slate-600 dark:text-slate-200" title="Upload image">
-                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
-            </button>
-            <button type="button" data-cw-img-url="${it.word}" class="p-1 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 hover:border-blue text-slate-600 dark:text-slate-200" title="Paste image URL">
-                <i data-lucide="link" class="w-3.5 h-3.5"></i>
-            </button>
-        </div>
-    `).join('');
-
-    if (typeof lucide !== 'undefined') lucide.createIcons({ root: listEl });
-    if (window.KlassKitMediaInput) {
-        items.forEach((it) => {
-            if (!it.img) return;
-            const imgEl = listEl.querySelector(`[data-cw-img-preview="${it.word}"]`);
-            if (imgEl) window.KlassKitMediaInput.applyImgSrc(imgEl, it.img);
+function syncClueImagesToActivePuzzle() {
+    if (Array.isArray(words) && words.length > 0) {
+        words.forEach((w) => {
+            w.img = clueImages[w.word] || '';
         });
+        if (puzzle && Array.isArray(puzzle.words)) {
+            puzzle.words.forEach((w) => {
+                w.img = clueImages[w.word] || '';
+            });
+        }
+        const savedCells = getCellStates();
+        render();
+        restoreCellStates(savedCells);
+        broadcastFullState();
+    }
+    saveGameState();
+}
+
+function renderClueImagesPanel() {
+    if (cwImagePanelCtrl) {
+        cwImagePanelCtrl.render();
+    } else if (window.KlassKitMediaInput?.mountWordImagePanel) {
+        bindClueImagesEvents();
+        cwImagePanelCtrl?.render();
     }
 }
 
 function bindClueImagesEvents() {
-    const toggleBtn = document.getElementById('toggle-clue-images-btn');
-    const panel = document.getElementById('clue-images-panel');
-    const chevron = document.getElementById('clue-images-chevron');
-    const listEl = document.getElementById('clue-images-list');
-
-    if (toggleBtn && panel) {
-        toggleBtn.addEventListener('click', () => {
-            const isHidden = panel.classList.toggle('hidden');
-            if (chevron) chevron.style.transform = isHidden ? '' : 'rotate(180deg)';
-            if (!isHidden) renderClueImagesPanel();
-        });
-    }
-
-    if (!listEl) return;
-
-    listEl.addEventListener('change', async (e) => {
-        const fileInput = e.target.closest('[data-cw-img-file]');
-        if (!fileInput) return;
-        const file = fileInput.files?.[0];
-        if (!file) return;
-        const word = fileInput.dataset.cwImgFile;
-        const row = fileInput.closest('[data-cw-img-row]');
-        const btn = row?.querySelector(`[data-cw-img-upload="${word}"]`);
-        const origHTML = btn ? btn.innerHTML : '';
-        if (btn) {
-            btn.disabled = true;
-            btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>';
-            if (typeof lucide !== 'undefined') lucide.createIcons({ root: btn });
-        }
-        try {
-            const url = await window.KlassKitMediaInput.uploadFile(file, {
-                toolId: 'crossword',
-                setId: cwSetsLib?.getActiveId ? cwSetsLib.getActiveId() : null
-            });
-            clueImages[word] = url;
-            renderClueImagesPanel();
-            saveGameState();
-            if (typeof showCwToast === 'function') showCwToast(`Image attached to ${word}`, 'success');
-        } catch (err) {
-            console.error('Clue image upload failed:', err);
-            if (typeof showCwToast === 'function') showCwToast(err.message || 'Could not upload image.', 'error');
-        } finally {
-            fileInput.value = '';
-            if (btn && btn.isConnected) {
-                btn.disabled = false;
-                btn.innerHTML = origHTML;
-                if (typeof lucide !== 'undefined') lucide.createIcons({ root: btn });
-            }
-        }
-    });
-
-    listEl.addEventListener('click', async (e) => {
-        const uploadBtn = e.target.closest('[data-cw-img-upload]');
-        if (uploadBtn) {
-            const word = uploadBtn.dataset.cwImgUpload;
-            listEl.querySelector(`[data-cw-img-file="${word}"]`)?.click();
-            return;
-        }
-        const delBtn = e.target.closest('[data-cw-img-del]');
-        if (delBtn) {
-            const word = delBtn.dataset.cwImgDel;
-            delete clueImages[word];
-            renderClueImagesPanel();
-            saveGameState();
-            return;
-        }
-        const urlBtn = e.target.closest('[data-cw-img-url]');
-        if (urlBtn) {
-            const word = urlBtn.dataset.cwImgUrl;
-            const current = clueImages[word] || '';
-            const result = await window.KlassKitMediaInput.promptImageUrl({
-                title: `Image URL — ${word}`,
-                currentUrl: current
-            });
-            if (result === null) return;
-            if (!result) {
-                delete clueImages[word];
-            } else {
-                clueImages[word] = result;
-            }
-            renderClueImagesPanel();
-            saveGameState();
+    if (cwImagePanelCtrl || !window.KlassKitMediaInput?.mountWordImagePanel) return;
+    cwImagePanelCtrl = window.KlassKitMediaInput.mountWordImagePanel({
+        toggleBtn: document.getElementById('toggle-clue-images-btn'),
+        panelEl: document.getElementById('clue-images-panel'),
+        chevronEl: document.getElementById('clue-images-chevron'),
+        listEl: document.getElementById('clue-images-list'),
+        countEl: document.getElementById('clue-images-count'),
+        prefix: 'cw',
+        getWords: () => parseWordsFromInput().map(it => it.word),
+        getImages: () => clueImages,
+        setImage: (word, url) => {
+            if (url) clueImages[word] = url;
+            else delete clueImages[word];
+        },
+        toolId: 'crossword',
+        getSetId: () => (cwSetsLib?.getActiveId ? cwSetsLib.getActiveId() : null),
+        onChange: () => syncClueImagesToActivePuzzle(),
+        onToast: (msg, type) => {
+            if (typeof showCwToast === 'function') showCwToast(msg, type);
         }
     });
 }
@@ -1640,7 +1567,7 @@ async function buildPuzzleFromInput({ autoCloseMobile = true, celebrate = true }
         .sort((a, b) => b.word.length - a.word.length);
 
     if (inputData.length < 2) {
-        showBuildFeedback('Add at least 2 valid "WORD : CLUE" lines (2+ letters each).', 'error');
+        showBuildFeedback('Add at least 2 valid "WORD : CLUE" lines (or words with clue images).', 'error');
         Sound.error();
         const btn = document.getElementById('generate-btn');
         if (btn) {
@@ -1869,6 +1796,8 @@ SUNSHINE : Warm bright light coming from the sun`;
             }
 
             els.input.value = first.content;
+            clueImages = {};
+            renderClueImagesPanel();
             await saveGameState();
             await buildPuzzleFromInput({ autoCloseMobile: false, celebrate: true });
 
@@ -1897,6 +1826,8 @@ SUNSHINE : Warm bright light coming from the sun`;
             if (!lines) return;
             cwSetsLib?.detachActiveSet();
             els.input.value = lines;
+            clueImages = {};
+            renderClueImagesPanel();
             await saveGameState();
             Sound.click();
             await buildPuzzleFromInput({ autoCloseMobile: false, celebrate: false });

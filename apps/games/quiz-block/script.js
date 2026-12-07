@@ -270,6 +270,7 @@ const QuizBlock = (function() {
             imgPreviewWrap: document.getElementById('edit-img-preview-wrap'),
             imgPreview: document.getElementById('edit-img-preview'),
             imgUrl: document.getElementById('edit-img-url'),
+            imgError: document.getElementById('edit-img-error'),
             points: document.getElementById('edit-points'),
             bonus: document.getElementById('edit-bonus'),
             visited: document.getElementById('edit-visited'),
@@ -598,9 +599,12 @@ const QuizBlock = (function() {
 
         const play = payload.play;
         if (play && play.open) {
+            const qText = (play.q || '').trim();
+            const hasImg = Boolean(play.img && play.img.trim());
             els.play.cat.textContent = play.cat || '';
             els.play.points.textContent = `$${play.points || 100}`;
             els.play.text.textContent = play.q || '';
+            els.play.text.classList.toggle('hidden', !qText && hasImg);
             els.play.answer.textContent = play.a || '';
             setPlayImage(play.img || '');
             if (els.play.bonusBadge) {
@@ -1023,6 +1027,12 @@ const QuizBlock = (function() {
     }
 
     // --- Helper: Board stats ---
+    function isTilePlaceholder(cell) {
+        const hasText = Boolean(cell && cell.q && cell.q.trim() !== '' && cell.q.trim() !== 'Edit Me');
+        const hasImg = Boolean(cell && cell.img && cell.img.trim());
+        return !hasText && !hasImg;
+    }
+
     function getBoardStats(targetState = state) {
         let total = 0;
         let edited = 0;
@@ -1033,7 +1043,7 @@ const QuizBlock = (function() {
             for (let c = 0; c < cols; c++) {
                 total++;
                 const cell = targetState.questions[r] && targetState.questions[r][c];
-                if (cell && cell.q && cell.q.trim() !== '' && cell.q.trim() !== 'Edit Me') {
+                if (!isTilePlaceholder(cell)) {
                     edited++;
                 }
                 if (targetState.visited && targetState.visited[r] && targetState.visited[r][c]) {
@@ -1549,7 +1559,9 @@ const QuizBlock = (function() {
                 const cell = state.questions[r][c];
                 const visited = state.visited[r][c];
                 const points = typeof cell.points === 'number' && !isNaN(cell.points) ? cell.points : (r + 1) * pointMult;
-                const isPlaceholder = !cell.q || cell.q.trim() === '' || cell.q.trim() === 'Edit Me';
+                const hasText = Boolean(cell && cell.q && cell.q.trim() !== '' && cell.q.trim() !== 'Edit Me');
+                const hasImg = Boolean(cell && cell.img && cell.img.trim());
+                const isPlaceholder = !hasText && !hasImg;
 
                 const btn = document.createElement('button');
                 let cls = "tile-card w-full h-full min-h-[46px] rounded-xl border-4 border-brand-dark flex flex-col items-center justify-center font-heading font-bold shadow-neo btn-chunky transition-all relative overflow-hidden px-2.5 py-1.5 ";
@@ -1580,17 +1592,22 @@ const QuizBlock = (function() {
                         ? `<span class="text-[9px] bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-black px-1.5 py-0.5 rounded">Played</span>`
                         : '';
 
+                    const imgBadge = hasImg
+                        ? `<span class="text-[9px] bg-brand-blue/15 text-brand-blue font-black px-1 py-0.5 rounded border border-brand-blue/30" title="Has image"><i data-lucide="image" class="w-2.5 h-2.5 inline"></i></span>`
+                        : '';
+
                     btn.innerHTML = `
                         <div class="w-full flex items-center justify-between gap-1 z-10">
                             <span class="font-heading font-black text-xs sm:text-sm text-brand-blue dark:text-brand-blue leading-none">$${points}</span>
                             <div class="flex items-center gap-1">
                                 ${bonusIcon}
+                                ${imgBadge}
                                 ${visitedBadge}
                                 ${statusBadge}
                             </div>
                         </div>
                         <div class="w-full text-left z-10 flex-1 flex flex-col justify-center min-h-0 mt-0.5">
-                            <p class="font-sans font-bold text-xs text-brand-dark dark:text-white truncate leading-tight">${escapeHtml(isPlaceholder ? 'Click to write question...' : cell.q)}</p>
+                            <p class="font-sans font-bold text-xs text-brand-dark dark:text-white truncate leading-tight">${escapeHtml(isPlaceholder ? 'Click to write question...' : (hasText ? cell.q : '🖼 Image question'))}</p>
                             <p class="font-sans font-semibold text-[10px] text-slate-400 dark:text-slate-400 truncate leading-tight">A: ${escapeHtml(cell.a || '...')}</p>
                         </div>
                     `;
@@ -1743,7 +1760,7 @@ const QuizBlock = (function() {
 
         // Assign a brand-new object so no shared reference can ever exist
         state.questions[r][c] = {
-            q: rawQ || "Edit Me",
+            q: rawQ || (currentEditImg ? "" : "Edit Me"),
             a: rawA || "Answer",
             img: currentEditImg || "",
             points: !isNaN(rawPts) && rawPts >= 0 ? rawPts : defaultPts,
@@ -1755,7 +1772,24 @@ const QuizBlock = (function() {
         }
     }
 
+    function validatePendingImageUrl() {
+        if (!els.inputs.imgUrl) return true;
+        const val = els.inputs.imgUrl.value.trim();
+        if (!val) return true;
+        const normalized = window.KlassKitMediaInput?.normalizeImageUrl(val) || '';
+        if (!normalized) {
+            if (els.inputs.imgError) {
+                els.inputs.imgError.textContent = 'Enter a valid http(s):// or data:image/ URL.';
+                els.inputs.imgError.classList.remove('hidden');
+            }
+            els.inputs.imgUrl.focus();
+            return false;
+        }
+        return true;
+    }
+
     function saveEdit() {
+        if (!validatePendingImageUrl()) return;
         commitCurrentEditFields();
         save({ immediate: true, markEdited: true, toastMsg: 'Question saved locally & synced!' });
         renderBoard();
@@ -1763,6 +1797,7 @@ const QuizBlock = (function() {
     }
 
     function navigateEditTile(direction) {
+        if (!validatePendingImageUrl()) return;
         commitCurrentEditFields();
         save({ immediate: true, markEdited: true, toastMsg: 'Saved tile!' });
         renderBoard();
@@ -1785,10 +1820,12 @@ const QuizBlock = (function() {
         const clean = typeof url === 'string' ? url.trim() : '';
         if (!clean) {
             els.play.imgWrap.classList.add('hidden');
+            els.play.imgWrap.classList.remove('flex');
             els.play.img.removeAttribute('src');
             return;
         }
         els.play.imgWrap.classList.remove('hidden');
+        els.play.imgWrap.classList.add('flex');
         if (window.KlassKitMediaInput) {
             window.KlassKitMediaInput.applyImgSrc(els.play.img, clean);
         } else {
@@ -1796,10 +1833,13 @@ const QuizBlock = (function() {
         }
     }
 
-    function setEditImage(url) {
+    function setEditImage(url, { syncUrlInput = true } = {}) {
         const clean = typeof url === 'string' ? url.trim() : '';
         currentEditImg = clean;
-        if (els.inputs.imgUrl) {
+        if (els.inputs.imgError) {
+            els.inputs.imgError.classList.add('hidden');
+        }
+        if (els.inputs.imgUrl && syncUrlInput) {
             els.inputs.imgUrl.value = clean.startsWith('data:') ? '' : clean;
             els.inputs.imgUrl.placeholder = clean.startsWith('data:')
                 ? 'Uploaded image attached (paste URL to replace)'
@@ -1828,49 +1868,66 @@ const QuizBlock = (function() {
         if (els.inputs.imgFile) els.inputs.imgFile.value = '';
     }
 
+    async function handleEditImageFileUpload(file, successToast = 'Image attached!') {
+        if (!file) return;
+        const btn = els.inputs.imgUploadBtn;
+        const origHTML = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Uploading...';
+            safeCreateIcons();
+        }
+        try {
+            const url = await window.KlassKitMediaInput.uploadFile(file, {
+                toolId: 'quiz_block',
+                setId: state.activeGameId || (setsLib?.getActiveId && setsLib.getActiveId()) || null
+            });
+            setEditImage(url);
+            showToast(successToast, 'bg-brand-green');
+        } catch (err) {
+            console.error('Image upload failed:', err);
+            showToast(err.message || 'Could not upload image.', 'bg-brand-pink');
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = origHTML;
+                safeCreateIcons();
+            }
+        }
+    }
+
     function bindEditImageEvents() {
         if (els.inputs.imgFile) {
             els.inputs.imgFile.addEventListener('change', async () => {
                 const file = els.inputs.imgFile.files && els.inputs.imgFile.files[0];
+                els.inputs.imgFile.value = '';
                 if (!file) return;
-                const btn = els.inputs.imgUploadBtn;
-                const origHTML = btn ? btn.innerHTML : '';
-                if (btn) {
-                    btn.disabled = true;
-                    btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Uploading...';
-                    safeCreateIcons();
-                }
-                try {
-                    const url = await window.KlassKitMediaInput.uploadFile(file, {
-                        toolId: 'quiz_block',
-                        setId: state.activeGameId || (setsLib?.getActiveId && setsLib.getActiveId()) || null
-                    });
-                    setEditImage(url);
-                    showToast('Image attached!', 'bg-brand-green');
-                } catch (err) {
-                    console.error('Image upload failed:', err);
-                    showToast(err.message || 'Could not upload image.', 'bg-brand-pink');
-                } finally {
-                    els.inputs.imgFile.value = '';
-                    if (btn) {
-                        btn.disabled = false;
-                        btn.innerHTML = origHTML;
-                        safeCreateIcons();
-                    }
-                }
+                await handleEditImageFileUpload(file, 'Image attached!');
             });
         }
         if (els.inputs.imgUrl) {
             els.inputs.imgUrl.addEventListener('input', () => {
                 const val = els.inputs.imgUrl.value.trim();
                 if (!val) {
-                    setEditImage('');
+                    setEditImage('', { syncUrlInput: false });
                     return;
                 }
                 const normalized = window.KlassKitMediaInput?.normalizeImageUrl(val) || '';
                 if (normalized) {
-                    setEditImage(normalized);
+                    setEditImage(normalized, { syncUrlInput: false });
+                } else if (els.inputs.imgError) {
+                    els.inputs.imgError.textContent = 'Enter a valid http(s):// or data:image/ URL.';
+                    els.inputs.imgError.classList.remove('hidden');
                 }
+            });
+        }
+        if (els.modals.edit) {
+            els.modals.edit.addEventListener('paste', async (e) => {
+                if (els.modals.edit.classList.contains('hidden')) return;
+                const file = window.KlassKitMediaInput?.extractClipboardImage?.(e);
+                if (!file) return;
+                e.preventDefault();
+                await handleEditImageFileUpload(file, 'Image pasted!');
             });
         }
     }
@@ -1924,9 +1981,12 @@ const QuizBlock = (function() {
         els.play.a.classList.add('hidden');
         els.play.a.classList.remove('flex');
 
+        const qText = (data.q || '').trim();
+        const hasImg = Boolean(data.img && data.img.trim());
         els.play.cat.textContent = cat;
         els.play.points.textContent = `$${points}`;
-        els.play.text.textContent = data.q;
+        els.play.text.textContent = data.q || '';
+        els.play.text.classList.toggle('hidden', !qText && hasImg);
         els.play.answer.textContent = data.a;
         setPlayImage(data.img || '');
 

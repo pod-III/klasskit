@@ -328,7 +328,12 @@
 
     function questionsToText(items) {
         return (items || [])
-            .map(it => (it.a ? `${it.q} | ${it.a}` : `${it.q}`))
+            .map(it => {
+                const qStr = (it.q || '').trim() || (it.img ? '[Image]' : '');
+                if (!qStr && !it.a) return '';
+                return it.a ? `${qStr} | ${it.a}` : qStr;
+            })
+            .filter(Boolean)
             .join('\n');
     }
 
@@ -378,11 +383,22 @@
         const parsed = parseQuestionsText(rawText);
         const merged = parsed.map((item, idx) => {
             const byIndex = prev[idx];
-            if (byIndex && byIndex.img && (byIndex.q === item.q || parsed.length === prev.length)) {
-                return { ...item, img: byIndex.img };
+            if (byIndex && byIndex.img && (byIndex.q === item.q || (item.q === '[Image]' && !byIndex.q) || parsed.length === prev.length)) {
+                return {
+                    ...item,
+                    q: item.q === '[Image]' ? '' : item.q,
+                    img: byIndex.img
+                };
             }
-            const byText = prev.find(p => p.img && p.q === item.q);
-            return byText ? { ...item, img: byText.img } : item;
+            const byText = prev.find(p => p.img && (p.q === item.q || (item.q === '[Image]' && !p.q)));
+            if (byText) {
+                return {
+                    ...item,
+                    q: item.q === '[Image]' ? '' : item.q,
+                    img: byText.img
+                };
+            }
+            return item;
         });
         state.setup.questions = merged;
         state.setup.questionsText = String(rawText || '');
@@ -2423,14 +2439,17 @@ Describe your favorite weekend activity.`;
 
         els.visualCardsList.addEventListener('input', e => {
             if (!e.target.closest('[data-card-field]')) return;
-            const current = getSetupQuestions();
-            const domRows = Array.from(els.visualCardsList.querySelectorAll('[data-card-row]')).map((rowEl, idx) => {
-                const qVal = (rowEl.querySelector('[data-card-field="q"]')?.value || '').trim();
-                const aVal = (rowEl.querySelector('[data-card-field="a"]')?.value || '').trim();
-                const imgVal = current[idx]?.img || '';
-                return { q: qVal, a: aVal, img: imgVal };
-            }).filter(r => r.q.length > 0 || r.a.length > 0 || r.img.length > 0);
-            setSetupQuestions(domRows);
+            if (!Array.isArray(state.setup.questions)) {
+                state.setup.questions = getSetupQuestions();
+            }
+            const rowEl = e.target.closest('[data-card-row]');
+            const idx = Number(rowEl?.dataset.cardRow);
+            if (!Number.isInteger(idx) || idx < 0 || !rowEl) return;
+            const qVal = (rowEl.querySelector('[data-card-field="q"]')?.value || '').trim();
+            const aVal = (rowEl.querySelector('[data-card-field="a"]')?.value || '').trim();
+            const existing = state.setup.questions[idx] || { q: '', a: '', img: '' };
+            state.setup.questions[idx] = { ...existing, q: qVal, a: aVal };
+            state.setup.questionsText = questionsToText(state.setup.questions);
             updateTileCountsSummary();
             saveDraftToLocal();
         });
@@ -2476,7 +2495,7 @@ Describe your favorite weekend activity.`;
             }
         });
 
-        els.visualCardsList.addEventListener('click', e => {
+        els.visualCardsList.addEventListener('click', async e => {
             const uploadBtn = e.target.closest('[data-card-img-upload]');
             if (uploadBtn) {
                 const idx = Number(uploadBtn.dataset.cardImgUpload);
@@ -2489,43 +2508,22 @@ Describe your favorite weekend activity.`;
                 const idx = Number(urlBtn.dataset.cardImgUrl);
                 const rows = getSetupQuestions();
                 const currentImg = rows[idx]?.img || '';
-                showSystemModal({
+                const result = await window.KlassKitMediaInput.promptImageUrl({
                     title: 'Question Image URL',
-                    message: 'Paste a direct image link (https://...) or leave empty to clear.',
-                    headerClass: 'bg-blue text-white',
-                    promptDefault: currentImg.startsWith('data:') ? '' : currentImg,
-                    promptPlaceholder: 'https://example.com/picture.jpg',
-                    confirmText: 'Save Image',
-                    confirmClass: 'bg-green text-dark',
-                    onConfirm: (val) => {
-                        const raw = String(val || '').trim();
-                        if (!raw) {
-                            const next = getSetupQuestions();
-                            if (next[idx]) {
-                                next[idx].img = '';
-                                setSetupQuestions(next);
-                                renderVisualCards();
-                                updateTileCountsSummary();
-                                saveDraftToLocal();
-                            }
-                            return;
-                        }
-                        const normalized = window.KlassKitMediaInput?.normalizeImageUrl(raw) || '';
-                        if (!normalized) {
-                            showToast('Please enter a valid http(s) or data image URL.', 'bg-pink text-white');
-                            return;
-                        }
-                        const next = getSetupQuestions();
-                        if (next[idx]) {
-                            next[idx].img = normalized;
-                            setSetupQuestions(next);
-                            renderVisualCards();
-                            updateTileCountsSummary();
-                            saveDraftToLocal();
-                            showToast('Image URL saved!', 'bg-green text-dark');
-                        }
-                    }
+                    currentUrl: currentImg,
+                    toolId: 'mystery_tiles',
+                    setId: state.activeSetId || null
                 });
+                if (result === null) return;
+                const next = getSetupQuestions();
+                if (next[idx]) {
+                    next[idx].img = result;
+                    setSetupQuestions(next);
+                    renderVisualCards();
+                    updateTileCountsSummary();
+                    saveDraftToLocal();
+                    if (result) showToast('Image saved!', 'bg-green text-dark');
+                }
                 return;
             }
             const delImgBtn = e.target.closest('[data-card-img-del]');
@@ -2807,6 +2805,7 @@ Describe your favorite weekend activity.`;
                     i: G.modal.i,
                     kind: 'q',
                     q: G.modal.q,
+                    img: G.modal.img || '',
                     a: G.modal.showAnswer ? G.modal.a : '',
                     showAnswer: !!G.modal.showAnswer
                 };
@@ -2949,6 +2948,7 @@ Describe your favorite weekend activity.`;
                 i: incoming.modal.i,
                 kind: incoming.modal.kind,
                 q: incoming.modal.q,
+                img: incoming.modal.img || '',
                 a: incoming.modal.a,
                 showAnswer: incoming.modal.showAnswer,
                 fxId: incoming.modal.fx ? incoming.modal.fx.id : null

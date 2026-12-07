@@ -1599,7 +1599,6 @@
       "icon": "files",
       "color": "text-pink",
       "description": "Merge, Organize, Split & Sign PDFs Locally",
-      "new": true,
       "tags": [
         "workshop",
         "materials",
@@ -1706,7 +1705,6 @@
       "icon": "search",
       "color": "text-green",
       "description": "Narrative Deduction Game",
-      "new": true,
       "tags": [
         "speaking",
         "deduction",
@@ -1736,7 +1734,6 @@
       "icon": "book-open",
       "color": "text-blue",
       "description": "Teacher’s Resource Library",
-      "new": true,
       "tags": [
         "teacher",
         "reading",
@@ -1766,7 +1763,6 @@
       "icon": "clipboard-check",
       "color": "text-blue",
       "description": "Classroom Observation Form",
-      "new": true,
       "tags": [
         "teacher",
         "classroom-management",
@@ -1795,7 +1791,6 @@
       "icon": "compass",
       "color": "text-blue",
       "description": "Grammar Tense Exploration",
-      "new": true,
       "tags": [
         "grammar",
         "tenses",
@@ -1825,7 +1820,6 @@
       "color": "text-blue",
       "description": "Pro ESL Course Binder, Live Teach Pacer & Pedagogy Coach",
       "pro": true,
-      "new": true,
       "tags": [
         "teacher",
         "lesson-planning",
@@ -1854,7 +1848,6 @@
       "icon": "volume-2",
       "color": "text-blue",
       "description": "Classroom Sound Monitor, Quiet Beast, Roar Battle, Voice Gauge & Bouncy Lab",
-      "new": true,
       "tags": [
         "teacher",
         "classroom-management",
@@ -1931,7 +1924,6 @@
       "icon": "waypoints",
       "color": "text-orange",
       "description": "Printable Word Snake Puzzle Maker",
-      "new": true,
       "tags": [
         "vocabulary",
         "spelling",
@@ -1961,7 +1953,6 @@
       "icon": "split",
       "color": "text-orange",
       "description": "Paired Speaking & Reading Handout Builder",
-      "new": true,
       "tags": [
         "speaking",
         "reading",
@@ -1992,7 +1983,6 @@
       "icon": "footprints",
       "color": "text-orange",
       "description": "Wall Reading & Cloze Worksheet Generator",
-      "new": true,
       "tags": [
         "reading",
         "writing",
@@ -2024,7 +2014,6 @@
       "icon": "mic",
       "color": "text-orange",
       "description": "Customizable Class Survey & Interview Sheet",
-      "new": true,
       "tags": [
         "speaking",
         "listening",
@@ -2055,7 +2044,6 @@
       "icon": "gift",
       "color": "text-green",
       "description": "Surprise Tile Quiz & Power-Up Team Battle",
-      "new": true,
       "tags": [
         "quiz",
         "vocabulary",
@@ -2095,7 +2083,6 @@
       "difficulty": "easy",
       "ageRange": "6+",
       "featured": false,
-      "new": true,
       "active": true,
       "guide": {
         "short": "Turn target sentences into tear-off puzzle strips that hang like blades of grass for kinetic classroom practice.",
@@ -2114,7 +2101,6 @@
       "icon": "route",
       "color": "text-orange",
       "description": "Printable Path Board Game Maker",
-      "new": true,
       "tags": [
         "speaking",
         "vocabulary",
@@ -2144,7 +2130,6 @@
       "icon": "trending-up",
       "color": "text-orange",
       "description": "Printable Slides & Ladders Board Maker",
-      "new": true,
       "tags": [
         "speaking",
         "vocabulary",
@@ -2174,7 +2159,6 @@
       "icon": "pen-tool",
       "color": "text-orange",
       "description": "Handwriting & Fun Path Tracing Sheet Maker",
-      "new": true,
       "tags": [
         "writing",
         "phonics",
@@ -2204,7 +2188,6 @@
       "icon": "dices",
       "color": "text-orange",
       "description": "Printable 3D Paper Dice & Cube Net Maker",
-      "new": true,
       "tags": [
         "speaking",
         "grammar",
@@ -2234,7 +2217,6 @@
       "icon": "grid-3x3",
       "color": "text-orange",
       "description": "Word Path & Wall Maze Handout Generator",
-      "new": true,
       "tags": [
         "vocabulary",
         "grammar",
@@ -2264,7 +2246,6 @@
       "icon": "compass",
       "color": "text-orange",
       "description": "Point-Hunting Classroom Maze & Prompt Maker",
-      "new": true,
       "tags": [
         "speaking",
         "grammar",
@@ -2294,7 +2275,6 @@
       "icon": "file-spreadsheet",
       "color": "text-orange",
       "description": "Precision Vector A4 Note Paper Generator",
-      "new": true,
       "tags": [
         "writing",
         "materials",

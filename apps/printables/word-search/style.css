@@ -718,6 +718,31 @@ textarea {
         print-color-adjust: exact !important;
     }
 
+    #print-area.ws-bank-compact .ws-print-word-img {
+        width: 9mm;
+        height: 9mm;
+    }
+
+    #print-area.ws-bank-dense .ws-print-word-img {
+        width: 7.5mm;
+        height: 7.5mm;
+    }
+
+    #print-area.print-separate-pages .ws-print-word-img {
+        width: 16mm;
+        height: 16mm;
+    }
+
+    .print-word.is-picture-only .ws-print-word-img {
+        width: 14mm;
+        height: 14mm;
+    }
+
+    #print-area.print-separate-pages .print-word.is-picture-only .ws-print-word-img {
+        width: 20mm;
+        height: 20mm;
+    }
+
     .ws-custom-img {
         display: block;
         max-width: 36mm;

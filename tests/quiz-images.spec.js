@@ -28,12 +28,17 @@ async function stubExternalCdns(target) {
 }
 
 test.describe('Quiz Games Image Feature Handling', () => {
-  test('Mystery Tiles: attach image via Visual Cards and render in gameplay modal', async ({ page }) => {
+  test('Mystery Tiles: attach image via Visual Cards, preserve on empty URL save, and render in host & player view', async ({ context }) => {
+    const page = await context.newPage();
+    const playerPage = await context.newPage();
     const errors = [];
     page.on('pageerror', (err) => errors.push(err.message));
-    await stubExternalCdns(page.context());
+    playerPage.on('pageerror', (err) => errors.push(err.message));
+    await stubExternalCdns(context);
 
     await page.goto('/apps/games/mystery-tiles/index.html', { waitUntil: 'domcontentloaded' });
+    await playerPage.goto('/apps/games/mystery-tiles/index.html?player=1', { waitUntil: 'domcontentloaded' });
+
     await page.waitForSelector('#btn-mode-complex');
     await page.click('#btn-mode-complex');
     await page.waitForSelector('#tab-mode-cards');
@@ -45,15 +50,22 @@ test.describe('Quiz Games Image Feature Handling', () => {
     await page.click('#tab-mode-cards');
     await expect(page.locator('#pane-cards')).toBeVisible();
 
-    // Click URL button on first question row
+    // Click URL button on first question row -> unified #kk-media-url-modal
     await page.click('[data-card-img-url="0"]');
-    await expect(page.locator('#modal-system')).toBeVisible();
-    await page.fill('#sys-modal-input', TINY_PNG_DATA_URL);
-    await page.click('#sys-modal-actions button:has-text("Save Image")');
+    await expect(page.locator('#kk-media-url-modal')).toBeVisible();
+    await page.fill('#kk-url-modal-input', TINY_PNG_DATA_URL);
+    await page.click('#kk-url-modal-confirm');
 
     // Thumbnail preview should appear
     const preview = page.locator('[data-card-img-preview="0"]');
     await expect(preview).toBeVisible();
+    await expect(preview).toHaveAttribute('src', TINY_PNG_DATA_URL);
+
+    // Reopen URL modal on data: image and click Save with empty input -> should NOT delete uploaded image
+    await page.click('[data-card-img-url="0"]');
+    await expect(page.locator('#kk-media-url-modal')).toBeVisible();
+    await expect(page.locator('#kk-url-modal-input')).toHaveValue('');
+    await page.click('#kk-url-modal-confirm');
     await expect(preview).toHaveAttribute('src', TINY_PNG_DATA_URL);
 
     // Start game with 0 traps & 0 gifts so every tile is a question
@@ -69,10 +81,15 @@ test.describe('Quiz Games Image Feature Handling', () => {
     await expect(modalImg).toBeVisible();
     await expect(modalImg).toHaveAttribute('src', TINY_PNG_DATA_URL);
 
+    // Player window should also display the question image
+    await expect(playerPage.locator('#modal-tile')).toBeVisible({ timeout: 10000 });
+    await expect(playerPage.locator('#modal-tile-q-img')).toBeVisible();
+    await expect(playerPage.locator('#modal-tile-q-img')).toHaveAttribute('src', TINY_PNG_DATA_URL);
+
     expect(errors).toEqual([]);
   });
 
-  test('Quiz Block: attach image in tile editor and render in play & student view', async ({ context }) => {
+  test('Quiz Block: image-only tile marks ready and renders without Edit Me in play & student view', async ({ context }) => {
     const hostPage = await context.newPage();
     const studentPage = await context.newPage();
     const errors = [];
@@ -88,14 +105,19 @@ test.describe('Quiz Games Image Feature Handling', () => {
     await hostPage.locator('#presets-list button').first().click();
     await hostPage.waitForSelector('#game-board button');
 
-    // Enter Design Mode and edit first tile
+    // Enter Design Mode and make first tile an image-only question
     await hostPage.click('#btn-edit-toggle');
     await hostPage.locator('#game-board button').first().click();
     await expect(hostPage.locator('#modal-edit')).toBeVisible();
 
+    await hostPage.fill('#edit-q', '');
     await hostPage.fill('#edit-img-url', TINY_PNG_DATA_URL);
     await expect(hostPage.locator('#edit-img-preview')).toHaveAttribute('src', TINY_PNG_DATA_URL);
     await hostPage.click('#modal-edit button:text-is("Save")');
+
+    // Design Mode tile should be Ready ✓ (not Needs Edit)
+    await expect(hostPage.locator('#game-board button').first()).toContainText('Ready ✓');
+    await expect(hostPage.locator('#game-board button').first()).not.toContainText('Needs Edit');
 
     // Exit Design Mode and open the tile in Play Mode
     await hostPage.click('#btn-edit-toggle');
@@ -104,16 +126,18 @@ test.describe('Quiz Games Image Feature Handling', () => {
     await expect(hostPage.locator('#modal-play')).toBeVisible();
     await expect(hostPage.locator('#play-image')).toBeVisible();
     await expect(hostPage.locator('#play-image')).toHaveAttribute('src', TINY_PNG_DATA_URL);
+    await expect(hostPage.locator('#play-text')).toBeHidden();
 
-    // Student view should also receive and display the image
+    // Student view should also receive and display only the image
     await expect(studentPage.locator('#modal-play')).toBeVisible();
     await expect(studentPage.locator('#play-image')).toBeVisible();
     await expect(studentPage.locator('#play-image')).toHaveAttribute('src', TINY_PNG_DATA_URL);
+    await expect(studentPage.locator('#play-text')).toBeHidden();
 
     expect(errors).toEqual([]);
   });
 
-  test('Quiz Maker: attach image to question and render in gameplay & player view', async ({ context }) => {
+  test('Quiz Maker: attach image via URL modal, preserve across question type switch, and render in host & player view', async ({ context }) => {
     const hostPage = await context.newPage();
     const playerPage = await context.newPage();
     const errors = [];
@@ -129,16 +153,18 @@ test.describe('Quiz Games Image Feature Handling', () => {
     await hostPage.click('#setup-toggle');
     await hostPage.waitForSelector('#questions-editor');
     await hostPage.click('#questions-editor button:has-text("Image URL")');
-    await expect(hostPage.locator('#universalInputModal')).toBeVisible();
-    await hostPage.fill('#inputModalField', TINY_PNG_DATA_URL);
-    await hostPage.click('#inputModalConfirm');
+    await expect(hostPage.locator('#kk-media-url-modal')).toBeVisible();
+    await hostPage.fill('#kk-url-modal-input', TINY_PNG_DATA_URL);
+    await hostPage.click('#kk-url-modal-confirm');
 
     await expect(hostPage.locator('[data-q-img-preview="0"]')).toBeVisible();
 
-    // Ensure at least one MC option is filled so the question is valid
-    await hostPage.locator('#questions-editor input[type="text"]').first().fill('Sample Answer');
+    // Switch question type from mc to tf -> image must be preserved
+    await hostPage.locator('#questions-editor select.type-select').first().selectOption('tf');
+    await expect(hostPage.locator('[data-q-img-preview="0"]')).toBeVisible();
+    await expect(hostPage.locator('[data-q-img-preview="0"]')).toHaveAttribute('src', TINY_PNG_DATA_URL);
 
-    // Exit setup and start quiz
+    // Exit setup and start quiz (image-only T/F question is valid!)
     await hostPage.click('#setup-toggle');
     await hostPage.click('#start-btn');
     await expect(hostPage.locator('#quiz-screen')).toBeVisible();

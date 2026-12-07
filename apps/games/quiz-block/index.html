@@ -306,7 +306,7 @@
                 <!-- Question View -->
                 <div id="view-question" class="w-full h-full flex flex-col justify-between items-center">
                     <div class="flex-grow flex flex-col items-center justify-center gap-3 sm:gap-4 w-full overflow-y-auto custom-scrollbar px-2 py-3">
-                        <div id="play-image-wrap" class="hidden shrink-0 max-w-full flex justify-center">
+                        <div id="play-image-wrap" class="hidden shrink-0 max-w-full justify-center">
                             <img id="play-image" alt="Question visual" class="max-h-[34vh] w-auto max-w-full rounded-2xl border-4 border-brand-dark shadow-neo object-contain bg-white dark:bg-slate-900">
                         </div>
                         <div id="play-text" class="font-heading font-bold text-brand-dark dark:text-white leading-[1.15] drop-shadow-sm max-w-5xl mx-auto break-words" style="font-size: clamp(1.5rem, min(3.5vw, 5.5vh), 4.25rem);">
@@ -399,6 +399,7 @@
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-xs font-black text-brand-dark dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                             <i data-lucide="image" class="w-3.5 h-3.5 text-brand-blue"></i> Question Image (Optional)
+                            <span class="text-[10px] font-bold normal-case text-slate-400">(or Ctrl+V image)</span>
                         </span>
                         <div class="flex items-center gap-1.5">
                             <input type="file" id="edit-img-file" accept="image/*" class="hidden">
@@ -419,6 +420,7 @@
                         <input type="url" id="edit-img-url" placeholder="Or paste an image URL (https://...)..."
                             class="flex-1 border-2 border-brand-dark rounded-lg px-2.5 py-1.5 font-sans font-semibold text-xs sm:text-sm dark:bg-slate-800 dark:text-white focus:outline-none focus:border-brand-blue">
                     </div>
+                    <p id="edit-img-error" class="hidden text-[11px] font-extrabold text-brand-pink"></p>
                 </div>
 
                 <!-- Tile Options: Custom Points, Bonus Toggle, Visited Toggle -->

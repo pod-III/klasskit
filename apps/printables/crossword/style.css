@@ -571,7 +571,7 @@
 
             .print-clue {
                 display: flex;
-                align-items: baseline;
+                align-items: flex-start;
                 gap: 6px;
                 font-family: 'Nunito', sans-serif !important;
                 font-size: 9.2pt !important;
@@ -665,6 +665,10 @@
                 padding-bottom: 2.5px;
                 margin-bottom: 2.5px;
             }
+            #print-area.cw-clues-compact .cw-print-clue-img {
+                max-height: 12.5mm;
+                max-width: 22mm;
+            }
 
             #print-area.cw-clues-dense .cw-clue-card {
                 padding: 5px 7px 6px;
@@ -679,6 +683,10 @@
                 line-height: 1.24 !important;
                 padding-bottom: 1.5px;
                 margin-bottom: 1.5px;
+            }
+            #print-area.cw-clues-dense .cw-print-clue-img {
+                max-height: 9.5mm;
+                max-width: 18mm;
             }
 
             #print-area.print-separate-pages:not(.cw-clues-compact):not(.cw-clues-dense) .cw-print-clues-grid {
@@ -697,6 +705,10 @@
                 line-height: 1.45 !important;
                 padding-bottom: 5px;
                 margin-bottom: 5px;
+            }
+            #print-area.print-separate-pages .cw-print-clue-img {
+                max-height: 22mm;
+                max-width: 34mm;
             }
             #print-area.print-separate-pages:not(.cw-clues-compact):not(.cw-clues-dense) .print-clue-num {
                 min-width: 22px;

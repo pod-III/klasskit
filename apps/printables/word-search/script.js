@@ -342,7 +342,7 @@ function loadLocalPrefs() {
         const raw = localStorage.getItem(PREFS_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (parsed.bankMode && ['full', 'hints', 'count'].includes(parsed.bankMode)) {
+        if (parsed.bankMode && ['full', 'hints', 'pictures', 'count'].includes(parsed.bankMode)) {
             Settings.bankMode = parsed.bankMode;
         }
         if (parsed.letterCase && ['upper', 'lower'].includes(parsed.letterCase)) {
@@ -463,6 +463,9 @@ function syncToCloud() {
 let wordImages = {};
 
 function normalizeWordImagesMap(raw) {
+    if (window.KlassKitMediaInput?.normalizeImageMap) {
+        return window.KlassKitMediaInput.normalizeImageMap(raw);
+    }
     const out = {};
     if (!raw || typeof raw !== 'object') return out;
     for (const [k, v] of Object.entries(raw)) {
@@ -507,7 +510,7 @@ function normalizeWsLegacyPreset(p) {
         size: String(d.size || '10'),
         allowBackwards: Boolean(d.allowBackwards),
         allowDiagonal: Boolean(d.allowDiagonal),
-        bankMode: d.bankMode && ['full', 'hints', 'count'].includes(d.bankMode) ? d.bankMode : 'full',
+        bankMode: d.bankMode && ['full', 'hints', 'pictures', 'count'].includes(d.bankMode) ? d.bankMode : 'full',
         letterCase: d.letterCase && ['upper', 'lower'].includes(d.letterCase) ? d.letterCase : 'upper',
         printTitle: d.printTitle || titleStr,
         createdAt,
@@ -952,6 +955,7 @@ function dedupeWords() {
 
     if (removed > 0) {
         els.input.value = kept.join(', ');
+        renderWordImagesPanel();
         saveWordInput(els.input.value).catch((error) => console.error('Failed to save word-search input:', error));
         syncToCloud();
         showToast(`Removed ${removed} duplicate word${removed === 1 ? '' : 's'}.`, 'success');
@@ -1467,6 +1471,8 @@ window.onload = async () => {
     document.getElementById('dedupe-btn')?.addEventListener('click', dedupeWords);
     document.getElementById('clear-words-btn')?.addEventListener('click', () => {
         if (els.input) els.input.value = '';
+        wordImages = {};
+        renderWordImagesPanel();
         markWsDirty();
         Sound.back();
     });
@@ -1485,6 +1491,8 @@ window.onload = async () => {
             wsSetsLib?.detachActiveSet();
             activePrintTitle = btn.dataset.title || '';
             if (els.input) els.input.value = btn.dataset.words || '';
+            wordImages = {};
+            renderWordImagesPanel();
             markWsDirty();
             els.generateBtn?.click();
             Sound.click();
@@ -1604,6 +1612,7 @@ TELESCOPE`,
             if (!(optionValues && optionValues.append)) {
                 wsSetsLib?.detachActiveSet();
                 activePrintTitle = result.title || '';
+                wordImages = {};
             } else if (result.title && !activePrintTitle) {
                 activePrintTitle = result.title;
             }
@@ -1618,6 +1627,7 @@ TELESCOPE`,
             } else {
                 els.input.value = imported.join(', ');
             }
+            renderWordImagesPanel();
             markWsDirty();
             if (els.generateBtn?.onclick) {
                 els.generateBtn.click();
@@ -1645,16 +1655,14 @@ TELESCOPE`,
             wsSetsLib?.detachActiveSet();
             activePrintTitle = preset.title || '';
             els.input.value = words.join(', ');
+            wordImages = {};
+            renderWordImagesPanel();
             currentSavedPuzzleId = null;
             if (els.savedPuzzleNameInput) els.savedPuzzleNameInput.value = '';
             if (els.savedPuzzleSelect) els.savedPuzzleSelect.value = '';
             markWsDirty();
             await initGame(parseInt(els.sizeSlider.value, 10) || 10, words);
             if (window.innerWidth < 768) toggleControlPanel(true);
-
-    bindWordImagesEvents();
-    els.input?.addEventListener('input', () => renderWordImagesPanel());
-    renderWordImagesPanel();
             showToast(`Loaded "${preset.title}" (${preset.level})`, 'success');
         }
     });
@@ -1678,6 +1686,8 @@ window.openCustomPrintModal = function () {
     }
     const modal = document.getElementById('custom-print-modal');
     if (!modal) return;
+    const picsEl = document.getElementById('ws-custom-pictures');
+    if (picsEl) picsEl.checked = Settings.bankMode === 'pictures';
     modal.classList.remove('hidden');
     if (typeof lucide !== 'undefined') lucide.createIcons();
 };
@@ -1998,8 +2008,9 @@ function preparePrintVersion(asKey = false) {
         const modeForText = (effectiveBankMode === 'hints' || effectiveBankMode === 'pictures') ? 'hints' : 'full';
         wordsList.forEach(w => {
             const li = document.createElement('li');
-            li.className = 'print-word';
             const imgUrl = wordImages[w] || '';
+            const isPicOnly = effectiveBankMode === 'pictures' && Boolean(imgUrl);
+            li.className = 'print-word' + (isPicOnly ? ' is-picture-only' : '');
             if (imgUrl) {
                 const img = document.createElement('img');
                 img.alt = 'Clue visual';
@@ -2011,7 +2022,7 @@ function preparePrintVersion(asKey = false) {
                 }
                 li.appendChild(img);
             }
-            if (!(effectiveBankMode === 'pictures' && imgUrl)) {
+            if (!isPicOnly) {
                 const span = document.createElement('span');
                 span.textContent = formatWordDisplay(w, modeForText, Settings.letterCase);
                 li.appendChild(span);
@@ -2127,147 +2138,42 @@ function parseInputWordsForImages() {
     return out;
 }
 
+let wsImagePanelCtrl = null;
+
 function renderWordImagesPanel() {
-    const listEl = document.getElementById('ws-images-list');
-    const countEl = document.getElementById('ws-images-count');
-    if (!listEl) return;
-
-    const words = parseInputWordsForImages();
-    const attachedCount = words.filter(w => Boolean(wordImages[w])).length;
-    if (countEl) countEl.textContent = String(attachedCount);
-
-    if (words.length === 0) {
-        listEl.innerHTML = '<p class="text-[11px] font-bold text-slate-400 text-center py-2">Type words above to attach clue images.</p>';
-        return;
-    }
-
-    listEl.innerHTML = words.map((w) => {
-        const imgUrl = wordImages[w] || '';
-        return `
-            <div class="flex items-center gap-2 p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700" data-ws-img-row="${w}">
-                <span class="font-mono font-extrabold text-[11px] text-dark dark:text-slate-100 truncate flex-1 min-w-0">${w}</span>
-                <input type="file" accept="image/*" class="hidden" data-ws-img-file="${w}">
-                ${imgUrl ? `
-                    <img data-ws-img-preview="${w}" alt="${w}" class="w-7 h-7 rounded border border-slate-300 dark:border-slate-600 object-cover bg-white shrink-0">
-                    <button type="button" data-ws-img-del="${w}" class="p-1 rounded bg-pink/15 text-pink hover:bg-pink hover:text-white transition-colors" title="Remove image">
-                        <i data-lucide="x" class="w-3 h-3"></i>
-                    </button>
-                ` : ''}
-                <button type="button" data-ws-img-upload="${w}" class="p-1 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 hover:border-blue text-slate-600 dark:text-slate-200" title="Upload image">
-                    <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
-                </button>
-                <button type="button" data-ws-img-url="${w}" class="p-1 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 hover:border-blue text-slate-600 dark:text-slate-200" title="Paste image URL">
-                    <i data-lucide="link" class="w-3.5 h-3.5"></i>
-                </button>
-            </div>
-        `;
-    }).join('');
-
-    if (typeof lucide !== 'undefined') lucide.createIcons({ root: listEl });
-    if (window.KlassKitMediaInput) {
-        words.forEach((w) => {
-            if (!wordImages[w]) return;
-            const imgEl = listEl.querySelector(`[data-ws-img-preview="${w}"]`);
-            if (imgEl) window.KlassKitMediaInput.applyImgSrc(imgEl, wordImages[w]);
-        });
+    if (wsImagePanelCtrl) {
+        wsImagePanelCtrl.render();
+    } else if (window.KlassKitMediaInput?.mountWordImagePanel) {
+        bindWordImagesEvents();
+        wsImagePanelCtrl?.render();
     }
 }
 
 function bindWordImagesEvents() {
-    const toggleBtn = document.getElementById('toggle-ws-images-btn');
-    const panel = document.getElementById('ws-images-panel');
-    const chevron = document.getElementById('ws-images-chevron');
-    const listEl = document.getElementById('ws-images-list');
-
-    if (toggleBtn && panel) {
-        toggleBtn.addEventListener('click', () => {
-            const isHidden = panel.classList.toggle('hidden');
-            if (chevron) chevron.style.transform = isHidden ? '' : 'rotate(180deg)';
-            if (!isHidden) renderWordImagesPanel();
-        });
-    }
-
-    if (!listEl) return;
-
-    listEl.addEventListener('change', async (e) => {
-        const fileInput = e.target.closest('[data-ws-img-file]');
-        if (!fileInput) return;
-        const file = fileInput.files?.[0];
-        if (!file) return;
-        const word = fileInput.dataset.wsImgFile;
-        const row = fileInput.closest('[data-ws-img-row]');
-        const btn = row?.querySelector(`[data-ws-img-upload="${word}"]`);
-        const origHTML = btn ? btn.innerHTML : '';
-        if (btn) {
-            btn.disabled = true;
-            btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>';
-            if (typeof lucide !== 'undefined') lucide.createIcons({ root: btn });
-        }
-        try {
-            const url = await window.KlassKitMediaInput.uploadFile(file, {
-                toolId: 'word_search',
-                setId: wsSetsLib?.getActiveId ? wsSetsLib.getActiveId() : null
-            });
-            wordImages[word] = url;
-            renderWordImagesPanel();
+    if (wsImagePanelCtrl || !window.KlassKitMediaInput?.mountWordImagePanel) return;
+    wsImagePanelCtrl = window.KlassKitMediaInput.mountWordImagePanel({
+        toggleBtn: document.getElementById('toggle-ws-images-btn'),
+        panelEl: document.getElementById('ws-images-panel'),
+        chevronEl: document.getElementById('ws-images-chevron'),
+        listEl: document.getElementById('ws-images-list'),
+        countEl: document.getElementById('ws-images-count'),
+        prefix: 'ws',
+        getWords: parseInputWordsForImages,
+        getImages: () => wordImages,
+        setImage: (word, url) => {
+            if (url) wordImages[word] = url;
+            else delete wordImages[word];
+        },
+        toolId: 'word_search',
+        getSetId: () => (wsSetsLib?.getActiveId ? wsSetsLib.getActiveId() : null),
+        onChange: () => {
             if (State.validWords.size) {
                 renderWordBank(Array.from(State.validWords));
+                preparePrintVersion(false);
                 broadcastFullState();
             }
             markWsDirty();
-            showToast(`Image attached to ${word}`, 'success');
-        } catch (err) {
-            console.error('Clue image upload failed:', err);
-            showToast(err.message || 'Could not upload image.', 'error');
-        } finally {
-            fileInput.value = '';
-            if (btn && btn.isConnected) {
-                btn.disabled = false;
-                btn.innerHTML = origHTML;
-                if (typeof lucide !== 'undefined') lucide.createIcons({ root: btn });
-            }
-        }
-    });
-
-    listEl.addEventListener('click', async (e) => {
-        const uploadBtn = e.target.closest('[data-ws-img-upload]');
-        if (uploadBtn) {
-            const word = uploadBtn.dataset.wsImgUpload;
-            listEl.querySelector(`[data-ws-img-file="${word}"]`)?.click();
-            return;
-        }
-        const delBtn = e.target.closest('[data-ws-img-del]');
-        if (delBtn) {
-            const word = delBtn.dataset.wsImgDel;
-            delete wordImages[word];
-            renderWordImagesPanel();
-            if (State.validWords.size) {
-                renderWordBank(Array.from(State.validWords));
-                broadcastFullState();
-            }
-            markWsDirty();
-            return;
-        }
-        const urlBtn = e.target.closest('[data-ws-img-url]');
-        if (urlBtn) {
-            const word = urlBtn.dataset.wsImgUrl;
-            const current = wordImages[word] || '';
-            const result = await window.KlassKitMediaInput.promptImageUrl({
-                title: `Image URL — ${word}`,
-                currentUrl: current
-            });
-            if (result === null) return;
-            if (!result) {
-                delete wordImages[word];
-            } else {
-                wordImages[word] = result;
-            }
-            renderWordImagesPanel();
-            if (State.validWords.size) {
-                renderWordBank(Array.from(State.validWords));
-                broadcastFullState();
-            }
-            markWsDirty();
-        }
+        },
+        onToast: showToast
     });
 }

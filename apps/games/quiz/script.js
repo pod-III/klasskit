@@ -151,6 +151,7 @@
             const fresh = makeDefaultQuestion(newType);
             fresh.q = old.q || '';
             fresh.e = old.e || '';
+            if (old.img) fresh.img = old.img;
             currentQuestions[idx] = fresh;
             saveData();
             renderEditor();
@@ -301,8 +302,8 @@
                             ${q.img ? `
                                 <div class="flex items-center gap-2 bg-white dark:bg-slate-900 border-2 border-dark/20 dark:border-slate-600 rounded-xl p-1.5 pr-2.5">
                                     <img data-q-img-preview="${idx}" alt="Question visual" class="w-10 h-10 rounded-lg border border-dark/20 object-cover bg-slate-50 dark:bg-slate-800 shrink-0">
-                                    <span class="text-[11px] font-bold text-slate-500 dark:text-slate-300 max-w-[140px] truncate">${q.img.startsWith('data:') ? 'Uploaded image' : escapeHtml(q.img)}</span>
-                                    <button type="button" onclick="document.getElementById('q-img-file-${idx}').click()" class="text-[10px] font-black uppercase text-blue hover:underline px-1">Replace</button>
+                                    <span class="text-[11px] font-bold text-slate-500 dark:text-slate-300 max-w-[140px] truncate">${q.img.startsWith('data:') ? 'Uploaded image' : (q.img.includes('/storage/v1/object/') ? 'Cloud image' : escapeHtml(q.img))}</span>
+                                    <button type="button" id="q-img-replace-btn-${idx}" onclick="document.getElementById('q-img-file-${idx}').click()" class="text-[10px] font-black uppercase text-blue hover:underline px-1">Replace</button>
                                     <button type="button" onclick="promptQuestionImageUrl(${idx})" class="text-[10px] font-black uppercase text-slate-500 hover:text-blue px-1">URL</button>
                                     <button type="button" onclick="removeQuestionImage(${idx})" class="w-5 h-5 rounded-md bg-pink/15 text-pink hover:bg-pink hover:text-white flex items-center justify-center transition-colors" title="Remove image">
                                         <i data-lucide="x" class="w-3 h-3"></i>
@@ -348,7 +349,7 @@
         async function uploadQuestionImage(idx, fileInput) {
             const file = fileInput?.files?.[0];
             if (!file || !currentQuestions[idx]) return;
-            const btn = document.getElementById(`q-img-btn-${idx}`);
+            const btn = document.getElementById(`q-img-btn-${idx}`) || document.getElementById(`q-img-replace-btn-${idx}`);
             const origHTML = btn ? btn.innerHTML : '';
             if (btn) {
                 btn.disabled = true;
@@ -380,33 +381,19 @@
         async function promptQuestionImageUrl(idx) {
             if (!currentQuestions[idx]) return;
             const currentImg = currentQuestions[idx].img || '';
-            const val = await new Promise((resolve) => {
-                showInputModal({
-                    title: 'Question Image URL',
-                    description: 'Paste a direct image URL (https://...) or leave empty to clear.',
-                    defaultValue: currentImg.startsWith('data:') ? '' : currentImg,
-                    placeholder: 'https://example.com/picture.jpg',
-                    icon: 'image',
-                    iconColor: 'blue',
-                    confirmText: 'Save Image',
-                    onConfirm: (v) => resolve(v),
-                    onCancel: () => resolve(null)
-                });
+            const activeSetId = setsLib?.getActiveId ? setsLib.getActiveId() : null;
+            const result = await window.KlassKitMediaInput.promptImageUrl({
+                title: 'Question Image URL',
+                currentUrl: currentImg,
+                toolId: 'quiz_maker',
+                setId: activeSetId
             });
-            if (val === null) return;
-            const trimmed = String(val).trim();
-            if (!trimmed) {
-                currentQuestions[idx].img = '';
-                saveData();
-                renderEditor();
-                return;
+            if (result === null) return;
+            if (!result) {
+                delete currentQuestions[idx].img;
+            } else {
+                currentQuestions[idx].img = result;
             }
-            const normalized = window.KlassKitMediaInput?.normalizeImageUrl(trimmed) || '';
-            if (!normalized) {
-                await showAlertModal('Please enter a valid http(s) or data image URL.', { title: 'Invalid URL', icon: 'alert-triangle', iconColor: 'pink' });
-                return;
-            }
-            currentQuestions[idx].img = normalized;
             saveData();
             renderEditor();
         }
@@ -1050,22 +1037,29 @@ What is the capital of France?
             const qImg = document.getElementById('question-image');
             const qFitContainer = document.getElementById('question-fit-container');
             const imgUrl = typeof q.img === 'string' ? q.img.trim() : '';
+            const hasQText = Boolean(q.q && q.q.trim());
+
             if (qImgWrap && qImg) {
+                qImgWrap.classList.toggle('hidden', !imgUrl);
+                qImgWrap.classList.toggle('flex', Boolean(imgUrl));
                 if (imgUrl) {
-                    qImgWrap.classList.remove('hidden');
                     if (window.KlassKitMediaInput) {
-                        window.KlassKitMediaInput.applyImgSrc(qImg, imgUrl);
+                        window.KlassKitMediaInput.applyImgSrc(qImg, imgUrl, {
+                            onLoad: () => {
+                                if (hasQText) fitText(qText, qFitContainer, 72, 18);
+                            }
+                        });
                     } else {
+                        qImg.onload = () => { if (hasQText) fitText(qText, qFitContainer, 72, 18); };
                         qImg.src = imgUrl;
                     }
                 } else {
-                    qImgWrap.classList.add('hidden');
+                    qImg.onload = null;
                     qImg.removeAttribute('src');
                 }
             }
 
             // Render question text (fill type uses special rendering)
-            const hasQText = Boolean(q.q && q.q.trim());
             if (qFitContainer) {
                 qFitContainer.classList.toggle('hidden', !hasQText && Boolean(imgUrl));
             }
