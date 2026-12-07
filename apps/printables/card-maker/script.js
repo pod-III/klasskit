@@ -11,7 +11,6 @@ let state = {
     orientation: "portrait",
     gridCols: 3,
     gridRows: 3,
-    cardGap: 0,
     imgHeight: 50,
     fontSize: 2,
     fontFamily: "fredoka",
@@ -22,13 +21,9 @@ let state = {
     autoFit: false,
     textAlign: "center",
     pictureOutline: "none",
-    cardStyle: "minimal",
-    cardRadius: "none",
-    cardTheme: "white",
+    cardPreset: "classic",
     textPosition: "bottom",
-    imageFit: "contain",
     guideStyle: "dashed",
-    guideWeight: "light",
     textDivider: "none",
     writingLines: "none",
     showLabels: true,
@@ -1170,21 +1165,15 @@ const FONT_FAMILY_MAP = {
     mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
 };
 
-const CARD_THEME_COLORS = {
-    white: '#ffffff',
-    cream: '#fefce8',
-    blue: '#eff6ff',
-    mint: '#ecfdf5',
-    pink: '#fdf2f8',
-    yellow: '#fef9c3',
-};
-
 const RAINBOW_CARD_COLORS = ['#eff6ff', '#ecfdf5', '#fef9c3', '#fdf2f8', '#f5f3ff', '#fff7ed'];
 
-const CARD_RADIUS_MAP = {
-    none: '0px',
-    md: '12px',
-    lg: '20px',
+const CARD_STYLE_PRESETS = {
+    classic: { cardStyle: 'minimal', cardRadius: '0px', cardGap: 0, cardTheme: '#ffffff' },
+    flashcard: { cardStyle: 'outlined', cardRadius: '12px', cardGap: 3, cardTheme: '#ffffff' },
+    brutalist: { cardStyle: 'brutalist', cardRadius: '12px', cardGap: 3, cardTheme: '#ffffff' },
+    ticket: { cardStyle: 'dashed', cardRadius: '12px', cardGap: 3, cardTheme: '#fefce8' },
+    pastel: { cardStyle: 'outlined', cardRadius: '16px', cardGap: 3, cardTheme: '#eff6ff' },
+    rainbow: { cardStyle: 'outlined', cardRadius: '12px', cardGap: 3, cardTheme: 'rainbow' },
 };
 
 function setActiveGroup(prefix, values, activeValue) {
@@ -1194,9 +1183,25 @@ function setActiveGroup(prefix, values, activeValue) {
     });
 }
 
+function setRightPanelTab(tab) {
+    const isMedia = tab !== 'style';
+    const mediaPane = document.getElementById('rtab-media');
+    const stylePane = document.getElementById('rtab-style');
+    const mediaBtn = document.getElementById('rtab-btn-media');
+    const styleBtn = document.getElementById('rtab-btn-style');
+    const titleEl = document.getElementById('right-panel-title');
+    const subEl = document.getElementById('right-panel-subtitle');
+
+    if (mediaPane) mediaPane.classList.toggle('hidden', !isMedia);
+    if (stylePane) stylePane.classList.toggle('hidden', isMedia);
+    if (mediaBtn) mediaBtn.classList.toggle('active', isMedia);
+    if (styleBtn) styleBtn.classList.toggle('active', !isMedia);
+    if (titleEl) titleEl.innerText = isMedia ? 'Images & Saves' : 'Style & Lines';
+    if (subEl) subEl.innerText = isMedia ? 'IndexedDB Vault' : 'Card & Print Presets';
+}
+
 function syncAllDesignUI() {
     setOrientation(state.orientation || 'portrait', false);
-    setCardGap(state.cardGap ?? 0, false);
     setImageSize(state.imgHeight ?? 50, false);
     setFontFamily(state.fontFamily || 'fredoka', false);
     setFontCase(state.fontCase || 'uppercase', false);
@@ -1204,13 +1209,9 @@ function syncAllDesignUI() {
     setFontSize(state.fontSize || 2, false);
     setTextAlign(state.textAlign || 'center', false);
     setPictureOutline(state.pictureOutline || 'none', false);
-    setCardStyle(state.cardStyle || 'minimal', false);
-    setCardRadius(state.cardRadius || 'none', false);
-    setCardTheme(state.cardTheme || 'white', false);
+    setCardPreset(state.cardPreset || 'classic', false);
     setTextPosition(state.textPosition || 'bottom', false);
-    setImageFit(state.imageFit || 'contain', false);
     setGuideStyle(state.guideStyle || 'dashed', false);
-    setGuideWeight(state.guideWeight || 'light', false);
     setTextDivider(state.textDivider || 'none', false);
     setWritingLines(state.writingLines || 'none', false);
     updateToggleUI();
@@ -1268,30 +1269,9 @@ function setLineHeight(lh, shouldSave = true) {
     if (shouldSave) saveState();
 }
 
-function setCardGap(gapMm, shouldSave = true) {
-    state.cardGap = Number(gapMm) || 0;
-    setActiveGroup('gap', [0, 3, 6], state.cardGap);
-    updateCardDisplay();
-    if (shouldSave) saveState();
-}
-
-function setCardStyle(style, shouldSave = true) {
-    state.cardStyle = style;
-    setActiveGroup('cardStyle', ['minimal', 'outlined', 'brutalist', 'dashed'], style);
-    updateCardDisplay();
-    if (shouldSave) saveState();
-}
-
-function setCardRadius(radius, shouldSave = true) {
-    state.cardRadius = radius;
-    setActiveGroup('radius', ['none', 'md', 'lg'], radius);
-    updateCardDisplay();
-    if (shouldSave) saveState();
-}
-
-function setCardTheme(theme, shouldSave = true) {
-    state.cardTheme = theme;
-    setActiveGroup('theme', ['white', 'cream', 'blue', 'mint', 'pink', 'yellow', 'rainbow'], theme);
+function setCardPreset(preset, shouldSave = true) {
+    state.cardPreset = CARD_STYLE_PRESETS[preset] ? preset : 'classic';
+    setActiveGroup('preset', ['classic', 'flashcard', 'brutalist', 'ticket', 'pastel', 'rainbow'], state.cardPreset);
     updateCardDisplay();
     if (shouldSave) saveState();
 }
@@ -1303,23 +1283,9 @@ function setTextPosition(pos, shouldSave = true) {
     if (shouldSave) saveState();
 }
 
-function setImageFit(fit, shouldSave = true) {
-    state.imageFit = fit;
-    setActiveGroup('fit', ['contain', 'cover'], fit);
-    updateCardDisplay();
-    if (shouldSave) saveState();
-}
-
 function setGuideStyle(style, shouldSave = true) {
     state.guideStyle = style;
-    setActiveGroup('guide', ['dashed', 'solid', 'dotted', 'crops', 'none'], style);
-    refreshAllPageGuides();
-    if (shouldSave) saveState();
-}
-
-function setGuideWeight(weight, shouldSave = true) {
-    state.guideWeight = weight;
-    setActiveGroup('guideW', ['light', 'medium', 'bold'], weight);
+    setActiveGroup('guide', ['dashed', 'solid', 'crops', 'none'], style);
     refreshAllPageGuides();
     if (shouldSave) saveState();
 }
@@ -1440,16 +1406,16 @@ function updateCardDisplay() {
     const isFullImg = state.imgHeight === 100;
     const isNoImg = state.imgHeight === 0;
     const isTextTop = state.textPosition === 'top';
-    const gapMm = Number(state.cardGap) || 0;
-    const cardStyle = state.cardStyle || 'minimal';
-    const cardRadius = CARD_RADIUS_MAP[state.cardRadius] || '0px';
-    const cardTheme = state.cardTheme || 'white';
+    const presetCfg = CARD_STYLE_PRESETS[state.cardPreset] || CARD_STYLE_PRESETS.classic;
+    const gapMm = presetCfg.cardGap;
+    const cardStyle = presetCfg.cardStyle;
+    const cardRadius = presetCfg.cardRadius;
+    const cardTheme = presetCfg.cardTheme;
     const fontFamilyCss = FONT_FAMILY_MAP[state.fontFamily] || FONT_FAMILY_MAP.fredoka;
     const fontCase = state.fontCase || 'uppercase';
     const fontWeight = state.fontBold === false ? '400' : '700';
     const fontStyle = state.fontItalic ? 'italic' : 'normal';
     const lineHeight = String(state.lineHeight ?? 1.1);
-    const imageFit = state.imageFit === 'cover' ? 'cover' : 'contain';
     const showLabels = state.showLabels !== false;
     const divider = state.textDivider || 'none';
     const writingLines = state.writingLines || 'none';
@@ -1512,8 +1478,7 @@ function updateCardDisplay() {
         card.style.borderRadius = cardRadius;
         card.style.backgroundColor = cardTheme === 'rainbow'
             ? RAINBOW_CARD_COLORS[idx % RAINBOW_CARD_COLORS.length]
-            : (CARD_THEME_COLORS[cardTheme] || '#ffffff');
-        // If full image or no image, remove padding for cleaner look (keep slight padding if framed)
+            : cardTheme;
         if (isFullImg || isNoImg) {
             card.style.padding = cardStyle === 'minimal' ? "0" : "6px";
         } else {
@@ -1522,9 +1487,9 @@ function updateCardDisplay() {
     });
 
     document.querySelectorAll(".image-preview").forEach((img) => {
-        img.classList.remove("cover", "contain");
-        img.classList.add(imageFit);
-        img.style.padding = isFullImg || imageFit === 'cover' ? "0" : "4px";
+        img.classList.remove("cover");
+        img.classList.add("contain");
+        img.style.padding = isFullImg ? "0" : "4px";
         if (state.pictureOutline === 'thick') {
             img.style.border = "4px solid var(--border-primary)";
             img.style.borderRadius = "8px";
@@ -1849,19 +1814,11 @@ function renderSinglePage(pageIndex, pageData) {
     pagesContainer.appendChild(wrapper);
 }
 
-const GUIDE_WEIGHT_MAP = {
-    light: { width: '0.5pt', color: 'rgba(30, 41, 59, 0.3)', cropColor: 'rgba(30, 41, 59, 0.45)' },
-    medium: { width: '1pt', color: 'rgba(30, 41, 59, 0.58)', cropColor: 'rgba(30, 41, 59, 0.7)' },
-    bold: { width: '1.5pt', color: 'rgba(30, 41, 59, 0.85)', cropColor: 'rgba(30, 41, 59, 0.95)' },
-};
-
 function renderPageGuides(a4Page, cols, rows) {
     a4Page.querySelectorAll('.guide-line, .crop-mark').forEach((el) => el.remove());
 
     const guideStyle = state.guideStyle || 'dashed';
     if (guideStyle === 'none') return;
-
-    const weight = GUIDE_WEIGHT_MAP[state.guideWeight] || GUIDE_WEIGHT_MAP.light;
 
     if (guideStyle === 'crops') {
         for (let c = 1; c < cols; c++) {
@@ -1870,7 +1827,7 @@ function renderPageGuides(a4Page, cols, rows) {
                 mark.className = "crop-mark";
                 mark.style.left = `${(c / cols) * 100}%`;
                 mark.style.top = `${(r / rows) * 100}%`;
-                mark.style.color = weight.cropColor;
+                mark.style.color = 'rgba(30, 41, 59, 0.55)';
                 a4Page.appendChild(mark);
             }
         }
@@ -1881,18 +1838,18 @@ function renderPageGuides(a4Page, cols, rows) {
         const line = document.createElement("div");
         line.className = "guide-line guide-v";
         line.style.left = `${(i / cols) * 100}%`;
-        line.style.borderRightWidth = weight.width;
+        line.style.borderRightWidth = '0.75pt';
         line.style.borderRightStyle = guideStyle;
-        line.style.borderRightColor = weight.color;
+        line.style.borderRightColor = 'rgba(30, 41, 59, 0.38)';
         a4Page.appendChild(line);
     }
     for (let i = 1; i < rows; i++) {
         const line = document.createElement("div");
         line.className = "guide-line guide-h";
         line.style.top = `${(i / rows) * 100}%`;
-        line.style.borderBottomWidth = weight.width;
+        line.style.borderBottomWidth = '0.75pt';
         line.style.borderBottomStyle = guideStyle;
-        line.style.borderBottomColor = weight.color;
+        line.style.borderBottomColor = 'rgba(30, 41, 59, 0.38)';
         a4Page.appendChild(line);
     }
 }
@@ -1978,7 +1935,6 @@ async function resetTool() {
             orientation: "portrait",
             gridCols: 3,
             gridRows: 3,
-            cardGap: 0,
             imgHeight: 50,
             fontSize: 2,
             fontFamily: "fredoka",
@@ -1989,13 +1945,9 @@ async function resetTool() {
             autoFit: false,
             textAlign: "center",
             pictureOutline: "none",
-            cardStyle: "minimal",
-            cardRadius: "none",
-            cardTheme: "white",
+            cardPreset: "classic",
             textPosition: "bottom",
-            imageFit: "contain",
             guideStyle: "dashed",
-            guideWeight: "light",
             textDivider: "none",
             writingLines: "none",
             showLabels: true,

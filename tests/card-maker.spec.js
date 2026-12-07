@@ -101,3 +101,63 @@ test('reports image storage and workspace write failures', async ({ page }) => {
   await page.locator('#gridSelect').selectOption('2,2');
   await expect(page.locator('#toast-container')).toContainText('Could not save this workspace locally');
 });
+
+test('font, card style, line, and label controls apply and persist', async ({ page }) => {
+  const firstCard = page.locator('.brutalist-card').first();
+  const firstText = firstCard.locator('.text-container [contenteditable]');
+  const firstTextBox = firstCard.locator('.text-container');
+
+  // Font controls in left sidebar: family, case, bold/italic
+  await page.locator('#fontFamilySelect').selectOption('patrick');
+  await page.locator('#case-lowercase').click();
+  await page.locator('#btnFontBold').click(); // toggle off -> 400
+  await page.locator('#btnFontItalic').click(); // toggle on -> italic
+
+  await expect(firstText).toHaveCSS('text-transform', 'lowercase');
+  await expect(firstText).toHaveCSS('font-weight', '400');
+  await expect(firstText).toHaveCSS('font-style', 'italic');
+  await expect(firstText).toHaveCSS('font-family', /Patrick Hand/);
+
+  // Switch right panel to Style & Lines tab
+  await page.locator('#rtab-btn-style').click();
+  await expect(page.locator('#rtab-style')).toBeVisible();
+
+  // Curated Card Style Set preset
+  await page.locator('#preset-brutalist').click();
+  await expect(firstCard).toHaveClass(/card-style-brutalist/);
+  await expect(firstCard).toHaveCSS('border-radius', '12px');
+
+  await page.locator('#preset-ticket').click();
+  await expect(firstCard).toHaveClass(/card-style-dashed/);
+  await expect(firstCard).toHaveCSS('background-color', 'rgb(254, 252, 232)');
+
+  // Line controls: crop marks, divider, writing lines, line spacing, text position
+  await page.locator('#guide-crops').click();
+  await expect(page.locator('.crop-mark')).toHaveCount(4); // (3-1)*(3-1)
+  await expect(page.locator('.guide-line')).toHaveCount(0);
+
+  await page.locator('#divider-dashed').click();
+  await page.locator('#wlines-ruled').click();
+  await page.getByRole('button', { name: 'Relaxed' }).click();
+  await page.locator('#pos-top').click();
+  await expect(firstTextBox).toHaveClass(/wlines-ruled/);
+  await expect(firstCard).toHaveCSS('flex-direction', 'column-reverse');
+
+  // Auto-number labels
+  await page.getByRole('button', { name: '1,2,3 Auto' }).click();
+  await expect(page.locator('.card-label-input').nth(0)).toHaveText('1');
+  await expect(page.locator('.card-label-input').nth(8)).toHaveText('9');
+
+  // Wait for IDB write and verify persistence after reload
+  await expect.poll(() => page.evaluate(async () => {
+    await pendingStateWrite;
+    const saved = await dbGet('cardMakerState');
+    return saved && saved.fontCase === 'lowercase' && saved.cardPreset === 'ticket' && saved.guideStyle === 'crops';
+  })).toBe(true);
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.brutalist-card').first()).toHaveClass(/card-style-dashed/);
+  await expect(page.locator('.brutalist-card .text-container [contenteditable]').first()).toHaveCSS('text-transform', 'lowercase');
+  await expect(page.locator('.crop-mark')).toHaveCount(4);
+  await expect(page.locator('.card-label-input').nth(0)).toHaveText('1');
+});

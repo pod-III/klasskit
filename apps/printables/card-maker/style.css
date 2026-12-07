@@ -585,51 +585,37 @@ select:focus-visible {
     transform: translateX(20px);
 }
 
-/* Sidebar Collapsible Sections */
-.sidebar-summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    cursor: pointer;
-    list-style: none;
-    user-select: none;
-    padding: 0.15rem 0;
+/* Right Panel Switcher Tabs */
+.rtab-btn {
+    color: #64748b;
+    background: transparent;
 }
 
-.sidebar-summary::-webkit-details-marker {
-    display: none;
+.dark .rtab-btn {
+    color: #94a3b8;
 }
 
-.summary-chevron {
-    transition: transform 0.2s ease;
-}
-
-.sidebar-section[open] > .sidebar-summary .summary-chevron {
-    transform: rotate(180deg);
-}
-
-/* Card Tint Swatches */
-.card-swatch-btn {
-    width: 26px;
-    height: 26px;
-    border-radius: 9999px;
-    border: 2px solid #1e293b;
-    cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+.rtab-btn.active {
+    background: #1ea7fd;
+    color: #ffffff;
     box-shadow: 2px 2px 0px #1e293b;
 }
 
-.dark .card-swatch-btn {
-    border-color: #94a3b8;
+.dark .rtab-btn.active {
     box-shadow: 2px 2px 0px #000000;
 }
 
-.card-swatch-btn:hover {
-    transform: translateY(-1px);
+.card-preset-btn.active {
+    background-color: #1e293b !important;
+    color: #ffffff !important;
 }
 
-.card-swatch-btn.active {
-    outline: 3px solid #1ea7fd;
-    outline-offset: 2px;
-    transform: scale(1.08);
+.dark .card-preset-btn.active {
+    background-color: #1ea7fd !important;
+    border-color: #ffffff !important;
+    color: #ffffff !important;
+}
+
+.card-preset-btn.active .preset-sub {
+    color: rgba(255, 255, 255, 0.85) !important;
 }
