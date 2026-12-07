@@ -95,6 +95,7 @@ const QuizBlock = (function() {
                 return {
                     q: typeof src.q === 'string' ? src.q : "Edit Me",
                     a: typeof src.a === 'string' ? src.a : "Answer",
+                    img: typeof src.img === 'string' ? src.img : "",
                     points: typeof src.points === 'number' && !isNaN(src.points) ? src.points : defaultPts,
                     bonus: Boolean(src.bonus)
                 };
@@ -247,6 +248,8 @@ const QuizBlock = (function() {
         play: {
             q: document.getElementById('view-question'),
             a: document.getElementById('view-answer'),
+            imgWrap: document.getElementById('play-image-wrap'),
+            img: document.getElementById('play-image'),
             text: document.getElementById('play-text'),
             answer: document.getElementById('play-answer'),
             cat: document.getElementById('play-cat'),
@@ -261,6 +264,12 @@ const QuizBlock = (function() {
         inputs: {
             q: document.getElementById('edit-q'),
             a: document.getElementById('edit-a'),
+            imgFile: document.getElementById('edit-img-file'),
+            imgUploadBtn: document.getElementById('edit-img-upload-btn'),
+            imgClearBtn: document.getElementById('edit-img-clear-btn'),
+            imgPreviewWrap: document.getElementById('edit-img-preview-wrap'),
+            imgPreview: document.getElementById('edit-img-preview'),
+            imgUrl: document.getElementById('edit-img-url'),
             points: document.getElementById('edit-points'),
             bonus: document.getElementById('edit-bonus'),
             visited: document.getElementById('edit-visited'),
@@ -374,6 +383,7 @@ const QuizBlock = (function() {
                 points: playModalState.points,
                 q: playModalState.open ? playModalState.q : '',
                 a: playModalState.open && playModalState.answerRevealed ? playModalState.a : '',
+                img: playModalState.open ? (playModalState.img || '') : '',
                 bonus: playModalState.bonus
             }
         });
@@ -592,6 +602,7 @@ const QuizBlock = (function() {
             els.play.points.textContent = `$${play.points || 100}`;
             els.play.text.textContent = play.q || '';
             els.play.answer.textContent = play.a || '';
+            setPlayImage(play.img || '');
             if (els.play.bonusBadge) {
                 els.play.bonusBadge.classList.toggle('hidden', !play.bonus);
             }
@@ -670,6 +681,7 @@ const QuizBlock = (function() {
 
         state = normalizeState(state);
         setupKeyboardShortcuts();
+        bindEditImageEvents();
         safeCreateIcons();
 
         // Fetch presets first
@@ -1703,6 +1715,7 @@ const QuizBlock = (function() {
 
         els.inputs.q.value = cell.q === "Edit Me" ? "" : cell.q;
         els.inputs.a.value = cell.a === "Answer" ? "" : cell.a;
+        setEditImage(cell.img || '');
         if (els.inputs.points) els.inputs.points.value = points;
         if (els.inputs.bonus) els.inputs.bonus.checked = Boolean(cell.bonus);
         if (els.inputs.visited) els.inputs.visited.checked = Boolean(state.visited[r][c]);
@@ -1732,6 +1745,7 @@ const QuizBlock = (function() {
         state.questions[r][c] = {
             q: rawQ || "Edit Me",
             a: rawA || "Answer",
+            img: currentEditImg || "",
             points: !isNaN(rawPts) && rawPts >= 0 ? rawPts : defaultPts,
             bonus: Boolean(els.inputs.bonus && els.inputs.bonus.checked)
         };
@@ -1762,6 +1776,103 @@ const QuizBlock = (function() {
         const nextC = nextFlat % cols;
 
         openEditModalForTile(nextR, nextC);
+    }
+
+    let currentEditImg = '';
+
+    function setPlayImage(url) {
+        if (!els.play.imgWrap || !els.play.img) return;
+        const clean = typeof url === 'string' ? url.trim() : '';
+        if (!clean) {
+            els.play.imgWrap.classList.add('hidden');
+            els.play.img.removeAttribute('src');
+            return;
+        }
+        els.play.imgWrap.classList.remove('hidden');
+        if (window.KlassKitMediaInput) {
+            window.KlassKitMediaInput.applyImgSrc(els.play.img, clean);
+        } else {
+            els.play.img.src = clean;
+        }
+    }
+
+    function setEditImage(url) {
+        const clean = typeof url === 'string' ? url.trim() : '';
+        currentEditImg = clean;
+        if (els.inputs.imgUrl) {
+            els.inputs.imgUrl.value = clean.startsWith('data:') ? '' : clean;
+            els.inputs.imgUrl.placeholder = clean.startsWith('data:')
+                ? 'Uploaded image attached (paste URL to replace)'
+                : 'Or paste an image URL (https://...)...';
+        }
+        if (els.inputs.imgClearBtn) {
+            els.inputs.imgClearBtn.classList.toggle('hidden', !clean);
+        }
+        if (els.inputs.imgPreviewWrap && els.inputs.imgPreview) {
+            if (clean) {
+                els.inputs.imgPreviewWrap.classList.remove('hidden');
+                if (window.KlassKitMediaInput) {
+                    window.KlassKitMediaInput.applyImgSrc(els.inputs.imgPreview, clean);
+                } else {
+                    els.inputs.imgPreview.src = clean;
+                }
+            } else {
+                els.inputs.imgPreviewWrap.classList.add('hidden');
+                els.inputs.imgPreview.removeAttribute('src');
+            }
+        }
+    }
+
+    function clearEditImage() {
+        setEditImage('');
+        if (els.inputs.imgFile) els.inputs.imgFile.value = '';
+    }
+
+    function bindEditImageEvents() {
+        if (els.inputs.imgFile) {
+            els.inputs.imgFile.addEventListener('change', async () => {
+                const file = els.inputs.imgFile.files && els.inputs.imgFile.files[0];
+                if (!file) return;
+                const btn = els.inputs.imgUploadBtn;
+                const origHTML = btn ? btn.innerHTML : '';
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Uploading...';
+                    safeCreateIcons();
+                }
+                try {
+                    const url = await window.KlassKitMediaInput.uploadFile(file, {
+                        toolId: 'quiz_block',
+                        setId: state.activeGameId || (setsLib?.getActiveId && setsLib.getActiveId()) || null
+                    });
+                    setEditImage(url);
+                    showToast('Image attached!', 'bg-brand-green');
+                } catch (err) {
+                    console.error('Image upload failed:', err);
+                    showToast(err.message || 'Could not upload image.', 'bg-brand-pink');
+                } finally {
+                    els.inputs.imgFile.value = '';
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = origHTML;
+                        safeCreateIcons();
+                    }
+                }
+            });
+        }
+        if (els.inputs.imgUrl) {
+            els.inputs.imgUrl.addEventListener('input', () => {
+                const val = els.inputs.imgUrl.value.trim();
+                if (!val) {
+                    setEditImage('');
+                    return;
+                }
+                const normalized = window.KlassKitMediaInput?.normalizeImageUrl(val) || '';
+                if (normalized) {
+                    setEditImage(normalized);
+                }
+            });
+        }
     }
 
     function closeEditModal() {
@@ -1817,6 +1928,7 @@ const QuizBlock = (function() {
         els.play.points.textContent = `$${points}`;
         els.play.text.textContent = data.q;
         els.play.answer.textContent = data.a;
+        setPlayImage(data.img || '');
 
         if (els.play.bonusBadge) {
             els.play.bonusBadge.classList.toggle('hidden', !data.bonus);
@@ -1830,6 +1942,7 @@ const QuizBlock = (function() {
             points,
             q: data.q,
             a: data.a,
+            img: data.img || '',
             bonus: Boolean(data.bonus)
         };
 
@@ -2498,6 +2611,7 @@ const QuizBlock = (function() {
         editScore,
         modScore,
         saveEdit,
+        clearEditImage,
         navigateEditTile,
         closeEditModal,
         openPlayModal,

@@ -16,11 +16,13 @@
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
     <!-- Confetti -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
     <!-- Supabase Auth -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script src="/supabase.js"></script>
     <script src="../../../components/input-modal.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/media-input.js"></script>
     <script src="../../../components/sets-library.js"></script>
     <link rel="stylesheet" href="style.css">
   <script defer src="/js/analytics.js"></script>
@@ -229,9 +231,13 @@
                         <span id="question-tag" class="inline-flex items-center gap-1.5 bg-pink text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-lg border-2 border-dark shadow-hard-sm">#1 · MC</span>
                     </div>
 
-                    <!-- Question text — expands to fill, auto-fits text size -->
-                    <div class="flex-[2] flex items-center justify-center px-5 md:px-10 py-2 min-h-0 overflow-hidden">
-                        <div class="autofit-container" id="question-fit-container">
+                    <!-- Question text & optional image — expands to fill, auto-fits text size -->
+                    <div id="question-stage" class="flex-[2] flex flex-col md:flex-row items-center justify-center gap-3 md:gap-6 px-5 md:px-10 py-2 min-h-0 overflow-hidden">
+                        <div id="question-image-wrap" class="hidden shrink-0 max-w-full md:max-w-[42%] flex items-center justify-center">
+                            <img id="question-image" alt="Question visual"
+                                class="max-h-[22vh] md:max-h-[26vh] w-auto max-w-full rounded-xl border-2 border-dark dark:border-slate-600 shadow-hard-sm object-contain bg-white dark:bg-slate-900">
+                        </div>
+                        <div class="autofit-container flex-1 min-w-0" id="question-fit-container">
                             <h3 id="question-text"
                                 class="font-heading leading-tight tracking-normal text-dark dark:text-white text-center w-full">
                                 Loading question...</h3>

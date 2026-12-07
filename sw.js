@@ -32,6 +32,7 @@ const PRE_CACHE_ASSETS = [
   './components/input-modal.js',
   './components/bulk-import-modal.js',
   './components/media-manager.js',
+  './components/media-input.js',
   './components/sets-library.js',
   './css/tailwind.generated.css',
   './css/base.css',

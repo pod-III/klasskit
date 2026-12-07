@@ -292,10 +292,33 @@
                             <button onclick="removeQuestion(${idx})" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-pink hover:bg-pink/10 shrink-0" title="Remove Question"><i data-lucide="x" class="w-4 h-4"></i></button>
                         </div>
                     </div>
-                    <div class="px-5 pt-3 pb-2">
+                    <div class="px-5 pt-3 pb-2 space-y-2.5">
                         <textarea oninput="updateQuestion(${idx},'q',this.value)"
                             placeholder="${type === 'fill' ? 'Type sentence with ___ for the blank…' : 'Type your question here…'}"
                             class="w-full bg-white dark:bg-slate-900 border-2 border-dark/20 dark:border-slate-600 rounded-xl px-4 py-3 font-bold text-base text-dark dark:text-white focus:outline-none focus:border-blue dark:focus:border-blue shadow-inner resize-none transition-colors" rows="2">${q.q}</textarea>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="file" id="q-img-file-${idx}" accept="image/*" class="hidden" onchange="uploadQuestionImage(${idx}, this)">
+                            ${q.img ? `
+                                <div class="flex items-center gap-2 bg-white dark:bg-slate-900 border-2 border-dark/20 dark:border-slate-600 rounded-xl p-1.5 pr-2.5">
+                                    <img data-q-img-preview="${idx}" alt="Question visual" class="w-10 h-10 rounded-lg border border-dark/20 object-cover bg-slate-50 dark:bg-slate-800 shrink-0">
+                                    <span class="text-[11px] font-bold text-slate-500 dark:text-slate-300 max-w-[140px] truncate">${q.img.startsWith('data:') ? 'Uploaded image' : escapeHtml(q.img)}</span>
+                                    <button type="button" onclick="document.getElementById('q-img-file-${idx}').click()" class="text-[10px] font-black uppercase text-blue hover:underline px-1">Replace</button>
+                                    <button type="button" onclick="promptQuestionImageUrl(${idx})" class="text-[10px] font-black uppercase text-slate-500 hover:text-blue px-1">URL</button>
+                                    <button type="button" onclick="removeQuestionImage(${idx})" class="w-5 h-5 rounded-md bg-pink/15 text-pink hover:bg-pink hover:text-white flex items-center justify-center transition-colors" title="Remove image">
+                                        <i data-lucide="x" class="w-3 h-3"></i>
+                                    </button>
+                                </div>
+                            ` : `
+                                <button type="button" id="q-img-btn-${idx}" onclick="document.getElementById('q-img-file-${idx}').click()"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border-2 border-dark/15 dark:border-slate-600 bg-white dark:bg-slate-900 hover:border-blue text-[11px] font-extrabold text-slate-600 dark:text-slate-300 transition-colors">
+                                    <i data-lucide="image-plus" class="w-3.5 h-3.5 text-blue"></i> Add Image
+                                </button>
+                                <button type="button" onclick="promptQuestionImageUrl(${idx})"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border-2 border-dark/15 dark:border-slate-600 bg-white dark:bg-slate-900 hover:border-blue text-[11px] font-extrabold text-slate-600 dark:text-slate-300 transition-colors">
+                                    <i data-lucide="link" class="w-3.5 h-3.5 text-slate-400"></i> Image URL
+                                </button>
+                            `}
+                        </div>
                     </div>
                     ${editorBodyHTML(q, idx)}
                     <div class="px-5 pb-4">
@@ -310,10 +333,90 @@
                 container.appendChild(card);
             });
             lucide.createIcons();
+            if (window.KlassKitMediaInput) {
+                currentQuestions.forEach((q, idx) => {
+                    if (!q.img) return;
+                    const imgEl = container.querySelector(`[data-q-img-preview="${idx}"]`);
+                    if (imgEl) window.KlassKitMediaInput.applyImgSrc(imgEl, q.img);
+                });
+            }
         }
 
         function updateQuestion(idx, field, val) { currentQuestions[idx][field] = val; saveData(); }
         function updateOption(qIdx, oIdx, val) { currentQuestions[qIdx].o[oIdx] = val; saveData(); }
+
+        async function uploadQuestionImage(idx, fileInput) {
+            const file = fileInput?.files?.[0];
+            if (!file || !currentQuestions[idx]) return;
+            const btn = document.getElementById(`q-img-btn-${idx}`);
+            const origHTML = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Uploading...';
+                lucide.createIcons();
+            }
+            try {
+                const activeSetId = setsLib?.getActiveId ? setsLib.getActiveId() : null;
+                const url = await window.KlassKitMediaInput.uploadFile(file, {
+                    toolId: 'quiz_maker',
+                    setId: activeSetId
+                });
+                currentQuestions[idx].img = url;
+                saveData();
+                renderEditor();
+            } catch (err) {
+                console.error('Image upload failed:', err);
+                await showAlertModal(err.message || 'Could not upload image.', { title: 'Upload Failed', icon: 'alert-triangle', iconColor: 'pink' });
+            } finally {
+                if (fileInput) fileInput.value = '';
+                if (btn && btn.isConnected) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHTML;
+                    lucide.createIcons();
+                }
+            }
+        }
+
+        async function promptQuestionImageUrl(idx) {
+            if (!currentQuestions[idx]) return;
+            const currentImg = currentQuestions[idx].img || '';
+            const val = await new Promise((resolve) => {
+                showInputModal({
+                    title: 'Question Image URL',
+                    description: 'Paste a direct image URL (https://...) or leave empty to clear.',
+                    defaultValue: currentImg.startsWith('data:') ? '' : currentImg,
+                    placeholder: 'https://example.com/picture.jpg',
+                    icon: 'image',
+                    iconColor: 'blue',
+                    confirmText: 'Save Image',
+                    onConfirm: (v) => resolve(v),
+                    onCancel: () => resolve(null)
+                });
+            });
+            if (val === null) return;
+            const trimmed = String(val).trim();
+            if (!trimmed) {
+                currentQuestions[idx].img = '';
+                saveData();
+                renderEditor();
+                return;
+            }
+            const normalized = window.KlassKitMediaInput?.normalizeImageUrl(trimmed) || '';
+            if (!normalized) {
+                await showAlertModal('Please enter a valid http(s) or data image URL.', { title: 'Invalid URL', icon: 'alert-triangle', iconColor: 'pink' });
+                return;
+            }
+            currentQuestions[idx].img = normalized;
+            saveData();
+            renderEditor();
+        }
+
+        function removeQuestionImage(idx) {
+            if (!currentQuestions[idx]) return;
+            delete currentQuestions[idx].img;
+            saveData();
+            renderEditor();
+        }
 
         function getQuizWorkspace() {
             return {
@@ -386,7 +489,7 @@
                     const cnt = Array.isArray(s.questions) ? s.questions.filter(q => isQuestionValid(q)).length : 0;
                     return `${cnt} question${cnt === 1 ? '' : 's'}`;
                 },
-                isWorkspacePristine: (ws) => !Array.isArray(ws?.questions) || ws.questions.every(q => !q.q?.trim()),
+                isWorkspacePristine: (ws) => !Array.isArray(ws?.questions) || ws.questions.every(q => !q.q?.trim() && !q.img?.trim()),
                 applyWorkspace: applyQuizWorkspace,
                 createBlankWorkspace: async () => {
                     isHydrating = true;
@@ -844,7 +947,9 @@ What is the capital of France?
         }
 
         function isQuestionValid(q) {
-            if (!q.q || !q.q.trim()) return false;
+            const hasText = Boolean(q.q && q.q.trim());
+            const hasImg = Boolean(q.img && q.img.trim());
+            if (!hasText && !hasImg) return false;
             const type = getQType(q);
             if (type === 'text') return (q.answers || []).some(a => a.trim());
             if (type === 'order') return (q.items || []).filter(i => i.trim()).length >= 2;
@@ -940,16 +1045,41 @@ What is the capital of France?
             const container = document.getElementById('options-container');
             container.innerHTML = '';
 
+            // Render optional question image
+            const qImgWrap = document.getElementById('question-image-wrap');
+            const qImg = document.getElementById('question-image');
+            const qFitContainer = document.getElementById('question-fit-container');
+            const imgUrl = typeof q.img === 'string' ? q.img.trim() : '';
+            if (qImgWrap && qImg) {
+                if (imgUrl) {
+                    qImgWrap.classList.remove('hidden');
+                    if (window.KlassKitMediaInput) {
+                        window.KlassKitMediaInput.applyImgSrc(qImg, imgUrl);
+                    } else {
+                        qImg.src = imgUrl;
+                    }
+                } else {
+                    qImgWrap.classList.add('hidden');
+                    qImg.removeAttribute('src');
+                }
+            }
+
             // Render question text (fill type uses special rendering)
+            const hasQText = Boolean(q.q && q.q.trim());
+            if (qFitContainer) {
+                qFitContainer.classList.toggle('hidden', !hasQText && Boolean(imgUrl));
+            }
             if (type === 'fill') {
                 const parts = escapeHtml(q.q || '').split(/___+/);
                 qText.innerHTML = parts.map((p, i) => i < parts.length - 1
                     ? `${p}<span class="fill-blank" id="fill-blank-display">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>`
                     : p).join('');
             } else {
-                qText.textContent = q.q || "Battle Ready?";
+                qText.textContent = hasQText ? q.q : (imgUrl ? '' : "Battle Ready?");
             }
-            fitText(qText, document.getElementById('question-fit-container'), 72, 18);
+            if (hasQText || !imgUrl) {
+                fitText(qText, qFitContainer, 72, 18);
+            }
 
             switch (type) {
                 case 'tf': renderTFPlay(q, container); break;
@@ -1442,6 +1572,7 @@ What is the capital of France?
             const safeQuestion = {
                 type: qType,
                 q: q.q || '',
+                img: q.img || '',
                 o: (qType === 'mc' || qType === 'fill') ? (q.o || []) : [],
                 shuffledOrder: qType === 'order' ? currentShuffledOrder.map(item => ({ text: item.text })) : null
             };
@@ -1576,7 +1707,7 @@ What is the capital of France?
                 isAnswering = !!msg.isAnswering;
 
                 const orderSig = msg.question.shuffledOrder ? msg.question.shuffledOrder.map(x => x.text).join('|') : '';
-                const stepKey = `${currentStep}:${msg.total}:${msg.question.type}:${msg.question.q}:${orderSig}`;
+                const stepKey = `${currentStep}:${msg.total}:${msg.question.type}:${msg.question.q}:${msg.question.img || ''}:${orderSig}`;
                 if (stepKey !== lastRenderedStepKey) {
                     renderDots();
                     showQuestion();

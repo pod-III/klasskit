@@ -168,7 +168,8 @@
             allowSteal: true,
             enabledTraps: TRAPS.map(t => t.id),
             enabledGifts: GIFTS.map(g => g.id),
-            questionsText: questionsToText(FALLBACK_DEFAULT_Q)
+            questionsText: questionsToText(FALLBACK_DEFAULT_Q),
+            questions: FALLBACK_DEFAULT_Q.map(it => ({ q: it.q, a: it.a, img: it.img || '' }))
         },
         game: null, // Active game object
         timer: {
@@ -341,9 +342,50 @@
                 const parts = line.split('|');
                 const q = parts[0].trim();
                 const a = parts.slice(1).join('|').trim();
-                return { q, a };
+                return { q, a, img: '' };
             })
             .filter(item => item.q.length > 0);
+    }
+
+    function normalizeQuestionItem(item) {
+        return {
+            q: String(item?.q || '').trim(),
+            a: String(item?.a || '').trim(),
+            img: String(item?.img || '').trim()
+        };
+    }
+
+    function getSetupQuestions(cfg = state.setup) {
+        if (Array.isArray(cfg?.questions)) {
+            return cfg.questions
+                .map(normalizeQuestionItem)
+                .filter(it => it.q.length > 0 || it.a.length > 0 || it.img.length > 0);
+        }
+        return parseQuestionsText(cfg?.questionsText || '');
+    }
+
+    function setSetupQuestions(items) {
+        const normalized = (Array.isArray(items) ? items : [])
+            .map(normalizeQuestionItem)
+            .filter(it => it.q.length > 0 || it.a.length > 0 || it.img.length > 0);
+        state.setup.questions = normalized;
+        state.setup.questionsText = questionsToText(normalized);
+        return normalized;
+    }
+
+    function syncQuestionsFromText(rawText) {
+        const prev = getSetupQuestions();
+        const parsed = parseQuestionsText(rawText);
+        const merged = parsed.map((item, idx) => {
+            const byIndex = prev[idx];
+            if (byIndex && byIndex.img && (byIndex.q === item.q || parsed.length === prev.length)) {
+                return { ...item, img: byIndex.img };
+            }
+            const byText = prev.find(p => p.img && p.q === item.q);
+            return byText ? { ...item, img: byText.img } : item;
+        });
+        state.setup.questions = merged;
+        state.setup.questionsText = String(rawText || '');
     }
 
     function showToast(message, toneClass = 'bg-dark text-white dark:bg-slate-800') {
@@ -474,6 +516,11 @@
             }
             if (src.setup && typeof src.setup === 'object') {
                 state.setup = { ...state.setup, ...src.setup };
+                if (Array.isArray(src.setup.questions)) {
+                    setSetupQuestions(src.setup.questions);
+                } else {
+                    setSetupQuestions(parseQuestionsText(state.setup.questionsText || ''));
+                }
             }
             if (ctx?.record?.title) {
                 state.setup.title = ctx.record.title;
@@ -553,7 +600,7 @@
                     traps: Math.max(0, parseInt(s.traps, 10) || 0),
                     gifts: Math.max(0, parseInt(s.gifts, 10) || 0),
                     timerSec: parseInt(s.timerSec, 10) || 0,
-                    questions: parseQuestionsText(s.questionsText || '')
+                    questions: getSetupQuestions(s).map(it => it.img ? { q: it.q, a: it.a, img: it.img } : { q: it.q, a: it.a })
                 };
             },
             deserializeSet: (rec) => ({
@@ -565,11 +612,14 @@
                     traps: typeof rec.traps === 'number' ? Math.max(0, rec.traps) : state.setup.traps,
                     gifts: typeof rec.gifts === 'number' ? Math.max(0, rec.gifts) : state.setup.gifts,
                     timerSec: typeof rec.timerSec === 'number' ? rec.timerSec : state.setup.timerSec,
+                    questions: (Array.isArray(rec.questions) ? rec.questions : []).map(normalizeQuestionItem),
                     questionsText: questionsToText(Array.isArray(rec.questions) ? rec.questions : [])
                 }
             }),
             getSetMeta: (s) => `${Array.isArray(s.questions) ? s.questions.length : 0} Qs · ${s.pts || 10} pts`,
             isWorkspacePristine: (ws) => {
+                const qs = getSetupQuestions(ws?.setup);
+                if (qs.some(it => it.img)) return false;
                 const qText = ws?.setup?.questionsText || '';
                 return !qText.trim() || qText.trim() === questionsToText(FALLBACK_DEFAULT_Q).trim();
             },
@@ -579,7 +629,7 @@
                 try {
                     state.activeSetId = null;
                     state.setup.title = 'New Custom Set';
-                    state.setup.questionsText = '';
+                    setSetupQuestions([]);
                     renderSetup();
                     if (state.editorMode === 'text' && els.inputQuestionsText) {
                         els.inputQuestionsText.focus();
@@ -723,7 +773,7 @@
         if (typeof setObj.traps === 'number') state.setup.traps = Math.max(0, setObj.traps);
         if (typeof setObj.gifts === 'number') state.setup.gifts = Math.max(0, setObj.gifts);
         if (typeof setObj.timerSec === 'number') state.setup.timerSec = setObj.timerSec;
-        state.setup.questionsText = questionsToText(setObj.questions || []);
+        setSetupQuestions(setObj.questions || []);
 
         if (setsLib && !isHydrating) {
             setsLib.detachActiveSet();
@@ -938,7 +988,7 @@
     }
 
     function updateTileCountsSummary() {
-        const qs = parseQuestionsText(state.setup.questionsText);
+        const qs = getSetupQuestions();
         const plan = buildTileGenerationPlan(qs, false);
         const total = plan.totalTiles;
         els.qCountBadge.textContent = `${qs.length} Question${qs.length === 1 ? '' : 's'}`;
@@ -997,14 +1047,7 @@
     }
 
     function renderVisualCards() {
-        const rawLines = String(state.setup.questionsText || '').replace(/\r\n/g, '\n').split('\n');
-        const rows = rawLines
-            .map(l => l.trim())
-            .filter(Boolean)
-            .map(line => {
-                const parts = line.split('|');
-                return { q: parts[0].trim(), a: parts.slice(1).join('|').trim() };
-            });
+        const rows = getSetupQuestions();
 
         if (rows.length === 0) {
             els.visualCardsList.innerHTML = `
@@ -1024,8 +1067,31 @@
                     class="input-chunky flex-1 px-3 py-1.5 text-sm font-bold bg-white dark:bg-slate-900 border-dark dark:border-slate-600">
                 <input type="text" data-card-field="a" data-card-idx="${idx}" value="${esc(row.a)}"
                     placeholder="Answer (optional)"
-                    class="input-chunky sm:w-48 px-3 py-1.5 text-sm font-bold bg-white dark:bg-slate-900 border-dark dark:border-slate-600">
-                <div class="flex items-center gap-1 justify-end">
+                    class="input-chunky sm:w-44 px-3 py-1.5 text-sm font-bold bg-white dark:bg-slate-900 border-dark dark:border-slate-600">
+                <div class="flex items-center gap-1.5 justify-end shrink-0">
+                    <input type="file" accept="image/*" class="hidden" data-card-file="${idx}">
+                    ${row.img ? `
+                        <div class="relative group/thumb shrink-0">
+                            <img data-card-img-preview="${idx}" alt="Question visual"
+                                class="w-9 h-9 rounded-lg border-2 border-dark dark:border-slate-500 object-cover bg-white dark:bg-slate-900 cursor-pointer"
+                                data-card-img-upload="${idx}" title="Click to replace image">
+                            <button type="button" data-card-img-del="${idx}"
+                                class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-pink text-white border border-dark flex items-center justify-center shadow-sm hover:scale-110 transition-transform"
+                                title="Remove image">
+                                <i data-lucide="x" class="w-2.5 h-2.5 stroke-[3]"></i>
+                            </button>
+                        </div>
+                    ` : ''}
+                    <button type="button" data-card-img-upload="${idx}"
+                        class="p-1.5 rounded-lg border-2 border-dark dark:border-slate-600 ${row.img ? 'bg-blue/10 text-blue border-blue' : 'bg-white dark:bg-slate-900 hover:bg-slate-100'}"
+                        title="${row.img ? 'Replace image' : 'Upload image'}">
+                        <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" data-card-img-url="${idx}"
+                        class="p-1.5 rounded-lg border-2 border-dark dark:border-slate-600 bg-white dark:bg-slate-900 hover:bg-slate-100"
+                        title="Paste image URL">
+                        <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                    </button>
                     <button type="button" data-card-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''}
                         class="p-1.5 rounded-lg border-2 border-dark dark:border-slate-600 bg-white dark:bg-slate-900 hover:bg-slate-100 disabled:opacity-30"
                         title="Move up">
@@ -1046,6 +1112,14 @@
         `).join('');
 
         refreshIcons(els.visualCardsList);
+
+        if (window.KlassKitMediaInput) {
+            rows.forEach((row, idx) => {
+                if (!row.img) return;
+                const imgEl = els.visualCardsList.querySelector(`[data-card-img-preview="${idx}"]`);
+                if (imgEl) window.KlassKitMediaInput.applyImgSrc(imgEl, row.img);
+            });
+        }
     }
 
     function renderEditorMode() {
@@ -1159,7 +1233,7 @@
     function startNewGame(overrideSetup) {
         const cfg = overrideSetup || state.setup;
         const isSimple = state.setupMode === 'simple';
-        const allQuestions = parseQuestionsText(cfg.questionsText);
+        const allQuestions = getSetupQuestions(cfg);
         if (allQuestions.length === 0) {
             showToast('Add at least 1 question before starting!', 'bg-pink text-white');
             return;
@@ -1167,7 +1241,7 @@
 
         const plan = buildTileGenerationPlan(allQuestions, true, cfg, state.setupMode);
         const pool = shuffle([
-            ...plan.questions.map(item => ({ kind: 'q', q: item.q, a: item.a })),
+            ...plan.questions.map(item => ({ kind: 'q', q: item.q, a: item.a, img: item.img || '' })),
             ...Array.from({ length: plan.trapCount }, () => ({ kind: 'trap' })),
             ...Array.from({ length: plan.giftCount }, () => ({ kind: 'gift' }))
         ]).map(tile => ({ ...tile, used: false, outcome: null }));
@@ -1547,7 +1621,7 @@
 
         tile.used = true;
         if (tile.kind === 'q') {
-            G.modal = { i: idx, kind: 'q', q: tile.q, a: tile.a, showAnswer: false, showSteal: false };
+            G.modal = { i: idx, kind: 'q', q: tile.q, a: tile.a, img: tile.img || '', showAnswer: false, showSteal: false };
             SoundEngine.openQuestion();
             startModalTimer(G.timerSec);
         } else if (tile.kind === 'trap') {
@@ -1702,6 +1776,12 @@
 
                     ${stealBlock}`;
 
+            const imageBlock = m.img ? `
+                        <div class="flex justify-center">
+                            <img id="modal-tile-q-img" alt="Question visual"
+                                class="max-h-[30vh] w-auto max-w-full rounded-xl border-[3px] border-dark dark:border-slate-500 object-contain shadow-sm bg-white dark:bg-slate-950">
+                        </div>` : '';
+
             els.modalTileBody.innerHTML = `
                 <div class="space-y-5">
                     <div class="text-center space-y-3">
@@ -1711,7 +1791,8 @@
                             <span class="text-slate-400">·</span>
                             <span class="text-blue">+${G.pts} pts</span>
                         </div>
-                        <p class="font-heading font-bold projector-question-text">${esc(m.q)}</p>
+                        ${imageBlock}
+                        ${m.q ? `<p class="font-heading font-bold projector-question-text">${esc(m.q)}</p>` : ''}
                     </div>
 
                     ${answerBlock}
@@ -1719,6 +1800,10 @@
                     ${hostControlsBlock}
                 </div>
             `;
+            if (m.img && window.KlassKitMediaInput) {
+                const modalImgEl = document.getElementById('modal-tile-q-img');
+                if (modalImgEl) window.KlassKitMediaInput.applyImgSrc(modalImgEl, m.img);
+            }
         } else {
             const fx = m.fx;
             const badgeBg = m.kind === 'trap' ? 'bg-pink text-white' : 'bg-green text-dark';
@@ -2064,9 +2149,9 @@ Describe your favorite weekend activity.`;
                 onCopyTemplate: () => showToast('Template copied!', 'bg-orange text-dark'),
                 onImport: (result, opts) => {
                     if (!result || !result.items || result.items.length === 0) return false;
-                    const existing = opts && opts.replaceExisting ? [] : parseQuestionsText(state.setup.questionsText);
+                    const existing = opts && opts.replaceExisting ? [] : getSetupQuestions();
                     const merged = [...existing, ...result.items];
-                    state.setup.questionsText = questionsToText(merged);
+                    setSetupQuestions(merged);
                     if (result.title) {
                         state.setup.title = result.title;
                     }
@@ -2331,30 +2416,138 @@ Describe your favorite weekend activity.`;
         });
 
         els.inputQuestionsText.addEventListener('input', () => {
-            state.setup.questionsText = els.inputQuestionsText.value;
+            syncQuestionsFromText(els.inputQuestionsText.value);
             updateTileCountsSummary();
             saveDraftToLocal();
         });
 
         els.visualCardsList.addEventListener('input', e => {
             if (!e.target.closest('[data-card-field]')) return;
-            const domRows = Array.from(els.visualCardsList.querySelectorAll('[data-card-row]')).map(rowEl => {
+            const current = getSetupQuestions();
+            const domRows = Array.from(els.visualCardsList.querySelectorAll('[data-card-row]')).map((rowEl, idx) => {
                 const qVal = (rowEl.querySelector('[data-card-field="q"]')?.value || '').trim();
                 const aVal = (rowEl.querySelector('[data-card-field="a"]')?.value || '').trim();
-                return { q: qVal, a: aVal };
-            }).filter(r => r.q.length > 0 || r.a.length > 0);
-            state.setup.questionsText = questionsToText(domRows);
+                const imgVal = current[idx]?.img || '';
+                return { q: qVal, a: aVal, img: imgVal };
+            }).filter(r => r.q.length > 0 || r.a.length > 0 || r.img.length > 0);
+            setSetupQuestions(domRows);
             updateTileCountsSummary();
             saveDraftToLocal();
         });
 
+        els.visualCardsList.addEventListener('change', async e => {
+            const fileInput = e.target.closest('[data-card-file]');
+            if (!fileInput) return;
+            const file = fileInput.files && fileInput.files[0];
+            if (!file) return;
+            const idx = Number(fileInput.dataset.cardFile);
+            const rowEl = fileInput.closest('[data-card-row]');
+            const uploadBtn = rowEl?.querySelector(`button[data-card-img-upload="${idx}"]`);
+            const originalHTML = uploadBtn ? uploadBtn.innerHTML : '';
+            if (uploadBtn) {
+                uploadBtn.disabled = true;
+                uploadBtn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>';
+                refreshIcons(uploadBtn);
+            }
+            try {
+                const imgUrl = await window.KlassKitMediaInput.uploadFile(file, {
+                    toolId: 'mystery_tiles',
+                    setId: state.activeSetId || null
+                });
+                const rows = getSetupQuestions();
+                if (rows[idx]) {
+                    rows[idx].img = imgUrl;
+                    setSetupQuestions(rows);
+                    renderVisualCards();
+                    updateTileCountsSummary();
+                    saveDraftToLocal();
+                    showToast('Image attached!', 'bg-green text-dark');
+                }
+            } catch (err) {
+                console.error('Image upload failed:', err);
+                showToast(err.message || 'Could not upload image.', 'bg-pink text-white');
+            } finally {
+                fileInput.value = '';
+                if (uploadBtn && uploadBtn.isConnected) {
+                    uploadBtn.disabled = false;
+                    uploadBtn.innerHTML = originalHTML;
+                    refreshIcons(uploadBtn);
+                }
+            }
+        });
+
         els.visualCardsList.addEventListener('click', e => {
+            const uploadBtn = e.target.closest('[data-card-img-upload]');
+            if (uploadBtn) {
+                const idx = Number(uploadBtn.dataset.cardImgUpload);
+                const fileInput = els.visualCardsList.querySelector(`[data-card-file="${idx}"]`);
+                if (fileInput) fileInput.click();
+                return;
+            }
+            const urlBtn = e.target.closest('[data-card-img-url]');
+            if (urlBtn) {
+                const idx = Number(urlBtn.dataset.cardImgUrl);
+                const rows = getSetupQuestions();
+                const currentImg = rows[idx]?.img || '';
+                showSystemModal({
+                    title: 'Question Image URL',
+                    message: 'Paste a direct image link (https://...) or leave empty to clear.',
+                    headerClass: 'bg-blue text-white',
+                    promptDefault: currentImg.startsWith('data:') ? '' : currentImg,
+                    promptPlaceholder: 'https://example.com/picture.jpg',
+                    confirmText: 'Save Image',
+                    confirmClass: 'bg-green text-dark',
+                    onConfirm: (val) => {
+                        const raw = String(val || '').trim();
+                        if (!raw) {
+                            const next = getSetupQuestions();
+                            if (next[idx]) {
+                                next[idx].img = '';
+                                setSetupQuestions(next);
+                                renderVisualCards();
+                                updateTileCountsSummary();
+                                saveDraftToLocal();
+                            }
+                            return;
+                        }
+                        const normalized = window.KlassKitMediaInput?.normalizeImageUrl(raw) || '';
+                        if (!normalized) {
+                            showToast('Please enter a valid http(s) or data image URL.', 'bg-pink text-white');
+                            return;
+                        }
+                        const next = getSetupQuestions();
+                        if (next[idx]) {
+                            next[idx].img = normalized;
+                            setSetupQuestions(next);
+                            renderVisualCards();
+                            updateTileCountsSummary();
+                            saveDraftToLocal();
+                            showToast('Image URL saved!', 'bg-green text-dark');
+                        }
+                    }
+                });
+                return;
+            }
+            const delImgBtn = e.target.closest('[data-card-img-del]');
+            if (delImgBtn) {
+                const idx = Number(delImgBtn.dataset.cardImgDel);
+                const rows = getSetupQuestions();
+                if (rows[idx]) {
+                    rows[idx].img = '';
+                    setSetupQuestions(rows);
+                    SoundEngine.click();
+                    renderVisualCards();
+                    updateTileCountsSummary();
+                    saveDraftToLocal();
+                }
+                return;
+            }
             const delBtn = e.target.closest('[data-card-del]');
             if (delBtn) {
                 const idx = Number(delBtn.dataset.cardDel);
-                const rows = parseQuestionsText(state.setup.questionsText);
+                const rows = getSetupQuestions();
                 rows.splice(idx, 1);
-                state.setup.questionsText = questionsToText(rows);
+                setSetupQuestions(rows);
                 SoundEngine.click();
                 renderVisualCards();
                 updateTileCountsSummary();
@@ -2365,11 +2558,11 @@ Describe your favorite weekend activity.`;
             if (moveBtn) {
                 const idx = Number(moveBtn.dataset.cardMove);
                 const dir = Number(moveBtn.dataset.dir);
-                const rows = parseQuestionsText(state.setup.questionsText);
+                const rows = getSetupQuestions();
                 const targetIdx = idx + dir;
                 if (targetIdx < 0 || targetIdx >= rows.length) return;
                 [rows[idx], rows[targetIdx]] = [rows[targetIdx], rows[idx]];
-                state.setup.questionsText = questionsToText(rows);
+                setSetupQuestions(rows);
                 SoundEngine.click();
                 renderVisualCards();
                 saveDraftToLocal();
@@ -2377,9 +2570,9 @@ Describe your favorite weekend activity.`;
         });
 
         els.btnAddQCard.addEventListener('click', () => {
-            const rows = parseQuestionsText(state.setup.questionsText);
-            rows.push({ q: 'New question?', a: '' });
-            state.setup.questionsText = questionsToText(rows);
+            const rows = getSetupQuestions();
+            rows.push({ q: 'New question?', a: '', img: '' });
+            setSetupQuestions(rows);
             SoundEngine.click();
             renderVisualCards();
             updateTileCountsSummary();
@@ -2393,9 +2586,9 @@ Describe your favorite weekend activity.`;
         });
 
         els.btnShuffleQuestions.addEventListener('click', () => {
-            const rows = parseQuestionsText(state.setup.questionsText);
+            const rows = getSetupQuestions();
             if (rows.length < 2) return;
-            state.setup.questionsText = questionsToText(shuffle(rows));
+            setSetupQuestions(shuffle(rows));
             SoundEngine.click();
             renderEditorMode();
             saveDraftToLocal();

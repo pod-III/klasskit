@@ -23,7 +23,9 @@
     <link rel="stylesheet" href="../../../css/components.css" />
     <link rel="stylesheet" href="style.css">
 
+    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/media-input.js"></script>
     <script src="../../../components/sets-library.js"></script>
     <script src="script.js" defer></script>
   <script defer src="/js/analytics.js"></script>
@@ -303,7 +305,10 @@
                 
                 <!-- Question View -->
                 <div id="view-question" class="w-full h-full flex flex-col justify-between items-center">
-                    <div class="flex-grow flex items-center justify-center w-full overflow-y-auto custom-scrollbar px-2 py-4">
+                    <div class="flex-grow flex flex-col items-center justify-center gap-3 sm:gap-4 w-full overflow-y-auto custom-scrollbar px-2 py-3">
+                        <div id="play-image-wrap" class="hidden shrink-0 max-w-full flex justify-center">
+                            <img id="play-image" alt="Question visual" class="max-h-[34vh] w-auto max-w-full rounded-2xl border-4 border-brand-dark shadow-neo object-contain bg-white dark:bg-slate-900">
+                        </div>
                         <div id="play-text" class="font-heading font-bold text-brand-dark dark:text-white leading-[1.15] drop-shadow-sm max-w-5xl mx-auto break-words" style="font-size: clamp(1.5rem, min(3.5vw, 5.5vh), 4.25rem);">
                             ...
                         </div>
@@ -387,6 +392,33 @@
                         <span class="text-[11px] font-bold text-slate-400">Revealed when teacher clicks Reveal</span>
                     </div>
                     <textarea id="edit-a" placeholder="Type the correct answer here..." class="w-full border-4 border-brand-dark rounded-xl p-3 font-sans font-semibold text-base sm:text-lg focus:ring-4 ring-brand-green/20 outline-none dark:bg-slate-900 dark:text-white transition-all" rows="2"></textarea>
+                </div>
+
+                <!-- Optional Question Image -->
+                <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border-2 border-brand-dark space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-black text-brand-dark dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                            <i data-lucide="image" class="w-3.5 h-3.5 text-brand-blue"></i> Question Image (Optional)
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <input type="file" id="edit-img-file" accept="image/*" class="hidden">
+                            <button type="button" id="edit-img-upload-btn" onclick="document.getElementById('edit-img-file').click()"
+                                class="btn-chunky px-2.5 py-1 bg-brand-blue text-white font-heading font-bold text-xs rounded-lg border-2 border-brand-dark flex items-center gap-1">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload
+                            </button>
+                            <button type="button" id="edit-img-clear-btn" onclick="QuizBlock.clearEditImage()"
+                                class="hidden btn-chunky px-2.5 py-1 bg-brand-pink text-white font-heading font-bold text-xs rounded-lg border-2 border-brand-dark flex items-center gap-1">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Remove
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <div id="edit-img-preview-wrap" class="hidden shrink-0">
+                            <img id="edit-img-preview" alt="Preview" class="w-14 h-14 rounded-lg border-2 border-brand-dark object-cover bg-white dark:bg-slate-900">
+                        </div>
+                        <input type="url" id="edit-img-url" placeholder="Or paste an image URL (https://...)..."
+                            class="flex-1 border-2 border-brand-dark rounded-lg px-2.5 py-1.5 font-sans font-semibold text-xs sm:text-sm dark:bg-slate-800 dark:text-white focus:outline-none focus:border-brand-blue">
+                    </div>
                 </div>
 
                 <!-- Tile Options: Custom Points, Bonus Toggle, Visited Toggle -->
