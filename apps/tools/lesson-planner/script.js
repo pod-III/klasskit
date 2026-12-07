@@ -1,32 +1,37 @@
 /* ============================================================================
-   LESSON PLANNER PRO — Main Controller, Cloud Sync, Undo/Redo & Drag Stages
+   LESSON PLANNER PRO — Guided 4-Step Studio, KlassKitSets & Supabase Table
    ============================================================================ */
 (function (global) {
   'use strict';
 
-  var SAVED_STORAGE_KEY = 'kk_lesson_planner_saved_v1';
-  var DRAFT_STORAGE_KEY = 'kk_lesson_planner_draft_v1';
-  var PREFS_KEY = 'kk_lesson_planner_prefs_v2';
+  var PREFS_KEY = 'kk_lesson_planner_prefs_v3';
   var THEME_KEY = 'theme_lesson-planner';
+  var LEGACY_SAVED_KEY = 'kk_lesson_planner_saved_v1';
+  var LEGACY_DRAFT_KEY = 'kk_lesson_planner_draft_v1';
   var CLOUD_TOOL_KEY = 'lesson_planner';
+  var SUPABASE_TABLE = 'tools_lessonplanner';
   var MAX_HISTORY = 30;
 
-  var savedLessons = [];
+  var activeStep = 'context';
+  var activeCopilotTab = 'coach';
   var activeBloomTab = 3;
   var showcaseOnlyFilter = false;
   var openTipStageId = null;
+  var openAimStageIds = {};
+  var secondaryAimOpen = false;
   var allStagesCollapsed = false;
-  var activeTab = 'all';
-  var prevSectionCollapsed = false;
   var printMode = 'current';
   var selectedBinderIds = [];
   var confirmCallback = null;
-  var draftTimer = null;
-  var cloudSyncTimer = null;
   var toastTimer = null;
+  var historyDebounceTimer = null;
+  var pendingHistorySnapshot = null;
   var stagesSortable = null;
   var undoStack = [];
   var redoStack = [];
+  var setsLib = null;
+  var tableAvailable = true;
+  var isApplyingSetsWorkspace = false;
   var plan = null;
 
   function $(id) {
@@ -70,6 +75,18 @@
     }, 2800);
   }
 
+  function getSavedLessons() {
+    return setsLib ? setsLib.getSets() : [];
+  }
+
+  function applySummaryFirstDefaults(targetPlan) {
+    if (!targetPlan || !Array.isArray(targetPlan.stages)) return targetPlan;
+    targetPlan.stages.forEach(function (st, idx) {
+      st.collapsed = idx > 0;
+    });
+    return targetPlan;
+  }
+
   // =========================================================================
   // UNDO / REDO SNAPSHOTS
   // =========================================================================
@@ -80,8 +97,25 @@
     if (rBtn) rBtn.disabled = redoStack.length === 0;
   }
 
+  function flushPendingHistory() {
+    if (historyDebounceTimer) {
+      clearTimeout(historyDebounceTimer);
+      historyDebounceTimer = null;
+    }
+    if (pendingHistorySnapshot) {
+      if (!undoStack.length || undoStack[undoStack.length - 1] !== pendingHistorySnapshot) {
+        undoStack.push(pendingHistorySnapshot);
+        if (undoStack.length > MAX_HISTORY) undoStack.shift();
+      }
+      pendingHistorySnapshot = null;
+      redoStack = [];
+      updateUndoRedoButtons();
+    }
+  }
+
   function pushHistory() {
     if (!plan) return;
+    flushPendingHistory();
     var snapshot = JSON.stringify(plan);
     if (undoStack.length && undoStack[undoStack.length - 1] === snapshot) return;
     undoStack.push(snapshot);
@@ -90,36 +124,48 @@
     updateUndoRedoButtons();
   }
 
+  function pushHistoryDebounced() {
+    if (!plan) return;
+    if (!pendingHistorySnapshot) {
+      pendingHistorySnapshot = JSON.stringify(plan);
+    }
+    if (historyDebounceTimer) clearTimeout(historyDebounceTimer);
+    historyDebounceTimer = setTimeout(flushPendingHistory, 600);
+  }
+
   function undo() {
+    flushPendingHistory();
     if (!undoStack.length) return false;
     redoStack.push(JSON.stringify(plan));
     plan = D().normalizePlan(JSON.parse(undoStack.pop()));
     updateUndoRedoButtons();
-    syncAllUI();
+    syncAllUI({ markDirty: true });
     showToast('Undid last change', 'undo-2');
     return true;
   }
 
   function redo() {
+    flushPendingHistory();
     if (!redoStack.length) return false;
     undoStack.push(JSON.stringify(plan));
     plan = D().normalizePlan(JSON.parse(redoStack.pop()));
     updateUndoRedoButtons();
-    syncAllUI();
+    syncAllUI({ markDirty: true });
     showToast('Redid change', 'redo-2');
     return true;
   }
 
   // =========================================================================
-  // THEME & VIEW PREFS
+  // THEME, PREFS & GUIDED 4-STEP STUDIO NAVIGATION
   // =========================================================================
   function updateThemeUI() {
     var isDark = document.documentElement.classList.contains('dark');
     setSlotIcon('themeToggleIconSlot', isDark ? 'sun' : 'moon', 'w-4 h-4');
-    var lbl = $('themeToggleLabel');
-    if (lbl) lbl.textContent = isDark ? 'Paper' : 'Blackboard';
     var btn = $('themeToggleBtn');
-    if (btn) btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    if (btn) {
+      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      btn.title = isDark ? 'Switch to Paper Mode' : 'Switch to Blackboard Mode';
+    }
   }
 
   function toggleTheme() {
@@ -137,8 +183,7 @@
   function savePrefs() {
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify({
-        activeTab: activeTab,
-        prevCollapsed: prevSectionCollapsed
+        activeStep: activeStep
       }));
     } catch (e) { /* ignore */ }
   }
@@ -148,182 +193,458 @@
       var raw = localStorage.getItem(PREFS_KEY);
       if (!raw) return;
       var parsed = JSON.parse(raw);
-      if (parsed && typeof parsed.activeTab === 'string') activeTab = parsed.activeTab;
-      if (parsed && typeof parsed.prevCollapsed === 'boolean') prevSectionCollapsed = parsed.prevCollapsed;
+      var valid = ['context', 'language', 'stages', 'closure'];
+      if (parsed && valid.indexOf(parsed.activeStep) >= 0) {
+        activeStep = parsed.activeStep;
+      }
     } catch (e) { /* ignore */ }
   }
 
-  function setActiveTab(tab) {
-    var valid = ['all', 'setup', 'language', 'stages', 'closure'];
-    activeTab = valid.indexOf(tab) >= 0 ? tab : 'all';
+  function setActiveStep(step) {
+    var valid = ['context', 'language', 'stages', 'closure'];
+    activeStep = valid.indexOf(step) >= 0 ? step : 'context';
 
-    var btns = document.querySelectorAll('[data-tab-btn]');
-    btns.forEach(function (btn) {
-      var isMatch = btn.getAttribute('data-tab-btn') === activeTab;
+    document.querySelectorAll('[data-step-btn]').forEach(function (btn) {
+      var isMatch = btn.getAttribute('data-step-btn') === activeStep;
       btn.classList.toggle('is-active', isMatch);
-      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+      btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
     });
 
-    var groups = document.querySelectorAll('[data-section-group]');
-    groups.forEach(function (el) {
-      var grp = el.getAttribute('data-section-group');
-      var show = activeTab === 'all' || grp === activeTab;
-      el.classList.toggle('is-hidden', !show);
+    document.querySelectorAll('[data-step-panel]').forEach(function (panel) {
+      var isMatch = panel.getAttribute('data-step-panel') === activeStep;
+      panel.classList.toggle('is-hidden', !isMatch);
     });
 
+    if (global.LPAppLastCoachResult) {
+      renderStepWhisper(global.LPAppLastCoachResult);
+    }
     savePrefs();
   }
 
-  function jumpToSection(targetId) {
-    if (!targetId) return;
-    if (activeTab !== 'all') setActiveTab('all');
-    var el = $(targetId);
+  // =========================================================================
+  // SLIDE-OVER CO-PILOT DRAWER
+  // =========================================================================
+  function setCopilotTab(tab) {
+    activeCopilotTab = tab === 'prep' ? 'prep' : 'coach';
+    document.querySelectorAll('[data-copilot-tab]').forEach(function (btn) {
+      var match = btn.getAttribute('data-copilot-tab') === activeCopilotTab;
+      btn.classList.toggle('is-active', match);
+      btn.setAttribute('aria-selected', match ? 'true' : 'false');
+    });
+    var coachPane = $('copilotCoachPane');
+    var prepPane = $('copilotPrepPane');
+    if (coachPane) coachPane.classList.toggle('is-hidden', activeCopilotTab !== 'coach');
+    if (prepPane) prepPane.classList.toggle('is-hidden', activeCopilotTab !== 'prep');
+  }
+
+  function openCopilotDrawer(tab) {
+    if (tab) setCopilotTab(tab);
+    var drawer = $('copilotDrawer');
+    if (!drawer) return;
+    drawer.classList.add('open');
+    drawer.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeCopilotDrawer() {
+    var drawer = $('copilotDrawer');
+    if (!drawer) return;
+    drawer.classList.remove('open');
+    drawer.setAttribute('aria-hidden', 'true');
+  }
+
+  function jumpToAuditTarget(step, targetId) {
+    closeCopilotDrawer();
+    if (step) setActiveStep(step);
+    if (targetId === 'secPrev') {
+      var prevDis = $('prevLessonDisclosure');
+      if (prevDis) prevDis.open = true;
+    }
+    var el = targetId ? $(targetId) : null;
     if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(function () {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
     }
   }
 
   // =========================================================================
-  // PERSISTENCE & SUPABASE CLOUD SYNC
+  // KLASSKIT SETS & SUPABASE TOOLS_LESSONPLANNER ADAPTER
   // =========================================================================
-  function updateSyncBadge(text, toneClass) {
-    var badge = $('syncStatusBadge');
-    var lbl = $('syncStatusText');
-    if (lbl) lbl.textContent = text;
-    if (badge) {
-      badge.classList.remove('lp-solid-green', 'lp-solid-orange', 'lp-solid-blue');
-      badge.classList.add(toneClass || 'lp-solid-blue');
+  async function getCloudClientAndUser() {
+    var client = typeof global.db !== 'undefined' && global.db && typeof global.db.from === 'function'
+      ? global.db
+      : null;
+    if (!client) return null;
+    if (typeof global.isSandbox === 'function' && global.isSandbox()) return null;
+    var user = typeof global.getCloudUser === 'function' ? await global.getCloudUser() : null;
+    if (!user || user.is_sandbox) return null;
+    return { client: client, user: user };
+  }
+
+  function isMissingTableError(err) {
+    if (!err) return false;
+    var code = String(err.code || '').toUpperCase();
+    var msg = String(err.message || err.details || err.hint || '').toLowerCase();
+    return code === '42P01'
+      || code === 'PGRST205'
+      || (msg.indexOf(SUPABASE_TABLE) >= 0 && (
+        msg.indexOf('does not exist') >= 0
+        || msg.indexOf('schema cache') >= 0
+        || msg.indexOf('could not find') >= 0
+      ));
+  }
+
+  function buildLessonMetaSummary(rec) {
+    var norm = D().normalizePlan(rec);
+    var stats = C().computeTimeStats(norm);
+    var parts = [];
+    if (norm.classCode) parts.push(norm.classCode);
+    if (norm.cefr) parts.push(norm.cefr);
+    if (norm.methodology) parts.push(norm.methodology);
+    parts.push(stats.stageCount + ' stages');
+    parts.push(stats.planned + 'm');
+    return parts.join(' · ');
+  }
+
+  function toCloudRow(userId, rec) {
+    var norm = D().normalizePlan(rec);
+    var stats = C().computeTimeStats(norm);
+    var cleanData = JSON.parse(JSON.stringify(norm));
+    if (typeof global.sanitizeCloudPayload === 'function') {
+      cleanData = global.sanitizeCloudPayload(cleanData);
     }
+    var rawBloom = norm.aim && norm.aim.bloomLevel ? parseInt(norm.aim.bloomLevel, 10) : null;
+    var bloomLvl = (rawBloom && rawBloom >= 1 && rawBloom <= 6) ? rawBloom : null;
+    var nowIso = new Date().toISOString();
+    var createdMs = Number(rec.createdAt) || Date.parse(rec.createdAt || '') || Date.now();
+    var updatedMs = Number(rec.updated || rec.updatedAt) || Date.parse(norm.updatedAt || '') || createdMs;
+    var lastUsedMs = Number(rec.lastUsed) || updatedMs;
+
+    return {
+      user_id: userId,
+      client_id: String(rec.id),
+      title: String(rec.title || rec.name || norm.title || 'Untitled Lesson').trim().slice(0, 200) || 'Untitled Lesson',
+      class_code: String(norm.classCode || '').trim().slice(0, 80),
+      cefr: String(norm.cefr || 'A2').trim().slice(0, 20),
+      methodology: String(norm.methodology || 'ESA').trim().slice(0, 60),
+      bloom_level: bloomLvl,
+      stage_count: Math.max(0, stats.stageCount || 0),
+      total_minutes: Math.max(0, stats.planned || 0),
+      summary: buildLessonMetaSummary(norm).slice(0, 240),
+      state_data: (cleanData && typeof cleanData === 'object' && !Array.isArray(cleanData)) ? cleanData : {},
+      usage_count: Math.max(0, Math.floor(Number(rec.usageCount) || 0)),
+      last_used: new Date(lastUsedMs > 0 ? lastUsedMs : Date.now()).toISOString(),
+      created_at: new Date(createdMs > 0 ? createdMs : Date.now()).toISOString(),
+      updated_at: new Date(updatedMs > 0 ? updatedMs : Date.now()).toISOString() || nowIso
+    };
   }
 
-  function loadSavedLessonsLocal() {
-    try {
-      var raw = localStorage.getItem(SAVED_STORAGE_KEY);
-      if (raw) {
-        var parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) savedLessons = parsed.map(D().normalizePlan);
-      }
-      if (!Array.isArray(savedLessons) || savedLessons.length === 0) {
-        savedLessons = JSON.parse(JSON.stringify(D().SEED_LESSONS)).map(D().normalizePlan);
-        persistSavedLocal();
-      }
-    } catch (e) {
-      savedLessons = JSON.parse(JSON.stringify(D().SEED_LESSONS)).map(D().normalizePlan);
-    }
-    var badge = $('savedCountBadge');
-    if (badge) badge.textContent = String(savedLessons.length);
+  function fromCloudRow(row) {
+    if (!row || typeof row !== 'object') return null;
+    var body = (row.state_data && typeof row.state_data === 'object' && !Array.isArray(row.state_data))
+      ? JSON.parse(JSON.stringify(row.state_data))
+      : {};
+    var norm = D().normalizePlan(body);
+    norm.id = row.client_id;
+    norm.title = String(row.title || norm.title || 'Untitled Lesson').trim() || 'Untitled Lesson';
+    if (row.class_code && !norm.classCode) norm.classCode = row.class_code;
+    if (row.cefr && !norm.cefr) norm.cefr = row.cefr;
+    if (row.methodology && !norm.methodology) norm.methodology = row.methodology;
+    var createdAt = Date.parse(row.created_at || '') || Date.now();
+    var updated = Date.parse(row.updated_at || '') || createdAt;
+    var lastUsed = Date.parse(row.last_used || '') || updated;
+
+    norm.name = norm.title;
+    norm.createdAt = createdAt;
+    norm.updated = updated;
+    norm.updatedAt = new Date(updated).toISOString();
+    norm.lastUsed = lastUsed;
+    norm.usageCount = Math.max(0, Math.floor(Number(row.usage_count) || 0));
+    norm._kkSetsV1 = true;
+    return norm;
   }
 
-  function persistSavedLocal() {
-    try {
-      localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(savedLessons));
-    } catch (e) { /* ignore */ }
-    var badge = $('savedCountBadge');
-    if (badge) badge.textContent = String(savedLessons.length);
+  function isWorkspacePristine(ws) {
+    if (!ws || typeof ws !== 'object') return true;
+    var hasTitle = Boolean(ws.title && ws.title.trim());
+    var hasGoal = Boolean(ws.aim && ws.aim.goal && ws.aim.goal.trim());
+    var hasVocab = Boolean(ws.tl && ws.tl.vocab && ws.tl.vocab.trim());
+    var hasProc = Array.isArray(ws.stages) && ws.stages.some(function (s) {
+      return Boolean(s && s.procedure && s.procedure.trim());
+    });
+    return !hasTitle && !hasGoal && !hasVocab && !hasProc;
   }
 
-  function loadDraftOrSampleLocal() {
-    try {
-      var rawDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
-      if (rawDraft) {
-        var parsed = JSON.parse(rawDraft);
-        if (parsed && typeof parsed === 'object') {
-          plan = D().normalizePlan(parsed);
-          activeBloomTab = (plan.aim && plan.aim.bloomLevel) || 3;
-          return true;
-        }
-      }
-    } catch (e) { /* ignore */ }
-    plan = D().normalizePlan(JSON.parse(JSON.stringify(D().SAMPLES['sample-job-fair'])));
-    activeBloomTab = (plan.aim && plan.aim.bloomLevel) || 3;
-    return false;
+  function markPlanDirty() {
+    if (isApplyingSetsWorkspace || !setsLib) return;
+    setsLib.markDirty();
   }
 
-  function persistDraftNow() {
-    if (!plan) return;
-    plan.updatedAt = new Date().toISOString();
-    try {
-      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(plan));
-    } catch (e) { /* ignore */ }
-  }
+  function initSetsLibrary() {
+    if (!global.KlassKitSets || typeof global.KlassKitSets.create !== 'function') return null;
 
-  function queueCloudSave(immediate) {
-    if (typeof global.saveProgress !== 'function') return;
-    if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
-    var delay = immediate ? 50 : 750;
-    updateSyncBadge('Saving...', 'lp-solid-orange');
-    cloudSyncTimer = setTimeout(async function () {
-      try {
-        await global.saveProgress(CLOUD_TOOL_KEY, {
-          savedLessons: savedLessons,
-          draft: plan,
-          updatedAt: new Date().toISOString()
-        });
-        updateSyncBadge('Cloud Synced', 'lp-solid-green');
-      } catch (e) {
-        updateSyncBadge('Local Only', 'lp-solid-orange');
-      }
-    }, delay);
-  }
-
-  function scheduleDraftSave() {
-    if (draftTimer) clearTimeout(draftTimer);
-    draftTimer = setTimeout(function () {
-      persistDraftNow();
-      queueCloudSave(false);
-    }, 220);
-  }
-
-  async function hydrateFromCloud(hadLocalDraft) {
-    if (typeof global.loadProgress !== 'function') {
-      updateSyncBadge('Local Ready', 'lp-solid-blue');
-      return;
-    }
-    try {
-      var cloudData = await global.loadProgress(CLOUD_TOOL_KEY);
-      if (!cloudData || typeof cloudData !== 'object') {
-        updateSyncBadge('Cloud Synced', 'lp-solid-green');
-        return;
-      }
-
-      var mergedChanged = false;
-      if (Array.isArray(cloudData.savedLessons) && cloudData.savedLessons.length > 0) {
-        var byId = new Map();
-        savedLessons.forEach(function (l) { byId.set(l.id, l); });
-        cloudData.savedLessons.forEach(function (rawCloud) {
-          var item = D().normalizePlan(rawCloud);
-          if (!item.id) return;
-          var existing = byId.get(item.id);
-          if (!existing) {
-            byId.set(item.id, item);
-            mergedChanged = true;
-          } else {
-            var cTime = Date.parse(item.updatedAt || '') || 0;
-            var lTime = Date.parse(existing.updatedAt || '') || 0;
-            if (cTime > lTime) {
-              byId.set(item.id, item);
-              mergedChanged = true;
+    return global.KlassKitSets.create({
+      id: 'lp-sets',
+      appId: 'lesson-planner',
+      cloudToolKey: CLOUD_TOOL_KEY,
+      title: 'Lesson Library',
+      unitLabel: 'lesson',
+      unitLabelPlural: 'lessons',
+      untitledLabel: 'Untitled Lesson',
+      unsavedSessionLabel: 'Unsaved Draft',
+      accentColor: 'blue',
+      mountBar: '#lessonLibraryBar',
+      barVariant: 'inline',
+      useToolSetsTable: false,
+      storageKey: 'kk_lesson_planner_draft_v2',
+      libraryKey: 'kk_lesson_planner_sets_v2',
+      metaKey: 'kk_lesson_planner_meta_v2',
+      onToast: function (msg, type) {
+        var icon = type === 'error' ? 'triangle-alert' : type === 'warning' ? 'circle-alert' : type === 'info' ? 'info' : 'check';
+        showToast(msg, icon);
+      },
+      seedSets: function () {
+        return JSON.parse(JSON.stringify(D().SEED_LESSONS)).map(D().normalizePlan);
+      },
+      legacyImport: async function () {
+        var res = {};
+        try {
+          var rawSaved = localStorage.getItem(LEGACY_SAVED_KEY);
+          if (rawSaved) {
+            var parsedSaved = JSON.parse(rawSaved);
+            if (Array.isArray(parsedSaved) && parsedSaved.length) {
+              res.sets = parsedSaved.map(D().normalizePlan);
             }
           }
-        });
-        if (mergedChanged) {
-          savedLessons = Array.from(byId.values());
-          persistSavedLocal();
+        } catch (e) { /* ignore */ }
+
+        try {
+          var rawDraft = localStorage.getItem(LEGACY_DRAFT_KEY);
+          if (rawDraft) {
+            var parsedDraft = JSON.parse(rawDraft);
+            if (parsedDraft && typeof parsedDraft === 'object') {
+              res.workspace = D().normalizePlan(parsedDraft);
+            }
+          }
+        } catch (e) { /* ignore */ }
+
+        return (res.sets || res.workspace) ? res : null;
+      },
+      getWorkspace: function () {
+        if (!plan) return D().createBlankPlan();
+        plan.updatedAt = new Date().toISOString();
+        return JSON.parse(JSON.stringify(plan));
+      },
+      applyWorkspace: function (ws, ctx) {
+        isApplyingSetsWorkspace = true;
+        try {
+          var normalized = D().normalizePlan(ws);
+          if (ctx && ctx.source === 'library' && ctx.record) {
+            normalized.id = ctx.record.id;
+            normalized.title = ctx.record.title || ctx.record.name || normalized.title;
+          }
+          plan = normalized;
+          activeBloomTab = (plan.aim && plan.aim.bloomLevel) || 3;
+          syncAllUI({ markDirty: false });
+        } finally {
+          isApplyingSetsWorkspace = false;
+        }
+      },
+      createBlankWorkspace: function () {
+        isApplyingSetsWorkspace = true;
+        try {
+          pushHistory();
+          plan = applySummaryFirstDefaults(D().createBlankPlan());
+          activeBloomTab = 3;
+          syncAllUI({ markDirty: false });
+        } finally {
+          isApplyingSetsWorkspace = false;
+        }
+      },
+      isWorkspacePristine: isWorkspacePristine,
+      serializeSet: function (payload, title) {
+        var norm = D().normalizePlan(payload || plan);
+        if (title && !norm.title) norm.title = title;
+        delete norm.isSeed;
+        return norm;
+      },
+      deserializeSet: function (rec) {
+        return D().normalizePlan(rec);
+      },
+      getSetMeta: buildLessonMetaSummary,
+      onStateChange: function (st) {
+        if (!plan) return;
+        if (!isApplyingSetsWorkspace && st && st.currentId !== null && st.currentId !== undefined) {
+          var clean = String(st.currentTitle || '').trim();
+          if (clean && clean !== 'Untitled Lesson' && plan.title !== clean) {
+            isApplyingSetsWorkspace = true;
+            try {
+              plan.title = clean;
+              var titleEl = $('fTitle');
+              if (titleEl && titleEl.value !== clean) titleEl.value = clean;
+            } finally {
+              isApplyingSetsWorkspace = false;
+            }
+          }
+        }
+        renderPrevDropdown();
+        renderPrevPreview();
+        if ($('printModal') && $('printModal').classList.contains('open')) {
+          renderBinderPicker();
+          renderPrintModalBody();
+        }
+      },
+      cloudAdapter: {
+        loadAll: async function () {
+          var workspace = null;
+          var meta = null;
+          var deletedIds = {};
+          var legacyCloudSets = [];
+
+          if (typeof global.loadProgress === 'function') {
+            try {
+              var prog = await global.loadProgress(CLOUD_TOOL_KEY);
+              if (prog && typeof prog === 'object') {
+                if (prog.draft && typeof prog.draft === 'object') workspace = prog.draft;
+                else if (prog.workspace && typeof prog.workspace === 'object') workspace = prog.workspace;
+                if (prog.meta && typeof prog.meta === 'object') meta = prog.meta;
+                if (prog.deletedIds && typeof prog.deletedIds === 'object') deletedIds = prog.deletedIds;
+                if (Array.isArray(prog.savedLessons)) legacyCloudSets = prog.savedLessons.map(D().normalizePlan);
+              }
+            } catch (e) { /* ignore */ }
+          }
+
+          var auth = await getCloudClientAndUser();
+          if (!auth || !tableAvailable) {
+            return legacyCloudSets.length
+              ? { sets: legacyCloudSets, workspace: workspace, meta: meta, deletedIds: deletedIds }
+              : { workspace: workspace, meta: meta, deletedIds: deletedIds };
+          }
+
+          try {
+            var resp = await auth.client
+              .from(SUPABASE_TABLE)
+              .select('client_id, title, class_code, cefr, methodology, bloom_level, stage_count, total_minutes, summary, state_data, usage_count, last_used, created_at, updated_at')
+              .eq('user_id', auth.user.id)
+              .order('last_used', { ascending: false });
+
+            if (resp.error) {
+              if (isMissingTableError(resp.error)) {
+                tableAvailable = false;
+                return { workspace: workspace, meta: meta, deletedIds: deletedIds };
+              }
+              throw resp.error;
+            }
+
+            var rows = Array.isArray(resp.data) ? resp.data : [];
+            var mapped = rows.map(fromCloudRow).filter(Boolean);
+            var existingIds = {};
+            mapped.forEach(function (r) { existingIds[String(r.id)] = true; });
+            legacyCloudSets.forEach(function (ls) {
+              if (ls && ls.id && !existingIds[String(ls.id)]) {
+                mapped.push(ls);
+              }
+            });
+
+            return {
+              sets: mapped,
+              workspace: workspace,
+              meta: meta,
+              deletedIds: deletedIds
+            };
+          } catch (err) {
+            console.warn('[LessonPlanner] Cloud load failed, using local fallback:', err);
+            return { workspace: workspace, meta: meta, deletedIds: deletedIds };
+          }
+        },
+        saveSet: async function (record) {
+          var auth = await getCloudClientAndUser();
+          if (!auth || !tableAvailable || !record || record.isSeed) return null;
+          try {
+            var row = toCloudRow(auth.user.id, record);
+            var resp = await auth.client
+              .from(SUPABASE_TABLE)
+              .upsert([row], { onConflict: 'user_id,client_id' });
+            if (resp.error) {
+              if (isMissingTableError(resp.error)) {
+                tableAvailable = false;
+                return null;
+              }
+              throw resp.error;
+            }
+            return record.id;
+          } catch (err) {
+            console.warn('[LessonPlanner] Cloud saveSet failed:', err);
+            return null;
+          }
+        },
+        touchSet: async function (record) {
+          var auth = await getCloudClientAndUser();
+          if (!auth || !tableAvailable || !record || !record.id || record.isSeed) return;
+          try {
+            var resp = await auth.client
+              .from(SUPABASE_TABLE)
+              .update({
+                usage_count: Math.max(0, Math.floor(Number(record.usageCount) || 0)),
+                last_used: new Date(Number(record.lastUsed) || Date.now()).toISOString()
+              })
+              .eq('user_id', auth.user.id)
+              .eq('client_id', String(record.id));
+            if (resp.error && isMissingTableError(resp.error)) {
+              tableAvailable = false;
+            }
+          } catch (e) { /* ignore */ }
+        },
+        deleteSet: async function (id) {
+          var auth = await getCloudClientAndUser();
+          if (!auth || !tableAvailable || !id) return;
+          try {
+            var resp = await auth.client
+              .from(SUPABASE_TABLE)
+              .delete()
+              .eq('user_id', auth.user.id)
+              .eq('client_id', String(id));
+            if (resp.error && isMissingTableError(resp.error)) {
+              tableAvailable = false;
+            }
+          } catch (err) {
+            console.warn('[LessonPlanner] Cloud deleteSet failed:', err);
+          }
+        },
+        saveWorkspace: async function (ws, info) {
+          if (typeof global.saveProgress !== 'function') return;
+          var auth = await getCloudClientAndUser();
+          var allSets = Array.isArray(info && info.allSets) ? info.allSets : [];
+
+          if (auth && tableAvailable && allSets.length) {
+            var realSets = allSets.filter(function (s) { return s && !s.isSeed; });
+            if (realSets.length) {
+              try {
+                var rows = realSets.map(function (s) { return toCloudRow(auth.user.id, s); });
+                var upResp = await auth.client
+                  .from(SUPABASE_TABLE)
+                  .upsert(rows, { onConflict: 'user_id,client_id' });
+                if (upResp.error && isMissingTableError(upResp.error)) {
+                  tableAvailable = false;
+                }
+              } catch (e) { /* keep local */ }
+            }
+          }
+
+          await global.saveProgress(CLOUD_TOOL_KEY, {
+            draft: ws,
+            meta: {
+              id: info ? info.id : null,
+              title: info ? info.title : 'Untitled Lesson',
+              unsaved: Boolean(info && info.unsaved),
+              updated: Date.now()
+            },
+            deletedIds: (info && info.deletedIds) || {},
+            updatedAt: new Date().toISOString()
+          });
         }
       }
-
-      if (!hadLocalDraft && cloudData.draft && typeof cloudData.draft === 'object') {
-        plan = D().normalizePlan(cloudData.draft);
-        activeBloomTab = (plan.aim && plan.aim.bloomLevel) || 3;
-        persistDraftNow();
-        mergedChanged = true;
-      }
-
-      if (mergedChanged) syncAllUI();
-      updateSyncBadge('Cloud Synced', 'lp-solid-green');
-    } catch (e) {
-      updateSyncBadge('Local Only', 'lp-solid-orange');
-    }
+    });
   }
 
   // =========================================================================
@@ -333,27 +654,77 @@
     $('themeToggleBtn').addEventListener('click', toggleTheme);
     $('undoBtn').addEventListener('click', undo);
     $('redoBtn').addEventListener('click', redo);
-    $('sampleSelect').addEventListener('change', function (e) { handleLoadSample(e.target.value); });
-    $('openSavedBtn').addEventListener('click', openSavedModal);
-    $('saveLessonBtn').addEventListener('click', saveCurrentLesson);
     $('launchLiveTeachBtn').addEventListener('click', openLiveTeach);
     $('openPrintBtn').addEventListener('click', openPrintModal);
 
-    // Tabs strip
-    document.querySelectorAll('[data-tab-btn]').forEach(function (btn) {
+    // Templates Modal
+    $('openTemplatesBtn').addEventListener('click', function () {
+      $('templatesModal').classList.add('open');
+    });
+    $('templatesCloseBtn').addEventListener('click', function () {
+      closeModal('templatesModal');
+    });
+    $('templatesModal').addEventListener('click', function (e) {
+      if (e.target && e.target.id === 'templatesModal') closeModal('templatesModal');
+      var card = e.target.closest('[data-template-id]');
+      if (card) {
+        handleLoadSample(card.getAttribute('data-template-id'));
+        closeModal('templatesModal');
+      }
+    });
+
+    // Guided 4-Step Rail & Footer Nav
+    document.querySelectorAll('[data-step-btn]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        setActiveTab(btn.getAttribute('data-tab-btn'));
+        setActiveStep(btn.getAttribute('data-step-btn'));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+    document.querySelectorAll('[data-go-step]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setActiveStep(btn.getAttribute('data-go-step'));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
 
+    // Co-Pilot Drawer
+    $('openCoachDrawerBtn').addEventListener('click', function () { openCopilotDrawer('coach'); });
+    $('openPrepDrawerBtn').addEventListener('click', function () { openCopilotDrawer('prep'); });
+    $('closeCopilotBtn').addEventListener('click', closeCopilotDrawer);
+    $('copilotDrawer').addEventListener('click', function (e) {
+      if (e.target && e.target.id === 'copilotDrawer') closeCopilotDrawer();
+    });
+    document.querySelectorAll('[data-copilot-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setCopilotTab(btn.getAttribute('data-copilot-tab'));
+      });
+    });
+
+    // Single Whisper Quick Action
+    $('stepCoachWhisper').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-whisper-action]');
+      if (!btn) return;
+      var act = btn.getAttribute('data-whisper-action');
+      if (act === 'autofit') autoFitTimings();
+      else if (act === 'open-closure') {
+        var d = $('closureStrategiesDisclosure');
+        if (d) d.open = true;
+      } else if (act === 'open-coach') {
+        openCopilotDrawer('coach');
+      }
+    });
+
     // Previous Lesson Section
-    $('prevToggleBtn').addEventListener('click', togglePrevSection);
     $('prevLessonSelect').addEventListener('change', function (e) { handlePrevLessonChange(e.target.value); });
     $('customPrevTitle').addEventListener('input', function (e) { updateCustomPrev('title', e.target.value); });
     $('customPrevBloom').addEventListener('change', function (e) { updateCustomPrev('bloomLevel', parseInt(e.target.value, 10) || 1); });
     $('customPrevTL').addEventListener('input', function (e) { updateCustomPrev('targetLanguage', e.target.value); });
 
     $('prevRecycleChips').addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-recycle-term]');
+      if (btn) recycleTerm(btn.dataset.recycleTerm);
+    });
+    $('langRecycleChips').addEventListener('click', function (e) {
       var btn = e.target.closest('button[data-recycle-term]');
       if (btn) recycleTerm(btn.dataset.recycleTerm);
     });
@@ -369,6 +740,12 @@
       if (el) el.addEventListener('input', function (e) { setMeta(pair[1], e.target.value); });
     });
 
+    $('fTitle').addEventListener('change', function (e) {
+      if (setsLib && setsLib.getActiveId() === null) {
+        setsLib.setActive(null, e.target.value, setsLib.isDirty());
+      }
+    });
+
     $('fCefr').addEventListener('change', function (e) { setMeta('cefr', e.target.value); });
     $('fAgeGroup').addEventListener('change', function (e) { setMeta('ageGroup', e.target.value); });
     $('fMethodology').addEventListener('change', function (e) {
@@ -378,16 +755,41 @@
     $('toggleMethodInfoBtn').addEventListener('click', toggleMethodologyInfo);
     $('generateStarterBtn').addEventListener('click', requestGenerateStarterStages);
 
-    // Reflection fields
+    // Secondary Aim Progressive Toggle
+    $('toggleSecondaryAimBtn').addEventListener('click', function () {
+      secondaryAimOpen = !secondaryAimOpen;
+      applySecondaryAimVisibility();
+      if (secondaryAimOpen && $('fAimSecondary')) $('fAimSecondary').focus();
+    });
+
+    // CCQ Starters
+    $('ccqStartersRow').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-ccq-starter]');
+      if (!btn) return;
+      var txt = btn.getAttribute('data-ccq-starter') || '';
+      if (!txt) return;
+      pushHistory();
+      var cur = ($('fCcqs').value || '').trim();
+      plan.ccqs = cur ? cur + ' | ' + txt : txt;
+      $('fCcqs').value = plan.ccqs;
+      refreshLiveCalculations({ markDirty: true });
+      showToast('Added checking question prompt!', 'sparkles');
+    });
+
+    // Reflection & Closure Launch Controls
     $('fReflWell').addEventListener('input', function (e) {
+      pushHistoryDebounced();
       plan.reflection.wentWell = e.target.value;
-      refreshLiveCalculations();
+      refreshLiveCalculations({ markDirty: true });
     });
     $('fReflNext').addEventListener('input', function (e) {
+      pushHistoryDebounced();
       plan.reflection.nextClassNotes = e.target.value;
-      refreshLiveCalculations();
+      refreshLiveCalculations({ markDirty: true });
     });
     $('nextSequenceBtn').addEventListener('click', startNextLessonInSequence);
+    $('closurePrintBtn').addEventListener('click', openPrintModal);
+    $('closureLiveTeachBtn').addEventListener('click', openLiveTeach);
 
     // Aim Builder
     $('bloomTabs').addEventListener('click', function (e) {
@@ -427,9 +829,15 @@
       if (row) toggleMaterialChecked(row.getAttribute('data-mat-key'));
     });
 
-    // Time Budget Bar
+    // Time Budget Bar (Step 1 + Step 3 synced)
     $('fStartTime').addEventListener('input', function (e) { setTimeMeta('startTime', e.target.value); });
     $('fMinsRequired').addEventListener('input', function (e) { setTimeMeta('minutesRequired', parseInt(e.target.value, 10) || 0); });
+    if ($('fStagesStartTime')) {
+      $('fStagesStartTime').addEventListener('input', function (e) { setTimeMeta('startTime', e.target.value); });
+    }
+    if ($('fStagesTargetMins')) {
+      $('fStagesTargetMins').addEventListener('input', function (e) { setTimeMeta('minutesRequired', parseInt(e.target.value, 10) || 0); });
+    }
 
     // Stages Controls
     $('autoFitBtn').addEventListener('click', autoFitTimings);
@@ -445,9 +853,15 @@
       var idx = parseInt(actionBtn.dataset.stageIdx, 10);
 
       if (action === 'step-down') stepTiming(id, -5);
+      else if (action === 'step-down-1') stepTiming(id, -1);
+      else if (action === 'step-up-1') stepTiming(id, 1);
       else if (action === 'step-up') stepTiming(id, 5);
       else if (action === 'toggle-tip') toggleStageTip(id);
+      else if (action === 'toggle-aim') toggleStageAimInput(id);
       else if (action === 'toggle-collapse') toggleSingleStageCollapse(id);
+      else if (action === 'teach-from-here') {
+        if (!isNaN(idx) && LT()) LT().open(plan, idx);
+      }
       else if (action === 'move-up') moveStage(idx, -1);
       else if (action === 'move-down') moveStage(idx, 1);
       else if (action === 'insert-below') insertStageAfter(idx);
@@ -482,16 +896,39 @@
       }
     });
 
-    // Quick Add Stage & Closure Coach
-    $('quickAddBar').addEventListener('click', function (e) {
-      var btn = e.target.closest('button[data-quick-type]');
+    // Contextual Suggested Next Stages + All Stage Type Picker
+    $('suggestedStagesRow').addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-suggest-type]');
       if (!btn) return;
-      var type = btn.dataset.quickType;
-      var timing = parseInt(btn.dataset.quickTiming, 10) || 5;
-      var ints = (btn.dataset.quickInt || 'T-S').split(',').filter(Boolean);
+      var type = btn.dataset.suggestType;
+      var timing = parseInt(btn.dataset.suggestTiming, 10) || 5;
+      var ints = (btn.dataset.suggestInt || 'T-S').split(',').filter(Boolean);
       addStage(type, timing, ints, '');
     });
 
+    $('addSelectedStageBtn').addEventListener('click', function () {
+      var sel = $('allStageTypeSelect');
+      var type = (sel && sel.value) || 'Task';
+      var defaults = {
+        'Opening Routine': [5, ['T-C']],
+        'Warmer': [5, ['S-S']],
+        'Lead-in': [5, ['T-S']],
+        'Language Presentation': [10, ['T-S']],
+        'Controlled Practice': [10, ['Individual']],
+        'Freer Practice': [12, ['S-S']],
+        'Pre-Task': [8, ['T-S', 'S-S']],
+        'Task': [15, ['S-S']],
+        'Post-Task': [10, ['S-C']],
+        'Consolidation': [8, ['S-S']],
+        'Feedback / Error Correction': [5, ['T-C']],
+        'Closing Routine': [5, ['T-C']],
+        'Custom': [5, ['T-S']]
+      };
+      var def = defaults[type] || [5, ['S-S']];
+      addStage(type, def[0], def[1], '');
+    });
+
+    // Closure Coach Presets
     $('closureButtons').addEventListener('click', function (e) {
       var btn = e.target.closest('button[data-closure-preset]');
       if (!btn) return;
@@ -502,45 +939,27 @@
       }
     });
 
-    // Sidebar Audit Jump Links & Timeline Mini-Map Click
+    // Co-Pilot Audit Jump Links & Timeline Mini-Map Click
     $('auditList').addEventListener('click', function (e) {
       var item = e.target.closest('[data-audit-target]');
-      if (item) jumpToSection(item.getAttribute('data-audit-target'));
+      if (!item) return;
+      jumpToAuditTarget(item.getAttribute('data-audit-step'), item.getAttribute('data-audit-target'));
     });
 
     $('stageTimelineBar').addEventListener('click', function (e) {
       var seg = e.target.closest('[data-timeline-stage-id]');
       if (!seg) return;
-      if (activeTab !== 'all' && activeTab !== 'stages') setActiveTab('stages');
-      var row = $('row-' + seg.getAttribute('data-timeline-stage-id'));
+      var stageId = seg.getAttribute('data-timeline-stage-id');
+      var st = plan.stages.find(function (s) { return s.id === stageId; });
+      if (st && st.collapsed) {
+        st.collapsed = false;
+        renderStagesTable();
+      }
+      var row = $('row-' + stageId);
       if (row && typeof row.scrollIntoView === 'function') {
         row.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     });
-
-    // Saved Lessons Modal
-    $('savedSearchInput').addEventListener('input', function () {
-      $('savedLessonsList').innerHTML = B().renderSavedList(savedLessons, plan.id, getSavedModalFilters());
-      safeCreateIcons($('savedLessonsList'));
-    });
-    $('savedClassFilter').addEventListener('change', function () {
-      $('savedLessonsList').innerHTML = B().renderSavedList(savedLessons, plan.id, getSavedModalFilters());
-      safeCreateIcons($('savedLessonsList'));
-    });
-
-    $('savedLessonsList').addEventListener('click', function (e) {
-      var btn = e.target.closest('button[data-saved-action]');
-      if (!btn || !btn.dataset.lessonId) return;
-      var action = btn.dataset.savedAction;
-      var id = btn.dataset.lessonId;
-      if (action === 'link') linkSavedAsPrev(id);
-      else if (action === 'duplicate') duplicateSavedLesson(id);
-      else if (action === 'open') loadSavedIntoEditor(id);
-      else if (action === 'delete') confirmDeleteSaved(id);
-    });
-
-    $('exportSavedBtn').addEventListener('click', exportSavedLessons);
-    $('importSavedInput').addEventListener('change', importSavedLessons);
 
     // Print & Binder Modal
     $('printModeCurrentBtn').addEventListener('click', function () { setPrintMode('current'); });
@@ -556,10 +975,13 @@
       renderPrintModalBody();
     });
     $('copyMarkdownBtn').addEventListener('click', copyCurrentPlanMarkdown);
+    $('downloadMarkdownBtn').addEventListener('click', downloadCurrentPlanMarkdown);
+    $('exportCurrentJsonBtn').addEventListener('click', exportCurrentPlanJson);
     $('printTriggerBtn').addEventListener('click', function () { global.print(); });
 
     // Live Teach Modal Controls
     $('liveCloseBtn').addEventListener('click', function () { LT().close(); });
+    $('liveAutoAdvanceBtn').addEventListener('click', function () { LT().toggleAutoAdvance(); });
     $('liveChimeToggleBtn').addEventListener('click', function () { LT().toggleChime(); });
     $('livePrevStageBtn').addEventListener('click', function () { LT().prevStage(); });
     $('liveNextStageBtn').addEventListener('click', function () { LT().nextStage(); });
@@ -571,16 +993,21 @@
     // Shared Modal Dismissals
     $('confirmCloseBtn').addEventListener('click', function () { closeModal('confirmModal'); });
     $('confirmCancelBtn').addEventListener('click', function () { closeModal('confirmModal'); });
-    $('savedCloseBtn').addEventListener('click', function () { closeModal('savedModal'); });
+    $('confirmOkBtn').addEventListener('click', function () {
+      var cb = confirmCallback;
+      confirmCallback = null;
+      closeModal('confirmModal');
+      if (cb) cb();
+    });
     $('printCloseBtn').addEventListener('click', function () { closeModal('printModal'); });
 
-    ['confirmModal', 'savedModal', 'printModal'].forEach(function (id) {
+    ['confirmModal', 'printModal'].forEach(function (id) {
       $(id).addEventListener('click', function (e) {
         if (e.target && e.target.id === id) closeModal(id);
       });
     });
 
-    // Global Keyboard Shortcuts
+    // Global Keyboard Shortcuts (Ctrl+S handled by KlassKitSets)
     document.addEventListener('keydown', handleGlobalKeyDown);
     global.addEventListener('klasskit:theme-change', updateThemeUI);
     global.addEventListener('storage', function (e) {
@@ -602,18 +1029,19 @@
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         LT().prevStage();
+      } else if (e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        LT().resetCurrentStage();
       }
       return;
     }
 
     if (e.key === 'Escape') {
-      ['confirmModal', 'savedModal', 'printModal'].forEach(closeModal);
-      return;
-    }
-
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-      e.preventDefault();
-      saveCurrentLesson();
+      if ($('copilotDrawer') && $('copilotDrawer').classList.contains('open')) {
+        closeCopilotDrawer();
+        return;
+      }
+      ['confirmModal', 'printModal', 'templatesModal'].forEach(closeModal);
       return;
     }
 
@@ -633,9 +1061,61 @@
   }
 
   // =========================================================================
+  // STATIC PICKER INIT
+  // =========================================================================
+  function populateStaticControls() {
+    var stageSel = $('allStageTypeSelect');
+    if (stageSel) {
+      stageSel.innerHTML = D().STAGE_TYPES.map(function (t) {
+        return '<option value="' + esc(t) + '">' + esc(t) + '</option>';
+      }).join('');
+    }
+
+    var ccqRow = $('ccqStartersRow');
+    if (ccqRow && Array.isArray(D().CCQ_STARTERS)) {
+      ccqRow.innerHTML = '<span class="lp-label m-0 mr-1">Insert:</span>' +
+        D().CCQ_STARTERS.map(function (item) {
+          return '<button type="button" data-ccq-starter="' + esc(item.text) + '" class="lp-chip-btn">+ ' + esc(item.label) + '</button>';
+        }).join('');
+    }
+  }
+
+  // =========================================================================
   // SYNC & RENDERING
   // =========================================================================
-  function syncAllUI() {
+  function applySecondaryAimVisibility() {
+    var hasSecondary = Boolean(plan && plan.aim && plan.aim.secondary && plan.aim.secondary.trim());
+    var show = secondaryAimOpen || hasSecondary;
+    var wrap = $('secondaryAimWrap');
+    var btn = $('toggleSecondaryAimBtn');
+    if (wrap) wrap.classList.toggle('is-hidden', !show);
+    if (btn) {
+      btn.classList.toggle('is-hidden', hasSecondary);
+      btn.setAttribute('aria-expanded', show ? 'true' : 'false');
+    }
+  }
+
+  function updateDisclosureSummaries() {
+    var cdSum = $('classDetailsSummary');
+    if (cdSum && plan) {
+      var bits = [plan.classCode, plan.classroom, plan.teacher, plan.numStudents ? (plan.numStudents + ' SS') : '', plan.lessonNo]
+        .filter(function (x) { return Boolean(x && String(x).trim()); });
+      cdSum.textContent = bits.length
+        ? bits.join(' · ')
+        : 'Optional — Teacher, PA, Class Code, Classroom, Students, Lesson No.';
+    }
+
+    var prevSum = $('prevLessonSummary');
+    if (prevSum) {
+      var prev = getLinkedPrev();
+      prevSum.textContent = prev
+        ? ('Linked: ' + prev.title + ' (Bloom L' + prev.bloomLevel + ')')
+        : 'Optional — Link a previous lesson for Bloom continuity & vocab recycling';
+    }
+  }
+
+  function syncAllUI(options) {
+    var opts = options || {};
     $('fTeacher').value = plan.teacher || '';
     $('fPA').value = plan.pa || '';
     $('fClassCode').value = plan.classCode || '';
@@ -651,6 +1131,8 @@
     $('fAimStarter').value = plan.aim.starter || 'SWBAT';
     $('fAimGoal').value = plan.aim.goal || '';
     $('fAimSecondary').value = plan.aim.secondary || '';
+    secondaryAimOpen = Boolean(plan.aim.secondary && plan.aim.secondary.trim());
+    applySecondaryAimVisibility();
     if (plan.aim.bloomLevel) activeBloomTab = plan.aim.bloomLevel;
 
     $('fTLVocab').value = plan.tl.vocab || '';
@@ -663,30 +1145,21 @@
 
     $('fStartTime').value = plan.startTime || '18:00';
     $('fMinsRequired').value = plan.minutesRequired || 80;
+    if ($('fStagesStartTime')) $('fStagesStartTime').value = plan.startTime || '18:00';
+    if ($('fStagesTargetMins')) $('fStagesTargetMins').value = plan.minutesRequired || 80;
 
     renderPrevDropdown();
     renderPrevPreview();
     renderBloomUI();
     renderStagesTable();
-    refreshLiveCalculations({ immediatePersist: true });
-  }
-
-  function applyPrevCollapsedUI() {
-    var body = $('prevBody');
-    var lbl = $('prevToggleLabel');
-    if (body) body.classList.toggle('is-hidden', prevSectionCollapsed);
-    if (lbl) lbl.textContent = prevSectionCollapsed ? 'Show' : 'Hide';
-    setSlotIcon('prevToggleIconSlot', prevSectionCollapsed ? 'chevron-down' : 'chevron-up', 'w-3.5 h-3.5');
-  }
-
-  function togglePrevSection() {
-    prevSectionCollapsed = !prevSectionCollapsed;
-    applyPrevCollapsedUI();
-    savePrefs();
+    updateDisclosureSummaries();
+    refreshLiveCalculations({ markDirty: Boolean(opts.markDirty) });
   }
 
   function renderPrevDropdown() {
     var sel = $('prevLessonSelect');
+    if (!sel || !plan) return;
+    var savedLessons = getSavedLessons();
     var html = '<option value="none">— New Unit / First Lesson (No Previous Link)</option>';
     savedLessons.forEach(function (l) {
       var lvl = (l.aim && l.aim.bloomLevel) || 1;
@@ -697,7 +1170,7 @@
 
     if (plan.prevMode === 'none') sel.value = 'none';
     else if (plan.prevMode === 'custom') sel.value = 'custom';
-    else sel.value = savedLessons.some(function (l) { return l.id === plan.prevId; }) ? plan.prevId : 'none';
+    else sel.value = savedLessons.some(function (l) { return String(l.id) === String(plan.prevId); }) ? String(plan.prevId) : 'none';
 
     $('customPrevBox').classList.toggle('is-hidden', plan.prevMode !== 'custom');
     $('customPrevTitle').value = plan.customPrev.title || '';
@@ -719,13 +1192,16 @@
     }
     $('customPrevBox').classList.toggle('is-hidden', val !== 'custom');
     renderPrevPreview();
-    refreshLiveCalculations({ immediatePersist: true });
+    updateDisclosureSummaries();
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function updateCustomPrev(field, val) {
+    pushHistoryDebounced();
     plan.customPrev[field] = val;
     renderPrevPreview();
-    refreshLiveCalculations();
+    updateDisclosureSummaries();
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function getLinkedPrev() {
@@ -739,7 +1215,8 @@
         tlTerms: plan.customPrev.targetLanguage.split(',').map(function (s) { return s.trim(); }).filter(Boolean)
       };
     }
-    var found = savedLessons.find(function (l) { return l.id === plan.prevId; });
+    var savedLessons = getSavedLessons();
+    var found = savedLessons.find(function (l) { return String(l.id) === String(plan.prevId); });
     if (!found) return null;
     var rawTerms = [found.tl && found.tl.vocab, found.tl && found.tl.grammar].filter(Boolean).join(',');
     return {
@@ -753,21 +1230,32 @@
   function renderPrevPreview() {
     var prev = getLinkedPrev();
     var card = $('prevPreviewCard');
+    var langStrip = $('langRecycleStrip');
+    var langChips = $('langRecycleChips');
+
     if (!prev) {
-      card.classList.add('is-hidden');
+      if (card) card.classList.add('is-hidden');
+      if (langStrip) langStrip.classList.add('is-hidden');
       return;
     }
+
     card.classList.remove('is-hidden');
     var b = D().BLOOMS.find(function (x) { return x.level === prev.bloomLevel; }) || D().BLOOMS[0];
     $('prevPreviewTitle').textContent = prev.title;
     $('prevPreviewBloom').textContent = 'Bloom L' + b.level + ': ' + b.name;
     $('prevPreviewAim').textContent = prev.aimText;
-    var chipsEl = $('prevRecycleChips');
-    chipsEl.innerHTML = prev.tlTerms.length
+
+    var chipsHtml = prev.tlTerms.length
       ? prev.tlTerms.map(function (t) {
-          return '<button type="button" data-recycle-term="' + esc(t) + '" class="lp-btn lp-btn-xs lp-solid-orange" title="Add to today\'s Vocabulary">+ ' + esc(t) + '</button>';
+          return '<button type="button" data-recycle-term="' + esc(t) + '" class="lp-chip-btn" title="Add to today\'s Vocabulary">+ ' + esc(t) + '</button>';
         }).join('')
-      : '<span style="font-size:0.74rem; color:var(--lp-muted);">No target language tags</span>';
+      : '<span class="lp-hint">No target language tags</span>';
+
+    $('prevRecycleChips').innerHTML = chipsHtml;
+    if (langStrip && langChips) {
+      langStrip.classList.toggle('is-hidden', !prev.tlTerms.length);
+      langChips.innerHTML = chipsHtml;
+    }
   }
 
   function recycleTerm(term) {
@@ -777,7 +1265,7 @@
       pushHistory();
       plan.tl.vocab = cur ? cur + ', ' + term : term;
       $('fTLVocab').value = plan.tl.vocab;
-      refreshLiveCalculations({ immediatePersist: true });
+      refreshLiveCalculations({ markDirty: true });
       showToast('Recycled "' + term + '" into Vocabulary!', 'sparkles');
     } else {
       showToast('"' + term + '" is already in Vocabulary.', 'info');
@@ -785,19 +1273,30 @@
   }
 
   function setMeta(k, v) {
+    pushHistoryDebounced();
     plan[k] = v;
-    refreshLiveCalculations();
+    updateDisclosureSummaries();
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function setTL(k, v) {
+    pushHistoryDebounced();
     plan.tl[k] = v;
-    refreshLiveCalculations();
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function setTimeMeta(k, v) {
+    pushHistoryDebounced();
     plan[k] = v;
+    if (k === 'startTime') {
+      if ($('fStartTime') && $('fStartTime').value !== v) $('fStartTime').value = v;
+      if ($('fStagesStartTime') && $('fStagesStartTime').value !== v) $('fStagesStartTime').value = v;
+    } else if (k === 'minutesRequired') {
+      if ($('fMinsRequired') && parseInt($('fMinsRequired').value, 10) !== v) $('fMinsRequired').value = v;
+      if ($('fStagesTargetMins') && parseInt($('fStagesTargetMins').value, 10) !== v) $('fStagesTargetMins').value = v;
+    }
     updateClockTimesInPlace();
-    refreshLiveCalculations();
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function toggleMethodologyInfo() {
@@ -816,7 +1315,7 @@
     function applyStarter() {
       pushHistory();
       var m = D().METHODOLOGIES[plan.methodology] || D().METHODOLOGIES.ESA;
-      plan.stages = m.starter.map(function (s) {
+      plan.stages = m.starter.map(function (s, idx) {
         return {
           id: D().uid(),
           timing: s.timing,
@@ -826,11 +1325,11 @@
           stageAim: '',
           materials: [],
           showcase: false,
-          collapsed: false
+          collapsed: idx > 0
         };
       });
       renderStagesTable();
-      refreshLiveCalculations({ immediatePersist: true });
+      refreshLiveCalculations({ markDirty: true });
       showToast('Generated ' + plan.methodology + ' starter stages!', 'zap');
     }
 
@@ -873,7 +1372,7 @@
     plan.aim.verb = verb;
     activeBloomTab = level;
     renderBloomUI();
-    refreshLiveCalculations({ immediatePersist: true });
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function applyExampleAimForTab() {
@@ -884,14 +1383,15 @@
     plan.aim.goal = cur.exampleGoal;
     $('fAimGoal').value = plan.aim.goal;
     renderBloomUI();
-    refreshLiveCalculations({ immediatePersist: true });
+    refreshLiveCalculations({ markDirty: true });
     showToast('Loaded L' + cur.level + ' (' + cur.name + ') example aim!', 'wand-2');
   }
 
   function setAim(k, v) {
+    pushHistoryDebounced();
     plan.aim[k] = v;
     updateAimPreview();
-    refreshLiveCalculations();
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function updateAimPreview() {
@@ -899,7 +1399,7 @@
     $('aimBloomBadge').textContent = b ? 'Bloom L' + b.level + ': ' + b.name : 'No Verb Picked';
     $('lockedVerbPill').textContent = plan.aim.verb || '[pick verb]';
     $('fullAimPreview').innerHTML =
-      esc(plan.aim.starter) + ' <span style="text-decoration:underline;">' + esc(plan.aim.verb || '___') + '</span> ' + esc(plan.aim.goal || '...');
+      esc(plan.aim.starter) + ' <span class="underline">' + esc(plan.aim.verb || '___') + '</span> ' + esc(plan.aim.goal || '...');
 
     var vague = C().detectVagueVerbs(plan.aim.goal);
     var alertBox = $('vagueVerbAlert');
@@ -913,13 +1413,15 @@
   }
 
   // =========================================================================
-  // STAGES TABLE & SORTABLE DRAG-TO-REORDER
+  // SUMMARY-FIRST STAGE ACCORDION & SORTABLE DRAG-TO-REORDER
   // =========================================================================
   function updateClockTimesInPlace() {
     var times = C().computeClockTimes(plan);
     plan.stages.forEach(function (st, idx) {
       var el = $('clock-' + st.id);
       if (el && times[idx]) el.textContent = times[idx].start;
+      var minsEl = $('smins-' + st.id);
+      if (minsEl) minsEl.textContent = (parseInt(st.timing, 10) || 0) + 'm';
     });
   }
 
@@ -947,101 +1449,157 @@
           var moved = plan.stages.splice(evt.oldIndex, 1)[0];
           plan.stages.splice(evt.newIndex, 0, moved);
           renderStagesTable();
-          refreshLiveCalculations({ immediatePersist: true });
+          refreshLiveCalculations({ markDirty: true });
         }
       });
-    } catch (e) { /* ignore in test VM without DOM */ }
+    } catch (e) { /* ignore in headless VM */ }
+  }
+
+  function renderStageMatChips(st) {
+    return (st.materials || []).map(function (m, mi) {
+      return '<span class="lp-badge lp-solid-orange">' + esc(m) + ' <button type="button" data-stage-action="remove-mat" data-stage-id="' + esc(st.id) + '" data-mat-index="' + mi + '" aria-label="Remove ' + esc(m) + '" class="lp-chip-remove">x</button></span>';
+    }).join('');
+  }
+
+  function syncCollapseAllLabel() {
+    allStagesCollapsed = plan.stages.length > 0 && plan.stages.every(function (s) { return Boolean(s.collapsed); });
+    var colLbl = $('collapseAllLabel');
+    if (colLbl) colLbl.textContent = allStagesCollapsed ? 'Expand All' : 'Collapse All';
+  }
+
+  function renderStageBracketChips(st) {
+    var brackets = C().extractBrackets(st.procedure);
+    if (!brackets.length) return '';
+    return brackets.map(function (b) {
+      return '<span class="stage-bracket-badge" title="Auto-detected from [brackets] in procedure">[' + esc(b) + ']</span>';
+    }).join('');
   }
 
   function renderStagesTable() {
     var container = $('stagesList');
     var times = C().computeClockTimes(plan);
+    var catColors = D().STAGE_CATEGORY_COLORS || {};
 
     if (plan.stages.length === 0) {
       if (stagesSortable && typeof stagesSortable.destroy === 'function') {
         try { stagesSortable.destroy(); } catch (e) { /* ignore */ }
         stagesSortable = null;
       }
-      container.innerHTML = '<div style="text-align:center; padding:1.5rem; border:2px dashed var(--lp-border); border-radius:0.9rem; color:var(--lp-muted); font-size:0.84rem;">No stages yet. Use <strong>+ Quick Add Stage</strong> below or click <strong>Generate Starter Stages</strong>.</div>';
+      container.innerHTML = '<div class="lp-subbox-dashed text-center lp-hint py-6">No stages yet. Use the <strong>Suggested Next Stage</strong> buttons below or generate starter stages in Step 1.</div>';
       return;
     }
 
-    allStagesCollapsed = plan.stages.length > 0 && plan.stages.every(function (s) { return Boolean(s.collapsed); });
-    var colLbl = $('collapseAllLabel');
-    if (colLbl) colLbl.textContent = allStagesCollapsed ? 'Expand All' : 'Collapse All';
+    syncCollapseAllLabel();
 
     container.innerHTML = plan.stages.map(function (st, idx) {
       var hideRow = showcaseOnlyFilter && !st.showcase;
       var tipOpen = openTipStageId === st.id;
+      var showAimInput = Boolean(openAimStageIds[st.id] || (st.stageAim && st.stageAim.trim()));
       var t = times[idx] || { start: '--:--', end: '--:--' };
+      var procPreview = (st.procedure || '').trim() || 'Click to describe teacher & student actions...';
+      var intLabel = (st.interactions || []).join(', ');
+      var tone = catColors[st.type] || 'blue';
+
       return '' +
         '<div class="stage-row ' + (st.showcase ? 'is-showcase ' : '') + (st.collapsed ? 'is-collapsed ' : '') + (hideRow ? 'is-hidden' : '') + '" id="row-' + esc(st.id) + '" data-stage-id="' + esc(st.id) + '">' +
           '<div class="stage-row-head">' +
-            '<div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.4rem;">' +
+            '<div class="stage-head-left">' +
               '<span class="stage-drag-handle" title="Drag to reorder stage" aria-label="Drag to reorder stage"><i data-lucide="grip-vertical" class="w-4 h-4"></i></span>' +
-              '<span class="lp-badge lp-solid-blue">#' + (idx + 1) + '</span>' +
+              '<span class="lp-badge lp-solid-' + tone + '">#' + (idx + 1) + '</span>' +
               '<span class="clock-pill" id="clock-' + esc(st.id) + '">' + esc(t.start) + '</span>' +
-              '<div style="display:inline-flex; align-items:center; gap:3px;">' +
-                '<button type="button" data-stage-action="step-down" data-stage-id="' + esc(st.id) + '" class="lp-btn lp-btn-xs" title="-5 mins">-5</button>' +
-                '<input type="number" min="0" max="180" value="' + st.timing + '" data-stage-field="timing" data-stage-id="' + esc(st.id) + '" aria-label="Stage duration in minutes" class="lp-input" style="width:54px; padding:0.2rem 0.3rem; text-align:center;" />' +
-                '<span style="font-size:0.72rem; font-weight:800;">m</span>' +
-                '<button type="button" data-stage-action="step-up" data-stage-id="' + esc(st.id) + '" class="lp-btn lp-btn-xs" title="+5 mins">+5</button>' +
-              '</div>' +
-              '<select data-stage-field="type" data-stage-id="' + esc(st.id) + '" aria-label="Stage type" class="lp-select" style="width:auto; padding:0.26rem 0.5rem; font-size:0.76rem;">' +
-                D().STAGE_TYPES.map(function (typeOpt) {
-                  return '<option value="' + esc(typeOpt) + '" ' + (st.type === typeOpt ? 'selected' : '') + '>' + esc(typeOpt) + '</option>';
-                }).join('') +
-              '</select>' +
-              '<button type="button" data-stage-action="toggle-tip" data-stage-id="' + esc(st.id) + '" class="lp-btn lp-btn-xs lp-solid-orange" title="Coaching tip for this stage">' +
-                '<i data-lucide="circle-help" class="w-3.5 h-3.5"></i>' +
+              '<button type="button" data-stage-action="toggle-collapse" data-stage-id="' + esc(st.id) + '" class="stage-summary-btn" aria-expanded="' + (!st.collapsed ? 'true' : 'false') + '">' +
+                '<span class="stage-summary-title">' + esc(st.type) + '</span>' +
+                '<span class="lp-badge" id="smins-' + esc(st.id) + '">' + (parseInt(st.timing, 10) || 0) + 'm</span>' +
+                (intLabel ? '<span class="lp-hint hidden sm:inline">' + esc(intLabel) + '</span>' : '') +
+                '<span class="stage-summary-preview" id="sprev-' + esc(st.id) + '">' + esc(procPreview) + '</span>' +
               '</button>' +
             '</div>' +
-            '<div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.3rem;">' +
-              '<label class="' + (st.showcase ? 'lp-solid-orange' : '') + '" style="display:inline-flex; align-items:center; gap:4px; font-size:0.72rem; font-weight:800; cursor:pointer; padding:0.2rem 0.5rem; border:2px solid var(--lp-border); border-radius:0.65rem; background:var(--lp-surface);">' +
-                '<input type="checkbox" data-stage-field="showcase" data-stage-id="' + esc(st.id) + '" ' + (st.showcase ? 'checked' : '') + ' />' +
-                '<i data-lucide="star" class="w-3 h-3"></i><span>Showcase</span>' +
-              '</label>' +
-              '<button type="button" data-stage-action="toggle-collapse" data-stage-id="' + esc(st.id) + '" class="lp-btn lp-btn-xs" title="Collapse or expand stage" aria-label="Toggle collapse">' +
-                '<i data-lucide="' + (st.collapsed ? 'chevron-down' : 'chevron-up') + '" class="w-3.5 h-3.5"></i>' +
+            '<div class="stage-head-right">' +
+              (st.showcase ? '<i data-lucide="star" class="w-3.5 h-3.5 text-orange shrink-0" title="Showcase Stage"></i>' : '') +
+              '<button type="button" data-stage-action="toggle-collapse" data-stage-id="' + esc(st.id) + '" class="lp-icon-btn" title="Expand or collapse stage" aria-label="Toggle collapse">' +
+                '<span id="scol-icon-' + esc(st.id) + '" class="inline-flex items-center justify-center"><i data-lucide="' + (st.collapsed ? 'chevron-down' : 'chevron-up') + '" class="w-4 h-4"></i></span>' +
               '</button>' +
-              '<button type="button" data-stage-action="move-up" data-stage-idx="' + idx + '" class="lp-btn lp-btn-xs" ' + (idx === 0 ? 'disabled' : '') + ' title="Move Up" aria-label="Move stage up">' +
-                '<i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>' +
-              '</button>' +
-              '<button type="button" data-stage-action="move-down" data-stage-idx="' + idx + '" class="lp-btn lp-btn-xs" ' + (idx === plan.stages.length - 1 ? 'disabled' : '') + ' title="Move Down" aria-label="Move stage down">' +
-                '<i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>' +
-              '</button>' +
-              '<button type="button" data-stage-action="insert-below" data-stage-idx="' + idx + '" class="lp-btn lp-btn-xs lp-solid-blue" title="Insert blank stage below">+Below</button>' +
-              '<button type="button" data-stage-action="duplicate" data-stage-idx="' + idx + '" class="lp-btn lp-btn-xs" title="Duplicate stage" aria-label="Duplicate stage">' +
-                '<i data-lucide="copy" class="w-3.5 h-3.5"></i>' +
-              '</button>' +
-              '<button type="button" data-stage-action="delete" data-stage-idx="' + idx + '" class="lp-btn lp-btn-xs lp-solid-pink" title="Delete stage" aria-label="Delete stage">' +
-                '<i data-lucide="x" class="w-3.5 h-3.5"></i>' +
+              '<button type="button" data-stage-action="delete" data-stage-idx="' + idx + '" class="lp-icon-btn is-danger" title="Delete stage" aria-label="Delete stage">' +
+                '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>' +
               '</button>' +
             '</div>' +
           '</div>' +
           '<div class="stage-row-body">' +
-            '<div>' +
-              '<div class="lp-label">Interaction Patterns</div>' +
-              '<div style="display:flex; flex-wrap:wrap; gap:0.35rem;">' +
+            '<div class="stage-controls-row">' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<select data-stage-field="type" data-stage-id="' + esc(st.id) + '" aria-label="Stage ' + (idx + 1) + ' type" class="lp-select stage-type-select">' +
+                  D().STAGE_TYPES.map(function (typeOpt) {
+                    return '<option value="' + esc(typeOpt) + '" ' + (st.type === typeOpt ? 'selected' : '') + '>' + esc(typeOpt) + '</option>';
+                  }).join('') +
+                '</select>' +
+                '<div class="stage-timing-wrap">' +
+                  '<button type="button" data-stage-action="step-down" data-stage-id="' + esc(st.id) + '" class="lp-btn lp-btn-xs lp-btn-quiet" title="-5 mins">-5</button>' +
+                  '<button type="button" data-stage-action="step-down-1" data-stage-id="' + esc(st.id) + '" class="lp-btn lp-btn-xs lp-btn-quiet" title="-1 min">-1</button>' +
+                  '<input id="stiming-' + esc(st.id) + '" type="number" min="0" max="180" value="' + st.timing + '" data-stage-field="timing" data-stage-id="' + esc(st.id) + '" aria-label="Stage ' + (idx + 1) + ' duration in minutes" class="lp-input stage-timing-input" />' +
+                  '<span class="text-xs font-extrabold">m</span>' +
+                  '<button type="button" data-stage-action="step-up-1" data-stage-id="' + esc(st.id) + '" class="lp-btn lp-btn-xs lp-btn-quiet" title="+1 min">+1</button>' +
+                  '<button type="button" data-stage-action="step-up" data-stage-id="' + esc(st.id) + '" class="lp-btn lp-btn-xs lp-btn-quiet" title="+5 mins">+5</button>' +
+                '</div>' +
+                '<button type="button" data-stage-action="toggle-tip" data-stage-id="' + esc(st.id) + '" class="lp-btn lp-btn-xs lp-btn-quiet" title="Coaching tip for this stage" aria-label="Toggle stage coaching tip">' +
+                  '<i data-lucide="circle-help" class="w-3.5 h-3.5"></i><span>Tip</span>' +
+                '</button>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center gap-1">' +
                 D().INTERACTION_PATTERNS.map(function (p) {
                   var active = st.interactions.indexOf(p) >= 0;
                   return '<button type="button" data-stage-action="toggle-interaction" data-stage-id="' + esc(st.id) + '" data-interaction="' + esc(p) + '" class="interaction-pill ' + (active ? 'active' : '') + '">' + esc(p) + '</button>';
                 }).join('') +
               '</div>' +
-              '<div style="margin-top:0.55rem;">' +
-                '<label class="lp-label" style="margin-bottom:2px;">Stage Aim (Optional)</label>' +
-                '<input type="text" data-stage-field="stageAim" data-stage-id="' + esc(st.id) + '" value="' + esc(st.stageAim || '') + '" class="lp-input" style="padding:0.28rem 0.5rem; font-size:0.75rem;" placeholder="Why this stage?" />' +
-              '</div>' +
-              (tipOpen ? '<div class="stage-tip-box"><strong>' + esc(st.type) + ' Tip:</strong> ' + esc(D().STAGE_TIPS[st.type] || '') + '</div>' : '') +
             '</div>' +
+            '<div id="stip-' + esc(st.id) + '" class="stage-tip-box ' + (tipOpen ? '' : 'is-hidden') + '"><strong>' + esc(st.type) + ' Tip:</strong> ' + esc(D().STAGE_TIPS[st.type] || '') + '</div>' +
             '<div>' +
-              '<textarea data-stage-field="procedure" data-stage-id="' + esc(st.id) + '" class="lp-textarea" placeholder="Describe teacher & student actions... Wrap props in [brackets] like [handout] to auto-sync!">' + esc(st.procedure) + '</textarea>' +
-              '<div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.35rem; margin-top:0.45rem;">' +
-                '<input id="smat-' + esc(st.id) + '" data-stage-field="mat-input" data-stage-id="' + esc(st.id) + '" class="lp-input" style="width:175px; padding:0.25rem 0.55rem; font-size:0.75rem;" placeholder="+ Material tag..." />' +
-                '<button type="button" data-stage-action="add-mat" data-stage-id="' + esc(st.id) + '" class="lp-btn lp-btn-xs lp-solid-green">+ Mat</button>' +
-                (st.materials || []).map(function (m, mi) {
-                  return '<span class="lp-badge lp-solid-orange">' + esc(m) + ' <button type="button" data-stage-action="remove-mat" data-stage-id="' + esc(st.id) + '" data-mat-index="' + mi + '" aria-label="Remove ' + esc(m) + '" style="border:none;background:none;color:inherit;cursor:pointer;font-weight:800;padding:0 2px;">x</button></span>';
-                }).join('') +
+              '<textarea data-stage-field="procedure" data-stage-id="' + esc(st.id) + '" aria-label="Stage ' + (idx + 1) + ' procedure" class="lp-textarea" placeholder="Describe teacher & student actions... Wrap props in [brackets] like [handout] to auto-sync!">' + esc(st.procedure) + '</textarea>' +
+            '</div>' +
+            '<div class="stage-settings-panel">' +
+              '<div class="stage-settings-grid">' +
+                '<div>' +
+                  '<div class="lp-label mb-1">Props &amp; Materials</div>' +
+                  '<div class="stage-mats-row">' +
+                    '<input id="smat-' + esc(st.id) + '" data-stage-field="mat-input" data-stage-id="' + esc(st.id) + '" aria-label="Add material tag for stage ' + (idx + 1) + '" class="lp-input stage-mat-input" placeholder="+ Material tag..." />' +
+                    '<button type="button" data-stage-action="add-mat" data-stage-id="' + esc(st.id) + '" class="lp-btn lp-btn-xs lp-btn-quiet">+ Mat</button>' +
+                    '<span id="smatchips-' + esc(st.id) + '" class="inline-flex flex-wrap gap-1.5">' + renderStageMatChips(st) + '</span>' +
+                    '<span id="sbrackets-' + esc(st.id) + '" class="inline-flex flex-wrap gap-1">' + renderStageBracketChips(st) + '</span>' +
+                  '</div>' +
+                '</div>' +
+                '<div>' +
+                  '<div class="flex items-center justify-between gap-2 mb-1">' +
+                    '<label for="saim-' + esc(st.id) + '" class="lp-label m-0">Stage Aim</label>' +
+                    '<button type="button" data-stage-action="toggle-aim" data-stage-id="' + esc(st.id) + '" class="lp-link-toggle ' + (showAimInput ? 'is-hidden' : '') + '">+ Add stage aim</button>' +
+                  '</div>' +
+                  '<div id="saimwrap-' + esc(st.id) + '" class="' + (showAimInput ? '' : 'is-hidden') + '">' +
+                    '<input id="saim-' + esc(st.id) + '" type="text" data-stage-field="stageAim" data-stage-id="' + esc(st.id) + '" value="' + esc(st.stageAim || '') + '" aria-label="Stage ' + (idx + 1) + ' aim" class="lp-input lp-input-compact" placeholder="Why does this stage matter?" />' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="stage-footer-row">' +
+                '<div class="flex flex-wrap items-center gap-1.5">' +
+                  '<label class="stage-showcase-toggle ' + (st.showcase ? 'lp-solid-orange' : '') + '">' +
+                    '<input type="checkbox" data-stage-field="showcase" data-stage-id="' + esc(st.id) + '" ' + (st.showcase ? 'checked' : '') + ' />' +
+                    '<i data-lucide="star" class="w-3 h-3"></i><span>Showcase</span>' +
+                  '</label>' +
+                  '<button type="button" data-stage-action="teach-from-here" data-stage-idx="' + idx + '" class="lp-btn lp-btn-xs lp-btn-quiet" title="Start Live Teach from this stage">' +
+                    '<i data-lucide="play" class="w-3 h-3 text-pink"></i><span>Teach from here</span>' +
+                  '</button>' +
+                '</div>' +
+                '<div class="flex flex-wrap items-center gap-1">' +
+                  '<button type="button" data-stage-action="move-up" data-stage-idx="' + idx + '" class="lp-icon-btn" ' + (idx === 0 ? 'disabled' : '') + ' title="Move Up" aria-label="Move stage up">' +
+                    '<i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>' +
+                  '</button>' +
+                  '<button type="button" data-stage-action="move-down" data-stage-idx="' + idx + '" class="lp-icon-btn" ' + (idx === plan.stages.length - 1 ? 'disabled' : '') + ' title="Move Down" aria-label="Move stage down">' +
+                    '<i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>' +
+                  '</button>' +
+                  '<button type="button" data-stage-action="insert-below" data-stage-idx="' + idx + '" class="lp-icon-btn" title="Insert blank stage below" aria-label="Insert blank stage below">' +
+                    '<i data-lucide="list-plus" class="w-3.5 h-3.5"></i>' +
+                  '</button>' +
+                  '<button type="button" data-stage-action="duplicate" data-stage-idx="' + idx + '" class="lp-icon-btn" title="Duplicate stage" aria-label="Duplicate stage">' +
+                    '<i data-lucide="copy" class="w-3.5 h-3.5"></i>' +
+                  '</button>' +
+                '</div>' +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -1055,9 +1613,10 @@
   function updateStageTiming(id, val) {
     var st = plan.stages.find(function (s) { return s.id === id; });
     if (!st) return;
+    pushHistoryDebounced();
     st.timing = Math.max(0, parseInt(val, 10) || 0);
     updateClockTimesInPlace();
-    refreshLiveCalculations();
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function stepTiming(id, delta) {
@@ -1065,24 +1624,32 @@
     if (!st) return;
     pushHistory();
     st.timing = Math.max(0, (parseInt(st.timing, 10) || 0) + delta);
-    renderStagesTable();
-    refreshLiveCalculations({ immediatePersist: true });
+    var inp = $('stiming-' + id);
+    if (inp) inp.value = String(st.timing);
+    updateClockTimesInPlace();
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function updateStageProcedure(id, val) {
     var st = plan.stages.find(function (s) { return s.id === id; });
     if (!st) return;
+    pushHistoryDebounced();
     st.procedure = val;
-    refreshLiveCalculations();
+    var prevEl = $('sprev-' + id);
+    if (prevEl) prevEl.textContent = val.trim() || 'Click to describe teacher & student actions...';
+    var bracketsEl = $('sbrackets-' + id);
+    if (bracketsEl) bracketsEl.innerHTML = renderStageBracketChips(st);
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function updateStageField(id, field, val, rerender) {
     var st = plan.stages.find(function (s) { return s.id === id; });
     if (!st) return;
     if (rerender) pushHistory();
+    else pushHistoryDebounced();
     st[field] = val;
     if (rerender) renderStagesTable();
-    refreshLiveCalculations({ immediatePersist: Boolean(rerender) });
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function toggleInteraction(id, pattern, btnEl) {
@@ -1093,20 +1660,46 @@
     if (idx >= 0) st.interactions.splice(idx, 1);
     else st.interactions.push(pattern);
     if (btnEl) btnEl.classList.toggle('active');
-    refreshLiveCalculations({ immediatePersist: true });
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function toggleStageTip(id) {
+    var prevId = openTipStageId;
     openTipStageId = openTipStageId === id ? null : id;
-    renderStagesTable();
+    if (prevId && prevId !== id) {
+      var prevTip = $('stip-' + prevId);
+      if (prevTip) prevTip.classList.add('is-hidden');
+    }
+    var tipEl = $('stip-' + id);
+    if (tipEl) tipEl.classList.toggle('is-hidden', openTipStageId !== id);
+    else renderStagesTable();
+  }
+
+  function toggleStageAimInput(id) {
+    openAimStageIds[id] = true;
+    var wrap = $('saimwrap-' + id);
+    if (wrap) {
+      wrap.classList.remove('is-hidden');
+      var inp = $('saim-' + id);
+      if (inp) inp.focus();
+    } else {
+      renderStagesTable();
+    }
   }
 
   function toggleSingleStageCollapse(id) {
     var st = plan.stages.find(function (s) { return s.id === id; });
     if (!st) return;
     st.collapsed = !st.collapsed;
-    renderStagesTable();
-    scheduleDraftSave();
+    var row = $('row-' + id);
+    if (row) {
+      row.classList.toggle('is-collapsed', st.collapsed);
+      setSlotIcon('scol-icon-' + id, st.collapsed ? 'chevron-down' : 'chevron-up', 'w-4 h-4');
+      syncCollapseAllLabel();
+    } else {
+      renderStagesTable();
+    }
+    markPlanDirty();
   }
 
   function toggleAllStagesCollapsed() {
@@ -1114,7 +1707,7 @@
     allStagesCollapsed = !allStagesCollapsed;
     plan.stages.forEach(function (s) { s.collapsed = allStagesCollapsed; });
     renderStagesTable();
-    scheduleDraftSave();
+    markPlanDirty();
   }
 
   function toggleShowcaseFilter(checked) {
@@ -1130,7 +1723,7 @@
     pushHistory();
     var res = C().autoFitStageTimings(plan);
     renderStagesTable();
-    refreshLiveCalculations({ immediatePersist: true });
+    refreshLiveCalculations({ markDirty: true });
     if (res.changed) showToast('Auto-fitted stage timings to ' + res.total + 'm!', 'clock');
   }
 
@@ -1148,7 +1741,7 @@
       collapsed: false
     });
     renderStagesTable();
-    refreshLiveCalculations({ immediatePersist: true });
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function insertStageAfter(idx) {
@@ -1165,7 +1758,7 @@
       collapsed: false
     });
     renderStagesTable();
-    refreshLiveCalculations({ immediatePersist: true });
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function duplicateStage(idx) {
@@ -1174,16 +1767,17 @@
     pushHistory();
     var copy = JSON.parse(JSON.stringify(source));
     copy.id = D().uid();
+    copy.collapsed = false;
     plan.stages.splice(idx + 1, 0, copy);
     renderStagesTable();
-    refreshLiveCalculations({ immediatePersist: true });
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function deleteStage(idx) {
     pushHistory();
     plan.stages.splice(idx, 1);
     renderStagesTable();
-    refreshLiveCalculations({ immediatePersist: true });
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function moveStage(idx, dir) {
@@ -1194,7 +1788,7 @@
     plan.stages[idx] = plan.stages[target];
     plan.stages[target] = tmp;
     renderStagesTable();
-    refreshLiveCalculations({ immediatePersist: true });
+    refreshLiveCalculations({ markDirty: true });
   }
 
   // =========================================================================
@@ -1209,8 +1803,14 @@
       pushHistory();
       st.materials.push(val);
     }
-    renderStagesTable();
-    refreshLiveCalculations({ immediatePersist: true });
+    if (inp) {
+      inp.value = '';
+      inp.focus();
+    }
+    var chipsEl = $('smatchips-' + id);
+    if (chipsEl && st) chipsEl.innerHTML = renderStageMatChips(st);
+    else renderStagesTable();
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function removeStageMat(id, idx) {
@@ -1218,8 +1818,10 @@
     if (!st) return;
     pushHistory();
     st.materials.splice(idx, 1);
-    renderStagesTable();
-    refreshLiveCalculations({ immediatePersist: true });
+    var chipsEl = $('smatchips-' + id);
+    if (chipsEl) chipsEl.innerHTML = renderStageMatChips(st);
+    else renderStagesTable();
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function addExtraMaterial() {
@@ -1231,7 +1833,7 @@
       plan.extraMaterials.push(val);
     }
     inp.value = '';
-    refreshLiveCalculations({ immediatePersist: true });
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function removeExtraMaterial(name) {
@@ -1239,7 +1841,7 @@
     plan.extraMaterials = plan.extraMaterials.filter(function (m) {
       return m.toLowerCase() !== String(name || '').toLowerCase();
     });
-    refreshLiveCalculations({ immediatePersist: true });
+    refreshLiveCalculations({ markDirty: true });
   }
 
   function toggleMaterialChecked(matKey) {
@@ -1248,7 +1850,7 @@
     var idx = plan.checkedMaterials.indexOf(matKey);
     if (idx >= 0) plan.checkedMaterials.splice(idx, 1);
     else plan.checkedMaterials.push(matKey);
-    refreshLiveCalculations({ immediatePersist: true });
+    refreshLiveCalculations({ markDirty: true });
   }
 
   async function copyMaterialsChecklist() {
@@ -1265,7 +1867,7 @@
   }
 
   // =========================================================================
-  // LIVE CALCULATIONS: TIME, TIMELINE MINI-MAP, MATERIALS, 8-PT COACH
+  // LIVE CALCULATIONS: PACING, SUGGESTIONS, CLOSURE, WHISPER, COACH DRAWER
   // =========================================================================
   function renderTimelineMiniMap(stats) {
     var barEl = $('stageTimelineBar');
@@ -1273,7 +1875,7 @@
     if (!barEl || !legEl) return;
 
     if (!plan.stages.length) {
-      barEl.innerHTML = '<div style="width:100%; display:flex; align-items:center; justify-content:center; font-size:0.7rem; color:var(--lp-muted); font-weight:700;">No stages</div>';
+      barEl.innerHTML = '<div class="w-full flex items-center justify-center text-xs text-ink-muted font-bold">No stages yet</div>';
       legEl.innerHTML = '';
       return;
     }
@@ -1293,7 +1895,73 @@
     var times = C().computeClockTimes(plan);
     var startClock = times[0] ? times[0].start : (plan.startTime || '18:00');
     var endClock = times[times.length - 1] ? times[times.length - 1].end : startClock;
-    legEl.innerHTML = '<span>Start: <strong>' + esc(startClock) + '</strong></span><span>End: <strong>' + esc(endClock) + '</strong> (' + stats.planned + 'm total)</span>';
+    legEl.innerHTML = '<span>Start: <strong>' + esc(startClock) + '</strong></span><span>End: <strong>' + esc(endClock) + '</strong> (' + stats.planned + 'm / ' + stats.req + 'm)</span>';
+  }
+
+  function renderSuggestedNextStages() {
+    var row = $('suggestedStagesRow');
+    if (!row || !C().getSuggestedNextStages) return;
+    var suggestions = C().getSuggestedNextStages(plan);
+    row.innerHTML = suggestions.map(function (s) {
+      return '<button type="button" data-suggest-type="' + esc(s.type) + '" data-suggest-timing="' + s.timing + '" data-suggest-int="' + esc(s.interactions.join(',')) + '" class="lp-chip-btn" title="' + esc(s.hint) + '">' +
+        '+ ' + esc(s.type) + ' <span class="text-ink-muted">(' + s.timing + 'm)</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function renderClosureStatus() {
+    var banner = $('closureStatusBanner');
+    var disc = $('closureStrategiesDisclosure');
+    if (!banner) return;
+
+    var stages = plan.stages || [];
+    var last = stages[stages.length - 1];
+    var validEndings = ['Consolidation', 'Post-Task', 'Feedback / Error Correction', 'Closing Routine'];
+    var hasValidEnd = Boolean(last && validEndings.indexOf(last.type) >= 0);
+
+    if (hasValidEnd) {
+      banner.className = 'lp-subbox mt-0 lp-tint-green';
+      banner.innerHTML = '<div class="flex items-center gap-2 text-sm font-bold"><i data-lucide="circle-check" class="w-4 h-4 text-green shrink-0"></i><span>Your lesson ends cleanly with <strong>' + esc(last.type) + ' (' + (parseInt(last.timing, 10) || 0) + 'm)</strong>.</span></div>';
+    } else {
+      banner.className = 'lp-subbox mt-0 lp-tint-orange';
+      banner.innerHTML = '<div class="flex items-center gap-2 text-sm font-bold"><i data-lucide="circle-alert" class="w-4 h-4 text-orange shrink-0"></i><span>Currently ends on <strong>' + esc(last ? last.type : 'no stages') + '</strong>. Pick a 1-click strategy below so students consolidate before leaving.</span></div>';
+    }
+    safeCreateIcons(banner);
+
+    if (disc && !disc.dataset.userToggled) {
+      disc.open = !hasValidEnd;
+    }
+  }
+
+  function renderStepWhisper(coachResult) {
+    var whisperEl = $('stepCoachWhisper');
+    if (!whisperEl || !C().getTopStepTip) return;
+    var tip = C().getTopStepTip(coachResult, activeStep);
+    if (!tip) {
+      whisperEl.classList.add('is-hidden');
+      whisperEl.innerHTML = '';
+      return;
+    }
+
+    whisperEl.classList.remove('is-hidden');
+    whisperEl.classList.toggle('is-fail', tip.status === 'fail');
+
+    var actionHtml = '';
+    if (tip.id === 'time') {
+      actionHtml = '<button type="button" data-whisper-action="autofit" class="lp-btn lp-btn-xs lp-solid-blue">Auto-Fit Time</button>';
+    } else if (tip.id === 'closure') {
+      actionHtml = '<button type="button" data-whisper-action="open-closure" class="lp-btn lp-btn-xs lp-solid-blue">Pick Closure</button>';
+    } else {
+      actionHtml = '<button type="button" data-whisper-action="open-coach" class="lp-btn lp-btn-xs lp-btn-quiet">Open Coach</button>';
+    }
+
+    whisperEl.innerHTML =
+      '<div class="flex items-center gap-2 min-w-0">' +
+        '<i data-lucide="' + (tip.status === 'fail' ? 'circle-alert' : 'lightbulb') + '" class="w-4 h-4 shrink-0"></i>' +
+        '<span><strong>' + esc(tip.title) + ':</strong> ' + esc(tip.msg) + '</span>' +
+      '</div>' +
+      actionHtml;
+    safeCreateIcons(whisperEl);
   }
 
   function refreshLiveCalculations(options) {
@@ -1307,11 +1975,20 @@
     $('statLeft').textContent = stats.left + 'm';
     $('statStages').textContent = String(stats.stageCount);
 
+    var stepBadge = $('stepStagesBadge');
+    if (stepBadge) stepBadge.textContent = stats.stageCount + ' · ' + stats.planned + 'm';
+
     var leftBox = $('statLeftBox');
     leftBox.classList.remove('lp-tint-green', 'lp-tint-orange', 'lp-tint-pink');
     if (stats.left === 0 && stats.planned > 0) leftBox.classList.add('lp-tint-green');
     else if (stats.left > 0) leftBox.classList.add('lp-tint-orange');
     else leftBox.classList.add('lp-tint-pink');
+
+    var autoFitBtn = $('autoFitBtn');
+    if (autoFitBtn) {
+      autoFitBtn.classList.toggle('lp-solid-blue', stats.left !== 0 && stats.stageCount > 0);
+      autoFitBtn.classList.toggle('lp-btn-quiet', stats.left === 0 || stats.stageCount === 0);
+    }
 
     $('tttPct').textContent = talk.tttPct + '%';
     $('sttPct').textContent = talk.sttPct + '%';
@@ -1319,21 +1996,26 @@
     $('sttBar').style.width = talk.sttPct + '%';
 
     renderTimelineMiniMap(stats);
+    renderSuggestedNextStages();
+    renderClosureStatus();
 
     // Materials Chips & Prep Checklist
     $('sidebarMatCount').textContent = String(mats.length);
+    var copilotMatCount = $('copilotMatCount');
+    if (copilotMatCount) copilotMatCount.textContent = String(mats.length);
+
     var mainMatEl = $('mainMaterialsChips');
     var sideMatEl = $('sidebarMaterialsList');
 
     if (mats.length === 0) {
-      mainMatEl.innerHTML = '<span style="font-size:0.75rem; color:var(--lp-muted);">No materials yet. Wrap props in [brackets] in any stage or add above.</span>';
-      sideMatEl.innerHTML = '<div style="font-size:0.78rem; color:var(--lp-muted); text-align:center; padding:0.5rem;">No materials captured yet.</div>';
+      mainMatEl.innerHTML = '<span class="lp-hint">No materials yet. Wrap props in [brackets] in any stage or add above.</span>';
+      sideMatEl.innerHTML = '<div class="lp-hint text-center py-4">No materials captured yet.</div>';
     } else {
       mainMatEl.innerHTML = mats.map(function (m) {
         return '<span class="lp-badge lp-solid-orange">' +
           esc(m.name) +
-          ' <span style="font-size:0.62rem; opacity:0.88;">(' + esc(Array.from(m.sources).join(', ')) + ')</span>' +
-          (m.isExtra ? ' <button type="button" data-remove-extra="' + esc(m.name) + '" aria-label="Remove ' + esc(m.name) + '" style="border:none;background:none;color:inherit;cursor:pointer;font-weight:800;">x</button>' : '') +
+          ' <span class="text-[10px] opacity-85">(' + esc(Array.from(m.sources).join(', ')) + ')</span>' +
+          (m.isExtra ? ' <button type="button" data-remove-extra="' + esc(m.name) + '" aria-label="Remove ' + esc(m.name) + '" class="lp-chip-remove">x</button>' : '') +
         '</span>';
       }).join('');
 
@@ -1341,11 +2023,11 @@
       sideMatEl.innerHTML = mats.map(function (m) {
         var done = checkedSet.has(m.key);
         return '<button type="button" data-mat-key="' + esc(m.key) + '" class="mat-check-item ' + (done ? 'is-done' : '') + '">' +
-          '<span style="display:flex; align-items:center; gap:0.45rem; text-align:left; min-width:0;">' +
-            '<i data-lucide="' + (done ? 'circle-check' : 'circle-help') + '" class="w-4 h-4 shrink-0"></i>' +
-            '<strong style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + esc(m.name) + '</strong>' +
+          '<span class="flex items-center gap-2 text-left min-w-0">' +
+            '<i data-lucide="' + (done ? 'circle-check' : 'circle') + '" class="w-4 h-4 shrink-0"></i>' +
+            '<strong class="truncate">' + esc(m.name) + '</strong>' +
           '</span>' +
-          '<span style="font-size:0.66rem; color:var(--lp-muted); text-align:right;">' + esc(Array.from(m.sources).join(', ')) + '</span>' +
+          '<span class="text-[11px] text-ink-muted text-right">' + esc(Array.from(m.sources).join(', ')) + '</span>' +
         '</button>';
       }).join('');
       safeCreateIcons(sideMatEl);
@@ -1353,76 +2035,69 @@
 
     // 8-Point Pedagogy Coach
     var coachResult = C().runPedagogyAudit(plan, linkedPrev, stats, talk, mats);
+    global.LPAppLastCoachResult = coachResult;
+
     var badgeEl = $('coachScoreBadge');
     badgeEl.textContent = coachResult.score + '%';
     badgeEl.classList.remove('lp-solid-green', 'lp-solid-orange', 'lp-solid-pink');
     badgeEl.classList.add(coachResult.tone);
 
+    var navScore = $('coachNavScore');
+    if (navScore) navScore.textContent = coachResult.score + '%';
+    var navDot = $('coachNavDot');
+    if (navDot) {
+      navDot.classList.remove('lp-dot-green', 'lp-dot-orange', 'lp-dot-pink');
+      navDot.classList.add(
+        coachResult.score >= 85 ? 'lp-dot-green' : coachResult.score >= 60 ? 'lp-dot-orange' : 'lp-dot-pink'
+      );
+    }
+
     var barEl = $('coachScoreBar');
     barEl.style.width = coachResult.score + '%';
-    barEl.style.background =
-      coachResult.score >= 85 ? 'var(--color-green)' : coachResult.score >= 60 ? 'var(--color-orange)' : 'var(--color-pink)';
+    barEl.classList.remove('lp-solid-green', 'lp-solid-orange', 'lp-solid-pink');
+    barEl.classList.add(coachResult.tone);
     $('coachScoreLabel').textContent = coachResult.label;
 
     var auditListEl = $('auditList');
     auditListEl.innerHTML = coachResult.audits.map(function (a) {
       var icon = a.status === 'pass' ? 'check' : a.status === 'warn' ? 'circle-alert' : 'x';
-      return '<button type="button" data-audit-target="' + esc(a.target) + '" class="audit-item audit-' + a.status + '">' +
+      return '<button type="button" data-audit-step="' + esc(a.step || 'context') + '" data-audit-target="' + esc(a.target) + '" class="audit-item audit-' + a.status + '">' +
         '<div class="audit-dot"><i data-lucide="' + icon + '" class="w-3.5 h-3.5"></i></div>' +
         '<div class="min-w-0">' +
-          '<div style="font-size:0.76rem; font-weight:800;">' + esc(a.title) + '</div>' +
-          '<div style="font-size:0.72rem; color:var(--lp-muted); margin-top:2px; line-height:1.35;">' + esc(a.msg) + '</div>' +
+          '<div class="text-xs font-extrabold">' + esc(a.title) + '</div>' +
+          '<div class="text-[11px] text-ink-muted mt-0.5 leading-snug">' + esc(a.msg) + '</div>' +
         '</div>' +
       '</button>';
     }).join('');
     safeCreateIcons(auditListEl);
 
-    if (opts.immediatePersist) {
-      persistDraftNow();
-      queueCloudSave(false);
-    } else {
-      scheduleDraftSave();
+    renderStepWhisper(coachResult);
+
+    if (opts.markDirty) {
+      markPlanDirty();
     }
   }
 
   // =========================================================================
-  // SAMPLES, SAVED COURSE BINDER, COURSE SEQUENCE HANDOFF & PRINT
+  // SAMPLES, SEQUENCE HANDOFF & PRINT / EXPORT
   // =========================================================================
   function handleLoadSample(val) {
     if (!val) return;
     pushHistory();
     if (val === 'blank') {
-      plan = D().createBlankPlan();
+      plan = applySummaryFirstDefaults(D().createBlankPlan());
       showToast('Loaded Blank Pro Template.');
     } else if (D().SAMPLES[val]) {
-      plan = D().normalizePlan(JSON.parse(JSON.stringify(D().SAMPLES[val])));
-      showToast('Loaded "' + plan.title + '" sample!', 'sparkles');
+      plan = applySummaryFirstDefaults(D().normalizePlan(JSON.parse(JSON.stringify(D().SAMPLES[val]))));
+      showToast('Loaded "' + plan.title + '" template!', 'sparkles');
     }
-    $('sampleSelect').value = '';
-    syncAllUI();
+    if (setsLib) setsLib.setActive(null, plan.title || 'Untitled Lesson', true);
+    syncAllUI({ markDirty: true });
   }
 
-  function saveCurrentLesson(silent) {
-    if (!plan.title.trim() && !plan.classCode.trim()) {
-      if (!silent) showToast('Enter a Lesson Title or Class Code before saving.', 'triangle-alert');
-      return null;
-    }
-    var copy = JSON.parse(JSON.stringify(plan));
-    copy.id = copy.id || 'saved-' + Date.now();
-    copy.updatedAt = new Date().toISOString();
-    plan.id = copy.id;
-    plan.updatedAt = copy.updatedAt;
-
-    var idx = savedLessons.findIndex(function (l) { return l.id === copy.id; });
-    if (idx >= 0) savedLessons[idx] = copy;
-    else savedLessons.push(copy);
-
-    persistSavedLocal();
-    persistDraftNow();
-    queueCloudSave(true);
-    renderPrevDropdown();
-    if (!silent) showToast('Lesson saved to Course Binder!', 'save');
-    return copy.id;
+  function saveCurrentLesson() {
+    if (setsLib) return setsLib.manualSave();
+    return null;
   }
 
   function incrementLessonNo(rawNo) {
@@ -1433,11 +2108,18 @@
     return s + ' (Next)';
   }
 
-  function startNextLessonInSequence() {
+  async function startNextLessonInSequence() {
     if (!plan.title.trim() && !plan.classCode.trim()) {
       plan.title = plan.lessonNo ? ('Unit ' + plan.lessonNo) : 'Lesson 1';
     }
-    var savedId = saveCurrentLesson(true);
+    var savedRec = null;
+    if (setsLib) {
+      savedRec = await setsLib.saveSetWithTitle(plan.title || plan.classCode || 'Lesson 1', {
+        saveAsCopy: false,
+        data: plan,
+        silent: true
+      });
+    }
     pushHistory();
 
     var m = D().METHODOLOGIES[plan.methodology] || D().METHODOLOGIES.ESA;
@@ -1454,13 +2136,13 @@
     nextPlan.minutesRequired = plan.minutesRequired;
     nextPlan.lessonNo = incrementLessonNo(plan.lessonNo);
     nextPlan.title = (plan.classCode ? plan.classCode + ' - ' : '') + nextPlan.lessonNo;
-    nextPlan.prevMode = savedId ? 'saved' : 'none';
-    nextPlan.prevId = savedId || '';
+    nextPlan.prevMode = savedRec ? 'saved' : 'none';
+    nextPlan.prevId = savedRec ? String(savedRec.id) : '';
     nextPlan.aim.bloomLevel = Math.min(6, ((plan.aim && plan.aim.bloomLevel) || 2) + 1);
     if (plan.reflection && plan.reflection.nextClassNotes && plan.reflection.nextClassNotes.trim()) {
       nextPlan.challenges = 'Follow-up from last class: ' + plan.reflection.nextClassNotes.trim();
     }
-    nextPlan.stages = m.starter.map(function (s) {
+    nextPlan.stages = m.starter.map(function (s, idx) {
       return {
         id: D().uid(),
         timing: s.timing,
@@ -1470,153 +2152,18 @@
         stageAim: '',
         materials: [],
         showcase: false,
-        collapsed: false
+        collapsed: idx > 0
       };
     });
 
     plan = D().normalizePlan(nextPlan);
     activeBloomTab = plan.aim.bloomLevel || 3;
-    setActiveTab('all');
-    syncAllUI();
+    if (setsLib) setsLib.setActive(null, plan.title, true);
+    setActiveStep('context');
+    syncAllUI({ markDirty: true });
     showToast('Started "' + plan.lessonNo + '" linked to your previous lesson!', 'arrow-right');
   }
 
-  function getSavedModalFilters() {
-    var search = $('savedSearchInput') ? $('savedSearchInput').value : '';
-    var classCode = $('savedClassFilter') ? $('savedClassFilter').value : '';
-    return { search: search, classCode: classCode };
-  }
-
-  function renderSavedModalControls() {
-    var sel = $('savedClassFilter');
-    if (sel) {
-      var prevVal = sel.value;
-      var codes = B().getUniqueClassCodes(savedLessons);
-      sel.innerHTML = '<option value="">All Classes</option>' +
-        codes.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
-      if (codes.indexOf(prevVal) >= 0) sel.value = prevVal;
-    }
-    var listEl = $('savedLessonsList');
-    if (listEl) {
-      listEl.innerHTML = B().renderSavedList(savedLessons, plan.id, getSavedModalFilters());
-      safeCreateIcons(listEl);
-    }
-  }
-
-  function openSavedModal() {
-    renderSavedModalControls();
-    $('savedModal').classList.add('open');
-  }
-
-  function linkSavedAsPrev(id) {
-    pushHistory();
-    plan.prevMode = 'saved';
-    plan.prevId = id;
-    closeModal('savedModal');
-    renderPrevDropdown();
-    renderPrevPreview();
-    refreshLiveCalculations({ immediatePersist: true });
-    showToast('Linked as Previous Lesson for scaffolding check!', 'link');
-  }
-
-  function duplicateSavedLesson(id) {
-    var source = savedLessons.find(function (l) { return l.id === id; });
-    if (!source) return;
-    var copy = D().normalizePlan(JSON.parse(JSON.stringify(source)));
-    copy.id = 'saved-' + Date.now();
-    copy.title = (copy.title || 'Untitled') + ' (Copy)';
-    copy.updatedAt = new Date().toISOString();
-    savedLessons.push(copy);
-    persistSavedLocal();
-    queueCloudSave(true);
-    renderPrevDropdown();
-    renderSavedModalControls();
-    showToast('Duplicated saved lesson!', 'copy');
-  }
-
-  function loadSavedIntoEditor(id) {
-    var found = savedLessons.find(function (l) { return l.id === id; });
-    if (!found) return;
-    pushHistory();
-    plan = D().normalizePlan(JSON.parse(JSON.stringify(found)));
-    closeModal('savedModal');
-    syncAllUI();
-    showToast('Loaded "' + (plan.title || 'Lesson') + '" into editor.');
-  }
-
-  function confirmDeleteSaved(id) {
-    var found = savedLessons.find(function (l) { return l.id === id; });
-    var label = found ? (found.title || found.classCode || 'this lesson') : 'this lesson';
-    openConfirm(
-      'Delete Saved Lesson?',
-      'Remove "' + label + '" from your saved course binder? This cannot be undone.',
-      function () { deleteSaved(id); }
-    );
-  }
-
-  function deleteSaved(id) {
-    savedLessons = savedLessons.filter(function (l) { return l.id !== id; });
-    if (plan.prevMode === 'saved' && plan.prevId === id) {
-      plan.prevMode = 'none';
-      plan.prevId = '';
-    }
-    selectedBinderIds = selectedBinderIds.filter(function (x) { return x !== id; });
-    persistSavedLocal();
-    persistDraftNow();
-    queueCloudSave(true);
-    renderPrevDropdown();
-    renderPrevPreview();
-    refreshLiveCalculations({ immediatePersist: true });
-    renderSavedModalControls();
-    showToast('Saved lesson removed.');
-  }
-
-  function exportSavedLessons() {
-    if (savedLessons.length === 0) {
-      showToast('No saved lessons to export.', 'triangle-alert');
-      return;
-    }
-    var blob = new Blob([JSON.stringify(savedLessons, null, 2)], { type: 'application/json' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = 'klasskit-lesson-planner-pro-' + new Date().toISOString().slice(0, 10) + '.json';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    showToast('Exported Course Binder JSON.', 'download');
-  }
-
-  function importSavedLessons(e) {
-    var file = e.target.files && e.target.files[0];
-    if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function (ev) {
-      try {
-        savedLessons = B().parseImportedJSON(ev.target.result);
-        persistSavedLocal();
-        queueCloudSave(true);
-        renderPrevDropdown();
-        renderPrevPreview();
-        renderSavedModalControls();
-        showToast('Imported ' + savedLessons.length + ' lesson(s)!', 'upload');
-      } catch (err) {
-        showToast('Invalid JSON file for saved lessons.', 'triangle-alert');
-      } finally {
-        e.target.value = '';
-      }
-    };
-    reader.onerror = function () {
-      e.target.value = '';
-      showToast('Could not read the selected file.', 'triangle-alert');
-    };
-    reader.readAsText(file);
-  }
-
-  // =========================================================================
-  // PRINT / COURSE BINDER & MARKDOWN EXPORT
-  // =========================================================================
   function setPrintMode(mode) {
     printMode = mode === 'binder' ? 'binder' : 'current';
     var btnCur = $('printModeCurrentBtn');
@@ -1626,8 +2173,9 @@
     if (btnBin) btnBin.classList.toggle('lp-solid-blue', printMode === 'binder');
     if (pickerWrap) pickerWrap.classList.toggle('is-hidden', printMode !== 'binder');
 
+    var savedLessons = getSavedLessons();
     if (printMode === 'binder' && selectedBinderIds.length === 0) {
-      selectedBinderIds = savedLessons.map(function (l) { return l.id; });
+      selectedBinderIds = savedLessons.map(function (l) { return String(l.id); });
     }
     renderBinderPicker();
     renderPrintModalBody();
@@ -1636,17 +2184,25 @@
   function renderBinderPicker() {
     var pickerEl = $('binderLessonPicker');
     if (!pickerEl) return;
+    var savedLessons = getSavedLessons();
     pickerEl.innerHTML = savedLessons.map(function (l) {
-      var checked = selectedBinderIds.indexOf(l.id) >= 0;
-      return '<label style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.75rem; font-weight:700; padding:0.25rem 0.55rem; border:2px solid var(--lp-border); border-radius:0.65rem; background:var(--lp-surface); cursor:pointer;">' +
-        '<input type="checkbox" value="' + esc(l.id) + '" ' + (checked ? 'checked' : '') + ' />' +
+      var idStr = String(l.id);
+      var checked = selectedBinderIds.indexOf(idStr) >= 0;
+      return '<label class="stage-showcase-toggle">' +
+        '<input type="checkbox" value="' + esc(idStr) + '" ' + (checked ? 'checked' : '') + ' />' +
         '<span>' + esc(l.title || l.classCode || 'Untitled') + '</span>' +
       '</label>';
     }).join('');
   }
 
   function renderPrintModalBody() {
-    $('printContent').innerHTML = B().renderPrintPreview(plan, savedLessons, printMode, selectedBinderIds);
+    var savedLessons = getSavedLessons();
+    var normalizedSaved = savedLessons.map(function (l) {
+      var copy = D().normalizePlan(l);
+      copy.id = String(l.id);
+      return copy;
+    });
+    $('printContent').innerHTML = B().renderPrintPreview(plan, normalizedSaved, printMode, selectedBinderIds);
   }
 
   function openPrintModal() {
@@ -1666,6 +2222,38 @@
     showToast('Markdown generated (' + md.length + ' chars).', 'clipboard-list');
   }
 
+  function triggerBlobDownload(filename, content, mimeType) {
+    var blob = new Blob([content], { type: mimeType });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function sanitizeFilename(raw) {
+    return String(raw || 'lesson-plan')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'lesson-plan';
+  }
+
+  function downloadCurrentPlanMarkdown() {
+    var md = B().planToMarkdown(plan);
+    var slug = sanitizeFilename(plan.title || plan.classCode || 'lesson-plan');
+    triggerBlobDownload(slug + '.md', md, 'text/markdown;charset=utf-8');
+    showToast('Downloaded ' + slug + '.md!', 'file-down');
+  }
+
+  function exportCurrentPlanJson() {
+    var slug = sanitizeFilename(plan.title || plan.classCode || 'lesson-plan');
+    triggerBlobDownload(slug + '.json', JSON.stringify(plan, null, 2), 'application/json');
+    showToast('Exported ' + slug + '.json!', 'braces');
+  }
+
   function openLiveTeach() {
     if (!plan.stages.length) {
       showToast('Add at least one stage before launching Live Teach Mode.', 'triangle-alert');
@@ -1678,10 +2266,6 @@
     $('confirmTitle').textContent = title;
     $('confirmMessage').textContent = message;
     confirmCallback = onOk;
-    $('confirmOkBtn').onclick = function () {
-      closeModal('confirmModal');
-      if (confirmCallback) confirmCallback();
-    };
     $('confirmModal').classList.add('open');
   }
 
@@ -1701,16 +2285,42 @@
 
     loadPrefs();
     updateThemeUI();
-    loadSavedLessonsLocal();
-    var hadDraft = loadDraftOrSampleLocal();
+    populateStaticControls();
+    plan = D().createBlankPlan();
+
+    setsLib = initSetsLibrary();
+    var localRes = setsLib ? setsLib.initLocal() : null;
+
+    if (localRes && localRes.workspace && typeof localRes.workspace === 'object') {
+      plan = D().normalizePlan(localRes.workspace);
+    } else {
+      plan = applySummaryFirstDefaults(
+        D().normalizePlan(JSON.parse(JSON.stringify(D().SAMPLES['sample-job-fair'])))
+      );
+      if (setsLib) setsLib.setActive(null, plan.title, false);
+    }
+    activeBloomTab = (plan.aim && plan.aim.bloomLevel) || 3;
+
+    if (setsLib) {
+      await setsLib.runLegacyImport();
+    }
+
+    var closureDisc = $('closureStrategiesDisclosure');
+    if (closureDisc) {
+      closureDisc.addEventListener('toggle', function () {
+        closureDisc.dataset.userToggled = '1';
+      });
+    }
+
     bindListeners();
-    applyPrevCollapsedUI();
-    setActiveTab(activeTab);
-    syncAllUI();
+    setActiveStep(activeStep);
+    syncAllUI({ markDirty: false });
     updateUndoRedoButtons();
     safeCreateIcons(document);
 
-    hydrateFromCloud(hadDraft);
+    if (setsLib) {
+      setsLib.syncFromCloud();
+    }
   }
 
   if (document.readyState === 'loading') {
@@ -1723,17 +2333,20 @@
     undo: undo,
     redo: redo,
     toggleTheme: toggleTheme,
-    setActiveTab: setActiveTab,
+    setActiveStep: setActiveStep,
+    setActiveTab: setActiveStep,
+    openCopilotDrawer: openCopilotDrawer,
+    closeCopilotDrawer: closeCopilotDrawer,
     autoFitTimings: autoFitTimings,
     toggleAllStagesCollapsed: toggleAllStagesCollapsed,
     saveCurrentLesson: saveCurrentLesson,
     startNextLessonInSequence: startNextLessonInSequence,
     toggleMaterialChecked: toggleMaterialChecked,
     openLiveTeach: openLiveTeach,
-    openSavedModal: openSavedModal,
     openPrintModal: openPrintModal,
     setPrintMode: setPrintMode,
     getPlan: function () { return plan; },
-    getSavedLessons: function () { return savedLessons; }
+    getSavedLessons: getSavedLessons,
+    getSetsLib: function () { return setsLib; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -13,6 +13,7 @@
     remainingSeconds: 300,
     running: false,
     chimeEnabled: true,
+    autoAdvance: false,
     chimeFired: false,
     intervalId: null,
     audioCtx: null
@@ -103,10 +104,43 @@
     liveState.intervalId = setInterval(tick, 1000);
   }
 
+  function computeTotalRemainingSeconds() {
+    if (!liveState.plan || !Array.isArray(liveState.plan.stages)) return 0;
+    var futureSec = 0;
+    for (var i = liveState.stageIndex + 1; i < liveState.plan.stages.length; i++) {
+      futureSec += Math.max(0, parseInt(liveState.plan.stages[i].timing, 10) || 0) * 60;
+    }
+    return Math.max(0, liveState.remainingSeconds) + futureSec;
+  }
+
+  function renderStageStrip() {
+    var strip = $('liveStageStrip');
+    if (!strip || !liveState.plan || !Array.isArray(liveState.plan.stages)) return;
+    strip.innerHTML = liveState.plan.stages.map(function (st, idx) {
+      var cls = 'live-stage-pill';
+      if (idx === liveState.stageIndex) cls += ' is-current';
+      else if (idx < liveState.stageIndex) cls += ' is-done';
+      return '<button type="button" data-live-stage-idx="' + idx + '" class="' + cls + '" title="' + esc(st.type) + ' (' + (parseInt(st.timing, 10) || 0) + 'm)">' +
+        '#' + (idx + 1) + ' ' + esc(st.type) + ' (' + (parseInt(st.timing, 10) || 0) + 'm)' +
+      '</button>';
+    }).join('');
+  }
+
+  function renderAutoAdvanceBtn() {
+    var btn = $('liveAutoAdvanceBtn');
+    if (!btn) return;
+    btn.classList.toggle('lp-solid-green', liveState.autoAdvance);
+    btn.setAttribute('aria-pressed', liveState.autoAdvance ? 'true' : 'false');
+    var span = btn.querySelector('span');
+    if (span) span.textContent = liveState.autoAdvance ? 'Auto-Next: On' : 'Auto-Next: Off';
+  }
+
   function renderTimerOnly() {
     var timerEl = $('liveTimerDisplay');
     var statusEl = $('liveTimerStatus');
     var barEl = $('liveStageProgressBar');
+    var remEl = $('liveLessonRemaining');
+
     if (timerEl) {
       timerEl.textContent = formatSeconds(liveState.remainingSeconds);
       timerEl.classList.toggle('is-overtime', liveState.remainingSeconds < 0);
@@ -125,6 +159,10 @@
         ? Math.max(0, Math.min(100, Math.round(((liveState.totalSeconds - Math.max(0, liveState.remainingSeconds)) / liveState.totalSeconds) * 100)))
         : 100;
       barEl.style.width = pct + '%';
+    }
+    if (remEl) {
+      var totalRemMins = Math.ceil(computeTotalRemainingSeconds() / 60);
+      remEl.textContent = 'Lesson Left: ' + totalRemMins + 'm';
     }
     setSlotIcon('livePlayIconSlot', liveState.running ? 'pause' : 'play', 'w-5 h-5');
     var playLbl = $('livePlayLabel');
@@ -191,7 +229,7 @@
         ? combined.map(function (m) {
             return '<span class="live-mat-pill">' + esc(m) + '</span>';
           }).join('')
-        : '<span style="font-size:0.85rem; color:var(--lp-muted);">No stage-specific props needed.</span>';
+        : '<span class="lp-hint">No stage-specific props needed.</span>';
     }
 
     var ccqEl = $('liveCcqPeek');
@@ -218,6 +256,8 @@
     if (nextBtn) nextBtn.disabled = idx >= total - 1;
 
     setSlotIcon('liveChimeIconSlot', liveState.chimeEnabled ? 'volume-2' : 'volume-x', 'w-4 h-4');
+    renderAutoAdvanceBtn();
+    renderStageStrip();
     renderTimerOnly();
   }
 
@@ -238,8 +278,24 @@
     if (liveState.remainingSeconds === 0 && !liveState.chimeFired) {
       liveState.chimeFired = true;
       playChime();
+      if (liveState.autoAdvance && liveState.plan && liveState.stageIndex < liveState.plan.stages.length - 1) {
+        loadStageIntoTimer(liveState.stageIndex + 1, true);
+        return;
+      }
     }
     renderTimerOnly();
+  }
+
+  function bindStripOnce() {
+    var strip = $('liveStageStrip');
+    if (!strip || strip.dataset.bound === '1') return;
+    strip.dataset.bound = '1';
+    strip.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-live-stage-idx]');
+      if (!btn) return;
+      var idx = parseInt(btn.getAttribute('data-live-stage-idx'), 10);
+      if (!isNaN(idx)) goToStage(idx);
+    });
   }
 
   function open(plan, startIdx) {
@@ -247,6 +303,7 @@
     liveState.plan = JSON.parse(JSON.stringify(plan));
     liveState.clockTimes = global.LPCoach ? global.LPCoach.computeClockTimes(liveState.plan) : [];
     liveState.open = true;
+    bindStripOnce();
     var modal = $('liveTeachModal');
     if (modal) modal.classList.add('open');
     loadStageIntoTimer(typeof startIdx === 'number' ? startIdx : 0, false);
@@ -311,6 +368,11 @@
     setSlotIcon('liveChimeIconSlot', liveState.chimeEnabled ? 'volume-2' : 'volume-x', 'w-4 h-4');
   }
 
+  function toggleAutoAdvance() {
+    liveState.autoAdvance = !liveState.autoAdvance;
+    renderAutoAdvanceBtn();
+  }
+
   function getSnapshot() {
     return {
       open: liveState.open,
@@ -319,6 +381,7 @@
       remainingSeconds: liveState.remainingSeconds,
       running: liveState.running,
       chimeEnabled: liveState.chimeEnabled,
+      autoAdvance: liveState.autoAdvance,
       chimeFired: liveState.chimeFired
     };
   }
@@ -334,6 +397,7 @@
     resetCurrentStage: resetCurrentStage,
     adjustMinutes: adjustMinutes,
     toggleChime: toggleChime,
+    toggleAutoAdvance: toggleAutoAdvance,
     tick: tick,
     formatSeconds: formatSeconds,
     getSnapshot: getSnapshot

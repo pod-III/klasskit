@@ -202,6 +202,7 @@
       score += 15;
       audits.push({
         id: 'aim',
+        step: 'context',
         status: 'pass',
         title: '1. SMART Aim',
         msg: 'Observable Bloom verb ("' + aimVerb + '") + clear measurable goal.',
@@ -211,6 +212,7 @@
       score += 7;
       audits.push({
         id: 'aim',
+        step: 'context',
         status: 'warn',
         title: '1. Vague Verb in Aim',
         msg: 'Remove "' + vague[0] + '" so your aim stays observable and measurable.',
@@ -219,9 +221,10 @@
     } else {
       audits.push({
         id: 'aim',
+        step: 'context',
         status: 'fail',
         title: '1. SMART Aim Incomplete',
-        msg: "Pick a Bloom's verb and write a specific goal in Step 3.",
+        msg: "Pick a Bloom's verb and write a specific goal in Step 1.",
         target: 'secAim'
       });
     }
@@ -231,9 +234,10 @@
       score += 8;
       audits.push({
         id: 'prev',
+        step: 'context',
         status: 'warn',
         title: '2. Prior Scaffolding',
-        msg: 'No previous lesson linked. Link one in Step 1 to verify Bloom & vocab continuity.',
+        msg: 'No previous lesson linked. Open Previous Lesson link to verify Bloom & vocab continuity.',
         target: 'secPrev'
       });
     } else {
@@ -254,6 +258,7 @@
         score += 6;
         audits.push({
           id: 'prev',
+          step: 'context',
           status: 'warn',
           title: '2. Steep Bloom Jump (+' + diff + ')',
           msg: 'Jumping L' + linkedPrev.bloomLevel + ' -> L' + curLvl + ' without a Presentation/Pre-Task bridge may feel abrupt.',
@@ -263,15 +268,17 @@
         score += 10;
         audits.push({
           id: 'prev',
+          step: 'context',
           status: 'warn',
           title: '2. Recycle Prior Language',
-          msg: 'Bloom continuity is solid (L' + linkedPrev.bloomLevel + ' -> L' + curLvl + '), click a Recycle chip in Step 1 to weave prior vocab.',
+          msg: 'Bloom continuity is solid (L' + linkedPrev.bloomLevel + ' -> L' + curLvl + '), click a Recycle chip to weave prior vocab.',
           target: 'secPrev'
         });
       } else {
         score += 15;
         audits.push({
           id: 'prev',
+          step: 'context',
           status: 'pass',
           title: '2. Scaffolded Progression',
           msg: 'Builds cleanly on "' + linkedPrev.title + '" (L' + linkedPrev.bloomLevel + ' -> L' + curLvl + ') with recycled language.',
@@ -292,6 +299,7 @@
     if (stages.length === 0) {
       audits.push({
         id: 'flow',
+        step: 'stages',
         status: 'fail',
         title: '3. Stage Sequence',
         msg: 'Add stages to build your lesson flow.',
@@ -301,6 +309,7 @@
       score += 7;
       audits.push({
         id: 'flow',
+        step: 'stages',
         status: 'warn',
         title: '3. Missing Pre-Task / Scaffolding',
         msg: 'A Task or Freer Practice appears before Presentation, Controlled Practice, or Pre-Task.',
@@ -310,6 +319,7 @@
       score += 10;
       audits.push({
         id: 'flow',
+        step: 'stages',
         status: 'warn',
         title: '3. Activate Schemata',
         msg: 'Add a short Warmer or Lead-in at the start to wake students up.',
@@ -319,6 +329,7 @@
       score += 15;
       audits.push({
         id: 'flow',
+        step: 'stages',
         status: 'pass',
         title: '3. Logical ESL Flow',
         msg: 'Smooth gradual release from activation -> modeling -> student task.',
@@ -332,6 +343,7 @@
       score += 15;
       audits.push({
         id: 'talk',
+        step: 'stages',
         status: 'pass',
         title: '4. Student-Centered (STT ' + sttPct + '%)',
         msg: 'Healthy student talking & active practice balance!',
@@ -341,6 +353,7 @@
       score += 9;
       audits.push({
         id: 'talk',
+        step: 'stages',
         status: 'warn',
         title: '4. High Teacher Talk (TTT ' + (100 - sttPct) + '%)',
         msg: 'Shift more minutes to S-S pair work or Individual student practice.',
@@ -350,6 +363,7 @@
       score += 4;
       audits.push({
         id: 'talk',
+        step: 'stages',
         status: 'fail',
         title: '4. Teacher-Dominated (STT ' + sttPct + '%)',
         msg: 'Aim for at least 50% STT so learners actively use the language.',
@@ -362,6 +376,7 @@
       score += 10;
       audits.push({
         id: 'time',
+        step: 'stages',
         status: 'pass',
         title: '5. Time Budget Exact',
         msg: 'All ' + stats.req + ' minutes are planned cleanly.',
@@ -371,6 +386,7 @@
       score += 3;
       audits.push({
         id: 'time',
+        step: 'stages',
         status: 'fail',
         title: '5. Overtime (' + stats.left + 'm)',
         msg: 'Over budget by ' + Math.abs(stats.left) + ' min(s). Click Auto-Fit Time or trim a stage.',
@@ -380,6 +396,7 @@
       score += 5;
       audits.push({
         id: 'time',
+        step: 'stages',
         status: 'warn',
         title: '5. ' + stats.left + 'm Unallocated',
         msg: 'Use Auto-Fit Time or expand Practice/Task to fill your class.',
@@ -389,6 +406,7 @@
       score += 8;
       audits.push({
         id: 'time',
+        step: 'stages',
         status: 'pass',
         title: '5. Time Budget Close',
         msg: 'Within ' + stats.left + ' min(s) of target duration.',
@@ -403,6 +421,7 @@
       score += 10;
       audits.push({
         id: 'closure',
+        step: 'closure',
         status: 'pass',
         title: '6. Intentional Class Ending',
         msg: 'Ends cleanly with "' + lastType + '" instead of stopping abruptly.',
@@ -411,9 +430,10 @@
     } else {
       audits.push({
         id: 'closure',
+        step: 'closure',
         status: 'fail',
         title: '6. Abrupt Class Ending',
-        msg: 'Ends on "' + (lastType || 'nothing') + '". Use Closure Coach to add Consolidation or Closing Routine.',
+        msg: 'Ends on "' + (lastType || 'nothing') + '". Use a Closure Strategy to add Consolidation or Closing Routine.',
         target: 'secClosure'
       });
     }
@@ -425,6 +445,7 @@
       score += 10;
       audits.push({
         id: 'ccq',
+        step: 'language',
         status: 'pass',
         title: '7. Challenges & CCQs/ICQs Ready',
         msg: 'Anticipated hurdles and checking questions are prepared.',
@@ -434,19 +455,21 @@
       score += 6;
       audits.push({
         id: 'ccq',
+        step: 'language',
         status: 'warn',
         title: '7. Add ' + (hasChallenges ? 'CCQs / ICQs' : 'Student Challenges'),
         msg: hasChallenges
-          ? 'Add 1-2 short CCQs/ICQs in Step 4 so instructions stay crystal clear.'
-          : 'Note anticipated learner difficulties & solutions in Step 4.',
+          ? 'Add 1-2 short CCQs/ICQs in Step 2 so instructions stay crystal clear.'
+          : 'Note anticipated learner difficulties & solutions in Step 2.',
         target: 'secLang'
       });
     } else {
       audits.push({
         id: 'ccq',
+        step: 'language',
         status: 'fail',
         title: '7. Missing Challenges & CCQs',
-        msg: 'Fill Anticipated Challenges and CCQs/ICQs in Step 4 to anticipate confusion.',
+        msg: 'Fill Anticipated Challenges and CCQs/ICQs in Step 2 to anticipate confusion.',
         target: 'secLang'
       });
     }
@@ -456,6 +479,7 @@
       score += 10;
       audits.push({
         id: 'mats',
+        step: 'language',
         status: 'pass',
         title: '8. Materials Captured',
         msg: mats.length + ' material(s) auto-synced to your Prep Checklist.',
@@ -465,9 +489,10 @@
       score += 5;
       audits.push({
         id: 'mats',
+        step: 'language',
         status: 'warn',
         title: '8. No Materials Listed',
-        msg: 'Wrap items in [brackets] inside procedures to auto-build your prep list.',
+        msg: 'Wrap items in [brackets] inside procedures or add props in Step 2 to build your prep list.',
         target: 'secLang'
       });
     }
@@ -484,6 +509,82 @@
     };
   }
 
+  function getSuggestedNextStages(plan) {
+    var stages = (plan && Array.isArray(plan.stages)) ? plan.stages : [];
+    if (!stages.length) {
+      return [
+        { type: 'Opening Routine', timing: 5, interactions: ['T-C'], hint: 'Welcome, rules & check-in' },
+        { type: 'Warmer', timing: 5, interactions: ['S-S'], hint: 'Energize & recycle prior words' },
+        { type: 'Lead-in', timing: 5, interactions: ['T-S'], hint: 'Spark interest in the topic' }
+      ];
+    }
+
+    var lastType = stages[stages.length - 1].type || '';
+    if (lastType === 'Opening Routine') {
+      return [
+        { type: 'Warmer', timing: 5, interactions: ['S-S'], hint: 'Quick vocab activation' },
+        { type: 'Lead-in', timing: 5, interactions: ['T-S'], hint: 'Introduce today\'s context' },
+        { type: 'Language Presentation', timing: 10, interactions: ['T-S'], hint: 'Model target structure' }
+      ];
+    }
+    if (lastType === 'Warmer' || lastType === 'Lead-in') {
+      return [
+        { type: 'Language Presentation', timing: 10, interactions: ['T-S'], hint: 'Explicit modeling + CCQs' },
+        { type: 'Pre-Task', timing: 8, interactions: ['T-S', 'S-S'], hint: 'Show model & check ICQs' },
+        { type: 'Controlled Practice', timing: 10, interactions: ['Individual'], hint: 'Accuracy focus' }
+      ];
+    }
+    if (lastType === 'Language Presentation' || lastType === 'Pre-Task') {
+      return [
+        { type: 'Controlled Practice', timing: 10, interactions: ['Individual'], hint: 'Structured accuracy drill' },
+        { type: 'Task', timing: 15, interactions: ['S-S'], hint: 'Communicative student task' },
+        { type: 'Freer Practice', timing: 12, interactions: ['S-S'], hint: 'Fluency practice in pairs' }
+      ];
+    }
+    if (lastType === 'Controlled Practice') {
+      return [
+        { type: 'Freer Practice', timing: 12, interactions: ['S-S'], hint: 'Personalized speaking/writing' },
+        { type: 'Task', timing: 15, interactions: ['S-S'], hint: 'Group/pair production' },
+        { type: 'Consolidation', timing: 8, interactions: ['S-S'], hint: 'Quick recall check' }
+      ];
+    }
+    if (lastType === 'Task' || lastType === 'Freer Practice') {
+      return [
+        { type: 'Post-Task', timing: 10, interactions: ['S-C'], hint: 'Present & share outcomes' },
+        { type: 'Feedback / Error Correction', timing: 5, interactions: ['T-C'], hint: 'Praise & refine language' },
+        { type: 'Consolidation', timing: 8, interactions: ['S-S'], hint: 'Verify SWBAT aim' },
+        { type: 'Closing Routine', timing: 5, interactions: ['T-C'], hint: 'Wrap up cleanly' }
+      ];
+    }
+    if (lastType === 'Post-Task' || lastType === 'Feedback / Error Correction') {
+      return [
+        { type: 'Consolidation', timing: 8, interactions: ['S-S'], hint: 'Exit check / recall game' },
+        { type: 'Closing Routine', timing: 5, interactions: ['T-C'], hint: 'Homework, stickers & line up' }
+      ];
+    }
+    if (lastType === 'Consolidation') {
+      return [
+        { type: 'Closing Routine', timing: 5, interactions: ['T-C'], hint: 'Calm dismissal & stickers' },
+        { type: 'Feedback / Error Correction', timing: 5, interactions: ['T-C'], hint: 'Quick final praise/fix' }
+      ];
+    }
+    return [
+      { type: 'Task', timing: 15, interactions: ['S-S'], hint: 'Main student-centered task' },
+      { type: 'Consolidation', timing: 8, interactions: ['S-S'], hint: 'Verify SWBAT aim' },
+      { type: 'Closing Routine', timing: 5, interactions: ['T-C'], hint: 'Wrap up & dismiss' }
+    ];
+  }
+
+  function getTopStepTip(coachResult, step) {
+    if (!coachResult || !Array.isArray(coachResult.audits)) return null;
+    var stepItems = coachResult.audits.filter(function (a) {
+      return a.step === step && a.status !== 'pass';
+    });
+    if (!stepItems.length) return null;
+    var failItem = stepItems.find(function (a) { return a.status === 'fail'; });
+    return failItem || stepItems[0];
+  }
+
   global.LPCoach = {
     detectVagueVerbs: detectVagueVerbs,
     computeClockTimes: computeClockTimes,
@@ -492,6 +593,8 @@
     extractBrackets: extractBrackets,
     getAggregatedMaterials: getAggregatedMaterials,
     autoFitStageTimings: autoFitStageTimings,
-    runPedagogyAudit: runPedagogyAudit
+    runPedagogyAudit: runPedagogyAudit,
+    getSuggestedNextStages: getSuggestedNextStages,
+    getTopStepTip: getTopStepTip
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -219,9 +219,25 @@
     }
   };
 
+  var CCQ_STARTERS = [
+    {
+      label: 'Concept Check',
+      text: "Is '...' past, present, or future? (Future)"
+    },
+    {
+      label: 'Instruction Check',
+      text: 'Are you working alone or in pairs? (In pairs) | How many minutes do you have? (5 mins)'
+    },
+    {
+      label: 'Meaning Check',
+      text: "Can you buy ___ at a ___? (Yes/No)"
+    }
+  ];
+
   var SEED_LESSONS = [
     {
       id: 'seed-prev-job',
+      isSeed: true,
       title: "Lesson 1: Job Vocabulary & 'Going To' Intro",
       teacher: 'Robby & Ref',
       pa: 'Dimas',
@@ -249,6 +265,7 @@
     },
     {
       id: 'seed-prev-shops',
+      isSeed: true,
       title: "Lesson 1: Town Shops & 'Can you buy...?'",
       teacher: 'Fahrul',
       pa: 'Tiffany',
@@ -417,7 +434,7 @@
   function normalizePlan(raw) {
     var blank = createBlankPlan();
     var src = (raw && typeof raw === 'object') ? raw : {};
-    return {
+    var normalized = {
       id: src.id || null,
       title: typeof src.title === 'string' ? src.title : blank.title,
       teacher: typeof src.teacher === 'string' ? src.teacher : blank.teacher,
@@ -477,6 +494,8 @@
           })
         : blank.stages
     };
+    if (src.isSeed === true) normalized.isSeed = true;
+    return normalized;
   }
 
   global.LPData = {
@@ -489,6 +508,7 @@
     CEFR_LEVELS: CEFR_LEVELS,
     AGE_GROUPS: AGE_GROUPS,
     CLOSURE_PRESETS: CLOSURE_PRESETS,
+    CCQ_STARTERS: CCQ_STARTERS,
     METHODOLOGIES: METHODOLOGIES,
     SEED_LESSONS: SEED_LESSONS,
     SAMPLES: SAMPLES,

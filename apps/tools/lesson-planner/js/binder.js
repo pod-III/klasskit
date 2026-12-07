@@ -254,13 +254,37 @@
 
   function parseImportedJSON(rawText) {
     var parsed = JSON.parse(rawText);
-    if (!Array.isArray(parsed)) throw new Error('Expected a JSON array of lessons.');
+    var list = Array.isArray(parsed) ? parsed : (parsed && typeof parsed === 'object' ? [parsed] : null);
+    if (!list) throw new Error('Expected a JSON array of lessons or a lesson object.');
     var normalize = global.LPData ? global.LPData.normalizePlan : function (x) { return x; };
-    return parsed.map(function (item) {
+    return list.map(function (item) {
       var normalized = normalize(item);
       if (!normalized.id) normalized.id = 'imported-' + Math.random().toString(36).slice(2, 9);
       return normalized;
     });
+  }
+
+  function mergeLessons(existing, imported) {
+    var byId = new Map();
+    (existing || []).forEach(function (item) {
+      if (item && item.id) byId.set(item.id, item);
+    });
+    var added = 0;
+    var updated = 0;
+    (imported || []).forEach(function (item) {
+      if (!item || !item.id) return;
+      if (byId.has(item.id)) {
+        updated++;
+      } else {
+        added++;
+      }
+      byId.set(item.id, item);
+    });
+    return {
+      lessons: Array.from(byId.values()),
+      added: added,
+      updated: updated
+    };
   }
 
   global.LPBinder = {
@@ -271,6 +295,7 @@
     renderPrintPreview: renderPrintPreview,
     planToMarkdown: planToMarkdown,
     materialsToChecklistText: materialsToChecklistText,
-    parseImportedJSON: parseImportedJSON
+    parseImportedJSON: parseImportedJSON,
+    mergeLessons: mergeLessons
   };
 })(typeof window !== 'undefined' ? window : globalThis);
