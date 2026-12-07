@@ -3,7 +3,7 @@
 Interactive ELT (English Language Teaching) Activity Hub and classroom tool suite.
 
 ## Tech Stack
-- **Frontend:** Vanilla HTML5, CSS3, ES Modules JavaScript (no bundler)
+- **Frontend:** Vanilla HTML5, CSS3, JavaScript (no bundler)
 - **Styling:** Tailwind CSS v3 (`tailwindcss` ^3.4.19) — build with `npm run css:build` or `npm run css:watch`
 - **Backend / Auth:** Supabase (`supabase/`, `supabase.js`)
 - **PWA / Serving:** Service Worker (`sw.js`), `manifest.json`, static server (`npx serve . -p 4173`)
@@ -22,10 +22,8 @@ Interactive ELT (English Language Teaching) Activity Hub and classroom tool suit
 - `media/` — Static images, audio, and assets
 
 ## Core Conventions
-- Keep apps static-friendly (vanilla JS/HTML/CSS); rebuild CSS via `npm run css:build` after Tailwind class changes.
-- Persist user/app input in `localStorage`; store images/binary assets in `IndexedDB`.
-- Use Lucide icons (`<i data-lucide="..."></i>`) and support `.dark` mode classes.
-- Never manually edit `css/tailwind.generated.css`.
+- Keep apps static-friendly (no bundler/framework); never manually edit `css/tailwind.generated.css`.
+- Check `ref/` only on demand when implementing or matching existing patterns.
 
 ## Session State Rule
 Always read STATE.md at the start of a session and update it when asked to checkpoint.

@@ -16,3 +16,5 @@ words.json
 activities.json
 **/words.json
 **/activities.json
+**/presets.json
+**/books.json

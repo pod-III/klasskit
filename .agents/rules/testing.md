@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: ["tests/**", "playwright.config.js"]
+globs: "**/tests/**, **/playwright.config.js"
 ---
 
 # Playwright Testing Conventions

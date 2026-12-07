@@ -1,11 +1,11 @@
 ---
 trigger: glob
-globs: ["apps/**", "components/**", "js/**", "*.html", "css/tailwind.input.css"]
+globs: "**/apps/**, **/components/**, **/js/**, **/admin/**, *.html, **/css/tailwind.input.css"
 ---
 
 # Frontend & Apps Conventions
 
-- **Stack:** Vanilla HTML, ES Modules JS, and Tailwind CSS v3 (`css/tailwind.input.css` -> `css/tailwind.generated.css`). Do not introduce a JS framework or bundler.
+- **Stack:** Vanilla HTML, JavaScript (no bundler/framework), and Tailwind CSS v3 (`css/tailwind.input.css` -> `css/tailwind.generated.css`).
 - **Styling:** Use Tailwind utility classes with `.dark` variants (`dark:bg-slate-800`, `dark:text-white`, etc.) and Soft Brutalism styling (rounded corners, distinct borders, hard shadows, `.btn-chunky`). Run `npm run css:build` after adding new Tailwind classes.
 - **Icons:** Use Lucide icons (`<i data-lucide="icon-name"></i>`).
 - **Persistence:** Persist structured state/inputs in `localStorage` and images/blobs in `IndexedDB`.
