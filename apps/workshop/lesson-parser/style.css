@@ -80,7 +80,7 @@
 /* PDF Dropzone */
 #pdf-dropzone.drag-over {
     border-color: var(--color-blue) !important;
-    background: rgba(30, 167, 253, 0.14) !important;
+    background: rgb(var(--color-blue-rgb) / 0.14) !important;
     transform: scale(1.015);
 }
 
@@ -96,7 +96,7 @@
 .ql-toolbar {
     border: none !important;
     border-bottom: 2px solid var(--border-primary) !important;
-    background: #f1f5f9;
+    background: var(--bg-tertiary);
     position: relative;
     z-index: 10;
 }
@@ -105,29 +105,24 @@
     border: none !important;
 }
 
-html.dark .ql-toolbar {
-    background: #1e293b;
-    border-bottom-color: #475569 !important;
+.ql-toolbar .ql-stroke {
+    stroke: var(--text-primary);
 }
 
-html.dark .ql-toolbar .ql-stroke {
-    stroke: #e2e8f0;
+.ql-toolbar .ql-fill {
+    fill: var(--text-primary);
 }
 
-html.dark .ql-toolbar .ql-fill {
-    fill: #e2e8f0;
+.ql-toolbar .ql-picker-label {
+    color: var(--text-primary);
 }
 
-html.dark .ql-toolbar .ql-picker-label {
-    color: #e2e8f0;
+.ql-editor {
+    color: var(--text-primary);
 }
 
-html.dark .ql-editor {
-    color: #f1f5f9;
-}
-
-html.dark .ql-editor.ql-blank::before {
-    color: #64748b;
+.ql-editor.ql-blank::before {
+    color: var(--text-secondary);
 }
 
 /* Toasts */
@@ -144,8 +139,8 @@ html.dark .ql-editor.ql-blank::before {
 }
 
 .toast {
-    background: #0f172a;
-    color: #ffffff;
+    background: var(--surface-card);
+    color: var(--text-primary);
     padding: 0.85rem 1.35rem;
     border-radius: 1rem;
     border: var(--border-width-thick) solid var(--color-green);
@@ -189,8 +184,8 @@ html.dark .ql-editor.ql-blank::before {
 }
 
 .pres-chip {
-    background: #eff6ff;
-    color: #1e3a8a;
+    background: rgb(var(--color-blue-rgb) / 0.14);
+    color: var(--blue-ink);
     border: 2px solid var(--color-blue);
     border-radius: 10px;
     padding: 4px 10px;
@@ -202,14 +197,9 @@ html.dark .ql-editor.ql-blank::before {
     box-shadow: 2px 2px 0px 0px var(--color-blue);
 }
 
-html.dark .pres-chip {
-    background: rgba(30, 58, 138, 0.45);
-    color: #dbeafe;
-}
-
 .page-chip {
-    background: #ecfdf5;
-    color: #065f46;
+    background: rgb(var(--color-green-rgb) / 0.14);
+    color: var(--green-ink);
     border: 2px solid var(--color-green);
     border-radius: 10px;
     padding: 4px 10px;
@@ -219,11 +209,6 @@ html.dark .pres-chip {
     align-items: center;
     gap: 6px;
     box-shadow: 2px 2px 0px 0px var(--color-green);
-}
-
-html.dark .page-chip {
-    background: rgba(6, 78, 59, 0.45);
-    color: #a7f3d0;
 }
 
 /* Scrollbar */
@@ -237,10 +222,6 @@ html.dark .page-chip {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: var(--border-secondary);
     border-radius: 9999px;
-}
-
-html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #334155;
 }

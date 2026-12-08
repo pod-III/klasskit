@@ -369,7 +369,7 @@
       startTime: '16:30',
       minutesRequired: 80,
       stages: [
-        { id: 'sm1', timing: 5, type: 'Opening Routine', interactions: ['T-C'], procedure: 'Attendance in the middle; Rules Drilling; Checking Homework; Checking the High Flyers App.', materials: [], showcase: false },
+        { id: 'sm1', timing: 5, type: 'Opening Routine', interactions: ['T-C'], procedure: 'Attendance in the middle; Rules Drilling; Checking Homework; Checking the Student App.', materials: [], showcase: false },
         { id: 'sm2', timing: 5, type: 'Warmer', interactions: ['T-S'], procedure: 'SS play hot potato with a [ball] naming shops from last class.', materials: [], showcase: false },
         { id: 'sm3', timing: 5, type: 'Lead-in', interactions: ['T-S'], procedure: 'SS talk about their dream shopping list and which shops they visit.', materials: [], showcase: false },
         { id: 'sm4', timing: 5, type: 'Pre-Task', interactions: ['T-C', 'T-S'], procedure: 'Show the [snake and ladder game] and showcase an example of how to answer the card.', materials: [], showcase: false },

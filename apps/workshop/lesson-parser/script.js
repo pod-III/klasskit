@@ -15,33 +15,11 @@ const CANONICAL_STAGE_BY_LOWER = {
   "teens": "Teens",
 };
 
-// Non-plaintext FNV-1a hashes for legacy saved records and banner/header detection
-const LEGACY_STAGE_HASHES = {
-  "03cea0e8": "Primary",
-  "03148c4d": "Early Years",
-  "5af712a2": "Early Years",
-  "b7ef301a": "Pre-Teens",
-  "4667f221": "Pre-Teens",
-  "2f2a1932": "Teens",
-};
-
-function hashStageToken(str) {
-  const s = String(str || "").toLowerCase().replace(/\s+/g, " ").trim();
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h.toString(16).padStart(8, "0");
-}
-
 function normalizeCourseName(raw) {
   const trimmed = String(raw || "").trim();
   if (!trimmed) return "";
   const lower = trimmed.toLowerCase().replace(/\s+/g, " ");
   if (CANONICAL_STAGE_BY_LOWER[lower]) return CANONICAL_STAGE_BY_LOWER[lower];
-  const mapped = LEGACY_STAGE_HASHES[hashStageToken(lower)];
-  if (mapped) return mapped;
   return trimmed;
 }
 
@@ -992,16 +970,17 @@ function updateCourseBadge(course) {
     return;
   }
   const colorMap = {
-    "Early Years": "bg-orange text-white",
-    "Primary": "bg-pink text-white",
-    "Pre-Teens": "bg-green text-white",
+    "Early Years": "bg-orange text-on-orange",
+    "Primary": "bg-pink text-on-pink",
+    "Pre-Teens": "bg-green text-on-green",
     "Teens": "bg-purple text-white",
   };
-  badge.className = `px-3 py-1 font-heading font-bold text-xs uppercase border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm rotate-2 ${colorMap[stage] || "bg-slate-200 dark:bg-slate-800 text-dark dark:text-white"}`;
+  badge.className = `px-3 py-1 font-heading font-bold text-xs uppercase border-2 border-line rounded-xl shadow-hard-sm rotate-2 ${colorMap[stage] || "bg-surface-muted text-ink"}`;
   badge.innerText = stage;
 }
 
 function initQuill() {
+  if (typeof Quill === "undefined") return;
   quill = new Quill("#editor-container", {
     theme: "snow",
     placeholder: "Paste Teacher Notes text here, then click Extract...",
@@ -1017,9 +996,12 @@ function initQuill() {
 
 // ── Dark mode ─────────────────────────────────────────────────────────────────
 function toggleDark() {
-  document.documentElement.classList.toggle("dark");
-  const dark = document.documentElement.classList.contains("dark");
-  localStorage.setItem("theme", dark ? "dark" : "light");
+  const nextDark = !document.documentElement.classList.contains("dark");
+  if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === "function") {
+    window.KlassKitTheme.setDark(nextDark);
+  } else {
+    document.documentElement.classList.toggle("dark", nextDark);
+  }
 }
 
 // ── IndexedDB ─────────────────────────────────────────────────────────────────
@@ -1178,16 +1160,15 @@ function switchTab(tab) {
   const pasteBtn = document.getElementById("tab-paste");
   const overviewBtn = document.getElementById("tab-overview");
 
-  const activeCls = ["tab-active", "text-white"];
-  const inactiveCls = ["bg-slate-50", "dark:bg-slate-800", "text-dark", "dark:text-white"];
+  const inactiveCls = ["bg-surface-muted", "text-ink"];
 
   if (pasteBtn) {
     if (tab === "paste") {
-      pasteBtn.classList.add("bg-pink", ...activeCls);
+      pasteBtn.classList.add("bg-pink", "text-on-pink", "tab-active");
       pasteBtn.classList.remove(...inactiveCls);
       pasteBtn.setAttribute("aria-selected", "true");
     } else {
-      pasteBtn.classList.remove("bg-pink", ...activeCls);
+      pasteBtn.classList.remove("bg-pink", "text-on-pink", "tab-active");
       pasteBtn.classList.add(...inactiveCls);
       pasteBtn.setAttribute("aria-selected", "false");
     }
@@ -1195,11 +1176,11 @@ function switchTab(tab) {
 
   if (overviewBtn) {
     if (tab === "overview") {
-      overviewBtn.classList.add("bg-blue", ...activeCls);
+      overviewBtn.classList.add("bg-blue", "text-on-blue", "tab-active");
       overviewBtn.classList.remove(...inactiveCls);
       overviewBtn.setAttribute("aria-selected", "true");
     } else {
-      overviewBtn.classList.remove("bg-blue", ...activeCls);
+      overviewBtn.classList.remove("bg-blue", "text-on-blue", "tab-active");
       overviewBtn.classList.add(...inactiveCls);
       overviewBtn.setAttribute("aria-selected", "false");
     }
@@ -1240,20 +1221,16 @@ function switchInputMode(mode, focusEditor = false, persist = true) {
 
   if (pdfBtn) {
     pdfBtn.classList.toggle("bg-blue", !isPaste);
-    pdfBtn.classList.toggle("text-white", !isPaste);
-    pdfBtn.classList.toggle("bg-white", isPaste);
-    pdfBtn.classList.toggle("dark:bg-slate-900", isPaste);
-    pdfBtn.classList.toggle("text-dark", isPaste);
-    pdfBtn.classList.toggle("dark:text-white", isPaste);
+    pdfBtn.classList.toggle("text-on-blue", !isPaste);
+    pdfBtn.classList.toggle("bg-card", isPaste);
+    pdfBtn.classList.toggle("text-ink", isPaste);
     pdfBtn.setAttribute("aria-selected", String(!isPaste));
   }
   if (pasteBtn) {
     pasteBtn.classList.toggle("bg-orange", isPaste);
-    pasteBtn.classList.toggle("text-white", isPaste);
-    pasteBtn.classList.toggle("bg-white", !isPaste);
-    pasteBtn.classList.toggle("dark:bg-slate-900", !isPaste);
-    pasteBtn.classList.toggle("text-dark", !isPaste);
-    pasteBtn.classList.toggle("dark:text-white", !isPaste);
+    pasteBtn.classList.toggle("text-on-orange", isPaste);
+    pasteBtn.classList.toggle("bg-card", !isPaste);
+    pasteBtn.classList.toggle("text-ink", !isPaste);
     pasteBtn.setAttribute("aria-selected", String(isPaste));
   }
 
@@ -1389,10 +1366,10 @@ function filterModules() {
     container.insertAdjacentHTML(
       "beforeend",
       `
-      <div id="filter-empty-state" class="col-span-full bg-white/90 dark:bg-slate-900/90 border-4 border-dark dark:border-slate-500 rounded-[2rem] p-8 text-center flex flex-col items-center gap-3 shadow-hard">
+      <div id="filter-empty-state" class="col-span-full bg-card/90 border-4 border-line rounded-[2rem] p-8 text-center flex flex-col items-center gap-3 shadow-hard">
         <i data-lucide="search-x" class="w-8 h-8 text-orange"></i>
-        <h3 class="font-heading text-lg uppercase">No Modules Match "${escapeHtml(query)}"</h3>
-        <button type="button" onclick="clearModuleFilter()" class="btn-chunky px-4 py-2 bg-blue text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs">
+        <h3 class="font-heading text-lg uppercase text-ink">No Modules Match "${escapeHtml(query)}"</h3>
+        <button type="button" onclick="clearModuleFilter()" class="btn-chunky px-4 py-2 bg-blue text-on-blue border-3 border-line rounded-xl text-xs">
           Reset Filter
         </button>
       </div>`,
@@ -1867,7 +1844,6 @@ function isFieldNoiseLine(line) {
     !s ||
     s.length < 2 ||
     isLineJunk(s) ||
-    Boolean(LEGACY_STAGE_HASHES[hashStageToken(s)]) ||
     /^(?:Book|Level)\s+\d+(?:,\s*Unit\s+[^\s,]+)?$/i.test(s)
   );
 }
@@ -2122,38 +2098,10 @@ function splitInlineAnchors(lines, boldLines) {
   return { lines: out, boldLines: outBold };
 }
 
-function detectStageFromHeaderSample(sample) {
-  const found = new Set();
-  const segments = String(sample || "").split(/[^A-Za-z0-9.\s]+/);
-  for (const seg of segments) {
-    const words = seg.toLowerCase().match(/[a-z0-9]+(?:\.[0-9]+)?/g);
-    if (!words || !words.length) continue;
-    for (let i = 0; i < words.length; i++) {
-      const m1 = LEGACY_STAGE_HASHES[hashStageToken(words[i])];
-      if (m1) found.add(m1);
-      if (i + 1 < words.length) {
-        const m2 = LEGACY_STAGE_HASHES[hashStageToken(`${words[i]} ${words[i + 1]}`)];
-        if (m2) found.add(m2);
-      }
-    }
-  }
-  for (const stage of ["Primary", "Early Years", "Pre-Teens", "Teens"]) {
-    if (found.has(stage)) return stage;
-  }
-  return "";
-}
-
-function detectCourse(topText, rawTopText = "") {
+function detectCourse(topText) {
   const sample = String(topText || "").slice(0, 800);
-  const fromClean = detectStageFromHeaderSample(sample);
-  if (fromClean) return fromClean;
 
-  if (rawTopText) {
-    const fromRaw = detectStageFromHeaderSample(String(rawTopText).slice(0, 800));
-    if (fromRaw) return fromRaw;
-  }
-
-  // Structural fallback when top header banner is absent
+  // Structural detection from lesson format
   const full = String(topText || "");
   if (
     /\bPresentation:\s*Activity\s+\d+\b/i.test(full) ||
@@ -2918,8 +2866,8 @@ function parseExtractedText(rawFull, rawBold) {
 }
 
 // ── Renderer ──────────────────────────────────────────────────────────────────
-const ACCENTS = ["#ff4785", "#ff7e33", "#1ea7fd", "#00d063"];
-const TXT_ON = ["#ffffff", "#ffffff", "#ffffff", "#ffffff"];
+const ACCENTS = ["var(--color-pink)", "var(--color-orange)", "var(--color-blue)", "var(--color-green)"];
+const TXT_ON = ["var(--on-pink)", "var(--on-orange)", "var(--on-blue)", "var(--on-green)"];
 
 function escapeHtml(str) {
   return String(str ?? "")
@@ -2955,11 +2903,11 @@ function listHTML(items, empty = "N/A") {
   if (!items || !items.length)
     return `<span class="opacity-50 italic text-sm">${escapeHtml(empty)}</span>`;
   if (items.length === 1)
-    return `<p class="text-sm font-semibold leading-snug text-slate-800 dark:text-slate-100">${escapeHtml(items[0])}</p>`;
+    return `<p class="text-sm font-semibold leading-snug text-ink">${escapeHtml(items[0])}</p>`;
   return `<ul class="space-y-1.5">${items
     .map(
       (item) =>
-        `<li class="flex items-start gap-2 text-sm font-semibold leading-snug text-slate-800 dark:text-slate-100"><span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span><span>${escapeHtml(item)}</span></li>`,
+        `<li class="flex items-start gap-2 text-sm font-semibold leading-snug text-ink"><span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-ink-muted shrink-0"></span><span>${escapeHtml(item)}</span></li>`,
     )
     .join("")}</ul>`;
 }
@@ -2984,7 +2932,7 @@ function pagesHTML(pages) {
   return `<span class="page-chip"><i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i><span>pp. ${escapeHtml(formatNumRanges(pages))}</span></span>`;
 }
 
-function targetSubsectionHTML(label, items, pillClass = "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600") {
+function targetSubsectionHTML(label, items, pillClass = "bg-surface-muted text-ink-muted border-line-muted") {
   if (!items || !items.length) return "";
   return `
     <div>
@@ -3045,30 +2993,30 @@ function renderModules(modules) {
   if (!modules || !modules.length) {
     container.className = "flex flex-col gap-5";
     container.innerHTML = `
-      <div class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-8 sm:p-12 text-center flex flex-col items-center gap-5 shadow-hard animate-pop-in">
-        <div class="w-20 h-20 bg-blue/15 rounded-3xl border-4 border-dark dark:border-slate-500 flex items-center justify-center shadow-hard -rotate-2">
-          <i data-lucide="file-scan" class="w-10 h-10 text-blue"></i>
+      <div class="bg-card/90 backdrop-blur-xl border-4 border-line rounded-[2rem] p-8 sm:p-12 text-center flex flex-col items-center gap-5 shadow-hard animate-pop-in">
+        <div class="w-20 h-20 bg-blue/15 rounded-3xl border-4 border-line flex items-center justify-center shadow-hard -rotate-2">
+          <i data-lucide="file-scan" class="w-10 h-10 text-blue-ink"></i>
         </div>
         <div class="space-y-2 max-w-lg">
-          <h3 class="font-heading text-2xl sm:text-3xl uppercase tracking-tight">Ready to Parse Teacher Notes</h3>
-          <p class="text-slate-500 dark:text-slate-400 text-sm sm:text-base font-bold leading-relaxed">
+          <h3 class="font-heading text-2xl sm:text-3xl uppercase tracking-tight text-ink">Ready to Parse Teacher Notes</h3>
+          <p class="text-ink-muted text-sm sm:text-base font-bold leading-relaxed">
             Drop a Teacher Notes PDF or paste notes text in the left panel to extract modules, target language, grammar, slides, and book pages.
           </p>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-2">
-          <span class="px-3 py-1 rounded-xl bg-orange text-white border-2 border-dark text-xs font-black uppercase -rotate-2 shadow-hard-sm">Early Years</span>
-          <span class="px-3 py-1 rounded-xl bg-pink text-white border-2 border-dark text-xs font-black uppercase rotate-2 shadow-hard-sm">Primary</span>
-          <span class="px-3 py-1 rounded-xl bg-green text-white border-2 border-dark text-xs font-black uppercase -rotate-2 shadow-hard-sm">Pre-Teens</span>
-          <span class="px-3 py-1 rounded-xl bg-purple text-white border-2 border-dark text-xs font-black uppercase rotate-2 shadow-hard-sm">Teens</span>
+          <span class="px-3 py-1 rounded-xl bg-orange text-on-orange border-2 border-line text-xs font-black uppercase -rotate-2 shadow-hard-sm">Early Years</span>
+          <span class="px-3 py-1 rounded-xl bg-pink text-on-pink border-2 border-line text-xs font-black uppercase rotate-2 shadow-hard-sm">Primary</span>
+          <span class="px-3 py-1 rounded-xl bg-green text-on-green border-2 border-line text-xs font-black uppercase -rotate-2 shadow-hard-sm">Pre-Teens</span>
+          <span class="px-3 py-1 rounded-xl bg-purple text-white border-2 border-line text-xs font-black uppercase rotate-2 shadow-hard-sm">Teens</span>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
           <button type="button" onclick="if (uiPrefs.focusMode) toggleFocusMode(); switchInputMode('pdf'); triggerPdfPicker();"
-            class="btn-chunky px-5 py-3 bg-blue text-white border-3 border-dark dark:border-slate-500 rounded-2xl text-sm flex items-center gap-2">
+            class="btn-chunky px-5 py-3 bg-blue text-on-blue border-3 border-line rounded-2xl text-sm flex items-center gap-2">
             <i data-lucide="file-up" class="w-5 h-5"></i>
             Upload Teacher Notes PDF
           </button>
           <button type="button" onclick="if (uiPrefs.focusMode) toggleFocusMode(); switchInputMode('paste', true);"
-            class="btn-chunky px-5 py-3 bg-white dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-2xl text-sm flex items-center gap-2">
+            class="btn-chunky px-5 py-3 bg-card text-ink border-3 border-line rounded-2xl text-sm flex items-center gap-2">
             <i data-lucide="clipboard-paste" class="w-5 h-5 text-orange"></i>
             Paste Text Instead
           </button>
@@ -3088,13 +3036,13 @@ function renderModules(modules) {
     const d = mod.data;
 
     const targetBlocks = [
-      targetSubsectionHTML("Vocabulary / Language", d.lang, "bg-pink/15 text-pink border-pink/40"),
-      targetSubsectionHTML("Recycled Vocab", d.recycledLang, "bg-orange/15 text-orange border-orange/40"),
+      targetSubsectionHTML("Vocabulary / Language", d.lang, "bg-pink/15 text-pink-ink border-pink/40"),
+      targetSubsectionHTML("Recycled Vocab", d.recycledLang, "bg-orange/15 text-orange-ink border-orange/40"),
       targetSubsectionHTML("Phonics", d.phonics, "bg-purple/15 text-purple border-purple/40"),
-      targetSubsectionHTML("High-Frequency Words", d.hfw, "bg-blue/15 text-blue border-blue/40"),
-      targetSubsectionHTML("Grammar / Structures", d.gram, "bg-orange/15 text-orange border-orange/40"),
-      targetSubsectionHTML("Recycled Grammar", d.recycledGram, "bg-yellow/20 text-amber-700 dark:text-yellow border-yellow/60"),
-      targetSubsectionHTML("Target Skill", d.skill, "bg-green/15 text-green-700 dark:text-green border-green/40"),
+      targetSubsectionHTML("High-Frequency Words", d.hfw, "bg-blue/15 text-blue-ink border-blue/40"),
+      targetSubsectionHTML("Grammar / Structures", d.gram, "bg-orange/15 text-orange-ink border-orange/40"),
+      targetSubsectionHTML("Recycled Grammar", d.recycledGram, "bg-yellow/20 text-orange-ink border-yellow/60"),
+      targetSubsectionHTML("Target Skill", d.skill, "bg-green/15 text-green-ink border-green/40"),
     ]
       .filter(Boolean)
       .join("");
@@ -3103,25 +3051,25 @@ function renderModules(modules) {
     const hasRefs = Object.keys(d.presentations || {}).length > 0 || (d.pages || []).length > 0;
     const isPrepNone = d.prep.length === 1 && /^None$/i.test(d.prep[0]);
     const prepContent = isPrepNone
-      ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-green/15 text-green-700 dark:text-green border border-green/40 text-xs font-extrabold"><i data-lucide="check" class="w-3.5 h-3.5"></i>No prep needed</span>`
+      ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-green/15 text-green-ink border border-green/40 text-xs font-extrabold"><i data-lucide="check" class="w-3.5 h-3.5"></i>No prep needed</span>`
       : listHTML(d.prep);
 
     const html = `
-      <article class="module-card bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[1.75rem] shadow-hard overflow-hidden flex flex-col"
+      <article class="module-card bg-card/95 backdrop-blur-xl border-4 border-line rounded-[1.75rem] shadow-hard overflow-hidden flex flex-col"
         id="${id}"
         data-mod-search="${escapeHtml(buildModuleSearchText(mod))}"
         style="animation-delay:${Math.min(i * 35, 280)}ms;">
 
         <!-- Card Header -->
-        <div class="flex items-center justify-between gap-3 px-4 py-3 border-b-4 border-dark dark:border-slate-600" style="background:${accent};">
+        <div class="flex items-center justify-between gap-3 px-4 py-3 border-b-4 border-line" style="background:${accent};">
           <div class="flex items-center gap-3 min-w-0">
-            <span class="w-8 h-8 shrink-0 bg-white/25 rounded-xl border-2 border-white/50 flex items-center justify-center font-heading font-bold text-sm" style="color:${txtcol};">${i + 1}</span>
+            <span class="w-8 h-8 shrink-0 bg-card/25 rounded-xl border-2 border-line/40 flex items-center justify-center font-heading font-bold text-sm" style="color:${txtcol};">${i + 1}</span>
             <h2 class="font-heading text-base sm:text-lg leading-tight" style="color:${txtcol};">${escapeHtml(mod.title)}</h2>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            ${mod.duration ? `<span class="px-2.5 py-1 rounded-xl bg-white/95 text-dark border-2 border-dark text-[11px] font-black uppercase shadow-hard-xs">${escapeHtml(mod.duration)}</span>` : ""}
+            ${mod.duration ? `<span class="px-2.5 py-1 rounded-xl bg-card text-ink border-2 border-line text-[11px] font-black uppercase shadow-hard-xs">${escapeHtml(mod.duration)}</span>` : ""}
             <button type="button" onclick="copyCard(${i})" title="Copy Module Summary" aria-label="Copy module summary"
-              class="w-8 h-8 rounded-xl bg-white/20 hover:bg-white/35 border-2 border-white/40 flex items-center justify-center text-white transition-colors">
+              class="w-8 h-8 rounded-xl bg-card/20 hover:bg-card/35 border-2 border-line/40 flex items-center justify-center transition-colors" style="color:${txtcol};">
               <i data-lucide="copy" class="w-4 h-4"></i>
             </button>
           </div>
@@ -3131,7 +3079,7 @@ function renderModules(modules) {
           hasRefs
             ? `
           <!-- Instant Slide & Page Reference Strip -->
-          <div class="px-4 py-2.5 bg-slate-50/90 dark:bg-slate-800/70 border-b-2 border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <div class="px-4 py-2.5 bg-surface-muted border-b-2 border-line-muted flex flex-wrap items-center justify-between gap-2">
             <div class="flex-1 min-w-[160px]">${presHTML(d.presentations)}</div>
             <div class="shrink-0">${pagesHTML(d.pages)}</div>
           </div>`
@@ -3141,19 +3089,19 @@ function renderModules(modules) {
         <div class="p-4 sm:p-5 flex flex-col gap-4 flex-1">
           <!-- Target Focus -->
           <div class="section-stripe space-y-2.5" style="border-color:${accent};">
-            ${targetBlocks || `<p class="text-xs font-bold text-slate-400 dark:text-slate-500 italic">Routine / review section &mdash; see Teacher Notes for instructions.</p>`}
+            ${targetBlocks || `<p class="text-xs font-bold text-ink-muted italic">Routine / review section &mdash; see Teacher Notes for instructions.</p>`}
           </div>
 
           <!-- Requirements -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border-2 border-slate-200 dark:border-slate-700">
-              <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-1.5 flex items-center gap-1.5">
+            <div class="p-3 bg-surface-muted rounded-2xl border-2 border-line-muted">
+              <p class="text-[10px] font-black uppercase tracking-widest text-ink-muted mb-1.5 flex items-center gap-1.5">
                 <i data-lucide="package" class="w-3.5 h-3.5 text-blue"></i> Materials
               </p>
               ${listHTML(d.materials)}
             </div>
-            <div class="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border-2 border-slate-200 dark:border-slate-700">
-              <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-1.5 flex items-center gap-1.5">
+            <div class="p-3 bg-surface-muted rounded-2xl border-2 border-line-muted">
+              <p class="text-[10px] font-black uppercase tracking-widest text-ink-muted mb-1.5 flex items-center gap-1.5">
                 <i data-lucide="clipboard-check" class="w-3.5 h-3.5 text-orange"></i> Preparation
               </p>
               ${prepContent}
@@ -3163,15 +3111,15 @@ function renderModules(modules) {
           ${
             d.will.length
               ? `
-            <div class="pt-2 border-t-2 border-slate-100 dark:border-slate-800">
-              <button type="button" class="w-full flex items-center justify-between py-1.5 px-2.5 -mx-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors" onclick="toggleWill(${i})">
-                <span class="font-heading text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <div class="pt-2 border-t-2 border-line-muted">
+              <button type="button" class="w-full flex items-center justify-between py-1.5 px-2.5 -mx-1 rounded-xl hover:bg-surface-muted transition-colors" onclick="toggleWill(${i})">
+                <span class="font-heading text-xs uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
                   <i data-lucide="target" class="w-3.5 h-3.5 text-green"></i>
                   ${escapeHtml(outcomesLabel)} (${d.will.length})
                 </span>
-                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform" id="chev-${i}"></i>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-ink-muted transition-transform" id="chev-${i}"></i>
               </button>
-              <div class="hidden mt-2 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border-2 border-slate-200 dark:border-slate-700" id="will-${i}">${listHTML(d.will)}</div>
+              <div class="hidden mt-2 p-3 bg-surface-muted rounded-2xl border-2 border-line-muted" id="will-${i}">${listHTML(d.will)}</div>
             </div>`
               : ""
           }
@@ -3250,30 +3198,30 @@ function renderOverview(modules) {
   const html = `
     <div class="flex flex-col gap-5">
       <!-- Hero Unit Summary -->
-      <div class="bg-blue text-white border-4 border-dark dark:border-slate-500 rounded-[2rem] p-6 shadow-hard relative overflow-hidden">
+      <div class="bg-blue text-on-blue border-4 border-line rounded-[2rem] p-6 shadow-hard relative overflow-hidden">
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="space-y-2">
             <div class="flex items-center gap-2.5 flex-wrap">
-              ${course ? `<span class="px-3 py-1 rounded-xl bg-white text-dark border-2 border-dark text-xs font-black uppercase shadow-hard-sm -rotate-1">${escapeHtml(course)}</span>` : ""}
-              <span class="px-3 py-1 rounded-xl bg-slate-900/25 border-2 border-white/30 text-xs font-black uppercase">${normalizedMods.length} Modules</span>
-              <span class="px-3 py-1 rounded-xl bg-slate-900/25 border-2 border-white/30 text-xs font-black uppercase">${totalMins} Min Total</span>
-              ${allPagesRange ? `<span class="px-3 py-1 rounded-xl bg-slate-900/25 border-2 border-white/30 text-xs font-black uppercase">pp. ${escapeHtml(allPagesRange)}</span>` : ""}
+              ${course ? `<span class="px-3 py-1 rounded-xl bg-card text-ink border-2 border-line text-xs font-black uppercase shadow-hard-sm -rotate-1">${escapeHtml(course)}</span>` : ""}
+              <span class="px-3 py-1 rounded-xl bg-card/20 border-2 border-line/30 text-xs font-black uppercase">${normalizedMods.length} Modules</span>
+              <span class="px-3 py-1 rounded-xl bg-card/20 border-2 border-line/30 text-xs font-black uppercase">${totalMins} Min Total</span>
+              ${allPagesRange ? `<span class="px-3 py-1 rounded-xl bg-card/20 border-2 border-line/30 text-xs font-black uppercase">pp. ${escapeHtml(allPagesRange)}</span>` : ""}
             </div>
             <h2 class="font-heading text-2xl sm:text-3xl uppercase tracking-tight leading-tight">${escapeHtml(title)}</h2>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="copyOverview('text')" class="btn-chunky py-2 px-3.5 bg-white text-dark border-3 border-dark rounded-xl text-xs flex items-center gap-1.5">
+            <button type="button" onclick="copyOverview('text')" class="btn-chunky py-2 px-3.5 bg-card text-ink border-3 border-line rounded-xl text-xs flex items-center gap-1.5">
               <i data-lucide="copy" class="w-3.5 h-3.5 text-blue"></i> Copy Overview
             </button>
-            <button type="button" onclick="copyOverview('md')" class="btn-chunky py-2 px-3.5 bg-dark text-white border-3 border-dark rounded-xl text-xs flex items-center gap-1.5">
+            <button type="button" onclick="copyOverview('md')" class="btn-chunky py-2 px-3.5 bg-surface-muted text-ink border-3 border-line rounded-xl text-xs flex items-center gap-1.5">
               <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-green"></i> Markdown
             </button>
           </div>
         </div>
 
         <div class="grid grid-cols-1 ${lessonAims ? "md:grid-cols-2" : ""} gap-4 mt-5">
-          <div class="p-4 bg-white/15 backdrop-blur-md rounded-2xl border-2 border-white/30">
+          <div class="p-4 bg-card/15 backdrop-blur-md rounded-2xl border-2 border-line/30">
             <p class="text-[11px] uppercase font-black tracking-widest opacity-85 mb-1.5 flex items-center gap-1.5">
               <i data-lucide="target" class="w-3.5 h-3.5"></i> Unit Aims
             </p>
@@ -3282,7 +3230,7 @@ function renderOverview(modules) {
           ${
             lessonAims
               ? `
-            <div class="p-4 bg-white/15 backdrop-blur-md rounded-2xl border-2 border-white/30">
+            <div class="p-4 bg-card/15 backdrop-blur-md rounded-2xl border-2 border-line/30">
               <p class="text-[11px] uppercase font-black tracking-widest opacity-85 mb-1.5 flex items-center gap-1.5">
                 <i data-lucide="flag" class="w-3.5 h-3.5"></i> Lesson Aims
               </p>
@@ -3295,36 +3243,36 @@ function renderOverview(modules) {
 
       <!-- Language & Grammar Bento -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-5 shadow-hard">
+        <div class="bg-card/95 backdrop-blur-xl border-4 border-line rounded-[2rem] p-5 shadow-hard">
           <div class="flex items-center justify-between gap-2 mb-3">
-            <h3 class="font-heading text-pink text-lg uppercase flex items-center gap-2">
+            <h3 class="font-heading text-pink-ink text-lg uppercase flex items-center gap-2">
               <i data-lucide="languages" class="w-5 h-5"></i> Target Language
             </h3>
-            <button type="button" onclick="copySectionList('lang')" class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[10px] font-black uppercase hover:text-pink transition-colors flex items-center gap-1">
+            <button type="button" onclick="copySectionList('lang')" class="px-2.5 py-1 bg-surface-muted border-2 border-line rounded-xl text-[10px] font-black uppercase text-ink hover:text-pink-ink transition-colors flex items-center gap-1">
               <i data-lucide="copy" class="w-3 h-3"></i> Copy
             </button>
           </div>
           <div class="space-y-3">
             ${listHTML(uniqueLang, "No language extracted.")}
-            ${targetSubsectionHTML("Recycled Vocabulary", uniqueRecycledLang, "bg-orange/15 text-orange border-orange/40")}
+            ${targetSubsectionHTML("Recycled Vocabulary", uniqueRecycledLang, "bg-orange/15 text-orange-ink border-orange/40")}
             ${targetSubsectionHTML("Phonics", uniquePhonics, "bg-purple/15 text-purple border-purple/40")}
-            ${targetSubsectionHTML("High-Frequency Words", uniqueHfw, "bg-blue/15 text-blue border-blue/40")}
+            ${targetSubsectionHTML("High-Frequency Words", uniqueHfw, "bg-blue/15 text-blue-ink border-blue/40")}
           </div>
         </div>
 
-        <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-5 shadow-hard">
+        <div class="bg-card/95 backdrop-blur-xl border-4 border-line rounded-[2rem] p-5 shadow-hard">
           <div class="flex items-center justify-between gap-2 mb-3">
-            <h3 class="font-heading text-orange text-lg uppercase flex items-center gap-2">
+            <h3 class="font-heading text-orange-ink text-lg uppercase flex items-center gap-2">
               <i data-lucide="scroll" class="w-5 h-5"></i> Grammar &amp; Skills
             </h3>
-            <button type="button" onclick="copySectionList('gram')" class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[10px] font-black uppercase hover:text-orange transition-colors flex items-center gap-1">
+            <button type="button" onclick="copySectionList('gram')" class="px-2.5 py-1 bg-surface-muted border-2 border-line rounded-xl text-[10px] font-black uppercase text-ink hover:text-orange-ink transition-colors flex items-center gap-1">
               <i data-lucide="copy" class="w-3 h-3"></i> Copy
             </button>
           </div>
           <div class="space-y-3">
             ${listHTML(uniqueGram, "No grammar extracted.")}
-            ${targetSubsectionHTML("Recycled Grammar", uniqueRecycledGram, "bg-yellow/20 text-amber-700 dark:text-yellow border-yellow/60")}
-            ${targetSubsectionHTML("Target Skills", uniqueSkill, "bg-green/15 text-green-700 dark:text-green border-green/40")}
+            ${targetSubsectionHTML("Recycled Grammar", uniqueRecycledGram, "bg-yellow/20 text-orange-ink border-yellow/60")}
+            ${targetSubsectionHTML("Target Skills", uniqueSkill, "bg-green/15 text-green-ink border-green/40")}
           </div>
         </div>
       </div>
@@ -3336,8 +3284,8 @@ function renderOverview(modules) {
           ${
             ov.materials.length
               ? `
-            <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-5 shadow-hard">
-              <h3 class="font-heading text-blue text-lg uppercase mb-3 flex items-center gap-2">
+            <div class="bg-card/95 backdrop-blur-xl border-4 border-line rounded-[2rem] p-5 shadow-hard">
+              <h3 class="font-heading text-blue-ink text-lg uppercase mb-3 flex items-center gap-2">
                 <i data-lucide="package" class="w-5 h-5"></i> Lesson Materials
               </h3>
               ${listHTML(ov.materials)}
@@ -3347,8 +3295,8 @@ function renderOverview(modules) {
           ${
             ov.tips.length
               ? `
-            <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-5 shadow-hard">
-              <h3 class="font-heading text-green text-lg uppercase mb-3 flex items-center gap-2">
+            <div class="bg-card/95 backdrop-blur-xl border-4 border-line rounded-[2rem] p-5 shadow-hard">
+              <h3 class="font-heading text-green-ink text-lg uppercase mb-3 flex items-center gap-2">
                 <i data-lucide="lightbulb" class="w-5 h-5"></i> Teaching Tips
               </h3>
               ${listHTML(ov.tips)}
@@ -3360,19 +3308,19 @@ function renderOverview(modules) {
       }
 
       <!-- Resource Navigator -->
-      <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] shadow-hard overflow-hidden">
-        <div class="px-5 py-4 bg-dark dark:bg-slate-800 text-white border-b-4 border-dark dark:border-slate-600 font-heading uppercase tracking-wide flex items-center justify-between gap-2">
+      <div class="bg-card/95 backdrop-blur-xl border-4 border-line rounded-[2rem] shadow-hard overflow-hidden">
+        <div class="px-5 py-4 bg-surface-muted text-ink border-b-4 border-line font-heading uppercase tracking-wide flex items-center justify-between gap-2">
           <span class="flex items-center gap-2 text-lg"><i data-lucide="map" class="w-5 h-5 text-green"></i> Resource Navigator</span>
-          <span class="px-2.5 py-0.5 rounded-lg bg-white/15 text-xs font-black">${normalizedMods.length} Sections</span>
+          <span class="px-2.5 py-0.5 rounded-lg bg-card border border-line-muted text-xs font-black">${normalizedMods.length} Sections</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50 dark:bg-slate-800/70 border-b-3 border-dark dark:border-slate-600">
-                <th class="p-3.5 text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400"># &amp; Module</th>
-                <th class="p-3.5 text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Time</th>
-                <th class="p-3.5 text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Slides</th>
-                <th class="p-3.5 text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Pages</th>
+              <tr class="bg-surface-muted/70 border-b-3 border-line">
+                <th class="p-3.5 text-xs font-black uppercase tracking-wider text-ink-muted"># &amp; Module</th>
+                <th class="p-3.5 text-xs font-black uppercase tracking-wider text-ink-muted">Time</th>
+                <th class="p-3.5 text-xs font-black uppercase tracking-wider text-ink-muted">Slides</th>
+                <th class="p-3.5 text-xs font-black uppercase tracking-wider text-ink-muted">Pages</th>
               </tr>
             </thead>
             <tbody>
@@ -3381,20 +3329,20 @@ function renderOverview(modules) {
                   ? normalizedMods
                       .map(
                         (m, i) => `
-                  <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-blue/5 dark:hover:bg-slate-800/60 transition-colors">
-                    <td class="p-3.5 font-bold text-sm">
-                      <button type="button" onclick="scrollToModule(${i})" class="text-left hover:text-blue transition-colors flex items-center gap-2">
-                        <span class="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-[11px] font-black flex items-center justify-center shrink-0">${i + 1}</span>
+                  <tr class="border-b border-line-muted hover:bg-blue/5 transition-colors">
+                    <td class="p-3.5 font-bold text-sm text-ink">
+                      <button type="button" onclick="scrollToModule(${i})" class="text-left hover:text-blue-ink transition-colors flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-surface-muted border border-line-muted text-[11px] font-black flex items-center justify-center shrink-0">${i + 1}</span>
                         <span>${escapeHtml(m.title)}</span>
                       </button>
                     </td>
-                    <td class="p-3.5 text-xs font-extrabold text-slate-500 dark:text-slate-400 whitespace-nowrap">${escapeHtml(m.duration || "-")}</td>
+                    <td class="p-3.5 text-xs font-extrabold text-ink-muted whitespace-nowrap">${escapeHtml(m.duration || "-")}</td>
                     <td class="p-3.5">${presHTML(m.data.presentations)}</td>
                     <td class="p-3.5 whitespace-nowrap">${pagesHTML(m.data.pages)}</td>
                   </tr>`,
                       )
                       .join("")
-                  : `<tr><td colspan="4" class="p-8 text-center text-sm font-bold text-slate-400">No modules to display yet.</td></tr>`
+                  : `<tr><td colspan="4" class="p-8 text-center text-sm font-bold text-ink-muted">No modules to display yet.</td></tr>`
               }
             </tbody>
           </table>
@@ -3527,18 +3475,18 @@ function renderModuleNav(modules) {
   const allPagesRange = collectAllPages(modules);
   nav.className = "block";
   nav.innerHTML = `
-    <div class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[1.5rem] p-3.5 shadow-hard flex flex-wrap gap-3 items-center justify-between">
+    <div class="bg-card/90 backdrop-blur-xl border-4 border-line rounded-[1.5rem] p-3.5 shadow-hard flex flex-wrap gap-3 items-center justify-between">
       <div class="flex items-center gap-2.5 flex-wrap">
         <div class="flex items-center gap-1.5 mr-1">
           <i data-lucide="compass" class="w-4 h-4 text-blue"></i>
-          <span class="text-xs font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Jump</span>
+          <span class="text-xs font-black uppercase tracking-widest text-ink-muted">Jump</span>
         </div>
         <div class="flex flex-wrap gap-1.5">
           ${modules
             .map(
               (m, i) => `
             <button type="button" onclick="scrollToModule(${i})"
-              class="btn-chunky w-8 h-8 rounded-xl border-2 border-dark dark:border-slate-500 flex items-center justify-center text-xs font-bold"
+              class="btn-chunky w-8 h-8 rounded-xl border-2 border-line flex items-center justify-center text-xs font-bold"
               style="background:${ACCENTS[i % ACCENTS.length]}; color:${TXT_ON[i % TXT_ON.length]};"
               title="${escapeHtml(m.title)}">
               ${i + 1}
@@ -3548,7 +3496,7 @@ function renderModuleNav(modules) {
         </div>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
-        <span class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 text-dark dark:text-slate-200 text-xs font-black uppercase">
+        <span class="px-2.5 py-1 rounded-xl bg-surface-muted border-2 border-line text-ink text-xs font-black uppercase">
           ${modules.length} Mod &middot; ${totalMins} min
         </span>
         ${allPagesRange ? `<span class="page-chip">pp. ${escapeHtml(allPagesRange)}</span>` : ""}
