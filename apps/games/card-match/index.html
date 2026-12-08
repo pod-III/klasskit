@@ -2,99 +2,114 @@
 <html lang="en">
 
 <head>
-    <!-- Supabase Auth -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
-    <script src="/supabase.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Card Match — Free ESL Classroom Game | KlassKit</title>
-    <meta name="description" content="A high-stakes memory matching game to reinforce vocabulary recognition. Free, ad-free ESL classroom game for teachers — projector-ready with no login.">
-    <link rel="canonical" href="https://klasskit.fun/apps/games/card-match/index.html">
+    <meta name="description" content="A high-stakes memory matching game to reinforce vocabulary recognition. Free, ad-free ESL classroom game for teachers — projector-ready with no login." />
+    <link rel="canonical" href="https://klasskit.fun/apps/games/card-match/index.html" />
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <!-- Early Theme Init (prevents flash of light mode) -->
-    <script>
-        (function () {
-            const saved = localStorage.getItem('theme_card-match');
-            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if (saved === 'dark' || (!saved && prefersDark)) {
-                document.documentElement.classList.add('dark');
-            }
-        })();
-    </script>
+    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
+    <script src="../../../js/theme-init.js" data-theme-key="theme_card-match"></script>
 
-    <!-- External Libraries -->
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Core Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500&display=swap"
-        rel="stylesheet">
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=5" />
+    <link rel="stylesheet" href="../../../css/base.css?v=5" />
+    <link rel="stylesheet" href="../../../css/components.css?v=5" />
+    <link rel="stylesheet" href="./style.css?v=5" />
 
-    <!-- Global & Local Styles -->
-    <link rel="stylesheet" href="../../../css/base.css" />
-    <link rel="stylesheet" href="../../../css/components.css" />
-    <link rel="stylesheet" href="style.css">
-
-  <script defer src="/js/analytics.js"></script>
+    <!-- Deferred Runtime Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="../../../components/media-input.js"></script>
+    <script defer src="./script.js?v=5"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="min-h-screen flex flex-col font-body text-dark dark:text-white overflow-x-hidden transition-colors duration-300">
+<body class="min-h-screen w-screen overflow-x-hidden font-body text-ink flex flex-col">
 
-    <!-- Top Glassmorphic Header -->
-    <header class="sticky top-0 z-40 glass-panel border-b-4 border-dark dark:border-slate-500 px-4 py-2.5">
-        <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-2 sm:gap-3">
-            <div class="flex items-center gap-3 shrink-0">
-                <div
-                    class="w-10 h-10 bg-orange border-3 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm flex items-center justify-center rotate-3 shrink-0">
-                    <i data-lucide="brain-circuit" class="text-white w-6 h-6"></i>
+    <!-- TOP GLASSMORPHIC HEADER -->
+    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
+        <div class="max-w-6xl mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Brand & Active Context -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 rotate-2">
+                    <i data-lucide="layers" class="w-5 h-5"></i>
                 </div>
-                <div>
-                    <h1 class="font-heading text-xl sm:text-2xl font-bold text-dark dark:text-white leading-none tracking-tight uppercase">CARD MATCH</h1>
-                    <p class="text-[10px] font-black text-slate-400 dark:text-slate-400 tracking-[0.25em] uppercase mt-0.5">KlassKit Studio</p>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none text-ink truncate">
+                            Card Match
+                        </h1>
+                        <span id="header-mode-pill" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-heading font-bold uppercase tracking-wider bg-blue/15 text-blue-ink border border-blue/30">
+                            Term &amp; Definition
+                        </span>
+                    </div>
+                    <p id="header-deck-subtitle" class="text-[11px] font-extrabold uppercase tracking-wider text-ink-muted truncate mt-0.5">
+                        Starter Deck · Ready to play
+                    </p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 flex-wrap justify-end">
-                <button id="sound-toggle-btn" onclick="app.toggleSound()" type="button"
-                    class="btn-brutal w-10 h-10 bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl flex items-center justify-center"
-                    title="Toggle Sound" aria-label="Toggle Sound" aria-pressed="true">
-                    <i data-lucide="volume-2" class="w-5 h-5" id="sound-icon"></i>
+            <!-- Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+                <button type="button" id="modes-btn" onclick="app.showModeSelection()" title="All Match Modes"
+                    class="is-hidden btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="layout-grid" class="w-4 h-4 text-blue-ink"></i>
+                    <span class="hidden sm:inline">Modes</span>
                 </button>
-                <button id="theme-toggle-btn" onclick="app.toggleTheme()" type="button"
-                    class="btn-brutal w-10 h-10 bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl flex items-center justify-center"
-                    title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
-                    <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
-                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-orange"></i>
-                </button>
-                <button id="teacher-mode-btn" type="button"
-                    class="btn-brutal px-4 py-2 bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl text-sm flex items-center gap-2 hidden">
-                    <i data-lucide="settings" class="w-4 h-4"></i>
+
+                <button type="button" id="setup-btn" onclick="app.openSetup()" title="Deck, Mode &amp; Team Setup"
+                    class="btn-chunky bg-orange text-on-orange rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">Setup</span>
+                </button>
+
+                <button type="button" id="sound-toggle-btn" onclick="app.toggleSound()" title="Toggle Sound (M)" aria-label="Toggle Sound" aria-pressed="true"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="sound-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i></span>
+                </button>
+
+                <button type="button" id="fullscreen-btn" onclick="app.toggleFullscreen()" title="Toggle Fullscreen (F)" aria-label="Toggle Fullscreen"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="fullscreen-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
+                </button>
+
+                <button type="button" id="theme-toggle-btn" onclick="app.toggleTheme()" title="Toggle Dark Mode" aria-label="Toggle Dark Mode"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="theme-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="moon" class="w-4 h-4"></i></span>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- MAIN CONTAINER -->
-    <main class="main-content flex-1 flex flex-col justify-center">
+    <!-- MAIN STAGE -->
+    <main id="stageMain" class="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-center p-3 sm:p-5 gap-3 sm:gap-4">
 
         <!-- 0. MODE SELECTION SCREEN -->
-        <div id="mode-selection" class="w-full max-w-5xl mx-auto py-2 sm:py-4 px-2">
-            <div class="text-center mb-5 sm:mb-7 animate-fade-in">
-                <div class="inline-flex items-center gap-2 bg-blue/10 dark:bg-blue/20 text-blue px-3 py-1 rounded-full border-2 border-blue/30 mb-3">
+        <section id="mode-selection" class="w-full max-w-5xl mx-auto py-2 sm:py-4">
+            <div class="text-center mb-5 sm:mb-7">
+                <div class="inline-flex items-center gap-2 bg-blue/15 text-blue-ink px-3 py-1 rounded-full border-2 border-blue/30 mb-3">
                     <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                    <span class="text-[10px] font-black uppercase tracking-[0.2em]">Learning Tool</span>
+                    <span class="text-[10px] font-black uppercase tracking-[0.2em]">Instant Classroom Play</span>
                 </div>
-                <h2 class="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-dark dark:text-white mb-2.5 uppercase tracking-tight leading-[1.1]">CHOOSE YOUR <span class="text-blue">MATCH MODE</span></h2>
-                <p class="font-body text-sm sm:text-base font-bold text-slate-500 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed mb-4 px-2">
-                    Master any subject with interactive memory cards! Practice vocabulary, definitions, and visual recognition.
+                <h2 class="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-ink mb-2 uppercase tracking-tight leading-[1.1]">
+                    Choose Your <span class="text-blue-ink">Match Mode</span>
+                </h2>
+                <p class="font-body text-sm sm:text-base font-bold text-ink-muted max-w-2xl mx-auto leading-relaxed mb-4 px-2">
+                    Pick a mode to jump straight into an example round, or open Setup to customize decks and teams.
                 </p>
                 <div class="flex items-center justify-center gap-2">
                     <div class="h-1.5 w-8 bg-pink rounded-full"></div>
@@ -103,325 +118,475 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                <!-- Mode Card 1: Text-Definition -->
-                <div style="animation-delay: 80ms" class="animate-slide-up opacity-0">
-                    <button type="button" onclick="app.selectMode('text-definition')" class="mode-card group w-full bg-white/90 dark:bg-slate-800/90 border-4 border-dark dark:border-slate-500 rounded-3xl p-5 sm:p-7 text-left shadow-hard hover:scale-[1.02] active:scale-[0.98] transition-all duration-300">
-                        <div class="flex items-start gap-5">
-                            <div class="w-14 h-14 sm:w-16 sm:h-16 bg-pink border-3 border-dark dark:border-slate-500 rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:rotate-12 transition-transform shrink-0">
-                                <i data-lucide="book-open" class="text-white w-7 h-7 sm:w-8 sm:h-8"></i>
-                            </div>
-                            <div class="pt-0.5">
-                                <h3 class="font-heading text-xl sm:text-2xl font-bold text-dark dark:text-white mb-1.5 group-hover:text-pink transition-colors uppercase">TERM &amp; DEFINITION</h3>
-                                <p class="text-sm sm:text-base font-bold text-slate-500 dark:text-slate-300 leading-relaxed">Perfect for vocabulary, concepts, or foreign language translations.</p>
-                            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                <button type="button" data-mode-card="text-definition" onclick="app.selectMode('text-definition', { playNow: true })"
+                    class="mode-card group w-full bg-card border-3 border-line rounded-3xl p-5 sm:p-6 text-left shadow-hard hover:scale-[1.015] active:scale-[0.985] transition-all duration-200">
+                    <div class="flex items-start gap-4 sm:gap-5">
+                        <div class="w-14 h-14 sm:w-16 sm:h-16 bg-pink text-on-pink border-3 border-line rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:rotate-6 transition-transform shrink-0">
+                            <i data-lucide="book-open" class="w-7 h-7 sm:w-8 sm:h-8"></i>
                         </div>
-                    </button>
-                </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <h3 class="font-heading text-xl sm:text-2xl font-bold text-ink group-hover:text-pink-ink transition-colors uppercase">Term &amp; Definition</h3>
+                            </div>
+                            <p class="text-sm font-bold text-ink-muted leading-relaxed">Match vocabulary words with definitions, translations, or opposites.</p>
+                        </div>
+                    </div>
+                </button>
 
-                <!-- Mode Card 2: Text-Text -->
-                <div style="animation-delay: 160ms" class="animate-slide-up opacity-0">
-                    <button type="button" onclick="app.selectMode('text-text')" class="mode-card group w-full bg-white/90 dark:bg-slate-800/90 border-4 border-dark dark:border-slate-500 rounded-3xl p-5 sm:p-7 text-left shadow-hard hover:scale-[1.02] active:scale-[0.98] transition-all duration-300">
-                        <div class="flex items-start gap-5">
-                            <div class="w-14 h-14 sm:w-16 sm:h-16 bg-orange border-3 border-dark dark:border-slate-500 rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:-rotate-12 transition-transform shrink-0">
-                                <i data-lucide="type" class="text-white w-7 h-7 sm:w-8 sm:h-8"></i>
-                            </div>
-                            <div class="pt-0.5">
-                                <h3 class="font-heading text-xl sm:text-2xl font-bold text-dark dark:text-white mb-1.5 group-hover:text-orange transition-colors uppercase">WORD MATCH</h3>
-                                <p class="text-sm sm:text-base font-bold text-slate-500 dark:text-slate-300 leading-relaxed">Classic memory matching. Find pairs with identical text or symbols.</p>
-                            </div>
+                <button type="button" data-mode-card="text-text" onclick="app.selectMode('text-text', { playNow: true })"
+                    class="mode-card group w-full bg-card border-3 border-line rounded-3xl p-5 sm:p-6 text-left shadow-hard hover:scale-[1.015] active:scale-[0.985] transition-all duration-200">
+                    <div class="flex items-start gap-4 sm:gap-5">
+                        <div class="w-14 h-14 sm:w-16 sm:h-16 bg-orange text-on-orange border-3 border-line rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:-rotate-6 transition-transform shrink-0">
+                            <i data-lucide="type" class="w-7 h-7 sm:w-8 sm:h-8"></i>
                         </div>
-                    </button>
-                </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <h3 class="font-heading text-xl sm:text-2xl font-bold text-ink group-hover:text-orange transition-colors uppercase">Word Match</h3>
+                            </div>
+                            <p class="text-sm font-bold text-ink-muted leading-relaxed">Classic sight-word memory. Find pairs with identical words or phrases.</p>
+                        </div>
+                    </div>
+                </button>
 
-                <!-- Mode Card 3: Text-Img -->
-                <div style="animation-delay: 240ms" class="animate-slide-up opacity-0">
-                    <button type="button" onclick="app.selectMode('text-img')" class="mode-card group w-full bg-white/90 dark:bg-slate-800/90 border-4 border-dark dark:border-slate-500 rounded-3xl p-5 sm:p-7 text-left shadow-hard hover:scale-[1.02] active:scale-[0.98] transition-all duration-300">
-                        <div class="flex items-start gap-5">
-                            <div class="w-14 h-14 sm:w-16 sm:h-16 bg-blue border-3 border-dark dark:border-slate-500 rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:rotate-12 transition-transform shrink-0">
-                                <i data-lucide="image-plus" class="text-white w-7 h-7 sm:w-8 sm:h-8"></i>
-                            </div>
-                            <div class="pt-0.5">
-                                <h3 class="font-heading text-xl sm:text-2xl font-bold text-dark dark:text-white mb-1.5 group-hover:text-blue transition-colors uppercase">TEXT TO IMAGE</h3>
-                                <p class="text-sm sm:text-base font-bold text-slate-500 dark:text-slate-300 leading-relaxed">Build visual associations by matching written labels with pictures.</p>
-                            </div>
+                <button type="button" data-mode-card="text-img" onclick="app.selectMode('text-img', { playNow: true })"
+                    class="mode-card group w-full bg-card border-3 border-line rounded-3xl p-5 sm:p-6 text-left shadow-hard hover:scale-[1.015] active:scale-[0.985] transition-all duration-200">
+                    <div class="flex items-start gap-4 sm:gap-5">
+                        <div class="w-14 h-14 sm:w-16 sm:h-16 bg-blue text-on-blue border-3 border-line rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:rotate-6 transition-transform shrink-0">
+                            <i data-lucide="image-plus" class="w-7 h-7 sm:w-8 sm:h-8"></i>
                         </div>
-                    </button>
-                </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <h3 class="font-heading text-xl sm:text-2xl font-bold text-ink group-hover:text-blue-ink transition-colors uppercase">Text to Image</h3>
+                            </div>
+                            <p class="text-sm font-bold text-ink-muted leading-relaxed">Build visual associations by matching written labels with pictures.</p>
+                        </div>
+                    </div>
+                </button>
 
-                <!-- Mode Card 4: Img-Img -->
-                <div style="animation-delay: 320ms" class="animate-slide-up opacity-0">
-                    <button type="button" onclick="app.selectMode('img-img')" class="mode-card group w-full bg-white/90 dark:bg-slate-800/90 border-4 border-dark dark:border-slate-500 rounded-3xl p-5 sm:p-7 text-left shadow-hard hover:scale-[1.02] active:scale-[0.98] transition-all duration-300">
-                        <div class="flex items-start gap-5">
-                            <div class="w-14 h-14 sm:w-16 sm:h-16 bg-green border-3 border-dark dark:border-slate-500 rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:-rotate-12 transition-transform shrink-0">
-                                <i data-lucide="copy" class="text-white w-7 h-7 sm:w-8 sm:h-8"></i>
-                            </div>
-                            <div class="pt-0.5">
-                                <h3 class="font-heading text-xl sm:text-2xl font-bold text-dark dark:text-white mb-1.5 group-hover:text-green transition-colors uppercase">IMAGE MATCHING</h3>
-                                <p class="text-sm sm:text-base font-bold text-slate-500 dark:text-slate-300 leading-relaxed">Pure visual recognition. Find identical pairs of pictures or icons.</p>
-                            </div>
+                <button type="button" data-mode-card="img-img" onclick="app.selectMode('img-img', { playNow: true })"
+                    class="mode-card group w-full bg-card border-3 border-line rounded-3xl p-5 sm:p-6 text-left shadow-hard hover:scale-[1.015] active:scale-[0.985] transition-all duration-200">
+                    <div class="flex items-start gap-4 sm:gap-5">
+                        <div class="w-14 h-14 sm:w-16 sm:h-16 bg-green text-on-green border-3 border-line rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:-rotate-6 transition-transform shrink-0">
+                            <i data-lucide="copy" class="w-7 h-7 sm:w-8 sm:h-8"></i>
                         </div>
-                    </button>
-                </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <h3 class="font-heading text-xl sm:text-2xl font-bold text-ink group-hover:text-green-ink transition-colors uppercase">Image Matching</h3>
+                            </div>
+                            <p class="text-sm font-bold text-ink-muted leading-relaxed">Pure visual recognition. Find identical pairs of pictures or icons.</p>
+                        </div>
+                    </div>
+                </button>
             </div>
+        </section>
+
+        <!-- 1. GAME SCREEN -->
+        <div id="game-screen" class="is-hidden w-full flex flex-col gap-3 sm:gap-4">
+
+            <!-- Dynamic HUD: Team Scoreboard + Stats + Quick Stage Actions -->
+            <section class="glass-surface w-full px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+                <!-- Left: Team Turn Pills (when Teams > 1) OR Compact Stats (Solo) -->
+                <div id="team-scoreboard" class="is-hidden flex flex-wrap items-center gap-2 flex-1 min-w-0"></div>
+
+                <div id="solo-stats" class="flex flex-wrap items-center gap-3 sm:gap-5">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-green/15 text-green-ink border-2 border-green/30 flex items-center justify-center shrink-0">
+                            <i data-lucide="check-check" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <span class="block text-[9px] font-black uppercase tracking-widest text-ink-muted leading-none">Pairs</span>
+                            <span id="pairs-progress" class="font-heading text-base sm:text-lg font-bold text-ink leading-none">0 / 0</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 border-l-2 border-line-muted pl-3 sm:pl-5">
+                        <div class="w-8 h-8 rounded-lg bg-blue/15 text-blue-ink border-2 border-blue/30 flex items-center justify-center shrink-0">
+                            <i data-lucide="timer" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <span class="block text-[9px] font-black uppercase tracking-widest text-ink-muted leading-none">Time</span>
+                            <span id="timer" class="font-heading text-base sm:text-lg font-bold text-ink leading-none font-mono">00:00</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 border-l-2 border-line-muted pl-3 sm:pl-5">
+                        <div class="w-8 h-8 rounded-lg bg-pink/15 text-pink-ink border-2 border-pink/30 flex items-center justify-center shrink-0">
+                            <i data-lucide="mouse-pointer-click" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <span class="block text-[9px] font-black uppercase tracking-widest text-ink-muted leading-none">Moves</span>
+                            <span id="moves" class="font-heading text-base sm:text-lg font-bold text-ink leading-none font-mono">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Compact Stats (in Team Mode) + Stage Actions -->
+                <div class="flex items-center gap-2 flex-wrap justify-end ml-auto">
+                    <div id="team-compact-stats" class="is-hidden flex items-center gap-1.5 mr-1">
+                        <span id="team-pairs-badge" class="sticker bg-green text-on-green px-2.5 py-1 rounded-lg text-xs">0 / 0</span>
+                        <span id="team-timer-badge" class="sticker bg-card text-ink px-2.5 py-1 rounded-lg text-xs font-mono">00:00</span>
+                    </div>
+
+                    <button id="peek-btn" type="button" onclick="app.peekCards()" title="Quick Peek (P)"
+                        class="btn-chunky bg-card text-ink px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+                        <i data-lucide="eye" class="w-3.5 h-3.5 text-blue-ink"></i>
+                        <span class="hidden sm:inline">Peek</span>
+                    </button>
+
+                    <button id="restart-btn" type="button" onclick="app.restartGame()" title="Shuffle &amp; Restart (R)"
+                        class="btn-chunky bg-blue text-on-blue px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Shuffle</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Peek Countdown Banner (shown during Start-of-Round Peek) -->
+            <div id="peek-banner" class="is-hidden mx-auto inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange text-on-orange border-2 border-line shadow-hard-sm font-heading font-bold text-xs sm:text-sm uppercase tracking-wider animate-pulse">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+                <span id="peek-banner-text">Memorize! 3s</span>
+            </div>
+
+            <!-- 3D Card Grid -->
+            <div id="game-grid" class="grid gap-3 sm:gap-4 w-full mx-auto"></div>
         </div>
+    </main>
 
-        <!-- 1. TEACHER CONSOLE (SETUP) -->
-        <div id="teacher-console" class="card-panel p-4 sm:p-6 animate-pop hidden">
-
-            <!-- Compact Header Bar -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 bg-slate-50 dark:bg-slate-900/70 p-3.5 rounded-2xl border-2 border-slate-200 dark:border-slate-600">
-                <div class="flex items-center gap-3 flex-grow min-w-0">
-                    <button type="button" onclick="app.showModeSelection()" class="btn-brutal p-2 bg-white dark:bg-slate-800 text-dark dark:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 shrink-0" title="Change Mode" aria-label="Change Mode">
-                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                    </button>
+    <!-- DECK, MODE & CLASSROOM SETUP MODAL -->
+    <div id="setup-modal" class="kk-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-modal-title">
+        <div class="setup-shell">
+            <!-- Modal Header -->
+            <div class="px-4 sm:px-5 py-3 border-b-3 border-line bg-surface-muted flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                    </div>
                     <div class="min-w-0">
-                        <p class="text-[10px] font-black text-slate-400 dark:text-slate-400 uppercase tracking-widest leading-none">Active Deck</p>
-                        <h2 id="console-deck-title" class="font-heading text-lg sm:text-xl font-bold text-dark dark:text-white truncate leading-tight">Unsaved Deck</h2>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 id="setup-modal-title" class="text-lg sm:text-xl font-heading font-bold uppercase text-ink leading-none">
+                                Card Match Studio
+                            </h2>
+                            <span id="pair-count" class="sticker bg-blue text-on-blue px-2 py-0.5 rounded-full text-[11px]">0 pairs</span>
+                        </div>
+                        <p id="console-deck-title" class="text-[11px] font-bold text-ink-muted truncate mt-0.5">Unsaved Deck</p>
                     </div>
                 </div>
-                <div id="sets-library-slot" class="shrink-0 self-start sm:self-auto"></div>
+                <button type="button" onclick="app.closeSetup()" aria-label="Close Setup"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <!-- Left: Input Methods (Tabs) -->
-                <div class="space-y-4">
+            <!-- Mode Switcher Bar -->
+            <div class="px-4 sm:px-5 py-2.5 border-b-2 border-line-muted bg-canvas/60 flex flex-wrap items-center gap-2 shrink-0">
+                <span class="text-[10px] font-heading font-bold uppercase tracking-widest text-ink-muted mr-1">Mode:</span>
+                <button type="button" data-mode-pill="text-definition" onclick="app.selectMode('text-definition')" class="mode-pill-btn active">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                    <span>Term &amp; Definition</span>
+                </button>
+                <button type="button" data-mode-pill="text-text" onclick="app.selectMode('text-text')" class="mode-pill-btn">
+                    <i data-lucide="type" class="w-3.5 h-3.5"></i>
+                    <span>Word Match</span>
+                </button>
+                <button type="button" data-mode-pill="text-img" onclick="app.selectMode('text-img')" class="mode-pill-btn">
+                    <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                    <span>Text to Image</span>
+                </button>
+                <button type="button" data-mode-pill="img-img" onclick="app.selectMode('img-img')" class="mode-pill-btn">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    <span>Image Matching</span>
+                </button>
+            </div>
 
-                    <!-- Tabs Header -->
-                    <div class="flex border-b-4 border-slate-100 dark:border-slate-700 gap-4 overflow-x-auto pb-0">
-                        <button type="button" class="tab-btn active text-base pb-2.5" onclick="app.switchTab('text')">Text</button>
-                        <button type="button" class="tab-btn text-base pb-2.5" onclick="app.switchTab('mixed')">Mixed</button>
-                        <button type="button" class="tab-btn text-base pb-2.5" onclick="app.switchTab('image')">Images</button>
-                    </div>
+            <!-- Modal Body -->
+            <div class="setup-body">
+                <!-- Left Pane: Saved Decks + Classroom Settings -->
+                <aside class="setup-library-pane space-y-3.5">
+                    <div id="sets-library-slot" class="min-w-0"></div>
 
-                    <!-- TAB 1: TEXT PAIRS (Default) -->
-                    <div id="tab-text" class="tab-content block animate-fade-in">
-                        <div class="bg-slate-50 dark:bg-slate-900/60 border-3 border-slate-200 dark:border-slate-600 rounded-3xl p-5 sm:p-6">
-                            <div class="flex items-center justify-between mb-4">
-                                <div class="flex items-center gap-3">
-                                    <div class="bg-pink text-white p-2 rounded-xl border-3 border-dark dark:border-slate-500 shadow-hard-sm">
-                                        <i data-lucide="type" class="w-5 h-5"></i>
-                                    </div>
-                                    <h3 class="font-heading text-lg font-bold text-dark dark:text-white">Add Word Pairs</h3>
+                    <!-- Classroom & Round Settings -->
+                    <div class="bg-card border-2 border-line rounded-2xl p-3.5 space-y-3 shadow-hard-sm">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-4 h-4 text-orange"></i>
+                            <h3 class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Classroom Settings</h3>
+                        </div>
+
+                        <!-- Teams -->
+                        <div>
+                            <label class="block text-[10px] font-black uppercase tracking-wider text-ink-muted mb-1">Players / Teams</label>
+                            <div class="grid grid-cols-4 gap-1.5" id="team-count-pills">
+                                <button type="button" data-team-count="1" onclick="app.setTeamCount(1)" class="seg-btn active">Solo</button>
+                                <button type="button" data-team-count="2" onclick="app.setTeamCount(2)" class="seg-btn">2 Teams</button>
+                                <button type="button" data-team-count="3" onclick="app.setTeamCount(3)" class="seg-btn">3 Teams</button>
+                                <button type="button" data-team-count="4" onclick="app.setTeamCount(4)" class="seg-btn">4 Teams</button>
+                            </div>
+                        </div>
+
+                        <!-- Team Names & Turn Rule (visible when teams > 1) -->
+                        <div id="team-config-panel" class="is-hidden space-y-2.5 pt-1 border-t border-line-muted">
+                            <div id="team-name-inputs" class="grid grid-cols-2 gap-1.5"></div>
+                            <div>
+                                <label class="block text-[10px] font-black uppercase tracking-wider text-ink-muted mb-1">Turn Rule</label>
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <button type="button" data-turn-rule="keep" onclick="app.setTurnRule('keep')" class="seg-btn active">Keep on Match</button>
+                                    <button type="button" data-turn-rule="alternate" onclick="app.setTurnRule('alternate')" class="seg-btn">Always Alternate</button>
                                 </div>
                             </div>
+                        </div>
 
-                            <!-- TOGGLE SWITCH -->
-                            <div class="mb-4 bg-white dark:bg-slate-800 p-3 rounded-2xl border-3 border-dark dark:border-slate-500 shadow-hard-sm">
-                                <label class="flex items-center cursor-pointer gap-3">
-                                    <div class="relative">
-                                        <input type="checkbox" id="single-word-mode" class="sr-only peer" onchange="app.toggleInputMode()">
-                                        <div class="w-12 h-7 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full border-3 border-dark dark:border-slate-500 peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-white after:border-dark after:border-2 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue"></div>
-                                    </div>
-                                    <span class="text-sm font-bold text-dark dark:text-white select-none">Same Word Match (A ↔ A)</span>
+                        <!-- Round Size -->
+                        <div>
+                            <label class="block text-[10px] font-black uppercase tracking-wider text-ink-muted mb-1">Pairs Per Round</label>
+                            <div class="grid grid-cols-5 gap-1" id="round-size-pills">
+                                <button type="button" data-round-size="6" onclick="app.setRoundSize(6)" class="seg-btn">6</button>
+                                <button type="button" data-round-size="8" onclick="app.setRoundSize(8)" class="seg-btn">8</button>
+                                <button type="button" data-round-size="10" onclick="app.setRoundSize(10)" class="seg-btn">10</button>
+                                <button type="button" data-round-size="12" onclick="app.setRoundSize(12)" class="seg-btn">12</button>
+                                <button type="button" data-round-size="0" onclick="app.setRoundSize(0)" class="seg-btn active">All</button>
+                            </div>
+                        </div>
+
+                        <!-- Start Peek & TTS -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-black uppercase tracking-wider text-ink-muted mb-1">Start Peek</label>
+                                <div class="grid grid-cols-3 gap-1" id="peek-duration-pills">
+                                    <button type="button" data-peek-sec="0" onclick="app.setPeekDuration(0)" class="seg-btn active">Off</button>
+                                    <button type="button" data-peek-sec="3" onclick="app.setPeekDuration(3)" class="seg-btn">3s</button>
+                                    <button type="button" data-peek-sec="5" onclick="app.setPeekDuration(5)" class="seg-btn">5s</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-black uppercase tracking-wider text-ink-muted mb-1">Auto-Speak (TTS)</label>
+                                <div class="grid grid-cols-3 gap-1" id="tts-mode-pills">
+                                    <button type="button" data-tts-mode="off" onclick="app.setTtsMode('off')" class="seg-btn active">Off</button>
+                                    <button type="button" data-tts-mode="flip" onclick="app.setTtsMode('flip')" class="seg-btn">Flip</button>
+                                    <button type="button" data-tts-mode="match" onclick="app.setTtsMode('match')" class="seg-btn">Match</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Right Pane: Pair Editor & Active Deck -->
+                <div class="setup-editor-pane p-4 sm:p-5 space-y-4">
+                    <!-- Quick ELT Starter Packs -->
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted mr-1">Starter Packs:</span>
+                        <button type="button" class="preset-pill-btn" onclick="app.loadStarterPack('opposites')">Opposites</button>
+                        <button type="button" class="preset-pill-btn" onclick="app.loadStarterPack('irregular')">Irregular Verbs</button>
+                        <button type="button" class="preset-pill-btn" onclick="app.loadStarterPack('actions')">Daily Actions</button>
+                        <button type="button" class="preset-pill-btn" onclick="app.loadStarterPack('classroom')">Classroom</button>
+                        <button type="button" class="preset-pill-btn" onclick="app.loadStarterPack('phonics')">Phonics</button>
+                    </div>
+
+                    <!-- Input Method Tabs -->
+                    <div class="flex items-center justify-between border-b-3 border-line-muted gap-2">
+                        <div class="flex gap-2 overflow-x-auto">
+                            <button type="button" class="tab-btn active" onclick="app.switchTab('text')">Text Pairs</button>
+                            <button type="button" class="tab-btn" onclick="app.switchTab('mixed')">Text ↔ Image</button>
+                            <button type="button" class="tab-btn" onclick="app.switchTab('image')">Image ↔ Image</button>
+                        </div>
+                        <button type="button" onclick="app.openBulkImport()" class="btn-chunky bg-orange text-on-orange px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 mb-1.5 shrink-0">
+                            <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                            <span>Bulk Import</span>
+                        </button>
+                    </div>
+
+                    <!-- TAB 1: TEXT PAIRS -->
+                    <div id="tab-text" class="tab-content block">
+                        <div class="bg-surface-muted/70 border-2 border-line-muted rounded-2xl p-3.5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label class="flex items-center cursor-pointer gap-2.5">
+                                    <input type="checkbox" id="single-word-mode" class="sr-only peer" onchange="app.toggleInputMode()" />
+                                    <div class="relative w-11 h-6 bg-canvas rounded-full border-2 border-line peer peer-checked:bg-blue after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-ink peer-checked:after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                                    <span class="text-xs font-bold text-ink select-none">Same Word Match (A ↔ A)</span>
                                 </label>
+                                <span id="text-input-helper" class="text-[11px] font-bold text-ink-muted">Format: <code>Word, Definition</code></span>
                             </div>
 
-                            <p id="text-input-helper" class="text-xs font-bold text-slate-500 dark:text-slate-300 mb-2">Format: <code>Word, Definition</code></p>
-                            <textarea id="simple-input" rows="5" class="input-brutal w-full rounded-2xl p-4 font-mono text-sm mb-3 bg-white dark:bg-slate-800 text-dark dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-500 resize-none" placeholder="Apple, Fruit&#10;Sun, Star"></textarea>
-                            <button type="button" onclick="app.addTextPairs()" class="btn-brutal bg-blue text-white w-full py-3 rounded-2xl text-base font-heading uppercase tracking-wider">
-                                Add to Deck
+                            <textarea id="simple-input" rows="3"
+                                class="w-full bg-canvas border-2 border-line rounded-xl p-3 font-mono text-sm text-ink focus:outline-none focus:border-blue resize-y"
+                                placeholder="Hot, Cold&#10;Big, Small"></textarea>
+
+                            <button type="button" onclick="app.addTextPairs()" class="btn-chunky bg-blue text-on-blue w-full py-2.5 rounded-xl text-sm flex items-center justify-center gap-2">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                <span>Add Text Pairs</span>
                             </button>
                         </div>
                     </div>
 
-                    <!-- TAB 2: MIXED (Text - Image) -->
-                    <div id="tab-mixed" class="tab-content hidden animate-fade-in">
-                        <div class="bg-slate-50 dark:bg-slate-900/60 border-3 border-slate-200 dark:border-slate-600 rounded-3xl p-5 sm:p-6">
-                            <div class="flex items-center gap-3 mb-4">
-                                <div class="bg-blue text-white p-2 rounded-xl border-3 border-dark dark:border-slate-500 shadow-hard-sm">
-                                    <i data-lucide="image-plus" class="w-5 h-5"></i>
-                                </div>
-                                <h3 class="font-heading text-lg font-bold text-dark dark:text-white">Text ↔ Image</h3>
+                    <!-- TAB 2: TEXT <-> IMAGE -->
+                    <div id="tab-mixed" class="tab-content hidden">
+                        <div class="bg-surface-muted/70 border-2 border-line-muted rounded-2xl p-3.5 space-y-3">
+                            <div>
+                                <label for="mixed-text" class="block text-[11px] font-bold text-ink-muted mb-1 uppercase tracking-wider">Word or Label</label>
+                                <input type="text" id="mixed-text" class="w-full bg-canvas border-2 border-line rounded-xl p-2.5 text-sm font-bold text-ink focus:outline-none focus:border-blue" placeholder="e.g., Lion" />
                             </div>
-
-                            <div class="space-y-4">
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1.5 uppercase tracking-wider">Word or Label</label>
-                                    <input type="text" id="mixed-text" class="input-brutal w-full rounded-xl p-3 text-base bg-white dark:bg-slate-800 text-dark dark:text-white" placeholder="e.g., Lion">
-                                </div>
-                                <div id="mixed-drop" class="drag-zone bg-white dark:bg-slate-800 rounded-2xl p-6 text-center border-3 border-dashed border-slate-300 dark:border-slate-500 hover:border-blue transition-colors cursor-pointer group">
-                                    <i data-lucide="upload-cloud" class="w-10 h-10 text-slate-300 dark:text-slate-500 mx-auto mb-2 group-hover:text-blue group-hover:scale-110 transition-transform"></i>
-                                    <p class="text-sm font-bold text-slate-400 dark:text-slate-300">Click or drag image here</p>
-                                    <input type="file" id="mixed-file" class="hidden" accept="image/*">
-                                </div>
-                                <button type="button" onclick="app.addMixedPair()" class="btn-brutal bg-blue text-white w-full py-3 rounded-2xl text-base font-heading uppercase tracking-wider">
-                                    Add Pair
+                            <div id="mixed-drop" class="drag-zone bg-canvas rounded-xl p-4 text-center border-2 border-dashed border-line-muted hover:border-blue transition-colors cursor-pointer">
+                                <i data-lucide="upload-cloud" class="w-7 h-7 text-ink-muted mx-auto mb-1"></i>
+                                <p class="text-xs font-bold text-ink-muted">Click, drag, or paste image here</p>
+                                <input type="file" id="mixed-file" class="hidden" accept="image/*" />
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <button type="button" onclick="app.pickMixedImageUrl()" class="btn-chunky bg-card text-ink py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                                    <i data-lucide="link" class="w-3.5 h-3.5 text-blue-ink"></i>
+                                    <span>Use Image URL</span>
+                                </button>
+                                <button type="button" id="add-mixed-btn" onclick="app.addMixedPair()" class="btn-chunky bg-blue text-on-blue py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                                    <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                                    <span>Add Text ↔ Image</span>
                                 </button>
                             </div>
                         </div>
                     </div>
 
-                    <!-- TAB 3: IMAGES ONLY -->
-                    <div id="tab-image" class="tab-content hidden animate-fade-in">
-                        <div class="bg-slate-50 dark:bg-slate-900/60 border-3 border-slate-200 dark:border-slate-600 rounded-3xl p-5 sm:p-6">
-                            <div class="flex items-center gap-3 mb-4">
-                                <div class="bg-green text-dark p-2 rounded-xl border-3 border-dark dark:border-slate-500 shadow-hard-sm">
-                                    <i data-lucide="images" class="w-5 h-5 text-dark"></i>
+                    <!-- TAB 3: IMAGE <-> IMAGE -->
+                    <div id="tab-image" class="tab-content hidden">
+                        <div class="bg-surface-muted/70 border-2 border-line-muted rounded-2xl p-3.5 space-y-3">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="space-y-1.5">
+                                    <div id="img1-drop" class="drag-zone bg-canvas rounded-xl p-3.5 text-center border-2 border-dashed border-line-muted hover:border-green transition-colors cursor-pointer">
+                                        <i data-lucide="image" class="w-6 h-6 text-ink-muted mx-auto mb-1"></i>
+                                        <p class="text-[11px] font-bold text-ink-muted truncate">Card 1</p>
+                                        <input type="file" id="img1-file" class="hidden" accept="image/*" />
+                                    </div>
+                                    <button type="button" onclick="app.pickDualImageUrl(1)" class="btn-chunky bg-card text-ink w-full py-1.5 rounded-lg text-[11px] flex items-center justify-center gap-1">
+                                        <i data-lucide="link" class="w-3 h-3 text-blue-ink"></i>
+                                        <span>URL 1</span>
+                                    </button>
                                 </div>
-                                <h3 class="font-heading text-lg font-bold text-dark dark:text-white">Image ↔ Image</h3>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-4 mb-4">
-                                <div id="img1-drop" class="drag-zone bg-white dark:bg-slate-800 rounded-2xl p-5 text-center border-3 border-dashed border-slate-300 dark:border-slate-500 hover:border-green transition-colors cursor-pointer">
-                                    <i data-lucide="image" class="w-8 h-8 text-slate-300 dark:text-slate-500 mx-auto mb-2"></i>
-                                    <p class="text-xs font-bold text-slate-400 dark:text-slate-300">Card 1</p>
-                                    <input type="file" id="img1-file" class="hidden" accept="image/*">
-                                </div>
-                                <div id="img2-drop" class="drag-zone bg-white dark:bg-slate-800 rounded-2xl p-5 text-center border-3 border-dashed border-slate-300 dark:border-slate-500 hover:border-green transition-colors cursor-pointer">
-                                    <i data-lucide="image" class="w-8 h-8 text-slate-300 dark:text-slate-500 mx-auto mb-2"></i>
-                                    <p class="text-xs font-bold text-slate-400 dark:text-slate-300">Card 2</p>
-                                    <input type="file" id="img2-file" class="hidden" accept="image/*">
+                                <div class="space-y-1.5">
+                                    <div id="img2-drop" class="drag-zone bg-canvas rounded-xl p-3.5 text-center border-2 border-dashed border-line-muted hover:border-green transition-colors cursor-pointer">
+                                        <i data-lucide="image" class="w-6 h-6 text-ink-muted mx-auto mb-1"></i>
+                                        <p class="text-[11px] font-bold text-ink-muted truncate">Card 2</p>
+                                        <input type="file" id="img2-file" class="hidden" accept="image/*" />
+                                    </div>
+                                    <button type="button" onclick="app.pickDualImageUrl(2)" class="btn-chunky bg-card text-ink w-full py-1.5 rounded-lg text-[11px] flex items-center justify-center gap-1">
+                                        <i data-lucide="link" class="w-3 h-3 text-blue-ink"></i>
+                                        <span>URL 2</span>
+                                    </button>
                                 </div>
                             </div>
-                            <button type="button" onclick="app.addImagePair()" class="btn-brutal bg-green text-dark w-full py-3 rounded-2xl text-base font-heading uppercase tracking-wider">
-                                Add Image Pair
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Right: Active Pairs List -->
-                <div class="flex flex-col h-full">
-                    <div class="flex justify-between items-center mb-3 gap-2">
-                        <div class="flex items-center gap-2.5">
-                            <div class="bg-dark dark:bg-slate-700 text-white p-2 rounded-xl border-2 border-dark dark:border-slate-500">
-                                <i data-lucide="layers" class="w-4 h-4"></i>
-                            </div>
-                            <h3 class="font-heading text-lg font-bold text-dark dark:text-white">Active Deck</h3>
-                            <span id="pair-count" class="bg-blue text-white text-xs px-2.5 py-0.5 rounded-full font-black border-2 border-dark dark:border-slate-500">0</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="app.dedupePairs()" class="text-xs font-heading font-bold text-slate-600 dark:text-slate-200 bg-slate-100 dark:bg-slate-700 hover:bg-orange hover:text-white px-2.5 py-1 rounded-lg border-2 border-dark/20 dark:border-slate-500 transition-colors uppercase tracking-wider" title="Remove duplicate pairs">
-                                Dedupe
-                            </button>
-                            <button type="button" onclick="app.clearPairs()" class="text-xs font-black text-pink hover:bg-pink/10 px-2.5 py-1 rounded-lg transition-colors uppercase tracking-wider">
-                                Clear All
+                            <button type="button" id="add-image-btn" onclick="app.addImagePair()" class="btn-chunky bg-green text-on-green w-full py-2.5 rounded-xl text-sm flex items-center justify-center gap-2">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                <span>Add Image Pair</span>
                             </button>
                         </div>
                     </div>
 
-                    <div class="flex-1 bg-slate-50 dark:bg-slate-900/70 border-3 border-dark dark:border-slate-500 rounded-3xl p-4 overflow-y-auto max-h-[300px] lg:max-h-[340px] custom-scrollbar shadow-inner-brutal" id="pairs-list">
-                        <!-- Pair Items will be injected here -->
-                    </div>
+                    <!-- Active Deck List -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-heading text-sm font-bold uppercase text-ink flex items-center gap-2">
+                                <i data-lucide="list" class="w-4 h-4 text-blue-ink"></i>
+                                <span>Active Deck</span>
+                            </span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="app.dedupePairs()" class="btn-chunky bg-card text-ink px-2.5 py-1 rounded-lg text-[11px]">Dedupe</button>
+                                <button type="button" onclick="app.clearPairs()" class="btn-chunky bg-card text-pink-ink px-2.5 py-1 rounded-lg text-[11px]">Clear</button>
+                            </div>
+                        </div>
 
-                    <!-- Play Button -->
-                    <button id="start-game-btn" type="button" onclick="app.startGame()"
-                        class="btn-brutal w-full bg-green text-dark py-4 rounded-2xl mt-4 text-xl font-heading font-bold uppercase tracking-widest flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-200 dark:disabled:bg-slate-700 dark:disabled:text-slate-400">
-                        START GAME <i data-lucide="play" class="w-6 h-6 fill-dark"></i>
+                        <div id="pairs-list" class="bg-canvas border-2 border-line rounded-2xl p-3 overflow-y-auto max-h-[250px] custom-scrollbar space-y-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-4 sm:px-5 py-3 border-t-3 border-line bg-surface-muted flex items-center justify-between gap-3 shrink-0">
+                <p class="text-xs font-bold text-ink-muted hidden sm:block">Need at least 2 pairs (max 18 pairs stored per deck).</p>
+                <div class="flex items-center gap-2 ml-auto">
+                    <button type="button" onclick="app.closeSetup()" class="btn-chunky bg-card text-ink px-4 py-2 rounded-xl text-sm">Cancel</button>
+                    <button id="start-game-btn" type="button" onclick="app.applyAndPlay()"
+                        class="btn-chunky bg-green text-on-green px-6 py-2 rounded-xl text-sm flex items-center gap-2">
+                        <i data-lucide="play" class="w-4 h-4"></i>
+                        <span>Apply &amp; Play</span>
                     </button>
                 </div>
-            </div>
-        </div>
-
-        <!-- 2. GAME BOARD (PLAY) -->
-        <div id="game-screen" class="hidden w-full">
-            <!-- Dynamic Stats Bar -->
-            <div class="flex flex-wrap justify-between items-center mb-4 bg-white/85 dark:bg-slate-800/85 backdrop-blur-md border-4 border-dark dark:border-slate-500 p-2.5 sm:p-3.5 rounded-2xl shadow-hard">
-                <div class="flex items-center gap-5 sm:gap-8 px-2">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 bg-blue/10 dark:bg-blue/20 text-blue rounded-xl flex items-center justify-center border-2 border-blue/30">
-                            <i data-lucide="timer" class="w-4 h-4"></i>
-                        </div>
-                        <div>
-                            <span class="block text-[10px] font-black text-slate-400 dark:text-slate-400 uppercase tracking-widest leading-none mb-0.5">Time</span>
-                            <div id="timer" class="font-heading text-xl font-bold text-dark dark:text-white leading-none">00:00</div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2.5 border-l-2 border-slate-200 dark:border-slate-600 pl-5 sm:pl-8">
-                        <div class="w-9 h-9 bg-pink/10 dark:bg-pink/20 text-pink rounded-xl flex items-center justify-center border-2 border-pink/30">
-                            <i data-lucide="mouse-pointer-click" class="w-4 h-4"></i>
-                        </div>
-                        <div>
-                            <span class="block text-[10px] font-black text-slate-400 dark:text-slate-400 uppercase tracking-widest leading-none mb-0.5">Moves</span>
-                            <div id="moves" class="font-heading text-xl font-bold text-dark dark:text-white leading-none">0</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="flex gap-2.5 mt-2 sm:mt-0 w-full sm:w-auto justify-end px-1">
-                    <button id="restart-btn" type="button" class="btn-brutal bg-orange text-white px-3.5 py-2 rounded-xl flex items-center gap-2 font-bold text-xs sm:text-sm" title="Restart (R)" aria-label="Restart Game">
-                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                        <span class="hidden sm:inline">RESTART</span>
-                    </button>
-                    <button type="button" onclick="app.showConsole()" class="btn-brutal bg-slate-100 dark:bg-slate-700 text-dark dark:text-white px-3.5 py-2 rounded-xl flex items-center gap-2 font-bold text-xs sm:text-sm" title="Exit to Setup" aria-label="Exit to Setup">
-                        <i data-lucide="log-out" class="w-4 h-4"></i>
-                        <span class="hidden sm:inline">EXIT</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Grid -->
-            <div id="game-grid"
-                class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4 mx-auto perspective-1000">
-                <!-- Cards injected here -->
-            </div>
-        </div>
-
-        <!-- 3. WIN MODAL overlay -->
-        <div id="win-modal"
-            class="fixed inset-0 bg-dark/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-            <div
-                class="bg-white dark:bg-slate-800 border-4 border-dark dark:border-slate-500 rounded-2xl p-7 max-w-sm w-full text-center shadow-hard animate-pop relative overflow-hidden">
-                <!-- Decorative Top Bar -->
-                <div class="absolute top-0 left-0 w-full h-3 bg-gradient-to-r from-pink via-orange to-green"></div>
-
-                <div
-                    class="w-20 h-20 bg-yellow-300 border-3 border-dark rounded-full flex items-center justify-center mx-auto mb-5 shadow-hard-sm">
-                    <i data-lucide="trophy" class="w-10 h-10 text-dark"></i>
-                </div>
-
-                <h2 class="font-heading text-3xl font-bold text-dark dark:text-white mb-1.5 uppercase">YOU WON!</h2>
-                <p class="text-slate-500 dark:text-slate-300 font-bold mb-5 text-sm">Amazing memory skills!</p>
-
-                <div class="grid grid-cols-2 gap-3 mb-6">
-                    <div class="bg-slate-100 dark:bg-slate-700 p-3 rounded-xl border-2 border-slate-200 dark:border-slate-600">
-                        <div class="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-300">Time</div>
-                        <div id="final-time" class="font-mono text-xl font-bold text-blue">00:00</div>
-                    </div>
-                    <div class="bg-slate-100 dark:bg-slate-700 p-3 rounded-xl border-2 border-slate-200 dark:border-slate-600">
-                        <div class="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-300">Moves</div>
-                        <div id="final-moves" class="font-mono text-xl font-bold text-orange">0</div>
-                    </div>
-                </div>
-
-                <div class="flex flex-col gap-3">
-                    <button type="button" onclick="app.restartGame()"
-                        class="btn-brutal bg-green text-dark py-3 rounded-xl w-full text-base">Play Again</button>
-                    <button type="button" onclick="app.showConsole()"
-                        class="font-bold text-slate-400 dark:text-slate-300 text-sm hover:text-dark dark:hover:text-white underline">Back to Setup</button>
-                </div>
-            </div>
-        </div>
-
-    </main>
-
-    <!-- Confirm Modal -->
-    <div id="confirmModal" class="fixed inset-0 z-[110] flex items-center justify-center bg-dark/50 backdrop-blur-sm hidden opacity-0 transition-opacity duration-300">
-        <div class="bg-white dark:bg-slate-800 p-7 max-w-sm w-full text-center border-4 border-dark dark:border-slate-500 shadow-hard-lg rounded-2xl transform scale-95 transition-transform duration-300 m-4" id="confirmModalContent">
-            <div class="w-16 h-16 bg-pink rounded-full border-4 border-dark dark:border-slate-500 mx-auto mb-4 flex items-center justify-center shadow-hard-sm">
-                <i data-lucide="trash-2" class="w-8 h-8 text-white"></i>
-            </div>
-            <h3 id="confirmModalTitle" class="font-heading text-2xl font-black mb-2 text-dark dark:text-white">Delete Preset?</h3>
-            <p id="confirmModalMessage" class="font-body font-bold text-slate-500 dark:text-slate-300 mb-6 text-sm">Are you sure you want to delete this preset? This cannot be undone.</p>
-            <div class="flex gap-3">
-                <button type="button" onclick="app.closeConfirmModal(false)" class="btn-brutal flex-1 py-3 bg-slate-200 dark:bg-slate-700 text-dark dark:text-white rounded-xl">Cancel</button>
-                <button type="button" id="confirmModalActionBtn" onclick="app.closeConfirmModal(true)" class="btn-brutal flex-1 py-3 bg-pink text-white rounded-xl">Delete</button>
             </div>
         </div>
     </div>
 
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-6 right-6 transition-all duration-300 transform translate-y-24 opacity-0 z-50 pointer-events-none">
-        <div class="bg-dark dark:bg-slate-800 text-white px-5 py-3 rounded-xl shadow-hard border-2 border-white dark:border-slate-500 flex items-center gap-3">
-            <i data-lucide="info" class="w-5 h-5 text-blue"></i>
-            <span id="toast-msg" class="font-bold text-sm">Notification</span>
+    <!-- WIN / ROUND SUMMARY MODAL -->
+    <div id="win-modal" class="kk-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="win-modal-title">
+        <div class="bg-card border-3 border-line rounded-3xl p-6 max-w-md w-full text-center shadow-hard-lg relative overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="absolute top-0 left-0 w-full h-2.5 bg-gradient-to-r from-pink via-orange to-green"></div>
+
+            <div class="w-16 h-16 bg-orange text-on-orange border-3 border-line rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-hard-sm rotate-3 shrink-0">
+                <i data-lucide="trophy" class="w-8 h-8"></i>
+            </div>
+
+            <h2 id="win-modal-title" class="font-heading text-2xl sm:text-3xl font-bold text-ink uppercase leading-tight">Round Complete!</h2>
+            <p id="win-subtitle" class="text-ink-muted font-bold text-sm mt-1 mb-4">Great memory skills!</p>
+
+            <!-- Team Podium (in Team Mode) -->
+            <div id="win-team-podium" class="is-hidden grid grid-cols-2 gap-2 mb-4 text-left"></div>
+
+            <!-- Stats -->
+            <div class="grid grid-cols-3 gap-2.5 mb-4 shrink-0">
+                <div class="bg-surface-muted p-2.5 rounded-xl border-2 border-line-muted">
+                    <div class="text-[10px] uppercase font-bold text-ink-muted">Time</div>
+                    <div id="final-time" class="font-mono text-lg font-bold text-blue-ink">00:00</div>
+                </div>
+                <div class="bg-surface-muted p-2.5 rounded-xl border-2 border-line-muted">
+                    <div class="text-[10px] uppercase font-bold text-ink-muted">Moves</div>
+                    <div id="final-moves" class="font-mono text-lg font-bold text-orange">0</div>
+                </div>
+                <div class="bg-surface-muted p-2.5 rounded-xl border-2 border-line-muted">
+                    <div class="text-[10px] uppercase font-bold text-ink-muted">Accuracy</div>
+                    <div id="final-accuracy" class="font-mono text-lg font-bold text-green-ink">100%</div>
+                </div>
+            </div>
+
+            <!-- Matched Pairs Review (for ELT post-game recap) -->
+            <details class="text-left bg-surface-muted/60 border-2 border-line-muted rounded-xl p-2.5 mb-4 overflow-y-auto max-h-40 custom-scrollbar">
+                <summary class="font-heading text-xs font-bold uppercase tracking-wider text-ink cursor-pointer select-none flex items-center justify-between">
+                    <span>Review Matched Pairs</span>
+                    <span class="text-[10px] text-ink-muted">Tap to listen</span>
+                </summary>
+                <div id="win-pairs-review" class="mt-2 space-y-1.5"></div>
+            </details>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 shrink-0">
+                <button type="button" onclick="app.restartGame()"
+                    class="btn-chunky bg-green text-on-green py-2.5 px-4 rounded-xl flex-1 text-sm flex items-center justify-center gap-1.5">
+                    <i data-lucide="shuffle" class="w-4 h-4"></i>
+                    <span>Play Again</span>
+                </button>
+                <button type="button" onclick="app.closeWinAndOpenSetup()"
+                    class="btn-chunky bg-card text-ink py-2.5 px-4 rounded-xl flex-1 text-sm flex items-center justify-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    <span>Setup</span>
+                </button>
+            </div>
         </div>
     </div>
 
-    <!-- Logic -->
-    <script src="../../../components/sets-library.js"></script>
-    <script src="script.js"></script>
+    <!-- CONFIRM MODAL -->
+    <div id="confirmModal" class="fixed inset-0 z-[110] flex items-center justify-center bg-black/55 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200 p-4">
+        <div class="bg-card p-6 max-w-sm w-full text-center border-3 border-line shadow-hard-lg rounded-2xl transform scale-95 transition-transform duration-200" id="confirmModalContent">
+            <div class="w-14 h-14 bg-pink text-on-pink rounded-2xl border-3 border-line mx-auto mb-3 flex items-center justify-center shadow-hard-sm">
+                <i data-lucide="trash-2" class="w-7 h-7"></i>
+            </div>
+            <h3 id="confirmModalTitle" class="font-heading text-xl font-bold mb-1.5 text-ink">Clear Active Deck?</h3>
+            <p id="confirmModalMessage" class="font-body font-bold text-ink-muted mb-5 text-sm">This cannot be undone.</p>
+            <div class="flex gap-2.5">
+                <button type="button" onclick="app.closeConfirmModal(false)" class="btn-chunky flex-1 py-2.5 bg-card text-ink rounded-xl text-sm">Cancel</button>
+                <button type="button" id="confirmModalActionBtn" onclick="app.closeConfirmModal(true)" class="btn-chunky flex-1 py-2.5 bg-pink text-on-pink rounded-xl text-sm">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-5 right-5 transition-all duration-300 transform translate-y-24 opacity-0 z-[120] pointer-events-none">
+        <div class="bg-card text-ink px-4 py-2.5 rounded-xl shadow-hard border-2 border-line flex items-center gap-2.5">
+            <i data-lucide="info" class="w-4 h-4 text-blue-ink"></i>
+            <span id="toast-msg" class="font-bold text-xs sm:text-sm">Notification</span>
+        </div>
+    </div>
+
 </body>
 
 </html>

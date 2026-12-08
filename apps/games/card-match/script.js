@@ -24,6 +24,17 @@ function shuffleArray(arr) {
     return copy;
 }
 
+function speakText(text) {
+    if (!text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(String(text).trim());
+        utter.lang = 'en-US';
+        utter.rate = 0.95;
+        window.speechSynthesis.speak(utter);
+    } catch (_) {}
+}
+
 // --- 2. AUDIO ENGINE ---
 const AudioEngine = {
     ctx: null,
@@ -34,41 +45,145 @@ const AudioEngine = {
             if (Ctx) this.ctx = new Ctx();
         }
         if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(() => { });
+            this.ctx.resume().catch(() => {});
         }
     },
-    playTone: function (freq, type, duration, vol = 0.1) {
+    playTone: function (freq, type, duration, vol = 0.1, delay = 0) {
         if (this.muted) return;
         this.init();
         if (!this.ctx) return;
+        const startAt = this.ctx.currentTime + delay;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+        osc.frequency.setValueAtTime(freq, startAt);
+        gain.gain.setValueAtTime(vol, startAt);
+        gain.gain.exponentialRampToValueAtTime(0.008, startAt + duration);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
-        osc.start();
-        osc.stop(this.ctx.currentTime + duration);
+        osc.start(startAt);
+        osc.stop(startAt + duration);
     },
-    playFlip: function () { this.playTone(400, 'sine', 0.1, 0.05); },
+    playFlip: function () { this.playTone(420, 'sine', 0.09, 0.05); },
+    playPeek: function () {
+        this.playTone(523.25, 'sine', 0.1, 0.06, 0);
+        this.playTone(659.25, 'sine', 0.12, 0.06, 0.07);
+    },
     playMatch: function () {
-        this.playTone(600, 'triangle', 0.1, 0.1);
-        setTimeout(() => this.playTone(800, 'triangle', 0.2, 0.1), 100);
+        this.playTone(587.33, 'triangle', 0.11, 0.09, 0);
+        this.playTone(880, 'triangle', 0.18, 0.09, 0.09);
+    },
+    playMismatch: function () {
+        this.playTone(230, 'sawtooth', 0.12, 0.04, 0);
+        this.playTone(185, 'sawtooth', 0.14, 0.04, 0.09);
     },
     playWin: function () {
-        const notes = [523.25, 659.25, 783.99, 1046.50];
-        notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.3, 0.1), i * 150));
-    },
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => this.playTone(n, 'triangle', 0.28, 0.1, i * 0.12));
+    }
 };
 
-// --- 3. DATABASE (LocalImages IDB + Legacy Reader + KlassKitSets) ---
+// --- 3. STARTER ELT PACKS ---
+function makeSvgCardDataUrl(emoji, bgHex) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect width="160" height="120" rx="18" fill="${bgHex}"/><text x="80" y="76" font-size="62" text-anchor="middle" dominant-baseline="middle">${emoji}</text></svg>`;
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+const EXAMPLE_IMAGE_DECKS = {
+    'text-img': {
+        title: 'Picture Vocabulary (Example)',
+        pairs: [
+            { label: 'Apple', emoji: '🍎', bg: '#fee2e2' },
+            { label: 'Sun', emoji: '☀️', bg: '#fef3c7' },
+            { label: 'Cat', emoji: '🐱', bg: '#e0f2fe' },
+            { label: 'Book', emoji: '📖', bg: '#ede9fe' },
+            { label: 'Tree', emoji: '🌳', bg: '#dcfce7' },
+            { label: 'Star', emoji: '⭐', bg: '#fef9c3' }
+        ]
+    },
+    'img-img': {
+        title: 'Visual Match (Example)',
+        pairs: [
+            { emoji: '🚀', bg: '#e0f2fe' },
+            { emoji: '🎸', bg: '#fce7f3' },
+            { emoji: '⚽', bg: '#dcfce7' },
+            { emoji: '🎨', bg: '#fef3c7' },
+            { emoji: '🦋', bg: '#ede9fe' },
+            { emoji: '🍦', bg: '#ffedd5' }
+        ]
+    }
+};
+
+const STARTER_PACKS = {
+    opposites: {
+        title: 'Opposites & Antonyms',
+        mode: 'text-definition',
+        pairs: [
+            ['Hot', 'Cold'],
+            ['Big', 'Small'],
+            ['Fast', 'Slow'],
+            ['Happy', 'Sad'],
+            ['Light', 'Dark'],
+            ['Clean', 'Dirty']
+        ]
+    },
+    irregular: {
+        title: 'Irregular Verbs',
+        mode: 'text-definition',
+        pairs: [
+            ['Go', 'Went'],
+            ['Eat', 'Ate'],
+            ['See', 'Saw'],
+            ['Write', 'Wrote'],
+            ['Take', 'Took'],
+            ['Speak', 'Spoke']
+        ]
+    },
+    actions: {
+        title: 'Daily Actions',
+        mode: 'text-definition',
+        pairs: [
+            ['Wake up', 'Get out of bed'],
+            ['Brush teeth', 'Clean your teeth'],
+            ['Read a book', 'Look at stories'],
+            ['Take a bus', 'Ride to school'],
+            ['Cook dinner', 'Make evening food'],
+            ['Go to sleep', 'Rest at night']
+        ]
+    },
+    classroom: {
+        title: 'Classroom English',
+        mode: 'text-definition',
+        pairs: [
+            ['Pencil', 'Used for writing'],
+            ['Notebook', 'Book for class notes'],
+            ['Ruler', 'Measures straight lines'],
+            ['Eraser', 'Removes pencil marks'],
+            ['Backpack', 'Carries school books'],
+            ['Whiteboard', 'Teacher writes on it']
+        ]
+    },
+    phonics: {
+        title: 'Sight Words',
+        mode: 'text-text',
+        pairs: [
+            ['Because', 'Because'],
+            ['Through', 'Through'],
+            ['Friend', 'Friend'],
+            ['Always', 'Always'],
+            ['Enough', 'Enough'],
+            ['Should', 'Should']
+        ]
+    }
+};
+
+// --- 4. DATABASE (LocalImages IDB + Legacy Reader + KlassKitSets) ---
 const DB_NAME = 'KlassKitMemoryDB_V3';
-const DB_VERSION = 2; // Bumped from 1 -> 2 to add LocalImages object store
+const DB_VERSION = 2;
 const STORE_NAME = 'Presets';
 const IMG_STORE_NAME = 'LocalImages';
 const CM_IDB_PREFIX = 'kk_idb_img:';
+const MAX_DECK_PAIRS = 18;
 const _cmRefToData = new Map();
 const _cmDataToRef = new Map();
 let _cmSetsLib = null;
@@ -185,7 +300,7 @@ function putCmImgRecord(id, dataUrl) {
         try {
             const tx = db.transaction(IMG_STORE_NAME, 'readwrite');
             tx.objectStore(IMG_STORE_NAME).put({ id, dataUrl, updatedAt: Date.now() });
-        } catch (e) {}
+        } catch (_) {}
     });
 }
 
@@ -197,7 +312,7 @@ function getCmImgRecord(id) {
                 const req = db.transaction(IMG_STORE_NAME, 'readonly').objectStore(IMG_STORE_NAME).get(id);
                 req.onsuccess = () => resolve((req.result && req.result.dataUrl) || '');
                 req.onerror = () => resolve('');
-            } catch (e) {
+            } catch (_) {
                 resolve('');
             }
         });
@@ -416,8 +531,7 @@ function applyCmWorkspace(wsData, ctx) {
             return { ...p, item1: mapItem(p.item1), item2: mapItem(p.item2) };
         });
         app.renderPairList();
-        const startBtn = document.getElementById('start-game-btn');
-        if (startBtn) startBtn.disabled = app.pairs.length < 2;
+        app.syncStartBtnState();
     } finally {
         _cmIsHydrating = false;
     }
@@ -433,20 +547,21 @@ function applyCmWorkspace(wsData, ctx) {
             try {
                 app.pairs = hydrated;
                 app.renderPairList();
-                const startBtn = document.getElementById('start-game-btn');
-                if (startBtn) startBtn.disabled = app.pairs.length < 2;
+                app.syncStartBtnState();
+                if (ctx && ctx.source !== 'library' && app.pairs.length >= 2) {
+                    app.startGame();
+                }
             } finally {
                 _cmIsHydrating = false;
             }
         });
     }
 
-    if (ctx && (ctx.source === 'library' || ctx.source === 'import-json' || ctx.source === 'blank')) {
-        app.showConsole();
+    if (ctx && (ctx.source === 'library' || ctx.source === 'import-json') && app.pairs.length >= 2) {
+        app.updateHeaderContext();
     }
 }
 
-// Each game mode keeps its own deck library, workspace and cloud record.
 const CM_MODES = {
     'text-definition': { label: 'Term & Definition', accent: 'pink' },
     'text-text': { label: 'Word Match', accent: 'orange' },
@@ -456,6 +571,8 @@ const CM_MODES = {
 const CM_LEGACY_LIBRARY_KEY = 'kk_card_match_sets_v1';
 const CM_LEGACY_WORKSPACE_KEY = 'kk_card_match_workspace_v1';
 const CM_LEGACY_CLOUD_KEY = 'card-match';
+const CM_SETTINGS_KEY = 'kk_card_match_settings_v1';
+const CM_ACTIVE_MODE_KEY = 'kk_card_match_active_mode_v1';
 const _cmModeEntries = {};
 
 function inferCmMode(pairs) {
@@ -478,14 +595,14 @@ async function readCmLegacyUnified() {
     try {
         const raw = localStorage.getItem(CM_LEGACY_LIBRARY_KEY);
         (raw ? JSON.parse(raw) || [] : []).forEach(add);
-    } catch (e) {}
+    } catch (_) {}
     try {
         let cloud = null;
         if (typeof loadProgress === 'function') cloud = await loadProgress(CM_LEGACY_CLOUD_KEY);
         if (cloud && typeof cloud === 'object') {
             (Array.isArray(cloud.sets) ? cloud.sets : (Array.isArray(cloud.presets) ? cloud.presets : [])).forEach(add);
         }
-    } catch (e) {}
+    } catch (_) {}
     (await getAllLegacyPresets()).forEach(add);
     const v2 = await readLegacyV2ReadOnly();
     if (v2 && v2.length > 0) add({ id: 'legacy_cm_v2_pairs', title: 'Migrated Pairs', pairs: v2 });
@@ -508,7 +625,6 @@ function createCmSetsLibrary(mode, entry) {
         untitledLabel: 'Untitled Deck',
         unsavedSessionLabel: 'Unsaved Deck',
         mountBar: '#sets-library-slot',
-        barVariant: 'inline',
         enableCtrlS: false,
         storageKey: `${CM_LEGACY_WORKSPACE_KEY}__${mode}`,
         libraryKey: LIBRARY_LS_KEY,
@@ -534,15 +650,14 @@ function createCmSetsLibrary(mode, entry) {
             if (!isActive()) return;
             app.activePresetId = currentId || 'workspace';
             const titleEl = document.getElementById('console-deck-title');
-            if (titleEl) {
-                const activeRec = Array.isArray(sets) && currentId !== null && currentId !== undefined
-                    ? sets.find((s) => String(s.id) === String(currentId))
-                    : null;
-                const displayTitle = activeRec
-                    ? (activeRec.title || activeRec.name || 'Untitled Deck')
-                    : (currentTitle && currentTitle !== 'Untitled Deck' ? currentTitle : 'Unsaved Deck');
-                titleEl.textContent = displayTitle;
-            }
+            const activeRec = Array.isArray(sets) && currentId !== null && currentId !== undefined
+                ? sets.find((s) => String(s.id) === String(currentId))
+                : null;
+            const displayTitle = activeRec
+                ? (activeRec.title || activeRec.name || 'Untitled Deck')
+                : (currentTitle && currentTitle !== 'Untitled Deck' ? currentTitle : (app.starterLabel || 'Unsaved Deck'));
+            if (titleEl) titleEl.textContent = displayTitle;
+            app.updateHeaderContext(displayTitle);
         },
         getWorkspace: () => (isActive()
             ? { pairs: externalizeCmPairs(app.pairs) }
@@ -635,7 +750,7 @@ function createCmSetsLibrary(mode, entry) {
                     const meta = metaRaw ? JSON.parse(metaRaw) : null;
                     if (meta && meta.id != null && imported.some((s) => String(s.id) === String(meta.id))) activeId = meta.id;
                 }
-            } catch (e) {}
+            } catch (_) {}
 
             if (imported.length === 0 && !workspace) return null;
             imported.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -648,7 +763,7 @@ function createCmSetsLibrary(mode, entry) {
             try {
                 const localRaw = localStorage.getItem(LIBRARY_LS_KEY);
                 if (localRaw) localSets = JSON.parse(localRaw) || [];
-            } catch (e) {}
+            } catch (_) {}
             const localMap = new Map(localSets.map((s) => [s.id, s]));
 
             if (Array.isArray(raw.sets)) {
@@ -756,38 +871,65 @@ function getCmModeLibrary(mode) {
     return _cmModeEntries[mode];
 }
 
-// --- 4. APP LOGIC ---
+// --- 5. APP LOGIC ---
+const TEAM_COLORS = [
+    { name: 'Blue', dot: 'bg-blue', text: 'text-blue-ink' },
+    { name: 'Pink', dot: 'bg-pink', text: 'text-pink-ink' },
+    { name: 'Orange', dot: 'bg-orange', text: 'text-orange' },
+    { name: 'Green', dot: 'bg-green', text: 'text-green-ink' }
+];
+
 const app = {
     _initialized: false,
+    currentMode: 'text-definition',
     pairs: [],
+    roundPairs: [],
     activePresetId: 'workspace',
+    starterLabel: '',
     presetToDeleteCallback: null,
     toastTimeout: null,
+    resolveTimeout: null,
     mismatchTimeout: null,
     winTimeout: null,
+    peekTimeout: null,
+    peekInterval: null,
+    bulkImportModal: null,
+    pendingMixedUrl: '',
+    pendingDualUrls: { 1: '', 2: '' },
+    settings: {
+        teamCount: 1,
+        teamNames: ['Team 1', 'Team 2', 'Team 3', 'Team 4'],
+        turnRule: 'keep',
+        roundSize: 0,
+        peekDuration: 0,
+        ttsMode: 'off'
+    },
     gameState: {
         active: false,
+        isPeeking: false,
         flipped: [],
         matched: [],
         moves: 0,
         startTime: null,
-        timerInterval: null
-    },
-
-    openLibrary: function () {
-        if (_cmSetsLib) _cmSetsLib.openLibrary();
+        timerInterval: null,
+        teamScores: [0, 0, 0, 0],
+        currentTeam: 0
     },
 
     init: async function () {
         if (this._initialized) return;
         this._initialized = true;
 
+        this.loadSettings();
         this.updateSoundUI();
+        this.updateThemeIcon();
         this.setupEventListeners();
-        this.toggleInputMode();
-        this.renderPairList();
-        const startBtn = document.getElementById('start-game-btn');
-        if (startBtn) startBtn.disabled = this.pairs.length < 2;
+        this.renderSettingsUI();
+
+        const savedMode = localStorage.getItem(CM_ACTIVE_MODE_KEY);
+        const initialMode = (savedMode && CM_MODES[savedMode]) ? savedMode : 'text-definition';
+        await this.activateModeLibrary(initialMode, { autoPlay: false });
+        this.showModeSelection();
         refreshLucideIcons();
 
         this._ready = (async () => {
@@ -805,121 +947,182 @@ const app = {
         await this._ready;
     },
 
-    // Switches the deck library (sets, workspace, cloud record) to the chosen game mode.
-    activateModeLibrary: async function (mode) {
-        const entry = getCmModeLibrary(mode);
-        this.currentMode = mode;
-        if (!entry) return;
-        if (_cmSetsLib === entry.lib) {
-            entry.lib.renderBar();
-            return;
-        }
-
-        if (_cmSetsLib) {
-            const prev = Object.values(_cmModeEntries).find((e) => e.lib === _cmSetsLib);
-            _cmSetsLib.flush();
-            if (prev) prev.snapshot = { pairs: externalizeCmPairs(this.pairs) };
-        }
-        _cmSetsLib = entry.lib;
-
-        if (!entry.booted) {
-            entry.booted = true;
-            const boot = entry.lib.initLocal();
-            if (boot && boot.workspace && Array.isArray(boot.workspace.pairs)) {
-                entry.snapshot = { pairs: externalizeCmPairs(boot.workspace.pairs) };
-            } else if (boot && boot.activeSet && Array.isArray(boot.activeSet.pairs)) {
-                entry.snapshot = { pairs: externalizeCmPairs(boot.activeSet.pairs) };
-            } else {
-                entry.snapshot = { pairs: [] };
+    loadSettings: function () {
+        try {
+            const raw = localStorage.getItem(CM_SETTINGS_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+                this.settings.teamCount = [1, 2, 3, 4].includes(Number(parsed.teamCount)) ? Number(parsed.teamCount) : 1;
+                if (Array.isArray(parsed.teamNames) && parsed.teamNames.length === 4) {
+                    this.settings.teamNames = parsed.teamNames.map((n, i) => String(n || `Team ${i + 1}`).trim() || `Team ${i + 1}`);
+                }
+                this.settings.turnRule = parsed.turnRule === 'alternate' ? 'alternate' : 'keep';
+                this.settings.roundSize = [0, 6, 8, 10, 12].includes(Number(parsed.roundSize)) ? Number(parsed.roundSize) : 0;
+                this.settings.peekDuration = [0, 3, 5].includes(Number(parsed.peekDuration)) ? Number(parsed.peekDuration) : 0;
+                this.settings.ttsMode = ['off', 'flip', 'match'].includes(parsed.ttsMode) ? parsed.ttsMode : 'off';
             }
-        }
-        applyCmWorkspace(entry.snapshot, { source: 'local' });
-        entry.lib.renderBar();
+        } catch (_) {}
+    },
 
-        if (!entry.synced) {
-            entry.synced = true;
-            await this._ready;
-            try {
-                await entry.lib.runLegacyImport();
-                await entry.lib.syncFromCloud();
-                if (_cmSetsLib === entry.lib) entry.lib.renderBar();
-            } catch (err) {
-                console.warn('[CardMatch] Library sync skipped:', err);
+    saveSettings: function () {
+        try {
+            localStorage.setItem(CM_SETTINGS_KEY, JSON.stringify(this.settings));
+        } catch (_) {}
+    },
+
+    renderSettingsUI: function () {
+        document.querySelectorAll('[data-team-count]').forEach((btn) => {
+            btn.classList.toggle('active', Number(btn.dataset.teamCount) === this.settings.teamCount);
+        });
+        document.querySelectorAll('[data-turn-rule]').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.turnRule === this.settings.turnRule);
+        });
+        document.querySelectorAll('[data-round-size]').forEach((btn) => {
+            btn.classList.toggle('active', Number(btn.dataset.roundSize) === this.settings.roundSize);
+        });
+        document.querySelectorAll('[data-peek-sec]').forEach((btn) => {
+            btn.classList.toggle('active', Number(btn.dataset.peekSec) === this.settings.peekDuration);
+        });
+        document.querySelectorAll('[data-tts-mode]').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.ttsMode === this.settings.ttsMode);
+        });
+
+        const teamPanel = document.getElementById('team-config-panel');
+        const namesGrid = document.getElementById('team-name-inputs');
+        if (teamPanel && namesGrid) {
+            teamPanel.classList.toggle('is-hidden', this.settings.teamCount <= 1);
+            namesGrid.innerHTML = '';
+            for (let i = 0; i < this.settings.teamCount; i++) {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.maxLength = 18;
+                input.value = this.settings.teamNames[i] || `Team ${i + 1}`;
+                input.placeholder = `Team ${i + 1}`;
+                input.className = 'w-full bg-canvas border-2 border-line-muted rounded-lg px-2.5 py-1.5 text-xs font-bold text-ink focus:outline-none focus:border-blue';
+                input.addEventListener('input', (e) => {
+                    this.settings.teamNames[i] = e.target.value.trim() || `Team ${i + 1}`;
+                    this.saveSettings();
+                });
+                namesGrid.appendChild(input);
             }
         }
     },
 
-    toggleTheme: function () {
-        const isDark = document.documentElement.classList.toggle('dark');
-        localStorage.setItem('theme_card-match', isDark ? 'dark' : 'light');
+    setTeamCount: function (count) {
+        this.settings.teamCount = count;
+        this.saveSettings();
+        this.renderSettingsUI();
+    },
+
+    setTurnRule: function (rule) {
+        this.settings.turnRule = rule;
+        this.saveSettings();
+        this.renderSettingsUI();
+    },
+
+    setRoundSize: function (size) {
+        this.settings.roundSize = size;
+        this.saveSettings();
+        this.renderSettingsUI();
+    },
+
+    setPeekDuration: function (sec) {
+        this.settings.peekDuration = sec;
+        this.saveSettings();
+        this.renderSettingsUI();
+    },
+
+    setTtsMode: function (mode) {
+        this.settings.ttsMode = mode;
+        this.saveSettings();
+        this.renderSettingsUI();
+    },
+
+    openLibrary: function () {
+        if (_cmSetsLib) _cmSetsLib.openLibrary();
+    },
+
+    openSetup: function () {
+        const modal = document.getElementById('setup-modal');
+        if (!modal) return;
+        modal.classList.add('is-open');
+        if (_cmSetsLib) _cmSetsLib.renderBar();
+        this.renderSettingsUI();
         refreshLucideIcons();
     },
 
-    toggleSound: function () {
-        AudioEngine.muted = !AudioEngine.muted;
-        localStorage.setItem('sound_card-match', AudioEngine.muted ? 'muted' : 'unmuted');
-        this.updateSoundUI();
-        if (!AudioEngine.muted) AudioEngine.playFlip();
-    },
-
-    updateSoundUI: function () {
-        const btn = document.getElementById('sound-toggle-btn');
-        if (!btn) return;
-        btn.setAttribute('aria-pressed', String(!AudioEngine.muted));
-        btn.title = AudioEngine.muted ? 'Unmute Sound' : 'Mute Sound';
-        btn.innerHTML = `<i data-lucide="${AudioEngine.muted ? 'volume-x' : 'volume-2'}" class="w-5 h-5 ${AudioEngine.muted ? 'text-slate-400' : ''}"></i>`;
-        refreshLucideIcons();
-    },
-
-    clearPendingTimers: function () {
-        if (this.gameState.timerInterval) {
-            clearInterval(this.gameState.timerInterval);
-            this.gameState.timerInterval = null;
-        }
-        if (this.mismatchTimeout) {
-            clearTimeout(this.mismatchTimeout);
-            this.mismatchTimeout = null;
-        }
-        if (this.winTimeout) {
-            clearTimeout(this.winTimeout);
-            this.winTimeout = null;
-        }
+    closeSetup: function () {
+        const modal = document.getElementById('setup-modal');
+        if (!modal) return;
+        modal.classList.remove('is-open');
     },
 
     showModeSelection: function () {
         this.clearPendingTimers();
         this.gameState.active = false;
-        document.getElementById('mode-selection').classList.remove('hidden');
-        document.getElementById('teacher-console').classList.add('hidden');
-        document.getElementById('game-screen').classList.add('hidden');
-        document.getElementById('win-modal').classList.add('hidden');
-        document.getElementById('teacher-mode-btn').classList.add('hidden');
-        if (_cmSetsLib) _cmSetsLib.flush();
-        const libSlot = document.getElementById('sets-library-slot');
-        if (libSlot) libSlot.innerHTML = '';
-    },
-
-    showConsole: function () {
-        this.clearPendingTimers();
-        this.gameState.active = false;
-
-        document.getElementById('mode-selection').classList.add('hidden');
-        document.getElementById('teacher-console').classList.remove('hidden');
-        document.getElementById('game-screen').classList.add('hidden');
-        document.getElementById('win-modal').classList.add('hidden');
-        document.getElementById('teacher-mode-btn').classList.add('hidden');
-
-        if (_cmSetsLib) _cmSetsLib.renderBar();
+        document.getElementById('win-modal')?.classList.remove('is-open');
+        document.getElementById('mode-selection')?.classList.remove('is-hidden');
+        document.getElementById('game-screen')?.classList.add('is-hidden');
+        document.getElementById('modes-btn')?.classList.add('is-hidden');
+        const subtitleEl = document.getElementById('header-deck-subtitle');
+        if (subtitleEl) subtitleEl.textContent = 'Choose a mode to start';
+        const modePill = document.getElementById('header-mode-pill');
+        if (modePill) modePill.textContent = '4 Modes';
         refreshLucideIcons();
     },
 
-    selectMode: function (mode) {
-        document.getElementById('mode-selection').classList.add('hidden');
-        document.getElementById('teacher-console').classList.remove('hidden');
-        document.getElementById('teacher-mode-btn').classList.add('hidden');
+    showGameStage: function () {
+        document.getElementById('mode-selection')?.classList.add('is-hidden');
+        document.getElementById('game-screen')?.classList.remove('is-hidden');
+        document.getElementById('modes-btn')?.classList.remove('is-hidden');
+    },
+
+    applyAndPlay: function () {
+        if (this.pairs.length < 2) {
+            this.toast('Add at least 2 pairs to play!', 'error');
+            return;
+        }
+        this.closeSetup();
+        this.showGameStage();
+        this.startGame();
+    },
+
+    closeWinAndOpenSetup: function () {
+        const winModal = document.getElementById('win-modal');
+        if (winModal) winModal.classList.remove('is-open');
+        this.openSetup();
+    },
+
+    updateHeaderContext: function (deckTitleOverride) {
+        const modeInfo = CM_MODES[this.currentMode] || CM_MODES['text-definition'];
+        const modePill = document.getElementById('header-mode-pill');
+        if (modePill) modePill.textContent = modeInfo.label;
+
+        const subtitleEl = document.getElementById('header-deck-subtitle');
+        const consoleTitle = document.getElementById('console-deck-title')?.textContent;
+        const label = deckTitleOverride || consoleTitle || this.starterLabel || 'Ready to play';
+        if (subtitleEl) {
+            subtitleEl.textContent = `${label} · ${this.pairs.length} ${this.pairs.length === 1 ? 'pair' : 'pairs'}`;
+        }
+    },
+
+    syncStartBtnState: function () {
+        const startBtn = document.getElementById('start-game-btn');
+        if (startBtn) startBtn.disabled = this.pairs.length < 2;
+    },
+
+    // Switches the deck library (sets, workspace, cloud record) to the chosen game mode.
+    activateModeLibrary: async function (mode, { autoPlay = false } = {}) {
+        const entry = getCmModeLibrary(mode);
+        this.currentMode = mode;
+        localStorage.setItem(CM_ACTIVE_MODE_KEY, mode);
+
+        document.querySelectorAll('[data-mode-pill]').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.modePill === mode);
+        });
 
         const sameWordToggle = document.getElementById('single-word-mode');
-
         if (mode === 'text-definition') {
             this.switchTab('text');
             if (sameWordToggle) sameWordToggle.checked = false;
@@ -932,23 +1135,227 @@ const app = {
             this.switchTab('image');
         }
         this.toggleInputMode();
-        this.activateModeLibrary(mode);
+
+        if (!entry) {
+            if (autoPlay) this.ensurePlayableStarter();
+            return;
+        }
+
+        if (_cmSetsLib !== entry.lib) {
+            if (_cmSetsLib) {
+                const prev = Object.values(_cmModeEntries).find((e) => e.lib === _cmSetsLib);
+                _cmSetsLib.flush();
+                if (prev) prev.snapshot = { pairs: externalizeCmPairs(this.pairs) };
+            }
+            _cmSetsLib = entry.lib;
+
+            if (!entry.booted) {
+                entry.booted = true;
+                const boot = entry.lib.initLocal();
+                if (boot && boot.workspace && Array.isArray(boot.workspace.pairs)) {
+                    entry.snapshot = { pairs: externalizeCmPairs(boot.workspace.pairs) };
+                } else if (boot && boot.activeSet && Array.isArray(boot.activeSet.pairs)) {
+                    entry.snapshot = { pairs: externalizeCmPairs(boot.activeSet.pairs) };
+                } else {
+                    entry.snapshot = { pairs: [] };
+                }
+            }
+            applyCmWorkspace(entry.snapshot, { source: 'local' });
+            entry.lib.renderBar();
+        } else {
+            entry.lib.renderBar();
+        }
+
+        if (autoPlay) {
+            this.ensurePlayableStarter();
+        } else {
+            this.updateHeaderContext();
+        }
+
+        if (!entry.synced) {
+            entry.synced = true;
+            await this._ready;
+            try {
+                await entry.lib.runLegacyImport();
+                await entry.lib.syncFromCloud();
+                if (_cmSetsLib === entry.lib) {
+                    entry.lib.renderBar();
+                    this.updateHeaderContext();
+                }
+            } catch (err) {
+                console.warn('[CardMatch] Library sync skipped:', err);
+            }
+        }
+    },
+
+    ensurePlayableStarter: function () {
+        if (this.pairs.length >= 2) {
+            this.showGameStage();
+            this.startGame();
+            return;
+        }
+        if (this.currentMode === 'text-definition' || this.currentMode === 'text-text') {
+            const key = this.currentMode === 'text-text' ? 'phonics' : 'opposites';
+            this.applyStarterPackToMemory(key);
+        } else if (this.currentMode === 'text-img') {
+            const ex = EXAMPLE_IMAGE_DECKS['text-img'];
+            this.starterLabel = ex.title;
+            this.pairs = ex.pairs.map((p) => {
+                const imgUrl = makeSvgCardDataUrl(p.emoji, p.bg);
+                return {
+                    id: generatePairId(),
+                    type: 'text-image',
+                    item1: { type: 'text', content: p.label },
+                    item2: { type: 'image', content: imgUrl }
+                };
+            });
+            this.renderPairList();
+            this.syncStartBtnState();
+            this.updateHeaderContext(ex.title);
+        } else if (this.currentMode === 'img-img') {
+            const ex = EXAMPLE_IMAGE_DECKS['img-img'];
+            this.starterLabel = ex.title;
+            this.pairs = ex.pairs.map((p) => {
+                const imgUrl = makeSvgCardDataUrl(p.emoji, p.bg);
+                return {
+                    id: generatePairId(),
+                    type: 'image-image',
+                    item1: { type: 'image', content: imgUrl },
+                    item2: { type: 'image', content: imgUrl }
+                };
+            });
+            this.renderPairList();
+            this.syncStartBtnState();
+            this.updateHeaderContext(ex.title);
+        }
+        this.showGameStage();
+        this.startGame();
+    },
+
+    applyStarterPackToMemory: function (packKey) {
+        const pack = STARTER_PACKS[packKey];
+        if (!pack) return false;
+        this.starterLabel = pack.title;
+        this.pairs = pack.pairs.map(([a, b]) => ({
+            id: generatePairId(),
+            type: 'text-text',
+            item1: { type: 'text', content: a },
+            item2: { type: 'text', content: b }
+        }));
+        this.renderPairList();
+        this.syncStartBtnState();
+        this.updateHeaderContext(pack.title);
+        return true;
+    },
+
+    loadStarterPack: function (packKey) {
+        const pack = STARTER_PACKS[packKey];
+        if (!pack) return;
+        if (pack.mode && pack.mode !== this.currentMode) {
+            // Keep current library if already text mode; otherwise switch to pack.mode
+            if (this.currentMode === 'text-img' || this.currentMode === 'img-img') {
+                this.selectMode(pack.mode);
+            }
+        }
+        this.applyStarterPackToMemory(packKey);
+        if (!_cmIsHydrating && _cmSetsLib) {
+            _cmSetsLib.markDirty({ syncBar: true });
+        }
+        this.toast(`Loaded "${pack.title}" (${pack.pairs.length} pairs)`, 'success');
+    },
+
+    selectMode: function (mode, { playNow = false } = {}) {
+        this.activateModeLibrary(mode, { autoPlay: playNow });
         refreshLucideIcons();
     },
 
+    toggleTheme: function () {
+        if (window.KlassKitTheme && typeof window.KlassKitTheme.toggleDark === 'function') {
+            window.KlassKitTheme.toggleDark();
+        } else {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme_card-match', isDark ? 'dark' : 'light');
+        }
+        this.updateThemeIcon();
+    },
+
+    updateThemeIcon: function () {
+        const slot = document.getElementById('theme-icon-slot');
+        if (!slot) return;
+        const isDark = document.documentElement.classList.contains('dark');
+        slot.innerHTML = `<i data-lucide="${isDark ? 'sun' : 'moon'}" class="w-4 h-4 ${isDark ? 'text-orange' : ''}"></i>`;
+        refreshLucideIcons();
+    },
+
+    toggleSound: function () {
+        AudioEngine.muted = !AudioEngine.muted;
+        localStorage.setItem('sound_card-match', AudioEngine.muted ? 'muted' : 'unmuted');
+        this.updateSoundUI();
+        if (!AudioEngine.muted) AudioEngine.playFlip();
+    },
+
+    updateSoundUI: function () {
+        const btn = document.getElementById('sound-toggle-btn');
+        const slot = document.getElementById('sound-icon-slot');
+        if (!btn || !slot) return;
+        btn.setAttribute('aria-pressed', String(!AudioEngine.muted));
+        btn.title = AudioEngine.muted ? 'Unmute Sound (M)' : 'Mute Sound (M)';
+        slot.innerHTML = `<i data-lucide="${AudioEngine.muted ? 'volume-x' : 'volume-2'}" class="w-4 h-4 ${AudioEngine.muted ? 'text-ink-muted' : 'text-green-ink'}"></i>`;
+        refreshLucideIcons();
+    },
+
+    toggleFullscreen: function () {
+        const doc = document;
+        if (!doc.fullscreenElement) {
+            doc.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+            doc.exitFullscreen?.().catch(() => {});
+        }
+    },
+
+    syncFullscreenUI: function () {
+        const isFs = Boolean(document.fullscreenElement);
+        document.body.classList.toggle('is-stage-fullscreen', isFs);
+        const slot = document.getElementById('fullscreen-icon-slot');
+        if (slot) {
+            slot.innerHTML = `<i data-lucide="${isFs ? 'minimize-2' : 'maximize-2'}" class="w-4 h-4"></i>`;
+            refreshLucideIcons();
+        }
+    },
+
+    clearPendingTimers: function () {
+        if (this.gameState.timerInterval) {
+            clearInterval(this.gameState.timerInterval);
+            this.gameState.timerInterval = null;
+        }
+        if (this.resolveTimeout) {
+            clearTimeout(this.resolveTimeout);
+            this.resolveTimeout = null;
+        }
+        if (this.mismatchTimeout) {
+            clearTimeout(this.mismatchTimeout);
+            this.mismatchTimeout = null;
+        }
+        if (this.winTimeout) {
+            clearTimeout(this.winTimeout);
+            this.winTimeout = null;
+        }
+        if (this.peekTimeout) {
+            clearTimeout(this.peekTimeout);
+            this.peekTimeout = null;
+        }
+        if (this.peekInterval) {
+            clearInterval(this.peekInterval);
+            this.peekInterval = null;
+        }
+        const peekBanner = document.getElementById('peek-banner');
+        if (peekBanner) peekBanner.classList.add('is-hidden');
+    },
+
     setupEventListeners: function () {
-        this.setupDropZone('mixed-drop', 'mixed-file');
-        this.setupDropZone('img1-drop', 'img1-file');
-        this.setupDropZone('img2-drop', 'img2-file');
-
-        const startBtn = document.getElementById('start-game-btn');
-        if (startBtn) startBtn.onclick = () => this.startGame();
-
-        const teacherBtn = document.getElementById('teacher-mode-btn');
-        if (teacherBtn) teacherBtn.onclick = () => this.showConsole();
-
-        const restartBtn = document.getElementById('restart-btn');
-        if (restartBtn) restartBtn.onclick = () => this.restartGame();
+        this.setupDropZone('mixed-drop', 'mixed-file', (url) => { this.pendingMixedUrl = url; });
+        this.setupDropZone('img1-drop', 'img1-file', (url) => { this.pendingDualUrls[1] = url; });
+        this.setupDropZone('img2-drop', 'img2-file', (url) => { this.pendingDualUrls[2] = url; });
 
         const mixedInput = document.getElementById('mixed-text');
         if (mixedInput) {
@@ -960,9 +1367,30 @@ const app = {
             });
         }
 
+        document.addEventListener('fullscreenchange', () => this.syncFullscreenUI());
+
+        document.addEventListener('paste', async (e) => {
+            const setupModal = document.getElementById('setup-modal');
+            if (!setupModal || !setupModal.classList.contains('is-open')) return;
+            if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.extractClipboardImage !== 'function') return;
+            const file = window.KlassKitMediaInput.extractClipboardImage(e);
+            if (!file) return;
+            const mixedTab = document.getElementById('tab-mixed');
+            if (mixedTab && !mixedTab.classList.contains('hidden')) {
+                e.preventDefault();
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                const fileInput = document.getElementById('mixed-file');
+                if (fileInput) {
+                    fileInput.files = dt.files;
+                    fileInput.dispatchEvent(new Event('change'));
+                    this.toast('Pasted image ready!', 'success');
+                }
+            }
+        });
+
         document.addEventListener('keydown', (e) => {
-            if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 's' && _cmSetsLib
-                && document.getElementById('mode-selection').classList.contains('hidden')) {
+            if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 's' && _cmSetsLib) {
                 e.preventDefault();
                 _cmSetsLib.manualSave();
                 return;
@@ -973,37 +1401,48 @@ const app = {
             if (e.target && e.target.closest && e.target.closest('.kk-sets-root, .kk-sets-modal-overlay, .kk-sets-confirm-overlay, .kk-sets-drawer-overlay')) {
                 return;
             }
+
             const confirmModal = document.getElementById('confirmModal');
             const winModal = document.getElementById('win-modal');
+            const setupModal = document.getElementById('setup-modal');
             const isConfirmOpen = confirmModal && !confirmModal.classList.contains('hidden');
-            const isWinOpen = winModal && !winModal.classList.contains('hidden');
+            const isWinOpen = winModal && winModal.classList.contains('is-open');
+            const isSetupOpen = setupModal && setupModal.classList.contains('is-open');
 
             if (e.key === 'Escape') {
-                if (isConfirmOpen) {
-                    this.closeConfirmModal(false);
-                    return;
-                }
-                if (isWinOpen) {
-                    winModal.classList.add('hidden');
-                    return;
-                }
+                if (isConfirmOpen) { this.closeConfirmModal(false); return; }
+                if (isWinOpen) { winModal.classList.remove('is-open'); return; }
+                if (isSetupOpen) { this.closeSetup(); return; }
             }
 
             const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) {
                 return;
             }
-            if (isConfirmOpen || isWinOpen) return;
+            if (isConfirmOpen || isWinOpen || isSetupOpen) return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-            const isGameVisible = !document.getElementById('game-screen').classList.contains('hidden');
-            if (isGameVisible && (e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            const key = String(e.key || '').toLowerCase();
+            if (key === 'r') {
                 e.preventDefault();
                 this.restartGame();
+            } else if (key === 'f') {
+                e.preventDefault();
+                this.toggleFullscreen();
+            } else if (key === 'p') {
+                e.preventDefault();
+                this.peekCards();
+            } else if (key === 'm') {
+                e.preventDefault();
+                this.toggleSound();
+            } else if (/^[1-9]$/.test(key)) {
+                const idx = Number(key) - 1;
+                this.handleCardClick(idx);
             }
         });
     },
 
-    setupDropZone: function (dropId, fileId) {
+    setupDropZone: function (dropId, fileId, onFileSelect) {
         const drop = document.getElementById(dropId);
         const file = document.getElementById(fileId);
         if (!drop || !file) return;
@@ -1011,14 +1450,15 @@ const app = {
         file.addEventListener('change', () => {
             if (file.files && file.files[0]) {
                 if (!file.files[0].type.startsWith('image/')) {
-                    this.toast("Please select an image file.", "error");
+                    this.toast('Please select an image file.', 'error');
                     file.value = '';
                     return;
                 }
+                if (onFileSelect) onFileSelect('');
                 const name = file.files[0].name;
                 const p = drop.querySelector('p');
                 if (p) p.innerText = name;
-                drop.classList.add('bg-blue/5', 'border-blue', 'drag-over');
+                drop.classList.add('border-blue', 'drag-over');
                 const icon = drop.querySelector('i, svg');
                 if (icon) {
                     const replacement = document.createElement('i');
@@ -1031,15 +1471,14 @@ const app = {
         });
 
         drop.onclick = () => file.click();
-        drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('border-blue', 'scale-[0.98]', 'bg-blue/5', 'drag-over'); });
+        drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('border-blue', 'drag-over'); });
         drop.addEventListener('dragleave', () => {
             if (!file.files || !file.files[0]) {
-                drop.classList.remove('border-blue', 'scale-[0.98]', 'bg-blue/5', 'drag-over');
+                drop.classList.remove('border-blue', 'drag-over');
             }
         });
         drop.addEventListener('drop', (e) => {
             e.preventDefault();
-            drop.classList.remove('scale-[0.98]');
             if (e.dataTransfer && e.dataTransfer.files.length > 0) {
                 const dt = new DataTransfer();
                 dt.items.add(e.dataTransfer.files[0]);
@@ -1047,6 +1486,22 @@ const app = {
                 file.dispatchEvent(new Event('change'));
             }
         });
+    },
+
+    markDropZoneUrl: function (dropId, label) {
+        const drop = document.getElementById(dropId);
+        if (!drop) return;
+        const p = drop.querySelector('p');
+        if (p) p.innerText = label;
+        drop.classList.add('border-blue', 'drag-over');
+        const icon = drop.querySelector('i, svg');
+        if (icon) {
+            const replacement = document.createElement('i');
+            replacement.setAttribute('data-lucide', 'link');
+            replacement.className = icon.className.baseVal || icon.className;
+            icon.replaceWith(replacement);
+        }
+        refreshLucideIcons();
     },
 
     resetDropZone: function (dropId, originalText, originalIcon) {
@@ -1058,120 +1513,222 @@ const app = {
         if (icon) {
             const replacement = document.createElement('i');
             replacement.setAttribute('data-lucide', originalIcon);
-            replacement.className = 'w-8 h-8 text-slate-300 dark:text-slate-500 mx-auto mb-2';
-            if (dropId === 'mixed-drop') {
-                replacement.className = 'w-10 h-10 text-slate-300 dark:text-slate-500 mx-auto mb-2 group-hover:text-blue group-hover:scale-110 transition-transform';
-            }
+            replacement.className = dropId === 'mixed-drop'
+                ? 'w-7 h-7 text-ink-muted mx-auto mb-1'
+                : 'w-6 h-6 text-ink-muted mx-auto mb-1';
             icon.replaceWith(replacement);
         }
-        drop.classList.remove('bg-blue/5', 'border-blue', 'drag-over');
+        drop.classList.remove('border-blue', 'drag-over');
         refreshLucideIcons();
     },
 
     switchTab: function (tabName) {
-        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-        document.querySelectorAll('.tab-content').forEach(content => content.classList.add('hidden'));
+        document.querySelectorAll('.tab-btn').forEach((btn) => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach((content) => content.classList.add('hidden'));
 
         const targetButton = document.querySelector(`.tab-btn[onclick*="app.switchTab('${tabName}')"]`);
-        if (targetButton) {
-            targetButton.classList.add('active');
-        }
-        document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+        if (targetButton) targetButton.classList.add('active');
+        const targetPanel = document.getElementById(`tab-${tabName}`);
+        if (targetPanel) targetPanel.classList.remove('hidden');
     },
 
     // --- DATA MANAGEMENT ---
-
     toggleInputMode: function () {
-        const isSingle = document.getElementById('single-word-mode').checked;
+        const toggle = document.getElementById('single-word-mode');
         const input = document.getElementById('simple-input');
         const helper = document.getElementById('text-input-helper');
+        if (!toggle || !input || !helper) return;
 
-        if (isSingle) {
+        if (toggle.checked) {
             helper.innerHTML = 'Format: One word per line (Auto-pairs with itself)';
             input.placeholder = 'Dog\nCat\nElephant';
         } else {
-            helper.innerHTML = 'Format: <code>Word, Translation</code> or <code>Term, Definition</code>';
-            input.placeholder = 'Dog, Anjing\nHappy, Feeling or showing pleasure';
+            helper.innerHTML = 'Format: <code>Word, Definition</code> or <code>Word | Definition</code>';
+            input.placeholder = 'Hot, Cold\nBig | Small';
         }
+    },
+
+    parsePairLine: function (line, isSingleMode) {
+        const trimmed = String(line || '').trim();
+        if (!trimmed) return null;
+        if (isSingleMode) return [trimmed, trimmed];
+
+        for (const sep of ['|', '\t', ',', ';']) {
+            const idx = trimmed.indexOf(sep);
+            if (idx !== -1) {
+                const left = trimmed.slice(0, idx).trim();
+                const right = trimmed.slice(idx + 1).trim() || left;
+                if (left) return [left, right];
+            }
+        }
+        return [trimmed, trimmed];
     },
 
     addTextPairs: function () {
         const input = document.getElementById('simple-input');
-        const isSingleMode = document.getElementById('single-word-mode').checked;
-        const lines = input.value.split('\n').filter(l => l.trim());
-
+        const isSingleMode = Boolean(document.getElementById('single-word-mode')?.checked);
+        const lines = input.value.split('\n').filter((l) => l.trim());
         if (lines.length === 0) return;
 
         let addedCount = 0;
-        lines.forEach(line => {
-            if (this.pairs.length >= 12) return;
-
-            let val1, val2;
-
-            if (isSingleMode) {
-                val1 = line.trim();
-                val2 = val1;
-            } else {
-                const commaIdx = line.indexOf(',');
-                if (commaIdx !== -1) {
-                    val1 = line.slice(0, commaIdx).trim();
-                    val2 = line.slice(commaIdx + 1).trim() || val1;
-                } else {
-                    val1 = line.trim();
-                    val2 = val1;
-                }
-            }
-
-            if (!val1) return;
-
+        lines.forEach((line) => {
+            if (this.pairs.length >= MAX_DECK_PAIRS) return;
+            const parsed = this.parsePairLine(line, isSingleMode);
+            if (!parsed) return;
             this.pairs.push({
                 id: generatePairId(),
                 type: 'text-text',
-                item1: { type: 'text', content: val1 },
-                item2: { type: 'text', content: val2 }
+                item1: { type: 'text', content: parsed[0] },
+                item2: { type: 'text', content: parsed[1] }
             });
             addedCount++;
         });
 
         if (addedCount > 0) {
             input.value = '';
+            this.starterLabel = '';
             this.saveAndRender();
-            this.toast(`Added ${addedCount} text pairs!`, 'success');
+            this.toast(`Added ${addedCount} text ${addedCount === 1 ? 'pair' : 'pairs'}!`, 'success');
         } else {
-            this.toast("Max 12 pairs limit reached or empty.", "error");
+            this.toast(`Max ${MAX_DECK_PAIRS} pairs limit reached or empty.`, 'error');
         }
     },
 
-    addMixedPair: async function () {
-        if (this.pairs.length >= 12) return this.toast("Max 12 pairs allowed!", "error");
+    openBulkImport: function () {
+        if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') {
+            this.toast('Bulk Import is loading...', 'info');
+            return;
+        }
+        const isSingle = this.currentMode === 'text-text' || Boolean(document.getElementById('single-word-mode')?.checked);
+        if (!this.bulkImportModal) {
+            this.bulkImportModal = window.KlassKitBulkImport.create({
+                title: 'Bulk Import Pairs',
+                subtitle: 'Paste vocabulary pairs or single words',
+                accentColor: 'orange',
+                unitLabel: 'pair',
+                unitLabelPlural: 'pairs',
+                guideItems: [
+                    { label: 'Term | Match', syntax: 'Hot | Cold', color: 'orange', desc: 'Pipe, comma, or tab separated' },
+                    { label: 'Single Word', syntax: 'Elephant', color: 'blue', desc: 'Auto-pairs with itself in Word Match' }
+                ],
+                tips: [`Up to ${MAX_DECK_PAIRS} pairs per deck.`],
+                placeholder: 'Hot | Cold\nFast | Slow\nHappy | Sad',
+                template: 'Hot | Cold\nFast | Slow\nBig | Small\nClean | Dirty\nLight | Dark\nEarly | Late',
+                options: [{ id: 'replaceDeck', label: 'Replace current deck', defaultChecked: false }],
+                parse: (text) => {
+                    const lines = String(text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                    const items = [];
+                    const warnings = [];
+                    lines.forEach((line) => {
+                        if (items.length >= MAX_DECK_PAIRS) return;
+                        const parsed = this.parsePairLine(line, isSingle);
+                        if (parsed) items.push(parsed);
+                    });
+                    if (lines.length > MAX_DECK_PAIRS) {
+                        warnings.push(`Only the first ${MAX_DECK_PAIRS} pairs will be imported.`);
+                    }
+                    return {
+                        items,
+                        warnings,
+                        badges: items.slice(0, 6).map(([a, b]) => ({
+                            label: a === b ? a : `${a} ↔ ${b}`,
+                            colorClass: 'bg-orange/15 text-orange border-orange/35'
+                        }))
+                    };
+                },
+                onImport: (result, opts) => {
+                    const imported = (result?.items || []).map(([a, b]) => ({
+                        id: generatePairId(),
+                        type: 'text-text',
+                        item1: { type: 'text', content: a },
+                        item2: { type: 'text', content: b }
+                    }));
+                    if (imported.length === 0) return;
+                    if (opts?.replaceDeck) {
+                        this.pairs = imported.slice(0, MAX_DECK_PAIRS);
+                    } else {
+                        const room = Math.max(0, MAX_DECK_PAIRS - this.pairs.length);
+                        this.pairs.push(...imported.slice(0, room));
+                    }
+                    this.starterLabel = '';
+                    this.saveAndRender();
+                    this.toast(`Imported ${imported.length} pairs!`, 'success');
+                }
+            });
+        }
+        this.bulkImportModal.open();
+    },
 
-        const btn = document.querySelector('#tab-mixed button[onclick="app.addMixedPair()"]');
+    pickMixedImageUrl: async function () {
+        if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.promptImageUrl !== 'function') return;
+        const url = await window.KlassKitMediaInput.promptImageUrl({
+            title: 'Card Image URL',
+            currentUrl: this.pendingMixedUrl || '',
+            toolId: 'card_match',
+            setId: this.activePresetId
+        });
+        if (!url) return;
+        this.pendingMixedUrl = url;
+        const fileInput = document.getElementById('mixed-file');
+        if (fileInput) fileInput.value = '';
+        this.markDropZoneUrl('mixed-drop', 'Image URL ready');
+    },
+
+    pickDualImageUrl: async function (slotNum) {
+        if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.promptImageUrl !== 'function') return;
+        const url = await window.KlassKitMediaInput.promptImageUrl({
+            title: `Card ${slotNum} Image URL`,
+            currentUrl: this.pendingDualUrls[slotNum] || '',
+            toolId: 'card_match',
+            setId: this.activePresetId
+        });
+        if (!url) return;
+        this.pendingDualUrls[slotNum] = url;
+        const fileInput = document.getElementById(`img${slotNum}-file`);
+        if (fileInput) fileInput.value = '';
+        this.markDropZoneUrl(`img${slotNum}-drop`, 'URL ready');
+    },
+
+    processImageUpload: async function (file) {
+        if (window.KlassKitMediaInput && typeof window.KlassKitMediaInput.uploadFile === 'function') {
+            return await window.KlassKitMediaInput.uploadFile(file, {
+                toolId: 'card_match',
+                setId: this.activePresetId
+            });
+        }
+        const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
+        if (user && typeof uploadMedia === 'function') {
+            return await uploadMedia(file, 'card_match', this.activePresetId);
+        }
+        return await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => resolve(e.target.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    },
+
+    addMixedPair: async function () {
+        if (this.pairs.length >= MAX_DECK_PAIRS) return this.toast(`Max ${MAX_DECK_PAIRS} pairs allowed!`, 'error');
+
+        const btn = document.getElementById('add-mixed-btn');
         const txtInput = document.getElementById('mixed-text');
         const imgInput = document.getElementById('mixed-file');
-        const textVal = txtInput.value.trim();
-        const file = imgInput.files[0];
+        const textVal = txtInput?.value.trim() || '';
+        const file = imgInput?.files?.[0] || null;
+        const urlVal = this.pendingMixedUrl || '';
 
-        if (!textVal || !file) return this.toast("Please provide both text and image.", "error");
+        if (!textVal || (!file && !urlVal)) {
+            return this.toast('Please provide both text and an image.', 'error');
+        }
 
         const originalHTML = btn.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> UPLOADING...';
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Adding...</span>';
         refreshLucideIcons();
 
         try {
-            let imgSource;
-            const user = await getCloudUser();
-            if (user) {
-                imgSource = await uploadMedia(file, 'card_match', this.activePresetId);
-            } else {
-                imgSource = await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onload = (e) => resolve(e.target.result);
-                    reader.onerror = reject;
-                    reader.readAsDataURL(file);
-                });
-            }
-
+            const imgSource = file ? await this.processImageUpload(file) : urlVal;
             this.pairs.push({
                 id: generatePairId(),
                 type: 'text-image',
@@ -1179,14 +1736,16 @@ const app = {
                 item2: { type: 'image', content: imgSource }
             });
 
-            txtInput.value = '';
-            imgInput.value = '';
-            this.resetDropZone('mixed-drop', 'Click or drag image here', 'upload-cloud');
+            if (txtInput) txtInput.value = '';
+            if (imgInput) imgInput.value = '';
+            this.pendingMixedUrl = '';
+            this.starterLabel = '';
+            this.resetDropZone('mixed-drop', 'Click, drag, or paste image here', 'upload-cloud');
             this.saveAndRender();
-            this.toast("Mixed pair added!", "success");
+            this.toast('Text ↔ Image pair added!', 'success');
         } catch (err) {
-            console.error("Mixed Pair Add Failed:", err);
-            this.toast(`Upload failed: ${err.message || 'Unknown error'}`, "error");
+            console.error('Mixed Pair Add Failed:', err);
+            this.toast(`Upload failed: ${err.message || 'Unknown error'}`, 'error');
         } finally {
             btn.disabled = false;
             btn.innerHTML = originalHTML;
@@ -1195,35 +1754,26 @@ const app = {
     },
 
     addImagePair: async function () {
-        if (this.pairs.length >= 12) return this.toast("Max 12 pairs allowed!", "error");
+        if (this.pairs.length >= MAX_DECK_PAIRS) return this.toast(`Max ${MAX_DECK_PAIRS} pairs allowed!`, 'error');
 
-        const btn = document.querySelector('#tab-image button[onclick="app.addImagePair()"]');
-        const f1 = document.getElementById('img1-file').files[0];
-        const f2 = document.getElementById('img2-file').files[0];
+        const btn = document.getElementById('add-image-btn');
+        const f1 = document.getElementById('img1-file')?.files?.[0] || null;
+        const f2 = document.getElementById('img2-file')?.files?.[0] || null;
+        const u1 = this.pendingDualUrls[1] || '';
+        const u2 = this.pendingDualUrls[2] || '';
 
-        if (!f1 || !f2) return this.toast("Please upload both images.", "error");
+        if ((!f1 && !u1) || (!f2 && !u2)) {
+            return this.toast('Please provide both images.', 'error');
+        }
 
         const originalHTML = btn.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> UPLOADING...';
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Adding...</span>';
         refreshLucideIcons();
 
         try {
-            const user = await getCloudUser();
-            const canUpload = Boolean(user);
-
-            const processFile = async (file) => {
-                if (canUpload) return await uploadMedia(file, 'card_match', this.activePresetId);
-                return await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onload = (e) => resolve(e.target.result);
-                    reader.onerror = reject;
-                    reader.readAsDataURL(file);
-                });
-            };
-
-            const src1 = await processFile(f1);
-            const src2 = await processFile(f2);
+            const src1 = f1 ? await this.processImageUpload(f1) : u1;
+            const src2 = f2 ? await this.processImageUpload(f2) : u2;
 
             this.pairs.push({
                 id: generatePairId(),
@@ -1234,13 +1784,15 @@ const app = {
 
             document.getElementById('img1-file').value = '';
             document.getElementById('img2-file').value = '';
+            this.pendingDualUrls = { 1: '', 2: '' };
+            this.starterLabel = '';
             this.resetDropZone('img1-drop', 'Card 1', 'image');
             this.resetDropZone('img2-drop', 'Card 2', 'image');
             this.saveAndRender();
-            this.toast("Image pair added!", "success");
+            this.toast('Image pair added!', 'success');
         } catch (err) {
-            console.error("Image Pair Add Failed:", err);
-            this.toast(`Upload failed: ${err.message || 'Unknown error'}`, "error");
+            console.error('Image Pair Add Failed:', err);
+            this.toast(`Upload failed: ${err.message || 'Unknown error'}`, 'error');
         } finally {
             btn.disabled = false;
             btn.innerHTML = originalHTML;
@@ -1248,8 +1800,32 @@ const app = {
         }
     },
 
+    editPair: async function (idx) {
+        const pair = this.pairs[idx];
+        if (!pair || pair.item1?.type !== 'text' || pair.item2?.type !== 'text') return;
+        const current = `${pair.item1.content} | ${pair.item2.content}`;
+        let nextVal = null;
+        if (window.KlassKitInputModal && typeof window.KlassKitInputModal.prompt === 'function') {
+            nextVal = await window.KlassKitInputModal.prompt({
+                title: 'Edit Pair',
+                label: 'Format: Term | Match',
+                defaultValue: current,
+                placeholder: 'Hot | Cold'
+            });
+        } else {
+            nextVal = window.prompt('Edit pair (Term | Match):', current);
+        }
+        if (nextVal === null) return;
+        const parsed = this.parsePairLine(nextVal, false);
+        if (!parsed) return;
+        pair.item1.content = parsed[0];
+        pair.item2.content = parsed[1];
+        this.saveAndRender();
+        this.toast('Pair updated!', 'success');
+    },
+
     dedupePairs: function () {
-        if (this.pairs.length < 2) return this.toast("Nothing to dedupe.");
+        if (this.pairs.length < 2) return this.toast('Nothing to dedupe.');
         const seen = new Set();
         const unique = [];
         let removed = 0;
@@ -1267,13 +1843,11 @@ const app = {
         if (removed > 0) {
             this.pairs = unique;
             this.saveAndRender();
-            this.toast(`Removed ${removed} duplicate pair${removed > 1 ? 's' : ''}!`, "success");
+            this.toast(`Removed ${removed} duplicate ${removed > 1 ? 'pairs' : 'pair'}!`, 'success');
         } else {
-            this.toast("No duplicate pairs found.");
+            this.toast('No duplicate pairs found.');
         }
     },
-
-    // --- DECK PERSISTENCE ---
 
     clearPairs: function () {
         if (this.pairs.length === 0) return;
@@ -1284,9 +1858,10 @@ const app = {
             callback: () => {
                 const mediaUrls = collectCmMediaUrlsFromPairs(this.pairs);
                 this.pairs = [];
+                this.starterLabel = '';
                 this.saveAndRender();
                 void cleanupOrphanedCmMedia(mediaUrls, null);
-                this.toast("All pairs have been cleared!", "success");
+                this.toast('All pairs cleared!', 'success');
             }
         });
     },
@@ -1297,7 +1872,6 @@ const app = {
         const titleEl = document.getElementById('confirmModalTitle');
         const msgEl = document.getElementById('confirmModalMessage');
         const actionBtn = document.getElementById('confirmModalActionBtn');
-
         if (!modal || !content) return;
 
         if (typeof configOrCallback === 'function') {
@@ -1327,25 +1901,20 @@ const app = {
         modal.classList.add('opacity-0');
         content.classList.remove('scale-100');
         content.classList.add('scale-95');
-        setTimeout(() => {
-            modal.classList.add('hidden');
-        }, 300);
+        setTimeout(() => { modal.classList.add('hidden'); }, 200);
 
         const cb = this.presetToDeleteCallback;
         this.presetToDeleteCallback = null;
-        if (confirmed && cb) {
-            cb();
-        }
+        if (confirmed && cb) cb();
     },
 
     saveAndRender: async function () {
         if (!_cmIsHydrating && _cmSetsLib) {
             _cmSetsLib.markDirty({ syncBar: true });
         }
-
         this.renderPairList();
-        const startBtn = document.getElementById('start-game-btn');
-        if (startBtn) startBtn.disabled = this.pairs.length < 2;
+        this.syncStartBtnState();
+        this.updateHeaderContext();
     },
 
     renderPairList: function () {
@@ -1353,13 +1922,13 @@ const app = {
         const countBadge = document.getElementById('pair-count');
         if (!container || !countBadge) return;
         container.innerHTML = '';
-        countBadge.innerText = this.pairs.length;
+        countBadge.innerText = `${this.pairs.length} ${this.pairs.length === 1 ? 'pair' : 'pairs'}`;
 
         if (this.pairs.length === 0) {
             container.innerHTML = `
-                <div class="flex flex-col items-center justify-center py-14 text-slate-400 dark:text-slate-500">
-                    <i data-lucide="layers-2" class="w-10 h-10 mb-3 opacity-40"></i>
-                    <p class="font-bold uppercase tracking-widest text-xs">Deck is empty (add at least 2 pairs)</p>
+                <div class="flex flex-col items-center justify-center py-8 text-ink-muted">
+                    <i data-lucide="layers-2" class="w-8 h-8 mb-2 opacity-40"></i>
+                    <p class="font-bold uppercase tracking-widest text-[11px]">Deck is empty (add at least 2 pairs)</p>
                 </div>
             `;
             refreshLucideIcons();
@@ -1368,34 +1937,38 @@ const app = {
 
         this.pairs.forEach((pair, idx) => {
             const div = document.createElement('div');
-            div.className = 'flex items-center justify-between bg-white dark:bg-slate-800 p-2.5 rounded-xl border-2 border-dark dark:border-slate-500 mb-2.5 animate-pop shadow-hard-sm';
+            div.className = 'flex items-center justify-between bg-card p-2 rounded-xl border-2 border-line shadow-hard-sm gap-2';
 
             const renderItem = (item) => {
                 if (item.type === 'text') {
                     const safeText = escapeHTML(item.content);
-                    return `<span class="px-2 py-1 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-md text-xs font-bold text-dark dark:text-white truncate max-w-[110px]" title="${safeText}">${safeText}</span>`;
+                    return `<span class="px-2 py-0.5 bg-surface-muted border border-line-muted rounded-md text-xs font-bold text-ink truncate max-w-[115px]" title="${safeText}">${safeText}</span>`;
                 }
                 const safeUrl = escapeHTML(item.content);
-                return `<div class="w-9 h-9 rounded-lg border border-dark dark:border-slate-500 overflow-hidden shadow-sm card-preview"><img src="${safeUrl}" alt="Card preview" class="w-full h-full object-cover"></div>`;
+                return `<div class="w-8 h-8 rounded-lg border border-line overflow-hidden card-preview shrink-0"><img src="${safeUrl}" alt="Card preview" class="w-full h-full object-cover"></div>`;
             };
 
+            const isBothText = pair.item1?.type === 'text' && pair.item2?.type === 'text';
             const icon = pair.type === 'text-text' ? 'type' : pair.type === 'image-image' ? 'copy' : 'image-plus';
-            const colorClass = pair.type === 'text-text' ? 'bg-pink' : pair.type === 'image-image' ? 'bg-green text-dark' : 'bg-blue';
+            const colorClass = pair.type === 'text-text' ? 'bg-pink text-on-pink' : pair.type === 'image-image' ? 'bg-green text-on-green' : 'bg-blue text-on-blue';
 
             div.innerHTML = `
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="${colorClass} text-white p-1.5 rounded-lg border-2 border-dark dark:border-slate-500 shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="${colorClass} p-1.5 rounded-lg border border-line shrink-0">
                         <i data-lucide="${icon}" class="w-3.5 h-3.5"></i>
                     </div>
-                    <div class="flex items-center gap-2 min-w-0">
+                    <div class="flex items-center gap-1.5 min-w-0">
                         ${renderItem(pair.item1)}
-                        <i data-lucide="arrow-right-left" class="w-3 h-3 text-slate-300 dark:text-slate-500 shrink-0"></i>
+                        <i data-lucide="arrow-right-left" class="w-3 h-3 text-ink-muted shrink-0"></i>
                         ${renderItem(pair.item2)}
                     </div>
                 </div>
-                <button type="button" onclick="app.removePair(${idx})" aria-label="Remove pair ${idx + 1}" class="p-1.5 text-slate-400 hover:text-pink transition-colors shrink-0">
-                    <i data-lucide="x-circle" class="w-5 h-5"></i>
-                </button>
+                <div class="flex items-center gap-1 shrink-0">
+                    ${isBothText ? `<button type="button" onclick="app.editPair(${idx})" aria-label="Edit pair ${idx + 1}" class="p-1 text-ink-muted hover:text-blue-ink transition-colors"><i data-lucide="pencil" class="w-4 h-4"></i></button>` : ''}
+                    <button type="button" onclick="app.removePair(${idx})" aria-label="Remove pair ${idx + 1}" class="p-1 text-ink-muted hover:text-pink-ink transition-colors">
+                        <i data-lucide="x-circle" class="w-4 h-4"></i>
+                    </button>
+                </div>
             `;
             container.appendChild(div);
         });
@@ -1405,11 +1978,11 @@ const app = {
 
     async hydrateThumbnails() {
         const cloudThumbs = Array.from(document.querySelectorAll('.card-preview img, #game-grid img'))
-            .filter(img => img.src && img.src.includes('klasskit-media'));
+            .filter((img) => img.src && img.src.includes('klasskit-media'));
         if (cloudThumbs.length === 0) return;
         const signedUrls = (typeof resolveMediaUrls === 'function')
-            ? await resolveMediaUrls(cloudThumbs.map(img => img.src))
-            : await Promise.all(cloudThumbs.map(img => resolveMediaUrl(img.src)));
+            ? await resolveMediaUrls(cloudThumbs.map((img) => img.src))
+            : await Promise.all(cloudThumbs.map((img) => resolveMediaUrl(img.src)));
         cloudThumbs.forEach((img, idx) => {
             if (signedUrls[idx]) img.src = signedUrls[idx];
         });
@@ -1426,39 +1999,31 @@ const app = {
     },
 
     // --- GAME LOGIC ---
-
     startGame: async function () {
-        if (this.pairs.length < 2) return this.toast("Need at least 2 pairs!", "error");
+        if (this.pairs.length < 2) {
+            this.toast('Need at least 2 pairs!', 'error');
+            return;
+        }
 
         this.clearPendingTimers();
+        document.getElementById('win-modal')?.classList.remove('is-open');
 
-        document.getElementById('mode-selection').classList.add('hidden');
-        document.getElementById('teacher-console').classList.add('hidden');
-        document.getElementById('game-screen').classList.remove('hidden');
-        document.getElementById('teacher-mode-btn').classList.remove('hidden');
+        // Slice round pairs if roundSize is configured
+        const limit = this.settings.roundSize > 0 ? Math.min(this.settings.roundSize, this.pairs.length) : this.pairs.length;
+        this.roundPairs = shuffleArray(this.pairs).slice(0, limit);
 
         let cards = [];
-        this.pairs.forEach((pair, pairIdx) => {
+        this.roundPairs.forEach((pair, pairIdx) => {
             const matchKey = `m_${pairIdx}`;
-            cards.push({
-                id: `${matchKey}_1`,
-                matchId: matchKey,
-                type: pair.item1.type,
-                content: pair.item1.content
-            });
-            cards.push({
-                id: `${matchKey}_2`,
-                matchId: matchKey,
-                type: pair.item2.type,
-                content: pair.item2.content
-            });
+            cards.push({ id: `${matchKey}_1`, matchId: matchKey, type: pair.item1.type, content: pair.item1.content });
+            cards.push({ id: `${matchKey}_2`, matchId: matchKey, type: pair.item2.type, content: pair.item2.content });
         });
 
-        const imageCards = cards.filter(c => c.type === 'image');
+        const imageCards = cards.filter((c) => c.type === 'image');
         if (imageCards.length > 0) {
             const signedUrls = (typeof resolveMediaUrls === 'function')
-                ? await resolveMediaUrls(imageCards.map(c => c.content))
-                : await Promise.all(imageCards.map(c => resolveMediaUrl(c.content)));
+                ? await resolveMediaUrls(imageCards.map((c) => c.content))
+                : await Promise.all(imageCards.map((c) => resolveMediaUrl(c.content)));
             imageCards.forEach((card, idx) => {
                 if (signedUrls[idx]) card.content = signedUrls[idx];
             });
@@ -1469,7 +2034,7 @@ const app = {
         const grid = document.getElementById('game-grid');
         if (!grid) return;
         grid.innerHTML = '';
-        grid.className = 'grid gap-3 sm:gap-4 mx-auto perspective-1000';
+        grid.className = 'grid gap-3 sm:gap-4 w-full mx-auto';
 
         const count = cards.length;
         if (count <= 8) {
@@ -1487,35 +2052,50 @@ const app = {
             el.className = 'game-card';
             el.dataset.index = index;
             el.dataset.matchId = card.matchId;
+            el.dataset.type = card.type;
+            el.dataset.text = card.type === 'text' ? card.content : '';
             el.setAttribute('role', 'button');
             el.setAttribute('tabindex', '0');
             el.setAttribute('aria-label', `Card ${index + 1}`);
 
             const len = card.content.length;
-            const sizeClass = len > 60 ? 'text-xs sm:text-sm' : len > 30 ? 'text-sm sm:text-base' : len > 12 ? 'text-lg sm:text-xl' : 'text-2xl sm:text-3xl';
-            const weightClass = 'font-black';
+            const sizeClass = len > 60 ? 'text-xs sm:text-sm' : len > 28 ? 'text-sm sm:text-base' : len > 12 ? 'text-base sm:text-xl' : 'text-xl sm:text-2xl';
 
             let innerContent = '';
             if (card.type === 'image') {
                 const safeSrc = escapeHTML(card.content);
-                innerContent = `<div class="w-full h-full p-2"><img src="${safeSrc}" alt="Memory card" class="w-full h-full object-contain rounded-lg"></div>`;
+                innerContent = `<div class="w-full h-full p-2 flex items-center justify-center"><img src="${safeSrc}" alt="Memory card" class="w-full h-full object-contain rounded-lg"></div>`;
             } else {
                 const safeText = escapeHTML(card.content);
-                innerContent = `<div class="w-full h-full flex items-center justify-center p-3 text-center leading-[1.05] overflow-hidden">
-                    <span class="${sizeClass} ${weightClass} text-dark dark:text-white break-words uppercase font-heading tracking-tight w-full">${safeText}</span>
-                </div>`;
+                innerContent = `
+                    <div class="w-full h-full flex items-center justify-center p-3 text-center leading-[1.08] overflow-hidden">
+                        <span class="${sizeClass} font-black text-ink break-words uppercase font-heading tracking-tight w-full">${safeText}</span>
+                    </div>
+                    <button type="button" class="card-speak-btn" aria-label="Speak ${safeText}" title="Speak">
+                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                `;
             }
 
             el.innerHTML = `
                 <div class="card-inner">
                     <div class="card-front">
-                        <i data-lucide="sparkle" class="text-white/40 w-8 h-8 animate-pulse"></i>
+                        <span class="card-number-badge">${index + 1}</span>
+                        <i data-lucide="sparkle" class="w-7 h-7 opacity-40"></i>
                     </div>
-                    <div class="card-back border-3 border-dark dark:border-slate-500 bg-white dark:bg-slate-900 overflow-hidden rounded-xl shadow-inner">
+                    <div class="card-back">
                         ${innerContent}
                     </div>
                 </div>
             `;
+
+            const speakBtn = el.querySelector('.card-speak-btn');
+            if (speakBtn) {
+                speakBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    speakText(card.content);
+                });
+            }
 
             el.onclick = () => this.handleCardClick(index);
             el.onkeydown = (e) => {
@@ -1531,36 +2111,100 @@ const app = {
 
         this.gameState = {
             active: true,
+            isPeeking: false,
             flipped: [],
             matched: [],
             moves: 0,
             startTime: Date.now(),
-            timerInterval: setInterval(() => this.updateTimer(), 1000)
+            timerInterval: null,
+            teamScores: [0, 0, 0, 0],
+            currentTeam: 0
         };
-        const timerEl = document.getElementById('timer');
-        if (timerEl) timerEl.innerText = '00:00';
-        this.updateUI();
+
+        this.updateHudUI();
+        this.updateHeaderContext();
+
+        if (this.settings.peekDuration > 0) {
+            this.runStartPeek(this.settings.peekDuration);
+        } else {
+            this.gameState.timerInterval = setInterval(() => this.updateTimer(), 1000);
+        }
 
         AudioEngine.init();
     },
 
-    handleCardClick: function (index) {
-        const { flipped, active } = this.gameState;
-        const cardEl = document.querySelector(`.game-card[data-index="${index}"]`);
-        if (!cardEl) return;
+    runStartPeek: function (seconds) {
+        this.gameState.isPeeking = true;
+        this.gameState.active = false;
+        const cards = document.querySelectorAll('.game-card');
+        cards.forEach((c) => c.classList.add('flipped'));
+        AudioEngine.playPeek();
 
-        if (!active) return;
-        if (flipped.includes(index)) return;
-        if (cardEl.classList.contains('matched')) return;
+        const banner = document.getElementById('peek-banner');
+        const bannerText = document.getElementById('peek-banner-text');
+        let remaining = seconds;
+        if (banner && bannerText) {
+            bannerText.textContent = `Memorize! ${remaining}s`;
+            banner.classList.remove('is-hidden');
+        }
+
+        this.peekInterval = setInterval(() => {
+            remaining--;
+            if (remaining > 0 && bannerText) {
+                bannerText.textContent = `Memorize! ${remaining}s`;
+            }
+        }, 1000);
+
+        this.peekTimeout = setTimeout(() => {
+            clearInterval(this.peekInterval);
+            this.peekInterval = null;
+            this.peekTimeout = null;
+            if (banner) banner.classList.add('is-hidden');
+            cards.forEach((c) => c.classList.remove('flipped'));
+            this.gameState.isPeeking = false;
+            this.gameState.active = true;
+            this.gameState.startTime = Date.now();
+            this.gameState.timerInterval = setInterval(() => this.updateTimer(), 1000);
+            AudioEngine.playFlip();
+        }, seconds * 1000);
+    },
+
+    peekCards: function () {
+        if (!this.gameState.active || this.gameState.isPeeking || this.gameState.flipped.length > 0) return;
+        this.gameState.isPeeking = true;
+        const unMatched = Array.from(document.querySelectorAll('.game-card:not(.matched)'));
+        if (unMatched.length === 0) {
+            this.gameState.isPeeking = false;
+            return;
+        }
+        AudioEngine.playPeek();
+        unMatched.forEach((c) => c.classList.add('flipped'));
+        this.peekTimeout = setTimeout(() => {
+            unMatched.forEach((c) => c.classList.remove('flipped'));
+            this.gameState.isPeeking = false;
+            this.peekTimeout = null;
+            AudioEngine.playFlip();
+        }, 2000);
+    },
+
+    handleCardClick: function (index) {
+        const { flipped, active, isPeeking } = this.gameState;
+        const cardEl = document.querySelector(`.game-card[data-index="${index}"]`);
+        if (!cardEl || !active || isPeeking) return;
+        if (flipped.includes(index) || cardEl.classList.contains('matched')) return;
         if (flipped.length >= 2) return;
 
         AudioEngine.playFlip();
         cardEl.classList.add('flipped');
         flipped.push(index);
 
+        if (this.settings.ttsMode === 'flip' && cardEl.dataset.text) {
+            speakText(cardEl.dataset.text);
+        }
+
         if (flipped.length === 2) {
             this.gameState.moves++;
-            this.updateUI();
+            this.updateHudUI();
             this.checkMatch();
         }
     },
@@ -1574,25 +2218,51 @@ const app = {
         const match1 = card1.dataset.matchId;
         const match2 = card2.dataset.matchId;
 
-        if (match1 === match2) {
-            AudioEngine.playMatch();
-            card1.classList.add('matched');
-            card2.classList.add('matched');
-            this.gameState.matched.push(match1);
-            this.gameState.flipped = [];
+        // Wait for Card 2's 3D flip transition (~460ms) before running match-pop or mismatch-shake
+        this.resolveTimeout = setTimeout(() => {
+            this.resolveTimeout = null;
+            if (!this.gameState.active) return;
 
-            if (this.gameState.matched.length === this.pairs.length) {
-                this.handleWin();
-            }
-        } else {
-            this.mismatchTimeout = setTimeout(() => {
-                card1.classList.remove('flipped');
-                card2.classList.remove('flipped');
+            if (match1 === match2) {
+                AudioEngine.playMatch();
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                this.gameState.matched.push(match1);
                 this.gameState.flipped = [];
-                this.mismatchTimeout = null;
-                AudioEngine.playFlip();
-            }, 900);
-        }
+
+                if (this.settings.ttsMode === 'match') {
+                    const textToSpeak = card1.dataset.text || card2.dataset.text;
+                    if (textToSpeak) speakText(textToSpeak);
+                }
+
+                if (this.settings.teamCount > 1) {
+                    this.gameState.teamScores[this.gameState.currentTeam]++;
+                    if (this.settings.turnRule === 'alternate') {
+                        this.gameState.currentTeam = (this.gameState.currentTeam + 1) % this.settings.teamCount;
+                    }
+                }
+                this.updateHudUI();
+
+                if (this.gameState.matched.length === this.roundPairs.length) {
+                    this.handleWin();
+                }
+            } else {
+                AudioEngine.playMismatch();
+                card1.classList.add('mismatch');
+                card2.classList.add('mismatch');
+                this.mismatchTimeout = setTimeout(() => {
+                    card1.classList.remove('flipped', 'mismatch');
+                    card2.classList.remove('flipped', 'mismatch');
+                    this.gameState.flipped = [];
+                    this.mismatchTimeout = null;
+                    if (this.settings.teamCount > 1) {
+                        this.gameState.currentTeam = (this.gameState.currentTeam + 1) % this.settings.teamCount;
+                        this.updateHudUI();
+                    }
+                    AudioEngine.playFlip();
+                }, 700);
+            }
+        }, 460);
     },
 
     handleWin: function () {
@@ -1600,35 +2270,138 @@ const app = {
         this.gameState.active = false;
         AudioEngine.playWin();
 
-        const finalTimeStr = document.getElementById('timer').innerText;
-        document.getElementById('final-time').innerText = finalTimeStr;
-        document.getElementById('final-moves').innerText = this.gameState.moves;
+        const timerStr = document.getElementById('timer')?.innerText || '00:00';
+        const moves = this.gameState.moves || 1;
+        const accuracy = Math.min(100, Math.round((this.roundPairs.length / moves) * 100));
+
+        document.getElementById('final-time').innerText = timerStr;
+        document.getElementById('final-moves').innerText = String(this.gameState.moves);
+        document.getElementById('final-accuracy').innerText = `${accuracy}%`;
+
+        const titleEl = document.getElementById('win-modal-title');
+        const subEl = document.getElementById('win-subtitle');
+        const podiumEl = document.getElementById('win-team-podium');
+
+        if (this.settings.teamCount > 1 && podiumEl) {
+            const scores = [];
+            for (let i = 0; i < this.settings.teamCount; i++) {
+                scores.push({
+                    idx: i,
+                    name: this.settings.teamNames[i] || `Team ${i + 1}`,
+                    score: this.gameState.teamScores[i] || 0
+                });
+            }
+            const sorted = scores.slice().sort((a, b) => b.score - a.score);
+            const topScore = sorted[0].score;
+            const winners = sorted.filter((t) => t.score === topScore);
+            if (titleEl) {
+                titleEl.textContent = winners.length > 1 ? "It's a Tie!" : `${winners[0].name} Wins!`;
+            }
+            if (subEl) {
+                subEl.textContent = winners.length > 1
+                    ? `${winners.map((w) => w.name).join(' & ')} tied with ${topScore} pairs!`
+                    : `Finished with ${topScore} matched pairs!`;
+            }
+            podiumEl.classList.remove('is-hidden');
+            podiumEl.innerHTML = sorted.map((t) => {
+                const c = TEAM_COLORS[t.idx % TEAM_COLORS.length];
+                return `
+                    <div class="bg-surface-muted border-2 ${t.score === topScore ? 'border-orange' : 'border-line-muted'} rounded-xl px-3 py-2 flex items-center justify-between">
+                        <span class="flex items-center gap-2 font-heading font-bold text-xs text-ink truncate">
+                            <span class="team-dot ${c.dot}"></span>
+                            <span class="truncate">${escapeHTML(t.name)}</span>
+                        </span>
+                        <span class="font-mono font-bold text-sm text-ink">${t.score}</span>
+                    </div>
+                `;
+            }).join('');
+        } else {
+            if (titleEl) titleEl.textContent = 'Round Complete!';
+            if (subEl) subEl.textContent = 'Amazing memory skills!';
+            if (podiumEl) podiumEl.classList.add('is-hidden');
+        }
+
+        const reviewEl = document.getElementById('win-pairs-review');
+        if (reviewEl) {
+            reviewEl.innerHTML = this.roundPairs.map((p) => {
+                const t1 = p.item1?.type === 'text' ? p.item1.content : '[Image]';
+                const t2 = p.item2?.type === 'text' ? p.item2.content : '[Image]';
+                const speakVal = p.item1?.type === 'text' ? p.item1.content : (p.item2?.type === 'text' ? p.item2.content : '');
+                return `
+                    <div class="flex items-center justify-between gap-2 bg-card border border-line-muted rounded-lg px-2.5 py-1.5 text-xs">
+                        <span class="font-bold text-ink truncate">${escapeHTML(t1)} <span class="text-ink-muted mx-1">↔</span> ${escapeHTML(t2)}</span>
+                        ${speakVal ? `<button type="button" data-speak-review="${escapeHTML(speakVal)}" class="text-blue-ink hover:underline shrink-0 font-bold"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                    </div>
+                `;
+            }).join('');
+            reviewEl.querySelectorAll('[data-speak-review]').forEach((btn) => {
+                btn.addEventListener('click', () => speakText(btn.getAttribute('data-speak-review')));
+            });
+            refreshLucideIcons();
+        }
 
         if (typeof confetti === 'function') {
-            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#ff4785', '#ff7e33', '#00d063', '#1ea7fd'] });
+            confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 }, colors: ['#ff4785', '#ff7e33', '#00d063', '#1ea7fd'] });
         }
 
         this.winTimeout = setTimeout(() => {
-            document.getElementById('win-modal').classList.remove('hidden');
+            document.getElementById('win-modal')?.classList.add('is-open');
             this.winTimeout = null;
-        }, 450);
+        }, 400);
     },
 
     updateTimer: function () {
         const diff = Math.floor((Date.now() - this.gameState.startTime) / 1000);
         const m = Math.floor(diff / 60).toString().padStart(2, '0');
         const s = (diff % 60).toString().padStart(2, '0');
+        const str = `${m}:${s}`;
         const timerEl = document.getElementById('timer');
-        if (timerEl) timerEl.innerText = `${m}:${s}`;
+        const teamTimerEl = document.getElementById('team-timer-badge');
+        if (timerEl) timerEl.innerText = str;
+        if (teamTimerEl) teamTimerEl.innerText = str;
     },
 
-    updateUI: function () {
+    updateHudUI: function () {
+        const total = this.roundPairs.length;
+        const matched = this.gameState.matched.length;
+        const pairsStr = `${matched} / ${total}`;
+
         const movesEl = document.getElementById('moves');
-        if (movesEl) movesEl.innerText = this.gameState.moves;
+        const pairsEl = document.getElementById('pairs-progress');
+        const teamPairsEl = document.getElementById('team-pairs-badge');
+        if (movesEl) movesEl.innerText = String(this.gameState.moves);
+        if (pairsEl) pairsEl.innerText = pairsStr;
+        if (teamPairsEl) teamPairsEl.innerText = pairsStr;
+
+        const isTeam = this.settings.teamCount > 1;
+        const teamBoard = document.getElementById('team-scoreboard');
+        const soloStats = document.getElementById('solo-stats');
+        const teamCompact = document.getElementById('team-compact-stats');
+
+        if (teamBoard) teamBoard.classList.toggle('is-hidden', !isTeam);
+        if (soloStats) soloStats.classList.toggle('is-hidden', isTeam);
+        if (teamCompact) teamCompact.classList.toggle('is-hidden', !isTeam);
+
+        if (isTeam && teamBoard) {
+            teamBoard.innerHTML = '';
+            for (let i = 0; i < this.settings.teamCount; i++) {
+                const c = TEAM_COLORS[i % TEAM_COLORS.length];
+                const isTurn = this.gameState.currentTeam === i;
+                const pill = document.createElement('div');
+                pill.className = `team-pill ${isTurn ? 'is-active-turn' : ''}`;
+                pill.innerHTML = `
+                    <span class="team-dot ${c.dot}"></span>
+                    <span class="truncate max-w-[110px]">${escapeHTML(this.settings.teamNames[i] || `Team ${i + 1}`)}</span>
+                    <span class="px-1.5 py-0.5 rounded-md bg-surface-muted font-mono text-xs">${this.gameState.teamScores[i] || 0}</span>
+                    ${isTurn ? '<span class="text-[9px] uppercase tracking-wider text-orange font-black">TURN</span>' : ''}
+                `;
+                teamBoard.appendChild(pill);
+            }
+        }
     },
 
     restartGame: function () {
-        document.getElementById('win-modal').classList.add('hidden');
+        document.getElementById('win-modal')?.classList.remove('is-open');
         this.clearPendingTimers();
         this.startGame();
     },
@@ -1637,24 +2410,24 @@ const app = {
         const el = document.getElementById('toast');
         const txt = document.getElementById('toast-msg');
         if (!el || !txt) return;
-        const container = el.querySelector('.flex.items-center.gap-3');
+        const container = el.querySelector('div');
         if (!container) return;
 
         const oldIcon = container.querySelector('i, svg');
-        if (oldIcon && oldIcon !== txt) oldIcon.remove();
+        if (oldIcon) oldIcon.remove();
 
         const icon = document.createElement('i');
         txt.innerText = msg;
 
         if (type === 'success') {
             icon.setAttribute('data-lucide', 'check-circle');
-            icon.className = 'w-5 h-5 text-green';
+            icon.className = 'w-4 h-4 text-green-ink shrink-0';
         } else if (type === 'error') {
             icon.setAttribute('data-lucide', 'alert-circle');
-            icon.className = 'w-5 h-5 text-pink';
+            icon.className = 'w-4 h-4 text-pink-ink shrink-0';
         } else {
             icon.setAttribute('data-lucide', 'info');
-            icon.className = 'w-5 h-5 text-blue';
+            icon.className = 'w-4 h-4 text-blue-ink shrink-0';
         }
 
         container.prepend(icon);
