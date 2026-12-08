@@ -1,0 +1,252 @@
+/* ============================================
+   WORD ANIMATOR — STYLES
+   Token-aligned with KlassKit Hub (10 Themes + Dark Mode)
+   ============================================ */
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* --- Glassmorphic Surfaces --- */
+.glass-topbar {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 3px solid var(--border-primary);
+}
+
+.glass-surface {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 3px solid var(--border-primary);
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-xl);
+}
+
+.dark .glass-surface {
+  background: rgb(var(--surface-card-rgb) / 0.88);
+}
+
+/* Subtle dot-grid stage backdrop */
+.stage-grid-bg {
+  background-image: radial-gradient(color-mix(in srgb, var(--text-primary) 12%, transparent) 1.5px, transparent 1.5px);
+  background-size: 26px 26px;
+}
+
+/* Setup Drawer (collapsible slide-over on mobile & desktop) */
+.setup-drawer {
+  width: min(26rem, 92vw);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+
+.setup-drawer.is-collapsed {
+  transform: translateX(-105%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Moving Word & Bouncing Image Elements */
+.moving-word {
+  position: absolute;
+  top: 0;
+  left: 0;
+  cursor: default;
+  user-select: none;
+  white-space: nowrap;
+  will-change: transform;
+  -webkit-text-stroke: 2px var(--border-ink);
+  paint-order: stroke fill;
+  filter: drop-shadow(4px 4px 0px var(--shadow-ink));
+  z-index: 10;
+  transition: opacity 0.35s ease;
+}
+
+html.dark .moving-word {
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.85);
+}
+
+.bouncing-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  cursor: default;
+  user-select: none;
+  will-change: transform;
+  filter: drop-shadow(4px 4px 0px var(--shadow-ink));
+  z-index: 10;
+  border-radius: 14px;
+  overflow: hidden;
+  transition: opacity 0.35s ease;
+}
+
+/* Range Slider */
+input[type="range"].wa-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].wa-range::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 8px;
+  background: var(--surface-muted);
+  border: 2px solid var(--border-ink);
+  border-radius: 999px;
+}
+
+input[type="range"].wa-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  background: var(--color-blue);
+  border: 2px solid var(--border-ink);
+  margin-top: -8px;
+  box-shadow: 2px 2px 0 var(--shadow-ink);
+  transition: transform 0.12s ease;
+}
+
+input[type="range"].wa-range::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+/* Toggle Switch */
+.wa-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.wa-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.wa-slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: var(--surface-muted);
+  border: 2px solid var(--border-ink);
+  transition: background-color 0.2s ease;
+  border-radius: 999px;
+}
+
+.wa-slider::before {
+  position: absolute;
+  content: "";
+  height: 14px;
+  width: 14px;
+  left: 3px;
+  bottom: 3px;
+  background-color: var(--text-primary);
+  transition: transform 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.2s ease;
+  border-radius: 50%;
+}
+
+.wa-switch input:checked + .wa-slider {
+  background-color: color-mix(in srgb, var(--color-green) 35%, var(--surface-card));
+}
+
+.wa-switch input:checked + .wa-slider::before {
+  transform: translateX(20px);
+  background-color: var(--color-green);
+}
+
+/* Image Thumb Grid */
+.img-thumb-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.img-thumb-card {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  border: 2px solid var(--border-ink);
+  background: var(--surface-card);
+  overflow: hidden;
+}
+
+.img-thumb-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.img-thumb-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--color-pink);
+  color: #ffffff;
+  border: 1.5px solid var(--border-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  cursor: pointer;
+}
+
+.img-thumb-card:hover .img-thumb-remove,
+.img-thumb-card:focus-within .img-thumb-remove {
+  opacity: 1;
+}
+
+/* Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-muted) 35%, transparent);
+  border-radius: 999px;
+}
+
+/* Student View Mode */
+html.player-mode #topBar,
+html.player-mode #controls,
+html.player-mode #drawerBackdrop,
+html.player-mode #speed-control-display,
+html.player-mode #stageControlsDock,
+html.player-mode #readyOverlay {
+  display: none !important;
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-pop-in {
+  animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

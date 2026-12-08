@@ -1,0 +1,132 @@
+/* ============================================
+   WHO IS IT? (GUESS WHO) — STYLES
+   Token-aligned with KlassKit Hub (10 Themes + Dark Mode)
+   ============================================ */
+
+html,
+body {
+  min-height: 100%;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+/* --- Glassmorphic Surfaces --- */
+.glass-topbar {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 3px solid var(--border-primary);
+}
+
+.glass-surface {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 3px solid var(--border-primary);
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-xl);
+}
+
+.dark .glass-surface {
+  background: rgb(var(--surface-card-rgb) / 0.88);
+}
+
+/* Subtle graph-paper backdrop */
+.bg-graph-paper {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--text-primary) 7%, transparent) 1.5px, transparent 1.5px),
+    linear-gradient(90deg, color-mix(in srgb, var(--text-primary) 7%, transparent) 1.5px, transparent 1.5px);
+  background-size: 30px 30px;
+}
+
+/* 3D Card Flip */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+.char-card-face {
+  background: var(--surface-card);
+  border: 2.5px solid var(--border-ink);
+  box-shadow: var(--hub-shadow-card, 4px 4px 0 var(--shadow-ink));
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.char-card:hover .char-card-face {
+  transform: translateY(-2px);
+}
+
+.char-card-back {
+  background: var(--surface-muted);
+  border: 2.5px solid var(--border-ink);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.char-zoom-btn {
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.char-card:hover .char-zoom-btn,
+.char-card:focus-within .char-zoom-btn {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .char-zoom-btn {
+    opacity: 0.9;
+  }
+}
+
+/* Secret Card Privacy Blur */
+.secret-hidden .secret-avatar,
+.secret-hidden .secret-name {
+  filter: blur(12px);
+  opacity: 0.25;
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-pop-in {
+  animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-muted) 35%, transparent);
+  border-radius: 999px;
+}

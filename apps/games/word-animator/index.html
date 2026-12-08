@@ -1,1873 +1,388 @@
 <!DOCTYPE html>
-<html lang="en" class="light">
+<html lang="en">
 
 <head>
-    <!-- Supabase Auth -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Word Animator — Free ESL Classroom Game | KlassKit</title>
-    <meta name="description" content="Rapid-fire vocabulary display for high-intensity reading practice. Free, ad-free ESL classroom game for teachers — projector-ready with no login.">
-    <link rel="canonical" href="https://klasskit.fun/apps/games/word-animator/index.html">
+    <meta name="description" content="Rapid-fire vocabulary display for high-intensity reading practice. Free, ad-free ESL classroom game for teachers — projector-ready with no login." />
+    <link rel="canonical" href="https://klasskit.fun/apps/games/word-animator/index.html" />
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <!-- External Libraries -->
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    <script src="../../../components/sets-library.js"></script>
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-    <link rel="stylesheet" href="../../../css/base.css" />
-    <link rel="stylesheet" href="../../../css/components.css" />
+    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
+    <script src="../../../js/theme-init.js" data-theme-key="theme_word-animator"></script>
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap"
-        rel="stylesheet">
+    <!-- Core Typography: Fredoka + Nunito + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
 
-    <!-- Theme Configuration -->
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=3" />
+    <link rel="stylesheet" href="../../../css/base.css?v=3" />
+    <link rel="stylesheet" href="../../../css/components.css?v=3" />
+    <link rel="stylesheet" href="./style.css?v=4" />
 
-    <style>
-        .bg-float-icon {
-            color: rgba(203, 213, 225, 0.4);
-            opacity: 0.3;
-            position: fixed;
-            z-index: 0;
-            pointer-events: none;
-        }
-
-        html.dark .bg-float-icon {
-            opacity: 0.15;
-            color: white;
-        }
-
-        body {
-            font-family: 'Nunito', sans-serif;
-            overflow: hidden;
-            background-color: #f8fafc;
-            background-image:
-                linear-gradient(#e2e8f0 1.5px, transparent 1.5px),
-                linear-gradient(90deg, #e2e8f0 1.5px, transparent 1.5px);
-            background-size: 30px 30px;
-            color: #1e293b;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-            transition: background-color 0.3s, color 0.3s;
-        }
-
-        html.dark body {
-            background-color: #020617;
-            background-image:
-                linear-gradient(#0f172a 1.5px, transparent 1.5px),
-                linear-gradient(90deg, #0f172a 1.5px, transparent 1.5px);
-            color: #e2e8f0;
-        }
-
-        .glass-panel {
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
-        }
-
-        html.dark .glass-panel {
-            background: rgba(15, 23, 42, 0.8);
-            border-color: rgba(255, 255, 255, 0.1);
-        }
-
-        .console-frame {
-            background: rgba(255, 255, 255, 0.6);
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
-            border: 1px solid rgba(203, 213, 225, 0.6);
-            border-radius: 1.5rem;
-            box-shadow: 8px 8px 0px rgba(51, 65, 85, 0.15);
-            display: flex;
-            overflow: hidden;
-            transition: all 0.3s ease;
-        }
-
-        html.dark .console-frame {
-            background: rgba(15, 23, 42, 0.8);
-            border-color: rgba(255, 255, 255, 0.1);
-            box-shadow: 8px 8px 0px rgba(0, 0, 0, 0.4);
-        }
-
-        :where(.btn-chunky) {
-            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            transform: translateY(0);
-            position: relative;
-            border: 1px solid rgba(203, 213, 225, 0.6);
-            box-shadow: 4px 4px 0 rgba(51, 65, 85, 0.15);
-        }
-
-        .btn-chunky {
-            font-family: 'Fredoka', sans-serif;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
-
-        html:where(.dark) :where(.btn-chunky) {
-            border-color: rgba(255, 255, 255, 0.1);
-            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.4);
-            background-color: rgba(30, 41, 59, 0.8);
-            color: #e2e8f0;
-        }
-
-        .btn-chunky:hover:not(:disabled) {
-            transform: translate(-2px, -2px);
-            box-shadow: 6px 6px 0 rgba(51, 65, 85, 0.15);
-            filter: brightness(105%);
-        }
-
-        html.dark .btn-chunky:hover:not(:disabled) {
-            box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.4);
-        }
-
-        .btn-chunky:active:not(:disabled) {
-            transform: translate(2px, 2px);
-            box-shadow: 2px 2px 0 rgba(51, 65, 85, 0.15) !important;
-        }
-
-        html.dark .btn-chunky:active:not(:disabled) {
-            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.4) !important;
-        }
-
-        .btn-chunky:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            transform: translateY(2px);
-            box-shadow: 0 0 0 rgba(51, 65, 85, 0.15);
-            filter: grayscale(100%);
-        }
-
-        .custom-scrollbar::-webkit-scrollbar {
-            height: 8px;
-            width: 8px;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: rgba(203, 213, 225, 0.6);
-            border-radius: 10px;
-            border: 2px solid transparent;
-            background-clip: content-box;
-        }
-
-        html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.2);
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: rgba(148, 163, 184, 0.8);
-        }
-
-        input[type=range] {
-            -webkit-appearance: none;
-            appearance: none;
-            background: transparent;
-        }
-
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            height: 24px;
-            width: 24px;
-            border-radius: 50%;
-            background: white;
-            border: 2px solid #2979FF;
-            margin-top: -8px;
-            cursor: pointer;
-            box-shadow: 2px 2px 0px rgba(51, 65, 85, 0.15);
-            transition: transform 0.1s;
-        }
-
-        html.dark input[type=range]::-webkit-slider-thumb {
-            background: #0f172a;
-            border-color: #2979FF;
-            box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.4);
-        }
-
-        input[type=range]::-webkit-slider-thumb:hover {
-            transform: scale(1.1);
-        }
-
-        input[type=range]::-webkit-slider-runnable-track {
-            width: 100%;
-            height: 8px;
-            background: rgba(203, 213, 225, 0.6);
-            border: 1px solid rgba(203, 213, 225, 0.8);
-            border-radius: 99px;
-        }
-
-        html.dark input[type=range]::-webkit-slider-runnable-track {
-            background: rgba(30, 41, 59, 0.8);
-            border-color: rgba(255, 255, 255, 0.1);
-        }
-
-        .moving-word {
-            position: absolute;
-            cursor: default;
-            user-select: none;
-            transition: opacity 0.5s;
-            white-space: nowrap;
-            will-change: transform;
-            top: 0;
-            left: 0;
-            -webkit-text-stroke: 2px #1e293b;
-            paint-order: stroke fill;
-            filter: drop-shadow(4px 4px 0px rgba(51, 65, 85, 0.25));
-            z-index: 10;
-        }
-
-        html.dark .moving-word {
-            -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.8);
-            filter: drop-shadow(4px 4px 0px rgba(0, 0, 0, 0.8));
-        }
-
-        .bouncing-img {
-            position: absolute;
-            cursor: default;
-            user-select: none;
-            transition: opacity 0.5s;
-            will-change: transform;
-            top: 0;
-            left: 0;
-            filter: drop-shadow(4px 4px 0px rgba(51, 65, 85, 0.25));
-            z-index: 10;
-            border-radius: 12px;
-            overflow: hidden;
-        }
-
-        html.dark .bouncing-img {
-            filter: drop-shadow(4px 4px 0px rgba(0, 0, 0, 0.5));
-        }
-
-        .img-thumb-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 6px;
-        }
-
-        .img-thumb-grid.hidden {
-            display: none;
-        }
-
-        .img-thumb {
-            aspect-ratio: 1;
-            border-radius: 8px;
-            border: 2px solid rgba(203, 213, 225, 0.6);
-            object-fit: cover;
-            cursor: pointer;
-            transition: transform 0.15s;
-        }
-
-        html.dark .img-thumb {
-            border-color: rgba(255, 255, 255, 0.1);
-        }
-
-        .img-thumb:hover {
-            transform: scale(1.05);
-        }
-
-        /* Toggle Switch Styling */
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 48px;
-            height: 24px;
-        }
-
-        .switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: rgba(203, 213, 225, 0.6);
-            border: 1px solid rgba(203, 213, 225, 0.8);
-            transition: .3s;
-            border-radius: 34px;
-        }
-
-        html.dark .slider {
-            background-color: rgba(30, 41, 59, 0.8);
-            border-color: rgba(255, 255, 255, 0.1);
-        }
-
-        .slider:before {
-            position: absolute;
-            content: "";
-            height: 16px;
-            width: 16px;
-            left: 3px;
-            bottom: 3px;
-            background-color: white;
-            box-shadow: 2px 2px 0px rgba(51, 65, 85, 0.15);
-            transition: .3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            border-radius: 50%;
-        }
-
-        html.dark .slider:before {
-            background-color: #94a3b8;
-            box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.4);
-        }
-
-        input:checked+.slider {
-            background-color: rgba(0, 230, 118, 0.3);
-            border-color: #00E676;
-        }
-
-        html.dark input:checked+.slider {
-            background-color: rgba(0, 230, 118, 0.2);
-            border-color: #00E676;
-        }
-
-        input:checked+.slider:before {
-            transform: translateX(24px);
-            background-color: #00E676;
-        }
-
-        textarea.input-styled {
-            background-image: radial-gradient(rgba(203, 213, 225, 0.6) 1px, transparent 1px);
-            background-size: 10px 10px;
-        }
-
-        html.dark textarea.input-styled {
-            background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
-        }
-
-        .hidden-panel-mobile {
-            transform: translateY(100%);
-        }
-
-        @media (min-width: 768px) {
-            .hidden-panel-desktop {
-                margin-left: -24rem;
-            }
-        }
-    </style>
-    
-  <script defer src="/js/analytics.js"></script>
+    <!-- Deferred Runtime Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="../../../components/media-input.js"></script>
+    <script defer src="./script.js?v=4"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
 
-<body
-    class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-6 overflow-hidden transition-colors duration-300">
+<body class="h-screen w-screen flex flex-col font-body text-ink antialiased bg-canvas overflow-hidden">
 
-    <div id="toast-container"
-        class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- FLOATING BACKGROUND ICONS -->
-    <i data-lucide="message-circle" class="bg-float-icon w-32 h-32 top-10 left-10"></i>
-    <i data-lucide="alphabet" class="bg-float-icon w-40 h-40 bottom-20 right-20"></i>
-    <i data-lucide="book-open" class="bg-float-icon w-24 h-24 top-1/2 left-1/2 -ml-12 -mt-12"></i>
-
-    <div class="console-frame w-full h-full relative flex-col md:flex-row z-10">
-
-        <aside id="controls"
-            class="w-full md:w-96 glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-slate-300 dark:border-white/10 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[45%] md:h-full relative shrink-0">
-
-            <div
-                class="p-6 border-b-[1px] border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center shrink-0">
-                <div>
-                    <h1
-                        class="text-3xl font-heading text-dark dark:text-slate-100 tracking-wide leading-none drop-shadow-sm transition-colors duration-300">
-                        WORD<span class="text-blue">ANIMATOR</span>
+    <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
+    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
+        <div class="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Brand + Live Status -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none text-ink truncate">
+                        Word Animator
                     </h1>
-                    <div class="flex items-center gap-2 mt-2">
-                        <button onclick="toggleTheme()"
-                            class="px-2 py-1 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-bold rounded flex items-center gap-1 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
-                            <i data-lucide="moon" class="w-3 h-3 hidden dark:block"></i>
-                            <i data-lucide="sun" class="w-3 h-3 block dark:hidden"></i>
-                            <span class="hidden dark:inline">DARK</span>
-                            <span class="inline dark:hidden">LIGHT</span>
+                    <p class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted truncate mt-0.5">
+                        Bouncing Word Arena
+                    </p>
+                </div>
+
+                <!-- Round Badge -->
+                <div id="round-counter" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-card border-2 border-line shadow-hard-xs font-heading font-bold text-xs uppercase text-ink-muted ml-1">
+                    STATUS: <span class="text-blue-ink">READY</span>
+                </div>
+
+                <!-- Optional Timer Badge -->
+                <div id="timer-badge" class="hidden items-center gap-1.5 px-3 py-1 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-xs font-mono font-bold text-xs">
+                    <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                    <span id="timer-display">00:30</span>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button type="button" id="setupToggleBtn" onclick="toggleControlPanel()" title="Word Sets &amp; Settings"
+                    class="btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-orange"></i>
+                    <span class="hidden sm:inline">Setup</span>
+                </button>
+
+                <button type="button" id="btn-open-player" title="Open Student View"
+                    class="btn-chunky bg-green text-on-green rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="monitor" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Student View</span>
+                </button>
+
+                <button type="button" id="sfxToggleBtn" onclick="toggleSfx()" aria-label="Toggle sound effects" title="Toggle Sound Effects"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="sfxIconSlot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i></span>
+                </button>
+
+                <button type="button" id="fullscreenBtn" onclick="toggleFullscreen()" aria-label="Toggle fullscreen stage" title="Fullscreen Stage (F)"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="fullscreenIconSlot" class="inline-flex items-center justify-center"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
+                </button>
+
+                <button type="button" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Dark Mode" title="Toggle Dark Mode"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="themeToggleIconSlot" class="inline-flex items-center justify-center"><i data-lucide="moon" class="w-4 h-4"></i></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="relative flex-1 min-h-0 flex overflow-hidden">
+
+        <!-- Mobile/Overlay Backdrop when Setup Drawer is Open -->
+        <div id="drawerBackdrop" onclick="toggleControlPanel(true)"
+            class="absolute inset-0 bg-black/35 backdrop-blur-[2px] z-30 hidden transition-opacity"></div>
+
+        <!-- COLLAPSIBLE SETUP DRAWER -->
+        <aside id="controls"
+            class="setup-drawer is-collapsed absolute top-0 bottom-0 left-0 z-40 bg-card border-r-2 border-line shadow-hard-lg flex flex-col">
+
+            <!-- Drawer Header -->
+            <div class="px-4 py-3 border-b-2 border-line bg-surface-muted flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="layers" class="w-4 h-4 text-blue"></i>
+                    <span class="font-heading font-bold text-sm uppercase tracking-wider text-ink">Word Sets &amp; Physics</span>
+                </div>
+                <button type="button" onclick="toggleControlPanel(true)" aria-label="Close setup drawer"
+                    class="btn-chunky bg-card text-ink rounded-lg w-8 h-8 p-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Drawer Scrollable Body -->
+            <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-5">
+
+                <!-- 1. Saved Sets (KlassKitSets) -->
+                <div id="sets-library-slot" class="pb-4 border-b-2 border-dashed border-line-muted"></div>
+
+                <!-- 2. Starter ELT Packs -->
+                <div class="space-y-2 pb-4 border-b-2 border-dashed border-line-muted">
+                    <div class="flex items-center justify-between">
+                        <span class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange"></i> Starter Packs
+                        </span>
+                    </div>
+                    <div id="starter-packs-pills" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- 3. Word List (Rounds) + Quick Formatters -->
+                <div class="space-y-2.5 pb-4 border-b-2 border-dashed border-line-muted">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="word-input" class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="list-video" class="w-3.5 h-3.5 text-green"></i> Rounds (1 per line)
+                        </label>
+                        <button type="button" onclick="openBulkImportModal()"
+                            class="btn-chunky bg-orange text-on-orange rounded-lg px-2.5 py-1 text-[11px] flex items-center gap-1">
+                            <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i> Bulk Import
                         </button>
-                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Saved</span>
-                    </div>
-                </div>
-                <button onclick="toggleControlPanel(true)"
-                    class="md:hidden p-2 bg-pink/10 text-pink border-[1px] border-slate-300 dark:border-white/20 rounded-lg shadow-neo-sm active:translate-y-1 active:shadow-none transition-all">
-                    <i data-lucide="x" class="w-6 h-6"></i>
-                </button>
-            </div>
-
-            <!-- OPEN STUDENT VIEW — top of panel -->
-            <div class="px-4 pt-4 pb-2 shrink-0">
-                <button id="btn-open-player" title="Open Student View"
-                    class="w-full py-3 rounded-xl text-sm font-black tracking-widest flex items-center justify-center gap-2 transition-all"
-                    style="background:#16a34a;color:#ffffff;border:2px solid #15803d;box-shadow:0 4px 0 #14532d;">
-                    <i data-lucide="monitor" class="w-5 h-5"></i> OPEN STUDENT VIEW
-                </button>
-            </div>
-
-            <div class="flex-1 p-6 overflow-y-auto custom-scrollbar space-y-8 bg-transparent relative">
-
-                <!-- PHYSICS SETTINGS -->
-                <div
-                    class="p-4 bg-slate-50/50 dark:bg-slate-800/50 border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-sm transition-colors duration-300 space-y-3">
-                    <div
-                        class="flex justify-between items-center border-b-[1px] border-slate-200 dark:border-white/10 pb-2">
-                        <label
-                            class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <i data-lucide="zap" class="w-4 h-4 text-orange"></i> Physics Engine
-                        </label>
                     </div>
 
-                    <div class="flex items-center justify-between pt-1">
-                        <span class="text-sm font-bold text-dark dark:text-slate-200">Bump Mode (Collision)</span>
-                        <label class="switch">
-                            <input type="checkbox" id="collision-toggle" checked onchange="updatePhysicsSetting()">
-                            <span class="slider"></span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- PRESET MANAGEMENT (KlassKitSets) -->
-                <div id="sets-library-slot" class="pb-6 border-b-[1px] border-slate-200 dark:border-white/10 border-dashed"></div>
-
-                <!-- CSV FORMATTER -->
-                <div class="space-y-3 pb-6 border-b-[1px] border-slate-200 dark:border-white/10 border-dashed">
-                    <div class="flex justify-between items-end">
-                        <label
-                            class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <i data-lucide="split" class="w-4 h-4 text-pink"></i> CSV Formatter
-                        </label>
-                    </div>
-                    <textarea id="csv-input" spellcheck="false" rows="2"
-                        class="input-styled w-full p-3 bg-white/50 dark:bg-slate-900/50 text-dark dark:text-slate-200 font-mono text-sm border-[1px] border-slate-300 dark:border-white/10 rounded-xl focus:border-orange focus:ring-1 focus:ring-orange outline-none resize-none shadow-inner transition-colors duration-300"
-                        placeholder="e.g. word1, word2, word3">apple, banana, cherry</textarea>
-
-                    <button onclick="formatList()"
-                        class="w-full btn-chunky bg-white dark:bg-slate-700 !text-orange dark:!text-orange py-3 rounded-xl text-sm font-bold tracking-wider flex items-center justify-center gap-2 hover:bg-orange/5 hover:border-orange transition-colors">
-                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i> FORMAT TO ANIMATOR INPUT
-                    </button>
-                </div>
-
-                <!-- WORD LIST -->
-                <div class="space-y-3 flex-1 flex flex-col">
-                    <div class="flex justify-between items-end">
-                        <label
-                            class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <i data-lucide="list-video" class="w-4 h-4 text-green"></i> Word List (Rounds)
-                        </label>
-                    </div>
-                    <textarea id="word-input" spellcheck="false"
-                        class="input-styled w-full h-40 md:h-56 p-4 bg-white/50 dark:bg-slate-900/50 text-dark dark:text-slate-200 font-mono text-sm border-[1px] border-slate-300 dark:border-white/10 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors duration-300"
-                        placeholder="Line 1: Words, for, round, 1&#10;Line 2: Words, for, round, 2">A,P,P,L,E
+                    <textarea id="word-input" spellcheck="false" rows="5"
+                        class="w-full p-3 bg-canvas text-ink font-mono text-sm border-2 border-line rounded-xl focus:border-blue outline-none resize-y shadow-inner"
+                        placeholder="A,P,P,L,E&#10;B,A,N,A,N,A&#10;The,cat,sat,on,the,mat">A,P,P,L,E
 B,A,N,A,N,A
 C,A,T</textarea>
-                </div>
 
-                <!-- IMAGE UPLOAD -->
-                <div class="space-y-3 pb-6 border-b-[1px] border-slate-200 dark:border-white/10 border-dashed">
-                    <div class="flex justify-between items-end">
-                        <label
-                            class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <i data-lucide="image" class="w-4 h-4 text-pink"></i> Images
-                        </label>
-                        <span id="img-count" class="text-[10px] font-bold text-slate-400">0 images</span>
-                    </div>
-                    <div id="img-thumb-container" class="img-thumb-grid hidden"></div>
-                    <div class="flex gap-2">
-                        <label class="flex-1 btn-chunky bg-white dark:bg-slate-700 !text-pink dark:!text-pink py-2 rounded-xl text-xs font-bold tracking-wider flex items-center justify-center gap-1 hover:scale-[1.02] transition-all cursor-pointer">
-                            <i data-lucide="upload" class="w-3 h-3"></i> ADD IMAGES
-                            <input type="file" id="img-upload" accept="image/*" multiple class="hidden" onchange="handleImageUpload(this.files)">
-                        </label>
-                        <button onclick="clearImages()" id="clear-img-btn" class="hidden flex-1 btn-chunky bg-white dark:bg-slate-700 !text-slate-500 dark:!text-slate-400 py-2 rounded-xl text-xs font-bold tracking-wider flex items-center justify-center gap-1 hover:scale-[1.02] transition-all">
-                            <i data-lucide="x" class="w-3 h-3"></i> CLEAR
+                    <!-- Quick Format Helpers -->
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="formatWordInput('letters')" title="Split each line into letters (APPLE -> A,P,P,L,E)"
+                            class="btn-chunky bg-surface-muted text-ink rounded-lg px-2 py-1.5 text-[10px] font-bold">
+                            Split Letters
+                        </button>
+                        <button type="button" onclick="formatWordInput('words')" title="Split each line by spaces into comma tokens"
+                            class="btn-chunky bg-surface-muted text-ink rounded-lg px-2 py-1.5 text-[10px] font-bold">
+                            Split Words
+                        </button>
+                        <button type="button" onclick="formatWordInput('shuffle')" title="Shuffle token order on every line"
+                            class="btn-chunky bg-surface-muted text-ink rounded-lg px-2 py-1.5 text-[10px] font-bold">
+                            Shuffle Tokens
                         </button>
                     </div>
-                    <p class="text-[10px] text-slate-400">Images bounce alongside words and snap into place on reveal.</p>
                 </div>
 
-                <button onclick="parseAndLoadRounds()"
-                    class="w-full btn-chunky bg-green text-dark dark:text-dark py-4 rounded-xl text-lg font-bold tracking-wide flex items-center justify-center gap-2 hover:scale-[1.02] transition-all">
-                    <i data-lucide="play" class="w-6 h-6 fill-current"></i> LOAD & START
-                </button>
+                <!-- 4. Images (KlassKitMediaInput + IDB) -->
+                <div class="space-y-2.5 pb-4 border-b-2 border-dashed border-line-muted">
+                    <div class="flex items-center justify-between">
+                        <span class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="image" class="w-3.5 h-3.5 text-pink"></i> Bouncing Images
+                        </span>
+                        <span id="img-count" class="text-[11px] font-bold text-ink-muted">0 images</span>
+                    </div>
 
+                    <div id="img-thumb-container" class="img-thumb-grid hidden"></div>
+
+                    <div class="flex gap-2">
+                        <label class="flex-1 btn-chunky bg-card text-pink-ink rounded-xl py-2 px-2 text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload
+                            <input type="file" id="img-upload" accept="image/*" multiple class="hidden" onchange="handleImageUpload(this.files)" />
+                        </label>
+                        <button type="button" onclick="addImageByUrl()"
+                            class="flex-1 btn-chunky bg-card text-blue-ink rounded-xl py-2 px-2 text-xs flex items-center justify-center gap-1.5">
+                            <i data-lucide="link" class="w-3.5 h-3.5"></i> Image URL
+                        </button>
+                        <button type="button" onclick="clearImages()" id="clear-img-btn"
+                            class="hidden btn-chunky bg-surface-muted text-ink-muted rounded-xl px-2.5 py-2 text-xs" title="Clear all images">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-ink-muted">Images bounce alongside words and snap into place on reveal.</p>
+                </div>
+
+                <!-- 5. Physics & Classroom Settings -->
+                <div class="p-3.5 bg-surface-muted border-2 border-line rounded-2xl space-y-3">
+                    <div class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                        <i data-lucide="zap" class="w-3.5 h-3.5 text-orange"></i> Physics &amp; Classroom
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-ink">Bump Mode (Collisions)</span>
+                        <label class="wa-switch">
+                            <input type="checkbox" id="collision-toggle" checked onchange="updatePhysicsSetting()" />
+                            <span class="wa-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-ink">Auto-Speak on Reveal (TTS)</span>
+                        <label class="wa-switch">
+                            <input type="checkbox" id="autospeak-toggle" onchange="updateClassroomSettings()" />
+                            <span class="wa-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-ink">Bounce Sound</span>
+                        <label class="wa-switch">
+                            <input type="checkbox" id="bounce-sfx-toggle" onchange="updateClassroomSettings()" />
+                            <span class="wa-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <div>
+                            <label for="motion-style-select" class="block text-[10px] font-extrabold uppercase tracking-wider text-ink-muted mb-1">Motion Style</label>
+                            <select id="motion-style-select" onchange="updateClassroomSettings()"
+                                class="w-full bg-card text-ink font-bold text-xs border-2 border-line rounded-lg px-2 py-1.5">
+                                <option value="bounce">Classic Bounce</option>
+                                <option value="float">Gentle Float</option>
+                                <option value="chaos">Chaos Spin</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="timer-duration-select" class="block text-[10px] font-extrabold uppercase tracking-wider text-ink-muted mb-1">Round Timer</label>
+                            <select id="timer-duration-select" onchange="updateClassroomSettings()"
+                                class="w-full bg-card text-ink font-bold text-xs border-2 border-line rounded-lg px-2 py-1.5">
+                                <option value="0">Off</option>
+                                <option value="15">15 sec</option>
+                                <option value="30">30 sec</option>
+                                <option value="45">45 sec</option>
+                                <option value="60">60 sec</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <div
-                class="p-4 border-t-[1px] border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/50 flex justify-center items-center shrink-0 transition-colors duration-300">
-                <div id="round-counter" class="font-heading font-black text-slate-400 text-lg uppercase tracking-wider">
-                    STATUS: <span class="text-slate-500 dark:text-slate-300">READY</span>
-                </div>
+            <!-- Drawer Footer CTA -->
+            <div class="p-4 border-t-2 border-line bg-surface-muted shrink-0">
+                <button type="button" onclick="parseAndLoadRounds()"
+                    class="w-full btn-chunky bg-green text-on-green py-3 rounded-xl text-base font-bold flex items-center justify-center gap-2">
+                    <i data-lucide="play" class="w-5 h-5 fill-current"></i> LOAD &amp; START
+                </button>
             </div>
         </aside>
 
-        <main
-            class="flex-1 relative h-[55%] md:h-full bg-slate-50/50 dark:bg-slate-900/50 flex flex-col overflow-hidden transition-colors duration-300 group">
+        <!-- MAIN STAGE -->
+        <main class="flex-1 relative h-full stage-grid-bg flex flex-col overflow-hidden">
 
-            <div class="absolute inset-0 opacity-10 pointer-events-none transition-opacity duration-300"
-                style="background-image: radial-gradient(currentColor 2px, transparent 2px); background-size: 24px 24px;">
-            </div>
-
+            <!-- Bouncing Arena -->
             <div id="word-display" class="w-full h-full relative overflow-hidden z-0">
-                <div id="initial-message"
-                    class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 space-y-4">
-                    <div
-                        class="w-24 h-24 rounded-full border-4 border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center">
-                        <i data-lucide="move" class="w-12 h-12"></i>
-                    </div>
-                    <p class="font-heading font-black text-2xl tracking-widest opacity-80">WAITING FOR DATA...</p>
-                </div>
-            </div>
-
-            <div class="absolute top-4 left-4 z-20 flex flex-col md:flex-row gap-3">
-                <button onclick="toggleControlPanel(false)"
-                    class="p-2 glass-panel border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-neo-sm hover:translate-y-[-2px] transition-transform text-slate-400 hover:text-dark dark:hover:text-slate-200">
-                    <i data-lucide="settings" class="w-5 h-5"></i>
-                </button>
-
-                <div id="speed-control-display"
-                    class="glass-panel p-3 rounded-xl border-[1px] border-slate-300 dark:border-white/10 shadow-neo-sm transition-all flex flex-col gap-2 w-56 md:w-72">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Speed</span>
-                        <div class="flex items-center gap-1">
-                            <button onclick="adjustSpeed(-0.5)" class="w-7 h-7 flex items-center justify-center rounded bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 transition text-sm font-bold">−</button>
-                            <span id="speed-display" class="text-xs font-mono font-bold text-dark dark:text-slate-200 w-12 text-center">1.5x</span>
-                            <button onclick="adjustSpeed(0.5)" class="w-7 h-7 flex items-center justify-center rounded bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 transition text-sm font-bold">+</button>
+                <!-- Ready Overlay (non-blocking quick start) -->
+                <div id="readyOverlay" class="absolute inset-0 flex flex-col items-center justify-center p-4 z-10">
+                    <div id="initial-message" class="glass-surface max-w-md w-full p-6 sm:p-8 text-center space-y-5 animate-pop-in">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center -rotate-3">
+                            <i data-lucide="sparkles" class="w-8 h-8"></i>
+                        </div>
+                        <div class="space-y-1.5">
+                            <h2 class="font-heading text-2xl sm:text-3xl font-bold text-ink uppercase tracking-tight">Ready to Animate</h2>
+                            <p class="text-sm font-semibold text-ink-muted">
+                                Bounce letters or words across the board, then freeze or reveal for rapid-fire reading!
+                            </p>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <button type="button" onclick="parseAndLoadRounds()"
+                                class="flex-1 btn-chunky bg-green text-on-green py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2">
+                                <i data-lucide="play" class="w-4 h-4 fill-current"></i> Start Round 1
+                            </button>
+                            <button type="button" onclick="toggleControlPanel(false)"
+                                class="btn-chunky bg-card text-ink py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2">
+                                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-orange"></i> Edit Words
+                            </button>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-sm">🐢</span>
-                        <input type="range" id="speed-slider" min="0.1" max="50" step="0.1" value="1.5"
-                            oninput="updateSpeed(this.value)" class="flex-1 accent-blue">
-                        <span class="text-sm">🚀</span>
-                        <input type="number" id="speed-number" min="0.1" max="50" step="0.1" value="1.5"
-                            oninput="updateSpeed(this.value)"
-                            class="w-14 bg-white/50 dark:bg-slate-900/50 text-dark dark:text-slate-200 text-xs font-mono font-bold border-[1px] border-slate-300 dark:border-white/10 rounded px-1 py-0.5 text-center outline-none focus:border-blue">
-                    </div>
                 </div>
             </div>
 
-            <div class="absolute bottom-6 right-6 z-20 flex gap-3 items-end">
-                <button id="prev-round-btn" onclick="loadPreviousRound()"
-                    class="hidden btn-chunky bg-white dark:bg-slate-700 !text-slate-600 dark:!text-slate-300 px-6 py-4 rounded-2xl text-xl font-black tracking-wide flex items-center gap-3 hover:scale-105 active:scale-95 shadow-neo">
-                    <i data-lucide="chevron-left" class="w-6 h-6"></i> PREV
+            <!-- Floating Speed Control Pill (Top-Left) -->
+            <div id="speed-control-display"
+                class="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 glass-surface px-3 py-2.5 rounded-2xl flex flex-col gap-1.5 w-52 sm:w-64 transition-opacity">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-heading text-[10px] font-bold text-ink-muted uppercase tracking-widest">Speed</span>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="adjustSpeed(-0.5)" aria-label="Decrease speed"
+                            class="w-6 h-6 flex items-center justify-center rounded-lg bg-surface-muted border border-line text-ink font-bold text-xs hover:brightness-95">−</button>
+                        <span id="speed-display" class="text-xs font-mono font-bold text-ink w-12 text-center">1.5x</span>
+                        <button type="button" onclick="adjustSpeed(0.5)" aria-label="Increase speed"
+                            class="w-6 h-6 flex items-center justify-center rounded-lg bg-surface-muted border border-line text-ink font-bold text-xs hover:brightness-95">+</button>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs" aria-hidden="true">🐢</span>
+                    <input type="range" id="speed-slider" min="0.1" max="50" step="0.1" value="1.5"
+                        oninput="updateSpeed(this.value)" class="wa-range flex-1" aria-label="Animation speed" />
+                    <span class="text-xs" aria-hidden="true">🚀</span>
+                    <input type="number" id="speed-number" min="0.1" max="50" step="0.1" value="1.5"
+                        oninput="updateSpeed(this.value)" aria-label="Speed multiplier"
+                        class="w-12 bg-canvas text-ink text-xs font-mono font-bold border-2 border-line rounded-lg px-1 py-0.5 text-center outline-none focus:border-blue" />
+                </div>
+            </div>
+
+            <!-- Bottom Stage Action Dock -->
+            <div id="stageControlsDock" class="absolute bottom-4 right-4 left-4 sm:left-auto z-20 flex flex-wrap justify-end gap-2 sm:gap-2.5">
+                <button type="button" id="prev-round-btn" onclick="loadPreviousRound()" title="Previous Round (Left Arrow)"
+                    class="hidden btn-chunky bg-card text-ink px-4 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                    <span class="hidden sm:inline">PREV</span>
                 </button>
 
-                <button id="freeze-btn" onclick="toggleFreeze()"
-                    class="hidden btn-chunky bg-white dark:bg-slate-700 !text-blue dark:!text-blue px-6 py-4 rounded-2xl text-xl font-black tracking-wide flex items-center gap-3 hover:scale-105 active:scale-95 shadow-neo">
-                    <i data-lucide="pause" class="w-6 h-6"></i> FREEZE
+                <button type="button" id="speak-btn" onclick="speakCurrentRound()" title="Speak Target (S)"
+                    class="hidden btn-chunky bg-card text-ink px-4 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <i data-lucide="volume-2" class="w-5 h-5 text-orange"></i>
+                    <span class="hidden sm:inline">SPEAK</span>
                 </button>
 
-                <button id="align-btn" onclick="toggleAlign()"
-                    class="hidden btn-chunky bg-white dark:bg-slate-700 !text-green dark:!text-green px-6 py-4 rounded-2xl text-xl font-black tracking-wide flex items-center gap-3 hover:scale-105 active:scale-95 shadow-neo">
-                    <i data-lucide="align-center" class="w-6 h-6"></i> ALIGN
+                <button type="button" id="freeze-btn" onclick="toggleFreeze()" title="Freeze / Resume (Space)"
+                    class="hidden btn-chunky bg-card text-blue-ink px-4 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <i data-lucide="pause" class="w-5 h-5"></i>
+                    <span>FREEZE</span>
                 </button>
 
-                <button id="reveal-btn" onclick="revealWord()"
-                    class="hidden btn-chunky bg-blue text-white dark:text-white px-6 py-4 rounded-2xl text-xl font-black tracking-wide flex items-center gap-3 hover:scale-105 active:scale-95 shadow-neo">
-                    <i data-lucide="eye" class="w-6 h-6"></i> REVEAL
+                <button type="button" id="align-btn" onclick="toggleAlign()" title="Align Upright"
+                    class="hidden btn-chunky bg-card text-green-ink px-4 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <i data-lucide="align-center" class="w-5 h-5"></i>
+                    <span>ALIGN</span>
                 </button>
 
-                <button id="skip-btn" onclick="loadNextRound()"
-                    class="hidden btn-chunky bg-white dark:bg-slate-700 !text-slate-600 dark:!text-slate-300 px-6 py-4 rounded-2xl text-xl font-black tracking-wide flex items-center gap-3 hover:scale-105 active:scale-95 shadow-neo">
-                    NEXT <i data-lucide="chevron-right" class="w-6 h-6"></i>
+                <button type="button" id="reveal-btn" onclick="revealWord()" title="Reveal Answer (Enter / R)"
+                    class="hidden btn-chunky bg-blue text-on-blue px-5 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <i data-lucide="eye" class="w-5 h-5"></i>
+                    <span>REVEAL</span>
                 </button>
 
-                <!-- Hidden by default until played -->
-                <button id="next-round-btn" onclick="loadNextRound()"
-                    class="hidden btn-chunky bg-pink text-white dark:text-white px-8 py-4 rounded-2xl text-xl font-black tracking-wide flex items-center gap-3 hover:scale-105 active:scale-95 shadow-neo">
-                    NEXT <i data-lucide="arrow-right" class="w-6 h-6"></i>
+                <button type="button" id="scramble-btn" onclick="rescrambleRound()" title="Scramble Again"
+                    class="hidden btn-chunky bg-card text-orange-ink px-4 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <i data-lucide="shuffle" class="w-5 h-5"></i>
+                    <span class="hidden sm:inline">SCRAMBLE</span>
+                </button>
+
+                <button type="button" id="skip-btn" onclick="loadNextRound()" title="Next Round (Right Arrow)"
+                    class="hidden btn-chunky bg-card text-ink px-4 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <span class="hidden sm:inline">NEXT</span>
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+
+                <button type="button" id="next-round-btn" onclick="loadNextRound()" title="Next Round (Right Arrow)"
+                    class="hidden btn-chunky bg-pink text-on-pink px-6 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <span>NEXT ROUND</span>
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
                 </button>
             </div>
         </main>
     </div>
 
-    <script>
-        const LS_KEY_WORDS = 'wordAnimatorData_v3';
-        const LS_KEY_PHYSICS = 'wordAnimatorPhysics_v3';
-        const LS_KEY_THEME = 'theme_word-animator';
-        const DB_NAME = 'WordAnimatorDB';
-        const DB_VERSION = 2; // Bumped 1 -> 2 for local_images store
-        const STORE_PRESETS = 'presets';
-        const STORE_SETTINGS = 'settings';
-        const STORE_LOCAL_IMAGES = 'local_images';
-        const WA_IDB_PREFIX = 'kk_idb_img:';
-        const WA_SETS_LS_KEY = 'kk_word_animator_sets_v1';
-
-        let dataBase = null;
-        let currentPresetId = null;
-        const _waRefToData = new Map();
-        const _waDataToRef = new Map();
-        let _waSetsLib = null;
-        let _waIsHydrating = false;
-        let _waHydrateSeq = 0;
-
-        let roundsData = [];
-        let currentRoundIndex = -1;
-        let activeBouncingWords = [];
-        let animationFrameId;
-        let globalSpeedMultiplier = 1.5;
-        let revealEase = 0.1;
-        let isRevealed = false;
-        let isFrozen = false;
-        let isAligned = false;
-        let collisionsEnabled = true;
-        let uploadedImages = [];
-
-        const colors = ['text-pink', 'text-orange', 'text-green', 'text-blue', 'text-slate-800 dark:text-white'];
-        const fontSizes = ["text-5xl md:text-6xl", "text-6xl md:text-7xl", "text-7xl md:text-8xl", "text-8xl md:text-9xl"];
-        const UNIFIED_SIZE_CLASS = "text-6xl md:text-8xl";
-
-        const wordInput = document.getElementById("word-input");
-
-        // ==================== BROADCAST CHANNEL (Student View) ====================
-        const BROADCAST_CHANNEL = 'word-animator-sync';
-        const IS_PLAYER_WINDOW = new URLSearchParams(location.search).has('player');
-        const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(BROADCAST_CHANNEL) : null;
-
-        let _broadcastThrottle = null;
-        let _lastBroadcastTime = 0;
-        let _lastBroadcastRoundIndex = -99; // detect round changes for image delta
-
-        function broadcastState(options = {}) {
-            if (!bc || IS_PLAYER_WINDOW) return;
-            const now = performance.now();
-            const minInterval = options.immediate ? 0 : 16; // 60fps cap
-            if (_broadcastThrottle) clearTimeout(_broadcastThrottle);
-            const doBroadcast = () => { _lastBroadcastTime = performance.now(); _performBroadcast(); };
-            const elapsed = now - _lastBroadcastTime;
-            if (elapsed >= minInterval) { doBroadcast(); }
-            else { _broadcastThrottle = setTimeout(doBroadcast, minInterval - elapsed); }
-        }
-
-        function _performBroadcast() {
-            const roundChanged = currentRoundIndex !== _lastBroadcastRoundIndex;
-            if (roundChanged) _lastBroadcastRoundIndex = currentRoundIndex;
-
-            // Serialise word positions — send imageSrc only when round changes (delta optimize)
-            const words = activeBouncingWords.map(w => ({
-                text: w.isImage ? null : w.element?.textContent || null,
-                isImage: w.isImage,
-                imageSrc: (w.isImage && roundChanged) ? w.imageSrc : undefined,
-                colorClass: w.colorClass || null,
-                sizeClass: isRevealed ? UNIFIED_SIZE_CLASS : (w.sizeClass || null),
-                x: Math.round(w.x),
-                y: Math.round(w.y),
-                currentRotation: +w.currentRotation.toFixed(2),
-                scale: +w.scale.toFixed(3),
-                width: Math.round(w.width),
-                height: Math.round(w.height),
-            }));
-
-            bc.postMessage({
-                type: 'state-update',
-                currentRoundIndex,
-                totalRounds: roundsData.length,
-                isRevealed,
-                isFrozen,
-                isAligned,
-                globalSpeedMultiplier,
-                words,
-                roundChanged,
-            });
-        }
-
-        function broadcastFullState() {
-            _lastBroadcastRoundIndex = -99; // force image resend
-            broadcastState({ immediate: true });
-        }
-
-        // ==================== STUDENT RECEIVER ====================
-        if (bc && IS_PLAYER_WINDOW) {
-            // Image cache keyed by imageSrc to avoid re-creating Image objects
-            const _studentImageCache = new Map();
-
-            bc.onmessage = ({ data }) => {
-                if (data.type !== 'state-update') return;
-
-                // Remove loading overlay on first message
-                if (window._playerRetryInterval) {
-                    clearInterval(window._playerRetryInterval);
-                    window._playerRetryInterval = null;
-                }
-                window._playerLoadingEl?.remove();
-                window._playerLoadingEl = null;
-
-                // Update round counter pill + student toolbar
-                const counter = document.getElementById('round-counter');
-                if (counter) {
-                    counter.innerHTML = data.totalRounds > 0
-                        ? `ROUND <span class="text-blue font-black text-xl md:text-2xl ml-1 px-2 py-0.5 bg-blue/10 rounded-lg">${data.currentRoundIndex + 1}</span> / ${data.totalRounds}`
-                        : `STATUS: <span class="text-slate-500 dark:text-slate-300">READY</span>`;
-                }
-                const studentRound = document.getElementById('student-round-display');
-                if (studentRound && data.totalRounds > 0) {
-                    studentRound.textContent = `${data.currentRoundIndex + 1} / ${data.totalRounds}`;
-                }
-
-                const display = document.getElementById('word-display');
-                if (!display) return;
-
-                // On round change: clear + rebuild word elements
-                if (data.roundChanged) {
-                    display.querySelectorAll('.moving-word, .bouncing-img').forEach(el => el.remove());
-                    const msg = document.getElementById('initial-message');
-                    if (msg) msg.style.display = 'none';
-                    window._studentWordEls = []; // reset element cache
-
-                    data.words.forEach((w, i) => {
-                        let el;
-                        if (w.isImage) {
-                            // Mirror host structure: div.bouncing-img > img
-                            el = document.createElement('div');
-                            el.className = 'bouncing-img flex items-center justify-center';
-                            el.style.position = 'absolute';
-                            el.style.width = '100px';
-                            el.style.height = '100px';
-                            el.style.pointerEvents = 'none';
-                            const imgEl = document.createElement('img');
-                            imgEl.style.width = '100%';
-                            imgEl.style.height = '100%';
-                            imgEl.style.objectFit = 'contain';
-                            imgEl.draggable = false;
-                            const src = w.imageSrc || _studentImageCache.get(i);
-                            if (src) { imgEl.src = src; _studentImageCache.set(i, src); }
-                            el.appendChild(imgEl);
-                        } else {
-                            el = document.createElement('div');
-                            el.className = `moving-word font-heading font-black ${w.sizeClass || UNIFIED_SIZE_CLASS} ${w.colorClass || ''}`;
-                            el.textContent = w.text || '';
-                            el.style.position = 'absolute';
-                            el.style.pointerEvents = 'none';
-                        }
-                        display.appendChild(el);
-                        if (!window._studentWordEls) window._studentWordEls = [];
-                        window._studentWordEls.push(el);
-                    });
-                }
-
-                // Apply positions using same transform model as host: translate + rotate + scale
-                const els = window._studentWordEls || [];
-                data.words.forEach((w, i) => {
-                    const el = els[i];
-                    if (!el) return;
-
-                    // On reveal: reclassify text elements to UNIFIED_SIZE_CLASS (matches host)
-                    if (data.isRevealed && !w.isImage) {
-                        const base = 'moving-word font-heading font-black';
-                        el.className = `${base} ${UNIFIED_SIZE_CLASS} ${w.colorClass || ''}`;
-                    }
-
-                    el.style.left = '0';
-                    el.style.top = '0';
-                    const scale = w.scale !== undefined ? w.scale : 1;
-                    el.style.transform = `translate(${w.x}px, ${w.y}px) rotate(${w.currentRotation}deg) scale(${scale})`;
-
-                    // Refill image src if it arrives late (inner img child of wrapper div)
-                    if (w.isImage && w.imageSrc) {
-                        const innerImg = el.querySelector('img');
-                        if (innerImg && innerImg.src !== w.imageSrc) {
-                            innerImg.src = w.imageSrc;
-                            _studentImageCache.set(i, w.imageSrc);
-                        }
-                    }
-                });
-            };
-        }
-
-        function toggleTheme() {
-            const html = document.documentElement;
-            if (html.classList.contains('dark')) {
-                html.classList.remove('dark');
-                localStorage.setItem(LS_KEY_THEME, 'light');
-            } else {
-                html.classList.add('dark');
-                localStorage.setItem(LS_KEY_THEME, 'dark');
-            }
-        }
-
-        function loadTheme() {
-            const savedTheme = localStorage.getItem(LS_KEY_THEME) || 'light';
-            if (savedTheme === 'dark') document.documentElement.classList.add('dark');
-        }
-
-        // ========== INDEXEDDB & SAVED SETS (KlassKitSets) ==========
-        function openDB() {
-            return new Promise((resolve, reject) => {
-                const request = indexedDB.open(DB_NAME, DB_VERSION);
-                request.onerror = () => reject(request.error);
-                request.onsuccess = () => resolve(request.result);
-                request.onupgradeneeded = (event) => {
-                    const database = event.target.result;
-                    if (!database.objectStoreNames.contains(STORE_PRESETS)) {
-                        const presetsStore = database.createObjectStore(STORE_PRESETS, { keyPath: 'id', autoIncrement: true });
-                        presetsStore.createIndex('name', 'name', { unique: false });
-                        presetsStore.createIndex('updatedAt', 'updatedAt', { unique: false });
-                    }
-                    if (!database.objectStoreNames.contains(STORE_SETTINGS)) {
-                        database.createObjectStore(STORE_SETTINGS, { keyPath: 'key' });
-                    }
-                    if (!database.objectStoreNames.contains(STORE_LOCAL_IMAGES)) {
-                        database.createObjectStore(STORE_LOCAL_IMAGES, { keyPath: 'id' });
-                    }
-                };
-            });
-        }
-
-        async function initDB() {
-            if (dataBase) return dataBase;
-            try {
-                dataBase = await openDB();
-            } catch (e) {
-                console.error('Failed to initialize IndexedDB:', e);
-            }
-            return dataBase;
-        }
-
-        function putWaLocalImage(id, dataUrl) {
-            initDB().then((db) => {
-                if (!db || !db.objectStoreNames.contains(STORE_LOCAL_IMAGES)) return;
-                try {
-                    db.transaction(STORE_LOCAL_IMAGES, 'readwrite').objectStore(STORE_LOCAL_IMAGES).put({ id, dataUrl, updatedAt: Date.now() });
-                } catch (e) {}
-            });
-        }
-
-        async function getWaLocalImage(id) {
-            try {
-                const db = await initDB();
-                if (!db || !db.objectStoreNames.contains(STORE_LOCAL_IMAGES)) return '';
-                return await new Promise((resolve) => {
-                    const req = db.transaction(STORE_LOCAL_IMAGES, 'readonly').objectStore(STORE_LOCAL_IMAGES).get(id);
-                    req.onsuccess = () => resolve((req.result && req.result.dataUrl) || '');
-                    req.onerror = () => resolve('');
-                });
-            } catch (e) {
-                return '';
-            }
-        }
-
-        function externalizeWaImg(val) {
-            if (typeof val !== 'string' || !val) return '';
-            if (val.startsWith('data:')) {
-                const existing = _waDataToRef.get(val);
-                if (existing) return existing;
-                const ref = WA_IDB_PREFIX + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
-                _waDataToRef.set(val, ref);
-                _waRefToData.set(ref, val);
-                putWaLocalImage(ref, val);
-                return ref;
-            }
-            return val;
-        }
-
-        async function hydrateWaImg(val) {
-            if (typeof val !== 'string' || !val) return '';
-            if (val.startsWith('data:')) {
-                externalizeWaImg(val);
-                return val;
-            }
-            if (!val.startsWith(WA_IDB_PREFIX)) return val;
-            const cached = _waRefToData.get(val);
-            if (cached) return cached;
-            const fromDb = await getWaLocalImage(val);
-            if (fromDb) {
-                _waRefToData.set(val, fromDb);
-                _waDataToRef.set(fromDb, val);
-            }
-            return fromDb || '';
-        }
-
-        function externalizeWaImages(list) {
-            if (!Array.isArray(list)) return [];
-            return list.map(externalizeWaImg).filter(Boolean);
-        }
-
-        async function hydrateWaImages(list) {
-            if (!Array.isArray(list)) return [];
-            const out = await Promise.all(list.map(hydrateWaImg));
-            return out.filter(Boolean);
-        }
-
-        function collectWaMediaUrls(list) {
-            const urls = [];
-            (Array.isArray(list) ? list : []).forEach((u) => {
-                if (typeof u === 'string' && u.includes('klasskit-media')) urls.push(u);
-            });
-            return urls;
-        }
-
-        function getAllReferencedWaMediaUrls(excludeSetId) {
-            const refs = new Set();
-            if (_waSetsLib) {
-                _waSetsLib.getSets().forEach((s) => {
-                    if (!s || (excludeSetId != null && s.id === excludeSetId)) return;
-                    collectWaMediaUrls(s.images).forEach((u) => refs.add(u));
-                });
-            }
-            collectWaMediaUrls(uploadedImages).forEach((u) => refs.add(u));
-            return refs;
-        }
-
-        function cleanupOrphanedWaMedia(candidateUrls, excludeSetId) {
-            if (!Array.isArray(candidateUrls) || candidateUrls.length === 0 || typeof deleteMediaFromUrl !== 'function') return;
-            const stillReferenced = getAllReferencedWaMediaUrls(excludeSetId);
-            Array.from(new Set(candidateUrls)).forEach((url) => {
-                if (url && url.includes('klasskit-media') && !stillReferenced.has(url)) {
-                    deleteMediaFromUrl(url).catch((e) => console.warn('Cloud delete failed:', e));
-                }
-            });
-        }
-
-        async function readAllLegacyWaPresets() {
-            const db = await initDB();
-            if (!db || !db.objectStoreNames.contains(STORE_PRESETS)) return [];
-            return new Promise((resolve) => {
-                try {
-                    const req = db.transaction(STORE_PRESETS, 'readonly').objectStore(STORE_PRESETS).getAll();
-                    req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
-                    req.onerror = () => resolve([]);
-                } catch (e) {
-                    resolve([]);
-                }
-            });
-        }
-
-        async function readLegacyWaCurrentId() {
-            const db = await initDB();
-            if (!db || !db.objectStoreNames.contains(STORE_SETTINGS)) return null;
-            return new Promise((resolve) => {
-                try {
-                    const req = db.transaction(STORE_SETTINGS, 'readonly').objectStore(STORE_SETTINGS).get('currentPresetId');
-                    req.onsuccess = () => resolve(req.result?.value ?? null);
-                    req.onerror = () => resolve(null);
-                } catch (e) {
-                    resolve(null);
-                }
-            });
-        }
-
-        function normalizeWaWorkspace(raw) {
-            const src = raw && typeof raw === 'object' ? raw : {};
-            return {
-                content: typeof src.content === 'string' ? src.content : '',
-                images: externalizeWaImages(src.images)
-            };
-        }
-
-        function applyWaWorkspace(wsData) {
-            const norm = normalizeWaWorkspace(wsData);
-            const mySeq = ++_waHydrateSeq;
-            _waIsHydrating = true;
-            try {
-                currentPresetId = _waSetsLib ? (_waSetsLib.getActiveId() || null) : null;
-                if (wordInput) wordInput.value = norm.content || '';
-                uploadedImages = norm.images.map((u) => (u.startsWith(WA_IDB_PREFIX) ? (_waRefToData.get(u) || '') : u)).filter(Boolean);
-                renderImageThumbs();
-            } finally {
-                _waIsHydrating = false;
-            }
-
-            const needsAsync = norm.images.some((u) => u.startsWith(WA_IDB_PREFIX) || u.includes('klasskit-media'));
-            if (needsAsync) {
-                hydrateWaImages(norm.images)
-                    .then((idbHydrated) => resolvePresetImages(idbHydrated))
-                    .then((resolved) => {
-                        if (mySeq !== _waHydrateSeq) return;
-                        _waIsHydrating = true;
-                        try {
-                            uploadedImages = resolved.filter(Boolean);
-                            renderImageThumbs();
-                        } finally {
-                            _waIsHydrating = false;
-                        }
-                    });
-            }
-        }
-
-        function createWaSetsLibrary() {
-            if (!window.KlassKitSets || IS_PLAYER_WINDOW) return null;
-            return window.KlassKitSets.create({
-                id: 'word-animator',
-                appId: 'word-animator',
-                title: 'Animator Presets',
-                accentColor: 'blue',
-                unitLabel: 'round',
-                unitLabelPlural: 'rounds',
-                untitledLabel: 'Untitled Preset',
-                unsavedSessionLabel: 'Unsaved Animator',
-                mountBar: '#sets-library-slot',
-                enableCtrlS: true,
-                storageKey: 'kk_word_animator_workspace_v1',
-                libraryKey: WA_SETS_LS_KEY,
-                metaKey: 'kk_word_animator_meta_v1',
-                cloudToolKey: 'word-animator',
-                useToolSetsTable: true,
-                prepareCloudSet: (s) => ({
-                    ...s,
-                    ...normalizeWaWorkspace(s)
-                }),
-                hydrateCloudSet: (s) => ({
-                    ...s,
-                    ...normalizeWaWorkspace(s)
-                }),
-                onToast: (msg, type) => showToast(msg, type === 'error' ? 'error' : type === 'success' ? 'success' : 'info'),
-                onStateChange: ({ currentId }) => {
-                    currentPresetId = currentId || null;
-                },
-                getWorkspace: () => ({
-                    content: wordInput ? wordInput.value : '',
-                    images: externalizeWaImages(uploadedImages)
-                }),
-                applyWorkspace: (wsData) => applyWaWorkspace(wsData),
-                createBlankWorkspace: () => {
-                    applyWaWorkspace({
-                        content: '',
-                        images: []
-                    });
-                },
-                isWorkspacePristine: (ws) => {
-                    const content = String(ws?.content || '').trim();
-                    const imgs = Array.isArray(ws?.images) ? ws.images : [];
-                    return !content && imgs.length === 0;
-                },
-                serializeSet: (payload, title) => {
-                    const norm = normalizeWaWorkspace(payload);
-                    return {
-                        title,
-                        content: norm.content,
-                        images: norm.images
-                    };
-                },
-                deserializeSet: (rec) => normalizeWaWorkspace(rec),
-                getSetMeta: (rec) => {
-                    const lines = String(rec?.content || '').split('\n').map((l) => l.trim()).filter(Boolean).length;
-                    const imgs = Array.isArray(rec?.images) ? rec.images.length : 0;
-                    if (lines === 0 && imgs > 0) return imgs === 1 ? '1 image' : `${imgs} images`;
-                    return lines === 1 ? '1 round' : `${lines} rounds`;
-                },
-                exportSetPayload: (rawOrWs, title) => {
-                    const norm = normalizeWaWorkspace(rawOrWs);
-                    const exportImgs = norm.images.map((u) => (u.startsWith(WA_IDB_PREFIX) && _waRefToData.has(u) ? _waRefToData.get(u) : u));
-                    return {
-                        app: 'klasskit-word-animator',
-                        version: 2,
-                        title,
-                        content: norm.content,
-                        images: exportImgs
-                    };
-                },
-                importSetPayload: (parsed) => {
-                    if (!parsed || typeof parsed !== 'object' || (typeof parsed.content !== 'string' && !Array.isArray(parsed.images))) {
-                        showToast('Invalid Word Animator backup file', 'error');
-                        return false;
-                    }
-                    applyWaWorkspace(normalizeWaWorkspace(parsed));
-                    return {
-                        title: String(parsed.title || parsed.name || 'Imported Preset').trim() || 'Imported Preset'
-                    };
-                },
-                legacyImport: async ({ currentSets, deletedIds }) => {
-                    const delMap = deletedIds || {};
-                    const existing = Array.isArray(currentSets) ? currentSets : [];
-                    const imported = [];
-
-                    const oldPresets = await readAllLegacyWaPresets();
-                    oldPresets.forEach((p, idx) => {
-                        if (!p || typeof p !== 'object') return;
-                        const legId = 'legacy_wa_' + (p.id != null ? p.id : idx);
-                        if (delMap[legId]) return;
-                        if (existing.some((cs) => cs.id === legId)) return;
-                        const norm = normalizeWaWorkspace(p);
-                        imported.push({
-                            id: legId,
-                            title: String(p.name || p.title || 'Saved Preset').trim() || 'Saved Preset',
-                            content: norm.content,
-                            images: norm.images,
-                            createdAt: Number(p.updatedAt) || Date.now(),
-                            updatedAt: Number(p.updatedAt) || Date.now(),
-                            lastUsed: Number(p.updatedAt) || 0,
-                            usageCount: 0
-                        });
-                    });
-
-                    try {
-                        const savedLsWords = localStorage.getItem(LS_KEY_WORDS);
-                        if (savedLsWords) {
-                            const lsId = 'legacy_wa_ls_default';
-                            if (!delMap[lsId] && !existing.some((cs) => cs.id === lsId) && !imported.some((cs) => cs.id === lsId)) {
-                                imported.push({
-                                    id: lsId,
-                                    title: 'Default',
-                                    content: String(savedLsWords),
-                                    images: [],
-                                    createdAt: Date.now(),
-                                    updatedAt: Date.now(),
-                                    lastUsed: Date.now(),
-                                    usageCount: 0
-                                });
-                            }
-                        }
-                    } catch (e) {}
-
-                    if (imported.length === 0) return null;
-                    const oldActive = await readLegacyWaCurrentId();
-                    const targetLegId = oldActive != null ? ('legacy_wa_' + oldActive) : null;
-                    const activeMatch = (targetLegId && imported.find((s) => s.id === targetLegId)) || imported[0];
-                    return {
-                        sets: imported,
-                        workspace: activeMatch ? normalizeWaWorkspace(activeMatch) : null,
-                        activeId: activeMatch ? activeMatch.id : null
-                    };
-                },
-                parseCloudPayload: (raw) => {
-                    if (!raw || typeof raw !== 'object') return null;
-                    const deletedIds = raw.deletedIds && typeof raw.deletedIds === 'object' ? raw.deletedIds : {};
-                    if (Array.isArray(raw.sets)) {
-                        return {
-                            sets: raw.sets.map((s) => ({ ...s, ...normalizeWaWorkspace(s) })),
-                            deletedIds,
-                            meta: raw.meta || (raw.activeSetId ? { id: raw.activeSetId } : null),
-                            workspace: raw.workspace ? normalizeWaWorkspace(raw.workspace) : null
-                        };
-                    }
-                    if (Array.isArray(raw.presets)) {
-                        const sets = raw.presets.map((p, idx) => {
-                            if (!p || typeof p !== 'object') return null;
-                            const id = p.id != null ? 'legacy_wa_' + p.id : 'legacy_wa_' + idx;
-                            return {
-                                id,
-                                title: String(p.name || p.title || 'Saved Preset').trim() || 'Saved Preset',
-                                ...normalizeWaWorkspace(p),
-                                createdAt: Number(p.updatedAt) || Date.now(),
-                                updatedAt: Number(p.updatedAt) || Date.now()
-                            };
-                        }).filter(Boolean);
-                        const activeId = raw.currentPresetId != null ? 'legacy_wa_' + raw.currentPresetId : null;
-                        return {
-                            sets,
-                            deletedIds,
-                            meta: activeId ? { id: activeId } : null,
-                            workspace: null
-                        };
-                    }
-                    if (raw.workspace || raw.meta || raw.deletedIds) {
-                        return {
-                            sets: [],
-                            deletedIds,
-                            meta: raw.meta || (raw.activeSetId ? { id: raw.activeSetId } : null),
-                            workspace: raw.workspace ? normalizeWaWorkspace(raw.workspace) : null
-                        };
-                    }
-                    return null;
-                },
-                buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
-                    const ws = normalizeWaWorkspace(workspace);
-                    if (useToolSetsTable) {
-                        return {
-                            currentPresetId: meta?.id || null,
-                            workspace: ws,
-                            meta: meta || null,
-                            activeSetId: meta?.id || null,
-                            deletedIds: deletedIds || {},
-                            v: 2
-                        };
-                    }
-                    const cleanSets = (Array.isArray(sets) ? sets : []).map((s) => ({
-                        ...s,
-                        ...normalizeWaWorkspace(s)
-                    }));
-                    return {
-                        presets: cleanSets.map((s) => ({
-                            id: s.id,
-                            name: s.title || 'Untitled Preset',
-                            content: s.content || '',
-                            images: (s.images || []).filter((img) => typeof img === 'string' && !img.startsWith('data:')),
-                            updatedAt: s.updatedAt || Date.now()
-                        })),
-                        currentPresetId: meta?.id || null,
-                        sets: cleanSets,
-                        workspace: ws,
-                        meta: meta || null,
-                        activeSetId: meta?.id || null,
-                        deletedIds: deletedIds || {},
-                        v: 2
-                    };
-                },
-                cloudAdapter: {
-                    deleteSet: async (id, rec) => {
-                        cleanupOrphanedWaMedia(collectWaMediaUrls(rec?.images), id);
-                    }
-                }
-            });
-        }
-
-        // ========== TOAST NOTIFICATIONS ==========
-        function showToast(message, type = 'info', duration = 3000) {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-
-            const colors = {
-                success: 'bg-green text-dark border-green',
-                error: 'bg-pink text-white border-pink',
-                info: 'bg-blue text-white border-blue',
-                warning: 'bg-orange text-dark border-orange'
-            };
-
-            const icons = {
-                success: 'check-circle',
-                error: 'x-circle',
-                info: 'info',
-                warning: 'alert-triangle'
-            };
-
-            toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-neo border-[1px] font-bold text-sm flex items-center gap-2 pointer-events-auto transform transition-all duration-300 translate-y-[-20px] opacity-0`;
-            toast.innerHTML = `<i data-lucide="${icons[type]}" class="w-4 h-4"></i> ${message}`;
-
-            container.appendChild(toast);
-            lucide.createIcons();
-
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-[-20px]', 'opacity-0');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('translate-y-[-20px]', 'opacity-0');
-                setTimeout(() => toast.remove(), 300);
-            }, duration);
-        }
-
-        function showConfirmToast(message, onConfirm) {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-
-            toast.className = 'bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-800 px-4 py-3 rounded-xl shadow-neo-lg border-[1px] border-slate-600 dark:border-slate-300 font-bold text-sm flex items-center gap-3 pointer-events-auto';
-            toast.innerHTML = `
-                <span>${message}</span>
-                <div class="flex gap-2 ml-2">
-                    <button class="confirm-yes px-3 py-1 bg-pink text-white rounded-lg text-xs hover:scale-105 transition-transform">Yes</button>
-                    <button class="confirm-no px-3 py-1 bg-slate-600 text-white rounded-lg text-xs hover:scale-105 transition-transform">No</button>
-                </div>
-            `;
-
-            container.appendChild(toast);
-
-            toast.querySelector('.confirm-yes').onclick = () => {
-                toast.remove();
-                onConfirm();
-            };
-
-            toast.querySelector('.confirm-no').onclick = () => {
-                toast.remove();
-            };
-        }
-
-        function saveWords() {
-            if (!_waIsHydrating && _waSetsLib) {
-                _waSetsLib.markDirty({ syncBar: true });
-            }
-        }
-
-        async function loadWords() {
-            await initDB();
-            _waSetsLib = createWaSetsLibrary();
-            if (_waSetsLib) {
-                _waSetsLib.initLocal();
-                await _waSetsLib.runLegacyImport();
-                _waSetsLib.renderBar();
-                await _waSetsLib.syncFromCloud();
-            }
-            const savedPhysics = localStorage.getItem(LS_KEY_PHYSICS);
-            if (savedPhysics !== null) {
-                collisionsEnabled = savedPhysics === 'true';
-                document.getElementById('collision-toggle').checked = collisionsEnabled;
-            }
-        }
-
-        function updatePhysicsSetting() {
-            collisionsEnabled = document.getElementById('collision-toggle').checked;
-            localStorage.setItem(LS_KEY_PHYSICS, collisionsEnabled);
-        }
-
-        function updateSpeed(val) {
-            const v = parseFloat(val);
-            globalSpeedMultiplier = Math.max(0.1, Math.min(50, v));
-            const slider = document.getElementById('speed-slider');
-            const num = document.getElementById('speed-number');
-            const disp = document.getElementById('speed-display');
-            if (slider && Math.abs(parseFloat(slider.value) - globalSpeedMultiplier) > 0.01) slider.value = globalSpeedMultiplier;
-            if (num && Math.abs(parseFloat(num.value) - globalSpeedMultiplier) > 0.01) num.value = globalSpeedMultiplier;
-            if (disp) disp.innerText = globalSpeedMultiplier.toFixed(1) + 'x';
-        }
-
-        function adjustSpeed(delta) {
-            updateSpeed(globalSpeedMultiplier + delta);
-        }
-
-        // ========== IMAGE UPLOAD (Supabase Bucket) ==========
-        async function resolvePresetImages(images) {
-            if (!images || images.length === 0) return [];
-            const resolved = await Promise.all(
-                images.map(async url => {
-                    try { return await resolveMediaUrl(url); }
-                    catch (e) { console.warn('Failed to resolve image URL:', e); return url; }
-                })
-            );
-            return resolved;
-        }
-
-        async function handleImageUpload(files) {
-            if (!files || files.length === 0) return;
-
-            const user = typeof getCloudUser === 'function' ? await getCloudUser() : null;
-            const canUpload = Boolean(user) && (typeof isSandbox !== 'function' || !isSandbox());
-            showToast(canUpload ? 'Uploading images...' : 'Adding images...', 'info');
-            for (const file of files) {
-                try {
-                    if (canUpload) {
-                        const url = await uploadMedia(file, 'word-animator', currentPresetId || 'workspace');
-                        uploadedImages.push(url);
-                    } else {
-                        const dataUrl = await new Promise((resolve, reject) => {
-                            const reader = new FileReader();
-                            reader.onload = (e) => resolve(e.target.result);
-                            reader.onerror = reject;
-                            reader.readAsDataURL(file);
-                        });
-                        uploadedImages.push(dataUrl);
-                    }
-                } catch (e) {
-                    console.error('Image upload failed:', e);
-                    showToast('Upload failed: ' + e.message, 'error');
-                }
-            }
-            renderImageThumbs();
-            document.getElementById('img-upload').value = '';
-            saveWords();
-        }
-
-        async function clearImages() {
-            const oldUrls = collectWaMediaUrls(uploadedImages);
-            uploadedImages = [];
-            renderImageThumbs();
-            saveWords();
-            cleanupOrphanedWaMedia(oldUrls, null);
-        }
-
-        function renderImageThumbs() {
-            const container = document.getElementById('img-thumb-container');
-            const count = document.getElementById('img-count');
-            const clearBtn = document.getElementById('clear-img-btn');
-            if (!container) return;
-            container.innerHTML = '';
-            if (uploadedImages.length === 0) {
-                container.classList.add('hidden');
-                if (clearBtn) clearBtn.classList.add('hidden');
-                if (count) count.innerText = '0 images';
-                return;
-            }
-            container.classList.remove('hidden');
-            if (clearBtn) clearBtn.classList.remove('hidden');
-            if (count) count.innerText = `${uploadedImages.length} image${uploadedImages.length > 1 ? 's' : ''}`;
-            uploadedImages.forEach(url => {
-                const img = document.createElement('img');
-                img.src = url;
-                img.className = 'img-thumb';
-                container.appendChild(img);
-            });
-        }
-
-        function formatList() {
-            const csvInput = document.getElementById('csv-input').value;
-            if (!csvInput.trim()) return;
-            const words = csvInput.split(',').map(word => word.trim()).filter(word => word.length > 0);
-            const formattedText = words.map(word => {
-                const cleaned = word.replace(/\s/g, '');
-                // Use Array.from to properly handle emojis (surrogate pairs)
-                const chars = Array.from(cleaned);
-                // Only uppercase plain letters, preserve emojis/symbols
-                return chars.map(ch => /[a-zA-Z]/.test(ch) ? ch.toUpperCase() : ch).join(',');
-            }).join('\n');
-            wordInput.value = formattedText;
-            saveWords(formattedText);
-        }
-
-        class BouncingWord {
-            constructor(text, containerWidth, containerHeight, imgSrc = null) {
-                this.element = document.createElement("div");
-                this.isImage = !!imgSrc;
-                const initialRotate = Math.floor(Math.random() * 20) - 10;
-
-                if (this.isImage) {
-                    this.imageSrc = imgSrc;
-                    const img = document.createElement("img");
-                    img.src = imgSrc;
-                    img.draggable = false;
-                    img.style.width = "100%";
-                    img.style.height = "100%";
-                    img.style.objectFit = "contain";
-                    this.element.appendChild(img);
-                    this.element.className = "bouncing-img flex items-center justify-center";
-                    this.element.style.width = "100px";
-                    this.element.style.height = "100px";
-                } else {
-                    this.element.textContent = text;
-                    this.colorClass = colors[Math.floor(Math.random() * colors.length)];
-                    this.sizeClass = fontSizes[Math.floor(Math.random() * fontSizes.length)];
-                    this.element.className = `moving-word font-heading font-black ${this.colorClass} ${this.sizeClass}`;
-                }
-                this.element.style.opacity = '0';
-
-                document.getElementById("word-display").appendChild(this.element);
-
-                this.width = this.element.offsetWidth;
-                this.height = this.element.offsetHeight;
-
-                this.mass = (this.width * this.height) / 500;
-
-                this.x = Math.random() * (containerWidth - this.width);
-                this.y = Math.random() * (containerHeight - this.height);
-                this.targetX = 0;
-                this.targetY = 0;
-
-                const angle = Math.random() * Math.PI * 2;
-                this.vx = Math.cos(angle);
-                this.vy = Math.sin(angle);
-
-                this.currentRotation = initialRotate;
-                this.angularVelocity = (Math.random() - 0.5) * 2;
-                this.scale = 1;
-                this.targetScale = 1;
-
-                this.updatePosition();
-
-                requestAnimationFrame(() => {
-                    this.element.style.opacity = '1';
-                });
-            }
-
-            get center() {
-                return {
-                    x: this.x + this.width / 2,
-                    y: this.y + this.height / 2
-                };
-            }
-
-            update(containerWidth, containerHeight) {
-                if (isRevealed) {
-                    const ease = revealEase;
-                    this.x += (this.targetX - this.x) * ease;
-                    this.y += (this.targetY - this.y) * ease;
-                    this.currentRotation += (0 - this.currentRotation) * ease;
-                    this.scale += (1 - this.scale) * ease;
-                } else if (!isFrozen) {
-                    this.x += this.vx * globalSpeedMultiplier;
-                    this.y += this.vy * globalSpeedMultiplier;
-                    this.currentRotation += this.angularVelocity * (globalSpeedMultiplier * 0.5);
-                    this.angularVelocity *= 0.99;
-
-                    if (this.x <= 0) {
-                        this.x = 0; this.vx *= -1;
-                        this.onBounce('wall-x');
-                    } else if (this.x + this.width >= containerWidth) {
-                        this.x = containerWidth - this.width; this.vx *= -1;
-                        this.onBounce('wall-x');
-                    }
-
-                    if (this.y <= 0) {
-                        this.y = 0; this.vy *= -1;
-                        this.onBounce('wall-y');
-                    } else if (this.y + this.height >= containerHeight) {
-                        this.y = containerHeight - this.height; this.vy *= -1;
-                        this.onBounce('wall-y');
-                    }
-
-                    this.scale += (this.targetScale - this.scale) * 0.15;
-                } else {
-                    this.scale += (this.targetScale - this.scale) * 0.15;
-                }
-                this.updatePosition();
-            }
-
-            onBounce(type) {
-                this.scale = 0.85;
-                this.angularVelocity += (Math.random() - 0.5) * 5;
-            }
-
-            updatePosition() {
-                this.element.style.transform = `translate(${this.x}px, ${this.y}px) rotate(${this.currentRotation}deg) scale(${this.scale})`;
-            }
-        }
-
-        function handleCollisions() {
-            if (isRevealed || !collisionsEnabled) return;
-
-            for (let i = 0; i < activeBouncingWords.length; i++) {
-                for (let j = i + 1; j < activeBouncingWords.length; j++) {
-                    const b1 = activeBouncingWords[i];
-                    const b2 = activeBouncingWords[j];
-
-                    const dx = b2.center.x - b1.center.x;
-                    const dy = b2.center.y - b1.center.y;
-
-                    const combinedHalfWidth = (b1.width + b2.width) / 2;
-                    const combinedHalfHeight = (b1.height + b2.height) / 2;
-
-                    const overlapX = combinedHalfWidth - Math.abs(dx);
-                    const overlapY = combinedHalfHeight - Math.abs(dy);
-
-                    if (overlapX > 0 && overlapY > 0) {
-                        let nx, ny, overlap;
-
-                        if (overlapX < overlapY) {
-                            overlap = overlapX;
-                            nx = dx > 0 ? 1 : -1;
-                            ny = 0;
-                        } else {
-                            overlap = overlapY;
-                            nx = 0;
-                            ny = dy > 0 ? 1 : -1;
-                        }
-
-                        const totalMass = b1.mass + b2.mass;
-                        const m1Ratio = b2.mass / totalMass;
-                        const m2Ratio = b1.mass / totalMass;
-
-                        b1.x -= nx * overlap * m1Ratio;
-                        b1.y -= ny * overlap * m1Ratio;
-                        b2.x += nx * overlap * m2Ratio;
-                        b2.y += ny * overlap * m2Ratio;
-
-                        const rvx = b2.vx - b1.vx;
-                        const rvy = b2.vy - b1.vy;
-                        const velAlongNormal = rvx * nx + rvy * ny;
-
-                        if (velAlongNormal > 0) continue;
-
-                        const e = 0.95;
-                        let jImpulse = -(1 + e) * velAlongNormal;
-                        jImpulse /= (1 / b1.mass + 1 / b2.mass);
-
-                        const impulseX = jImpulse * nx;
-                        const impulseY = jImpulse * ny;
-
-                        b1.vx -= (1 / b1.mass) * impulseX;
-                        b1.vy -= (1 / b1.mass) * impulseY;
-                        b2.vx += (1 / b2.mass) * impulseX;
-                        b2.vy += (1 / b2.mass) * impulseY;
-
-                        const tangentX = -ny;
-                        const tangentY = nx;
-                        const tanVel = rvx * tangentX + rvy * tangentY;
-
-                        b1.angularVelocity -= tanVel * 0.1;
-                        b2.angularVelocity += tanVel * 0.1;
-
-                        b1.onBounce('word');
-                        b2.onBounce('word');
-                    }
-                }
-            }
-        }
-
-        function calculateRevealPositions() {
-            const container = document.getElementById("word-display");
-            const containerW = container.clientWidth;
-            const containerH = container.clientHeight;
-            const gap = 16; // Add a bit more gap
-
-            let currentLine = [];
-            let allLines = [];
-            let currentLineWidth = 0;
-            const maxLineWidth = containerW * 0.85;
-
-            activeBouncingWords.forEach(wordObj => {
-                if (currentLineWidth + wordObj.width > maxLineWidth && currentLine.length > 0) {
-                    allLines.push({ words: currentLine, width: currentLineWidth - gap });
-                    currentLine = [];
-                    currentLineWidth = 0;
-                }
-                currentLine.push(wordObj);
-                currentLineWidth += wordObj.width + gap;
-            });
-            if (currentLine.length > 0) allLines.push({ words: currentLine, width: currentLineWidth - gap });
-
-            const maxLineHeight = activeBouncingWords.reduce((max, w) => Math.max(max, w.height), 0);
-            const totalBlockHeight = (allLines.length * maxLineHeight) + ((allLines.length - 1) * gap);
-            let startY = (containerH - totalBlockHeight) / 2;
-
-            allLines.forEach(line => {
-                let startX = (containerW - line.width) / 2;
-                line.words.forEach(wordObj => {
-                    wordObj.targetX = startX;
-                    wordObj.targetY = startY;
-                    startX += wordObj.width + gap;
-                });
-                startY += maxLineHeight + gap;
-            });
-        }
-
-        function revealWord() {
-            if (activeBouncingWords.length === 0) return;
-
-            // Remove all custom sizing and add unified size before computing target positions
-            const measureGhost = (text) => {
-                const span = document.createElement('div');
-                span.textContent = text;
-                span.className = `moving-word font-heading font-black ${UNIFIED_SIZE_CLASS}`;
-                span.style.visibility = 'hidden';
-                span.style.position = 'absolute';
-                document.body.appendChild(span);
-                const w = span.offsetWidth;
-                const h = span.offsetHeight;
-                document.body.removeChild(span);
-                return { w, h };
-            };
-
-            activeBouncingWords.forEach(word => {
-                if (word.isImage) return; // skip images
-                const dim = measureGhost(word.element.textContent);
-                word.width = dim.w;
-                word.height = dim.h;
-
-                // Clear any layout size classes and inject unified class size
-                word.element.className = word.element.className.replace(/text-\w+( md:text-\w+)?/g, '').trim() + ' ' + UNIFIED_SIZE_CLASS;
-            });
-
-            isRevealed = true;
-            isFrozen = false;
-            isAligned = false;
-            calculateRevealPositions();
-            broadcastState({ immediate: true });
-
-            document.getElementById('reveal-btn').classList.add('hidden');
-            document.getElementById('skip-btn').classList.add('hidden');
-            document.getElementById('freeze-btn').classList.add('hidden');
-            document.getElementById('align-btn').classList.add('hidden');
-            document.getElementById('next-round-btn').classList.remove('hidden');
-            document.getElementById('speed-control-display').classList.add('opacity-50', 'pointer-events-none');
-        }
-
-        function gameLoop() {
-            const container = document.getElementById("word-display");
-            if (!container) return;
-            const w = container.clientWidth;
-            const h = container.clientHeight;
-
-            handleCollisions();
-            activeBouncingWords.forEach(word => word.update(w, h));
-            broadcastState(); // throttled to 60fps
-            animationFrameId = requestAnimationFrame(gameLoop);
-        }
-
-        function loadRound(index) {
-            if (animationFrameId) cancelAnimationFrame(animationFrameId);
-            const display = document.getElementById("word-display");
-            display.querySelectorAll('.moving-word, .bouncing-img').forEach(el => el.remove());
-            const initialMsg = document.getElementById("initial-message");
-            if (initialMsg) initialMsg.style.display = 'none';
-            activeBouncingWords = [];
-            if (!roundsData.length && !uploadedImages.length) return;
-
-            let nextIndex = index;
-            if (roundsData.length && nextIndex >= roundsData.length) nextIndex = 0;
-            currentRoundIndex = nextIndex;
-
-            const words = roundsData[currentRoundIndex] || [];
-            isRevealed = false;
-            isFrozen = false;
-            isAligned = false;
-
-            document.getElementById('reveal-btn').classList.remove('hidden');
-            document.getElementById('skip-btn').classList.remove('hidden');
-            document.getElementById('prev-round-btn').classList.remove('hidden');
-            document.getElementById('freeze-btn').classList.remove('hidden');
-            document.getElementById('align-btn').classList.add('hidden');
-            document.getElementById('next-round-btn').classList.add('hidden');
-            document.getElementById('speed-control-display').classList.remove('opacity-50', 'pointer-events-none');
-
-            const status = document.getElementById("round-counter");
-            const totalRounds = Math.max(1, roundsData.length);
-            status.innerHTML = `ROUND <span class="text-blue font-black text-xl md:text-2xl ml-1 px-2 py-0.5 bg-blue/10 rounded-lg">${currentRoundIndex + 1}</span> / ${totalRounds}`;
-
-            words.forEach((text) => {
-                activeBouncingWords.push(new BouncingWord(text, display.clientWidth, display.clientHeight));
-            });
-            uploadedImages.forEach(url => {
-                activeBouncingWords.push(new BouncingWord(null, display.clientWidth, display.clientHeight, url));
-            });
-            broadcastFullState(); // notify student of new round before animation starts
-            gameLoop();
-        }
-
-        function parseAndLoadRounds() {
-            const input = wordInput.value;
-            const lines = input.split("\n").map((l) => l.trim()).filter((l) => l.length > 0);
-            roundsData = lines.map((line) => line.split(",").map((w) => w.trim()).filter((w) => w.length > 0)).filter((r) => r.length > 0);
-            // Allow images-only play: create a dummy round if images exist but no words
-            if (!roundsData.length && uploadedImages.length > 0) {
-                roundsData = [[]];
-            }
-            if (!roundsData.length && !uploadedImages.length) return;
-
-            if (window.innerWidth < 768) toggleControlPanel(true);
-            currentRoundIndex = -1;
-            loadNextRound();
-        }
-
-        function loadNextRound() {
-            if (!roundsData.length && !uploadedImages.length) return;
-            loadRound(currentRoundIndex + 1);
-        }
-
-        function loadPreviousRound() {
-            if (!roundsData.length && !uploadedImages.length) return;
-            let prevIndex = currentRoundIndex - 1;
-            if (prevIndex < 0) prevIndex = Math.max(0, roundsData.length - 1);
-            loadRound(prevIndex);
-        }
-
-        function toggleFreeze() {
-            if (isRevealed || activeBouncingWords.length === 0) return;
-            isFrozen = !isFrozen;
-            broadcastState({ immediate: true });
-            const btn = document.getElementById('freeze-btn');
-            const alignBtn = document.getElementById('align-btn');
-            if (isFrozen) {
-                btn.innerHTML = '<i data-lucide="play" class="w-6 h-6"></i> RESUME';
-                btn.classList.remove('!text-blue', 'dark:!text-blue');
-                btn.classList.add('!text-orange', 'dark:!text-orange');
-                alignBtn.classList.remove('hidden');
-            } else {
-                btn.innerHTML = '<i data-lucide="pause" class="w-6 h-6"></i> FREEZE';
-                btn.classList.remove('!text-orange', 'dark:!text-orange');
-                btn.classList.add('!text-blue', 'dark:!text-blue');
-                alignBtn.classList.add('hidden');
-                isAligned = false;
-            }
-            lucide.createIcons();
-        }
-
-        function toggleAlign() {
-            if (!isFrozen || isRevealed) return;
-            isAligned = !isAligned;
-            broadcastState({ immediate: true });
-            activeBouncingWords.forEach(word => {
-                if (isAligned) {
-                    word.savedRotation = word.currentRotation;
-                    word.currentRotation = 0;
-                    word.angularVelocity = 0;
-                } else {
-                    word.currentRotation = word.savedRotation ?? word.currentRotation;
-                }
-            });
-            const btn = document.getElementById('align-btn');
-            if (isAligned) {
-                btn.innerHTML = '<i data-lucide="rotate-3d" class="w-6 h-6"></i> ROTATE';
-            } else {
-                btn.innerHTML = '<i data-lucide="align-center" class="w-6 h-6"></i> ALIGN';
-            }
-            lucide.createIcons();
-        }
-
-        function toggleControlPanel(forceHide = false) {
-            const controls = document.getElementById('controls');
-            const isCurrentlyHidden = window.innerWidth >= 768
-                ? controls.classList.contains('hidden-panel-desktop')
-                : controls.classList.contains('hidden-panel-mobile');
-            if (forceHide || !isCurrentlyHidden) {
-                controls.classList.add('hidden-panel-mobile', 'hidden-panel-desktop');
-            } else {
-                controls.classList.remove('hidden-panel-mobile', 'hidden-panel-desktop');
-            }
-            setTimeout(() => window.dispatchEvent(new Event('resize')), 350);
-        }
-
-        window.addEventListener('resize', () => {
-            const controls = document.getElementById('controls');
-            if (window.innerWidth >= 768) controls.classList.remove('hidden-panel-mobile');
-            else controls.classList.remove('hidden-panel-desktop');
-            if (isRevealed) calculateRevealPositions();
-        });
-
-        async function init() {
-            if (IS_PLAYER_WINDOW) {
-                // ── STUDENT WINDOW ──
-                document.documentElement.classList.add('player-mode');
-                document.title = 'Student View | Word Animator';
-
-                // Hide teacher-only chrome
-                document.getElementById('controls')?.style.setProperty('display', 'none');
-                document.getElementById('btn-open-player')?.style.setProperty('display', 'none');
-                document.getElementById('speed-control-display')?.style.setProperty('display', 'none');
-
-                // Show student toolbar
-                document.getElementById('player-toolbar')?.classList.remove('hidden');
-
-                // Restore theme only
-                loadTheme();
-
-                // Loading overlay
-                const loadingEl = document.createElement('div');
-                loadingEl.id = 'player-loading';
-                loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-white/95 dark:bg-slate-900/95 border-2 border-dark dark:border-white/20 rounded-full shadow-neo backdrop-blur-sm';
-                loadingEl.innerHTML = `
-                    <svg class="w-4 h-4 text-blue animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg>
-                    <span class="font-heading font-bold text-xs text-slate-500 uppercase tracking-widest">Connecting to teacher...</span>`;
-                document.body.appendChild(loadingEl);
-                window._playerLoadingEl = loadingEl;
-
-                // Ping host until first state-update arrives
-                const ping = () => bc?.postMessage({ type: 'player-ready' });
-                ping();
-                window._playerRetryInterval = setInterval(ping, 2000);
-
-                lucide.createIcons();
-                return;
-            }
-
-            // ── HOST WINDOW ──
-            await requireAuth();
-
-            loadTheme();
-
-            await loadWords();
-            wordInput.addEventListener('input', (e) => saveWords(e.target.value));
-            updateSpeed(document.getElementById('speed-slider').value);
-            lucide.createIcons();
-            if (window.innerWidth < 768) toggleControlPanel(true);
-
-            // Respond to student-ready pings
-            if (bc) {
-                bc.onmessage = (evt) => {
-                    if (evt.data?.type === 'player-ready') broadcastFullState();
-                };
-            }
-
-            // Wire the Open Student View button
-            document.getElementById('btn-open-player')?.addEventListener('click', () => {
-                window.open(
-                    location.pathname + '?player=1',
-                    'word-animator-student-view',
-                    'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no'
-                );
-            });
-        }
-
-        init();
-    </script>
-
-    <!-- Student Toolbar (shown only in student window) -->
-    <div id="player-toolbar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-white/95 dark:bg-slate-900/95 border-2 border-dark dark:border-white/20 rounded-2xl shadow-neo backdrop-blur-sm">
-        <span class="font-heading font-bold text-xs uppercase tracking-widest text-slate-400">Student View</span>
-        <div class="w-px h-5 bg-slate-300 dark:bg-white/20"></div>
-        <span id="student-round-display" class="font-mono text-sm font-bold text-dark dark:text-slate-200">— / —</span>
+    <!-- Student Toolbar (shown only in ?player=1 Student View) -->
+    <div id="player-toolbar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-2.5 bg-card border-2 border-line rounded-2xl shadow-hard-md">
+        <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink-muted">Student View</span>
+        <div class="w-px h-4 bg-line-muted"></div>
+        <span id="student-round-display" class="font-mono text-sm font-bold text-ink">— / —</span>
+        <span id="student-timer-display" class="hidden font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-orange text-on-orange border border-line">00:30</span>
     </div>
 
 </body>
