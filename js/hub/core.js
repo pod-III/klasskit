@@ -441,6 +441,99 @@ const Theme = {
       return Number(a.label.includes(' ')) - Number(b.label.includes(' '));
     }),
 
+  _transitionTimers: {
+    settle: null,
+    hide: null,
+    raf1: null,
+    raf2: null
+  },
+
+  _cancelPendingTransition() {
+    const t = this._transitionTimers;
+    if (t.settle) { clearTimeout(t.settle); t.settle = null; }
+    if (t.hide) { clearTimeout(t.hide); t.hide = null; }
+    if (t.raf1) { cancelAnimationFrame(t.raf1); t.raf1 = null; }
+    if (t.raf2) { cancelAnimationFrame(t.raf2); t.raf2 = null; }
+  },
+
+  _getThemeMeta(themeId, isDark) {
+    const themes = window.KlassKitTheme?.THEMES || this.colorThemes || [];
+    const found = themes.find(t => t.id === themeId) || themes[0];
+    return {
+      label: found?.label || 'Theme',
+      modeLabel: isDark ? 'Blackboard Mode' : 'Daylight Mode',
+      swatches: Array.isArray(found?.swatches) ? found.swatches.slice(0, 3) : []
+    };
+  },
+
+  _runWithLoader(meta, applyFn) {
+    const loader = document.getElementById('hub-theme-loader');
+    if (!loader) {
+      applyFn();
+      return;
+    }
+
+    this._cancelPendingTransition();
+
+    const titleEl = document.getElementById('hub-theme-loader-title');
+    const subtitleEl = document.getElementById('hub-theme-loader-subtitle');
+    const swatchesEl = document.getElementById('hub-theme-loader-swatches');
+
+    if (titleEl) titleEl.textContent = `Applying ${meta.label}…`;
+    if (subtitleEl) subtitleEl.textContent = `${meta.modeLabel} · Syncing workspace`;
+    if (swatchesEl) {
+      swatchesEl.innerHTML = '';
+      (meta.swatches || []).forEach((hex) => {
+        const dot = document.createElement('span');
+        dot.className = 'w-3 h-3 rounded-full border-[1.5px] border-line inline-block';
+        dot.style.backgroundColor = hex;
+        swatchesEl.appendChild(dot);
+      });
+    }
+
+    const root = document.documentElement;
+    root.classList.add('theme-switching');
+    loader.classList.remove('hidden', 'is-fading');
+    loader.setAttribute('aria-hidden', 'false');
+
+    applyFn();
+
+    const reducedMotion = root.classList.contains('reduce-motion') ||
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    const minWaitMs = reducedMotion ? 40 : 280;
+    const fadeMs = reducedMotion ? 20 : 210;
+
+    let framesDone = false;
+    let timerDone = false;
+
+    const finish = () => {
+      if (!framesDone || !timerDone) return;
+      root.classList.remove('theme-switching');
+      loader.classList.add('is-fading');
+      loader.setAttribute('aria-hidden', 'true');
+      this._transitionTimers.hide = setTimeout(() => {
+        loader.classList.add('hidden');
+        loader.classList.remove('is-fading');
+        this._transitionTimers.hide = null;
+      }, fadeMs);
+    };
+
+    this._transitionTimers.raf1 = requestAnimationFrame(() => {
+      this._transitionTimers.raf1 = null;
+      this._transitionTimers.raf2 = requestAnimationFrame(() => {
+        this._transitionTimers.raf2 = null;
+        framesDone = true;
+        finish();
+      });
+    });
+
+    this._transitionTimers.settle = setTimeout(() => {
+      this._transitionTimers.settle = null;
+      timerDone = true;
+      finish();
+    }, minWaitMs);
+  },
+
   load() {
     if (window.KlassKitTheme?.applyMode) {
       window.KlassKitTheme.applyMode(undefined, true);
@@ -456,14 +549,24 @@ const Theme = {
 
   setDark(isDark) {
     const nextDark = Boolean(isDark);
-    Storage.set(CONFIG.storageKeys.theme, nextDark ? 'dark' : 'light');
-    if (window.KlassKitTheme?.setDark) {
-      window.KlassKitTheme.setDark(nextDark);
-    } else {
-      document.documentElement.classList.toggle('dark', nextDark);
+    const currentDark = document.documentElement.classList.contains('dark');
+    const apply = () => {
+      Storage.set(CONFIG.storageKeys.theme, nextDark ? 'dark' : 'light');
+      if (window.KlassKitTheme?.setDark) {
+        window.KlassKitTheme.setDark(nextDark);
+      } else {
+        document.documentElement.classList.toggle('dark', nextDark);
+      }
+      this.syncAllIframes();
+      window.SettingsModal?.syncControls?.();
+    };
+
+    if (nextDark === currentDark) {
+      apply();
+      return;
     }
-    this.syncAllIframes();
-    window.SettingsModal?.syncControls?.();
+
+    this._runWithLoader(this._getThemeMeta(this.getColorTheme(), nextDark), apply);
   },
 
   toggle() {
@@ -501,15 +604,27 @@ const Theme = {
     const valid = window.KlassKitTheme?.normalizeThemeId
       ? window.KlassKitTheme.normalizeThemeId(themeId, false)
       : (this.colorThemes.some(t => t.id === themeId) ? themeId : fallback);
-    Storage.set(CONFIG.storageKeys.colorTheme, valid);
-    if (window.KlassKitTheme?.setColorTheme) {
-      window.KlassKitTheme.setColorTheme(valid);
-    } else {
-      this.loadColorTheme();
+    const current = this.getColorTheme();
+
+    const apply = () => {
+      Storage.set(CONFIG.storageKeys.colorTheme, valid);
+      if (window.KlassKitTheme?.setColorTheme) {
+        window.KlassKitTheme.setColorTheme(valid);
+      } else {
+        this.loadColorTheme();
+      }
+      this.syncAllIframes();
+      window.SettingsModal?.syncControls?.();
+      window.ThemePicker?.sync?.();
+    };
+
+    if (valid === current) {
+      apply();
+      return;
     }
-    this.syncAllIframes();
-    window.SettingsModal?.syncControls?.();
-    window.ThemePicker?.sync?.();
+
+    const isDark = document.documentElement.classList.contains('dark');
+    this._runWithLoader(this._getThemeMeta(valid, isDark), apply);
   },
 
   syncToIframe(iframe) {

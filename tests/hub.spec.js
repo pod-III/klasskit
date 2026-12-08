@@ -194,4 +194,36 @@ test.describe('KlassKit Hub & Landing', () => {
 
     errors.assertClean(expect);
   });
+
+  test('shows theme transition buffer overlay during theme changes and hides once settled', async ({ page }) => {
+    const errors = trackErrors(page);
+    await setupTestEnv(page, {
+      storage: {
+        klasskit_colorTheme: JSON.stringify('nusantara'),
+        theme_hub: JSON.stringify('light'),
+      },
+    });
+
+    await page.goto('/hub.html', { waitUntil: 'domcontentloaded' });
+    const loader = page.locator('#hub-theme-loader');
+    await expect(loader).toBeHidden();
+
+    // Switching color theme shows the buffer immediately and dismisses it after settling
+    await page.evaluate(() => Theme.setColorTheme('rainbow'));
+    await expect(loader).toBeVisible();
+    await expect(loader).toContainText('Applying Rainbow');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'rainbow');
+    await expect(loader).toBeHidden({ timeout: 5000 });
+    await expect(page.locator('html')).not.toHaveClass(/theme-switching/);
+
+    // Toggling Blackboard Mode also triggers the buffer and settles cleanly
+    await page.locator('button[aria-label="Toggle Blackboard Mode"]').click();
+    await expect(loader).toBeVisible();
+    await expect(loader).toContainText('Blackboard Mode');
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect(loader).toBeHidden({ timeout: 5000 });
+    await expect(page.locator('html')).not.toHaveClass(/theme-switching/);
+
+    errors.assertClean(expect);
+  });
 });

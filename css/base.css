@@ -1852,3 +1852,30 @@ body.game-modal-open .bottom-nav {
     border: 1px solid black;
   }
 }
+
+/* ============================================
+   11. THEME TRANSITION BUFFER
+   ============================================ */
+
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition-duration: 0.01ms !important;
+}
+
+#hub-theme-loader {
+  background: var(--backdrop-bg, rgb(15 23 42 / 0.55));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 1;
+  transition: opacity 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#hub-theme-loader.is-fading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+html.reduce-motion #hub-theme-loader {
+  transition-duration: 0.01ms !important;
+}

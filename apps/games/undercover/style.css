@@ -1,0 +1,164 @@
+/* ============================================
+   UNDERCOVER - Social Deduction ESL Game
+   KlassKit Editorial Soft Brutalism + Glassmorphism
+   ============================================ */
+
+.is-hidden {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+.glass-topbar {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 3px solid var(--border-primary);
+}
+
+.glass-surface {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 3px solid var(--border-primary);
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-xl);
+}
+
+.dark .glass-surface {
+  background: rgb(var(--surface-card-rgb) / 0.88);
+}
+
+body.is-stage-fullscreen #stageMain {
+  padding: 0.75rem 1.25rem;
+}
+
+/* --- Custom Scrollbar --- */
+.uc-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.uc-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.uc-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-muted, rgb(var(--border-primary-rgb) / 0.28));
+  border-radius: 999px;
+}
+
+/* --- Player Roster Chips --- */
+.uc-student-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: var(--surface-card);
+  border: 2.5px solid var(--border-primary);
+  border-radius: 0.85rem;
+  padding: 0.45rem 0.65rem;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.uc-student-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-blue);
+}
+
+/* --- Debate Player Cards --- */
+.uc-player-card {
+  position: relative;
+  background: var(--surface-card);
+  border: 3px solid var(--border-primary);
+  border-radius: 1.25rem;
+  padding: 1rem 0.85rem;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, opacity 0.2s ease;
+}
+
+.uc-player-card:not(.is-out):hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.uc-player-card.is-starter {
+  border-color: var(--color-green);
+  box-shadow: 0 0 0 2px rgb(var(--color-green-rgb) / 0.3), var(--shadow-md);
+}
+
+.uc-player-card.is-out {
+  opacity: 0.5;
+  filter: grayscale(0.75);
+  background: var(--surface-muted);
+  box-shadow: none;
+  transform: scale(0.97);
+}
+
+/* --- Secret Word Card --- */
+.uc-secret-box {
+  background: var(--surface-card);
+  border: 4px solid var(--border-primary);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-lg);
+  transform: rotate(-1.2deg);
+}
+
+/* --- Teacher View Blur Shield --- */
+.uc-teacher-shield {
+  filter: blur(10px);
+  transition: filter 0.2s ease;
+  user-select: none;
+}
+
+.uc-teacher-shield:hover,
+.uc-teacher-shield.is-unblurred {
+  filter: blur(0);
+}
+
+/* --- Animations --- */
+@keyframes ucPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.uc-pop-in {
+  animation: ucPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ucPulseUrgent {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.uc-timer-urgent {
+  color: var(--color-pink);
+  animation: ucPulseUrgent 0.7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uc-pop-in,
+  .uc-timer-urgent {
+    animation: none !important;
+  }
+  .uc-player-card,
+  .uc-student-chip {
+    transition: none !important;
+  }
+}

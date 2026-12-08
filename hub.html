@@ -1675,6 +1675,25 @@
     </button>
   </nav>
 
+  <!-- ============================== -->
+  <!-- THEME TRANSITION BUFFER        -->
+  <!-- ============================== -->
+  <div id="hub-theme-loader" role="status" aria-live="polite" aria-hidden="true"
+    class="hidden fixed inset-0 z-[2500] flex items-center justify-center p-4">
+    <div class="hub-theme-loader-card hub-modal-shell bg-card/95 backdrop-blur-xl px-6 py-5 flex items-center gap-4 max-w-sm w-full">
+      <div class="hub-theme-loader-spinner w-10 h-10 rounded-xl border-2 border-line bg-surface-muted flex items-center justify-center shrink-0 shadow-hard-sm">
+        <i data-lucide="loader-2" class="w-5 h-5 text-blue-ink animate-spin" aria-hidden="true"></i>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2">
+          <span id="hub-theme-loader-title" class="font-heading font-bold text-sm text-ink truncate">Applying Theme…</span>
+          <div id="hub-theme-loader-swatches" class="flex items-center -space-x-1 shrink-0" aria-hidden="true"></div>
+        </div>
+        <p id="hub-theme-loader-subtitle" class="text-xs font-bold text-ink-muted mt-0.5 truncate">Updating workspace &amp; open tools</p>
+      </div>
+    </div>
+  </div>
+
   <script src="./components/media-manager.js" defer></script>
   <script src="./js/hub/core.js" defer></script>
   <script src="./js/hub/ui.js" defer></script>
