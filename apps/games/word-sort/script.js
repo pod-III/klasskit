@@ -3,45 +3,138 @@
  * KlassKit - Interactive ELT Tools
  */
 
-// ==========================================
-// 1. CONFIGURATION & STATE
-// ==========================================
-
 const DB_NAME = "WordSortDB";
 const DB_VERSION = 1;
-let dataBase = null;
+const LS_KEY_THEME = "theme_word-sort";
+const LS_KEY_SFX = "kk_mute";
 
 let categories = [];
 let words = []; // { text, category, id, placed, currentZone }
 let gameActive = false;
 let instantCheck = true;
-let draggedElement = null;
-let dragOffset = { x: 0, y: 0 };
-let dragStartRect = null;
+let ttsEnabled = false;
+let sfxMuted = localStorage.getItem(LS_KEY_SFX) === "1";
 
-// Color schemes for categories (standard KlassKit palette)
+let draggedElement = null;
+let selectedWordId = null;
+let dragOffset = { x: 0, y: 0 };
+let dragStartPos = { x: 0, y: 0 };
+let isDraggingMoved = false;
+
 const categoryColors = [
-    { bg: "bg-pink/20", border: "border-pink", text: "text-pink", icon: "heart" },
-    { bg: "bg-blue/20", border: "border-blue", text: "text-blue", icon: "star" },
-    { bg: "bg-green/20", border: "border-green", text: "text-green", icon: "leaf" },
-    { bg: "bg-orange/20", border: "border-orange", text: "text-orange", icon: "sun" },
-    { bg: "bg-purple-500/20", border: "border-purple-500", text: "text-purple-500", icon: "moon" },
-    { bg: "bg-yellow-500/20", border: "border-yellow-500", text: "text-yellow-500", icon: "zap" },
+    { bg: "bg-pink/15", border: "border-pink", text: "text-pink-ink", badge: "bg-pink text-on-pink", icon: "heart" },
+    { bg: "bg-blue/15", border: "border-blue", text: "text-blue-ink", badge: "bg-blue text-on-blue", icon: "star" },
+    { bg: "bg-green/15", border: "border-green", text: "text-green-ink", badge: "bg-green text-on-green", icon: "leaf" },
+    { bg: "bg-orange/15", border: "border-orange", text: "text-orange-ink", badge: "bg-orange text-on-orange", icon: "sun" },
+    { bg: "bg-purple-500/15", border: "border-purple-500", text: "text-purple-500", badge: "bg-purple-500 text-white", icon: "moon" },
+    { bg: "bg-yellow-500/15", border: "border-yellow-500", text: "text-yellow-600 dark:text-yellow-400", badge: "bg-yellow-500 text-slate-900", icon: "zap" },
 ];
 
 const wordColors = [
-    "bg-pink",
-    "bg-blue",
-    "bg-green",
-    "bg-orange",
-    "bg-purple-500",
-    "bg-yellow-500",
+    "bg-pink text-on-pink",
+    "bg-blue text-on-blue",
+    "bg-green text-on-green",
+    "bg-orange text-on-orange",
+    "bg-purple-500 text-white",
+    "bg-yellow-400 text-slate-900",
 ];
+
+const STARTER_PACKS = [
+    {
+        id: "pos",
+        label: "Nouns, Verbs & Adjectives",
+        batch: "Nouns: teacher, apple, library, guitar\nVerbs: run, study, build, whisper\nAdjectives: happy, bright, noisy, brave"
+    },
+    {
+        id: "phonics-a",
+        label: "Short A vs Long A",
+        batch: "Short A (/æ/): cat, hat, map, bag, clap\nLong A (/eɪ/): cake, train, rain, play, snake"
+    },
+    {
+        id: "past-tense",
+        label: "Regular vs Irregular Past",
+        batch: "Regular (-ed): walked, played, jumped, cooked\nIrregular: went, ate, saw, wrote, took"
+    },
+    {
+        id: "countability",
+        label: "Countable vs Uncountable",
+        batch: "Countable: apple, chair, book, coin, egg\nUncountable: water, rice, music, sugar, information"
+    },
+    {
+        id: "topics",
+        label: "Food, Animals & Places",
+        batch: "Food: pizza, mango, bread, soup\nAnimals: tiger, dolphin, eagle, panda\nPlaces: school, museum, beach, market"
+    }
+];
+
+// ==========================================
+// ZERO-LEAK WEB AUDIO SFX & TTS
+// ==========================================
+const AudioFX = (() => {
+    let ctx = null;
+    function getCtx() {
+        if (sfxMuted) return null;
+        if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            ctx = new AC();
+        }
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        return ctx;
+    }
+    function tone(freq, dur = 0.08, type = "sine", vol = 0.12, delay = 0) {
+        const c = getCtx();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+    }
+    return {
+        pickup() { tone(440, 0.05, "sine", 0.09); },
+        correct() {
+            tone(523.25, 0.08, "triangle", 0.12, 0);
+            tone(659.25, 0.11, "triangle", 0.12, 0.06);
+        },
+        wrong() {
+            tone(220, 0.12, "sawtooth", 0.09, 0);
+            tone(185, 0.16, "sawtooth", 0.09, 0.08);
+        },
+        win() {
+            tone(523.25, 0.09, "triangle", 0.14, 0);
+            tone(659.25, 0.09, "triangle", 0.14, 0.08);
+            tone(783.99, 0.15, "triangle", 0.15, 0.16);
+            tone(1046.5, 0.24, "sine", 0.15, 0.24);
+        }
+    };
+})();
+
+function speakWord(text) {
+    if (!ttsEnabled || !text || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = 0.94;
+    window.speechSynthesis.speak(u);
+}
+
+function refreshIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+    }
+}
 
 // ==========================================
 // 2. SAVED SETS & PERSISTENCE (KlassKitSets)
 // ==========================================
-
 let setsLib = null;
 let isHydrating = false;
 
@@ -102,11 +195,37 @@ function normalizeWordSortPayload(raw) {
     return { categories: cats, words: wordList, batchInput };
 }
 
+function renderEmptyStateHtml() {
+    return `
+        <div id="empty-state" class="col-span-full flex flex-col items-center justify-center h-full p-4">
+            <div class="glass-surface max-w-lg w-full p-6 sm:p-8 text-center space-y-5">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-pink text-on-pink border-2 border-line shadow-hard-sm flex items-center justify-center -rotate-3">
+                    <i data-lucide="folder-kanban" class="w-8 h-8"></i>
+                </div>
+                <div class="space-y-1.5">
+                    <h2 class="font-heading text-2xl font-bold uppercase text-ink">Ready to Sort!</h2>
+                    <p class="text-sm font-semibold text-ink-muted">
+                        Pick a starter pack below or open <strong>Setup</strong> to paste your own categories and words.
+                    </p>
+                </div>
+                <div id="empty-starter-pills" class="starter-quick-row flex flex-wrap justify-center gap-2"></div>
+                <div class="starter-quick-row flex justify-center pt-1">
+                    <button type="button" onclick="toggleControlPanel(false)"
+                        class="btn-chunky bg-card text-ink px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-orange"></i> Open Setup &amp; Sets
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
 function applyWordSortWorkspace(wsData, ctx) {
     isHydrating = true;
     try {
         const norm = normalizeWordSortPayload(wsData);
         cleanupOrphanedChips();
+        selectedWordId = null;
         categories = norm.categories.map((name, idx) => ({
             id: Date.now() + idx,
             name,
@@ -130,23 +249,15 @@ function applyWordSortWorkspace(wsData, ctx) {
             document.getElementById("reset-btn")?.classList.add("hidden");
             document.getElementById("new-game-btn")?.classList.add("hidden");
             const catCont = document.getElementById("categories-container");
-            if (catCont) {
-                catCont.innerHTML = `
-                    <div id="empty-state" class="col-span-full flex flex-col items-center justify-center h-full text-slate-400 dark:text-slate-500 space-y-4">
-                        <div class="w-24 h-24 rounded-full border-4 border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center">
-                            <i data-lucide="folder-plus" class="w-12 h-12"></i>
-                        </div>
-                        <p class="font-heading font-black text-2xl tracking-widest opacity-80 uppercase">ADD CATEGORIES TO START</p>
-                    </div>
-                `;
-            }
+            if (catCont) catCont.innerHTML = renderEmptyStateHtml();
+            renderStarterPacks();
             const poolEl = document.getElementById("word-pool");
             if (poolEl) poolEl.innerHTML = "";
             const statusEl = document.getElementById("status-display");
-            if (statusEl) statusEl.innerHTML = 'STATUS: <span class="text-slate-500 dark:text-slate-300">SETUP</span>';
+            if (statusEl) statusEl.innerHTML = 'STATUS: <span class="text-ink">SETUP</span>';
         } else {
             const statusEl = document.getElementById("status-display");
-            if (statusEl) statusEl.innerHTML = 'STATUS: <span class="text-blue">READY</span>';
+            if (statusEl) statusEl.innerHTML = 'STATUS: <span class="text-blue-ink">READY</span>';
         }
 
         renderCategories();
@@ -154,7 +265,7 @@ function applyWordSortWorkspace(wsData, ctx) {
         const poolCountEl = document.getElementById("pool-count");
         if (poolCountEl) poolCountEl.textContent = `${words.length} words`;
         updateStartButtonVisibility();
-        lucide.createIcons();
+        refreshIcons();
         if (!ctx || ctx.source !== "init") {
             broadcastFullState();
         }
@@ -181,14 +292,8 @@ function createWordSortSetsLibrary() {
         metaKey: "kk_word_sort_meta_v1",
         cloudToolKey: "word_sort",
         useToolSetsTable: true,
-        prepareCloudSet: (s) => ({
-            ...s,
-            ...normalizeWordSortPayload(s)
-        }),
-        hydrateCloudSet: (s) => ({
-            ...s,
-            ...normalizeWordSortPayload(s)
-        }),
+        prepareCloudSet: (s) => ({ ...s, ...normalizeWordSortPayload(s) }),
+        hydrateCloudSet: (s) => ({ ...s, ...normalizeWordSortPayload(s) }),
         onToast: (msg, type) => showToast(msg, type === "error" ? "error" : type === "success" ? "success" : "info"),
         getWorkspace: () => ({
             categories: categories.map((c) => c.name),
@@ -196,17 +301,12 @@ function createWordSortSetsLibrary() {
             batchInput: document.getElementById("batch-input")?.value || ""
         }),
         applyWorkspace: (wsData, ctx) => applyWordSortWorkspace(wsData, ctx),
-        createBlankWorkspace: () => {
-            applyWordSortWorkspace({ categories: [], words: [], batchInput: "" }, { source: "blank" });
-        },
+        createBlankWorkspace: () => applyWordSortWorkspace({ categories: [], words: [], batchInput: "" }, { source: "blank" }),
         isWorkspacePristine: (ws) => {
             const norm = normalizeWordSortPayload(ws);
             return norm.categories.length === 0 && norm.words.length === 0 && !norm.batchInput.trim();
         },
-        serializeSet: (payload, title) => {
-            const norm = normalizeWordSortPayload(payload);
-            return { title, ...norm };
-        },
+        serializeSet: (payload, title) => ({ title, ...normalizeWordSortPayload(payload) }),
         deserializeSet: (rec) => normalizeWordSortPayload(rec),
         getSetMeta: (rec) => {
             const norm = normalizeWordSortPayload(rec);
@@ -225,9 +325,7 @@ function createWordSortSetsLibrary() {
             }
             const norm = normalizeWordSortPayload(parsed);
             applyWordSortWorkspace(norm, { source: "import-json" });
-            return {
-                title: String(parsed.title || parsed.name || "Imported Word Sort").trim() || "Imported Word Sort"
-            };
+            return { title: String(parsed.title || parsed.name || "Imported Word Sort").trim() || "Imported Word Sort" };
         },
         legacyImport: async ({ currentSets, deletedIds }) => {
             const delMap = deletedIds || {};
@@ -237,8 +335,7 @@ function createWordSortSetsLibrary() {
             idbPresets.forEach((p, idx) => {
                 if (!p) return;
                 const legId = "legacy_ws_" + (p.id != null ? p.id : idx);
-                if (delMap[legId]) return;
-                if (existing.some((cs) => cs.id === legId)) return;
+                if (delMap[legId] || existing.some((cs) => cs.id === legId)) return;
                 const norm = normalizeWordSortPayload(p);
                 imported.push({
                     id: legId,
@@ -315,11 +412,157 @@ function createWordSortSetsLibrary() {
 }
 
 // ==========================================
-// 3. CORE INITIALIZATION
+// 3. STARTER PACKS & BULK IMPORT
 // ==========================================
+function renderStarterPacks() {
+    const drawerSlot = document.getElementById("starter-packs-pills");
+    const emptySlot = document.getElementById("empty-starter-pills");
+
+    const loadPack = (pack) => {
+        const batchEl = document.getElementById("batch-input");
+        if (batchEl) batchEl.value = pack.batch;
+        parseBatchInput();
+        startGame();
+        toggleControlPanel(true);
+    };
+
+    if (drawerSlot) {
+        drawerSlot.innerHTML = "";
+        STARTER_PACKS.forEach((pack) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn-chunky bg-card text-ink rounded-lg px-2.5 py-1 text-[11px] hover:bg-blue hover:text-on-blue transition-colors";
+            btn.textContent = pack.label;
+            btn.onclick = () => loadPack(pack);
+            drawerSlot.appendChild(btn);
+        });
+    }
+
+    if (emptySlot) {
+        emptySlot.innerHTML = "";
+        STARTER_PACKS.forEach((pack) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn-chunky bg-card text-ink rounded-xl px-3 py-2 text-xs hover:bg-blue hover:text-on-blue transition-colors";
+            btn.textContent = pack.label;
+            btn.onclick = () => loadPack(pack);
+            emptySlot.appendChild(btn);
+        });
+    }
+}
+
+function openBulkImportModal() {
+    if (!window.KlassKitBulkImport) {
+        showToast("Bulk import modal unavailable", "error");
+        return;
+    }
+    const modal = window.KlassKitBulkImport.create({
+        id: "word-sort-bulk-import",
+        title: "Bulk Import Word Sort",
+        subtitle: "Paste categories and comma-separated words",
+        accentColor: "orange",
+        unitLabel: "category",
+        unitLabelPlural: "categories",
+        guideItems: [
+            { label: "Category", syntax: "Nouns: cat, dog, tree", color: "blue", desc: "Up to 6 categories, words separated by commas" }
+        ],
+        tips: ["One category per line using Category: word1, word2, word3."],
+        placeholder: "Nouns: teacher, apple, guitar\nVerbs: run, study, build\nAdjectives: happy, bright, brave",
+        template: "Nouns: teacher, apple, guitar\nVerbs: run, study, build\nAdjectives: happy, bright, brave",
+        options: [
+            { id: "autoStart", label: "Start sorting immediately after import", defaultChecked: true }
+        ],
+        parse(text) {
+            const lines = String(text || "").split("\n").map((l) => l.trim()).filter(Boolean);
+            const items = lines.filter((l) => /^([^:]+):\s*(.+)$/.test(l));
+            const warnings = items.length > 6 ? ["Maximum 6 categories allowed (only first 6 will be used)."] : [];
+            return {
+                items: items.slice(0, 6),
+                warnings,
+                badges: items.length ? [{ label: `${Math.min(6, items.length)} categories ready`, colorClass: "bg-green/15 text-green border-green/35" }] : []
+            };
+        },
+        onImport(result, optionValues) {
+            const batchEl = document.getElementById("batch-input");
+            if (batchEl) batchEl.value = result.items.join("\n");
+            parseBatchInput();
+            if (optionValues.autoStart) {
+                startGame();
+                toggleControlPanel(true);
+            }
+        }
+    });
+    modal.open();
+}
+
+// ==========================================
+// 4. CORE INITIALIZATION & THEME
+// ==========================================
+function syncThemeIcon() {
+    const slot = document.getElementById("themeToggleIconSlot");
+    if (!slot) return;
+    const isDark = document.documentElement.classList.contains("dark");
+    slot.innerHTML = `<i data-lucide="${isDark ? "sun" : "moon"}" class="w-4 h-4"></i>`;
+    refreshIcons();
+}
+
+function toggleTheme() {
+    if (window.KlassKitTheme && typeof window.KlassKitTheme.toggleDarkMode === "function") {
+        window.KlassKitTheme.toggleDarkMode();
+    } else {
+        const isDark = document.documentElement.classList.toggle("dark");
+        localStorage.setItem(LS_KEY_THEME, isDark ? "dark" : "light");
+    }
+    syncThemeIcon();
+}
+
+function loadTheme() {
+    if (window.KlassKitTheme && typeof window.KlassKitTheme.applySaved === "function") {
+        window.KlassKitTheme.applySaved();
+    } else {
+        const saved = localStorage.getItem(LS_KEY_THEME) || "light";
+        if (saved === "dark") document.documentElement.classList.add("dark");
+    }
+    syncThemeIcon();
+}
+
+function toggleSfx() {
+    sfxMuted = !sfxMuted;
+    localStorage.setItem(LS_KEY_SFX, sfxMuted ? "1" : "0");
+    const slot = document.getElementById("sfxIconSlot");
+    if (slot) {
+        slot.innerHTML = sfxMuted
+            ? '<i data-lucide="volume-x" class="w-4 h-4 text-ink-muted"></i>'
+            : '<i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i>';
+        refreshIcons();
+    }
+    showToast(sfxMuted ? "Sound effects muted" : "Sound effects enabled", "info", 1600);
+}
+
+function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+        document.exitFullscreen?.().catch(() => {});
+    }
+}
+
+document.addEventListener("fullscreenchange", () => {
+    const slot = document.getElementById("fullscreenIconSlot");
+    if (!slot) return;
+    const isFs = Boolean(document.fullscreenElement);
+    slot.innerHTML = `<i data-lucide="${isFs ? "minimize-2" : "maximize-2"}" class="w-4 h-4"></i>`;
+    refreshIcons();
+});
 
 async function init() {
     loadTheme();
+    renderStarterPacks();
+
+    const sfxSlot = document.getElementById("sfxIconSlot");
+    if (sfxSlot && sfxMuted) {
+        sfxSlot.innerHTML = '<i data-lucide="volume-x" class="w-4 h-4 text-ink-muted"></i>';
+    }
 
     if (!IS_PLAYER_WINDOW) {
         setsLib = createWordSortSetsLibrary();
@@ -336,39 +579,20 @@ async function init() {
         }
     }
 
-    await requireAuth();
+    if (typeof requireAuth === "function") {
+        await requireAuth();
+    }
 
     if (!IS_PLAYER_WINDOW && setsLib) {
         await setsLib.syncFromCloud();
     }
 
-    lucide.createIcons();
+    refreshIcons();
 
-    // Setup drag handlers
     document.addEventListener("mousemove", handleDragMove);
     document.addEventListener("mouseup", handleDragEnd);
     document.addEventListener("touchmove", handleDragMove, { passive: false });
     document.addEventListener("touchend", handleDragEnd);
-
-    // Responsive panel
-    if (window.innerWidth < 768) toggleControlPanel(true);
-}
-
-function toggleTheme() {
-    const html = document.documentElement;
-    if (html.classList.contains("dark")) {
-        html.classList.remove("dark");
-        localStorage.setItem("theme_word-sort", "light");
-    } else {
-        html.classList.add("dark");
-        localStorage.setItem("theme_word-sort", "dark");
-    }
-    lucide.createIcons();
-}
-
-function loadTheme() {
-    const saved = localStorage.getItem("theme_word-sort") || "light";
-    if (saved === "dark") document.documentElement.classList.add("dark");
 }
 
 function autoSave() {
@@ -380,70 +604,54 @@ function autoSave() {
     indicator.style.opacity = "1";
     setTimeout(() => {
         indicator.style.opacity = "0";
-    }, 2000);
+    }, 1800);
 }
-
-// ==========================================
-// 4. UI COMPONENTS & HELPERS
-// ==========================================
 
 function toggleControlPanel(forceHide) {
     const controls = document.getElementById("controls");
-    const isMobile = window.innerWidth < 768;
-
-    if (forceHide) {
-        controls.classList.add(isMobile ? "hidden-panel-mobile" : "hidden-panel-desktop");
+    const backdrop = document.getElementById("drawerBackdrop");
+    if (!controls) return;
+    const isCollapsed = controls.classList.contains("is-collapsed");
+    const shouldHide = typeof forceHide === "boolean" ? forceHide : !isCollapsed;
+    if (shouldHide) {
+        controls.classList.add("is-collapsed");
+        backdrop?.classList.add("hidden");
     } else {
-        controls.classList.toggle(isMobile ? "hidden-panel-mobile" : "hidden-panel-desktop");
+        controls.classList.remove("is-collapsed");
+        backdrop?.classList.remove("hidden");
     }
 }
 
-function showToast(message, type = "info", duration = 3000) {
+function showToast(message, type = "info", duration = 2600) {
     const container = document.getElementById("toast-container");
+    if (!container) return;
     const toast = document.createElement("div");
-
-    const colors = {
-        success: "bg-green text-dark border-green",
-        error: "bg-pink text-white border-pink",
-        info: "bg-blue text-white border-blue",
-        warning: "bg-orange text-dark border-orange",
+    const toneMap = {
+        success: "bg-green text-on-green",
+        error: "bg-pink text-on-pink",
+        info: "bg-blue text-on-blue",
+        warning: "bg-orange text-on-orange",
     };
-
-    const icons = {
+    const iconMap = {
         success: "check-circle",
         error: "x-circle",
         info: "info",
         warning: "alert-triangle",
     };
-
-    toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-hard border-2 font-bold text-sm flex items-center gap-2 pointer-events-auto transform transition-all duration-300 translate-y-[-20px] opacity-0`;
-    toast.innerHTML = `<i data-lucide="${icons[type]}" class="w-4 h-4"></i> ${message}`;
-
+    toast.className = `${toneMap[type] || toneMap.info} px-4 py-2.5 rounded-xl border-2 border-line shadow-hard-sm font-bold text-xs sm:text-sm flex items-center gap-2 pointer-events-auto transition-all duration-200 -translate-y-3 opacity-0`;
+    toast.innerHTML = `<i data-lucide="${iconMap[type] || "info"}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
     container.appendChild(toast);
-    lucide.createIcons();
-
-    requestAnimationFrame(() => {
-        toast.classList.remove("translate-y-[-20px]", "opacity-0");
-    });
-
+    refreshIcons();
+    requestAnimationFrame(() => toast.classList.remove("-translate-y-3", "opacity-0"));
     setTimeout(() => {
-        toast.classList.add("translate-y-[-20px]", "opacity-0");
-        setTimeout(() => toast.remove(), 300);
+        toast.classList.add("-translate-y-3", "opacity-0");
+        setTimeout(() => toast.remove(), 220);
     }, duration);
 }
 
 function celebrate() {
-    const colors = ["#ff4785", "#1ea7fd", "#00d063", "#ff7e33", "#a855f7", "#eab308"];
-
-    for (let i = 0; i < 50; i++) {
-        const confetti = document.createElement("div");
-        confetti.className = "confetti";
-        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-        confetti.style.left = Math.random() * 100 + "vw";
-        confetti.style.animation = `confetti-fall ${2 + Math.random() * 2}s linear forwards`;
-        confetti.style.borderRadius = Math.random() > 0.5 ? "50%" : "0";
-        document.body.appendChild(confetti);
-        setTimeout(() => confetti.remove(), 4000);
+    if (typeof confetti === "function") {
+        confetti({ particleCount: 60, spread: 70, origin: { y: 0.7 } });
     }
 }
 
@@ -456,83 +664,98 @@ function shuffleArray(array) {
 }
 
 function cleanupOrphanedChips() {
-    // Remove any word-chip elements that are direct children of body (stuck proxies)
-    const orphaned = document.querySelectorAll("body > .word-chip");
-    orphaned.forEach((chip) => chip.remove());
+    document.querySelectorAll("body > .word-chip").forEach((chip) => chip.remove());
 }
 
 function updateStartButtonVisibility() {
     const btn = document.getElementById("startGameBtn");
     if (!btn) return;
-
     if (!gameActive && categories.length > 0 && words.length > 0) {
         btn.classList.remove("hidden");
-        btn.classList.add("flex");
+        btn.classList.add("inline-flex");
     } else {
         btn.classList.add("hidden");
-        btn.classList.remove("flex");
+        btn.classList.remove("inline-flex");
     }
 }
 
 // ==========================================
-// 5. GAME LOGIC
+// 5. GAME LOGIC (DRAG & TAP-TO-SORT)
 // ==========================================
-
 function startGame() {
     if (categories.length === 0) return showToast("Add categories first", "error");
     if (words.length === 0) return showToast("No words to sort", "error");
 
     cleanupOrphanedChips();
+    selectedWordId = null;
     gameActive = true;
-
-    // Randomize the word bank
     shuffleArray(words);
 
-    document.getElementById("empty-state").style.display = "none";
-    document.getElementById("game-stats").classList.remove("opacity-0");
-    document.getElementById("check-btn").classList.remove("hidden");
-    document.getElementById("reset-btn").classList.remove("hidden");
-    document.getElementById("new-game-btn").classList.remove("hidden");
-    document.getElementById("status-display").innerHTML = 'STATUS: <span class="text-green">PLAYING</span>';
+    document.getElementById("empty-state")?.remove();
+    document.getElementById("game-stats")?.classList.remove("opacity-0");
+    document.getElementById("check-btn")?.classList.remove("hidden");
+    document.getElementById("check-btn")?.classList.add("inline-flex");
+    document.getElementById("reset-btn")?.classList.remove("hidden");
+    document.getElementById("reset-btn")?.classList.add("inline-flex");
+    document.getElementById("new-game-btn")?.classList.remove("hidden");
+    document.getElementById("new-game-btn")?.classList.add("inline-flex");
+
+    const statusEl = document.getElementById("status-display");
+    if (statusEl) statusEl.innerHTML = 'STATUS: <span class="text-green-ink">PLAYING</span>';
 
     updateStartButtonVisibility();
     renderGameBoard();
     renderWordPool();
     updateStats();
     broadcastFullState();
-
-    if (window.innerWidth < 768) toggleControlPanel(true);
+    toggleControlPanel(true);
 }
 
 function renderGameBoard() {
     const container = document.getElementById("categories-container");
+    if (!container) return;
     Array.from(container.children).forEach((child) => {
         if (child.id !== "empty-state") child.remove();
     });
 
     categories.forEach((cat, index) => {
         const zone = document.createElement("div");
-        zone.className = `category-zone glass-panel rounded-2xl border-3 ${cat.color.border} p-4 flex flex-col gap-2 relative shadow-hard`;
+        zone.className = `category-zone glass-surface border-2 ${cat.color.border} p-4 flex flex-col gap-2 relative`;
         zone.dataset.category = cat.name;
         zone.dataset.index = index;
 
         zone.innerHTML = `
-            <div class="flex items-center justify-between border-b-4 ${cat.color.border} pb-3 mb-4">
-                <div class="flex items-center gap-3">
-                    <i data-lucide="${cat.color.icon}" class="w-6 h-6 ${cat.color.text}"></i>
-                    <span class="font-heading font-black text-2xl uppercase tracking-widest ${cat.color.text}">${cat.name}</span>
+            <div class="flex items-center justify-between border-b-2 ${cat.color.border} pb-2.5 mb-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl ${cat.color.badge} border-2 border-line flex items-center justify-center shrink-0">
+                        <i data-lucide="${cat.color.icon}" class="w-4 h-4"></i>
+                    </div>
+                    <span class="font-heading font-bold text-lg sm:text-xl uppercase tracking-wide text-ink truncate">${cat.name}</span>
                 </div>
-                <span class="text-xs font-black text-slate-400 uppercase word-counter bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg shadow-sm">0</span>
+                <span class="text-xs font-mono font-bold text-ink-muted word-counter bg-surface-muted border border-line px-2.5 py-1 rounded-lg">0</span>
             </div>
-            <div class="zone-words flex flex-wrap gap-3 min-h-[100px] content-start flex-1 p-2"></div>
+            <div class="zone-words flex flex-wrap gap-2.5 min-h-[96px] content-start flex-1 p-1.5"></div>
         `;
+
+        // Tap-to-place when a word chip is selected
+        zone.addEventListener("click", (e) => {
+            if (!gameActive || !selectedWordId) return;
+            if (e.target.closest(".word-chip")) return;
+            const chip = document.querySelector(`.word-chip[data-word-id="${CSS.escape(selectedWordId)}"]`);
+            if (chip) {
+                dropWord(chip, zone);
+                clearWordSelection();
+            }
+        });
+
         container.appendChild(zone);
     });
-    lucide.createIcons();
+    refreshIcons();
 }
 
 function renderWordPool() {
     const pool = document.getElementById("word-pool");
+    if (!pool) return;
     pool.innerHTML = "";
     const unplacedWords = words.filter((w) => !w.placed);
 
@@ -541,30 +764,49 @@ function renderWordPool() {
         pool.appendChild(chip);
     });
 
-    document.getElementById("pool-count").textContent = `${unplacedWords.length} words`;
-    lucide.createIcons();
+    const countEl = document.getElementById("pool-count");
+    if (countEl) countEl.textContent = `${unplacedWords.length} words`;
+    refreshIcons();
 }
 
 function createWordChip(word, colorIndex) {
     const chip = document.createElement("div");
     const colorClass = wordColors[colorIndex % wordColors.length];
+    const randomRotation = (Math.random() * 3 - 1.5).toFixed(1);
 
-    // Random rotation for "sticker" look
-    const randomRotation = (Math.random() * 4 - 2).toFixed(1); // -2deg to 2deg
-
-    chip.className = `word-chip sticker ${colorClass} text-white px-6 py-3 rounded-2xl text-xl font-black shadow-hard border-4 border-dark dark:border-slate-500`;
+    chip.className = `word-chip ${colorClass} px-4 py-2 rounded-xl text-base sm:text-lg font-heading font-bold`;
     chip.style.transform = `rotate(${randomRotation}deg)`;
     chip.textContent = word.text;
     chip.dataset.wordId = word.id;
     chip.dataset.category = word.category;
     chip.dataset.originalRotation = randomRotation;
+    if (selectedWordId === word.id) chip.classList.add("is-selected");
 
     chip.addEventListener("mousedown", handleDragStart);
     chip.addEventListener("touchstart", handleDragStart, { passive: false });
     return chip;
 }
 
-// Drag & Drop Handlers
+function selectWordChip(chip) {
+    const wordId = chip.dataset.wordId;
+    if (selectedWordId === wordId) {
+        clearWordSelection();
+        return;
+    }
+    clearWordSelection();
+    selectedWordId = wordId;
+    chip.classList.add("is-selected");
+    document.querySelectorAll(".category-zone").forEach((z) => z.classList.add("is-targetable"));
+    AudioFX.pickup();
+    speakWord(chip.textContent);
+}
+
+function clearWordSelection() {
+    selectedWordId = null;
+    document.querySelectorAll(".word-chip.is-selected").forEach((el) => el.classList.remove("is-selected"));
+    document.querySelectorAll(".category-zone.is-targetable").forEach((z) => z.classList.remove("is-targetable"));
+}
+
 function handleDragStart(e) {
     if (!gameActive) return;
     e.preventDefault();
@@ -575,50 +817,61 @@ function handleDragStart(e) {
     const clientX = e.type.includes("touch") ? e.touches[0].clientX : e.clientX;
     const clientY = e.type.includes("touch") ? e.touches[0].clientY : e.clientY;
 
+    dragStartPos = { x: clientX, y: clientY };
     dragOffset.x = clientX - rect.left;
     dragOffset.y = clientY - rect.top;
-    dragStartRect = rect;
-
-    draggedElement.classList.add("dragging");
-    document.body.appendChild(draggedElement);
-    updateDragPosition(clientX, clientY);
+    isDraggingMoved = false;
 }
 
 function handleDragMove(e) {
     if (!draggedElement) return;
-    e.preventDefault();
-
     const clientX = e.type.includes("touch") ? e.touches[0].clientX : e.clientX;
     const clientY = e.type.includes("touch") ? e.touches[0].clientY : e.clientY;
 
-    updateDragPosition(clientX, clientY);
+    const dist = Math.hypot(clientX - dragStartPos.x, clientY - dragStartPos.y);
+    if (!isDraggingMoved && dist > 6) {
+        isDraggingMoved = true;
+        clearWordSelection();
+        draggedElement.classList.add("dragging");
+        document.body.appendChild(draggedElement);
+        AudioFX.pickup();
+    }
 
-    const zones = document.querySelectorAll(".category-zone");
-    zones.forEach((zone) => {
+    if (!isDraggingMoved) return;
+    e.preventDefault();
+    draggedElement.style.left = `${clientX - dragOffset.x}px`;
+    draggedElement.style.top = `${clientY - dragOffset.y}px`;
+
+    document.querySelectorAll(".category-zone").forEach((zone) => {
         const rect = zone.getBoundingClientRect();
-        if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
-            zone.classList.add("drag-over");
-        } else {
-            zone.classList.remove("drag-over");
-        }
+        const over = clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
+        zone.classList.toggle("drag-over", over);
     });
-}
-
-function updateDragPosition(x, y) {
-    draggedElement.style.left = `${x - dragOffset.x}px`;
-    draggedElement.style.top = `${y - dragOffset.y}px`;
 }
 
 function handleDragEnd(e) {
     if (!draggedElement) return;
+    const chip = draggedElement;
+    draggedElement = null;
+
+    if (!isDraggingMoved) {
+        // Treat as tap/click
+        const word = words.find((w) => w.id === chip.dataset.wordId);
+        if (word && word.placed && chip.closest(".category-zone")) {
+            // Tapping a placed chip returns it to the Word Bank
+            const oldZone = chip.closest(".category-zone");
+            returnToPool(chip, oldZone);
+        } else {
+            selectWordChip(chip);
+        }
+        return;
+    }
 
     const clientX = e.type.includes("touch") ? e.changedTouches[0].clientX : e.clientX;
     const clientY = e.type.includes("touch") ? e.changedTouches[0].clientY : e.clientY;
 
-    const zones = document.querySelectorAll(".category-zone");
     let droppedZone = null;
-
-    zones.forEach((zone) => {
+    document.querySelectorAll(".category-zone").forEach((zone) => {
         zone.classList.remove("drag-over");
         const rect = zone.getBoundingClientRect();
         if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
@@ -626,51 +879,53 @@ function handleDragEnd(e) {
         }
     });
 
+    chip.classList.remove("dragging");
     if (droppedZone) {
-        dropWord(draggedElement, droppedZone);
+        dropWord(chip, droppedZone);
     } else {
-        returnToPool(draggedElement);
+        returnToPool(chip);
     }
-
-    draggedElement.classList.remove("dragging");
-    draggedElement = null;
 }
 
 function dropWord(chip, zone) {
     const wordId = chip.dataset.wordId;
     const word = words.find((w) => w.id === wordId);
     const zoneCategory = zone.dataset.category;
-
     if (!word) return;
+
+    const previousZoneEl = chip.closest(".category-zone");
 
     word.placed = true;
     word.currentZone = zoneCategory;
 
     const zoneWords = zone.querySelector(".zone-words");
     chip.classList.add("placed");
+    chip.classList.remove("is-correct", "is-wrong", "is-selected");
     chip.style.position = "";
     chip.style.left = "";
     chip.style.top = "";
     chip.style.transform = "";
     zoneWords.appendChild(chip);
 
-    const counter = zone.querySelector(".word-counter");
-    counter.textContent = zoneWords.children.length;
+    zone.querySelector(".word-counter").textContent = zoneWords.children.length;
+    if (previousZoneEl && previousZoneEl !== zone) {
+        previousZoneEl.querySelector(".word-counter").textContent = previousZoneEl.querySelector(".zone-words").children.length;
+    }
 
-    // Pulse animation on drop
-    chip.classList.add("animate-pulse-once");
-    setTimeout(() => chip.classList.remove("animate-pulse-once"), 500);
-
+    speakWord(word.text);
     broadcastState({ immediate: true });
 
     if (instantCheck) {
         const isCorrect = word.category === zoneCategory;
+        chip.classList.add(isCorrect ? "is-correct" : "is-wrong");
         if (isCorrect) {
+            AudioFX.correct();
             zone.classList.add("correct");
-            setTimeout(() => zone.classList.remove("correct"), 600);
+            setTimeout(() => zone.classList.remove("correct"), 550);
         } else {
+            AudioFX.wrong();
             zone.classList.add("incorrect");
-            setTimeout(() => zone.classList.remove("incorrect"), 600);
+            setTimeout(() => zone.classList.remove("incorrect"), 550);
         }
         updateStats();
     }
@@ -679,28 +934,22 @@ function dropWord(chip, zone) {
     checkWinCondition();
 }
 
-function returnToPool(chip) {
-    chip.classList.add("returning");
-    chip.style.position = "";
-    chip.style.left = "";
-    chip.style.top = "";
-    chip.style.transform = "";
-
+function returnToPool(chip, previousZone = null) {
     const wordId = chip.dataset.wordId;
     const word = words.find((w) => w.id === wordId);
     if (word) {
         word.placed = false;
         word.currentZone = null;
     }
-
-    setTimeout(() => {
-        chip.remove(); // Remove the proxy from body
-        if (word && !word.placed) {
-            // New chip will be created by renderWordPool
-        }
-        renderWordPool();
-        broadcastState({ immediate: true });
-    }, 300);
+    chip.remove();
+    if (previousZone) {
+        const zw = previousZone.querySelector(".zone-words");
+        const cnt = previousZone.querySelector(".word-counter");
+        if (cnt && zw) cnt.textContent = zw.children.length;
+    }
+    renderWordPool();
+    updateStats();
+    broadcastState({ immediate: true });
 }
 
 function checkAnswers() {
@@ -717,27 +966,29 @@ function checkAnswers() {
     const accuracy = placed > 0 ? Math.round((correct / placed) * 100) : 0;
 
     document.querySelectorAll(".category-zone").forEach((zone) => {
-        const zoneWords = zone.querySelectorAll(".word-chip");
-        zoneWords.forEach((chip) => {
+        zone.querySelectorAll(".word-chip").forEach((chip) => {
             const word = words.find((w) => w.id === chip.dataset.wordId);
             if (word) {
-                chip.style.border = (word.category === zone.dataset.category) ? "3px solid #00d063" : "3px solid #ff4785";
+                chip.classList.remove("is-correct", "is-wrong");
+                chip.classList.add(word.category === zone.dataset.category ? "is-correct" : "is-wrong");
             }
         });
     });
 
+    updateStats();
     showToast(`Score: ${correct}/${placed} correct (${accuracy}%)`, accuracy === 100 ? "success" : "info");
 
     if (correct === words.length && placed === words.length) {
+        AudioFX.win();
         celebrate();
-        document.getElementById("status-display").innerHTML = 'STATUS: <span class="text-green">COMPLETE!</span>';
+        const statusEl = document.getElementById("status-display");
+        if (statusEl) statusEl.innerHTML = 'STATUS: <span class="text-green-ink">COMPLETE!</span>';
     }
 }
 
 function updateStats() {
     let correct = 0;
     let wrong = 0;
-
     words.forEach((word) => {
         if (word.placed) {
             if (word.category === word.currentZone) correct++;
@@ -745,77 +996,78 @@ function updateStats() {
         }
     });
 
-    document.getElementById("correct-count").textContent = correct;
-    document.getElementById("wrong-count").textContent = wrong;
+    const cEl = document.getElementById("correct-count");
+    const wEl = document.getElementById("wrong-count");
+    const aEl = document.getElementById("accuracy");
+    if (cEl) cEl.textContent = String(correct);
+    if (wEl) wEl.textContent = String(wrong);
     const total = correct + wrong;
-    const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
-    document.getElementById("accuracy").textContent = `${accuracy}%`;
+    if (aEl) aEl.textContent = `${total > 0 ? Math.round((correct / total) * 100) : 0}%`;
 }
 
 function checkWinCondition() {
-    if (words.every((w) => w.placed)) {
-        setTimeout(() => checkAnswers(), 500);
+    if (words.length > 0 && words.every((w) => w.placed)) {
+        setTimeout(() => checkAnswers(), 350);
     }
 }
 
 function resetGame() {
-    document.querySelectorAll(".category-zone .word-chip").forEach((chip) => {
-        chip.style.border = "";
-    });
-
+    clearWordSelection();
     words.forEach((w) => {
         w.placed = false;
         w.currentZone = null;
     });
-
     document.querySelectorAll(".category-zone").forEach((zone) => {
         zone.querySelector(".zone-words").innerHTML = "";
         zone.querySelector(".word-counter").textContent = "0";
     });
-
     renderWordPool();
     updateStats();
-    document.getElementById("status-display").innerHTML = 'STATUS: <span class="text-blue">RESTARTED</span>';
+    const statusEl = document.getElementById("status-display");
+    if (statusEl) statusEl.innerHTML = 'STATUS: <span class="text-blue-ink">RESTARTED</span>';
     broadcastFullState();
 }
 
 function newGame() {
     cleanupOrphanedChips();
+    clearWordSelection();
     gameActive = false;
     words = [];
     categories = [];
 
-    document.getElementById("batch-input").value = "";
-    document.getElementById("category-list").innerHTML = "";
-    document.getElementById("pool-count").textContent = "0 words";
-    document.getElementById("game-stats").classList.add("opacity-0");
-    document.getElementById("check-btn").classList.add("hidden");
-    document.getElementById("reset-btn").classList.add("hidden");
-    document.getElementById("new-game-btn").classList.add("hidden");
-    document.getElementById("empty-state").style.display = "flex";
-    document.getElementById("categories-container").innerHTML = `
-        <div id="empty-state" class="col-span-full flex flex-col items-center justify-center h-full text-slate-400 dark:text-slate-500 space-y-4">
-            <div class="w-24 h-24 rounded-full border-4 border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center">
-                <i data-lucide="folder-plus" class="w-12 h-12"></i>
-            </div>
-            <p class="font-heading font-black text-2xl tracking-widest opacity-80 uppercase">ADD CATEGORIES TO START</p>
-        </div>
-    `;
-    document.getElementById("word-pool").innerHTML = "";
-    document.getElementById("status-display").innerHTML = 'STATUS: <span class="text-slate-500 dark:text-slate-300">SETUP</span>';
+    const batchEl = document.getElementById("batch-input");
+    if (batchEl) batchEl.value = "";
+    const catList = document.getElementById("category-list");
+    if (catList) catList.innerHTML = "";
+    const poolCount = document.getElementById("pool-count");
+    if (poolCount) poolCount.textContent = "0 words";
+
+    document.getElementById("game-stats")?.classList.add("opacity-0");
+    document.getElementById("check-btn")?.classList.add("hidden");
+    document.getElementById("reset-btn")?.classList.add("hidden");
+    document.getElementById("new-game-btn")?.classList.add("hidden");
+
+    const catCont = document.getElementById("categories-container");
+    if (catCont) catCont.innerHTML = renderEmptyStateHtml();
+    renderStarterPacks();
+
+    const pool = document.getElementById("word-pool");
+    if (pool) pool.innerHTML = "";
+
+    const statusEl = document.getElementById("status-display");
+    if (statusEl) statusEl.innerHTML = 'STATUS: <span class="text-ink">SETUP</span>';
 
     updateStartButtonVisibility();
     updateCategoryCount();
-    lucide.createIcons();
+    refreshIcons();
     autoSave();
 }
 
 // ==========================================
 // 6. INPUTS & CATEGORY MANAGEMENT
 // ==========================================
-
 function parseBatchInput() {
-    const input = document.getElementById("batch-input").value.trim();
+    const input = document.getElementById("batch-input")?.value.trim() || "";
     if (!input) return showToast("Please enter some data", "warning");
 
     const lines = input.split("\n").map((l) => l.trim()).filter((l) => l.length > 0);
@@ -827,13 +1079,12 @@ function parseBatchInput() {
         if (match) {
             const categoryName = match[1].trim();
             const wordsList = match[2].split(",").map((w) => w.trim()).filter((w) => w.length > 0);
-
             if (categoryName && wordsList.length > 0) {
                 if (!newCategoriesMap.has(categoryName)) newCategoriesMap.set(categoryName, []);
                 wordsList.forEach((wordText) => {
                     newCategoriesMap.get(categoryName).push(wordText);
                     parsedWords.push({
-                        id: `word-${Date.now()}-${lineIndex}-${Math.random().toString(36).substr(2, 9)}`,
+                        id: `word-${Date.now()}-${lineIndex}-${Math.random().toString(36).slice(2, 9)}`,
                         text: wordText,
                         category: categoryName,
                         placed: false,
@@ -850,26 +1101,26 @@ function parseBatchInput() {
     categories = [];
     words = parsedWords;
     let colorIndex = 0;
-    newCategoriesMap.forEach((wordList, catName) => {
+    newCategoriesMap.forEach((_, catName) => {
         categories.push({ id: Date.now() + colorIndex, name: catName, color: categoryColors[colorIndex % 6], words: [] });
         colorIndex++;
     });
 
     renderCategories();
     updateCategoryCount();
-    document.getElementById("pool-count").textContent = `${words.length} words`;
-    showToast(`Created ${newCategoriesMap.size} categories with ${words.length} words`, "success");
+    const poolCount = document.getElementById("pool-count");
+    if (poolCount) poolCount.textContent = `${words.length} words`;
+    showToast(`Loaded ${newCategoriesMap.size} categories (${words.length} words)`, "success");
     autoSave();
 
-    // Set status to READY but don't start yet
-    document.getElementById("status-display").innerHTML = 'STATUS: <span class="text-blue">READY</span>';
+    const statusEl = document.getElementById("status-display");
+    if (statusEl) statusEl.innerHTML = 'STATUS: <span class="text-blue-ink">READY</span>';
     updateStartButtonVisibility();
 }
 
 function addCategory() {
     const input = document.getElementById("new-category");
-    const name = input.value.trim();
-
+    const name = input?.value.trim() || "";
     if (!name) return showToast("Enter a category name", "warning");
     if (categories.length >= 6) return showToast("Maximum 6 categories allowed", "error");
     if (categories.find((c) => c.name.toLowerCase() === name.toLowerCase())) return showToast("Category already exists", "warning");
@@ -894,80 +1145,102 @@ function removeCategory(id) {
 
 function renderCategories() {
     const list = document.getElementById("category-list");
+    if (!list) return;
     if (categories.length === 0) {
-        list.innerHTML = '<div class="text-sm text-slate-400 italic text-center py-2">No categories yet</div>';
+        list.innerHTML = '<div class="text-xs text-ink-muted italic text-center py-2">No categories yet</div>';
     } else {
         list.innerHTML = categories.map((cat) => `
-            <div class="flex items-center justify-between p-2 bg-white/50 dark:bg-slate-900/50 rounded-lg border-2 border-slate-200 dark:border-slate-700">
-                <div class="flex items-center gap-2">
-                    <div class="w-3 h-3 rounded-full ${cat.color.bg.replace("/20", "")}"></div>
-                    <span class="font-bold text-dark dark:text-slate-200 text-sm">${cat.name}</span>
-                    <span class="text-xs text-slate-400">(${words.filter((w) => w.category === cat.name).length})</span>
+            <div class="flex items-center justify-between p-2 bg-canvas rounded-xl border-2 border-line-muted">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-3 h-3 rounded-full ${cat.color.badge.split(" ")[0]} shrink-0"></div>
+                    <span class="font-bold text-ink text-xs sm:text-sm truncate">${cat.name}</span>
+                    <span class="text-[11px] text-ink-muted shrink-0">(${words.filter((w) => w.category === cat.name).length})</span>
                 </div>
-                <button onclick="removeCategory(${cat.id})" class="p-1 hover:bg-pink/20 rounded text-slate-400 hover:text-pink transition-colors">
+                <button type="button" onclick="removeCategory(${cat.id})" class="p-1 hover:bg-pink/15 rounded-lg text-ink-muted hover:text-pink-ink transition-colors">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
             </div>
         `).join("");
     }
-    lucide.createIcons();
+    refreshIcons();
 }
 
 function updateCategoryCount() {
-    document.getElementById("category-count").textContent = `${categories.length}/6`;
+    const countEl = document.getElementById("category-count");
+    if (countEl) countEl.textContent = `${categories.length}/6`;
     const btn = document.getElementById("add-cat-btn");
-    btn.disabled = categories.length >= 6;
-    btn.classList.toggle("opacity-50", categories.length >= 6);
+    if (btn) {
+        btn.disabled = categories.length >= 6;
+        btn.classList.toggle("opacity-50", categories.length >= 6);
+    }
 }
 
 function updateGameMode() {
-    instantCheck = document.getElementById("instant-check").checked;
+    instantCheck = Boolean(document.getElementById("instant-check")?.checked);
+    ttsEnabled = Boolean(document.getElementById("tts-toggle")?.checked);
 }
 
-// ==================== BROADCAST CHANNEL (Student View) ====================
-const BROADCAST_CHANNEL = 'word-sort-sync';
-const IS_PLAYER_WINDOW = new URLSearchParams(location.search).has('player');
-const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(BROADCAST_CHANNEL) : null;
+// ==================== KEYBOARD SHORTCUTS ====================
+document.addEventListener("keydown", (e) => {
+    if (IS_PLAYER_WINDOW) return;
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (e.key === "f" || e.key === "F") {
+        e.preventDefault();
+        toggleFullscreen();
+    } else if (e.key === "Escape") {
+        clearWordSelection();
+        toggleControlPanel(true);
+    }
+});
 
-let _bcThrottle = null, _bcLastTime = 0;
+// ==================== BROADCAST CHANNEL (Student View) ====================
+const BROADCAST_CHANNEL = "word-sort-sync";
+const IS_PLAYER_WINDOW = new URLSearchParams(location.search).has("player");
+const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(BROADCAST_CHANNEL) : null;
+
+let _bcThrottle = null;
+let _bcLastTime = 0;
 
 function broadcastState(options = {}) {
     if (!bc || IS_PLAYER_WINDOW) return;
     const now = performance.now();
     const minInterval = options.immediate ? 0 : 80;
     if (_bcThrottle) clearTimeout(_bcThrottle);
-    const go = () => { _bcLastTime = performance.now(); _performBroadcast(); };
+    const go = () => {
+        _bcLastTime = performance.now();
+        _performBroadcast();
+    };
     if (now - _bcLastTime >= minInterval) go();
     else _bcThrottle = setTimeout(go, minInterval - (now - _bcLastTime));
 }
 
 function _performBroadcast() {
-    // Snapshot per-zone chip states from DOM
     const zoneDump = [];
-    document.querySelectorAll('.category-zone').forEach(zone => {
+    document.querySelectorAll(".category-zone").forEach((zone) => {
         const chips = [];
-        zone.querySelectorAll('.word-chip').forEach(chip => {
+        zone.querySelectorAll(".word-chip").forEach((chip) => {
             chips.push({
                 wordId: chip.dataset.wordId,
                 text: chip.textContent,
-                colorClass: [...chip.classList].find(c => c.startsWith('bg-')) || '',
-                borderColor: chip.style.border,
+                colorClass: [...chip.classList].filter((c) => c.startsWith("bg-") || c.startsWith("text-")).join(" "),
+                stateClass: chip.classList.contains("is-correct") ? "is-correct" : chip.classList.contains("is-wrong") ? "is-wrong" : ""
             });
         });
         zoneDump.push({ category: zone.dataset.category, chips });
     });
     const poolChips = [];
-    document.querySelectorAll('#word-pool .word-chip').forEach(chip => {
+    document.querySelectorAll("#word-pool .word-chip").forEach((chip) => {
         poolChips.push({
             wordId: chip.dataset.wordId,
             text: chip.textContent,
-            colorClass: [...chip.classList].find(c => c.startsWith('bg-')) || '',
+            colorClass: [...chip.classList].filter((c) => c.startsWith("bg-") || c.startsWith("text-")).join(" "),
         });
     });
-    const statusText = document.getElementById('status-display')?.innerText || '';
+    const statusText = document.getElementById("status-display")?.innerText || "";
     bc.postMessage({
-        type: 'state-update',
-        categories: categories.map(c => ({ name: c.name, color: c.color })),
+        type: "state-update",
+        categories: categories.map((c) => ({ name: c.name, color: c.color })),
         zoneDump,
         poolChips,
         gameActive,
@@ -975,71 +1248,72 @@ function _performBroadcast() {
     });
 }
 
-function broadcastFullState() { broadcastState({ immediate: true }); }
+function broadcastFullState() {
+    broadcastState({ immediate: true });
+}
 
 if (bc && IS_PLAYER_WINDOW) {
     bc.onmessage = ({ data }) => {
-        if (data.type !== 'state-update') return;
-        if (window._playerRetryInterval) { clearInterval(window._playerRetryInterval); window._playerRetryInterval = null; }
-        window._playerLoadingEl?.remove(); window._playerLoadingEl = null;
+        if (!data || data.type !== "state-update") return;
+        if (window._playerRetryInterval) {
+            clearInterval(window._playerRetryInterval);
+            window._playerRetryInterval = null;
+        }
+        window._playerLoadingEl?.remove();
+        window._playerLoadingEl = null;
 
-        // Rebuild game board if needed
-        if (data.categories.length) {
+        if (data.categories && data.categories.length) {
             categories = data.categories.map((c, i) => ({ id: i, name: c.name, color: c.color, words: [] }));
             if (data.gameActive) {
                 renderGameBoard();
-                // Fill zones
-                data.zoneDump.forEach(zd => {
+                data.zoneDump.forEach((zd) => {
                     const zone = document.querySelector(`.category-zone[data-category="${CSS.escape(zd.category)}"]`);
                     if (!zone) return;
-                    const zoneWords = zone.querySelector('.zone-words');
-                    zoneWords.innerHTML = '';
-                    zd.chips.forEach(ch => {
-                        const chip = document.createElement('div');
-                        chip.className = `word-chip placed sticker ${ch.colorClass} text-white px-6 py-3 rounded-2xl text-xl font-black shadow-hard border-4 border-dark`;
+                    const zoneWords = zone.querySelector(".zone-words");
+                    zoneWords.innerHTML = "";
+                    zd.chips.forEach((ch) => {
+                        const chip = document.createElement("div");
+                        chip.className = `word-chip placed ${ch.colorClass} ${ch.stateClass || ""} px-4 py-2 rounded-xl text-base sm:text-lg font-heading font-bold`;
                         chip.textContent = ch.text;
-                        if (ch.borderColor) chip.style.border = ch.borderColor;
                         chip.dataset.wordId = ch.wordId;
                         zoneWords.appendChild(chip);
                     });
-                    zone.querySelector('.word-counter').textContent = zoneWords.children.length;
+                    zone.querySelector(".word-counter").textContent = zoneWords.children.length;
                 });
-                // Fill pool
-                const pool = document.getElementById('word-pool');
-                pool.innerHTML = '';
-                data.poolChips.forEach(ch => {
-                    const chip = document.createElement('div');
-                    chip.className = `word-chip sticker ${ch.colorClass} text-white px-6 py-3 rounded-2xl text-xl font-black shadow-hard border-4 border-dark`;
-                    chip.textContent = ch.text;
-                    chip.dataset.wordId = ch.wordId;
-                    pool.appendChild(chip);
-                });
-                document.getElementById('game-stats')?.classList.remove('opacity-0');
+                const pool = document.getElementById("word-pool");
+                if (pool) {
+                    pool.innerHTML = "";
+                    data.poolChips.forEach((ch) => {
+                        const chip = document.createElement("div");
+                        chip.className = `word-chip ${ch.colorClass} px-4 py-2 rounded-xl text-base sm:text-lg font-heading font-bold`;
+                        chip.textContent = ch.text;
+                        chip.dataset.wordId = ch.wordId;
+                        pool.appendChild(chip);
+                    });
+                }
+                const poolCount = document.getElementById("pool-count");
+                if (poolCount) poolCount.textContent = `${data.poolChips.length} words`;
             }
         }
-        // Update status
-        const sd = document.getElementById('student-round-display');
-        if (sd) sd.textContent = data.statusText;
+        const sd = document.getElementById("student-round-display");
+        if (sd) sd.textContent = data.statusText || "SETUP";
     };
 }
 
-// ------------------------------------------
-// Start the App
-// ------------------------------------------
 async function _initPlayer() {
-    document.documentElement.classList.add('player-mode');
-    document.title = 'Student View | Word Sort';
-    document.getElementById('controls')?.style.setProperty('display', 'none');
-    document.getElementById('btn-open-player')?.style.setProperty('display', 'none');
-    document.getElementById('player-toolbar')?.classList.remove('hidden');
-    lucide.createIcons();
-    const loadingEl = document.createElement('div');
-    loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-white/95 border-2 border-dark rounded-full shadow-neo backdrop-blur-sm';
-    loadingEl.innerHTML = `<svg class="w-4 h-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-bold text-xs text-slate-500 uppercase tracking-widest">Connecting...</span>`;
+    document.documentElement.classList.add("player-mode");
+    document.title = "Student View | Word Sort";
+    loadTheme();
+    document.getElementById("player-toolbar")?.classList.remove("hidden");
+    refreshIcons();
+    const loadingEl = document.createElement("div");
+    loadingEl.className = "fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2 bg-card border-2 border-line rounded-full shadow-hard-sm";
+    loadingEl.innerHTML = `<svg class="w-4 h-4 text-blue animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-heading font-bold text-xs text-ink-muted uppercase tracking-widest">Connecting...</span>`;
     document.body.appendChild(loadingEl);
     window._playerLoadingEl = loadingEl;
-    const ping = () => bc?.postMessage({ type: 'player-ready' });
-    ping(); window._playerRetryInterval = setInterval(ping, 2000);
+    const ping = () => bc?.postMessage({ type: "player-ready" });
+    ping();
+    window._playerRetryInterval = setInterval(ping, 2000);
 }
 
 if (IS_PLAYER_WINDOW) {
@@ -1047,10 +1321,12 @@ if (IS_PLAYER_WINDOW) {
 } else {
     init().then(() => {
         if (bc) {
-            bc.onmessage = (evt) => { if (evt.data?.type === 'player-ready') broadcastFullState(); };
+            bc.onmessage = (evt) => {
+                if (evt.data?.type === "player-ready") broadcastFullState();
+            };
         }
-        document.getElementById('btn-open-player')?.addEventListener('click', () => {
-            window.open(location.pathname + '?player=1', 'word-sort-student', 'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
+        document.getElementById("btn-open-player")?.addEventListener("click", () => {
+            window.open(location.pathname + "?player=1", "word-sort-student", "width=1280,height=800,menubar=no,toolbar=no,location=no,status=no");
         });
     });
 }
