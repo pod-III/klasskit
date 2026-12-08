@@ -1,11 +1,13 @@
 /**
- * INDEXED DB MANAGER
- * Handles LocalImages store for offline images & non-destructive legacy migration
- * from MysteryBoxDB (v1) and KlassKitRevealDB Presets (v2 -> v3)
+ * REVEAL PIC — 6-Mode Classroom Mystery Picture Game
+ * Modes: tiles | zoom | blur | pixel | spotlight | silhouette
+ * Preserves KlassKitRevealDB, KlassKitSets ('reveal-picture'), and BroadcastChannel ('reveal-picture-sync').
  */
+
+// ==================== 1. INDEXED DB MANAGER ====================
 const DB = {
     dbName: 'KlassKitRevealDB',
-    dbVersion: 3, // Bumped 2 -> 3 to add LocalImages store
+    dbVersion: 3,
     dataBase: null,
     imgStore: 'LocalImages',
 
@@ -13,27 +15,21 @@ const DB = {
         if (this.dataBase) return Promise.resolve(this.dataBase);
         return new Promise((resolve, reject) => {
             const request = indexedDB.open(this.dbName, this.dbVersion);
-
             request.onupgradeneeded = (event) => {
-                const dataBase = event.target.result;
-                if (!dataBase.objectStoreNames.contains('Presets')) {
-                    const store = dataBase.createObjectStore('Presets', { keyPath: 'id' });
+                const db = event.target.result;
+                if (!db.objectStoreNames.contains('Presets')) {
+                    const store = db.createObjectStore('Presets', { keyPath: 'id' });
                     store.createIndex('lastAccessed', 'lastAccessed', { unique: false });
                 }
-                if (!dataBase.objectStoreNames.contains('LocalImages')) {
-                    dataBase.createObjectStore('LocalImages', { keyPath: 'id' });
+                if (!db.objectStoreNames.contains('LocalImages')) {
+                    db.createObjectStore('LocalImages', { keyPath: 'id' });
                 }
             };
-
             request.onsuccess = (event) => {
                 this.dataBase = event.target.result;
                 resolve(this.dataBase);
             };
-
-            request.onerror = (event) => {
-                console.error("IDB Error:", event.target.error);
-                reject(event.target.error);
-            };
+            request.onerror = (event) => reject(event.target.error);
         });
     },
 
@@ -42,12 +38,11 @@ const DB = {
         if (!this.dataBase || !this.dataBase.objectStoreNames.contains('Presets')) return [];
         return new Promise((resolve) => {
             try {
-                const transaction = this.dataBase.transaction(['Presets'], 'readonly');
-                const store = transaction.objectStore('Presets');
-                const request = store.getAll();
-                request.onsuccess = () => resolve(request.result || []);
-                request.onerror = () => resolve([]);
-            } catch (e) {
+                const tx = this.dataBase.transaction(['Presets'], 'readonly');
+                const req = tx.objectStore('Presets').getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => resolve([]);
+            } catch (_) {
                 resolve([]);
             }
         });
@@ -59,7 +54,7 @@ const DB = {
             try {
                 const tx = db.transaction(['LocalImages'], 'readwrite');
                 tx.objectStore('LocalImages').put({ id, dataUrl, updatedAt: Date.now() });
-            } catch (e) {}
+            } catch (_) {}
         }).catch(() => {});
     },
 
@@ -73,22 +68,20 @@ const DB = {
                 req.onsuccess = () => resolve((req.result && req.result.dataUrl) || '');
                 req.onerror = () => resolve('');
             });
-        } catch (e) {
+        } catch (_) {
             return '';
         }
     },
 
-    // Legacy Migration Helper (read-only)
     migrateLegacyDB() {
         return new Promise((resolve) => {
             let request;
             try {
                 request = indexedDB.open('MysteryBoxDB', 1);
-            } catch (e) {
+            } catch (_) {
                 resolve(null);
                 return;
             }
-
             request.onsuccess = (event) => {
                 const legacyDb = event.target.result;
                 if (!legacyDb.objectStoreNames.contains('images')) {
@@ -96,31 +89,21 @@ const DB = {
                     resolve(null);
                     return;
                 }
-
-                const transaction = legacyDb.transaction(['images'], 'readonly');
-                const store = transaction.objectStore('images');
-                const getAllRequest = store.getAll();
-
-                getAllRequest.onsuccess = () => {
-                    const results = getAllRequest.result;
+                const tx = legacyDb.transaction(['images'], 'readonly');
+                const req = tx.objectStore('images').getAll();
+                req.onsuccess = () => {
+                    const results = req.result;
                     legacyDb.close();
-                    if (results && results.length > 0) {
-                        resolve(results.map(item => item.data));
-                    } else {
-                        resolve(null);
-                    }
+                    resolve(results && results.length ? results.map((i) => i.data) : null);
                 };
-
-                getAllRequest.onerror = () => {
+                req.onerror = () => {
                     legacyDb.close();
                     resolve(null);
                 };
             };
-
             request.onerror = () => resolve(null);
-
-            request.onupgradeneeded = (event) => {
-                event.target.transaction.abort();
+            request.onupgradeneeded = (e) => {
+                e.target.transaction.abort();
                 resolve(null);
             };
         });
@@ -133,6 +116,20 @@ const _rvDataToRef = new Map();
 let _rvSetsLib = null;
 let _rvIsHydrating = false;
 let _rvHydrateSeq = 0;
+let _rvPendingHydration = false;
+
+function normalizeItem(entry) {
+    if (!entry) return null;
+    if (typeof entry === 'string') return { src: entry, label: '', hint: '' };
+    if (typeof entry === 'object' && typeof entry.src === 'string' && entry.src) {
+        return {
+            src: entry.src,
+            label: String(entry.label || '').trim(),
+            hint: String(entry.hint || '').trim()
+        };
+    }
+    return null;
+}
 
 function externalizeRvImg(val) {
     if (typeof val !== 'string' || !val) return '';
@@ -148,142 +145,191 @@ function externalizeRvImg(val) {
     return val;
 }
 
-async function hydrateRvImg(val) {
-    if (typeof val !== 'string' || !val) return '';
-    if (val.startsWith('data:')) {
-        externalizeRvImg(val);
-        return val;
-    }
-    if (!val.startsWith(RV_IDB_PREFIX)) return val;
-    const cached = _rvRefToData.get(val);
-    if (cached) return cached;
-    const fromDb = await DB.getLocalImage(val);
-    if (fromDb) {
-        _rvRefToData.set(val, fromDb);
-        _rvDataToRef.set(fromDb, val);
-    }
-    return fromDb || '';
-}
-
 function externalizeRvImages(list) {
     if (!Array.isArray(list)) return [];
-    return list.map(externalizeRvImg).filter(Boolean);
+    return list
+        .map((item) => {
+            const norm = normalizeItem(item);
+            if (!norm) return null;
+            const extSrc = externalizeRvImg(norm.src);
+            if (!extSrc) return null;
+            if (!norm.label && !norm.hint) return extSrc;
+            return { src: extSrc, label: norm.label, hint: norm.hint };
+        })
+        .filter(Boolean);
 }
 
 async function hydrateRvImages(list) {
     if (!Array.isArray(list)) return [];
-    const out = await Promise.all(list.map(hydrateRvImg));
-    return out.filter(Boolean);
-}
-
-function collectRvMediaUrls(imagesList) {
-    const urls = [];
-    (Array.isArray(imagesList) ? imagesList : []).forEach((u) => {
-        if (typeof u === 'string' && u.includes('klasskit-media')) {
-            urls.push(u);
+    const out = [];
+    for (const item of list) {
+        const norm = normalizeItem(item);
+        if (!norm) continue;
+        let src = norm.src;
+        if (src.startsWith(RV_IDB_PREFIX)) {
+            let dataUrl = _rvRefToData.get(src);
+            if (!dataUrl) {
+                dataUrl = await DB.getLocalImage(src);
+                if (dataUrl) {
+                    _rvRefToData.set(src, dataUrl);
+                    _rvDataToRef.set(dataUrl, src);
+                }
+            }
+            src = dataUrl || '';
         }
-    });
-    return urls;
-}
-
-function getAllReferencedRvMediaUrls(excludeSetId) {
-    const refs = new Set();
-    if (_rvSetsLib) {
-        _rvSetsLib.getSets().forEach((s) => {
-            if (!s || (excludeSetId != null && s.id === excludeSetId)) return;
-            collectRvMediaUrls(s.images).forEach((u) => refs.add(u));
-        });
+        if (src) out.push({ src, label: norm.label, hint: norm.hint });
     }
-    collectRvMediaUrls(Game.images).forEach((u) => refs.add(u));
-    return refs;
+    return out;
 }
 
-function cleanupOrphanedRvMedia(candidateUrls, excludeSetId) {
-    if (!Array.isArray(candidateUrls) || candidateUrls.length === 0 || typeof deleteMediaFromUrl !== 'function') return;
-    const stillReferenced = getAllReferencedRvMediaUrls(excludeSetId);
-    Array.from(new Set(candidateUrls)).forEach((url) => {
-        if (url && url.includes('klasskit-media') && !stillReferenced.has(url)) {
-            deleteMediaFromUrl(url).catch((e) => console.warn('Cloud delete failed:', e));
+// ==================== 2. STARTER ELT PACKS (100% OFFLINE SVG) ====================
+const StarterPacks = {
+    makeIllustration(emoji, bg1, bg2, badgeText) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+            <defs>
+                <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="${bg1}"/>
+                    <stop offset="100%" stop-color="${bg2}"/>
+                </linearGradient>
+                <radialGradient id="glow" cx="50%" cy="48%" r="42%">
+                    <stop offset="0%" stop-color="rgba(255,255,255,0.85)"/>
+                    <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+                </radialGradient>
+            </defs>
+            <rect width="800" height="600" fill="url(#g)"/>
+            <circle cx="130" cy="110" r="75" fill="rgba(255,255,255,0.14)"/>
+            <circle cx="690" cy="490" r="110" fill="rgba(255,255,255,0.14)"/>
+            <circle cx="400" cy="295" r="240" fill="url(#glow)"/>
+            <text x="400" y="345" font-size="250" text-anchor="middle" dominant-baseline="middle">${emoji}</text>
+            <rect x="36" y="36" width="16" height="16" rx="4" fill="rgba(255,255,255,0.4)"/>
+            <rect x="748" y="36" width="16" height="16" rx="4" fill="rgba(255,255,255,0.4)"/>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    },
+
+    packs: {
+        animals: [
+            { emoji: '🦁', bg1: '#fef08a', bg2: '#f97316', label: 'Lion', hint: 'King of the savanna with a big mane' },
+            { emoji: '🐘', bg1: '#bae6fd', bg2: '#3b82f6', label: 'Elephant', hint: 'Largest land animal with a long trunk' },
+            { emoji: '🐧', bg1: '#e0f2fe', bg2: '#0284c7', label: 'Penguin', hint: 'A flightless bird that loves icy water' },
+            { emoji: '🐙', bg1: '#fbcfe8', bg2: '#ec4899', label: 'Octopus', hint: 'Sea creature with eight clever arms' },
+            { emoji: '🦒', bg1: '#fde68a', bg2: '#d97706', label: 'Giraffe', hint: 'Tallest animal with a very long neck' },
+            { emoji: '🦋', bg1: '#ddd6fe', bg2: '#8b5cf6', label: 'Butterfly', hint: 'Starts as a caterpillar and has colorful wings' }
+        ],
+        food: [
+            { emoji: '🍕', bg1: '#fed7aa', bg2: '#ef4444', label: 'Pizza', hint: 'Round Italian dish with cheese and toppings' },
+            { emoji: '🍉', bg1: '#bbf7d0', bg2: '#16a34a', label: 'Watermelon', hint: 'Green outside, sweet juicy red inside' },
+            { emoji: '🍔', bg1: '#fde68a', bg2: '#ea580c', label: 'Hamburger', hint: 'A sandwich with a patty inside a round bun' },
+            { emoji: '🍦', bg1: '#fbcfe8', bg2: '#a855f7', label: 'Ice Cream', hint: 'A cold, sweet dessert in a cone' },
+            { emoji: '🍍', bg1: '#fef08a', bg2: '#eab308', label: 'Pineapple', hint: 'Spiky tropical fruit that is yellow inside' },
+            { emoji: '🥐', bg1: '#fed7aa', bg2: '#b45309', label: 'Croissant', hint: 'Flaky crescent-shaped French pastry' }
+        ],
+        transport: [
+            { emoji: '🚀', bg1: '#c7d2fe', bg2: '#4338ca', label: 'Rocket', hint: 'Flies astronauts high into outer space' },
+            { emoji: '✈️', bg1: '#bae6fd', bg2: '#0369a1', label: 'Airplane', hint: 'Has wings and carries passengers in the sky' },
+            { emoji: '🚲', bg1: '#bbf7d0', bg2: '#059669', label: 'Bicycle', hint: 'Two wheels powered by pedaling' },
+            { emoji: '🚂', bg1: '#fecaca', bg2: '#dc2626', label: 'Train', hint: 'Travels on steel railway tracks' },
+            { emoji: '⛵', bg1: '#a5f3fc', bg2: '#0284c7', label: 'Sailboat', hint: 'Uses wind and a sail to glide on water' },
+            { emoji: '🚁', bg1: '#fde68a', bg2: '#d97706', label: 'Helicopter', hint: 'Can hover in place with spinning blades' }
+        ],
+        objects: [
+            { emoji: '🎸', bg1: '#fecdd3', bg2: '#e11d48', label: 'Guitar', hint: 'Musical instrument with strings you strum' },
+            { emoji: '📷', bg1: '#e2e8f0', bg2: '#475569', label: 'Camera', hint: 'Used to take photographs and capture memories' },
+            { emoji: '☂️', bg1: '#ddd6fe', bg2: '#7c3aed', label: 'Umbrella', hint: 'Keeps you dry when it rains' },
+            { emoji: '🎒', bg1: '#fed7aa', bg2: '#ea580c', label: 'Backpack', hint: 'Carried on your shoulders to hold school books' },
+            { emoji: '🔭', bg1: '#bfdbfe', bg2: '#1d4ed8', label: 'Telescope', hint: 'Helps you see distant stars and planets' },
+            { emoji: '🏆', bg1: '#fef08a', bg2: '#ca8a04', label: 'Trophy', hint: 'A shiny prize awarded to a winner' }
+        ]
+    },
+
+    buildPack(packKey) {
+        const items = this.packs[packKey] || this.packs.animals;
+        return items.map((item) => ({
+            src: this.makeIllustration(item.emoji, item.bg1, item.bg2, item.label),
+            label: item.label,
+            hint: item.hint
+        }));
+    },
+
+    async load(packKey, silent = false) {
+        const built = this.buildPack(packKey);
+        Game.images = built;
+        Game.currentIndex = 0;
+        Game.revealedIndices = [];
+        Game.loadLevel();
+        if (!silent) {
+            app.syncWorkspace();
+            UI.showToast(`Loaded ${packKey.toUpperCase()} starter pack (${built.length} pictures)!`, 'success');
         }
-    });
-}
+    }
+};
 
-// ==================== BROADCAST CHANNEL (Student View) ====================
+// ==================== 3. BROADCAST SYNC (STUDENT VIEW) ====================
 const BROADCAST_CHANNEL = 'reveal-picture-sync';
 const IS_PLAYER_WINDOW = new URLSearchParams(location.search).has('player');
 const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(BROADCAST_CHANNEL) : null;
-
 let _broadcastThrottle = null;
 let _lastBroadcastTime = 0;
-let _lastBroadcastImageIndex = -1; // Track which index's src we last sent
+let _lastBroadcastImageIndex = -1;
 
 function broadcastState(options = {}) {
     if (!bc || IS_PLAYER_WINDOW) return;
     const now = performance.now();
     const minInterval = options.immediate ? 0 : 16;
     if (_broadcastThrottle) clearTimeout(_broadcastThrottle);
-    const doBroadcast = () => { _lastBroadcastTime = performance.now(); _performBroadcast(); };
+    const doBroadcast = () => {
+        _lastBroadcastTime = performance.now();
+        _performBroadcast();
+    };
     const elapsed = now - _lastBroadcastTime;
-    if (elapsed >= minInterval) { doBroadcast(); }
-    else { _broadcastThrottle = setTimeout(doBroadcast, minInterval - elapsed); }
-}
-
-function getGameMode() {
-    if (document.getElementById('zoom-container')) return 'zoom';
-    if (document.getElementById('blur-container')) return 'blur';
-    const pathname = window.location.pathname;
-    if (pathname.includes('zoom')) return 'zoom';
-    if (pathname.includes('blur')) return 'blur';
-    return 'tiles';
+    if (elapsed >= minInterval) doBroadcast();
+    else _broadcastThrottle = setTimeout(doBroadcast, minInterval - elapsed);
 }
 
 function _performBroadcast() {
-    // Read the already-resolved src from the DOM (set by loadLevel via resolveMediaUrl)
-    // This is either a signed URL (cloud) or a DataURL (local) — both are usable by the student.
+    const item = Game.images[Game.currentIndex] || null;
     const imgEl = document.getElementById('target-image');
-    const resolvedSrc = (imgEl && imgEl.src && imgEl.src !== window.location.href) ? imgEl.src : null;
+    const resolvedSrc = (imgEl && imgEl.src && imgEl.src !== window.location.href) ? imgEl.src : (item ? item.src : null);
 
-    // Only send imageSrc when the index changed (avoids resending large DataURLs on every tick)
     const indexChanged = Game.currentIndex !== _lastBroadcastImageIndex;
     if (indexChanged) _lastBroadcastImageIndex = Game.currentIndex;
 
-    const mode = getGameMode();
-
-    const payload = {
+    bc.postMessage({
         type: 'state-update',
-        mode,
+        mode: Game.mode,
         currentIndex: Game.currentIndex,
         totalImages: Game.images.length,
         imageSrc: (indexChanged && resolvedSrc) ? resolvedSrc : undefined,
+        label: item ? item.label : '',
+        hint: item ? item.hint : '',
+        showAnswer: Game.answerRevealed,
+        showHint: Game.hintShown,
         gridSize: Game.gridSize,
+        showTileNumbers: Game.showTileNumbers,
         revealedIndices: Game.revealedIndices,
         tilesRemaining: Game.tilesRemaining,
-    };
-
-    if (mode === 'zoom' && typeof ZoomGame !== 'undefined') {
-        payload.zoomCurrentZoom = ZoomGame.currentZoom;
-        payload.zoomPosition = ZoomGame.zoomPosition;
-        payload.zoomRevealed = ZoomGame.revealed;
-    } else if (mode === 'blur' && typeof BlurGame !== 'undefined') {
-        payload.blurCurrentLevel = BlurGame.currentLevel;
-        payload.blurMaxLevel = BlurGame.maxLevel;
-        payload.blurRevealed = BlurGame.revealed;
-    }
-
-    bc.postMessage(payload);
+        zoomCurrentZoom: Game.zoomCurrent,
+        zoomPosition: Game.zoomPosition,
+        blurLevel: Game.blurLevel,
+        pixelLevel: Game.pixelLevel,
+        spotlightPos: Game.spotlightPos,
+        spotlightSize: Game.spotlightSize,
+        silhouetteRevealed: Game.silhouetteRevealed,
+        silhouetteFlash: Game.silhouetteFlash,
+        teams: Teams.list,
+        teamCount: Teams.count,
+        activeTeam: Teams.activeIndex
+    });
 }
 
 function broadcastFullState() {
-    _lastBroadcastImageIndex = -1; // Force image resend on next broadcast
+    _lastBroadcastImageIndex = -1;
     broadcastState({ immediate: true });
 }
 
-// ==================== STUDENT RECEIVER ====================
 if (bc && IS_PLAYER_WINDOW) {
-    bc.onmessage = async ({ data }) => {
+    bc.onmessage = ({ data }) => {
         if (data.type !== 'state-update') return;
-
-        // Stop retry pings and remove loading overlay
         if (window._playerRetryInterval) {
             clearInterval(window._playerRetryInterval);
             window._playerRetryInterval = null;
@@ -291,71 +337,63 @@ if (bc && IS_PLAYER_WINDOW) {
         window._playerLoadingEl?.remove();
         window._playerLoadingEl = null;
 
-        const img = document.getElementById('target-image');
+        Game.mode = data.mode || 'tiles';
+        Game.currentIndex = data.currentIndex || 0;
+        Game.gridSize = data.gridSize || 4;
+        Game.showTileNumbers = data.showTileNumbers !== false;
+        Game.revealedIndices = data.revealedIndices || [];
+        Game.tilesRemaining = data.tilesRemaining || 0;
+        Game.zoomCurrent = data.zoomCurrentZoom ?? 1;
+        Game.zoomPosition = data.zoomPosition || { x: 50, y: 50 };
+        Game.blurLevel = data.blurLevel ?? 0;
+        Game.pixelLevel = data.pixelLevel ?? 0;
+        Game.spotlightPos = data.spotlightPos || { x: 50, y: 50 };
+        Game.spotlightSize = data.spotlightSize || 16;
+        Game.silhouetteRevealed = Boolean(data.silhouetteRevealed);
+        Game.silhouetteFlash = Boolean(data.silhouetteFlash);
+        Game.answerRevealed = Boolean(data.showAnswer);
+        Game.hintShown = Boolean(data.showHint);
+
+        if (typeof data.teamCount === 'number') {
+            Teams.count = data.teamCount;
+            Teams.list = Array.isArray(data.teams) ? data.teams : Teams.list;
+            Teams.activeIndex = data.activeTeam || 0;
+            Teams.render();
+        }
+
         const emptyState = document.getElementById('empty-state');
+        const img = document.getElementById('target-image');
         const roundDisplay = document.getElementById('student-round-display');
 
         if (!data.totalImages) {
             window._studentLastImageSrc = null;
-            if (img) {
-                img.removeAttribute('src');
-                img.style.filter = '';
-                img.style.transform = '';
-            }
-            if (emptyState) emptyState.style.display = 'flex';
-            const tileGrid = document.getElementById('tile-grid');
-            if (tileGrid) tileGrid.innerHTML = '';
+            if (img) img.removeAttribute('src');
+            if (emptyState) emptyState.classList.remove('hidden');
             if (roundDisplay) roundDisplay.textContent = '0 / 0';
+            Game.applyModeVisuals();
             return;
         }
 
-        // Update image if new src provided
-        if (img && data.imageSrc) {
-            if (img.src !== data.imageSrc) img.src = data.imageSrc;
-            window._studentLastImageSrc = data.imageSrc;
-            // Hide the empty-state overlay (normally hidden by Game.start() which student never calls)
-            if (emptyState) emptyState.style.display = 'none';
-        } else if (img && !data.imageSrc && window._studentLastImageSrc && img.src !== window._studentLastImageSrc) {
-            img.src = window._studentLastImageSrc;
-            if (emptyState) emptyState.style.display = 'none';
-        }
-
-        // Update round counter (student toolbar uses id="student-round-display")
+        if (emptyState) emptyState.classList.add('hidden');
         if (roundDisplay) roundDisplay.textContent = `${data.currentIndex + 1} / ${data.totalImages}`;
 
-        if (data.mode === 'tiles') {
-            // Sync tiles
-            Game.gridSize = data.gridSize;
-            Game.revealedIndices = data.revealedIndices || [];
-            Game.tilesRemaining = data.tilesRemaining;
-            if (img?.src && img.src !== window.location.href) Game.buildGrid();
-
-        } else if (data.mode === 'zoom' && typeof ZoomGame !== 'undefined') {
-            ZoomGame.currentZoom = data.zoomCurrentZoom ?? ZoomGame.zoomStart;
-            ZoomGame.zoomPosition = data.zoomPosition || { x: 50, y: 50 };
-            ZoomGame.revealed = Boolean(data.zoomRevealed);
-            if (img) {
-                img.style.transition = ZoomGame.revealed ? 'transform 0.25s ease-out' : 'none';
-                img.style.transformOrigin = `${ZoomGame.zoomPosition.x}% ${ZoomGame.zoomPosition.y}%`;
-                img.style.transform = `scale(${ZoomGame.currentZoom})`;
+        if (img && data.imageSrc) {
+            window._studentLastImageSrc = data.imageSrc;
+            if (img.src !== data.imageSrc) {
+                img.onload = () => Game.applyModeVisuals();
+                img.src = data.imageSrc;
             }
-
-        } else if (data.mode === 'blur' && typeof BlurGame !== 'undefined') {
-            BlurGame.currentLevel = data.blurCurrentLevel ?? BlurGame.maxLevel;
-            BlurGame.maxLevel = data.blurMaxLevel ?? BlurGame.maxLevel;
-            BlurGame.revealed = Boolean(data.blurRevealed);
-            if (img) {
-                const blurPx = (BlurGame.currentLevel / 5) * 45;
-                img.style.filter = blurPx > 0 ? `blur(${blurPx}px)` : 'none';
-                img.style.transform = blurPx > 0 ? 'scale(1.08)' : 'scale(1)';
-            }
+        } else if (img && window._studentLastImageSrc && img.src !== window._studentLastImageSrc) {
+            img.onload = () => Game.applyModeVisuals();
+            img.src = window._studentLastImageSrc;
         }
+
+        Game.applyModeVisuals();
+        Game.renderBanners(data.label, data.hint);
     };
 }
 
-/**
- * APP STATE & PRESET MANAGER (KlassKitSets)
- */
+// ==================== 4. KLASSKIT SETS INTEGRATION ====================
 const RV_SETS_LS_KEY = 'kk_reveal_picture_sets_v1';
 
 function normalizeRvWorkspace(raw) {
@@ -364,7 +402,7 @@ function normalizeRvWorkspace(raw) {
     return {
         images: externalizeRvImages(imgs),
         currentIndex: Math.max(0, Number(src.currentIndex) || 0),
-        gridSize: Math.max(2, Number(src.gridSize) || 4),
+        gridSize: Math.max(2, Math.min(10, Number(src.gridSize) || 4)),
         revealedIndices: Array.isArray(src.revealedIndices) ? src.revealedIndices.slice() : []
     };
 }
@@ -378,35 +416,15 @@ function applyRevealBoardState(hydratedImages, norm) {
         if (gridSlider) gridSlider.value = Game.gridSize;
         if (gridVal) gridVal.textContent = `${Game.gridSize} x ${Game.gridSize}`;
 
-        Game.images = Array.isArray(hydratedImages) ? hydratedImages.filter(Boolean) : [];
+        Game.images = Array.isArray(hydratedImages) ? hydratedImages.map(normalizeItem).filter(Boolean) : [];
         Game.currentIndex = Math.max(0, norm.currentIndex || 0);
         Game.revealedIndices = Array.isArray(norm.revealedIndices) ? norm.revealedIndices : [];
 
         if (Game.images.length > 0) {
             if (Game.currentIndex >= Game.images.length) Game.currentIndex = 0;
-            const emptyState = document.getElementById('empty-state');
-            if (emptyState) emptyState.style.display = 'none';
             Game.loadLevel();
         } else {
-            const emptyState = document.getElementById('empty-state');
-            const targetImage = document.getElementById('target-image');
-            const tileGrid = document.getElementById('tile-grid');
-            const roundDisplay = document.getElementById('round-display');
-            const nextBtn = document.getElementById('next-round-btn');
-            const prevBtn = document.getElementById('prev-round-btn');
-
-            if (emptyState) emptyState.style.display = 'flex';
-            if (targetImage) {
-                targetImage.removeAttribute('src');
-                targetImage.style.filter = '';
-                targetImage.style.transform = '';
-            }
-            if (tileGrid) tileGrid.innerHTML = '';
-            if (roundDisplay) roundDisplay.textContent = "0 / 0";
-            if (nextBtn) nextBtn.disabled = true;
-            if (prevBtn) prevBtn.disabled = true;
-            UI.updateCount(0);
-            broadcastFullState();
+            Game.showEmptyState();
         }
 
         const mgrModal = document.getElementById('image-manager-modal');
@@ -418,21 +436,35 @@ function applyRevealBoardState(hydratedImages, norm) {
     }
 }
 
-function applyRvWorkspace(wsData, ctx) {
+function applyRvWorkspace(wsData) {
     const norm = normalizeRvWorkspace(wsData);
     const mySeq = ++_rvHydrateSeq;
     const activeId = _rvSetsLib ? (_rvSetsLib.getActiveId() || 'workspace') : 'workspace';
     app.activePresetId = activeId;
-    if (_rvSetsLib?.getActiveId()) localStorage.setItem('mb_active_preset_id', _rvSetsLib.getActiveId());
-    else localStorage.removeItem('mb_active_preset_id');
 
-    const syncImgs = norm.images.map((u) => (u.startsWith(RV_IDB_PREFIX) ? (_rvRefToData.get(u) || '') : u)).filter(Boolean);
+    const syncImgs = norm.images
+        .map((entry) => {
+            const item = normalizeItem(entry);
+            if (!item) return null;
+            if (item.src.startsWith(RV_IDB_PREFIX)) {
+                const cached = _rvRefToData.get(item.src);
+                return cached ? { ...item, src: cached } : null;
+            }
+            return item;
+        })
+        .filter(Boolean);
+
     applyRevealBoardState(syncImgs, norm);
 
-    const hasIdb = norm.images.some((u) => u.startsWith(RV_IDB_PREFIX));
+    const hasIdb = norm.images.some((entry) => {
+        const item = normalizeItem(entry);
+        return item && item.src.startsWith(RV_IDB_PREFIX);
+    });
+    _rvPendingHydration = hasIdb;
     if (hasIdb) {
         hydrateRvImages(norm.images).then((hydrated) => {
             if (mySeq !== _rvHydrateSeq) return;
+            _rvPendingHydration = false;
             applyRevealBoardState(hydrated, norm);
         });
     }
@@ -440,15 +472,13 @@ function applyRvWorkspace(wsData, ctx) {
 
 function createRevealSetsLibrary() {
     if (!window.KlassKitSets || IS_PLAYER_WINDOW) return null;
-    const mode = getGameMode();
-    const accentColor = mode === 'blur' ? 'green' : mode === 'zoom' ? 'orange' : 'pink';
     return window.KlassKitSets.create({
         id: 'reveal-picture',
         appId: 'reveal-picture',
         title: 'Picture Sets',
-        accentColor,
-        unitLabel: 'image',
-        unitLabelPlural: 'images',
+        accentColor: 'pink',
+        unitLabel: 'picture',
+        unitLabelPlural: 'pictures',
         untitledLabel: 'Untitled Set',
         unsavedSessionLabel: 'Unsaved Pictures',
         mountBar: '#sets-library-slot',
@@ -458,10 +488,7 @@ function createRevealSetsLibrary() {
         metaKey: 'kk_reveal_picture_meta_v1',
         cloudToolKey: 'reveal_picture',
         useToolSetsTable: true,
-        prepareCloudSet: (s) => ({
-            ...s,
-            ...normalizeRvWorkspace(s)
-        }),
+        prepareCloudSet: (s) => ({ ...s, ...normalizeRvWorkspace(s) }),
         hydrateCloudSet: (s) => {
             const norm = normalizeRvWorkspace(s);
             let localSets = [];
@@ -485,14 +512,9 @@ function createRevealSetsLibrary() {
             gridSize: Game.gridSize || 4,
             revealedIndices: Array.isArray(Game.revealedIndices) ? Game.revealedIndices.slice() : []
         }),
-        applyWorkspace: (wsData, ctx) => applyRvWorkspace(wsData, ctx),
+        applyWorkspace: (ws, ctx) => applyRvWorkspace(ws, ctx),
         createBlankWorkspace: () => {
-            applyRvWorkspace({
-                images: [],
-                currentIndex: 0,
-                gridSize: 4,
-                revealedIndices: []
-            }, { source: 'blank' });
+            applyRvWorkspace({ images: [], currentIndex: 0, gridSize: 4, revealedIndices: [] }, { source: 'blank' });
         },
         isWorkspacePristine: (ws) => !Array.isArray(ws?.images) || ws.images.length === 0,
         serializeSet: (payload, title) => {
@@ -508,11 +530,21 @@ function createRevealSetsLibrary() {
         deserializeSet: (rec) => normalizeRvWorkspace(rec),
         getSetMeta: (rec) => {
             const count = Array.isArray(rec?.images) ? rec.images.length : 0;
-            return count === 1 ? '1 image' : `${count} images`;
+            return count === 1 ? '1 picture' : `${count} pictures`;
         },
+        getCount: (ws) => (ws && Array.isArray(ws.images) ? ws.images.length : 0),
         exportSetPayload: (rawOrWs, title) => {
             const norm = normalizeRvWorkspace(rawOrWs);
-            const exportImages = norm.images.map((u) => (u.startsWith(RV_IDB_PREFIX) && _rvRefToData.has(u) ? _rvRefToData.get(u) : u));
+            const exportImages = norm.images.map((entry) => {
+                if (typeof entry === 'string') {
+                    return entry.startsWith(RV_IDB_PREFIX) && _rvRefToData.has(entry) ? _rvRefToData.get(entry) : entry;
+                }
+                if (entry && typeof entry.src === 'string') {
+                    const src = entry.src.startsWith(RV_IDB_PREFIX) && _rvRefToData.has(entry.src) ? _rvRefToData.get(entry.src) : entry.src;
+                    return { ...entry, src };
+                }
+                return entry;
+            });
             return {
                 app: 'klasskit-reveal-picture',
                 version: 2,
@@ -603,7 +635,7 @@ function createRevealSetsLibrary() {
             try {
                 const localRaw = localStorage.getItem(RV_SETS_LS_KEY);
                 if (localRaw) localSets = JSON.parse(localRaw) || [];
-            } catch (e) {}
+            } catch (_) {}
             const localMap = new Map(localSets.map((s) => [s.id, s]));
 
             if (Array.isArray(raw.sets)) {
@@ -629,14 +661,14 @@ function createRevealSetsLibrary() {
                         const id = p.id != null ? String(p.id) : 'legacy_rv_' + idx;
                         const norm = normalizeRvWorkspace(p);
                         const lp = localMap.get(id);
-                        const mergedImgs = (norm.images.length > 0 ? norm.images : []).concat(
-                            (lp && Array.isArray(lp.images) ? lp.images.filter((u) => u.startsWith(RV_IDB_PREFIX) && !norm.images.includes(u)) : [])
-                        );
+                        const localIdb = lp && Array.isArray(lp.images)
+                            ? lp.images.filter((u) => typeof u === 'string' && u.startsWith(RV_IDB_PREFIX) && !norm.images.includes(u))
+                            : [];
                         return {
                             id,
                             title: String(p.title || p.name || 'Saved Game').trim() || 'Saved Game',
                             ...norm,
-                            images: mergedImgs,
+                            images: (norm.images.length > 0 ? norm.images : []).concat(localIdb),
                             createdAt: Number(p.lastAccessed) || Date.now(),
                             updatedAt: Number(p.lastAccessed) || Date.now()
                         };
@@ -649,1260 +681,1464 @@ function createRevealSetsLibrary() {
                     workspace: null
                 };
             }
-            if (raw.workspace || raw.meta || raw.deletedIds) {
-                const fallbackId = raw.activeSetId || raw.activePresetId || null;
-                return {
-                    sets: [],
-                    deletedIds,
-                    meta: raw.meta || (fallbackId ? { id: fallbackId } : null),
-                    workspace: raw.workspace ? normalizeRvWorkspace(raw.workspace) : null
-                };
-            }
             return null;
-        },
-        buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
-            const ws = normalizeRvWorkspace(workspace);
-            if (useToolSetsTable) {
-                return {
-                    workspace: ws,
-                    meta: meta || null,
-                    activeSetId: meta?.id || null,
-                    deletedIds: deletedIds || {},
-                    v: 2
-                };
-            }
-            const cleanSets = (Array.isArray(sets) ? sets : []).map((s) => ({
-                ...s,
-                ...normalizeRvWorkspace(s)
-            }));
-            const legacyMetadata = cleanSets
-                .map((s) => ({
-                    id: s.id,
-                    title: s.title || 'Untitled Set',
-                    images: (s.images || []).filter((img) => typeof img === 'string' && img.startsWith('http')),
-                    currentIndex: s.currentIndex || 0,
-                    gridSize: s.gridSize || 4,
-                    lastAccessed: s.updatedAt || Date.now()
-                }))
-                .filter((p) => p.images.length > 0);
-            const activeHasCloud = legacyMetadata.some((p) => p.id === meta?.id);
-            return {
-                presets: legacyMetadata,
-                activePresetId: activeHasCloud ? meta.id : (legacyMetadata[0]?.id || null),
-                sets: cleanSets,
-                workspace: ws,
-                meta: meta || null,
-                activeSetId: meta?.id || null,
-                deletedIds: deletedIds || {},
-                v: 2
-            };
-        },
-        cloudAdapter: {
-            deleteSet: async (id, rec) => {
-                cleanupOrphanedRvMedia(collectRvMediaUrls(rec?.images), id);
-            }
         }
     });
 }
 
-const app = {
-    activePresetId: 'workspace',
+// ==================== 5. ZERO-LEAK WEB AUDIO FX ====================
+const AudioFX = {
+    ctx: null,
+    muted: localStorage.getItem('kk_reveal_muted') === '1',
 
-    async init() {
-        try {
-            if (typeof requireAuth === 'function') {
-                await requireAuth();
-            }
-            await DB.init();
-
-            _rvSetsLib = createRevealSetsLibrary();
-            if (_rvSetsLib) {
-                _rvSetsLib.initLocal();
-                await _rvSetsLib.runLegacyImport();
-                _rvSetsLib.renderBar();
-                if (typeof isSandbox !== 'function' || !isSandbox()) {
-                    await _rvSetsLib.syncFromCloud();
-                }
-            }
-        } catch (e) {
-            console.error("App Init Error:", e);
-            UI.showToast("Failed to initialize database", "error");
+    getContext() {
+        if (this.muted) return null;
+        if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
         }
-    },
-
-    async saveCurrentState() {
-        if (!_rvIsHydrating && _rvSetsLib) {
-            _rvSetsLib.markDirty({ syncBar: true });
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
         }
+        return this.ctx;
     },
 
-openImageManager() {
-    const modal = document.getElementById('image-manager-modal');
-    const content = document.getElementById('image-manager-content');
-
-    this.renderImageManagerList();
-
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-
-    requestAnimationFrame(() => {
-        content.classList.remove('scale-95', 'opacity-0');
-        content.classList.add('scale-100', 'opacity-100');
-    });
-},
-
-closeImageManager() {
-    const modal = document.getElementById('image-manager-modal');
-    const content = document.getElementById('image-manager-content');
-
-    content.classList.remove('scale-100', 'opacity-100');
-    content.classList.add('scale-95', 'opacity-0');
-
-    setTimeout(() => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-    }, 200);
-},
-
-renderImageManagerList() {
-    const list = document.getElementById('image-manager-list');
-    document.getElementById('image-manager-count').textContent = `${Game.images.length} Image${Game.images.length === 1 ? '' : 's'}`;
-
-    if (Game.images.length === 0) {
-        list.innerHTML = `<div class="col-span-full h-32 flex flex-col items-center justify-center text-slate-400 font-bold font-body"><i data-lucide="image-minus" class="w-8 h-8 mb-3 opacity-50"></i>No images in this preset.</div>`;
-        lucide.createIcons();
-        return;
-    }
-
-    list.innerHTML = Game.images.map((imgSrc, index) => `
-            <div class="relative group aspect-square rounded-xl overflow-hidden border-2 border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 shadow-sm">
-                <img src="${imgSrc}" class="w-full h-full object-cover">
-                <div class="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">
-                    <button onclick="app.deleteImage(${index})" class="p-3 bg-red-500 text-white rounded-xl hover:scale-110 hover:bg-red-600 transition-all shadow-hard-sm active:scale-95 active:shadow-none translate-y-2 group-hover:translate-y-0" title="Delete Image">
-                        <i data-lucide="trash-2" class="w-5 h-5"></i>
-                    </button>
-                </div>
-                <div class="absolute top-2 left-2 bg-slate-900/70 text-white text-[10px] font-bold px-2 py-1 rounded backdrop-blur-md border-[1px] border-white/20">
-                    #${index + 1}
-                </div>
-            </div>
-        `).join('');
-    lucide.createIcons();
-},
-
-    async deleteImage(index) {
-    if (index < 0 || index >= Game.images.length) return;
-
-    const url = Game.images[index];
-    Game.images.splice(index, 1);
-
-    if (Game.currentIndex >= Game.images.length) {
-        Game.currentIndex = Math.max(0, Game.images.length - 1);
-    }
-
-    await this.saveCurrentState();
-    if (url && url.includes('klasskit-media')) {
-        cleanupOrphanedRvMedia([url], null);
-    }
-    this.renderImageManagerList();
-    applyRevealBoardState(Game.images, {
-        currentIndex: Game.currentIndex,
-        gridSize: Game.gridSize,
-        revealedIndices: Game.revealedIndices
-    });
-    UI.showToast("Image removed", "success");
-},
-
-    async clearActiveImages() {
-    const confirmed = await showConfirmModal("Are you sure you want to remove ALL images from this preset?", {
-        title: "Remove All Images?",
-        confirmText: "Remove",
-        cancelText: "Keep",
-        icon: "trash-2",
-        iconColor: "red"
-    });
-    if (!confirmed) return;
-    const oldUrls = collectRvMediaUrls(Game.images);
-    Game.images = [];
-    Game.currentIndex = 0;
-    await this.saveCurrentState();
-    cleanupOrphanedRvMedia(oldUrls, null);
-    this.renderImageManagerList();
-    applyRevealBoardState([], {
-        currentIndex: 0,
-        gridSize: Game.gridSize,
-        revealedIndices: []
-    });
-    this.closeImageManager();
-    UI.showToast("All images cleared", "success");
-}
-};
-
-/**
- * AUDIO CONTROLLER
- */
-const Audio = {
-    enabled: true,
-    init: async () => { await Tone.start(); },
-
-    toggle: () => {
-        Audio.enabled = !Audio.enabled;
-        const btn = document.getElementById('sound-toggle');
-        const icon = Audio.enabled ? 'volume-2' : 'volume-x';
-        btn.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4"></i>`;
-        if (!Audio.enabled) btn.classList.add('text-pink');
-        else btn.classList.remove('text-pink');
-        lucide.createIcons();
-        localStorage.setItem('mb_audio', Audio.enabled);
+    tone(freq, dur = 0.08, type = 'sine', gainVal = 0.14, delay = 0) {
+        const ctx = this.getContext();
+        if (!ctx) return;
+        const t = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(gainVal, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
     },
 
-    playPop: () => {
-        if (!Audio.enabled) return;
-        const notes = ["C3", "E3", "G3", "A3"];
-        const note = notes[Math.floor(Math.random() * notes.length)];
-        const synth = new Tone.MembraneSynth({
-            pitchDecay: 0.05,
-            octaves: 2,
-            oscillator: { type: "sine" },
-            envelope: { attack: 0.001, decay: 0.2, sustain: 0.01, release: 0.4 }
-        }).toDestination();
-        synth.triggerAttackRelease(note, "32n");
+    pop() { this.tone(520 + Math.random() * 140, 0.07, 'triangle', 0.15); },
+    step() { this.tone(440, 0.06, 'sine', 0.1); },
+    flash() { this.tone(660, 0.09, 'sine', 0.12); },
+    correct() {
+        this.tone(523.25, 0.1, 'triangle', 0.16, 0);
+        this.tone(659.25, 0.1, 'triangle', 0.16, 0.07);
+        this.tone(783.99, 0.16, 'triangle', 0.18, 0.14);
     },
-
-    playWin: () => {
-        if (!Audio.enabled) return;
-        const synth = new Tone.PolySynth(Tone.Synth).toDestination();
-        const now = Tone.now();
-        synth.triggerAttackRelease(["C4", "E4", "G4"], "8n", now);
-        synth.triggerAttackRelease(["E4", "G4", "C5"], "8n", now + 0.1);
-        synth.triggerAttackRelease(["G4", "C5", "E5"], "4n", now + 0.2);
-    }
-};
-
-/**
- * AUTO REVEAL CONTROLLER
- */
-const AutoReveal = {
-    intervalId: null,
-    speed: 1500,
-    isPlaying: false,
-
-    init() {
-        const slider = document.getElementById('speed-slider');
-        const label = document.getElementById('speed-label');
-        if (!slider) return; // Skip if not in tile mode
-
-        slider.addEventListener('input', (e) => {
-            AutoReveal.speed = parseInt(e.target.value);
-            label.innerText = (AutoReveal.speed / 1000).toFixed(1) + 's';
-
-            if (AutoReveal.isPlaying) {
-                AutoReveal.stop();
-                AutoReveal.start();
-            }
+    wrong() {
+        this.tone(220, 0.12, 'sawtooth', 0.1, 0);
+        this.tone(180, 0.18, 'sawtooth', 0.1, 0.1);
+    },
+    reveal() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            this.tone(f, 0.22, 'triangle', 0.15, i * 0.06);
         });
     },
 
+    toggleMute() {
+        this.muted = !this.muted;
+        localStorage.setItem('kk_reveal_muted', this.muted ? '1' : '0');
+        this.updateUI();
+        if (!this.muted) this.pop();
+    },
+
+    updateUI() {
+        const btn = document.getElementById('sound-toggle');
+        const lbl = document.getElementById('sound-label');
+        if (!btn) return;
+        const icon = btn.querySelector('i');
+        if (this.muted) {
+            if (icon) icon.setAttribute('data-lucide', 'volume-x');
+            if (lbl) lbl.textContent = 'Muted';
+        } else {
+            if (icon) icon.setAttribute('data-lucide', 'volume-2');
+            if (lbl) lbl.textContent = 'On';
+        }
+        if (window.lucide) lucide.createIcons({ root: btn });
+    }
+};
+
+// ==================== 6. TEAM SCOREBOARD ====================
+const Teams = {
+    count: Number(localStorage.getItem('kk_reveal_teams') ?? 2),
+    activeIndex: 0,
+    list: [
+        { name: 'Team 1', score: 0, color: 'bg-pink text-on-pink' },
+        { name: 'Team 2', score: 0, color: 'bg-blue text-on-blue' },
+        { name: 'Team 3', score: 0, color: 'bg-orange text-on-orange' },
+        { name: 'Team 4', score: 0, color: 'bg-green text-on-green' }
+    ],
+
+    setCount(n) {
+        this.count = Math.max(0, Math.min(4, Number(n) || 0));
+        localStorage.setItem('kk_reveal_teams', String(this.count));
+        if (this.activeIndex >= this.count) this.activeIndex = 0;
+        this.render();
+        PageState.save();
+        broadcastState();
+    },
+
+    award(idx, delta) {
+        if (!this.list[idx]) return;
+        this.list[idx].score = Math.max(0, this.list[idx].score + delta);
+        this.activeIndex = idx;
+        if (delta > 0) AudioFX.correct();
+        this.render();
+        PageState.save();
+        broadcastState();
+    },
+
+    select(idx) {
+        this.activeIndex = idx;
+        this.render();
+        PageState.save();
+        broadcastState();
+    },
+
+    render() {
+        const container = document.getElementById('team-scoreboard');
+        if (!container) return;
+        if (this.count <= 0) {
+            container.innerHTML = '';
+            container.classList.add('hidden');
+            return;
+        }
+        container.classList.remove('hidden');
+        container.innerHTML = this.list.slice(0, this.count).map((t, i) => {
+            const isActive = i === this.activeIndex;
+            const ring = isActive ? 'ring-2 ring-offset-1 ring-ink' : 'opacity-85';
+            return `
+                <div class="flex items-center gap-1.5 bg-card border-2 border-line rounded-xl px-2 py-1 shadow-hard-sm ${ring} transition-all">
+                    <button type="button" onclick="Teams.select(${i})" class="px-2 py-0.5 rounded-lg ${t.color} font-heading font-bold text-xs border border-line cursor-pointer">
+                        ${t.name}
+                    </button>
+                    <span class="font-mono font-bold text-sm text-ink min-w-[1.5rem] text-center">${t.score}</span>
+                    ${IS_PLAYER_WINDOW ? '' : `
+                    <button type="button" onclick="Teams.award(${i}, 1)" class="w-6 h-6 rounded-lg bg-surface-muted hover:bg-green hover:text-on-green border border-line text-xs font-black flex items-center justify-center">+</button>
+                    <button type="button" onclick="Teams.award(${i}, -1)" class="w-6 h-6 rounded-lg bg-surface-muted hover:bg-pink hover:text-on-pink border border-line text-xs font-black flex items-center justify-center">-</button>
+                    `}
+                </div>
+            `;
+        }).join('');
+    }
+};
+
+// ==================== 7. AUTO CONTROLLER ====================
+const AutoController = {
+    timer: null,
+    rafId: null,
+    active: false,
+    speedLevel: 3, // 1 (slow) .. 5 (fast)
+    roamAngle: 0,
+
     toggle() {
-        if (this.isPlaying) this.stop();
+        if (this.active) this.stop();
         else this.start();
     },
 
     start() {
-        if (Game.tilesRemaining <= 0) return;
+        if (!Game.images.length) return;
+        this.active = true;
+        this.updateButton();
 
-        this.isPlaying = true;
-        const btn = document.getElementById('auto-reveal-btn');
-
-        btn.innerHTML = `<i data-lucide="pause" class="w-4 h-4 md:w-5 md:h-5 fill-current"></i> <span class="hidden md:inline">PAUSE</span>`;
-        btn.classList.replace('bg-blue', 'bg-white');
-        btn.classList.replace('text-white', 'text-blue');
-        btn.classList.add('dark:bg-slate-800', 'border-blue');
-        lucide.createIcons();
-
-        this.intervalId = setInterval(() => {
-            const tiles = Array.from(document.querySelectorAll('.tile:not(.revealed)'));
-            if (tiles.length === 0) {
-                this.stop();
-                return;
-            }
-            const randomTile = tiles[Math.floor(Math.random() * tiles.length)];
-            const idx = parseInt(randomTile.dataset.index, 10);
-            Game.revealTile(randomTile, Number.isNaN(idx) ? undefined : idx);
-        }, this.speed);
+        if (Game.mode === 'tiles') {
+            const msMap = { 1: 2200, 2: 1500, 3: 1000, 4: 600, 5: 280 };
+            const stepMs = msMap[this.speedLevel] || 1000;
+            this.timer = setInterval(() => {
+                if (!Game.revealRandomTile()) this.stop();
+            }, stepMs);
+        } else if (Game.mode === 'zoom') {
+            const stepRates = { 1: 0.012, 2: 0.022, 3: 0.038, 4: 0.06, 5: 0.095 };
+            const rate = stepRates[this.speedLevel] || 0.038;
+            const tick = () => {
+                if (!this.active) return;
+                if (Game.zoomCurrent > 1.02) {
+                    Game.zoomCurrent = Math.max(1, Game.zoomCurrent - rate);
+                    Game.applyModeVisuals();
+                    broadcastState();
+                    this.rafId = requestAnimationFrame(tick);
+                } else {
+                    Game.zoomCurrent = 1;
+                    Game.revealAll();
+                    this.stop();
+                }
+            };
+            this.rafId = requestAnimationFrame(tick);
+        } else if (Game.mode === 'blur') {
+            const stepRates = { 1: 0.015, 2: 0.028, 3: 0.045, 4: 0.075, 5: 0.12 };
+            const rate = stepRates[this.speedLevel] || 0.045;
+            const tick = () => {
+                if (!this.active) return;
+                if (Game.blurLevel > 0.05) {
+                    Game.blurLevel = Math.max(0, Game.blurLevel - rate);
+                    Game.applyModeVisuals();
+                    broadcastState();
+                    this.rafId = requestAnimationFrame(tick);
+                } else {
+                    Game.blurLevel = 0;
+                    Game.revealAll();
+                    this.stop();
+                }
+            };
+            this.rafId = requestAnimationFrame(tick);
+        } else if (Game.mode === 'pixel') {
+            const msMap = { 1: 1800, 2: 1300, 3: 900, 4: 550, 5: 320 };
+            this.timer = setInterval(() => {
+                if (Game.pixelLevel > 0) {
+                    Game.pixelLevel = Math.max(0, Game.pixelLevel - 0.5);
+                    Game.applyModeVisuals();
+                    broadcastState();
+                    if (Game.pixelLevel <= 0) {
+                        Game.revealAll();
+                        this.stop();
+                    }
+                } else {
+                    this.stop();
+                }
+            }, msMap[this.speedLevel] || 900);
+        } else if (Game.mode === 'spotlight') {
+            const speedRates = { 1: 0.02, 2: 0.035, 3: 0.055, 4: 0.08, 5: 0.12 };
+            const rate = speedRates[this.speedLevel] || 0.055;
+            const tick = () => {
+                if (!this.active) return;
+                this.roamAngle += rate;
+                Game.spotlightPos = {
+                    x: 50 + Math.sin(this.roamAngle) * 32,
+                    y: 50 + Math.sin(this.roamAngle * 1.4) * 28
+                };
+                Game.applyModeVisuals();
+                broadcastState();
+                this.rafId = requestAnimationFrame(tick);
+            };
+            this.rafId = requestAnimationFrame(tick);
+        } else if (Game.mode === 'silhouette') {
+            const msMap = { 1: 2400, 2: 1800, 3: 1300, 4: 900, 5: 600 };
+            this.timer = setInterval(() => {
+                Game.flashSilhouette();
+            }, msMap[this.speedLevel] || 1300);
+        }
     },
 
     stop() {
-        this.isPlaying = false;
-        clearInterval(this.intervalId);
+        this.active = false;
+        if (this.timer) { clearInterval(this.timer); this.timer = null; }
+        if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
+        this.updateButton();
+    },
 
+    updateButton() {
         const btn = document.getElementById('auto-reveal-btn');
         if (!btn) return;
-
-        btn.innerHTML = `<i data-lucide="play" class="w-4 h-4 md:w-5 md:h-5 fill-current"></i> <span class="hidden md:inline">AUTO</span>`;
-        btn.classList.replace('bg-white', 'bg-blue');
-        btn.classList.replace('text-blue', 'text-white');
-        btn.classList.remove('dark:bg-slate-800', 'border-blue');
-        lucide.createIcons();
+        if (this.active) {
+            btn.classList.remove('bg-blue', 'text-on-blue');
+            btn.classList.add('bg-orange', 'text-on-orange');
+            btn.innerHTML = `<i data-lucide="pause" class="w-3.5 h-3.5 fill-current"></i><span class="hidden sm:inline">Pause</span>`;
+        } else {
+            btn.classList.remove('bg-orange', 'text-on-orange');
+            btn.classList.add('bg-blue', 'text-on-blue');
+            btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i><span class="hidden sm:inline">Auto</span>`;
+        }
+        if (window.lucide) lucide.createIcons({ root: btn });
     }
 };
 
-/**
- * CORE GAME ENGINE
- */
+// ==================== 8. MAIN GAME ENGINE ====================
+const MODE_META = {
+    tiles: { label: 'Tile Reveal', pillClass: 'bg-pink/15 text-pink border-pink/30' },
+    zoom: { label: 'Zoom Out', pillClass: 'bg-orange/15 text-orange border-orange/30' },
+    blur: { label: 'Blur Reveal', pillClass: 'bg-green/15 text-green border-green/30' },
+    pixel: { label: 'Pixelate', pillClass: 'bg-blue/15 text-blue border-blue/30' },
+    spotlight: { label: 'Spotlight', pillClass: 'bg-purple-500/15 text-purple-500 border-purple-500/30' },
+    silhouette: { label: 'Shadow', pillClass: 'bg-ink/10 text-ink border-line-muted' }
+};
+
 const Game = {
-    images: [], // Array of strings (DataURLs)
+    mode: 'tiles', // tiles | zoom | blur | pixel | spotlight | silhouette
+    images: [],    // Array<{ src, label, hint }>
     currentIndex: 0,
+
+    // Mode states
     gridSize: 4,
+    showTileNumbers: true,
+    revealedIndices: [],
     tilesRemaining: 0,
-    revealedIndices: [], // Track which tiles are revealed
-    _revealAllTimeout: null,
 
-    async init() {
-        // Restore Theme
-        const savedTheme = localStorage.getItem('theme_reveal-picture');
-        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
+    zoomStart: 4,
+    zoomCurrent: 4,
+    zoomPosition: { x: 50, y: 50 },
 
-        const savedAudio = localStorage.getItem('mb_audio');
-        if (savedAudio === 'false') Audio.toggle();
+    blurStart: 4,
+    blurLevel: 4,
 
-        // Init modules
-        AutoReveal.init();
+    pixelStart: 4,
+    pixelLevel: 4,
 
-        await requireAuth();
+    spotlightPos: { x: 50, y: 50 },
+    spotlightSize: 16,
+
+    silhouetteRevealed: false,
+    silhouetteFlash: false,
+
+    answerRevealed: false,
+    hintShown: false,
+
+    selectMode(newMode, { playNow = false } = {}) {
+        this.setMode(newMode);
+        if (playNow) this.playCurrentMode();
     },
 
-    start(fileList, restoring = false) {
-        if (!fileList || fileList.length === 0) return;
+    showModeSelection() {
+        AutoController.stop();
+        document.getElementById('setup-modal')?.classList.remove('is-open');
+        document.getElementById('mode-selection')?.classList.remove('is-hidden');
+        document.getElementById('game-board')?.classList.add('is-hidden');
+        document.getElementById('modes-btn')?.classList.add('is-hidden');
 
-        // Merge new files into existing if not restoring
-        if (!restoring) {
-            this.images = [...this.images, ...fileList];
-        } else {
-            this.images = fileList;
+        const pill = document.getElementById('header-mode-pill');
+        if (pill) {
+            pill.textContent = '6 Modes';
+            pill.className = 'hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-heading font-bold uppercase tracking-wider bg-pink/15 text-pink border border-pink/30';
+        }
+        const sub = document.getElementById('header-deck-subtitle');
+        if (sub) sub.textContent = `${this.images.length} picture${this.images.length === 1 ? '' : 's'} ready · Choose a mode`;
+
+        document.querySelectorAll('[data-mode-card]').forEach((card) => {
+            card.classList.toggle('is-current', card.dataset.modeCard === this.mode);
+        });
+    },
+
+    playCurrentMode() {
+        document.getElementById('mode-selection')?.classList.add('is-hidden');
+        document.getElementById('game-board')?.classList.remove('is-hidden');
+        document.getElementById('modes-btn')?.classList.remove('is-hidden');
+        this.updateHeaderMeta();
+        this.applyModeVisuals();
+        broadcastFullState();
+    },
+
+    updateHeaderMeta() {
+        const meta = MODE_META[this.mode] || MODE_META.tiles;
+        const pill = document.getElementById('header-mode-pill');
+        if (pill) {
+            pill.textContent = meta.label;
+            pill.className = `hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-heading font-bold uppercase tracking-wider border ${meta.pillClass}`;
+        }
+        const sub = document.getElementById('header-deck-subtitle');
+        if (sub) {
+            const countText = this.images.length ? `Picture ${this.currentIndex + 1} of ${this.images.length}` : 'No pictures loaded';
+            sub.textContent = `${countText} · ${meta.label}`;
+        }
+    },
+
+    setMode(newMode) {
+        const valid = ['tiles', 'zoom', 'blur', 'pixel', 'spotlight', 'silhouette'];
+        if (!valid.includes(newMode)) newMode = 'tiles';
+        AutoController.stop();
+        this.mode = newMode;
+
+        document.querySelectorAll('[data-setup-mode]').forEach((btn) => {
+            const active = btn.dataset.setupMode === newMode;
+            btn.classList.toggle('bg-blue', active);
+            btn.classList.toggle('text-on-blue', active);
+            btn.classList.toggle('bg-surface-muted', !active);
+            btn.classList.toggle('text-ink', !active);
+        });
+
+        document.querySelectorAll('[data-mode-card]').forEach((card) => {
+            card.classList.toggle('is-current', card.dataset.modeCard === newMode);
+        });
+
+        valid.forEach((m) => {
+            const panel = document.getElementById(`cfg-${m}`);
+            if (panel) panel.classList.toggle('hidden', m !== newMode);
+        });
+
+        const badge = document.getElementById('active-mode-badge');
+        if (badge) badge.textContent = newMode.toUpperCase();
+
+        const stepLabels = {
+            tiles: 'Tile',
+            zoom: 'Zoom -',
+            blur: 'Sharpen',
+            pixel: 'Unpixel',
+            spotlight: 'Expand',
+            silhouette: 'Flash'
+        };
+        const stepLbl = document.getElementById('step-btn-label');
+        if (stepLbl) stepLbl.textContent = stepLabels[newMode] || 'Step';
+
+        const stage = document.getElementById('picture-stage');
+        if (stage) {
+            stage.classList.toggle('is-spotlight-active', newMode === 'spotlight');
+            stage.classList.toggle('is-zoom-pick', newMode === 'zoom');
         }
 
-        document.getElementById('empty-state').style.display = 'none';
-
-        // If not restoring, jump to the first new image (or stay if just appending)
-        if (!restoring && this.images.length === fileList.length) {
-            this.currentIndex = 0;
-            this.revealedIndices = [];
+        if (!document.getElementById('game-board')?.classList.contains('is-hidden')) {
+            this.updateHeaderMeta();
         }
+        this.resetEffect();
+        PageState.save();
+    },
 
-        this.loadLevel();
-
-        if (window.innerWidth < 768) UI.togglePanel(true);
+    showEmptyState() {
+        const empty = document.getElementById('empty-state');
+        const img = document.getElementById('target-image');
+        const tileGrid = document.getElementById('tile-grid');
+        const roundDisplay = document.getElementById('round-display');
+        const nextBtn = document.getElementById('next-round-btn');
+        const prevBtn = document.getElementById('prev-round-btn');
+        if (empty) empty.classList.remove('hidden');
+        if (img) img.removeAttribute('src');
+        if (tileGrid) tileGrid.innerHTML = '';
+        if (roundDisplay) roundDisplay.textContent = '0 / 0';
+        if (nextBtn) nextBtn.disabled = true;
+        if (prevBtn) prevBtn.disabled = true;
+        this.updateHud('Empty', 0, '0');
+        broadcastFullState();
     },
 
     async loadLevel() {
-        if (!this.images || this.images.length === 0) return;
-
-        if (this._revealAllTimeout) {
-            clearTimeout(this._revealAllTimeout);
-            this._revealAllTimeout = null;
+        AutoController.stop();
+        const item = this.images[this.currentIndex];
+        if (!item) {
+            this.showEmptyState();
+            return;
         }
 
-        // Bounds check
-        if (this.currentIndex >= this.images.length) this.currentIndex = 0;
-        if (this.currentIndex < 0) this.currentIndex = this.images.length - 1;
+        const empty = document.getElementById('empty-state');
+        if (empty) empty.classList.add('hidden');
 
-        // Update Image — resolve signed/DataURL first, then set src
-        const resolvedSrc = await resolveMediaUrl(this.images[this.currentIndex]);
-        document.getElementById('target-image').src = resolvedSrc;
-        document.getElementById('round-display').textContent = `${this.currentIndex + 1} / ${this.images.length}`;
+        let resolvedSrc = item.src;
+        if (typeof resolveMediaUrl === 'function') {
+            try {
+                resolvedSrc = await resolveMediaUrl(item.src);
+            } catch (_) {
+                resolvedSrc = item.src;
+            }
+        }
 
-        // Reset State
-        document.getElementById('next-round-btn').disabled = true;
-        const prevBtn = document.getElementById('prev-round-btn');
-        if (prevBtn) prevBtn.disabled = true;
-        AutoReveal.stop();
-        this.buildGrid();
+        const img = document.getElementById('target-image');
+        if (img) {
+            img.onload = () => {
+                this.applyModeVisuals();
+            };
+            img.src = resolvedSrc || item.src;
+        }
 
-        // Broadcast after image src is in the DOM so _performBroadcast picks up the resolved URL
+        this.answerRevealed = false;
+        this.hintShown = false;
+        this.revealedIndices = [];
+        this.zoomCurrent = this.zoomStart;
+        this.blurLevel = this.blurStart;
+        this.pixelLevel = this.pixelStart;
+        this.silhouetteRevealed = false;
+        this.silhouetteFlash = false;
+        this.spotlightPos = { x: 50, y: 50 };
+
+        this.updateNav();
+        this.applyModeVisuals();
+        this.renderBanners(item.label, item.hint);
+        this.updateMgrCount();
         broadcastFullState();
+    },
+
+    resetEffect() {
+        AutoController.stop();
+        this.answerRevealed = false;
+        this.revealedIndices = [];
+        this.zoomCurrent = this.zoomStart;
+        this.blurLevel = this.blurStart;
+        this.pixelLevel = this.pixelStart;
+        this.silhouetteRevealed = false;
+        this.silhouetteFlash = false;
+        this.applyModeVisuals();
+        const item = this.images[this.currentIndex];
+        this.renderBanners(item?.label, item?.hint);
+        broadcastState({ immediate: true });
+    },
+
+    applyModeVisuals() {
+        const img = document.getElementById('target-image');
+        const tileGrid = document.getElementById('tile-grid');
+        const pixelCanvas = document.getElementById('pixel-canvas');
+        const spotlightOverlay = document.getElementById('spotlight-overlay');
+        if (!img) return;
+
+        // Reset shared layer visibility
+        if (tileGrid) tileGrid.classList.toggle('hidden', this.mode !== 'tiles');
+        if (pixelCanvas) pixelCanvas.classList.toggle('hidden', this.mode !== 'pixel' || this.pixelLevel <= 0);
+        if (spotlightOverlay) spotlightOverlay.classList.toggle('hidden', this.mode !== 'spotlight' || this.answerRevealed);
+
+        img.classList.remove('silhouette-hidden', 'silhouette-flash');
+        img.style.filter = '';
+        img.style.transform = '';
+        img.style.transformOrigin = 'center center';
+        img.style.opacity = '1';
+
+        if (this.mode === 'tiles') {
+            this.buildGrid();
+            const total = this.gridSize * this.gridSize;
+            const left = Math.max(0, total - this.revealedIndices.length);
+            this.tilesRemaining = left;
+            const pct = total > 0 ? Math.round(((total - left) / total) * 100) : 0;
+            this.updateHud('Tiles Left', pct, String(left));
+        } else if (this.mode === 'zoom') {
+            img.style.transition = this.zoomCurrent <= 1 ? 'transform 0.3s ease-out' : 'transform 0.08s linear';
+            img.style.transformOrigin = `${this.zoomPosition.x}% ${this.zoomPosition.y}%`;
+            img.style.transform = `scale(${this.zoomCurrent})`;
+            const pct = Math.round(((this.zoomStart - this.zoomCurrent) / Math.max(0.1, this.zoomStart - 1)) * 100);
+            this.updateHud('Zoom', Math.max(0, Math.min(100, pct)), `${this.zoomCurrent.toFixed(1)}x`);
+        } else if (this.mode === 'blur') {
+            const blurPx = (this.blurLevel / 5) * 45;
+            img.style.filter = blurPx > 0.2 ? `blur(${blurPx.toFixed(1)}px)` : 'none';
+            img.style.transform = blurPx > 0.2 ? 'scale(1.06)' : 'scale(1)';
+            const clarity = Math.round(((5 - this.blurLevel) / 5) * 100);
+            this.updateHud('Clarity', Math.max(0, Math.min(100, clarity)), `${clarity}%`);
+        } else if (this.mode === 'pixel') {
+            this.renderPixelCanvas();
+            const clarity = Math.round(((5 - this.pixelLevel) / 5) * 100);
+            this.updateHud('Clarity', Math.max(0, Math.min(100, clarity)), `${clarity}%`);
+        } else if (this.mode === 'spotlight') {
+            if (spotlightOverlay && !this.answerRevealed) {
+                const r = this.spotlightSize;
+                spotlightOverlay.style.background = `radial-gradient(circle ${r}vmax at ${this.spotlightPos.x}% ${this.spotlightPos.y}%, transparent 0%, rgba(10, 15, 28, 0.92) 70%, rgba(10, 15, 28, 0.98) 100%)`;
+            }
+            this.updateHud('Spotlight', this.answerRevealed ? 100 : 25, `${this.spotlightSize}%`);
+        } else if (this.mode === 'silhouette') {
+            if (!this.silhouetteRevealed) {
+                img.classList.add(this.silhouetteFlash ? 'silhouette-flash' : 'silhouette-hidden');
+            }
+            this.updateHud('Shadow', this.silhouetteRevealed ? 100 : 0, this.silhouetteRevealed ? 'Clear' : 'Hidden');
+        }
     },
 
     buildGrid() {
         const grid = document.getElementById('tile-grid');
-        if (!grid) return; // Skip if not in tile mode
-        grid.innerHTML = '';
+        if (!grid) return;
+        const total = this.gridSize * this.gridSize;
         grid.style.gridTemplateColumns = `repeat(${this.gridSize}, 1fr)`;
+        grid.style.gridTemplateRows = `repeat(${this.gridSize}, 1fr)`;
 
-        const totalTiles = this.gridSize * this.gridSize;
-        this.tilesRemaining = totalTiles - this.revealedIndices.length;
-        UI.updateCount(this.tilesRemaining);
-
-        for (let i = 0; i < totalTiles; i++) {
-            const tile = document.createElement('div');
-            const isRevealed = this.revealedIndices.includes(i);
-            tile.className = 'tile' + (isRevealed ? ' revealed' : '');
-            tile.dataset.index = i;
-            
-            const numColor = (i % 2 === 0) ? 'text-slate-200' : 'text-slate-300';
-            tile.innerHTML = `<span class="text-3xl font-heading ${numColor} pointer-events-none select-none">${i + 1}</span>`;
-
-            tile.onmousedown = () => this.revealTile(tile, i);
-            // Student view: tiles are read-only (no click)
-            if (IS_PLAYER_WINDOW) tile.onmousedown = null;
-            grid.appendChild(tile);
+        // Rebuild only if count changed
+        if (grid.children.length !== total) {
+            grid.innerHTML = '';
+            for (let i = 0; i < total; i++) {
+                const tile = document.createElement('div');
+                tile.className = 'tile';
+                tile.dataset.idx = String(i);
+                const num = document.createElement('span');
+                num.className = 'tile-num';
+                num.textContent = String(i + 1);
+                tile.appendChild(num);
+                if (!IS_PLAYER_WINDOW) {
+                    tile.addEventListener('click', () => this.revealTile(i));
+                }
+                grid.appendChild(tile);
+            }
         }
 
-        if (this.tilesRemaining <= 0) this.win();
+        const revealedSet = new Set(this.revealedIndices);
+        Array.from(grid.children).forEach((tile, idx) => {
+            tile.classList.toggle('revealed', revealedSet.has(idx));
+            const numEl = tile.querySelector('.tile-num');
+            if (numEl) numEl.style.display = this.showTileNumbers ? 'block' : 'none';
+        });
     },
 
-    revealTile(tile, index) {
-        if (tile.classList.contains('revealed')) return;
-        if (Tone.context.state !== 'running') Tone.start();
-
-        const resolvedIndex = index !== undefined ? index : parseInt(tile.dataset.index, 10);
-        tile.classList.add('revealed');
-        if (!Number.isNaN(resolvedIndex) && !this.revealedIndices.includes(resolvedIndex)) {
-            this.revealedIndices.push(resolvedIndex);
+    revealTile(idx) {
+        if (this.mode !== 'tiles' || this.revealedIndices.includes(idx)) return;
+        this.revealedIndices.push(idx);
+        AudioFX.pop();
+        this.applyModeVisuals();
+        if (this.tilesRemaining === 0) {
+            this.onFullyRevealed();
+        } else {
+            broadcastState();
         }
-        
-        this.tilesRemaining--;
-        UI.updateCount(this.tilesRemaining);
-        Audio.playPop();
-        broadcastState();
-        app.saveCurrentState();
+    },
 
-        if (this.tilesRemaining <= 0) this.win();
+    revealRandomTile() {
+        const total = this.gridSize * this.gridSize;
+        const hidden = [];
+        for (let i = 0; i < total; i++) {
+            if (!this.revealedIndices.includes(i)) hidden.push(i);
+        }
+        if (hidden.length === 0) return false;
+        const pick = hidden[Math.floor(Math.random() * hidden.length)];
+        this.revealTile(pick);
+        return true;
+    },
+
+    renderPixelCanvas() {
+        const canvas = document.getElementById('pixel-canvas');
+        const img = document.getElementById('target-image');
+        const stage = document.getElementById('picture-stage');
+        if (!canvas || !img || !stage || !img.complete || !img.naturalWidth) return;
+
+        if (this.pixelLevel <= 0) {
+            canvas.classList.add('hidden');
+            return;
+        }
+        canvas.classList.remove('hidden');
+
+        const rect = stage.getBoundingClientRect();
+        const w = Math.max(1, Math.floor(rect.width));
+        const h = Math.max(1, Math.floor(rect.height));
+        if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+        }
+
+        // Aspect-fit math (mirrors object-fit: contain)
+        const imgRatio = img.naturalWidth / img.naturalHeight;
+        const boxRatio = w / h;
+        let drawW = w, drawH = h, drawX = 0, drawY = 0;
+        if (imgRatio > boxRatio) {
+            drawH = w / imgRatio;
+            drawY = (h - drawH) / 2;
+        } else {
+            drawW = h * imgRatio;
+            drawX = (w - drawW) / 2;
+        }
+
+        // Map pixelLevel (5 -> chunky, 0.5 -> near clear) to tiny offscreen grid
+        const blockFactor = Math.max(2, Math.round(Math.pow(2.1, this.pixelLevel + 1.5)));
+        const tinyW = Math.max(4, Math.round(drawW / blockFactor));
+        const tinyH = Math.max(4, Math.round(drawH / blockFactor));
+
+        const off = document.createElement('canvas');
+        off.width = tinyW;
+        off.height = tinyH;
+        const octx = off.getContext('2d');
+        octx.imageSmoothingEnabled = true;
+        octx.drawImage(img, 0, 0, tinyW, tinyH);
+
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(off, 0, 0, tinyW, tinyH, drawX, drawY, drawW, drawH);
+    },
+
+    flashSilhouette() {
+        if (this.mode !== 'silhouette' || this.silhouetteRevealed) return;
+        AudioFX.flash();
+        this.silhouetteFlash = true;
+        this.applyModeVisuals();
+        broadcastState({ immediate: true });
+        setTimeout(() => {
+            this.silhouetteFlash = false;
+            this.applyModeVisuals();
+            broadcastState({ immediate: true });
+        }, 280);
+    },
+
+    stepReveal() {
+        if (!this.images.length) return;
+        if (this.mode === 'tiles') {
+            this.revealRandomTile();
+        } else if (this.mode === 'zoom') {
+            AudioFX.step();
+            this.zoomCurrent = Math.max(1, this.zoomCurrent - 0.6);
+            if (this.zoomCurrent <= 1.05) this.revealAll();
+            else { this.applyModeVisuals(); broadcastState(); }
+        } else if (this.mode === 'blur') {
+            AudioFX.step();
+            this.blurLevel = Math.max(0, this.blurLevel - 0.8);
+            if (this.blurLevel <= 0.1) this.revealAll();
+            else { this.applyModeVisuals(); broadcastState(); }
+        } else if (this.mode === 'pixel') {
+            AudioFX.step();
+            this.pixelLevel = Math.max(0, this.pixelLevel - 0.8);
+            if (this.pixelLevel <= 0.1) this.revealAll();
+            else { this.applyModeVisuals(); broadcastState(); }
+        } else if (this.mode === 'spotlight') {
+            AudioFX.step();
+            this.spotlightSize = Math.min(45, this.spotlightSize + 4);
+            const slider = document.getElementById('spotlight-size-slider');
+            if (slider) slider.value = Math.min(32, this.spotlightSize);
+            this.applyModeVisuals();
+            broadcastState();
+        } else if (this.mode === 'silhouette') {
+            this.flashSilhouette();
+        }
     },
 
     revealAll() {
-        if (this.tilesRemaining === 0) return;
+        if (!this.images.length) return;
+        AutoController.stop();
 
-        AutoReveal.stop();
-        const tiles = document.querySelectorAll('.tile:not(.revealed)');
+        if (this.mode === 'tiles') {
+            const total = this.gridSize * this.gridSize;
+            this.revealedIndices = Array.from({ length: total }, (_, i) => i);
+        } else if (this.mode === 'zoom') {
+            this.zoomCurrent = 1;
+        } else if (this.mode === 'blur') {
+            this.blurLevel = 0;
+        } else if (this.mode === 'pixel') {
+            this.pixelLevel = 0;
+        } else if (this.mode === 'silhouette') {
+            this.silhouetteRevealed = true;
+        }
 
-        tiles.forEach((t, i) => {
-            setTimeout(() => {
-                t.classList.add('revealed');
-                if (i % 3 === 0) Audio.playPop();
-            }, i * 30);
-        });
-
-        if (this._revealAllTimeout) clearTimeout(this._revealAllTimeout);
-        this._revealAllTimeout = setTimeout(() => {
-            this._revealAllTimeout = null;
-            this.tilesRemaining = 0;
-            this.revealedIndices = Array.from({length: this.gridSize * this.gridSize}, (_, i) => i);
-            UI.updateCount(0);
-            broadcastState({ immediate: true });
-            this.win();
-        }, tiles.length * 30 + 100);
+        this.onFullyRevealed();
     },
 
-    win() {
-        Audio.playWin();
-        UI.fireConfetti();
-        AutoReveal.stop();
+    onFullyRevealed() {
+        const wasRevealed = this.answerRevealed;
+        this.answerRevealed = true;
+        this.applyModeVisuals();
 
-        const btn = document.getElementById('next-round-btn');
-        btn.disabled = false;
-        btn.classList.add('animate-bounce');
-        setTimeout(() => btn.classList.remove('animate-bounce'), 1000);
+        const item = this.images[this.currentIndex];
+        this.renderBanners(item?.label, item?.hint);
 
-        const prevBtn = document.getElementById('prev-round-btn');
-        if (prevBtn) {
-            prevBtn.disabled = false;
-            prevBtn.classList.add('animate-bounce');
-            setTimeout(() => prevBtn.classList.remove('animate-bounce'), 1000);
+        if (!wasRevealed) {
+            AudioFX.reveal();
+            if (window.confetti) {
+                confetti({ particleCount: 55, spread: 65, origin: { y: 0.7 } });
+            }
+            const autoTts = document.getElementById('toggle-auto-tts');
+            if (autoTts && autoTts.checked && item?.label) {
+                this.speakAnswer();
+            }
         }
-        
-        // Save full revealed state
-        this.revealedIndices = Array.from({length: this.gridSize * this.gridSize}, (_, i) => i);
-        app.saveCurrentState();
-    },
-
-    resetLevel() {
-        if (this._revealAllTimeout) {
-            clearTimeout(this._revealAllTimeout);
-            this._revealAllTimeout = null;
-        }
-        this.revealedIndices = [];
-        this.buildGrid();
-        AutoReveal.stop();
         broadcastState({ immediate: true });
-        app.saveCurrentState();
     },
 
-    nextLevel() {
-        this.currentIndex++;
-        if (this.currentIndex >= this.images.length) this.currentIndex = 0;
-        this.revealedIndices = [];
-        this.loadLevel();
-        app.saveCurrentState();
+    renderBanners(label, hint) {
+        const ansBanner = document.getElementById('answer-banner');
+        const ansText = document.getElementById('answer-banner-text');
+        const hintBanner = document.getElementById('hint-banner');
+        const hintText = document.getElementById('hint-banner-text');
+        const btnHint = document.getElementById('btn-show-hint');
+        const btnSpeak = document.getElementById('btn-speak-word');
+
+        if (btnHint) {
+            btnHint.classList.toggle('hidden', !hint);
+            btnHint.classList.toggle('flex', Boolean(hint));
+        }
+        if (btnSpeak) {
+            btnSpeak.classList.toggle('hidden', !label);
+            btnSpeak.classList.toggle('flex', Boolean(label));
+        }
+
+        if (ansBanner && ansText) {
+            if (this.answerRevealed && label) {
+                ansText.textContent = label;
+                ansBanner.classList.remove('hidden');
+            } else {
+                ansBanner.classList.add('hidden');
+            }
+        }
+
+        if (hintBanner && hintText) {
+            if (this.hintShown && hint) {
+                hintText.textContent = hint;
+                hintBanner.classList.remove('hidden');
+            } else {
+                hintBanner.classList.add('hidden');
+            }
+        }
+    },
+
+    toggleHintBanner() {
+        this.hintShown = !this.hintShown;
+        const item = this.images[this.currentIndex];
+        this.renderBanners(item?.label, item?.hint);
+        broadcastState({ immediate: true });
+    },
+
+    speakAnswer() {
+        const item = this.images[this.currentIndex];
+        if (!item || !item.label || !window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(item.label);
+        u.lang = 'en-US';
+        u.rate = 0.92;
+        window.speechSynthesis.speak(u);
+    },
+
+    checkGuess() {
+        const input = document.getElementById('guess-input');
+        if (!input) return;
+        const guess = input.value.trim().toLowerCase();
+        if (!guess) return;
+        const item = this.images[this.currentIndex];
+        const target = (item?.label || '').trim().toLowerCase();
+        if (!target) {
+            UI.showToast('This picture has no answer label set yet.', 'info');
+            return;
+        }
+        if (guess === target || target.includes(guess) && guess.length >= 3) {
+            input.value = '';
+            if (Teams.count > 0) Teams.award(Teams.activeIndex, 1);
+            this.revealAll();
+            UI.showToast(`Correct! "${item.label}"`, 'success');
+        } else {
+            AudioFX.wrong();
+            input.classList.add('ring-2', 'ring-pink');
+            setTimeout(() => input.classList.remove('ring-2', 'ring-pink'), 400);
+            UI.showToast('Not quite — try again!', 'error');
+        }
+    },
+
+    randomizeFocalPoint() {
+        this.zoomPosition = {
+            x: 20 + Math.round(Math.random() * 60),
+            y: 20 + Math.round(Math.random() * 60)
+        };
+        this.applyModeVisuals();
+        broadcastState({ immediate: true });
+        UI.showToast(`Zoom focal spot: ${this.zoomPosition.x}%, ${this.zoomPosition.y}%`, 'info');
     },
 
     prevLevel() {
-        this.currentIndex--;
-        if (this.currentIndex < 0) this.currentIndex = this.images.length - 1;
-        this.revealedIndices = [];
-        this.loadLevel();
-        app.saveCurrentState();
+        if (this.currentIndex > 0) {
+            this.currentIndex--;
+            this.loadLevel();
+            app.syncWorkspace();
+        }
     },
 
-    updateGridSize(val) {
-        this.gridSize = parseInt(val);
-        this.revealedIndices = []; // Indices are invalid if grid size changes
-        const gridVal = document.getElementById('grid-val');
-        if (gridVal) gridVal.textContent = `${val} x ${val}`;
-        if (this.images.length > 0) this.buildGrid();
-        broadcastState({ immediate: true });
-        app.saveCurrentState();
+    nextLevel() {
+        if (this.currentIndex < this.images.length - 1) {
+            this.currentIndex++;
+            this.loadLevel();
+            app.syncWorkspace();
+        }
+    },
+
+    updateNav() {
+        const roundDisplay = document.getElementById('round-display');
+        const prevBtn = document.getElementById('prev-round-btn');
+        const nextBtn = document.getElementById('next-round-btn');
+        if (roundDisplay) {
+            roundDisplay.textContent = this.images.length ? `${this.currentIndex + 1} / ${this.images.length}` : '0 / 0';
+        }
+        if (prevBtn) prevBtn.disabled = this.currentIndex <= 0;
+        if (nextBtn) nextBtn.disabled = this.currentIndex >= this.images.length - 1;
+        if (!document.getElementById('game-board')?.classList.contains('is-hidden')) {
+            this.updateHeaderMeta();
+        }
+    },
+
+    updateHud(label, pct, value) {
+        const hudLbl = document.getElementById('hud-label');
+        const hudBar = document.getElementById('hud-bar');
+        const hudVal = document.getElementById('hud-value');
+        if (hudLbl) hudLbl.textContent = label;
+        if (hudBar) hudBar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+        if (hudVal) hudVal.textContent = value;
+    },
+
+    updateMgrCount() {
+        const el = document.getElementById('mgr-btn-count');
+        if (el) el.textContent = String(this.images.length);
     }
 };
 
-/**
- * UI MANAGER
- */
+// ==================== 9. APP & IMAGE MANAGER ====================
+const app = {
+    activePresetId: 'workspace',
+
+    syncWorkspace() {
+        if (_rvSetsLib && !_rvIsHydrating) {
+            _rvSetsLib.markDirty();
+        }
+    },
+
+    async handleFiles(files) {
+        const validFiles = Array.from(files || []).filter((f) => f.type && f.type.startsWith('image/'));
+        if (!validFiles.length) return;
+
+        const loader = document.getElementById('db-loader');
+        if (loader) loader.classList.remove('hidden');
+
+        try {
+            const added = [];
+            for (const file of validFiles) {
+                let src = '';
+                if (window.KlassKitMediaInput && typeof window.KlassKitMediaInput.uploadFile === 'function') {
+                    src = await window.KlassKitMediaInput.uploadFile(file, { toolId: 'reveal-picture' });
+                } else {
+                    src = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = (e) => resolve(e.target.result);
+                        reader.onerror = reject;
+                        reader.readAsDataURL(file);
+                    });
+                }
+                const cleanName = (file.name || '').replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+                added.push({ src, label: cleanName, hint: '' });
+            }
+
+            if (added.length) {
+                const wasEmpty = Game.images.length === 0;
+                Game.images.push(...added);
+                if (wasEmpty) Game.currentIndex = 0;
+                Game.loadLevel();
+                this.syncWorkspace();
+                UI.showToast(`Added ${added.length} picture${added.length > 1 ? 's' : ''}!`, 'success');
+            }
+        } catch (err) {
+            console.error(err);
+            UI.showToast(err.message || 'Could not process image', 'error');
+        } finally {
+            if (loader) loader.classList.add('hidden');
+        }
+    },
+
+    async promptAddImageUrl() {
+        let url = '';
+        if (window.KlassKitInputModal && typeof window.KlassKitInputModal.prompt === 'function') {
+            url = await window.KlassKitInputModal.prompt({
+                title: 'Add Image by URL',
+                label: 'Paste an image URL (https://...)',
+                placeholder: 'https://example.com/picture.jpg'
+            });
+        } else {
+            url = window.prompt('Paste an image URL:');
+        }
+        if (!url || !url.trim()) return;
+        const cleanUrl = url.trim();
+        Game.images.push({ src: cleanUrl, label: '', hint: '' });
+        if (Game.images.length === 1) Game.currentIndex = 0;
+        Game.loadLevel();
+        this.syncWorkspace();
+        if (!document.getElementById('image-manager-modal')?.classList.contains('hidden')) {
+            this.renderImageManagerList();
+        }
+        UI.showToast('Image URL added!', 'success');
+    },
+
+    openImageManager() {
+        const modal = document.getElementById('image-manager-modal');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        this.renderImageManagerList();
+    },
+
+    closeImageManager() {
+        const modal = document.getElementById('image-manager-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    },
+
+    async renderImageManagerList() {
+        const list = document.getElementById('image-manager-list');
+        const countEl = document.getElementById('image-manager-count');
+        if (!list) return;
+        if (countEl) countEl.textContent = `${Game.images.length} Picture${Game.images.length === 1 ? '' : 's'}`;
+
+        if (!Game.images.length) {
+            list.innerHTML = `<div class="col-span-full py-12 text-center text-ink-muted font-bold">No pictures in this set yet.</div>`;
+            return;
+        }
+
+        let resolvedList = Game.images.map((item) => item.src);
+        if (typeof resolveMediaUrls === 'function') {
+            try {
+                resolvedList = await resolveMediaUrls(resolvedList);
+            } catch (_) {}
+        }
+
+        list.innerHTML = Game.images.map((item, idx) => {
+            const isCurrent = idx === Game.currentIndex;
+            const thumbSrc = resolvedList[idx] || item.src;
+            return `
+                <div class="bg-surface-muted border-2 ${isCurrent ? 'border-pink' : 'border-line'} rounded-xl p-2.5 flex flex-col gap-2">
+                    <div class="relative aspect-video bg-card rounded-lg overflow-hidden border border-line-muted cursor-pointer" onclick="Game.currentIndex=${idx};Game.loadLevel();app.closeImageManager();">
+                        <img src="${thumbSrc}" class="w-full h-full object-contain" alt="" />
+                        <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-ink text-card font-mono text-[10px] font-bold">#${idx + 1}</span>
+                        <button type="button" onclick="event.stopPropagation(); app.removeImage(${idx})" title="Delete"
+                            class="absolute top-1 right-1 w-6 h-6 rounded-lg bg-pink text-on-pink border border-line flex items-center justify-center text-xs font-black">×</button>
+                    </div>
+                    <input type="text" value="${(item.label || '').replace(/"/g, '&quot;')}" placeholder="Answer word (optional)"
+                        onchange="app.updateMeta(${idx}, 'label', this.value)"
+                        class="w-full px-2 py-1 rounded-lg bg-card border border-line-muted text-xs font-bold text-ink outline-none focus:border-blue" />
+                    <input type="text" value="${(item.hint || '').replace(/"/g, '&quot;')}" placeholder="Clue / Hint (optional)"
+                        onchange="app.updateMeta(${idx}, 'hint', this.value)"
+                        class="w-full px-2 py-1 rounded-lg bg-card border border-line-muted text-xs font-semibold text-ink-muted outline-none focus:border-orange" />
+                </div>
+            `;
+        }).join('');
+    },
+
+    updateMeta(idx, field, val) {
+        if (!Game.images[idx]) return;
+        Game.images[idx][field] = String(val || '').trim();
+        if (idx === Game.currentIndex) {
+            Game.renderBanners(Game.images[idx].label, Game.images[idx].hint);
+            broadcastState({ immediate: true });
+        }
+        this.syncWorkspace();
+    },
+
+    removeImage(idx) {
+        Game.images.splice(idx, 1);
+        if (Game.currentIndex >= Game.images.length) {
+            Game.currentIndex = Math.max(0, Game.images.length - 1);
+        }
+        Game.loadLevel();
+        this.renderImageManagerList();
+        this.syncWorkspace();
+    },
+
+    clearActiveImages() {
+        Game.images = [];
+        Game.currentIndex = 0;
+        Game.showEmptyState();
+        this.renderImageManagerList();
+        this.syncWorkspace();
+        UI.showToast('Cleared all pictures', 'info');
+    }
+};
+
+// ==================== 10. PAGE STATE PERSISTENCE ====================
+const RV_UI_STATE_KEY = 'kk_reveal_picture_ui_state_v1';
+const PageState = {
+    load() {
+        try {
+            const raw = localStorage.getItem(RV_UI_STATE_KEY);
+            return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+            return null;
+        }
+    },
+    save() {
+        if (IS_PLAYER_WINDOW) return;
+        try {
+            const guessEl = document.getElementById('toggle-guess-bar');
+            const ttsEl = document.getElementById('toggle-auto-tts');
+            localStorage.setItem(RV_UI_STATE_KEY, JSON.stringify({
+                mode: Game.mode,
+                gridSize: Game.gridSize,
+                showTileNumbers: Game.showTileNumbers,
+                zoomStart: Game.zoomStart,
+                blurStart: Game.blurStart,
+                pixelStart: Game.pixelStart,
+                spotlightSize: Game.spotlightSize,
+                speedLevel: AutoController.speedLevel,
+                showGuessBar: Boolean(guessEl?.checked),
+                autoTts: ttsEl ? Boolean(ttsEl.checked) : true,
+                teamCount: Teams.count,
+                activeTeam: Teams.activeIndex,
+                teamScores: Teams.list.map((t) => t.score)
+            }));
+        } catch (_) {}
+    },
+    applyToUI(saved) {
+        if (!saved || typeof saved !== 'object') return;
+        if (typeof saved.gridSize === 'number') {
+            Game.gridSize = Math.max(2, Math.min(10, saved.gridSize));
+            const s = document.getElementById('grid-slider');
+            const v = document.getElementById('grid-val');
+            if (s) s.value = Game.gridSize;
+            if (v) v.textContent = `${Game.gridSize} x ${Game.gridSize}`;
+        }
+        if (typeof saved.showTileNumbers === 'boolean') {
+            Game.showTileNumbers = saved.showTileNumbers;
+            const cb = document.getElementById('toggle-tile-numbers');
+            if (cb) cb.checked = saved.showTileNumbers;
+        }
+        if (typeof saved.zoomStart === 'number') {
+            Game.zoomStart = Math.max(2, Math.min(10, saved.zoomStart));
+            Game.zoomCurrent = Game.zoomStart;
+            const s = document.getElementById('zoom-start-slider');
+            const v = document.getElementById('zoom-start-val');
+            if (s) s.value = Game.zoomStart;
+            if (v) v.textContent = `${Game.zoomStart.toFixed(1)}x`;
+        }
+        const lvlNames = { 1: 'Subtle', 2: 'Low', 3: 'Medium', 4: 'High', 5: 'Extreme' };
+        if (typeof saved.blurStart === 'number') {
+            Game.blurStart = Math.max(1, Math.min(5, saved.blurStart));
+            Game.blurLevel = Game.blurStart;
+            const s = document.getElementById('blur-start-slider');
+            const v = document.getElementById('blur-start-val');
+            if (s) s.value = Game.blurStart;
+            if (v) v.textContent = lvlNames[Game.blurStart] || 'High';
+        }
+        const pxNames = { 1: 'Fine', 2: 'Soft', 3: 'Retro', 4: 'Chunky', 5: '8-Bit' };
+        if (typeof saved.pixelStart === 'number') {
+            Game.pixelStart = Math.max(1, Math.min(5, saved.pixelStart));
+            Game.pixelLevel = Game.pixelStart;
+            const s = document.getElementById('pixel-start-slider');
+            const v = document.getElementById('pixel-start-val');
+            if (s) s.value = Game.pixelStart;
+            if (v) v.textContent = pxNames[Game.pixelStart] || 'Chunky';
+        }
+        if (typeof saved.spotlightSize === 'number') {
+            Game.spotlightSize = Math.max(8, Math.min(32, saved.spotlightSize));
+            const s = document.getElementById('spotlight-size-slider');
+            const v = document.getElementById('spotlight-size-val');
+            if (s) s.value = Game.spotlightSize;
+            if (v) v.textContent = Game.spotlightSize <= 12 ? 'Small' : Game.spotlightSize >= 24 ? 'Large' : 'Medium';
+        }
+        const speedNames = { 1: 'Very Slow', 2: 'Slow', 3: 'Medium', 4: 'Fast', 5: 'Turbo' };
+        if (typeof saved.speedLevel === 'number') {
+            AutoController.speedLevel = Math.max(1, Math.min(5, saved.speedLevel));
+            const s = document.getElementById('speed-slider');
+            const v = document.getElementById('speed-label');
+            if (s) s.value = AutoController.speedLevel;
+            if (v) v.textContent = speedNames[AutoController.speedLevel] || 'Medium';
+        }
+        if (typeof saved.showGuessBar === 'boolean') {
+            const cb = document.getElementById('toggle-guess-bar');
+            const bar = document.getElementById('teacher-guess-bar');
+            if (cb) cb.checked = saved.showGuessBar;
+            if (bar) {
+                bar.classList.toggle('hidden', !saved.showGuessBar);
+                bar.classList.toggle('flex', saved.showGuessBar);
+            }
+        }
+        if (typeof saved.autoTts === 'boolean') {
+            const cb = document.getElementById('toggle-auto-tts');
+            if (cb) cb.checked = saved.autoTts;
+        }
+        if (typeof saved.teamCount === 'number') {
+            Teams.count = Math.max(0, Math.min(4, saved.teamCount));
+            const sel = document.getElementById('team-count-select');
+            if (sel) sel.value = String(Teams.count);
+        }
+        if (Array.isArray(saved.teamScores)) {
+            saved.teamScores.forEach((sc, i) => {
+                if (Teams.list[i] && typeof sc === 'number') Teams.list[i].score = Math.max(0, sc);
+            });
+        }
+        if (typeof saved.activeTeam === 'number') {
+            Teams.activeIndex = Math.max(0, Math.min(3, saved.activeTeam));
+        }
+        Teams.render();
+    }
+};
+
+// ==================== 11. UI HELPERS ====================
 const UI = {
+    openSetup(tab = 'settings') {
+        const modal = document.getElementById('setup-modal');
+        if (!modal) return;
+        this.switchSetupTab(tab);
+        modal.classList.add('is-open');
+        if (window.lucide) lucide.createIcons({ root: modal });
+    },
+
+    closeSetup() {
+        document.getElementById('setup-modal')?.classList.remove('is-open');
+        setTimeout(() => {
+            if (Game.mode === 'pixel') Game.renderPixelCanvas();
+        }, 100);
+    },
+
+    switchSetupTab(tab) {
+        document.querySelectorAll('.setup-tab-btn').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.dataset.setupTab === tab);
+        });
+        document.getElementById('tab-settings')?.classList.toggle('hidden', tab !== 'settings');
+        document.getElementById('tab-images')?.classList.toggle('hidden', tab !== 'images');
+    },
+
     toggleTheme() {
         const isDark = document.documentElement.classList.toggle('dark');
         localStorage.setItem('theme_reveal-picture', isDark ? 'dark' : 'light');
+        if (window.lucide) lucide.createIcons();
     },
 
-    togglePanel(forceHide) {
-        const panel = document.getElementById('controls');
-        const isHidden = window.innerWidth >= 768
-            ? panel.classList.contains('hidden-panel-desktop')
-            : panel.classList.contains('hidden-panel-mobile');
-
-        if (forceHide || !isHidden) {
-            panel.classList.add('hidden-panel-mobile', 'hidden-panel-desktop');
+    toggleFullscreen() {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
         } else {
-            panel.classList.remove('hidden-panel-mobile', 'hidden-panel-desktop');
+            document.exitFullscreen?.().catch(() => {});
         }
-        setTimeout(() => window.dispatchEvent(new Event('resize')), 300);
-    },
-
-    updateCount(num) {
-        const countEl = document.getElementById('tiles-count');
-        if (countEl) countEl.innerText = num;
-    },
-
-    fireConfetti() {
-        const end = Date.now() + 1000;
-        const colors = ['#FF6B95', '#FF8C42', '#00E676', '#2979FF'];
-
-        (function frame() {
-            confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0 }, colors });
-            confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1 }, colors });
-            if (Date.now() < end) requestAnimationFrame(frame);
-        }());
     },
 
     showToast(msg, type = 'info') {
-        const t = document.getElementById('toast');
-        const tMsg = document.getElementById('toast-msg');
-        const tIcon = document.getElementById('toast-icon');
-
-        t.classList.remove('border-green-500', 'border-red-500', 'border-blue-500');
-
-        if (type === 'success') {
-            t.classList.add('border-green-500');
-            tIcon.outerHTML = `<i id="toast-icon" data-lucide="check-circle" class="w-5 h-5 text-green-500"></i>`;
-        } else if (type === 'error') {
-            t.classList.add('border-red-500');
-            tIcon.outerHTML = `<i id="toast-icon" data-lucide="alert-circle" class="w-5 h-5 text-red-500"></i>`;
-        } else {
-            t.classList.add('border-blue-500');
-            tIcon.outerHTML = `<i id="toast-icon" data-lucide="info" class="w-5 h-5 text-blue-500"></i>`;
-        }
-
-        lucide.createIcons();
-        tMsg.innerText = msg;
-
-        t.classList.remove('opacity-0', 'translate-y-20');
-        setTimeout(() => t.classList.add('opacity-0', 'translate-y-20'), 3000);
-    },
-
-    toggleLoader(show) {
-        const l = document.getElementById('db-loader');
-        if (show) l.classList.remove('hidden');
-        else l.classList.add('hidden');
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const colors = {
+            success: 'bg-green text-on-green',
+            error: 'bg-pink text-on-pink',
+            info: 'bg-card text-ink'
+        };
+        const el = document.createElement('div');
+        el.className = `px-4 py-2 rounded-xl border-2 border-line shadow-hard-sm font-heading font-bold text-xs sm:text-sm ${colors[type] || colors.info}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+            el.style.opacity = '0';
+            el.style.transition = 'opacity 0.25s ease';
+            setTimeout(() => el.remove(), 260);
+        }, 2400);
     }
 };
 
-// --- EVENT BINDINGS ---
+// ==================== 11. INITIALIZATION & EVENTS ====================
+function bindEvents() {
+    // Grid slider
+    const gridSlider = document.getElementById('grid-slider');
+    gridSlider?.addEventListener('input', (e) => {
+        Game.gridSize = Number(e.target.value) || 4;
+        const val = document.getElementById('grid-val');
+        if (val) val.textContent = `${Game.gridSize} x ${Game.gridSize}`;
+        Game.revealedIndices = [];
+        Game.applyModeVisuals();
+        PageState.save();
+        broadcastState();
+    });
 
-const gridSlider = document.getElementById('grid-slider');
-if (gridSlider) {
-    gridSlider.addEventListener('input', (e) => Game.updateGridSize(e.target.value));
-}
-const soundToggle = document.getElementById('sound-toggle');
-if (soundToggle) {
-    soundToggle.addEventListener('click', Audio.toggle);
-}
+    // Tile numbers toggle
+    document.getElementById('toggle-tile-numbers')?.addEventListener('change', (e) => {
+        Game.showTileNumbers = e.target.checked;
+        Game.applyModeVisuals();
+        PageState.save();
+        broadcastState();
+    });
 
-// 2. File Loading & Persistence
-const handleFiles = async (files) => {
-    const list = [];
-    UI.toggleLoader(true);
-    const user = await getCloudUser();
+    // Zoom start slider
+    document.getElementById('zoom-start-slider')?.addEventListener('input', (e) => {
+        Game.zoomStart = Number(e.target.value) || 4;
+        Game.zoomCurrent = Game.zoomStart;
+        const lbl = document.getElementById('zoom-start-val');
+        if (lbl) lbl.textContent = `${Game.zoomStart.toFixed(1)}x`;
+        Game.applyModeVisuals();
+        PageState.save();
+        broadcastState();
+    });
 
-    for (const f of Array.from(files)) {
-        try {
-            if (user) {
-                const url = await uploadMedia(f, 'reveal_picture', app.activePresetId);
-                list.push(url);
-            } else {
-                // Fallback to local DataURL (stored in IndexedDB by app.saveCurrentState)
-                const dataUrl = await new Promise((resolve) => {
-                    const reader = new FileReader();
-                    reader.onload = (e) => resolve(e.target.result);
-                    reader.readAsDataURL(f);
-                });
-                list.push(dataUrl);
-            }
-        } catch (err) {
-            console.error("File processing failed:", err);
-            UI.showToast("Failed to process some images", "error");
+    // Blur start slider
+    const lvlNames = { 1: 'Subtle', 2: 'Low', 3: 'Medium', 4: 'High', 5: 'Extreme' };
+    document.getElementById('blur-start-slider')?.addEventListener('input', (e) => {
+        Game.blurStart = Number(e.target.value) || 4;
+        Game.blurLevel = Game.blurStart;
+        const lbl = document.getElementById('blur-start-val');
+        if (lbl) lbl.textContent = lvlNames[Game.blurStart] || 'High';
+        Game.applyModeVisuals();
+        PageState.save();
+        broadcastState();
+    });
+
+    // Pixel start slider
+    const pxNames = { 1: 'Fine', 2: 'Soft', 3: 'Retro', 4: 'Chunky', 5: '8-Bit' };
+    document.getElementById('pixel-start-slider')?.addEventListener('input', (e) => {
+        Game.pixelStart = Number(e.target.value) || 4;
+        Game.pixelLevel = Game.pixelStart;
+        const lbl = document.getElementById('pixel-start-val');
+        if (lbl) lbl.textContent = pxNames[Game.pixelStart] || 'Chunky';
+        Game.applyModeVisuals();
+        PageState.save();
+        broadcastState();
+    });
+
+    // Spotlight size slider
+    document.getElementById('spotlight-size-slider')?.addEventListener('input', (e) => {
+        Game.spotlightSize = Number(e.target.value) || 16;
+        const lbl = document.getElementById('spotlight-size-val');
+        if (lbl) lbl.textContent = Game.spotlightSize <= 12 ? 'Small' : Game.spotlightSize >= 24 ? 'Large' : 'Medium';
+        Game.applyModeVisuals();
+        PageState.save();
+        broadcastState();
+    });
+
+    // Auto speed slider
+    const speedNames = { 1: 'Very Slow', 2: 'Slow', 3: 'Medium', 4: 'Fast', 5: 'Turbo' };
+    document.getElementById('speed-slider')?.addEventListener('input', (e) => {
+        AutoController.speedLevel = Number(e.target.value) || 3;
+        const lbl = document.getElementById('speed-label');
+        if (lbl) lbl.textContent = speedNames[AutoController.speedLevel] || 'Medium';
+        PageState.save();
+        if (AutoController.active) {
+            AutoController.stop();
+            AutoController.start();
         }
-    }
+    });
 
-    if (list.length > 0) {
-        Game.start(list);
-        await app.saveCurrentState();
-        UI.showToast(`Saved ${list.length} Images to Preset!`, "success");
-    }
-    UI.toggleLoader(false);
-};
+    // Team count & guess bar & auto-tts & mute
+    document.getElementById('team-count-select')?.addEventListener('change', (e) => Teams.setCount(e.target.value));
+    document.getElementById('toggle-guess-bar')?.addEventListener('change', (e) => {
+        const bar = document.getElementById('teacher-guess-bar');
+        if (bar) {
+            bar.classList.toggle('hidden', !e.target.checked);
+            bar.classList.toggle('flex', e.target.checked);
+        }
+        PageState.save();
+    });
+    document.getElementById('toggle-auto-tts')?.addEventListener('change', () => PageState.save());
+    document.getElementById('sound-toggle')?.addEventListener('click', () => AudioFX.toggleMute());
 
-document.getElementById('file-input').addEventListener('change', (e) => handleFiles(e.target.files));
+    // File input
+    document.getElementById('file-input')?.addEventListener('change', (e) => {
+        if (e.target.files?.length) app.handleFiles(e.target.files);
+        e.target.value = '';
+    });
 
-// 3. Drag & Drop
-window.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    document.body.classList.add('dragging');
-});
-window.addEventListener('dragleave', (e) => {
-    if (e.clientX === 0 && e.clientY === 0) document.body.classList.remove('dragging');
-});
-window.addEventListener('drop', (e) => {
-    e.preventDefault();
-    document.body.classList.remove('dragging');
-    if (e.dataTransfer.files.length > 0) handleFiles(e.dataTransfer.files);
-});
-
-// 4. Keyboard Shortcuts
-document.addEventListener('keydown', (e) => {
-    if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) {
-        return;
-    }
-    if (e.target?.closest?.('.kk-sets-root, .kk-sets-modal-overlay, .kk-sets-confirm-overlay, .kk-sets-drawer-overlay')) {
-        return;
-    }
-    const tag = e.target?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
-    if (Game.images.length === 0) return;
-
-    const mode = getGameMode();
-    switch (e.code) {
-        case 'Space':
+    // Drag & drop + Paste
+    if (!IS_PLAYER_WINDOW) {
+        let dragCounter = 0;
+        window.addEventListener('dragenter', (e) => {
             e.preventDefault();
-            if (mode === 'zoom') ZoomGame.toggleAuto();
-            else if (mode === 'blur') BlurGame.toggleAuto();
-            else AutoReveal.toggle();
-            break;
-        case 'KeyR':
-            if (mode === 'zoom') ZoomGame.reset();
-            else if (mode === 'blur') BlurGame.reset();
-            else Game.resetLevel();
-            break;
-        case 'KeyN': {
-            const canAdvance = mode === 'zoom' ? ZoomGame.revealed : mode === 'blur' ? BlurGame.revealed : Game.tilesRemaining <= 0;
-            if (canAdvance) Game.nextLevel();
-            break;
-        }
-        case 'KeyP': {
-            const canAdvance = mode === 'zoom' ? ZoomGame.revealed : mode === 'blur' ? BlurGame.revealed : Game.tilesRemaining <= 0;
-            if (canAdvance) Game.prevLevel();
-            break;
-        }
+            dragCounter++;
+            document.body.classList.add('dragging');
+        });
+        window.addEventListener('dragleave', () => {
+            dragCounter = Math.max(0, dragCounter - 1);
+            if (!dragCounter) document.body.classList.remove('dragging');
+        });
+        window.addEventListener('dragover', (e) => e.preventDefault());
+        window.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dragCounter = 0;
+            document.body.classList.remove('dragging');
+            if (e.dataTransfer?.files?.length) app.handleFiles(e.dataTransfer.files);
+        });
+        window.addEventListener('paste', (e) => {
+            const files = e.clipboardData?.files;
+            if (files?.length) app.handleFiles(files);
+        });
     }
-});
 
-window.addEventListener('resize', () => {
-    const panel = document.getElementById('controls');
-    if (window.innerWidth >= 768) panel.classList.remove('hidden-panel-mobile');
-    else panel.classList.remove('hidden-panel-desktop');
-});
+    // Stage pointer interaction for Spotlight & Zoom focal point
+    const stage = document.getElementById('picture-stage');
+    if (stage && !IS_PLAYER_WINDOW) {
+        const updatePointer = (clientX, clientY) => {
+            const rect = stage.getBoundingClientRect();
+            const x = Math.max(5, Math.min(95, ((clientX - rect.left) / rect.width) * 100));
+            const y = Math.max(5, Math.min(95, ((clientY - rect.top) / rect.height) * 100));
+            if (Game.mode === 'spotlight') {
+                Game.spotlightPos = { x, y };
+                Game.applyModeVisuals();
+                broadcastState();
+            }
+        };
+        stage.addEventListener('pointermove', (e) => {
+            if (Game.mode === 'spotlight' && !AutoController.active) {
+                updatePointer(e.clientX, e.clientY);
+            }
+        });
+        stage.addEventListener('click', (e) => {
+            if (Game.mode === 'zoom' && !Game.answerRevealed) {
+                const rect = stage.getBoundingClientRect();
+                Game.zoomPosition = {
+                    x: Math.round(((e.clientX - rect.left) / rect.width) * 100),
+                    y: Math.round(((e.clientY - rect.top) / rect.height) * 100)
+                };
+                Game.applyModeVisuals();
+                broadcastState({ immediate: true });
+            }
+        });
+    }
 
-// Init
-window.onload = async () => {
-    lucide.createIcons();
+    // Fullscreen change listener
+    document.addEventListener('fullscreenchange', () => {
+        const isFs = Boolean(document.fullscreenElement);
+        document.body.classList.toggle('is-fullscreen', isFs);
+        const icon = document.getElementById('fullscreen-icon');
+        if (icon) {
+            icon.setAttribute('data-lucide', isFs ? 'minimize-2' : 'maximize-2');
+            if (window.lucide) lucide.createIcons();
+        }
+        setTimeout(() => {
+            if (Game.mode === 'pixel') Game.renderPixelCanvas();
+        }, 100);
+    });
+
+    window.addEventListener('resize', () => {
+        if (Game.mode === 'pixel') Game.renderPixelCanvas();
+    });
+
+    // Keyboard shortcuts
+    if (!IS_PLAYER_WINDOW) {
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
+            if (e.code === 'Space') { e.preventDefault(); AutoController.toggle(); }
+            else if (e.key === 'Enter' || e.key.toLowerCase() === 'v') { e.preventDefault(); Game.revealAll(); }
+            else if (e.key === 'ArrowRight') { e.preventDefault(); Game.nextLevel(); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); Game.prevLevel(); }
+            else if (e.key.toLowerCase() === 'r') {
+                e.preventDefault();
+                if (Game.mode === 'tiles') Game.revealRandomTile();
+                else Game.resetEffect();
+            }
+            else if (e.key === 'Escape') { UI.closeSetup(); app.closeImageManager(); }
+            else if (e.key.toLowerCase() === 's') { e.preventDefault(); UI.openSetup(); }
+            else if (e.key.toLowerCase() === 'f') { e.preventDefault(); UI.toggleFullscreen(); }
+            else if (Game.mode === 'tiles' && /^[1-9]$/.test(e.key)) {
+                const idx = Number(e.key) - 1;
+                if (idx < Game.gridSize * Game.gridSize) Game.revealTile(idx);
+            }
+        });
+    }
+
+    // Setup modal backdrop click
+    document.getElementById('setup-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'setup-modal') UI.closeSetup();
+    });
+
+    // Open Student View button
+    document.getElementById('btn-open-player')?.addEventListener('click', () => {
+        const url = new URL(location.href);
+        url.searchParams.set('player', '1');
+        window.open(url.toString(), 'reveal-picture-player', 'width=1280,height=800');
+        setTimeout(() => broadcastFullState(), 400);
+    });
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
+    if (window.lucide) lucide.createIcons();
+    AudioFX.updateUI();
+    const savedUi = IS_PLAYER_WINDOW ? null : PageState.load();
+    if (savedUi) PageState.applyToUI(savedUi);
+    else Teams.render();
+    bindEvents();
 
     if (IS_PLAYER_WINDOW) {
-        // ── STUDENT WINDOW ──
-        document.documentElement.classList.add('player-mode');
-        document.title = 'Student View | Reveal Picture';
-
-        // Hide teacher-only chrome
-        const controls = document.getElementById('controls');
-        if (controls) controls.style.display = 'none';
-
-        // Hide the top action bar inside <main> (PREV/NEXT/REVEAL buttons etc.)
-        const actionBar = document.getElementById('main-action-bar');
-        if (actionBar) actionBar.style.display = 'none';
-
-        // Hide student view button itself
-        const btnOpenPlayer = document.getElementById('btn-open-player');
-        if (btnOpenPlayer) btnOpenPlayer.style.display = 'none';
-
-        // Show student toolbar
-        document.getElementById('player-toolbar')?.classList.remove('hidden');
-
-        // Restore theme only
-        const savedTheme = localStorage.getItem('theme_reveal-picture');
-        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
-        }
-
-        // Loading overlay
-        const loadingEl = document.createElement('div');
-        loadingEl.id = 'player-loading';
-        loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-white/95 dark:bg-slate-900/95 border-2 border-dark dark:border-white/20 rounded-full shadow-neo backdrop-blur-sm';
-        loadingEl.innerHTML = `
-            <svg class="w-4 h-4 text-blue animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg>
-            <span class="font-heading font-bold text-xs text-slate-500 uppercase tracking-widest">Connecting to teacher...</span>`;
-        document.body.appendChild(loadingEl);
-        window._playerLoadingEl = loadingEl;
-
-        // Ping host until first state-update arrives
-        const ping = () => bc?.postMessage({ type: 'player-ready' });
-        ping();
-        window._playerRetryInterval = setInterval(ping, 2000);
-
-    } else {
-        // ── HOST WINDOW ──
-        const mode = getGameMode();
-        if (mode === 'zoom') ZoomGame.init();
-        else if (mode === 'blur') BlurGame.init();
-
-        await app.init();
-        await Game.init();
-
-        if (window.innerWidth < 768) UI.togglePanel(true);
-
-        // Respond to student-ready pings
+        document.body.classList.add('is-player-view');
+        const roundPill = document.createElement('div');
+        roundPill.id = 'student-round-display';
+        roundPill.className = 'fixed top-3 right-3 z-50 px-3 py-1 rounded-xl bg-card/90 border-2 border-line font-mono text-xs font-bold text-ink shadow-hard-sm';
+        roundPill.textContent = '0 / 0';
+        document.body.appendChild(roundPill);
         if (bc) {
-            bc.onmessage = (evt) => {
-                if (evt.data?.type === 'player-ready') broadcastFullState();
-            };
+            bc.postMessage({ type: 'player-ready' });
+            window._playerRetryInterval = setInterval(() => bc.postMessage({ type: 'player-ready' }), 600);
         }
-
-        // Wire Student View button
-        document.getElementById('btn-open-player')?.addEventListener('click', () => {
-            window.open(
-                window.location.pathname + '?player=1',
-                'reveal-picture-student-view',
-                'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no'
-            );
-        });
+        return;
     }
 
-    lucide.createIcons();
-};
-
-// ==================== ZOOM MODE ====================
-const ZoomGame = {
-    currentZoom: 3.0,
-    zoomStart: 3.0,
-    zoomPosition: { x: 50, y: 50 },
-    isAutoZooming: false,
-    animationId: null,
-    revealed: false,
-    _lastFrameTime: 0,
-    
-    init() {
-        const startSlider = document.getElementById('zoom-start-slider');
-        const startVal = document.getElementById('zoom-start-val');
-        if (startSlider) {
-            this.zoomStart = parseFloat(startSlider.value) || 3.0;
-            this.currentZoom = this.zoomStart;
-            if (startVal) startVal.textContent = this.zoomStart.toFixed(1) + 'x';
-            const display = document.getElementById('zoom-display');
-            if (display) display.textContent = this.zoomStart.toFixed(1) + 'x';
-
-            startSlider.addEventListener('input', (e) => {
-                this.zoomStart = parseFloat(e.target.value);
-                if (startVal) startVal.textContent = this.zoomStart.toFixed(1) + 'x';
-                if (!this.isAutoZooming && !this.revealed) {
-                    this.currentZoom = this.zoomStart;
-                    this.updateZoom();
-                }
-            });
-        }
-
-        const speedLabels = ['Very Slow', 'Slow', 'Medium', 'Fast', 'Very Fast'];
-        const speedSlider = document.getElementById('zoom-speed-slider');
-        const speedVal = document.getElementById('zoom-speed-val');
-        if (speedSlider) {
-            const idx = Math.max(0, Math.min(4, (parseInt(speedSlider.value, 10) || 3) - 1));
-            if (speedVal) speedVal.textContent = speedLabels[idx];
-            speedSlider.addEventListener('input', (e) => {
-                if (speedVal) speedVal.textContent = speedLabels[parseInt(e.target.value, 10) - 1];
-            });
-        }
-    },
-
-    pickZoomPoint(img) {
-        // Compute a random point inside the actual rendered image area (accounting for object-fit: contain)
-        if (img && img.naturalWidth > 0 && img.naturalHeight > 0 && img.clientWidth > 0 && img.clientHeight > 0) {
-            const boxW = img.clientWidth;
-            const boxH = img.clientHeight;
-            const imgRatio = img.naturalWidth / img.naturalHeight;
-            const boxRatio = boxW / boxH;
-
-            let renderW, renderH, offsetX, offsetY;
-            if (imgRatio > boxRatio) {
-                renderW = boxW;
-                renderH = boxW / imgRatio;
-                offsetX = 0;
-                offsetY = (boxH - renderH) / 2;
-            } else {
-                renderH = boxH;
-                renderW = boxH * imgRatio;
-                offsetX = (boxW - renderW) / 2;
-                offsetY = 0;
-            }
-
-            const rx = offsetX + (0.2 + Math.random() * 0.6) * renderW;
-            const ry = offsetY + (0.2 + Math.random() * 0.6) * renderH;
-            return {
-                x: Math.round((rx / boxW) * 1000) / 10,
-                y: Math.round((ry / boxH) * 1000) / 10
-            };
-        }
-        return {
-            x: 25 + Math.random() * 50,
-            y: 25 + Math.random() * 50
-        };
-    },
-
-    reset(shouldBroadcast = true) {
-        this.stopAutoZoom();
-        this.revealed = false;
-        this.currentZoom = this.zoomStart;
-        const img = document.getElementById('target-image');
-        this.zoomPosition = this.pickZoomPoint(img);
-
-        const guessSection = document.getElementById('guess-section');
-        if (guessSection) guessSection.classList.add('hidden');
-
-        // Apply zoom immediately so the image never appears unzoomed
-        if (img) {
-            img.style.transition = 'transform 0.25s ease-out';
-            img.style.transformOrigin = `${this.zoomPosition.x}% ${this.zoomPosition.y}%`;
-            img.style.transform = `scale(${this.currentZoom})`;
-            img.onload = () => {
-                if (!this.revealed && !this.isAutoZooming) {
-                    this.zoomPosition = this.pickZoomPoint(img);
-                    this.updateZoom(true);
-                }
-            };
-        }
-
-        const display = document.getElementById('zoom-display');
-        if (display) display.textContent = this.currentZoom.toFixed(1) + 'x';
-        this.updateZoomBar();
-        
-        const btn = document.getElementById('auto-zoom-btn');
-        if (btn) {
-            btn.innerHTML = `<i data-lucide="play" class="w-4 h-4 md:w-5 md:h-5 fill-current"></i><span class="hidden md:inline">AUTO ZOOM</span>`;
-            btn.classList.remove('bg-white', 'dark:bg-slate-800', 'text-blue', 'border-blue');
-            btn.classList.add('bg-blue', 'text-white');
-            lucide.createIcons();
-        }
-
-        if (shouldBroadcast) broadcastState({ immediate: true });
-    },
-
-    updateZoom(immediate = false) {
-        const img = document.getElementById('target-image');
-        if (!img || !img.src || img.src === window.location.href) return;
-        const scale = this.currentZoom;
-        const x = this.zoomPosition.x;
-        const y = this.zoomPosition.y;
-        // Center the zoom point and apply scale
-        img.style.transformOrigin = `${x}% ${y}%`;
-        img.style.transform = `scale(${scale})`;
-        const display = document.getElementById('zoom-display');
-        if (display) display.textContent = scale.toFixed(1) + 'x';
-        this.updateZoomBar();
-        broadcastState({ immediate });
-    },
-
-    updateZoomBar() {
-        const bar = document.getElementById('zoom-bar');
-        if (!bar) return;
-        const denom = Math.max(0.1, this.zoomStart - 1);
-        const percent = 100 - ((this.currentZoom - 1) / denom) * 100;
-        bar.style.width = Math.max(0, Math.min(100, percent)) + '%';
-    },
-
-    startAutoZoom() {
-        if (this.isAutoZooming || this.revealed) return;
-        this.isAutoZooming = true;
-        const img = document.getElementById('target-image');
-        if (img) img.style.transition = 'none';
-
-        const speedSlider = document.getElementById('zoom-speed-slider');
-        const speedMultiplier = speedSlider ? parseInt(speedSlider.value, 10) : 3;
-        // Scale-per-second so auto-zoom feels smooth and consistent across refresh rates
-        const zoomPerSecond = 0.18 * speedMultiplier;
-        this._lastFrameTime = performance.now();
-        
-        const animate = (now) => {
-            if (!this.isAutoZooming || this.revealed) return;
-            const dt = Math.min(0.1, (now - this._lastFrameTime) / 1000);
-            this._lastFrameTime = now;
-            this.currentZoom = Math.max(1.0, this.currentZoom - zoomPerSecond * dt);
-            this.updateZoom();
-            if (this.currentZoom <= 1.01) {
-                this.revealComplete();
-            } else {
-                this.animationId = requestAnimationFrame(animate);
-            }
-        };
-        this.animationId = requestAnimationFrame(animate);
-    },
-
-    stopAutoZoom() {
-        this.isAutoZooming = false;
-        if (this.animationId) {
-            cancelAnimationFrame(this.animationId);
-            this.animationId = null;
-        }
-        const img = document.getElementById('target-image');
-        if (img) img.style.transition = 'transform 0.15s ease-out';
-    },
-
-    revealComplete() {
-        this.stopAutoZoom();
-        this.revealed = true;
-        this.currentZoom = 1.0;
-        const img = document.getElementById('target-image');
-        if (img) img.style.transition = 'transform 0.3s ease-out';
-        this.updateZoom(true);
-        Audio.playWin();
-        UI.fireConfetti();
-        const btn = document.getElementById('next-round-btn');
-        if (btn) btn.disabled = false;
-        const prevBtn = document.getElementById('prev-round-btn');
-        if (prevBtn) prevBtn.disabled = false;
-    },
-
-    toggleAuto() {
-        if (this.isAutoZooming) {
-            this.stopAutoZoom();
-            const btn = document.getElementById('auto-zoom-btn');
-            if (btn) {
-                btn.innerHTML = `<i data-lucide="play" class="w-4 h-4 md:w-5 md:h-5 fill-current"></i><span class="hidden md:inline">AUTO ZOOM</span>`;
-                btn.classList.remove('bg-white', 'dark:bg-slate-800', 'text-blue', 'border-blue');
-                btn.classList.add('bg-blue', 'text-white');
-                lucide.createIcons();
-            }
-        } else {
-            this.startAutoZoom();
-            const btn = document.getElementById('auto-zoom-btn');
-            if (btn) {
-                btn.innerHTML = `<i data-lucide="pause" class="w-4 h-4 md:w-5 md:h-5 fill-current"></i><span class="hidden md:inline">PAUSE</span>`;
-                btn.classList.remove('bg-blue', 'text-white');
-                btn.classList.add('bg-white', 'dark:bg-slate-800', 'text-blue', 'border-blue');
-                lucide.createIcons();
-            }
-        }
-    },
-
-    revealAll() {
-        this.stopAutoZoom();
-        this.revealComplete();
+    if (typeof requireAuth === 'function') {
+        await requireAuth().catch(() => {});
     }
-};
 
-// ==================== BLUR MODE ====================
-const BlurGame = {
-    currentLevel: 4,
-    maxLevel: 4,
-    isAutoRevealing: false,
-    animationId: null,
-    revealed: false,
-    
-    init() {
-        const blurSlider = document.getElementById('blur-start-slider');
-        const blurVal = document.getElementById('blur-start-val');
-        if (blurSlider) {
-            const labels = ['Low', 'Medium', 'High', 'Very High', 'Extreme'];
-            this.maxLevel = parseInt(blurSlider.value, 10) || 4;
-            this.currentLevel = this.maxLevel;
-            if (blurVal) blurVal.textContent = labels[this.maxLevel - 1];
+    await DB.init().catch(() => {});
 
-            blurSlider.addEventListener('input', (e) => {
-                this.maxLevel = parseInt(e.target.value, 10);
-                if (blurVal) blurVal.textContent = labels[this.maxLevel - 1];
-                if (!this.isAutoRevealing && !this.revealed) {
-                    this.currentLevel = this.maxLevel;
-                    this.updateEffect();
-                }
-            });
-        }
-
-        const speedLabels = ['Very Slow', 'Slow', 'Medium', 'Fast', 'Very Fast'];
-        const speedSlider = document.getElementById('blur-speed-slider');
-        const speedVal = document.getElementById('blur-speed-val');
-        if (speedSlider) {
-            const idx = Math.max(0, Math.min(4, (parseInt(speedSlider.value, 10) || 3) - 1));
-            if (speedVal) speedVal.textContent = speedLabels[idx];
-            speedSlider.addEventListener('input', (e) => {
-                if (speedVal) speedVal.textContent = speedLabels[parseInt(e.target.value, 10) - 1];
-            });
-        }
-    },
-
-    reset() {
-        this.stopAutoReveal();
-        this.revealed = false;
-        this.currentLevel = this.maxLevel;
-        const guessSection = document.getElementById('guess-section');
-        if (guessSection) guessSection.classList.add('hidden');
-        this.updateEffect(true);
-        
-        const btn = document.getElementById('auto-blur-btn');
-        if (btn) {
-            btn.innerHTML = `<i data-lucide="play" class="w-4 h-4 md:w-5 md:h-5 fill-current"></i><span class="hidden md:inline">AUTO REVEAL</span>`;
-            btn.classList.remove('bg-white', 'dark:bg-slate-800', 'text-blue', 'border-blue');
-            btn.classList.add('bg-blue', 'text-white');
-            lucide.createIcons();
-        }
-    },
-
-    updateEffect(immediate = false) {
-        const img = document.getElementById('target-image');
-        if (!img) return;
-        
-        const blurPx = (this.currentLevel / 5) * 45;
-        img.style.filter = blurPx > 0 ? `blur(${blurPx}px)` : 'none';
-        img.style.transform = blurPx > 0 ? 'scale(1.08)' : 'scale(1)';
-        
-        const display = document.getElementById('blur-display');
-        if (display) {
-            const clarity = Math.round((1 - this.currentLevel / this.maxLevel) * 100);
-            display.textContent = clarity + '%';
-        }
-        this.updateBlurBar();
-        broadcastState({ immediate });
-    },
-
-    updateBlurBar() {
-        const bar = document.getElementById('blur-bar');
-        if (!bar) return;
-        const percent = (1 - this.currentLevel / this.maxLevel) * 100;
-        bar.style.width = percent + '%';
-    },
-
-    startAutoReveal() {
-        if (this.isAutoRevealing || this.revealed) return;
-        this.isAutoRevealing = true;
-        const speedSlider = document.getElementById('blur-speed-slider');
-        const speedMultiplier = speedSlider ? parseInt(speedSlider.value, 10) : 3;
-        const stepDelay = 600 / speedMultiplier;
-        
-        const step = () => {
-            if (!this.isAutoRevealing || this.revealed) return;
-            if (this.currentLevel > 0) {
-                this.currentLevel -= 0.5;
-                if (this.currentLevel < 0) this.currentLevel = 0;
-                this.updateEffect();
-                if (this.currentLevel > 0) {
-                    this.animationId = setTimeout(() => requestAnimationFrame(step), stepDelay);
-                } else {
-                    this.revealComplete();
-                }
-            }
+    if (bc) {
+        bc.onmessage = ({ data }) => {
+            if (data?.type === 'player-ready') broadcastFullState();
         };
-        step();
-    },
-
-    stopAutoReveal() {
-        this.isAutoRevealing = false;
-        if (this.animationId) {
-            clearTimeout(this.animationId);
-            this.animationId = null;
-        }
-    },
-
-    revealComplete() {
-        this.stopAutoReveal();
-        this.revealed = true;
-        this.currentLevel = 0;
-        this.updateEffect(true);
-        Audio.playWin();
-        UI.fireConfetti();
-        const btn = document.getElementById('next-round-btn');
-        if (btn) btn.disabled = false;
-        const prevBtn = document.getElementById('prev-round-btn');
-        if (prevBtn) prevBtn.disabled = false;
-    },
-
-    toggleAuto() {
-        if (this.isAutoRevealing) {
-            this.stopAutoReveal();
-            const btn = document.getElementById('auto-blur-btn');
-            if (btn) {
-                btn.innerHTML = `<i data-lucide="play" class="w-4 h-4 md:w-5 md:h-5 fill-current"></i><span class="hidden md:inline">AUTO REVEAL</span>`;
-                btn.classList.remove('bg-white', 'dark:bg-slate-800', 'text-blue', 'border-blue');
-                btn.classList.add('bg-blue', 'text-white');
-                lucide.createIcons();
-            }
-        } else {
-            this.startAutoReveal();
-            const btn = document.getElementById('auto-blur-btn');
-            if (btn) {
-                btn.innerHTML = `<i data-lucide="pause" class="w-4 h-4 md:w-5 md:h-5 fill-current"></i><span class="hidden md:inline">PAUSE</span>`;
-                btn.classList.remove('bg-blue', 'text-white');
-                btn.classList.add('bg-white', 'dark:bg-slate-800', 'text-blue', 'border-blue');
-                lucide.createIcons();
-            }
-        }
-    },
-
-    revealAll() {
-        this.stopAutoReveal();
-        this.currentLevel = 0;
-        this.revealComplete();
     }
-};
 
-// ==================== AUTO CONTROLLERS ====================
-const AutoZoom = {
-    toggle: () => ZoomGame.toggleAuto()
-};
+    _rvSetsLib = createRevealSetsLibrary();
+    if (_rvSetsLib) {
+        _rvSetsLib.initLocal();
+        await _rvSetsLib.runLegacyImport?.();
+        await _rvSetsLib.syncFromCloud?.();
+    }
 
-const AutoBlur = {
-    toggle: () => BlurGame.toggleAuto()
-};
+    // URL ?mode= override (from legacy pages/tiles.html, zoom.html, blur.html redirects)
+    const urlMode = new URLSearchParams(location.search).get('mode');
+    Game.setMode(urlMode || savedUi?.mode || 'tiles');
 
-// ==================== MODE OVERRIDES ====================
-const currentMode = getGameMode();
-if (currentMode === 'zoom') {
-    const originalLoadLevel = Game.loadLevel;
-    Game.loadLevel = async function() {
-        // Pre-apply zoom so the image is never visible unzoomed during transition
-        const img = document.getElementById('target-image');
-        if (img) {
-            img.style.transition = 'none';
-            img.style.transform = `scale(${ZoomGame.zoomStart})`;
-        }
-        ZoomGame.currentZoom = ZoomGame.zoomStart;
-        ZoomGame.revealed = false;
-        await originalLoadLevel.call(this);
-        ZoomGame.reset(true);
-    };
-    Game.resetZoom = () => ZoomGame.reset();
-    Game.revealAll = () => ZoomGame.revealAll();
-    Game.checkGuess = () => {
-        const input = document.getElementById('guess-input');
-        const guess = input.value.trim().toLowerCase();
-        const modal = document.getElementById('guess-modal');
-        const content = document.getElementById('guess-modal-content');
-        const icon = document.getElementById('guess-result-icon');
-        const title = document.getElementById('guess-result-title');
-        const msg = document.getElementById('guess-result-msg');
-        
-        if (guess.length > 2) {
-            icon.className = 'w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 border-2 bg-green-100 text-green-500 border-green-200';
-            icon.innerHTML = '<i data-lucide="check-circle" class="w-8 h-8"></i>';
-            title.textContent = 'Good Guess!';
-            msg.textContent = 'You guessed: "' + guess + '"';
-        } else {
-            icon.className = 'w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 border-2 bg-blue-100 text-blue-500 border-blue-200';
-            icon.innerHTML = '<i data-lucide="help-circle" class="w-8 h-8"></i>';
-            title.textContent = 'Think about it...';
-            msg.textContent = 'Keep guessing or move to next image!';
-        }
-        
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        requestAnimationFrame(() => {
-            content.classList.remove('scale-95', 'opacity-0');
-            content.classList.add('scale-100', 'opacity-100');
-        });
-        lucide.createIcons();
-        input.value = '';
-    };
-    Game.closeGuessModal = () => {
-        const modal = document.getElementById('guess-modal');
-        const content = document.getElementById('guess-modal-content');
-        content.classList.remove('scale-100', 'opacity-100');
-        content.classList.add('scale-95', 'opacity-0');
-        setTimeout(() => {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }, 200);
-    };
-} else if (currentMode === 'blur') {
-    const originalLoadLevel = Game.loadLevel;
-    Game.loadLevel = async function() {
-        // Pre-apply blur so the image never flashes unblurred while loading
-        const img = document.getElementById('target-image');
-        if (img) {
-            const blurPx = (BlurGame.maxLevel / 5) * 45;
-            img.style.filter = `blur(${blurPx}px)`;
-            img.style.transform = 'scale(1.08)';
-        }
-        BlurGame.currentLevel = BlurGame.maxLevel;
-        BlurGame.revealed = false;
-        await originalLoadLevel.call(this);
-        BlurGame.reset();
-    };
-    Game.resetBlur = () => BlurGame.reset();
-    Game.revealAll = () => BlurGame.revealAll();
-    Game.checkGuess = () => {
-        const input = document.getElementById('guess-input');
-        const guess = input.value.trim().toLowerCase();
-        const modal = document.getElementById('guess-modal');
-        const content = document.getElementById('guess-modal-content');
-        const icon = document.getElementById('guess-result-icon');
-        const title = document.getElementById('guess-result-title');
-        const msg = document.getElementById('guess-result-msg');
-        
-        if (guess.length > 2) {
-            icon.className = 'w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 border-2 bg-green-100 text-green-500 border-green-200';
-            icon.innerHTML = '<i data-lucide="check-circle" class="w-8 h-8"></i>';
-            title.textContent = 'Good Guess!';
-            msg.textContent = 'You guessed: "' + guess + '"';
-        } else {
-            icon.className = 'w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 border-2 bg-blue-100 text-blue-500 border-blue-200';
-            icon.innerHTML = '<i data-lucide="help-circle" class="w-8 h-8"></i>';
-            title.textContent = 'Think about it...';
-            msg.textContent = 'Keep guessing or move to next image!';
-        }
-        
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        requestAnimationFrame(() => {
-            content.classList.remove('scale-95', 'opacity-0');
-            content.classList.add('scale-100', 'opacity-100');
-        });
-        lucide.createIcons();
-        input.value = '';
-    };
-    Game.closeGuessModal = () => {
-        const modal = document.getElementById('guess-modal');
-        const content = document.getElementById('guess-modal-content');
-        content.classList.remove('scale-100', 'opacity-100');
-        content.classList.add('scale-95', 'opacity-0');
-        setTimeout(() => {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }, 200);
-    };
-}
+    // If still empty on first boot (and not awaiting IndexedDB hydration), load Animals starter pack
+    if (!Game.images.length && !_rvPendingHydration) {
+        await StarterPacks.load('animals', true);
+    }
+
+    if (urlMode) {
+        Game.playCurrentMode();
+    } else {
+        Game.showModeSelection();
+    }
+
+    if (window.lucide) lucide.createIcons();
+});

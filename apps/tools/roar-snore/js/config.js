@@ -93,6 +93,9 @@
     ballCount: 30,
     loudLevelIdx: 0,
     battleDuration: 'quick',
+    battleCustomSec: 90,
+    autoNextBoss: false,
+    autoNextBossDelaySec: 3,
     gaugeSubMode: 'projection',
     gaugeDuration: '120',
     timerMode: 'countdown',
@@ -160,11 +163,16 @@
     merged.timerInitialSec = Math.max(5, Math.round(clampNum(merged.timerInitialSec, 5, 5999, DEFAULT_PREFS.timerInitialSec)));
     merged.timerMode = merged.timerMode === 'stopwatch' ? 'stopwatch' : 'countdown';
 
-    if (!BATTLE_DURATIONS[String(merged.battleDuration)]) {
+    if (String(merged.battleDuration) === 'custom') {
+      merged.battleDuration = 'custom';
+    } else if (!BATTLE_DURATIONS[String(merged.battleDuration)]) {
       merged.battleDuration = DEFAULT_PREFS.battleDuration;
     } else {
       merged.battleDuration = String(merged.battleDuration);
     }
+    merged.battleCustomSec = Math.max(5, Math.min(3600, Math.round(clampNum(merged.battleCustomSec, 5, 3600, DEFAULT_PREFS.battleCustomSec))));
+    merged.autoNextBoss = Boolean(merged.autoNextBoss);
+    merged.autoNextBossDelaySec = Math.max(1, Math.min(30, Math.round(clampNum(merged.autoNextBossDelaySec, 1, 30, DEFAULT_PREFS.autoNextBossDelaySec))));
     if (!['projection', 'quiet'].includes(merged.gaugeSubMode)) {
       merged.gaugeSubMode = DEFAULT_PREFS.gaugeSubMode;
     }
@@ -216,6 +224,9 @@
       ballCount: state.ballCount,
       loudLevelIdx: state.loudLevelIdx,
       battleDuration: String(state.battleDuration || 'quick'),
+      battleCustomSec: Math.max(5, Math.min(3600, Math.round(Number(state.battleCustomSec) || DEFAULT_PREFS.battleCustomSec))),
+      autoNextBoss: Boolean(state.autoNextBoss),
+      autoNextBossDelaySec: Math.max(1, Math.min(30, Math.round(Number(state.autoNextBossDelaySec) || DEFAULT_PREFS.autoNextBossDelaySec))),
       gaugeSubMode: state.gaugeSubMode || 'projection',
       gaugeDuration: String(state.gaugeDuration || '120'),
       timerMode: state.timerMode,

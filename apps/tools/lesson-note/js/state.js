@@ -19,12 +19,14 @@
     const BUFFER_STORAGE_KEY = 'kk_lesson_buffer_v1';
     const INDEX_MIRROR_KEY = 'kk_lesson_notes_index_v1';
     const FOLDERS_MIRROR_KEY = 'kk_lesson_folders_v1';
+    const PINNED_MIRROR_KEY = 'kk_lesson_pinned_v1';
     const UI_STATE_KEY = 'kk_lesson_ui_v1';
     const FM_LAYOUT_KEY = 'kk_lesson_fm_layout_v1';
 
     const SETTINGS_KEYS = {
         INDEX: 'notesIndex_v2',
         FOLDERS: 'folders',
+        PINNED_IDS: 'pinnedNoteIds',
         SORT_MODE: 'sortMode',
         LAST_ACTIVE_NOTE: 'lastActiveNoteId'
     };
@@ -143,6 +145,7 @@
             preview: typeof raw.preview === 'string' ? raw.preview.slice(0, 140) : '',
             folderId: raw.folderId ? String(raw.folderId) : null,
             deleted: Boolean(raw.deleted),
+            pinned: Boolean(raw.pinned),
             updatedAt,
             sortOrder: (typeof raw.sortOrder === 'number' && Number.isFinite(raw.sortOrder)) ? raw.sortOrder : null,
             needsCloudFetch: Boolean(raw.needsCloudFetch),
@@ -518,7 +521,12 @@
 
         isDarkMode: false,
         isZenMode: false,
+        isWideMode: false,
         isOutlineOpen: false,
+        editorMode: 'rich', // 'rich' | 'md'
+        mdShowPreview: false,
+        foldersMinimized: false,
+        foldersPosition: 'top', // 'top' | 'bottom'
 
         quill: null,
         tableToolbarEl: null,

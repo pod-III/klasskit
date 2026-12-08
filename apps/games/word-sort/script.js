@@ -16,6 +16,8 @@ let ttsEnabled = false;
 let sfxMuted = localStorage.getItem(LS_KEY_SFX) === "1";
 
 let draggedElement = null;
+let dragOriginZone = null;
+let activePointerId = null;
 let selectedWordId = null;
 let dragOffset = { x: 0, y: 0 };
 let dragStartPos = { x: 0, y: 0 };
@@ -178,21 +180,34 @@ function readLegacyWordSortIDB() {
     });
 }
 
-function normalizeWordSortPayload(raw) {
+function normalizeWordSortPayload(raw, options = {}) {
     const src = raw && typeof raw === "object" ? raw : {};
     const cats = Array.isArray(src.categories)
         ? src.categories.map((c) => (typeof c === "string" ? c : c && c.name ? String(c.name) : "")).map((s) => s.trim()).filter(Boolean)
         : [];
+    const preserveProgress = options.preserveProgress !== false;
     const wordList = Array.isArray(src.words)
         ? src.words
             .filter((w) => w && typeof w.text === "string" && w.text.trim())
-            .map((w) => ({
-                text: String(w.text).trim(),
-                category: String(w.category || cats[0] || "").trim()
-            }))
+            .map((w) => {
+                const cz = preserveProgress && w.placed && w.currentZone ? String(w.currentZone).trim() : null;
+                const validZone = cz && cats.includes(cz) ? cz : null;
+                return {
+                    text: String(w.text).trim(),
+                    category: String(w.category || cats[0] || "").trim(),
+                    placed: Boolean(validZone),
+                    currentZone: validZone
+                };
+            })
         : [];
     const batchInput = typeof src.batchInput === "string" ? src.batchInput : "";
-    return { categories: cats, words: wordList, batchInput };
+    const out = { categories: cats, words: wordList, batchInput };
+    if (preserveProgress) {
+        if (typeof src.gameActive === "boolean") out.gameActive = src.gameActive;
+        if (typeof src.instantCheck === "boolean") out.instantCheck = src.instantCheck;
+        if (typeof src.ttsEnabled === "boolean") out.ttsEnabled = src.ttsEnabled;
+    }
+    return out;
 }
 
 function renderEmptyStateHtml() {
@@ -223,9 +238,21 @@ function renderEmptyStateHtml() {
 function applyWordSortWorkspace(wsData, ctx) {
     isHydrating = true;
     try {
-        const norm = normalizeWordSortPayload(wsData);
+        const norm = normalizeWordSortPayload(wsData, { preserveProgress: true });
         cleanupOrphanedChips();
         selectedWordId = null;
+
+        if (typeof norm.instantCheck === "boolean") {
+            instantCheck = norm.instantCheck;
+            const icEl = document.getElementById("instant-check");
+            if (icEl) icEl.checked = instantCheck;
+        }
+        if (typeof norm.ttsEnabled === "boolean") {
+            ttsEnabled = norm.ttsEnabled;
+            const ttsEl = document.getElementById("tts-toggle");
+            if (ttsEl) ttsEl.checked = ttsEnabled;
+        }
+
         categories = norm.categories.map((name, idx) => ({
             id: Date.now() + idx,
             name,
@@ -236,11 +263,18 @@ function applyWordSortWorkspace(wsData, ctx) {
             id: `word-${Date.now()}-${i}`,
             text: w.text,
             category: w.category,
-            placed: false,
-            currentZone: null
+            placed: Boolean(w.placed && w.currentZone),
+            currentZone: w.placed && w.currentZone ? w.currentZone : null
         }));
         const batchEl = document.getElementById("batch-input");
         if (batchEl) batchEl.value = norm.batchInput || "";
+
+        const shouldActivate = categories.length > 0 && words.length > 0 && (
+            norm.gameActive === true ||
+            ctx?.source === "load-set" ||
+            ctx?.source === "import-json" ||
+            words.some((w) => w.placed)
+        );
 
         if (categories.length === 0) {
             gameActive = false;
@@ -255,15 +289,69 @@ function applyWordSortWorkspace(wsData, ctx) {
             if (poolEl) poolEl.innerHTML = "";
             const statusEl = document.getElementById("status-display");
             if (statusEl) statusEl.innerHTML = 'STATUS: <span class="text-ink">SETUP</span>';
+        } else if (shouldActivate) {
+            gameActive = true;
+            document.getElementById("empty-state")?.remove();
+            document.getElementById("game-stats")?.classList.remove("opacity-0");
+            document.getElementById("check-btn")?.classList.remove("hidden");
+            document.getElementById("check-btn")?.classList.add("inline-flex");
+            document.getElementById("reset-btn")?.classList.remove("hidden");
+            document.getElementById("reset-btn")?.classList.add("inline-flex");
+            document.getElementById("new-game-btn")?.classList.remove("hidden");
+            document.getElementById("new-game-btn")?.classList.add("inline-flex");
+
+            renderGameBoard();
+            words.forEach((word, idx) => {
+                if (!word.placed || !word.currentZone) return;
+                const zone = document.querySelector(`.category-zone[data-category="${CSS.escape(word.currentZone)}"]`);
+                if (!zone) {
+                    word.placed = false;
+                    word.currentZone = null;
+                    return;
+                }
+                const zoneWords = zone.querySelector(".zone-words");
+                const chip = createWordChip(word, idx);
+                chip.classList.add("placed");
+                chip.style.transform = "";
+                if (instantCheck) {
+                    chip.classList.add(word.category === word.currentZone ? "is-correct" : "is-wrong");
+                }
+                zoneWords.appendChild(chip);
+                zone.querySelector(".word-counter").textContent = zoneWords.children.length;
+            });
+            renderWordPool();
+            updateStats();
+
+            const allPlaced = words.length > 0 && words.every((w) => w.placed);
+            const allCorrect = allPlaced && words.every((w) => w.category === w.currentZone);
+            const statusEl = document.getElementById("status-display");
+            if (statusEl) {
+                statusEl.innerHTML = allCorrect
+                    ? 'STATUS: <span class="text-green-ink">COMPLETE!</span>'
+                    : 'STATUS: <span class="text-green-ink">PLAYING</span>';
+            }
         } else {
+            gameActive = false;
+            document.getElementById("game-stats")?.classList.add("opacity-0");
+            document.getElementById("check-btn")?.classList.add("hidden");
+            document.getElementById("reset-btn")?.classList.add("hidden");
+            document.getElementById("new-game-btn")?.classList.add("hidden");
+            const catCont = document.getElementById("categories-container");
+            if (catCont && !catCont.querySelector("#empty-state")) {
+                catCont.innerHTML = renderEmptyStateHtml();
+                renderStarterPacks();
+            }
+            const poolEl = document.getElementById("word-pool");
+            if (poolEl) poolEl.innerHTML = "";
             const statusEl = document.getElementById("status-display");
             if (statusEl) statusEl.innerHTML = 'STATUS: <span class="text-blue-ink">READY</span>';
         }
 
         renderCategories();
         updateCategoryCount();
+        const unplacedCount = words.filter((w) => !w.placed).length;
         const poolCountEl = document.getElementById("pool-count");
-        if (poolCountEl) poolCountEl.textContent = `${words.length} words`;
+        if (poolCountEl) poolCountEl.textContent = `${shouldActivate ? unplacedCount : words.length} words`;
         updateStartButtonVisibility();
         refreshIcons();
         if (!ctx || ctx.source !== "init") {
@@ -292,38 +380,46 @@ function createWordSortSetsLibrary() {
         metaKey: "kk_word_sort_meta_v1",
         cloudToolKey: "word_sort",
         useToolSetsTable: true,
-        prepareCloudSet: (s) => ({ ...s, ...normalizeWordSortPayload(s) }),
-        hydrateCloudSet: (s) => ({ ...s, ...normalizeWordSortPayload(s) }),
+        prepareCloudSet: (s) => ({ ...s, ...normalizeWordSortPayload(s, { preserveProgress: false }) }),
+        hydrateCloudSet: (s) => ({ ...s, ...normalizeWordSortPayload(s, { preserveProgress: false }) }),
         onToast: (msg, type) => showToast(msg, type === "error" ? "error" : type === "success" ? "success" : "info"),
         getWorkspace: () => ({
             categories: categories.map((c) => c.name),
-            words: words.map((w) => ({ text: w.text, category: w.category })),
-            batchInput: document.getElementById("batch-input")?.value || ""
+            words: words.map((w) => ({
+                text: w.text,
+                category: w.category,
+                placed: Boolean(w.placed),
+                currentZone: w.currentZone || null
+            })),
+            batchInput: document.getElementById("batch-input")?.value || "",
+            gameActive: Boolean(gameActive),
+            instantCheck: Boolean(instantCheck),
+            ttsEnabled: Boolean(ttsEnabled)
         }),
         applyWorkspace: (wsData, ctx) => applyWordSortWorkspace(wsData, ctx),
-        createBlankWorkspace: () => applyWordSortWorkspace({ categories: [], words: [], batchInput: "" }, { source: "blank" }),
+        createBlankWorkspace: () => applyWordSortWorkspace({ categories: [], words: [], batchInput: "", gameActive: false }, { source: "blank" }),
         isWorkspacePristine: (ws) => {
             const norm = normalizeWordSortPayload(ws);
             return norm.categories.length === 0 && norm.words.length === 0 && !norm.batchInput.trim();
         },
-        serializeSet: (payload, title) => ({ title, ...normalizeWordSortPayload(payload) }),
-        deserializeSet: (rec) => normalizeWordSortPayload(rec),
+        serializeSet: (payload, title) => ({ title, ...normalizeWordSortPayload(payload, { preserveProgress: false }) }),
+        deserializeSet: (rec) => normalizeWordSortPayload(rec, { preserveProgress: false }),
         getSetMeta: (rec) => {
-            const norm = normalizeWordSortPayload(rec);
+            const norm = normalizeWordSortPayload(rec, { preserveProgress: false });
             return norm.words.length === 1 ? "1 word" : `${norm.words.length} words`;
         },
         exportSetPayload: (rawOrWs, title) => ({
             app: "klasskit-word-sort",
             version: 2,
             title,
-            ...normalizeWordSortPayload(rawOrWs)
+            ...normalizeWordSortPayload(rawOrWs, { preserveProgress: false })
         }),
         importSetPayload: (parsed) => {
             if (!parsed || typeof parsed !== "object" || (!Array.isArray(parsed.categories) && typeof parsed.batchInput !== "string")) {
                 showToast("Invalid Word Sort backup file", "error");
                 return false;
             }
-            const norm = normalizeWordSortPayload(parsed);
+            const norm = normalizeWordSortPayload(parsed, { preserveProgress: false });
             applyWordSortWorkspace(norm, { source: "import-json" });
             return { title: String(parsed.title || parsed.name || "Imported Word Sort").trim() || "Imported Word Sort" };
         },
@@ -567,8 +663,11 @@ async function init() {
     if (!IS_PLAYER_WINDOW) {
         setsLib = createWordSortSetsLibrary();
         if (setsLib) {
-            setsLib.initLocal();
+            const boot = setsLib.initLocal();
             await setsLib.runLegacyImport();
+            if (boot && boot.workspace) {
+                applyWordSortWorkspace(boot.workspace, { source: "init" });
+            }
             setsLib.renderBar();
         }
         const batchEl = document.getElementById("batch-input");
@@ -589,10 +688,10 @@ async function init() {
 
     refreshIcons();
 
-    document.addEventListener("mousemove", handleDragMove);
-    document.addEventListener("mouseup", handleDragEnd);
-    document.addEventListener("touchmove", handleDragMove, { passive: false });
-    document.addEventListener("touchend", handleDragEnd);
+    document.addEventListener("pointermove", handleDragMove);
+    document.addEventListener("pointerup", handleDragEnd);
+    document.addEventListener("pointercancel", handleDragCancel);
+    window.addEventListener("blur", handleDragCancel);
 }
 
 function autoSave() {
@@ -664,6 +763,10 @@ function shuffleArray(array) {
 }
 
 function cleanupOrphanedChips() {
+    draggedElement = null;
+    dragOriginZone = null;
+    activePointerId = null;
+    isDraggingMoved = false;
     document.querySelectorAll("body > .word-chip").forEach((chip) => chip.remove());
 }
 
@@ -707,6 +810,7 @@ function startGame() {
     renderGameBoard();
     renderWordPool();
     updateStats();
+    autoSave();
     broadcastFullState();
     toggleControlPanel(true);
 }
@@ -782,8 +886,7 @@ function createWordChip(word, colorIndex) {
     chip.dataset.originalRotation = randomRotation;
     if (selectedWordId === word.id) chip.classList.add("is-selected");
 
-    chip.addEventListener("mousedown", handleDragStart);
-    chip.addEventListener("touchstart", handleDragStart, { passive: false });
+    chip.addEventListener("pointerdown", handleDragStart);
     return chip;
 }
 
@@ -807,31 +910,58 @@ function clearWordSelection() {
     document.querySelectorAll(".category-zone.is-targetable").forEach((z) => z.classList.remove("is-targetable"));
 }
 
+function findDropZoneAtPoint(clientX, clientY) {
+    if (typeof document.elementsFromPoint === "function") {
+        const els = document.elementsFromPoint(clientX, clientY);
+        for (const el of els) {
+            if (!el.closest) continue;
+            if (el.closest("#topBar") || el.closest("#word-bank-container")) return null;
+            const zone = el.closest(".category-zone");
+            if (zone) return zone;
+        }
+        return null;
+    }
+    let found = null;
+    document.querySelectorAll(".category-zone").forEach((zone) => {
+        const rect = zone.getBoundingClientRect();
+        if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
+            found = zone;
+        }
+    });
+    return found;
+}
+
 function handleDragStart(e) {
     if (!gameActive) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (activePointerId !== null) return;
+
     e.preventDefault();
     e.stopPropagation();
 
+    activePointerId = e.pointerId;
     draggedElement = e.currentTarget;
-    const rect = draggedElement.getBoundingClientRect();
-    const clientX = e.type.includes("touch") ? e.touches[0].clientX : e.clientX;
-    const clientY = e.type.includes("touch") ? e.touches[0].clientY : e.clientY;
+    dragOriginZone = draggedElement.closest(".category-zone");
 
-    dragStartPos = { x: clientX, y: clientY };
-    dragOffset.x = clientX - rect.left;
-    dragOffset.y = clientY - rect.top;
+    const rect = draggedElement.getBoundingClientRect();
+    dragStartPos = { x: e.clientX, y: e.clientY };
+    dragOffset.x = e.clientX - rect.left;
+    dragOffset.y = e.clientY - rect.top;
     isDraggingMoved = false;
 }
 
 function handleDragMove(e) {
-    if (!draggedElement) return;
-    const clientX = e.type.includes("touch") ? e.touches[0].clientX : e.clientX;
-    const clientY = e.type.includes("touch") ? e.touches[0].clientY : e.clientY;
+    if (!draggedElement || e.pointerId !== activePointerId) return;
 
-    const dist = Math.hypot(clientX - dragStartPos.x, clientY - dragStartPos.y);
+    const dist = Math.hypot(e.clientX - dragStartPos.x, e.clientY - dragStartPos.y);
     if (!isDraggingMoved && dist > 6) {
         isDraggingMoved = true;
         clearWordSelection();
+        const rect = draggedElement.getBoundingClientRect();
+        dragOffset.x = e.clientX - rect.left;
+        dragOffset.y = e.clientY - rect.top;
+        draggedElement.style.width = `${rect.width}px`;
+        draggedElement.style.transform = "";
         draggedElement.classList.add("dragging");
         document.body.appendChild(draggedElement);
         AudioFX.pickup();
@@ -839,61 +969,82 @@ function handleDragMove(e) {
 
     if (!isDraggingMoved) return;
     e.preventDefault();
-    draggedElement.style.left = `${clientX - dragOffset.x}px`;
-    draggedElement.style.top = `${clientY - dragOffset.y}px`;
+    draggedElement.style.left = `${e.clientX - dragOffset.x}px`;
+    draggedElement.style.top = `${e.clientY - dragOffset.y}px`;
 
+    const overZone = findDropZoneAtPoint(e.clientX, e.clientY);
     document.querySelectorAll(".category-zone").forEach((zone) => {
-        const rect = zone.getBoundingClientRect();
-        const over = clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
-        zone.classList.toggle("drag-over", over);
+        zone.classList.toggle("drag-over", zone === overZone);
     });
 }
 
 function handleDragEnd(e) {
-    if (!draggedElement) return;
+    if (!draggedElement || e.pointerId !== activePointerId) return;
     const chip = draggedElement;
+    const originZone = dragOriginZone;
     draggedElement = null;
+    dragOriginZone = null;
+    activePointerId = null;
 
     if (!isDraggingMoved) {
         // Treat as tap/click
         const word = words.find((w) => w.id === chip.dataset.wordId);
-        if (word && word.placed && chip.closest(".category-zone")) {
-            // Tapping a placed chip returns it to the Word Bank
-            const oldZone = chip.closest(".category-zone");
-            returnToPool(chip, oldZone);
+        if (word && word.placed && originZone) {
+            returnToPool(chip, originZone);
         } else {
             selectWordChip(chip);
         }
         return;
     }
 
-    const clientX = e.type.includes("touch") ? e.changedTouches[0].clientX : e.clientX;
-    const clientY = e.type.includes("touch") ? e.changedTouches[0].clientY : e.clientY;
-
-    let droppedZone = null;
-    document.querySelectorAll(".category-zone").forEach((zone) => {
-        zone.classList.remove("drag-over");
-        const rect = zone.getBoundingClientRect();
-        if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
-            droppedZone = zone;
-        }
-    });
+    document.querySelectorAll(".category-zone").forEach((zone) => zone.classList.remove("drag-over"));
+    const droppedZone = findDropZoneAtPoint(e.clientX, e.clientY);
 
     chip.classList.remove("dragging");
+    chip.style.width = "";
+    chip.style.left = "";
+    chip.style.top = "";
+    chip.style.position = "";
+
     if (droppedZone) {
-        dropWord(chip, droppedZone);
+        dropWord(chip, droppedZone, originZone);
     } else {
-        returnToPool(chip);
+        returnToPool(chip, originZone);
     }
 }
 
-function dropWord(chip, zone) {
+function handleDragCancel(e) {
+    if (!draggedElement) return;
+    if (e && typeof e.pointerId === "number" && activePointerId !== null && e.pointerId !== activePointerId) return;
+    const chip = draggedElement;
+    const originZone = dragOriginZone;
+    draggedElement = null;
+    dragOriginZone = null;
+    activePointerId = null;
+    isDraggingMoved = false;
+
+    document.querySelectorAll(".category-zone").forEach((zone) => zone.classList.remove("drag-over"));
+    chip.classList.remove("dragging");
+    chip.style.width = "";
+    chip.style.left = "";
+    chip.style.top = "";
+    chip.style.position = "";
+
+    if (originZone) {
+        const zoneWords = originZone.querySelector(".zone-words");
+        if (zoneWords) zoneWords.appendChild(chip);
+    } else {
+        renderWordPool();
+    }
+}
+
+function dropWord(chip, zone, originZone = null) {
     const wordId = chip.dataset.wordId;
     const word = words.find((w) => w.id === wordId);
     const zoneCategory = zone.dataset.category;
     if (!word) return;
 
-    const previousZoneEl = chip.closest(".category-zone");
+    const previousZoneEl = originZone || chip.closest(".category-zone");
 
     word.placed = true;
     word.currentZone = zoneCategory;
@@ -904,6 +1055,7 @@ function dropWord(chip, zone) {
     chip.style.position = "";
     chip.style.left = "";
     chip.style.top = "";
+    chip.style.width = "";
     chip.style.transform = "";
     zoneWords.appendChild(chip);
 
@@ -913,6 +1065,7 @@ function dropWord(chip, zone) {
     }
 
     speakWord(word.text);
+    autoSave();
     broadcastState({ immediate: true });
 
     if (instantCheck) {
@@ -949,6 +1102,7 @@ function returnToPool(chip, previousZone = null) {
     }
     renderWordPool();
     updateStats();
+    autoSave();
     broadcastState({ immediate: true });
 }
 
@@ -1025,6 +1179,7 @@ function resetGame() {
     updateStats();
     const statusEl = document.getElementById("status-display");
     if (statusEl) statusEl.innerHTML = 'STATUS: <span class="text-blue-ink">RESTARTED</span>';
+    autoSave();
     broadcastFullState();
 }
 
@@ -1178,6 +1333,7 @@ function updateCategoryCount() {
 function updateGameMode() {
     instantCheck = Boolean(document.getElementById("instant-check")?.checked);
     ttsEnabled = Boolean(document.getElementById("tts-toggle")?.checked);
+    autoSave();
 }
 
 // ==================== KEYBOARD SHORTCUTS ====================

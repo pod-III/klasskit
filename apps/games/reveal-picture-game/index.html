@@ -1,103 +1,570 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Reveal Pic — Free ESL Classroom Game | KlassKit</title>
-    <meta name="description" content="Build anticipation and vocabulary recognition through gradual image reveal. Free, ad-free ESL classroom game for teachers — projector-ready with no login.">
-    <link rel="canonical" href="https://klasskit.fun/apps/games/reveal-picture-game/index.html">
+    <meta name="description" content="Build anticipation and vocabulary recognition through gradual image reveal. 6 classroom modes: Tile, Zoom, Blur, Pixelate, Spotlight, and Silhouette." />
+    <link rel="canonical" href="https://klasskit.fun/apps/games/reveal-picture-game/index.html" />
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-    <link rel="stylesheet" href="../../../css/base.css" />
-    <link rel="stylesheet" href="../../../css/components.css" />
-    <script src="../../../components/input-modal.js"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
-    <script>
-        const st = localStorage.getItem('theme_reveal-picture');
-        if (st === 'dark' || (!st && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
-        }
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.contains('dark');
-            if (isDark) {
-                document.documentElement.classList.remove('dark');
-                localStorage.setItem('theme_reveal-picture', 'light');
-            } else {
-                document.documentElement.classList.add('dark');
-                localStorage.setItem('theme_reveal-picture', 'dark');
-            }
-            lucide.createIcons();
-        }
-    </script>
-    <style>
-        body { font-family: 'Nunito', sans-serif; background-color: #F0F4F8; background-image: linear-gradient(#CBD5E1 1.5px, transparent 1.5px), linear-gradient(90deg, #CBD5E1 1.5px, transparent 1.5px); background-size: 30px 30px; color: #0F172A; }
-        .dark body { background-color: #020617; background-image: linear-gradient(#0f172a 1.5px, transparent 1.5px), linear-gradient(90deg, #0f172a 1.5px, transparent 1.5px); color: #F8FAFC; }
-        .tool-card { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
-        .tool-card:hover { transform: translate(-4px, -4px); box-shadow: 8px 8px 0px 0px #0F172A; }
-        .dark .tool-card:hover { box-shadow: 8px 8px 0px 0px #1E293B; }
-        .tool-card:active { transform: translate(0px, 0px); box-shadow: 0px 0px 0px 0px #0F172A; }
-    </style>
-  <script defer src="/js/analytics.js"></script>
+
+    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
+    <script src="../../../js/theme-init.js" data-theme-key="theme_reveal-picture"></script>
+
+    <!-- Core Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=6" />
+    <link rel="stylesheet" href="../../../css/base.css?v=6" />
+    <link rel="stylesheet" href="../../../css/components.css?v=6" />
+    <link rel="stylesheet" href="./style.css?v=6" />
+
+    <!-- Deferred Runtime Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/media-input.js"></script>
+    <script defer src="./script.js?v=6"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center p-6">
-    <main class="w-full max-w-5xl mx-auto relative pt-12 md:pt-0">
-        <button onclick="toggleTheme()" class="fixed top-6 right-6 z-50 p-3 bg-white dark:bg-slate-800 border-4 border-dark dark:border-slate-500 rounded-2xl shadow-hard hover:translate-y-[-2px] active:translate-y-[4px] active:shadow-none transition-all group">
-            <i data-lucide="sun" class="w-6 h-6 text-orange hidden dark:block"></i>
-            <i data-lucide="moon" class="w-6 h-6 text-blue block dark:hidden"></i>
-        </button>
-        <div class="bg-white dark:bg-slate-900/80 dark:backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-8 mb-8 shadow-hard flex flex-col md:flex-row justify-between items-center text-center md:text-left transition-colors">
-            <div>
-                <h2 class="font-heading font-bold text-slate-400 dark:text-slate-500 tracking-widest uppercase text-sm mb-1">Picture Guessing Games</h2>
-                <h1 class="font-heading font-bold text-4xl md:text-5xl text-dark dark:text-white">REVEAL <span class="text-pink">PIC</span></h1>
+
+<body class="h-screen w-screen overflow-hidden font-body text-ink flex flex-col">
+
+    <!-- Drag & Drop Overlay -->
+    <div id="drag-overlay" class="fixed inset-0 z-[95] bg-blue/20 backdrop-blur-sm border-4 border-dashed border-blue flex flex-col items-center justify-center gap-3">
+        <div class="p-5 bg-card border-3 border-line rounded-2xl shadow-hard flex flex-col items-center gap-2">
+            <i data-lucide="upload-cloud" class="w-12 h-12 text-blue"></i>
+            <span class="font-heading text-2xl font-bold text-ink">Drop Images to Add</span>
+            <span class="text-xs font-bold text-ink-muted uppercase tracking-wider">Added directly to your active picture set</span>
+        </div>
+    </div>
+
+    <!-- Saving / Loading Overlay -->
+    <div id="db-loader" class="fixed inset-0 z-[90] bg-canvas/80 backdrop-blur-md flex flex-col items-center justify-center hidden">
+        <div class="animate-spin rounded-full h-14 w-14 border-4 border-blue border-t-transparent"></div>
+        <span class="mt-3 font-heading font-bold text-ink text-base uppercase tracking-wider">Saving Images...</span>
+    </div>
+
+    <!-- TOP GLASSMORPHIC HEADER (Card Match Pattern) -->
+    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
+        <div class="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Brand & Active Context -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-pink text-on-pink border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                    <i data-lucide="eye" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none text-ink truncate">
+                            Reveal Pic
+                        </h1>
+                        <span id="header-mode-pill" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-heading font-bold uppercase tracking-wider bg-pink/15 text-pink border border-pink/30">
+                            6 Modes
+                        </span>
+                    </div>
+                    <p id="header-deck-subtitle" class="text-[11px] font-extrabold uppercase tracking-wider text-ink-muted truncate mt-0.5">
+                        Choose a mode to start
+                    </p>
+                </div>
             </div>
-            <div class="mt-4 md:mt-0 flex gap-3">
-                <div class="px-4 py-2 bg-pink text-white font-heading font-bold border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard -rotate-2">Guess</div>
-                <div class="px-4 py-2 bg-orange text-white font-heading font-bold border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard rotate-2">Learn</div>
+
+            <!-- Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+                <button type="button" id="modes-btn" onclick="Game.showModeSelection()" title="All Reveal Modes"
+                    class="is-hidden btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="layout-grid" class="w-4 h-4 text-blue"></i>
+                    <span class="hidden sm:inline">Modes</span>
+                </button>
+
+                <button type="button" id="setup-btn" onclick="UI.openSetup()" title="Picture Sets, Mode &amp; Team Setup (S)"
+                    class="btn-chunky bg-orange text-on-orange rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Setup</span>
+                </button>
+
+                <button type="button" id="btn-open-player" title="Open Student View"
+                    class="btn-chunky bg-green text-on-green rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="monitor" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Student View</span>
+                </button>
+
+                <button type="button" id="sound-toggle" title="Toggle Sound" aria-label="Toggle Sound"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0 flex items-center justify-center">
+                    <i data-lucide="volume-2" class="w-4 h-4 text-green"></i>
+                </button>
+
+                <button type="button" id="fullscreen-btn" onclick="UI.toggleFullscreen()" title="Toggle Fullscreen (F)" aria-label="Toggle Fullscreen"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0 flex items-center justify-center">
+                    <i data-lucide="maximize-2" class="w-4 h-4" id="fullscreen-icon"></i>
+                </button>
+
+                <button type="button" id="theme-toggle-btn" onclick="UI.toggleTheme()" title="Toggle Dark Mode" aria-label="Toggle Dark Mode"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0 flex items-center justify-center">
+                    <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+                    <i data-lucide="sun" class="w-4 h-4 block dark:hidden"></i>
+                </button>
             </div>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <a href="./pages/tiles.html" class="tool-card block bg-white dark:bg-slate-900/80 dark:backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-6 relative overflow-hidden group transition-colors">
-                <div class="absolute top-0 right-0 w-24 h-24 bg-pink/10 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-150"></div>
-                <div class="w-16 h-16 bg-pink text-white border-2 border-dark dark:border-slate-500 rounded-xl flex items-center justify-center mb-4 shadow-hard">
-                    <i data-lucide="grid-3x3" class="w-8 h-8"></i>
+    </header>
+
+    <!-- MAIN STAGE -->
+    <main id="stageMain" class="w-full max-w-7xl mx-auto flex-1 flex flex-col p-2.5 sm:p-4 gap-2.5 overflow-hidden">
+
+        <!-- 0. MODE SELECTION SCREEN (Card Match Pattern) -->
+        <section id="mode-selection" class="w-full max-w-5xl mx-auto my-auto py-2 sm:py-4 overflow-y-auto custom-scrollbar">
+            <div class="text-center mb-5 sm:mb-7">
+                <div class="inline-flex items-center gap-2 bg-pink/15 text-pink px-3 py-1 rounded-full border-2 border-pink/30 mb-3">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    <span class="text-[10px] font-black uppercase tracking-[0.2em]">Instant Classroom Play</span>
                 </div>
-                <h3 class="font-heading font-bold text-2xl text-dark dark:text-white mb-2">Tile Reveal</h3>
-                <p class="text-slate-500 dark:text-slate-400 font-bold text-sm leading-tight mb-6">Click tiles to reveal hidden images. Classic mystery picture game.</p>
-                <div class="w-full py-3 bg-dark dark:bg-slate-800 text-white font-heading font-bold rounded-lg text-center mt-auto border-2 border-transparent group-hover:bg-pink group-hover:border-dark group-hover:text-dark transition-colors">PLAY</div>
-            </a>
-            <a href="./pages/zoom.html" class="tool-card block bg-white dark:bg-slate-900/80 dark:backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-6 relative overflow-hidden group transition-colors">
-                <div class="absolute top-0 right-0 w-24 h-24 bg-orange/10 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-150"></div>
-                <div class="w-16 h-16 bg-orange text-white border-2 border-dark dark:border-slate-500 rounded-xl flex items-center justify-center mb-4 shadow-hard">
-                    <i data-lucide="zoom-in" class="w-8 h-8"></i>
+                <h2 class="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-ink mb-2 uppercase tracking-tight leading-[1.1]">
+                    Choose Your <span class="text-pink">Reveal Mode</span>
+                </h2>
+                <p class="font-body text-sm sm:text-base font-bold text-ink-muted max-w-2xl mx-auto leading-relaxed mb-4 px-2">
+                    Pick a reveal style to jump straight into the big picture stage, or open Setup to load your own images and teams.
+                </p>
+                <div class="flex items-center justify-center gap-2">
+                    <div class="h-1.5 w-8 bg-pink rounded-full"></div>
+                    <div class="h-1.5 w-8 bg-orange rounded-full"></div>
+                    <div class="h-1.5 w-8 bg-green rounded-full"></div>
+                    <div class="h-1.5 w-8 bg-blue rounded-full"></div>
                 </div>
-                <h3 class="font-heading font-bold text-2xl text-dark dark:text-white mb-2">Zoom In</h3>
-                <p class="text-slate-500 dark:text-slate-400 font-bold text-sm leading-tight mb-6">Guess from a zoomed-in view that gradually zooms out.</p>
-                <div class="w-full py-3 bg-dark dark:bg-slate-800 text-white font-heading font-bold rounded-lg text-center mt-auto border-2 border-transparent group-hover:bg-orange group-hover:border-dark group-hover:text-dark transition-colors">PLAY</div>
-            </a>
-            <a href="./pages/blur.html" class="tool-card block bg-white dark:bg-slate-900/80 dark:backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-6 relative overflow-hidden group transition-colors">
-                <div class="absolute top-0 right-0 w-24 h-24 bg-green/10 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-150"></div>
-                <div class="w-16 h-16 bg-green text-white border-2 border-dark dark:border-slate-500 rounded-xl flex items-center justify-center mb-4 shadow-hard">
-                    <i data-lucide="scan" class="w-8 h-8"></i>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <button type="button" data-mode-card="tiles" onclick="Game.selectMode('tiles', { playNow: true })"
+                    class="mode-card group w-full bg-card border-3 border-line rounded-3xl p-5 text-left shadow-hard hover:scale-[1.015] active:scale-[0.985] transition-all duration-200">
+                    <div class="flex items-start gap-4">
+                        <div class="w-14 h-14 bg-pink text-on-pink border-3 border-line rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:rotate-6 transition-transform shrink-0">
+                            <i data-lucide="grid-3x3" class="w-7 h-7"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="font-heading text-xl font-bold text-ink group-hover:text-pink transition-colors uppercase mb-1">Tile Reveal</h3>
+                            <p class="text-xs sm:text-sm font-bold text-ink-muted leading-relaxed">Click numbered tiles or open random squares to uncover the mystery picture.</p>
+                        </div>
+                    </div>
+                </button>
+
+                <button type="button" data-mode-card="zoom" onclick="Game.selectMode('zoom', { playNow: true })"
+                    class="mode-card group w-full bg-card border-3 border-line rounded-3xl p-5 text-left shadow-hard hover:scale-[1.015] active:scale-[0.985] transition-all duration-200">
+                    <div class="flex items-start gap-4">
+                        <div class="w-14 h-14 bg-orange text-on-orange border-3 border-line rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:-rotate-6 transition-transform shrink-0">
+                            <i data-lucide="zoom-in" class="w-7 h-7"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="font-heading text-xl font-bold text-ink group-hover:text-orange transition-colors uppercase mb-1">Zoom Out</h3>
+                            <p class="text-xs sm:text-sm font-bold text-ink-muted leading-relaxed">Start zoomed tightly on a detail and gradually pull back to reveal the whole image.</p>
+                        </div>
+                    </div>
+                </button>
+
+                <button type="button" data-mode-card="blur" onclick="Game.selectMode('blur', { playNow: true })"
+                    class="mode-card group w-full bg-card border-3 border-line rounded-3xl p-5 text-left shadow-hard hover:scale-[1.015] active:scale-[0.985] transition-all duration-200">
+                    <div class="flex items-start gap-4">
+                        <div class="w-14 h-14 bg-green text-on-green border-3 border-line rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:rotate-6 transition-transform shrink-0">
+                            <i data-lucide="droplet" class="w-7 h-7"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="font-heading text-xl font-bold text-ink group-hover:text-green transition-colors uppercase mb-1">Blur Reveal</h3>
+                            <p class="text-xs sm:text-sm font-bold text-ink-muted leading-relaxed">Guess from a soft, out-of-focus picture that sharpens step by step.</p>
+                        </div>
+                    </div>
+                </button>
+
+                <button type="button" data-mode-card="pixel" onclick="Game.selectMode('pixel', { playNow: true })"
+                    class="mode-card group w-full bg-card border-3 border-line rounded-3xl p-5 text-left shadow-hard hover:scale-[1.015] active:scale-[0.985] transition-all duration-200">
+                    <div class="flex items-start gap-4">
+                        <div class="w-14 h-14 bg-blue text-on-blue border-3 border-line rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:-rotate-6 transition-transform shrink-0">
+                            <i data-lucide="layout-grid" class="w-7 h-7"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="font-heading text-xl font-bold text-ink group-hover:text-blue transition-colors uppercase mb-1">Pixelate</h3>
+                            <p class="text-xs sm:text-sm font-bold text-ink-muted leading-relaxed">Retro 8-bit mosaic blocks that refine into crisp high-resolution detail.</p>
+                        </div>
+                    </div>
+                </button>
+
+                <button type="button" data-mode-card="spotlight" onclick="Game.selectMode('spotlight', { playNow: true })"
+                    class="mode-card group w-full bg-card border-3 border-line rounded-3xl p-5 text-left shadow-hard hover:scale-[1.015] active:scale-[0.985] transition-all duration-200">
+                    <div class="flex items-start gap-4">
+                        <div class="w-14 h-14 bg-purple-600 text-white border-3 border-line rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:rotate-6 transition-transform shrink-0">
+                            <i data-lucide="flashlight" class="w-7 h-7"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="font-heading text-xl font-bold text-ink group-hover:text-purple-500 transition-colors uppercase mb-1">Spotlight</h3>
+                            <p class="text-xs sm:text-sm font-bold text-ink-muted leading-relaxed">Sweep a flashlight beam across the dark canvas or let it roam automatically.</p>
+                        </div>
+                    </div>
+                </button>
+
+                <button type="button" data-mode-card="silhouette" onclick="Game.selectMode('silhouette', { playNow: true })"
+                    class="mode-card group w-full bg-card border-3 border-line rounded-3xl p-5 text-left shadow-hard hover:scale-[1.015] active:scale-[0.985] transition-all duration-200">
+                    <div class="flex items-start gap-4">
+                        <div class="w-14 h-14 bg-ink text-card border-3 border-line rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:-rotate-6 transition-transform shrink-0">
+                            <i data-lucide="eclipse" class="w-7 h-7"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="font-heading text-xl font-bold text-ink transition-colors uppercase mb-1">Shadow</h3>
+                            <p class="text-xs sm:text-sm font-bold text-ink-muted leading-relaxed">Classic "Who's That?" dark silhouette with quick hint flashes before reveal.</p>
+                        </div>
+                    </div>
+                </button>
+            </div>
+        </section>
+
+        <!-- 1. GAME BOARD (Full-Width Maximized Picture Stage) -->
+        <section id="game-board" class="is-hidden flex-1 flex flex-col gap-2.5 overflow-hidden">
+
+            <!-- Compact Stage Controls + Team Scoreboard Bar -->
+            <div id="stage-footer-bar" class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <!-- Team Scoreboard -->
+                <div id="team-scoreboard" class="flex flex-wrap items-center gap-1.5"></div>
+
+                <!-- Optional Guess Bar -->
+                <div id="teacher-guess-bar" class="hidden items-center gap-1.5 bg-card border-2 border-line rounded-xl px-2.5 py-1 shadow-hard-sm">
+                    <input type="text" id="guess-input" placeholder="Type guess & press Enter..."
+                        class="bg-transparent border-none outline-none text-ink font-heading font-bold text-sm w-36 sm:w-48"
+                        onkeydown="if(event.key==='Enter') Game.checkGuess()" />
+                    <button type="button" onclick="Game.checkGuess()" class="btn-chunky bg-green text-on-green px-2.5 py-1 rounded-lg text-xs">Check</button>
                 </div>
-                <h3 class="font-heading font-bold text-2xl text-dark dark:text-white mb-2">Blur / Pixel</h3>
-                <p class="text-slate-500 dark:text-slate-400 font-bold text-sm leading-tight mb-6">Guess from blurry or pixelated images that clear up.</p>
-                <div class="w-full py-3 bg-dark dark:bg-slate-800 text-white font-heading font-bold rounded-lg text-center mt-auto border-2 border-transparent group-hover:bg-green group-hover:border-dark group-hover:text-dark transition-colors">PLAY</div>
-            </a>
-        </div>
-        <div class="mt-8 text-center">
-            <p class="font-heading text-slate-400 dark:text-slate-500 font-bold text-sm">DESIGNED FOR DESKTOP • KLASSKIT SYSTEM</p>
-        </div>
+
+                <!-- Round Navigation & Reveal Controls -->
+                <div id="stage-controls-bar" class="flex items-center gap-1.5 ml-auto flex-wrap">
+                    <div class="px-2.5 py-1 rounded-xl bg-card border-2 border-line font-mono text-xs sm:text-sm font-bold text-ink" id="round-display">0 / 0</div>
+
+                    <button id="prev-round-btn" type="button" onclick="Game.prevLevel()" title="Previous Picture (Left Arrow)"
+                        class="btn-chunky bg-card text-ink w-9 h-9 rounded-xl p-0 flex items-center justify-center disabled:opacity-40" disabled>
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <button id="next-round-btn" type="button" onclick="Game.nextLevel()" title="Next Picture (Right Arrow)"
+                        class="btn-chunky bg-card text-ink w-9 h-9 rounded-xl p-0 flex items-center justify-center disabled:opacity-40" disabled>
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+
+                    <button id="step-reveal-btn" type="button" onclick="Game.stepReveal()" title="Step Reveal / Random Tile (R)"
+                        class="btn-chunky bg-orange text-on-orange px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        <span id="step-btn-label">Tile</span>
+                    </button>
+
+                    <button id="auto-reveal-btn" type="button" onclick="AutoController.toggle()" title="Auto Reveal (Space)"
+                        class="btn-chunky bg-blue text-on-blue px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+                        <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                        <span>Auto</span>
+                    </button>
+
+                    <button id="reveal-all-btn" type="button" onclick="Game.revealAll()" title="Reveal Full Picture (Enter)"
+                        class="btn-chunky bg-pink text-on-pink px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                        <span>Reveal</span>
+                    </button>
+
+                    <button type="button" onclick="Game.resetEffect()" title="Reset Cover"
+                        class="btn-chunky bg-card text-ink w-9 h-9 rounded-xl p-0 flex items-center justify-center">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Maximized Picture Stage -->
+            <div id="picture-stage" class="picture-stage stage-checker">
+                <img id="target-image" src="" alt="" />
+                <canvas id="pixel-canvas" class="hidden"></canvas>
+                <div id="spotlight-overlay" class="hidden"></div>
+                <div id="tile-grid" class="hidden"></div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="absolute inset-0 z-30 flex flex-col items-center justify-center text-center p-6 bg-surface-muted/95 hidden">
+                    <div class="p-5 bg-card border-3 border-line rounded-3xl shadow-hard mb-4">
+                        <i data-lucide="image-plus" class="w-12 h-12 text-pink"></i>
+                    </div>
+                    <h2 class="font-heading text-2xl md:text-3xl font-bold text-ink">No Pictures Loaded</h2>
+                    <p class="text-sm font-bold text-ink-muted mt-1 max-w-md">Drop images anywhere, or load a built-in ELT Starter Pack to begin immediately.</p>
+                    <div class="flex flex-wrap justify-center gap-2 mt-4">
+                        <button type="button" onclick="StarterPacks.load('animals')" class="btn-chunky bg-pink text-on-pink px-4 py-2 rounded-xl text-xs">🐾 Animals Pack</button>
+                        <button type="button" onclick="StarterPacks.load('food')" class="btn-chunky bg-orange text-on-orange px-4 py-2 rounded-xl text-xs">🍎 Food Pack</button>
+                        <button type="button" onclick="UI.openSetup('images')" class="btn-chunky bg-card text-ink px-4 py-2 rounded-xl text-xs">Open Setup</button>
+                    </div>
+                </div>
+
+                <!-- Top-Left Stage HUD -->
+                <div id="stage-hud" class="absolute top-3 left-3 z-30 flex items-center gap-2 pointer-events-none">
+                    <div class="px-2.5 py-1 rounded-xl bg-card/90 backdrop-blur-md border-2 border-line shadow-hard-sm flex items-center gap-2">
+                        <span id="hud-label" class="text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted">Tiles</span>
+                        <div class="w-14 h-2 bg-surface-muted rounded-full overflow-hidden border border-line-muted hidden sm:block">
+                            <div id="hud-bar" class="clarity-bar-fill h-full w-0 transition-all duration-200"></div>
+                        </div>
+                        <span id="hud-value" class="font-mono text-xs font-bold text-ink">16</span>
+                    </div>
+                </div>
+
+                <!-- Top-Right Hint & Speak Controls -->
+                <div id="stage-hint-controls" class="absolute top-3 right-3 z-30 flex items-center gap-1.5">
+                    <button type="button" id="btn-show-hint" onclick="Game.toggleHintBanner()" title="Toggle Clue Hint"
+                        class="btn-chunky bg-card/90 backdrop-blur-md text-ink px-2.5 py-1 rounded-xl text-xs hidden items-center gap-1">
+                        <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-orange"></i>
+                        <span class="hidden sm:inline">Hint</span>
+                    </button>
+                    <button type="button" id="btn-speak-word" onclick="Game.speakAnswer()" title="Pronounce Answer"
+                        class="btn-chunky bg-card/90 backdrop-blur-md text-ink w-8 h-8 rounded-xl p-0 hidden items-center justify-center">
+                        <i data-lucide="volume-2" class="w-3.5 h-3.5 text-blue"></i>
+                    </button>
+                </div>
+
+                <!-- Hint Banner -->
+                <div id="hint-banner" class="absolute top-14 left-1/2 -translate-x-1/2 z-30 hidden max-w-[90%] answer-banner-pop">
+                    <div class="px-4 py-1.5 rounded-full bg-orange text-on-orange border-2 border-line shadow-hard-sm font-heading font-bold text-sm md:text-base flex items-center gap-2">
+                        <i data-lucide="lightbulb" class="w-4 h-4 shrink-0"></i>
+                        <span id="hint-banner-text"></span>
+                    </div>
+                </div>
+
+                <!-- Answer Banner -->
+                <div id="answer-banner" class="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 hidden max-w-[90%] answer-banner-pop">
+                    <div class="px-5 py-2 rounded-2xl bg-card/95 backdrop-blur-md border-3 border-line shadow-hard flex items-center gap-3">
+                        <span id="answer-banner-text" class="font-heading font-bold text-xl md:text-3xl text-ink tracking-wide"></span>
+                        <button type="button" onclick="Game.speakAnswer()" class="p-1.5 rounded-lg bg-blue text-on-blue border border-line hover:scale-105 transition-transform" title="Pronounce">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
-    <script>
-        window.onload = async () => {
-            await requireAuth();
-            lucide.createIcons();
-        };
-    </script>
+
+    <!-- SETUP MODAL (Card Match Pattern) -->
+    <div id="setup-modal" class="kk-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-modal-title">
+        <div class="bg-card border-3 border-line rounded-3xl shadow-hard max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+            <!-- Modal Header -->
+            <div class="p-4 sm:p-5 border-b-2 border-line bg-surface-muted flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h2 id="setup-modal-title" class="font-heading text-xl font-bold uppercase text-ink leading-none">Game Setup</h2>
+                        <p class="text-[11px] font-bold text-ink-muted mt-0.5">Customize mode rules, pictures, and teams</p>
+                    </div>
+                </div>
+                <button type="button" onclick="UI.closeSetup()" aria-label="Close Setup"
+                    class="btn-chunky bg-card text-ink w-8 h-8 rounded-xl p-0 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Setup Tabs -->
+            <div class="px-4 sm:px-5 pt-3 pb-2.5 border-b-2 border-line-muted bg-card flex gap-2 shrink-0" role="tablist">
+                <button type="button" class="setup-tab-btn is-active" data-setup-tab="settings" onclick="UI.switchSetupTab('settings')">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    <span>Mode &amp; Rules</span>
+                </button>
+                <button type="button" class="setup-tab-btn" data-setup-tab="images" onclick="UI.switchSetupTab('images')">
+                    <i data-lucide="images" class="w-4 h-4"></i>
+                    <span>Pictures &amp; Sets</span>
+                </button>
+            </div>
+
+            <!-- Tab 1: Mode & Rules -->
+            <div id="tab-settings" class="flex-1 p-4 sm:p-5 overflow-y-auto custom-scrollbar space-y-4 bg-card">
+                <!-- Mode Switcher Strip inside Setup -->
+                <div class="space-y-2">
+                    <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted block">Active Mode</span>
+                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                        <button type="button" class="btn-chunky py-1.5 px-2 rounded-xl text-[11px] bg-surface-muted text-ink" data-setup-mode="tiles" onclick="Game.selectMode('tiles')">Tiles</button>
+                        <button type="button" class="btn-chunky py-1.5 px-2 rounded-xl text-[11px] bg-surface-muted text-ink" data-setup-mode="zoom" onclick="Game.selectMode('zoom')">Zoom</button>
+                        <button type="button" class="btn-chunky py-1.5 px-2 rounded-xl text-[11px] bg-surface-muted text-ink" data-setup-mode="blur" onclick="Game.selectMode('blur')">Blur</button>
+                        <button type="button" class="btn-chunky py-1.5 px-2 rounded-xl text-[11px] bg-surface-muted text-ink" data-setup-mode="pixel" onclick="Game.selectMode('pixel')">Pixel</button>
+                        <button type="button" class="btn-chunky py-1.5 px-2 rounded-xl text-[11px] bg-surface-muted text-ink" data-setup-mode="spotlight" onclick="Game.selectMode('spotlight')">Spotlight</button>
+                        <button type="button" class="btn-chunky py-1.5 px-2 rounded-xl text-[11px] bg-surface-muted text-ink" data-setup-mode="silhouette" onclick="Game.selectMode('silhouette')">Shadow</button>
+                    </div>
+                </div>
+
+                <!-- Mode-Specific Settings -->
+                <div class="space-y-3 bg-surface-muted p-4 rounded-2xl border-2 border-line-muted">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">Mode Settings</span>
+                        <span id="active-mode-badge" class="px-2 py-0.5 rounded-md bg-pink text-on-pink text-[10px] font-heading font-bold uppercase border border-line">TILES</span>
+                    </div>
+
+                    <div id="cfg-tiles" class="space-y-3">
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="text-xs font-bold text-ink">Grid Size</label>
+                                <span id="grid-val" class="font-mono text-sm font-bold text-orange">4 x 4</span>
+                            </div>
+                            <input type="range" id="grid-slider" min="2" max="10" value="4" class="kk-slider" />
+                        </div>
+                        <label class="flex items-center justify-between cursor-pointer pt-1">
+                            <span class="text-xs font-bold text-ink">Show Tile Numbers (1–N)</span>
+                            <input type="checkbox" id="toggle-tile-numbers" checked class="w-4 h-4 accent-pink cursor-pointer" />
+                        </label>
+                    </div>
+
+                    <div id="cfg-zoom" class="space-y-3 hidden">
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="text-xs font-bold text-ink">Start Zoom</label>
+                                <span id="zoom-start-val" class="font-mono text-sm font-bold text-orange">4.0x</span>
+                            </div>
+                            <input type="range" id="zoom-start-slider" min="2" max="10" step="0.5" value="4" class="kk-slider" />
+                        </div>
+                        <button type="button" onclick="Game.randomizeFocalPoint()" class="w-full btn-chunky bg-card text-ink py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                            <i data-lucide="crosshair" class="w-3.5 h-3.5 text-orange"></i> Random Focal Spot
+                        </button>
+                    </div>
+
+                    <div id="cfg-blur" class="space-y-3 hidden">
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="text-xs font-bold text-ink">Start Blur</label>
+                                <span id="blur-start-val" class="font-mono text-sm font-bold text-green">High</span>
+                            </div>
+                            <input type="range" id="blur-start-slider" min="1" max="5" step="1" value="4" class="kk-slider" />
+                        </div>
+                    </div>
+
+                    <div id="cfg-pixel" class="space-y-3 hidden">
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="text-xs font-bold text-ink">Start Mosaic</label>
+                                <span id="pixel-start-val" class="font-mono text-sm font-bold text-blue">Chunky</span>
+                            </div>
+                            <input type="range" id="pixel-start-slider" min="1" max="5" step="1" value="4" class="kk-slider" />
+                        </div>
+                    </div>
+
+                    <div id="cfg-spotlight" class="space-y-3 hidden">
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="text-xs font-bold text-ink">Spotlight Size</label>
+                                <span id="spotlight-size-val" class="font-mono text-sm font-bold text-pink">Medium</span>
+                            </div>
+                            <input type="range" id="spotlight-size-slider" min="8" max="32" step="2" value="16" class="kk-slider" />
+                        </div>
+                    </div>
+
+                    <div id="cfg-silhouette" class="space-y-2 hidden">
+                        <p class="text-xs font-semibold text-ink-muted">Students guess from the dark silhouette! Use <b>Flash</b> for a quick hint peek or <b>Reveal</b> for the full color reveal.</p>
+                    </div>
+
+                    <div class="pt-2 border-t border-line-muted">
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="text-xs font-bold text-ink">Auto Reveal Speed</label>
+                            <span id="speed-label" class="font-mono text-xs font-bold text-blue">Medium</span>
+                        </div>
+                        <input type="range" id="speed-slider" min="1" max="5" step="1" value="3" class="kk-slider" />
+                    </div>
+                </div>
+
+                <!-- Classroom Tools -->
+                <div class="space-y-3 bg-surface-muted p-4 rounded-2xl border-2 border-line-muted">
+                    <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted block">Classroom Tools</span>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-ink">Team Scoreboard</span>
+                        <select id="team-count-select" class="px-2.5 py-1 rounded-lg border-2 border-line bg-card text-ink text-xs font-bold">
+                            <option value="0">Off</option>
+                            <option value="2" selected>2 Teams</option>
+                            <option value="3">3 Teams</option>
+                            <option value="4">4 Teams</option>
+                        </select>
+                    </div>
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-xs font-bold text-ink">Show Guess Input Box</span>
+                        <input type="checkbox" id="toggle-guess-bar" class="w-4 h-4 accent-green cursor-pointer" />
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-xs font-bold text-ink">Auto-Speak Answer on Reveal</span>
+                        <input type="checkbox" id="toggle-auto-tts" checked class="w-4 h-4 accent-blue cursor-pointer" />
+                    </label>
+                </div>
+            </div>
+
+            <!-- Tab 2: Pictures & Sets -->
+            <div id="tab-images" class="flex-1 p-4 sm:p-5 overflow-y-auto custom-scrollbar space-y-4 bg-card hidden">
+                <div class="space-y-2">
+                    <label class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange"></i> Starter ELT Packs
+                    </label>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <button type="button" onclick="StarterPacks.load('animals')" class="btn-chunky bg-surface-muted text-ink py-2 px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5"><span>🐾</span><span>Animals</span></button>
+                        <button type="button" onclick="StarterPacks.load('food')" class="btn-chunky bg-surface-muted text-ink py-2 px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5"><span>🍎</span><span>Food</span></button>
+                        <button type="button" onclick="StarterPacks.load('transport')" class="btn-chunky bg-surface-muted text-ink py-2 px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5"><span>🚀</span><span>Transport</span></button>
+                        <button type="button" onclick="StarterPacks.load('objects')" class="btn-chunky bg-surface-muted text-ink py-2 px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5"><span>🎸</span><span>Objects</span></button>
+                    </div>
+                </div>
+
+                <div id="sets-library-slot" class="relative z-20"></div>
+
+                <div class="space-y-2">
+                    <label class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                        <i data-lucide="image-plus" class="w-3.5 h-3.5 text-blue"></i> Add Pictures
+                    </label>
+                    <div class="relative w-full h-20 border-3 border-dashed border-line-muted rounded-2xl hover:border-blue hover:bg-blue/5 transition-all cursor-pointer group flex flex-col items-center justify-center gap-1">
+                        <input type="file" id="file-input" accept="image/*" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                        <i data-lucide="upload-cloud" class="w-5 h-5 text-ink-muted group-hover:text-blue"></i>
+                        <span class="text-[11px] font-bold text-ink-muted group-hover:text-blue uppercase tracking-wide">Upload, Drop, or Ctrl+V Paste</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="app.promptAddImageUrl()" class="btn-chunky bg-surface-muted text-ink py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                            <i data-lucide="link" class="w-3.5 h-3.5 text-blue"></i> Image URL
+                        </button>
+                        <button type="button" onclick="app.openImageManager()" class="btn-chunky bg-surface-muted text-ink py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                            <i data-lucide="images" class="w-3.5 h-3.5 text-pink"></i> Manage (<span id="mgr-btn-count">0</span>)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 border-t-2 border-line-muted bg-surface-muted flex items-center justify-end gap-2 shrink-0">
+                <button type="button" onclick="UI.closeSetup(); Game.playCurrentMode();" class="btn-chunky bg-green text-on-green px-6 py-2.5 rounded-xl text-sm flex items-center gap-2">
+                    <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                    <span>Play Now</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- IMAGE MANAGER MODAL -->
+    <div id="image-manager-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="app.closeImageManager()"></div>
+        <div id="image-manager-content" class="bg-card border-3 border-line rounded-2xl p-5 md:p-6 max-w-4xl w-full relative z-10 shadow-hard flex flex-col max-h-[85vh] overflow-hidden">
+            <div class="flex justify-between items-center mb-4 shrink-0">
+                <h2 class="text-xl md:text-2xl font-heading font-bold text-ink flex items-center gap-2.5">
+                    <span class="p-2 bg-pink/15 rounded-xl text-pink border border-line-muted"><i data-lucide="images" class="w-5 h-5"></i></span>
+                    Manage Pictures &amp; Labels
+                </h2>
+                <button type="button" onclick="app.closeImageManager()" class="btn-chunky bg-surface-muted text-ink w-8 h-8 rounded-xl p-0 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="image-manager-list" class="flex-1 overflow-y-auto custom-scrollbar grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pb-3"></div>
+            <div class="pt-3 border-t-2 border-line-muted shrink-0 flex flex-wrap justify-between items-center gap-2">
+                <span class="text-xs font-bold text-ink-muted uppercase bg-surface-muted px-3 py-1.5 rounded-full" id="image-manager-count">0 Images</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="app.promptAddImageUrl()" class="btn-chunky bg-blue text-on-blue py-2 px-4 rounded-xl text-xs flex items-center gap-1.5">
+                        <i data-lucide="link" class="w-3.5 h-3.5"></i> Add URL
+                    </button>
+                    <button type="button" onclick="app.clearActiveImages()" class="btn-chunky bg-card text-pink py-2 px-4 rounded-xl text-xs flex items-center gap-1.5">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear All
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[120] flex flex-col gap-2 pointer-events-none"></div>
+
 </body>
+
 </html>

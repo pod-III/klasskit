@@ -1842,7 +1842,7 @@
     },
     {
       "id": "roar-snore",
-      "title": "Roar & Snore",
+      "title": "Voice Meter",
       "category": "tool",
       "path": "./apps/tools/roar-snore/index.html",
       "icon": "volume-2",

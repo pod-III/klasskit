@@ -40,11 +40,12 @@ Object.assign(app, {
             await this.migrateFromLegacyLocalStorage();
 
             // Read ONLY lightweight index & settings (never getAll full note contents)
-            const [storedIndex, storedFolders, storedSort, lastActiveId] = await Promise.all([
+            const [storedIndex, storedFolders, storedSort, lastActiveId, storedPinnedIds] = await Promise.all([
                 LessonDB.getSetting(SETTINGS_KEYS.INDEX),
                 LessonDB.getSetting(SETTINGS_KEYS.FOLDERS),
                 LessonDB.getSetting(SETTINGS_KEYS.SORT_MODE),
-                LessonDB.getSetting(SETTINGS_KEYS.LAST_ACTIVE_NOTE)
+                LessonDB.getSetting(SETTINGS_KEYS.LAST_ACTIVE_NOTE),
+                LessonDB.getSetting(SETTINGS_KEYS.PINNED_IDS)
             ]);
 
             if (Array.isArray(storedIndex)) {
@@ -52,6 +53,10 @@ Object.assign(app, {
             } else {
                 this.noteIndex = await LessonDB.buildIndexViaCursor();
                 await LessonDB.putSetting(SETTINGS_KEYS.INDEX, this.noteIndex);
+            }
+
+            if (Array.isArray(storedPinnedIds)) {
+                this.applyPinnedIdsToIndex(storedPinnedIds);
             }
 
             if (Array.isArray(storedFolders)) {
@@ -100,6 +105,13 @@ Object.assign(app, {
 
             this.renderNotesList();
 
+            if (savedUi && savedUi.isWideMode) {
+                this.toggleWideMode(true);
+            }
+            if (savedUi && savedUi.editorMode === 'md') {
+                this.setEditorMode('md');
+            }
+
             // Phase 3: Deferred background maintenance & metadata-only cloud sync if skipped at boot
             setTimeout(() => {
                 this.purgeExpiredTrash();
@@ -126,8 +138,17 @@ Object.assign(app, {
                 if (rawFolders) {
                     this.folders = sanitizeFoldersList(JSON.parse(rawFolders));
                 }
+                const rawPinned = localStorage.getItem(PINNED_MIRROR_KEY);
+                if (rawPinned) {
+                    this.applyPinnedIdsToIndex(JSON.parse(rawPinned));
+                }
                 const ui = this.readUiState();
-                if (ui && ui.sortMode) this.sortMode = ui.sortMode;
+                if (ui) {
+                    if (ui.sortMode) this.sortMode = ui.sortMode;
+                    if (typeof ui.foldersMinimized === 'boolean') this.foldersMinimized = ui.foldersMinimized;
+                    if (ui.foldersPosition === 'top' || ui.foldersPosition === 'bottom') this.foldersPosition = ui.foldersPosition;
+                    if (typeof ui.isWideMode === 'boolean') this.isWideMode = ui.isWideMode;
+                }
             } catch (e) { }
         },
 
@@ -145,7 +166,11 @@ Object.assign(app, {
                 mode: this.mode,
                 sortMode: this.sortMode,
                 lastActiveId: this.currentNoteId,
-                activeBufferId: this.activeBufferId
+                activeBufferId: this.activeBufferId,
+                foldersMinimized: this.foldersMinimized,
+                foldersPosition: this.foldersPosition,
+                editorMode: this.editorMode,
+                isWideMode: this.isWideMode
             }));
         },
 

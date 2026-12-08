@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roar &amp; Snore — Free English Teaching Tool | KlassKit</title>
+  <title>Voice Meter — Free English Teaching Tool | KlassKit</title>
   <meta name="description" content="Interactive classroom sound monitor featuring 6 animated guardian beasts (Quiet Beast), a 12-stage Roar Battle boss mode with both quick burst and 1–5 minute…">
   <link rel="canonical" href="https://klasskit.fun/apps/tools/roar-snore/index.html">
   <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
@@ -95,7 +95,7 @@
 
         <div class="min-w-0">
           <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none truncate">
-            Roar &amp; Snore
+            Voice Meter
           </h1>
           <p class="text-[11px] font-extrabold uppercase tracking-widest opacity-70 truncate mt-0.5">
             Classroom Sound Monitor
@@ -639,7 +639,52 @@
           </select>
         </section>
 
-        <!-- 4. Classroom Timer -->
+        <!-- 4. Roar Battle Boss Setup -->
+        <section class="drawer-section">
+          <div class="drawer-title">
+            <span class="inline-flex items-center gap-1.5">
+              <i data-lucide="swords" class="w-4 h-4"></i>
+              <span>Roar Battle Boss Setup</span>
+            </span>
+            <span id="drawerBattleTimeReadout" class="font-mono">Burst</span>
+          </div>
+
+          <label class="nb-switch">
+            <input type="checkbox" id="chkAutoNextBoss" />
+            <span>Auto-Next Boss after K.O.</span>
+          </label>
+
+          <div class="flex items-center justify-between gap-2">
+            <label for="inputAutoNextDelay" class="text-xs font-extrabold uppercase tracking-wider opacity-75">Auto-Next Delay</label>
+            <div class="flex items-center gap-1.5">
+              <input id="inputAutoNextDelay" class="nb-input" type="number" min="1" max="30" value="3" style="width: 64px;" aria-label="Auto-next boss delay in seconds" />
+              <span class="text-xs font-bold opacity-75">sec</span>
+            </div>
+          </div>
+
+          <div class="bell-subcard">
+            <div class="bell-subcard-header">
+              <span>Boss Battle Time</span>
+              <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+            </div>
+            <div class="flex gap-1.5 flex-wrap">
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-battledur="quick">Burst</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-battlesec="30">30s</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-battledur="60">1m</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-battledur="120">2m</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-battledur="180">3m</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-battledur="300">5m</button>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <input id="inputBattleMin" class="nb-input" type="number" min="0" max="60" value="1" aria-label="Boss battle minutes" />
+              <span class="font-mono font-bold">:</span>
+              <input id="inputBattleSec" class="nb-input" type="number" min="0" max="59" value="30" aria-label="Boss battle seconds" />
+              <button id="btnApplyBattleTime" type="button" class="btn-chunky kk-solid-blue px-3 py-1.5 text-xs">Set</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Classroom Timer -->
         <section class="drawer-section">
           <div class="drawer-title">
             <span>Classroom Timer</span>

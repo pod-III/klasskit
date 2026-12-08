@@ -64,7 +64,14 @@ Object.assign(app, {
                 } else {
                     this.closeNoteLinkSuggestions();
                 }
-                this.updateTableToolbarForSelection(range);
+            });
+
+            this.quill.root.addEventListener('contextmenu', (e) => {
+                const cell = e.target.closest('td, th');
+                if (!cell) return;
+                e.preventDefault();
+                e.stopPropagation();
+                this.showTableContextMenu(e, cell);
             });
 
             this.quill.root.addEventListener('keydown', (e) => {
@@ -160,6 +167,31 @@ Object.assign(app, {
                     this.setSaveStatus('saving');
                     this._debouncedSave();
                     this._debouncedListRender();
+                });
+            }
+
+            const mdTextarea = document.getElementById('mdEditorTextarea');
+            if (mdTextarea) {
+                mdTextarea.addEventListener('input', () => {
+                    if (this.isProgrammaticLoad || this.editorMode !== 'md') return;
+                    this.hasDirtyEdits = true;
+                    this.setSaveStatus('saving');
+                    this.updateFooterWordCount();
+                    if (this.mdShowPreview) this.updateMdPreview();
+                    this._debouncedSave();
+                    this._debouncedListRender();
+                });
+
+                mdTextarea.addEventListener('keydown', (e) => {
+                    if (e.key === 'Tab') {
+                        e.preventDefault();
+                        const start = mdTextarea.selectionStart;
+                        const end = mdTextarea.selectionEnd;
+                        const val = mdTextarea.value;
+                        mdTextarea.value = val.slice(0, start) + '  ' + val.slice(end);
+                        mdTextarea.selectionStart = mdTextarea.selectionEnd = start + 2;
+                        mdTextarea.dispatchEvent(new Event('input'));
+                    }
                 });
             }
 
@@ -389,6 +421,25 @@ Object.assign(app, {
             if (this.isZenMode && this.isOutlineOpen) {
                 this.toggleOutline(false);
             }
+        },
+
+        toggleWideMode(force) {
+            const next = typeof force === 'boolean' ? force : !this.isWideMode;
+            this.isWideMode = next;
+            const paper = document.getElementById('editorPaper');
+            const btn = document.getElementById('wideModeBtn');
+            if (paper) paper.classList.toggle('is-wide', next);
+            if (btn) {
+                btn.classList.toggle('bg-blue', next);
+                btn.classList.toggle('text-white', next);
+                btn.classList.toggle('bg-white', !next);
+                btn.classList.toggle('dark:bg-slate-800', !next);
+                btn.classList.toggle('text-dark', !next);
+                btn.classList.toggle('dark:text-white', !next);
+                btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+                btn.setAttribute('data-tooltip', next ? 'Standard Page Width' : 'Wide / Landscape Typing');
+            }
+            this.saveUiState();
         },
 
         toggleOutline(force) {
@@ -764,8 +815,25 @@ Object.assign(app, {
 
         showNoteContextMenu(e, noteId) {
             document.querySelectorAll('.note-ctx-menu').forEach((m) => m.remove());
+            const meta = this.noteIndex.find((n) => n.id === noteId);
+            const isPinned = Boolean(meta?.pinned);
+
             const menu = document.createElement('div');
             menu.className = 'note-ctx-menu fixed z-50 py-1.5 min-w-[185px]';
+
+            const pinBtn = document.createElement('button');
+            pinBtn.type = 'button';
+            pinBtn.className = 'w-full text-left px-3 py-1.5 text-xs font-extrabold text-orange hover:bg-orange/10 flex items-center gap-2 transition-colors cursor-pointer';
+            pinBtn.innerHTML = `<i data-lucide="${isPinned ? 'pin-off' : 'pin'}" class="w-3.5 h-3.5 flex-none"></i><span>${isPinned ? 'Unpin Note' : 'Pin Note'}</span>`;
+            pinBtn.onclick = () => {
+                menu.remove();
+                this.togglePinNote(noteId);
+            };
+            menu.appendChild(pinBtn);
+
+            const pinDivider = document.createElement('div');
+            pinDivider.className = 'border-t border-slate-200 dark:border-slate-700 my-1 mx-2';
+            menu.appendChild(pinDivider);
 
             if (this.folders.length > 0) {
                 const hdr = document.createElement('div');

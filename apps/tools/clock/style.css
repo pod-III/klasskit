@@ -486,27 +486,105 @@ body.focus-stage-mode #main-content-area {
 }
 
 #timer-visual-stage {
-    height: 240px;
+    height: 300px;
 }
 
 #timer-zen-ring-wrap {
-    width: 220px;
-    height: 220px;
+    width: 245px;
+    height: 245px;
 }
 
 #t-min,
 #t-sec {
-    width: 4.5rem;
-    font-size: clamp(3rem, 5.5vw, 4.5rem);
+    width: 5rem;
+    font-size: clamp(3.25rem, 6.5vw, 5.25rem);
 }
 
 #timer-zen-colon {
-    font-size: clamp(2.5rem, 4.5vw, 3.75rem);
+    font-size: clamp(2.75rem, 5.5vw, 4.25rem);
 }
 
-#timer-bomb-svg {
-    width: 200px;
-    height: 170px;
+.timer-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #64748b;
+    font: 700 0.65rem/1.2 sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.timer-rush-status,
+.timer-rush-hint,
+.timer-presets-label {
+    color: #64748b;
+    font: 700 0.7rem/1.3 sans-serif;
+}
+
+.timer-rush-status {
+    margin-top: 0.35rem;
+}
+
+.play-theme-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem;
+    border-radius: 0.85rem;
+    border: 2px solid var(--clock-border);
+    background: var(--clock-input-bg);
+    margin-bottom: 0.2rem;
+}
+
+.play-theme-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.22rem 0.65rem;
+    border-radius: 0.65rem;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--clock-muted);
+    background: transparent;
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    cursor: pointer;
+}
+
+.play-theme-pill:hover {
+    color: var(--text-primary);
+}
+
+.play-theme-pill.active {
+    background: var(--color-orange, #ff7e33);
+    color: #ffffff;
+    box-shadow: 1.5px 1.5px 0px var(--clock-shadow);
+}
+
+.rush-character-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 230px;
+    height: 175px;
+}
+
+.rush-cartoon-svg {
+    display: none;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 4px 0 rgba(30, 41, 59, 0.12));
+}
+
+.rush-cartoon-svg.active {
+    display: block;
+}
+
+html.dark .timer-unit,
+html.dark .timer-rush-status,
+html.dark .timer-presets-label {
+    color: #cbd5e1;
 }
 
 #t-traffic-display {
@@ -541,22 +619,22 @@ body.focus-stage-mode #main-content-area {
     }
 
     #timer-visual-stage {
-        height: 280px;
+        height: 350px;
     }
 
     #timer-zen-ring-wrap {
-        width: 260px;
-        height: 260px;
+        width: 295px;
+        height: 295px;
     }
 
     #t-min,
     #t-sec {
-        width: 5.5rem;
+        width: 6rem;
     }
 
-    #timer-bomb-svg {
-        width: 240px;
-        height: 205px;
+    .rush-character-stage {
+        width: 280px;
+        height: 215px;
     }
 }
 
@@ -576,12 +654,17 @@ body.focus-stage-mode #main-content-area {
     }
 
     #timer-visual-stage {
-        height: clamp(250px, 34vh, 310px);
+        height: clamp(340px, 46vh, 430px);
     }
 
     #timer-zen-ring-wrap {
-        width: clamp(235px, 31vh, 290px);
-        height: clamp(235px, 31vh, 290px);
+        width: clamp(290px, 40vh, 370px);
+        height: clamp(290px, 40vh, 370px);
+    }
+
+    .rush-character-stage {
+        width: clamp(280px, 40vh, 350px);
+        height: clamp(210px, 31vh, 270px);
     }
 }
 
@@ -652,9 +735,9 @@ body.focus-stage-mode #timer-zen-colon {
     font-size: clamp(3.25rem, 6vw, 4.75rem);
 }
 
-body.focus-stage-mode #timer-bomb-svg {
-    width: min(46vh, 360px);
-    height: min(40vh, 310px);
+body.focus-stage-mode .rush-character-stage {
+    width: min(48vh, 380px);
+    height: min(38vh, 300px);
 }
 
 body.focus-stage-mode #t-rush-display {
@@ -683,16 +766,8 @@ body.focus-stage-mode #timer-traffic-status {
     font-size: 0.95rem;
 }
 
-body.focus-stage-mode #timer-task-input.empty-in-focus {
-    display: none !important;
-}
-
-body.focus-stage-mode #timer-task-input:not(.empty-in-focus) {
-    border-color: transparent;
-    background: transparent;
+body.focus-stage-mode #timer-stage-task {
     font-size: 1.5rem;
-    width: auto;
-    max-width: 90%;
 }
 
 body.focus-stage-mode #timer-controls-group {
@@ -847,8 +922,138 @@ input[type=number] {
 
 .spark-inner {
     transform-origin: 0px 0px;
-    animation: spark-pulse 0.42s ease-in-out infinite;
     filter: drop-shadow(0 0 5px #fbbf24);
+}
+
+.bomb-burning .spark-inner {
+    animation: spark-pulse 0.42s ease-in-out infinite;
+}
+
+/* Rocket Cartoon Animations */
+.rocket-flame,
+.rocket-smoke {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.rocket-running .rocket-flame,
+.rocket-running .rocket-smoke {
+    opacity: 1;
+}
+
+.rocket-ship {
+    transform-origin: 110px 80px;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rocket-running .rocket-ship {
+    animation: rocket-hover 0.9s ease-in-out infinite;
+}
+
+.rocket-urgent .rocket-ship {
+    animation: rocket-rumble 0.22s ease-in-out infinite;
+}
+
+.rocket-launched .rocket-ship {
+    transform: translateY(-90px) scale(0.92);
+    opacity: 0;
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+}
+
+.rocket-flame {
+    transform-origin: 110px 116px;
+}
+
+.rocket-running .rocket-flame {
+    animation: flame-flicker 0.26s ease-in-out infinite alternate;
+}
+
+.rocket-smoke {
+    transform-origin: 110px 144px;
+}
+
+.rocket-running .rocket-smoke {
+    animation: smoke-puff 0.75s ease-in-out infinite alternate;
+}
+
+.rocket-running .rocket-stars {
+    animation: stars-twinkle 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes rocket-hover {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+}
+
+@keyframes rocket-rumble {
+    0%, 100% { transform: translate(0, -3px) rotate(0deg); }
+    25% { transform: translate(-2.5px, -4px) rotate(-1.5deg); }
+    75% { transform: translate(2.5px, -2px) rotate(1.5deg); }
+}
+
+@keyframes flame-flicker {
+    0% { transform: scaleY(0.88) scaleX(0.95); }
+    100% { transform: scaleY(1.16) scaleX(1.06); }
+}
+
+@keyframes smoke-puff {
+    0% { transform: scale(0.92); opacity: 0.75; }
+    100% { transform: scale(1.08); opacity: 1; }
+}
+
+@keyframes stars-twinkle {
+    0% { opacity: 0.55; }
+    100% { opacity: 1; }
+}
+
+/* Balloon Cartoon Animations */
+.balloon-confetti {
+    opacity: 0;
+    transform-origin: 110px 74px;
+    transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.balloon-popped .balloon-confetti {
+    opacity: 1;
+    transform: scale(1.15);
+}
+
+.balloon-popped .balloon-body {
+    opacity: 0;
+    transform: translate(110px, 74px) scale(1.35);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.balloon-running #timer-balloon-svg,
+.balloon-running {
+    animation: balloon-float 1.6s ease-in-out infinite;
+}
+
+.balloon-urgent {
+    animation: bomb-shake 0.32s ease-in-out infinite;
+}
+
+@keyframes balloon-float {
+    0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+    50% { transform: translateY(-7px) rotate(1.5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bomb-urgent,
+    .bomb-burning .spark-inner,
+    .rocket-running .rocket-ship,
+    .rocket-urgent .rocket-ship,
+    .rocket-running .rocket-flame,
+    .rocket-running .rocket-smoke,
+    .rocket-running .rocket-stars,
+    .balloon-running,
+    .balloon-urgent {
+        animation: none;
+    }
+
+    #timer-fuse-rush {
+        transition: none;
+    }
 }
 
 /* ========================================================

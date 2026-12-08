@@ -73,6 +73,8 @@
   let bellVfxTimer = null;
   let starEventTimer = null;
   let fsWakeTimer = null;
+  let autoNextBossTimer = null;
+  let autoNextBossCountdownTimer = null;
   let lastRenderedStarSig = '';
   let rafId = null;
   let lastTime = performance.now();
@@ -420,8 +422,65 @@
     });
   }
 
+  function clearAutoNextBossTimer() {
+    if (autoNextBossTimer) {
+      clearTimeout(autoNextBossTimer);
+      autoNextBossTimer = null;
+    }
+    if (autoNextBossCountdownTimer) {
+      clearInterval(autoNextBossCountdownTimer);
+      autoNextBossCountdownTimer = null;
+    }
+  }
+
   function getBattleTargetSeconds() {
+    if (String(state.battleDuration) === 'custom') {
+      return Math.max(5, Math.min(3600, Math.round(Number(state.battleCustomSec) || 90)));
+    }
     return Config.BATTLE_DURATIONS[String(state.battleDuration)]?.seconds || 0;
+  }
+
+  function syncBattleTimeUI() {
+    const durKey = String(state.battleDuration || 'quick');
+    const targetSec = getBattleTargetSeconds();
+
+    const durSel = el('battleDurationSelect');
+    if (durSel) {
+      let customOpt = durSel.querySelector('option[value="custom"]');
+      if (durKey === 'custom') {
+        if (!customOpt) {
+          customOpt = document.createElement('option');
+          customOpt.value = 'custom';
+          durSel.appendChild(customOpt);
+        }
+        customOpt.textContent = `Custom (${formatTime(targetSec)})`;
+      } else if (customOpt) {
+        customOpt.remove();
+      }
+      durSel.value = durKey;
+    }
+
+    const readout = el('drawerBattleTimeReadout');
+    if (readout) {
+      readout.textContent = targetSec > 0 ? formatTime(targetSec) : 'Burst';
+    }
+
+    const inputMin = el('inputBattleMin');
+    const inputSec = el('inputBattleSec');
+    const displaySec = targetSec > 0 ? targetSec : state.battleCustomSec;
+    if (inputMin) inputMin.value = String(Math.floor(displaySec / 60));
+    if (inputSec) inputSec.value = String(displaySec % 60);
+
+    document.querySelectorAll('[data-battledur]').forEach((btn) => {
+      btn.classList.toggle('kk-solid-blue', btn.getAttribute('data-battledur') === durKey);
+    });
+    document.querySelectorAll('[data-battlesec]').forEach((btn) => {
+      const secVal = parseInt(btn.getAttribute('data-battlesec'), 10);
+      btn.classList.toggle('kk-solid-blue', durKey === 'custom' && targetSec === secVal);
+    });
+
+    if (el('chkAutoNextBoss')) el('chkAutoNextBoss').checked = Boolean(state.autoNextBoss);
+    if (el('inputAutoNextDelay')) el('inputAutoNextDelay').value = String(state.autoNextBossDelaySec);
   }
 
   function updateBossHudUI(lvl) {
@@ -491,6 +550,7 @@
   }
 
   function loadBossLevel(idx) {
+    clearAutoNextBossTimer();
     state.loudLevelIdx = Math.max(0, Math.min(Config.BOSS_LEVELS.length - 1, Number(idx) || 0));
     const lvl = Config.BOSS_LEVELS[state.loudLevelIdx];
     const targetSec = getBattleTargetSeconds();
@@ -510,8 +570,7 @@
 
     const sel = el('levelSelect');
     if (sel) sel.value = String(state.loudLevelIdx);
-    const durSel = el('battleDurationSelect');
-    if (durSel) durSel.value = String(state.battleDuration);
+    syncBattleTimeUI();
     const vOverlay = el('overlayVictory');
     if (vOverlay) vOverlay.classList.add('is-hidden');
     const cStamp = el('stampCrit');
@@ -530,13 +589,56 @@
 
   function setBattleDuration(durKey, shouldSave = true) {
     const key = String(durKey || 'quick');
-    state.battleDuration = Config.BATTLE_DURATIONS[key] ? key : 'quick';
+    if (key === 'custom') {
+      state.battleDuration = 'custom';
+    } else {
+      state.battleDuration = Config.BATTLE_DURATIONS[key] ? key : 'quick';
+      const presetSec = Config.BATTLE_DURATIONS[state.battleDuration]?.seconds || 0;
+      if (presetSec > 0) state.battleCustomSec = presetSec;
+    }
     if (state.mode === 'loud') {
       loadBossLevel(state.loudLevelIdx);
     } else {
-      const durSel = el('battleDurationSelect');
-      if (durSel) durSel.value = state.battleDuration;
+      syncBattleTimeUI();
     }
+    if (shouldSave) persist();
+  }
+
+  function setBattleCustomTime(seconds, shouldSave = true) {
+    const parsed = Number(seconds);
+    const clamped = Number.isFinite(parsed) ? Math.max(5, Math.min(3600, Math.round(parsed))) : 90;
+    const matchingPreset = Object.keys(Config.BATTLE_DURATIONS).find(
+      (k) => Config.BATTLE_DURATIONS[k].seconds === clamped
+    );
+    state.battleCustomSec = clamped;
+    state.battleDuration = matchingPreset || 'custom';
+    if (state.mode === 'loud') {
+      loadBossLevel(state.loudLevelIdx);
+    } else {
+      syncBattleTimeUI();
+    }
+    if (shouldSave) {
+      persist();
+      showToast(`Boss battle time set to ${formatTime(clamped)}`, 'info');
+    }
+  }
+
+  function setAutoNextBoss(enabled, shouldSave = true) {
+    state.autoNextBoss = Boolean(enabled);
+    if (!state.autoNextBoss) {
+      clearAutoNextBossTimer();
+    }
+    syncBattleTimeUI();
+    if (shouldSave) {
+      persist();
+      showToast(state.autoNextBoss ? 'Auto-Next Boss enabled' : 'Auto-Next Boss disabled', 'info');
+    }
+  }
+
+  function setAutoNextBossDelay(seconds, shouldSave = true) {
+    const parsed = Number(seconds);
+    state.autoNextBossDelaySec = Number.isFinite(parsed) ? Math.max(1, Math.min(30, Math.round(parsed))) : 3;
+    syncBattleTimeUI();
     if (shouldSave) persist();
   }
 
@@ -615,6 +717,25 @@
     if (vOverlay) vOverlay.classList.remove('is-hidden');
 
     setBanner('BOSS DEFEATED! K.O.!', 'var(--color-orange)', 'var(--on-orange)');
+
+    clearAutoNextBossTimer();
+    if (state.autoNextBoss) {
+      let remaining = Math.max(1, Math.round(Number(state.autoNextBossDelaySec) || 3));
+      const baseLabel = isFinal ? 'Play Again' : 'Next Boss';
+      if (btnNext) btnNext.textContent = `${baseLabel} (${remaining}s) →`;
+      autoNextBossCountdownTimer = setInterval(() => {
+        remaining -= 1;
+        if (remaining > 0 && btnNext) {
+          btnNext.textContent = `${baseLabel} (${remaining}s) →`;
+        }
+      }, 1000);
+      autoNextBossTimer = setTimeout(() => {
+        clearAutoNextBossTimer();
+        if (state.mode === 'loud' && state.bossDefeated) {
+          nextBossLevel();
+        }
+      }, remaining * 1000);
+    }
   }
 
   /* =========================================================================
@@ -719,6 +840,7 @@
 
   function setMode(mode) {
     if (!['quiet', 'loud', 'gauge', 'bouncy'].includes(mode)) mode = 'quiet';
+    clearAutoNextBossTimer();
     state.mode = mode;
     FxMod.clearParticles();
 
@@ -1917,6 +2039,23 @@
       persist();
     });
 
+    // Roar Battle Boss Setup
+    el('chkAutoNextBoss')?.addEventListener('change', (e) => setAutoNextBoss(e.target.checked, true));
+    el('inputAutoNextDelay')?.addEventListener('change', (e) => setAutoNextBossDelay(e.target.value, true));
+    document.querySelectorAll('[data-battledur]').forEach((btn) => {
+      btn.addEventListener('click', () => setBattleDuration(btn.getAttribute('data-battledur'), true));
+    });
+    document.querySelectorAll('[data-battlesec]').forEach((btn) => {
+      btn.addEventListener('click', () => setBattleCustomTime(parseInt(btn.getAttribute('data-battlesec'), 10), true));
+    });
+    el('btnApplyBattleTime')?.addEventListener('click', () => {
+      const parsedMin = parseInt(el('inputBattleMin')?.value || '0', 10);
+      const parsedSec = parseInt(el('inputBattleSec')?.value || '0', 10);
+      const m = Number.isFinite(parsedMin) ? Math.max(0, Math.min(60, parsedMin)) : 0;
+      const s = Number.isFinite(parsedSec) ? Math.max(0, Math.min(59, parsedSec)) : 0;
+      setBattleCustomTime(m * 60 + s, true);
+    });
+
     // Timer
     document.querySelectorAll('[data-timerpreset]').forEach((btn) => {
       btn.addEventListener('click', () => setTimerPreset(parseInt(btn.getAttribute('data-timerpreset'), 10)));
@@ -2050,7 +2189,7 @@
       el('btnTimerModeToggle').textContent = state.timerMode === 'countdown' ? 'Mode: Countdown' : 'Mode: Stopwatch';
     }
 
-    if (el('battleDurationSelect')) el('battleDurationSelect').value = String(state.battleDuration);
+    syncBattleTimeUI();
     if (el('gaugeDurationSelect')) el('gaugeDurationSelect').value = String(state.gaugeDuration);
     if (el('selectStarBreakMode')) el('selectStarBreakMode').value = state.starBreakMode;
     if (el('chkShowStageStars')) el('chkShowStageStars').checked = state.showStageStars;
@@ -2079,6 +2218,9 @@
     setCharacter,
     loadBossLevel,
     setBattleDuration,
+    setBattleCustomTime,
+    setAutoNextBoss,
+    setAutoNextBossDelay,
     setGaugeSubMode,
     setGaugeDuration,
     setStarInterval,

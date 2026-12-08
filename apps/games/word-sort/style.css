@@ -135,6 +135,7 @@ body {
   transform: scale(1.1) rotate(3deg) !important;
   z-index: 1000;
   position: fixed;
+  margin: 0;
   pointer-events: none;
   box-shadow: 10px 14px 24px rgba(0, 0, 0, 0.35);
 }

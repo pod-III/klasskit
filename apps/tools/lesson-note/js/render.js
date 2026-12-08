@@ -39,20 +39,36 @@ Object.assign(app, {
                 this.isProgrammaticLoad = false;
             }
 
+            const mdTextarea = document.getElementById('mdEditorTextarea');
+            if (mdTextarea) {
+                this.isProgrammaticLoad = true;
+                mdTextarea.value = this.htmlToMarkdown(rawHtml || '');
+                mdTextarea.readOnly = Boolean(readOnly);
+                this.isProgrammaticLoad = false;
+                if (this.editorMode === 'md' && this.mdShowPreview) {
+                    this.updateMdPreview();
+                }
+            }
+
             // Hydrate images after DOM paints text cleanly
             await this.hydrateEditorImages(token);
         },
 
         async hydrateEditorImages(token) {
             if (!this.quill || !this.quill.root) return;
-            const lazyImgs = Array.from(this.quill.root.querySelectorAll('img[data-lazy-src]'));
-            if (!lazyImgs.length) return;
+            await this.hydrateImagesInContainer(this.quill.root, token);
+        },
+
+        async hydrateImagesInContainer(container, token) {
+            if (!container) return;
+            const imgs = Array.from(container.querySelectorAll('img[data-lazy-src], img[src^="idb://"], img[src*="klasskit-media"]'));
+            if (!imgs.length) return;
 
             const idbElements = [];
             const cloudElements = [];
 
-            lazyImgs.forEach((imgEl) => {
-                const rawSrc = imgEl.getAttribute('data-lazy-src');
+            imgs.forEach((imgEl) => {
+                const rawSrc = imgEl.getAttribute('data-lazy-src') || imgEl.getAttribute('src');
                 if (!rawSrc) return;
                 if (rawSrc.startsWith('idb://')) {
                     idbElements.push({ el: imgEl, id: rawSrc.slice('idb://'.length) });
@@ -136,6 +152,10 @@ Object.assign(app, {
         },
 
         getContentForSave() {
+            if (this.editorMode === 'md') {
+                const mdText = document.getElementById('mdEditorTextarea')?.value ?? '';
+                return this.markdownToHtml(mdText);
+            }
             if (!this.quill || !this.quill.root) return '';
             let html = this.quill.root.innerHTML || '';
 
@@ -424,7 +444,7 @@ Object.assign(app, {
                     return;
                 }
 
-                const sorted = this.sortNotes(filtered);
+                const sorted = this.sortNotes(filtered).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
                 const limit = this.visibleCounts.get('flat') || PAGE_SIZE;
                 const slice = sorted.slice(0, limit);
                 const fragment = document.createDocumentFragment();
@@ -451,88 +471,149 @@ Object.assign(app, {
 
             const fragment = document.createDocumentFragment();
 
-            this.folders.forEach((folder) => {
-                const folderNotes = this.sortNotes(modeFiltered.filter((n) => n.folderId === folder.id));
-                const section = document.createElement('div');
-                section.className = 'mb-2';
+            const pinnedNotes = this.sortNotes(modeFiltered.filter((n) => n.pinned));
+            if (pinnedNotes.length > 0) {
+                const pinnedHeader = document.createElement('div');
+                pinnedHeader.className = 'flex items-center gap-2 px-2 py-1.5 mb-1 rounded-xl text-xs font-extrabold text-orange';
+                pinnedHeader.innerHTML = `
+                    <i data-lucide="pin" class="w-3.5 h-3.5 flex-none"></i>
+                    <span class="flex-1 uppercase tracking-wider text-[11px] font-black">Pinned</span>
+                    <span class="text-[10px] font-black">${pinnedNotes.length}</span>
+                `;
+                fragment.appendChild(pinnedHeader);
+                const pinnedBox = document.createElement('div');
+                pinnedBox.className = 'mb-2 pb-2 border-b-2 border-slate-200/70 dark:border-slate-700/70 space-y-1';
+                pinnedNotes.forEach((n) => pinnedBox.appendChild(this.buildNoteItem(n, pinnedNotes)));
+                fragment.appendChild(pinnedBox);
+            }
 
-                const isActive = this.activeFolderId === folder.id;
-                const chevron = folder.collapsed ? 'chevron-right' : 'chevron-down';
-                const folderIcon = folder.collapsed ? 'folder' : 'folder-open';
+            const unpinnedNotes = modeFiltered.filter((n) => !n.pinned);
 
-                const headerDiv = document.createElement('div');
-                headerDiv.className = `folder-header flex items-center gap-2 px-2 py-1.5 rounded-xl border-2 border-transparent cursor-pointer select-none group ${isActive ? 'bg-slate-100/90 dark:bg-slate-800/90' : 'hover:bg-slate-100/60 dark:hover:bg-slate-800/50'}`;
-                headerDiv.dataset.folderId = folder.id;
-                headerDiv.innerHTML = `
-                    <i data-lucide="${chevron}" class="w-3.5 h-3.5 text-slate-400 flex-none"></i>
-                    <i data-lucide="${folderIcon}" class="w-4 h-4 flex-none" style="color: ${escapeHtml(folder.color)}"></i>
-                    <span class="font-extrabold text-xs text-dark dark:text-slate-200 truncate flex-1">${escapeHtml(folder.name)}</span>
-                    <span class="text-[10px] font-black text-slate-400 flex-none">${folderNotes.length}</span>
-                    <button type="button" class="folder-menu-btn opacity-0 group-hover:opacity-100 text-slate-400 hover:text-dark dark:hover:text-white p-1 rounded-lg transition-all cursor-pointer">
-                        <i data-lucide="ellipsis" class="w-3.5 h-3.5 pointer-events-none"></i>
+            const appendFoldersSection = () => {
+                if (!this.folders.length) return;
+                const foldersWrap = document.createElement('div');
+                foldersWrap.className = 'mb-2';
+
+                const secHeader = document.createElement('div');
+                secHeader.className = 'folders-section-header text-xs font-extrabold text-slate-500 dark:text-slate-400';
+                const chevronIcon = this.foldersMinimized ? 'chevron-right' : 'chevron-down';
+                const posTooltip = this.foldersPosition === 'top' ? 'Move folders below notes' : 'Move folders above notes';
+                secHeader.innerHTML = `
+                    <i data-lucide="${chevronIcon}" class="w-3.5 h-3.5 flex-none"></i>
+                    <i data-lucide="folders" class="w-3.5 h-3.5 text-orange flex-none"></i>
+                    <span class="flex-1 uppercase tracking-wider text-[11px] font-black">Folders</span>
+                    <span class="text-[10px] font-black">${this.folders.length}</span>
+                    <button type="button" class="folders-pos-btn p-1 rounded-lg hover:bg-blue/15 hover:text-blue transition-colors cursor-pointer" data-tooltip="${posTooltip}">
+                        <i data-lucide="arrow-down-up" class="w-3 h-3 pointer-events-none"></i>
                     </button>
                 `;
+                secHeader.querySelector('.folders-pos-btn').onclick = (ev) => {
+                    ev.stopPropagation();
+                    this.toggleFoldersPosition();
+                };
+                secHeader.onclick = (ev) => {
+                    if (ev.target.closest('.folders-pos-btn')) return;
+                    this.toggleFoldersMinimized();
+                };
+                foldersWrap.appendChild(secHeader);
 
-                const menuBtn = headerDiv.querySelector('.folder-menu-btn');
-                if (menuBtn) {
-                    menuBtn.onclick = (ev) => {
-                        ev.stopPropagation();
-                        this.showFolderMenu(ev, folder.id);
-                    };
+                if (!this.foldersMinimized) {
+                    this.folders.forEach((folder) => {
+                        const folderNotes = this.sortNotes(unpinnedNotes.filter((n) => n.folderId === folder.id));
+                        const section = document.createElement('div');
+                        section.className = 'mb-1.5';
+
+                        const isActive = this.activeFolderId === folder.id;
+                        const chevron = folder.collapsed ? 'chevron-right' : 'chevron-down';
+                        const folderIcon = folder.collapsed ? 'folder' : 'folder-open';
+
+                        const headerDiv = document.createElement('div');
+                        headerDiv.className = `folder-header flex items-center gap-2 px-2 py-1.5 rounded-xl border-2 border-transparent cursor-pointer select-none group ${isActive ? 'bg-slate-100/90 dark:bg-slate-800/90' : 'hover:bg-slate-100/60 dark:hover:bg-slate-800/50'}`;
+                        headerDiv.dataset.folderId = folder.id;
+                        headerDiv.innerHTML = `
+                            <i data-lucide="${chevron}" class="w-3.5 h-3.5 text-slate-400 flex-none"></i>
+                            <i data-lucide="${folderIcon}" class="w-4 h-4 flex-none" style="color: ${escapeHtml(folder.color)}"></i>
+                            <span class="font-extrabold text-xs text-dark dark:text-slate-200 truncate flex-1">${escapeHtml(folder.name)}</span>
+                            <span class="text-[10px] font-black text-slate-400 flex-none">${folderNotes.length}</span>
+                            <button type="button" class="folder-menu-btn opacity-0 group-hover:opacity-100 text-slate-400 hover:text-dark dark:hover:text-white p-1 rounded-lg transition-all cursor-pointer">
+                                <i data-lucide="ellipsis" class="w-3.5 h-3.5 pointer-events-none"></i>
+                            </button>
+                        `;
+
+                        const menuBtn = headerDiv.querySelector('.folder-menu-btn');
+                        if (menuBtn) {
+                            menuBtn.onclick = (ev) => {
+                                ev.stopPropagation();
+                                this.showFolderMenu(ev, folder.id);
+                            };
+                        }
+
+                        headerDiv.addEventListener('click', (ev) => {
+                            if (ev.target.closest('.folder-menu-btn')) return;
+                            this.activeFolderId = (this.activeFolderId === folder.id) ? null : folder.id;
+                            folder.collapsed = !folder.collapsed;
+                            this.saveFolders();
+                            this.renderNotesList();
+                        });
+
+                        this.setupFolderDropTarget(headerDiv, folder.id);
+                        section.appendChild(headerDiv);
+
+                        if (!folder.collapsed) {
+                            if (folderNotes.length > 0) {
+                                const groupKey = `folder:${folder.id}`;
+                                const limit = this.visibleCounts.get(groupKey) || FOLDER_PAGE_SIZE;
+                                const slice = folderNotes.slice(0, limit);
+                                const box = document.createElement('div');
+                                box.className = 'pl-3 ml-2.5 border-l-2 border-slate-200 dark:border-slate-700 mt-1 space-y-1';
+                                slice.forEach((n) => box.appendChild(this.buildNoteItem(n, folderNotes)));
+                                if (folderNotes.length > limit) {
+                                    box.appendChild(this.createLoadMoreButton(folderNotes.length - limit, groupKey));
+                                }
+                                section.appendChild(box);
+                            } else {
+                                const emptyHint = document.createElement('div');
+                                emptyHint.className = 'text-[11px] font-bold text-slate-400 pl-8 py-1 italic';
+                                emptyHint.textContent = 'Drop notes here';
+                                section.appendChild(emptyHint);
+                            }
+                        }
+
+                        foldersWrap.appendChild(section);
+                    });
                 }
 
-                headerDiv.addEventListener('click', (ev) => {
-                    if (ev.target.closest('.folder-menu-btn')) return;
-                    this.activeFolderId = (this.activeFolderId === folder.id) ? null : folder.id;
-                    folder.collapsed = !folder.collapsed;
-                    this.saveFolders();
-                    this.renderNotesList();
-                });
+                fragment.appendChild(foldersWrap);
+            };
 
-                this.setupFolderDropTarget(headerDiv, folder.id);
-                section.appendChild(headerDiv);
-
-                if (!folder.collapsed) {
-                    if (folderNotes.length > 0) {
-                        const groupKey = `folder:${folder.id}`;
-                        const limit = this.visibleCounts.get(groupKey) || FOLDER_PAGE_SIZE;
-                        const slice = folderNotes.slice(0, limit);
-                        const box = document.createElement('div');
-                        box.className = 'pl-3 ml-2.5 border-l-2 border-slate-200 dark:border-slate-700 mt-1 space-y-1';
-                        slice.forEach((n) => box.appendChild(this.buildNoteItem(n, folderNotes)));
-                        if (folderNotes.length > limit) {
-                            box.appendChild(this.createLoadMoreButton(folderNotes.length - limit, groupKey));
-                        }
-                        section.appendChild(box);
-                    } else {
-                        const emptyHint = document.createElement('div');
-                        emptyHint.className = 'text-[11px] font-bold text-slate-400 pl-8 py-1 italic';
-                        emptyHint.textContent = 'Drop notes here';
-                        section.appendChild(emptyHint);
+            const appendUnfiledSection = () => {
+                const unfiledNotes = this.sortNotes(unpinnedNotes.filter((n) => !n.folderId || !this.folders.some((f) => f.id === n.folderId)));
+                if (unfiledNotes.length > 0 || this.folders.length > 0) {
+                    if (this.folders.length > 0) {
+                        const unfiledHeader = document.createElement('div');
+                        unfiledHeader.className = 'flex items-center gap-2 px-2 py-1.5 mt-1 rounded-xl border-2 border-transparent text-xs font-extrabold text-slate-500 dark:text-slate-400';
+                        unfiledHeader.innerHTML = `
+                            <i data-lucide="inbox" class="w-3.5 h-3.5 flex-none"></i>
+                            <span class="flex-1 uppercase tracking-wider text-[11px] font-black">Notes</span>
+                            <span class="text-[10px] font-black">${unfiledNotes.length}</span>
+                        `;
+                        this.setupUnfiledDropTarget(unfiledHeader);
+                        fragment.appendChild(unfiledHeader);
+                    }
+                    const limit = this.visibleCounts.get('unfiled') || PAGE_SIZE;
+                    unfiledNotes.slice(0, limit).forEach((n) => fragment.appendChild(this.buildNoteItem(n, unfiledNotes)));
+                    if (unfiledNotes.length > limit) {
+                        fragment.appendChild(this.createLoadMoreButton(unfiledNotes.length - limit, 'unfiled'));
                     }
                 }
+            };
 
-                fragment.appendChild(section);
-            });
-
-            const unfiledNotes = this.sortNotes(modeFiltered.filter((n) => !n.folderId || !this.folders.some((f) => f.id === n.folderId)));
-            if (unfiledNotes.length > 0 || this.folders.length > 0) {
-                if (this.folders.length > 0) {
-                    const unfiledHeader = document.createElement('div');
-                    unfiledHeader.className = 'flex items-center gap-2 px-2 py-1.5 mt-2 rounded-xl border-2 border-transparent text-xs font-extrabold text-slate-500 dark:text-slate-400';
-                    unfiledHeader.innerHTML = `
-                        <i data-lucide="inbox" class="w-3.5 h-3.5 flex-none"></i>
-                        <span class="flex-1">Unfiled</span>
-                        <span class="text-[10px] font-black">${unfiledNotes.length}</span>
-                    `;
-                    this.setupUnfiledDropTarget(unfiledHeader);
-                    fragment.appendChild(unfiledHeader);
-                }
-                const limit = this.visibleCounts.get('unfiled') || PAGE_SIZE;
-                unfiledNotes.slice(0, limit).forEach((n) => fragment.appendChild(this.buildNoteItem(n, unfiledNotes)));
-                if (unfiledNotes.length > limit) {
-                    fragment.appendChild(this.createLoadMoreButton(unfiledNotes.length - limit, 'unfiled'));
-                }
+            if (this.foldersPosition === 'bottom') {
+                appendUnfiledSection();
+                appendFoldersSection();
+            } else {
+                appendFoldersSection();
+                appendUnfiledSection();
             }
 
             list.appendChild(fragment);
@@ -612,6 +693,7 @@ Object.assign(app, {
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center justify-between gap-1.5">
                             <div class="flex items-center gap-1.5 min-w-0">
+                                ${note.pinned ? '<i data-lucide="pin" class="w-3 h-3 text-orange flex-none"></i>' : ''}
                                 ${note.needsCloudFetch ? '<span class="cloud-pending-dot" title="Loads content on click"></span>' : ''}
                                 <h4 class="font-extrabold text-xs truncate text-dark dark:text-slate-100">${escapeHtml(title)}</h4>
                             </div>
@@ -683,34 +765,322 @@ Object.assign(app, {
         initTableToolbar() {
             this.tableToolbarEl = document.getElementById('table-toolbar');
             if (this.tableToolbarEl) {
-                this.safeCreateIcons(this.tableToolbarEl);
+                this.tableToolbarEl.classList.add('is-hidden');
             }
-            document.getElementById('editor-container')?.addEventListener('scroll', () => {
-                this.tableToolbarEl?.classList.add('is-hidden');
-            });
         },
 
-        updateTableToolbarForSelection(range) {
-            if (!this.tableToolbarEl || !this.quill) return;
-            if (!range) {
-                this.tableToolbarEl.classList.add('is-hidden');
-                return;
+        showTableContextMenu(e, cell) {
+            document.querySelectorAll('.note-ctx-menu').forEach((m) => m.remove());
+            if (!this.quill || !cell) return;
+
+            try {
+                const blot = (typeof Quill !== 'undefined' && typeof Quill.find === 'function') ? Quill.find(cell, true) : null;
+                if (blot && typeof this.quill.getIndex === 'function') {
+                    const idx = this.quill.getIndex(blot);
+                    this.quill.setSelection(idx, 0, 'silent');
+                }
+            } catch (err) {
+                console.warn('Could not focus table cell for context menu:', err);
             }
-            const lineRes = typeof this.quill.getLine === 'function' ? this.quill.getLine(range.index) : null;
-            const cell = lineRes && lineRes[0]?.domNode?.closest?.('td');
-            if (!cell) {
-                this.tableToolbarEl.classList.add('is-hidden');
-                return;
+
+            const menu = document.createElement('div');
+            menu.id = 'tableContextMenu';
+            menu.className = 'note-ctx-menu fixed z-50 py-1.5 min-w-[195px]';
+            menu.innerHTML = `
+                <div class="text-[10px] font-black text-slate-400 uppercase tracking-wider px-3 py-1">Edit Table</div>
+                <button type="button" data-t-act="insertRowAbove" class="w-full text-left px-3 py-1.5 text-xs font-bold text-dark dark:text-slate-200 hover:bg-blue/10 flex items-center gap-2 cursor-pointer">
+                    <i data-lucide="arrow-up" class="w-3.5 h-3.5 text-blue flex-none"></i><span>Insert Row Above</span>
+                </button>
+                <button type="button" data-t-act="insertRowBelow" class="w-full text-left px-3 py-1.5 text-xs font-bold text-dark dark:text-slate-200 hover:bg-blue/10 flex items-center gap-2 cursor-pointer">
+                    <i data-lucide="arrow-down" class="w-3.5 h-3.5 text-blue flex-none"></i><span>Insert Row Below</span>
+                </button>
+                <button type="button" data-t-act="insertColumnLeft" class="w-full text-left px-3 py-1.5 text-xs font-bold text-dark dark:text-slate-200 hover:bg-blue/10 flex items-center gap-2 cursor-pointer">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-blue flex-none"></i><span>Insert Column Left</span>
+                </button>
+                <button type="button" data-t-act="insertColumnRight" class="w-full text-left px-3 py-1.5 text-xs font-bold text-dark dark:text-slate-200 hover:bg-blue/10 flex items-center gap-2 cursor-pointer">
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-blue flex-none"></i><span>Insert Column Right</span>
+                </button>
+                <div class="border-t border-slate-200 dark:border-slate-700 my-1 mx-2"></div>
+                <button type="button" data-t-act="deleteRow" class="w-full text-left px-3 py-1.5 text-xs font-bold text-dark dark:text-slate-200 hover:bg-pink/10 hover:text-pink flex items-center gap-2 cursor-pointer">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5 text-pink flex-none"></i><span>Delete Row</span>
+                </button>
+                <button type="button" data-t-act="deleteColumn" class="w-full text-left px-3 py-1.5 text-xs font-bold text-dark dark:text-slate-200 hover:bg-pink/10 hover:text-pink flex items-center gap-2 cursor-pointer">
+                    <i data-lucide="columns-2" class="w-3.5 h-3.5 text-pink flex-none"></i><span>Delete Column</span>
+                </button>
+                <button type="button" data-t-act="deleteTable" class="w-full text-left px-3 py-1.5 text-xs font-extrabold text-pink hover:bg-pink/10 flex items-center gap-2 cursor-pointer">
+                    <i data-lucide="x" class="w-3.5 h-3.5 flex-none"></i><span>Delete Table</span>
+                </button>
+            `;
+
+            menu.querySelectorAll('[data-t-act]').forEach((btn) => {
+                btn.onclick = () => {
+                    const act = btn.getAttribute('data-t-act');
+                    menu.remove();
+                    this.tableAction(act);
+                };
+            });
+
+            const x = Math.max(8, Math.min(e.clientX, (window.innerWidth || 900) - 210));
+            const y = Math.max(8, Math.min(e.clientY, (window.innerHeight || 700) - 270));
+            menu.style.left = `${x}px`;
+            menu.style.top = `${y}px`;
+            document.body.appendChild(menu);
+            this.safeCreateIcons(menu);
+        },
+
+        /* ========================================================
+           MARKDOWN (.md) EDITOR ENGINE
+           ======================================================== */
+        setEditorMode(nextMode) {
+            const target = nextMode === 'md' ? 'md' : 'rich';
+            if (this.editorMode === target) return;
+
+            const richToolbar = document.getElementById('note-toolbar');
+            const mdToolbar = document.getElementById('md-toolbar');
+            const editorContainer = document.getElementById('editor-container');
+            const mdWrap = document.getElementById('mdEditorWrap');
+            const mdTextarea = document.getElementById('mdEditorTextarea');
+            const richBtn = document.getElementById('modeRichBtn');
+            const mdBtn = document.getElementById('modeMdBtn');
+
+            if (target === 'md') {
+                const currentHtml = this.getContentForSave();
+                if (mdTextarea) {
+                    this.isProgrammaticLoad = true;
+                    mdTextarea.value = this.htmlToMarkdown(currentHtml);
+                    const isReadOnly = this.mode === 'trash';
+                    mdTextarea.readOnly = isReadOnly;
+                    this.isProgrammaticLoad = false;
+                }
+                this.editorMode = 'md';
+                richToolbar?.classList.add('is-hidden');
+                mdToolbar?.classList.remove('is-hidden');
+                editorContainer?.classList.add('is-hidden');
+                mdWrap?.classList.remove('is-hidden');
+                richBtn?.classList.remove('is-active');
+                mdBtn?.classList.add('is-active');
+                if (this.mdShowPreview) this.updateMdPreview();
+                this.safeCreateIcons(mdToolbar);
+                setTimeout(() => mdTextarea?.focus(), 20);
+            } else {
+                const mdText = mdTextarea?.value ?? '';
+                const convertedHtml = sanitizeNoteHtml(this.markdownToHtml(mdText));
+                this.editorMode = 'rich';
+                if (this.quill) {
+                    this.isProgrammaticLoad = true;
+                    if (this.quill.clipboard && typeof this.quill.clipboard.dangerouslyPasteHTML === 'function') {
+                        this.quill.clipboard.dangerouslyPasteHTML(convertedHtml, 'silent');
+                    } else {
+                        this.quill.root.innerHTML = convertedHtml;
+                    }
+                    if (this.mode === 'trash') this.quill.disable();
+                    else this.quill.enable();
+                    this.isProgrammaticLoad = false;
+                }
+                mdToolbar?.classList.add('is-hidden');
+                richToolbar?.classList.remove('is-hidden');
+                mdWrap?.classList.add('is-hidden');
+                editorContainer?.classList.remove('is-hidden');
+                mdBtn?.classList.remove('is-active');
+                richBtn?.classList.add('is-active');
+                this.hydrateEditorImages(this.activeLoadToken);
+                this.updateOutline();
+                setTimeout(() => this.quill?.focus(), 20);
             }
-            const rect = cell.getBoundingClientRect();
-            const width = this.tableToolbarEl.offsetWidth || 260;
-            let top = rect.top - 44;
-            if (top < 10) top = rect.bottom + 8;
-            let left = rect.right - width;
-            left = Math.max(10, Math.min(left, (window.innerWidth || 1000) - width - 10));
-            this.tableToolbarEl.style.top = `${top}px`;
-            this.tableToolbarEl.style.left = `${left}px`;
-            this.tableToolbarEl.classList.remove('is-hidden');
+            this.updateFooterWordCount();
+            this.saveUiState();
+        },
+
+        toggleMdPreview() {
+            this.mdShowPreview = !this.mdShowPreview;
+            const pane = document.getElementById('mdPreviewPane');
+            const btn = document.getElementById('mdPreviewToggleBtn');
+            if (pane) pane.classList.toggle('is-hidden', !this.mdShowPreview);
+            if (btn) btn.classList.toggle('is-active', this.mdShowPreview);
+            if (this.mdShowPreview) this.updateMdPreview();
+        },
+
+        updateMdPreview() {
+            const pane = document.getElementById('mdPreviewPane');
+            const mdTextarea = document.getElementById('mdEditorTextarea');
+            if (!pane || !mdTextarea) return;
+            pane.innerHTML = sanitizeNoteHtml(this.markdownToHtml(mdTextarea.value || ''));
+            this.hydrateImagesInContainer(pane, this.activeLoadToken);
+        },
+
+        insertMdSnippet(prefix, suffix) {
+            const ta = document.getElementById('mdEditorTextarea');
+            if (!ta || ta.readOnly) return;
+            const start = ta.selectionStart ?? 0;
+            const end = ta.selectionEnd ?? 0;
+            const selected = ta.value.slice(start, end);
+            const replacement = `${prefix}${selected}${suffix}`;
+            ta.value = ta.value.slice(0, start) + replacement + ta.value.slice(end);
+            const cursorPos = selected ? start + replacement.length : start + prefix.length;
+            ta.focus();
+            ta.setSelectionRange(cursorPos, cursorPos);
+            ta.dispatchEvent(new Event('input'));
+        },
+
+        insertMdTableSnippet() {
+            const snippet = '\n| Column 1 | Column 2 | Column 3 |\n| --- | --- | --- |\n| Item A | Item B | Item C |\n';
+            this.insertMdSnippet(snippet, '');
+        },
+
+        triggerImportMarkdown() {
+            document.getElementById('importMdInput')?.click();
+        },
+
+        processImportMarkdown(inputEl) {
+            const file = inputEl?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                let text = String(e.target?.result || '');
+                // Strip optional YAML frontmatter if present
+                let extractedTitle = '';
+                const fmMatch = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n*/);
+                if (fmMatch) {
+                    const titleLine = fmMatch[1].match(/^title:\s*(.+)$/im);
+                    if (titleLine) extractedTitle = titleLine[1].trim();
+                    text = text.slice(fmMatch[0].length);
+                }
+                const titleEl = document.getElementById('noteTitle');
+                if (titleEl && !titleEl.value.trim()) {
+                    titleEl.value = extractedTitle || file.name.replace(/\.(md|markdown|txt)$/i, '');
+                }
+                const ta = document.getElementById('mdEditorTextarea');
+                if (ta) {
+                    ta.value = text.trim();
+                    ta.dispatchEvent(new Event('input'));
+                }
+                this.showToast(`Loaded "${file.name}"`, 'success');
+            };
+            reader.readAsText(file);
+            inputEl.value = '';
+        },
+
+        markdownToHtml(md) {
+            if (!md || typeof md !== 'string') return '';
+            const lines = md.replace(/\r\n/g, '\n').split('\n');
+            const out = [];
+            let i = 0;
+
+            const cleanMdUrl = (raw) => {
+                let u = decodeBasicEntities(raw).trim();
+                u = u.replace(/\s+(?:"[^"]*"|'[^']*')\s*$/, '').trim();
+                if (u.startsWith('<') && u.endsWith('>')) u = u.slice(1, -1).trim();
+                return escapeHtml(u);
+            };
+
+            const inlineMd = (str) => {
+                let s = escapeHtml(str);
+                s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_m, alt, src) => `<img src="${cleanMdUrl(src)}" alt="${alt}">`);
+                s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, txt, href) => `<a href="${cleanMdUrl(href)}">${txt}</a>`);
+                s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+                s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+                s = s.replace(/__(.+?)__/g, '<strong>$1</strong>');
+                s = s.replace(/~~(.+?)~~/g, '<s>$1</s>');
+                s = s.replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>');
+                s = s.replace(/(^|[^_])_([^_]+)_(?!_)/g, '$1<em>$2</em>');
+                return s;
+            };
+
+            while (i < lines.length) {
+                const line = lines[i];
+
+                // Fenced code block
+                if (/^```/.test(line.trim())) {
+                    const codeLines = [];
+                    i++;
+                    while (i < lines.length && !/^```/.test(lines[i].trim())) {
+                        codeLines.push(escapeHtml(lines[i]));
+                        i++;
+                    }
+                    i++;
+                    out.push(`<pre>${codeLines.join('\n')}</pre>`);
+                    continue;
+                }
+
+                // Markdown table
+                if (/^\|.+\|$/.test(line.trim()) && i + 1 < lines.length && /^\|(?:\s*:?-+:?\s*\|)+\s*$/.test(lines[i + 1].trim())) {
+                    const parseRow = (rowStr) => rowStr.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+                    const headers = parseRow(line);
+                    i += 2;
+                    const rows = [headers];
+                    while (i < lines.length && /^\|.+\|$/.test(lines[i].trim())) {
+                        rows.push(parseRow(lines[i]));
+                        i++;
+                    }
+                    const trs = rows.map((cols) => `<tr>${cols.map((c) => `<td>${inlineMd(c)}</td>`).join('')}</tr>`).join('');
+                    out.push(`<table><tbody>${trs}</tbody></table>`);
+                    continue;
+                }
+
+                // Headings
+                const hMatch = line.match(/^(#{1,3})\s+(.*)$/);
+                if (hMatch) {
+                    const lvl = hMatch[1].length;
+                    out.push(`<h${lvl}>${inlineMd(hMatch[2])}</h${lvl}>`);
+                    i++;
+                    continue;
+                }
+
+                // Horizontal rule
+                if (/^(?:---|\*\*\*|___)\s*$/.test(line.trim())) {
+                    out.push('<hr>');
+                    i++;
+                    continue;
+                }
+
+                // Blockquote
+                if (/^>\s?/.test(line)) {
+                    const bqLines = [];
+                    while (i < lines.length && /^>\s?/.test(lines[i])) {
+                        bqLines.push(inlineMd(lines[i].replace(/^>\s?/, '')));
+                        i++;
+                    }
+                    out.push(`<blockquote>${bqLines.join('<br>')}</blockquote>`);
+                    continue;
+                }
+
+                // Lists (checklist, bullet, ordered) with indentation support
+                if (/^\s*(?:[-*+]\s+\[[ xX]\]|[-*+]\s+|\d+\.\s+)/.test(line)) {
+                    const listItems = [];
+                    while (i < lines.length && /^\s*(?:[-*+]\s+\[[ xX]\]|[-*+]\s+|\d+\.\s+)/.test(lines[i])) {
+                        const l = lines[i];
+                        const leadingMatch = l.match(/^(\s*)/);
+                        const leadingStr = (leadingMatch ? leadingMatch[1] : '').replace(/\t/g, '  ');
+                        const indent = Math.min(8, Math.floor(leadingStr.length / 2));
+                        const indentCls = indent > 0 ? ` class="ql-indent-${indent}"` : '';
+
+                        const chkMatch = l.match(/^\s*[-*+]\s+\[([ xX])\]\s+(.*)$/);
+                        const bulMatch = l.match(/^\s*[-*+]\s+(.*)$/);
+                        const ordMatch = l.match(/^\s*\d+\.\s+(.*)$/);
+                        if (chkMatch) {
+                            const checked = chkMatch[1].toLowerCase() === 'x';
+                            listItems.push(`<li data-list="${checked ? 'checked' : 'unchecked'}"${indentCls}>${inlineMd(chkMatch[2])}</li>`);
+                        } else if (bulMatch) {
+                            listItems.push(`<li data-list="bullet"${indentCls}>${inlineMd(bulMatch[1])}</li>`);
+                        } else if (ordMatch) {
+                            listItems.push(`<li data-list="ordered"${indentCls}>${inlineMd(ordMatch[1])}</li>`);
+                        }
+                        i++;
+                    }
+                    out.push(`<ol>${listItems.join('')}</ol>`);
+                    continue;
+                }
+
+                if (!line.trim()) {
+                    i++;
+                    continue;
+                }
+
+                out.push(`<p>${inlineMd(line)}</p>`);
+                i++;
+            }
+
+            return out.join('');
         },
 
         openTableDialog() {

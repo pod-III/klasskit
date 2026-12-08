@@ -31,6 +31,7 @@ Object.assign(app, {
                     : (note.content !== undefined ? extractPreview(note.content, 90) : (existing?.preview || '')),
                 folderId: note.folderId !== undefined ? note.folderId : (existing?.folderId || null),
                 deleted: note.deleted !== undefined ? Boolean(note.deleted) : Boolean(existing?.deleted),
+                pinned: note.pinned !== undefined ? Boolean(note.pinned) : Boolean(existing?.pinned),
                 updatedAt: note.updatedAt ?? existing?.updatedAt ?? Date.now(),
                 sortOrder: note.sortOrder !== undefined ? note.sortOrder : (existing?.sortOrder ?? null),
                 needsCloudFetch: extras.needsCloudFetch !== undefined ? extras.needsCloudFetch : Boolean(existing?.needsCloudFetch),
@@ -204,6 +205,11 @@ Object.assign(app, {
             if (trashHeader) trashHeader.classList.toggle('is-hidden', this.mode !== 'trash');
 
             if (softDelBtn) softDelBtn.classList.toggle('is-hidden', this.mode !== 'notes');
+            const pinBtn = document.getElementById('pinNoteBtn');
+            if (pinBtn) {
+                pinBtn.classList.toggle('is-hidden', this.mode !== 'notes' || !this.currentNoteId);
+                this.updatePinButtonUI();
+            }
             if (bufActions) bufActions.classList.toggle('is-hidden', this.mode !== 'buffer' || !this.activeBufferId);
             if (trashBtns) trashBtns.classList.toggle('is-hidden', this.mode !== 'trash' || !this.currentNoteId);
 
@@ -241,6 +247,67 @@ Object.assign(app, {
             }
         },
 
+        updatePinButtonUI() {
+            const pinBtn = document.getElementById('pinNoteBtn');
+            if (!pinBtn) return;
+            const meta = this.currentNoteId ? this.noteIndex.find((n) => n.id === this.currentNoteId) : null;
+            const isPinned = Boolean(meta?.pinned);
+            pinBtn.classList.toggle('text-orange', isPinned);
+            pinBtn.classList.toggle('bg-orange/15', isPinned);
+            pinBtn.classList.toggle('text-slate-400', !isPinned);
+            pinBtn.setAttribute('data-tooltip', isPinned ? 'Unpin Note' : 'Pin Note to Top');
+            pinBtn.setAttribute('aria-pressed', isPinned ? 'true' : 'false');
+        },
+
+        async togglePinCurrentNote() {
+            if (!this.currentNoteId || this.mode !== 'notes') return;
+            await this.togglePinNote(this.currentNoteId);
+        },
+
+        async togglePinNote(noteId) {
+            const meta = this.noteIndex.find((n) => n.id === noteId);
+            if (!meta || meta.deleted) return;
+            meta.pinned = !meta.pinned;
+            await this.updateLocalNoteMetadata(noteId, { pinned: meta.pinned });
+            await this.savePinnedIds();
+            await this.persistIndex();
+            this.updatePinButtonUI();
+            this.renderNotesList();
+            this.refreshFileManagerIfOpen();
+            this.showToast(meta.pinned ? 'Note pinned to top' : 'Note unpinned', 'info');
+        },
+
+        async savePinnedIds() {
+            const pinnedIds = this.noteIndex.filter((n) => n.pinned).map((n) => n.id);
+            this.safeLocalSet(PINNED_MIRROR_KEY, JSON.stringify(pinnedIds));
+            try {
+                await LessonDB.putSetting(SETTINGS_KEYS.PINNED_IDS, pinnedIds);
+            } catch (e) {
+                console.warn('Could not persist pinned IDs:', e);
+            }
+        },
+
+        applyPinnedIdsToIndex(pinnedIds) {
+            if (!Array.isArray(pinnedIds)) return;
+            const pinSet = new Set(pinnedIds.map(String));
+            this.noteIndex.forEach((n) => {
+                if (pinSet.has(n.id)) n.pinned = true;
+            });
+        },
+
+        toggleFoldersMinimized() {
+            this.foldersMinimized = !this.foldersMinimized;
+            this.saveUiState();
+            this.renderNotesList();
+        },
+
+        toggleFoldersPosition() {
+            this.foldersPosition = this.foldersPosition === 'top' ? 'bottom' : 'top';
+            this.saveUiState();
+            this.renderNotesList();
+            this.showToast(this.foldersPosition === 'bottom' ? 'Notes shown first' : 'Folders shown first', 'info');
+        },
+
         updateFooterWordCount() {
             const wcEl = document.getElementById('wordCountText');
             if (!wcEl) return;
@@ -250,7 +317,9 @@ Object.assign(app, {
                 return;
             }
             const titleText = document.getElementById('noteTitle')?.value || '';
-            const bodyText = this.quill ? this.quill.getText() : '';
+            const bodyText = this.editorMode === 'md'
+                ? (document.getElementById('mdEditorTextarea')?.value || '')
+                : (this.quill ? this.quill.getText() : '');
             const { words, readMinutes } = countWords(`${titleText} ${bodyText}`);
             wcEl.textContent = words > 0
                 ? `${words} word${words === 1 ? '' : 's'} · ${readMinutes} min read`
@@ -1039,6 +1108,7 @@ Object.assign(app, {
             if (cached) {
                 if (patch.folderId !== undefined) cached.folderId = patch.folderId;
                 if (patch.deleted !== undefined) cached.deleted = Boolean(patch.deleted);
+                if (patch.pinned !== undefined) cached.pinned = Boolean(patch.pinned);
                 if (patch.title !== undefined) cached.title = patch.title;
                 if (patch.updatedAt !== undefined) cached.updatedAt = patch.updatedAt;
             }
@@ -1046,6 +1116,7 @@ Object.assign(app, {
             if (localNote) {
                 if (patch.folderId !== undefined) localNote.folderId = patch.folderId;
                 if (patch.deleted !== undefined) localNote.deleted = Boolean(patch.deleted);
+                if (patch.pinned !== undefined) localNote.pinned = Boolean(patch.pinned);
                 if (patch.title !== undefined) localNote.title = patch.title;
                 if (patch.updatedAt !== undefined) localNote.updatedAt = patch.updatedAt;
                 await LessonDB.putNote(localNote);
@@ -1782,8 +1853,38 @@ Object.assign(app, {
                     case 'code': return `\`${children}\``;
                     case 'pre': return `\n\`\`\`\n${children.trim()}\n\`\`\`\n\n`;
                     case 'hr': return '\n---\n\n';
-                    case 'ul': return `${Array.from(node.children || []).map((li) => `\n- ${walk(li).trim()}`).join('')}\n\n`;
-                    case 'ol': return `${Array.from(node.children || []).map((li, i) => `\n${i + 1}. ${walk(li).trim()}`).join('')}\n\n`;
+                    case 'ul':
+                    case 'ol': {
+                        const ordCounters = {};
+                        const items = Array.from(node.children || []).map((li) => {
+                            const listType = li.getAttribute?.('data-list');
+                            const indentMatch = (li.className || '').match(/\bql-indent-(\d+)\b/);
+                            const indent = indentMatch ? parseInt(indentMatch[1], 10) : 0;
+                            const pad = '  '.repeat(indent);
+                            const itemText = Array.from(li.childNodes || [])
+                                .filter((c) => !(c.nodeType === 1 && c.classList?.contains('ql-ui')))
+                                .map(walk)
+                                .join('')
+                                .trim();
+                            if (listType === 'checked') return `\n${pad}- [x] ${itemText}`;
+                            if (listType === 'unchecked') return `\n${pad}- [ ] ${itemText}`;
+                            if (listType === 'bullet' || tag === 'ul') return `\n${pad}- ${itemText}`;
+                            ordCounters[indent] = (ordCounters[indent] || 0) + 1;
+                            return `\n${pad}${ordCounters[indent]}. ${itemText}`;
+                        }).join('');
+                        return `${items}\n\n`;
+                    }
+                    case 'table': {
+                        const rows = Array.from(node.querySelectorAll('tr'));
+                        if (!rows.length) return '';
+                        const mdRows = rows.map((tr) => {
+                            const cells = Array.from(tr.querySelectorAll('td, th')).map((td) => walk(td).replace(/\n+/g, ' ').trim());
+                            return `| ${cells.join(' | ')} |`;
+                        });
+                        const colCount = rows[0].querySelectorAll('td, th').length || 1;
+                        const sep = `| ${Array(colCount).fill('---').join(' | ')} |`;
+                        return `\n${mdRows[0]}\n${sep}\n${mdRows.slice(1).join('\n')}\n\n`;
+                    }
                     default: return children;
                 }
             };

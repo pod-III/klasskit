@@ -531,12 +531,12 @@
         </section>
 
         <!-- ========================================================
-             3. TIMER SECTION (Zen, Rush Bomb & Traffic Light)
+             3. TIMER SECTION (Zen, Playful Quest & Traffic Light)
              ======================================================== -->
         <section id="tool-timer" class="tool-section w-full max-w-4xl flex-col items-center animate-pop-in">
-            <div id="timer-card" class="tool-card w-full p-5 sm:p-8 md:p-10 text-center flex flex-col items-center gap-4 relative overflow-hidden">
+            <div id="timer-card" class="tool-card w-full p-4 sm:p-6 md:p-7 text-center flex flex-col items-center gap-2.5 sm:gap-3 relative overflow-hidden">
 
-                <!-- Top Row: Mode Switcher + Focus Stage -->
+                <!-- Top Row: Mode Switcher + Options + Focus Stage -->
                 <div class="focus-hide w-full flex flex-wrap items-center justify-between gap-2 z-10">
                     <div class="flex gap-1.5 p-1 border-2 border-[#1e293b] dark:border-slate-600 rounded-xl bg-slate-100 dark:bg-slate-800">
                         <button onclick="timerSetMode('calm')" id="btn-mode-calm"
@@ -545,7 +545,7 @@
                         </button>
                         <button onclick="timerSetMode('bomb')" id="btn-mode-bomb"
                             class="btn-chunky px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-heading font-bold uppercase gap-1.5 bg-white dark:bg-slate-800 text-dark dark:text-white">
-                            <i data-lucide="bomb" class="w-4 h-4"></i> Rush
+                            <i data-lucide="rocket" class="w-4 h-4"></i> Play
                         </button>
                         <button onclick="timerSetMode('traffic')" id="btn-mode-traffic"
                             class="btn-chunky px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-heading font-bold uppercase gap-1.5 bg-white dark:bg-slate-800 text-dark dark:text-white">
@@ -554,12 +554,12 @@
                     </div>
 
                     <div class="flex items-center gap-2">
-                        <span id="timer-round-badge" class="pro-only is-hidden px-3 py-1.5 rounded-xl border-2 border-[#1e293b] bg-orange text-white font-heading font-bold text-xs uppercase">Round 1</span>
-                        <button onclick="timerToggleRepeat()" id="timer-repeat-btn"
-                            class="pro-only btn-chunky px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-white dark:bg-slate-800 text-dark dark:text-white gap-1.5"
-                            title="Station Auto-Repeat Loop">
-                            <i data-lucide="repeat" class="w-4 h-4 text-slate-400"></i>
-                            <span class="hidden sm:inline">Station Loop</span>
+                        <span id="timer-round-badge" class="pro-only is-hidden px-2.5 py-1 rounded-xl border-2 border-[#1e293b] bg-orange text-white font-heading font-bold text-xs uppercase">Round 1</span>
+                        <button type="button" onclick="timerToggleOptions()" id="timer-btn-options"
+                            class="pro-only btn-chunky px-3 py-2 rounded-xl text-xs sm:text-sm bg-white dark:bg-slate-800 text-dark dark:text-white gap-1.5"
+                            aria-expanded="false" aria-controls="timer-options-drawer" title="Timer Settings & Activity Label">
+                            <i data-lucide="settings-2" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Options</span>
                         </button>
                         <button onclick="toggleFocusStage('timer')" id="timer-btn-focus"
                             class="btn-chunky w-10 h-10 rounded-xl bg-green text-white" title="Fullscreen Focus Mode (Z)">
@@ -568,18 +568,50 @@
                     </div>
                 </div>
 
-                <!-- Activity Label & Chips (Pro Mode) -->
-                <div id="timer-task-row" class="pro-only w-full flex flex-wrap items-center justify-center gap-2 z-10">
-                    <input type="text" id="timer-task-input" maxlength="32"
-                        placeholder="Activity label (e.g., Pair Speaking)"
-                        class="empty-in-focus px-3.5 py-2 rounded-xl border-2 border-[#1e293b] dark:border-slate-600 bg-white dark:bg-slate-800 text-center font-heading font-bold text-sm text-dark dark:text-white w-64 focus:outline-none focus:border-green">
-                    <div class="focus-hide flex flex-wrap gap-1.5 justify-center">
-                        <button onclick="timerSetTask('Reading')" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Reading</button>
-                        <button onclick="timerSetTask('Speaking')" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Speaking</button>
-                        <button onclick="timerSetTask('Writing')" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Writing</button>
-                        <button onclick="timerSetTask('Clean Up')" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Clean Up</button>
+                <!-- Collapsible Timer Options Drawer (Closed by default so Timer Stage stays huge) -->
+                <div id="timer-options-drawer" class="pro-only focus-hide is-hidden w-full rounded-2xl border-2 border-[#1e293b] dark:border-slate-600 bg-slate-50/90 dark:bg-slate-800/80 p-3 flex flex-col gap-2.5 z-10">
+                    <!-- Activity Label & Chips -->
+                    <div id="timer-task-row" class="w-full flex flex-wrap items-center justify-center gap-2">
+                        <input type="text" id="timer-task-input" maxlength="32"
+                            placeholder="Activity label (e.g., Pair Speaking)"
+                            class="empty-in-focus px-3 py-1.5 rounded-xl border-2 border-[#1e293b] dark:border-slate-600 bg-white dark:bg-slate-800 text-center font-heading font-bold text-xs sm:text-sm text-dark dark:text-white w-56 focus:outline-none focus:border-green">
+                        <div class="flex flex-wrap gap-1.5 justify-center">
+                            <button onclick="timerSetTask('Reading')" class="chip-pill px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Reading</button>
+                            <button onclick="timerSetTask('Speaking')" class="chip-pill px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Speaking</button>
+                            <button onclick="timerSetTask('Writing')" class="chip-pill px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Writing</button>
+                            <button onclick="timerSetTask('Clean Up')" class="chip-pill px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Clean Up</button>
+                        </div>
+                    </div>
+
+                    <!-- Audio, Tick & Station Loop -->
+                    <div id="timer-audio-controls" class="w-full flex flex-wrap items-center justify-center gap-2">
+                        <select id="timer-sound-select" onchange="timerSetSound(this.value)"
+                            class="px-3 py-1.5 rounded-xl border-2 border-[#1e293b] dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-heading font-bold text-dark dark:text-white"
+                            title="Timer Finish Sound">
+                            <option value="chime">Chime</option>
+                            <option value="bell">School Bell</option>
+                            <option value="fanfare">Fanfare</option>
+                            <option value="bomb">Boom</option>
+                        </select>
+                        <button onclick="timerPreviewSound()" id="timer-sound-test"
+                            class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white"
+                            title="Preview Timer Sound">
+                            <i data-lucide="play" class="w-4 h-4 text-blue"></i>
+                        </button>
+                        <button onclick="timerToggleTick()" id="timer-tick-btn"
+                            class="btn-chunky px-3 py-1.5 rounded-xl text-xs bg-blue text-white"
+                            title="Toggle 1-Second Tick Sound">TICK: ON</button>
+                        <button onclick="timerToggleRepeat()" id="timer-repeat-btn"
+                            class="btn-chunky px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-slate-800 text-dark dark:text-white gap-1.5"
+                            title="Station Auto-Repeat Loop">
+                            <i data-lucide="repeat" class="w-3.5 h-3.5 text-slate-400"></i>
+                            <span>Station Loop</span>
+                        </button>
                     </div>
                 </div>
+
+                <!-- Active Activity Label on Stage (shown only when set) -->
+                <div id="timer-stage-task" class="is-hidden font-heading font-bold text-sm sm:text-base uppercase tracking-widest text-blue dark:text-sky-300 z-10"></div>
 
                 <!-- Timer Visual Stage -->
                 <div id="timer-visual-stage" class="relative w-full flex items-center justify-center">
@@ -592,39 +624,158 @@
                                 <circle id="timer-ring-zen" cx="50" cy="50" r="45" fill="none" stroke="#00d063"
                                     stroke-width="5" stroke-dasharray="283" stroke-dashoffset="0" stroke-linecap="round" />
                             </svg>
-                            <div class="relative flex items-center justify-center gap-0.5 z-10">
-                                <input type="number" id="t-min" value="05" min="0" max="99"
-                                    class="text-center font-mono font-bold bg-transparent focus:outline-none focus:text-green placeholder-slate-300 p-0 text-dark dark:text-white"
-                                    placeholder="00" onfocus="timerStop()">
+                            <div class="relative flex items-start justify-center gap-0.5 z-10">
+                                <label class="timer-unit">
+                                    <input type="number" id="t-min" value="05" min="0" max="99" inputmode="numeric"
+                                        class="text-center font-mono font-bold bg-transparent focus:outline-none focus:text-green placeholder-slate-300 p-0 text-dark dark:text-white"
+                                        placeholder="00" onfocus="timerStop(); this.select();" aria-describedby="timer-zen-hint">
+                                    <span>Minutes</span>
+                                </label>
                                 <span id="timer-zen-colon" class="font-mono font-black -mt-1.5 text-slate-400">:</span>
-                                <input type="number" id="t-sec" value="00" min="0" max="59"
-                                    class="text-center font-mono font-bold bg-transparent focus:outline-none focus:text-green placeholder-slate-300 p-0 text-dark dark:text-white"
-                                    placeholder="00" onfocus="timerStop()">
+                                <label class="timer-unit">
+                                    <input type="number" id="t-sec" value="00" min="0" max="59" inputmode="numeric"
+                                        class="text-center font-mono font-bold bg-transparent focus:outline-none focus:text-green placeholder-slate-300 p-0 text-dark dark:text-white"
+                                        placeholder="00" onfocus="timerStop(); this.select();" aria-describedby="timer-zen-hint">
+                                    <span>Seconds</span>
+                                </label>
                             </div>
                         </div>
                         <p id="timer-zen-hint" class="focus-hide font-heading font-bold text-[10px] tracking-widest mt-1 uppercase text-slate-400 dark:text-slate-500">
-                            Tap numbers to set duration
+                            Type minutes (0–99) &amp; seconds (0–59) or click Set Time
                         </p>
                     </div>
 
-                    <!-- 3B. RUSH BOMB VISUAL -->
+                    <!-- 3B. PLAYFUL CARTOON VISUAL (Rocket / Balloon / Classic Fuse) -->
                     <div id="timer-visual-rush" class="timer-visual-pane absolute inset-0 flex-col items-center justify-center">
-                        <svg id="timer-bomb-svg" viewBox="0 0 200 175" class="overflow-visible drop-shadow-md">
-                            <circle cx="95" cy="108" r="50" fill="#1e293b" stroke="#0f172a" stroke-width="4" />
-                            <circle cx="79" cy="91" r="13" fill="#334155" opacity="0.65" />
-                            <rect x="84" y="46" width="22" height="17" fill="#334155" rx="3" stroke="#0f172a" stroke-width="2" />
-                            <path id="timer-fuse-track" d="M95,46 C95,18 134,12 162,28" fill="none" stroke="#94a3b8" stroke-width="5" stroke-linecap="round" />
-                            <path id="timer-fuse-rush" pathLength="100" d="M95,46 C95,18 134,12 162,28" fill="none" stroke="#ff7e33" stroke-width="5" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="0" />
-                            <g id="timer-spark" transform="translate(162, 28)">
-                                <g class="spark-inner">
-                                    <circle cx="0" cy="0" r="8" fill="#facc15" opacity="0.55" />
-                                    <circle cx="0" cy="0" r="5" fill="#fbbf24" stroke="#ffffff" stroke-width="1.5" />
+                        <!-- Play Theme Picker -->
+                        <div class="focus-hide play-theme-switcher" role="group" aria-label="Play timer character">
+                            <button type="button" onclick="timerSetRushTheme('rocket')" id="btn-rush-rocket" class="play-theme-pill active">
+                                <span aria-hidden="true">🚀</span> Rocket
+                            </button>
+                            <button type="button" onclick="timerSetRushTheme('balloon')" id="btn-rush-balloon" class="play-theme-pill">
+                                <span aria-hidden="true">🎈</span> Balloon
+                            </button>
+                            <button type="button" onclick="timerSetRushTheme('bomb')" id="btn-rush-bomb" class="play-theme-pill">
+                                <span aria-hidden="true">💣</span> Fuse
+                            </button>
+                        </div>
+
+                        <!-- Cartoon Character Stage -->
+                        <div class="rush-character-stage">
+                            <!-- 1) CARTOON ROCKET -->
+                            <svg id="timer-rocket-svg" viewBox="0 0 220 170" class="rush-cartoon-svg active overflow-visible" aria-hidden="true">
+                                <!-- Background Twinkle Stars -->
+                                <g class="rocket-stars">
+                                    <path d="M28,34 L31,40 L37,43 L31,46 L28,52 L25,46 L19,43 L25,40 Z" fill="#facc15" />
+                                    <path d="M188,26 L190,31 L195,33 L190,35 L188,40 L186,35 L181,33 L186,31 Z" fill="#38bdf8" />
+                                    <circle cx="44" cy="94" r="3" fill="#a78bfa" />
+                                    <circle cx="176" cy="82" r="3.5" fill="#fb923c" />
                                 </g>
-                            </g>
-                        </svg>
-                        <button type="button" onclick="timerEditFromStage()" id="t-rush-display"
-                            class="px-6 py-1.5 rounded-xl border-[3px] border-[#1e293b] dark:border-slate-600 text-3xl sm:text-4xl font-mono font-bold shadow-[3px_3px_0px_0px_#1e293b] dark:shadow-[3px_3px_0px_0px_#000] bg-white dark:bg-slate-800 text-dark dark:text-white hover:border-orange transition-colors"
-                            title="Click to edit time in Zen view">05:00</button>
+                                <!-- Launchpad -->
+                                <rect x="52" y="148" width="116" height="10" rx="5" fill="#94a3b8" stroke="#1e293b" stroke-width="3" />
+                                <path d="M74,148 L84,136 L136,136 L146,148 Z" fill="#cbd5e1" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" />
+                                <!-- Fuel Gauge Bar (Left Side) -->
+                                <rect x="18" y="42" width="14" height="92" rx="7" fill="#e2e8f0" stroke="#1e293b" stroke-width="3" />
+                                <rect id="rocket-fuel-fill" x="21" y="45" width="8" height="86" rx="4" fill="#22c55e" />
+                                <!-- Smoke Puffs -->
+                                <g class="rocket-smoke">
+                                    <circle cx="88" cy="142" r="10" fill="#e2e8f0" stroke="#1e293b" stroke-width="2.5" />
+                                    <circle cx="132" cy="142" r="10" fill="#e2e8f0" stroke="#1e293b" stroke-width="2.5" />
+                                    <circle cx="110" cy="146" r="12" fill="#f1f5f9" stroke="#1e293b" stroke-width="2.5" />
+                                </g>
+                                <!-- Rocket Ship Group -->
+                                <g id="rocket-ship-body" class="rocket-ship">
+                                    <!-- Exhaust Flame -->
+                                    <g class="rocket-flame">
+                                        <path d="M95,116 Q110,158 125,116 Z" fill="#f97316" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" />
+                                        <path d="M101,116 Q110,144 119,116 Z" fill="#facc15" />
+                                    </g>
+                                    <!-- Side Fins -->
+                                    <path d="M84,92 L62,118 L86,114 Z" fill="#ff7e33" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round" />
+                                    <path d="M136,92 L158,118 L134,114 Z" fill="#ff7e33" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round" />
+                                    <!-- Thruster Nozzle -->
+                                    <path d="M96,112 L92,122 L128,122 L124,112 Z" fill="#475569" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" />
+                                    <!-- Main Fuselage -->
+                                    <path d="M110,18 C88,38 82,74 86,112 L134,112 C138,74 132,38 110,18 Z" fill="#ffffff" stroke="#1e293b" stroke-width="4" stroke-linejoin="round" />
+                                    <!-- Red/Orange Nose Cone -->
+                                    <path d="M110,18 C98,30 92,42 89,52 L131,52 C128,42 122,30 110,18 Z" fill="#ff4785" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round" />
+                                    <!-- Glossy Highlight -->
+                                    <path d="M95,62 Q94,82 96,100" fill="none" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round" />
+                                    <!-- Porthole Window -->
+                                    <circle cx="110" cy="76" r="14" fill="#38bdf8" stroke="#1e293b" stroke-width="3.5" />
+                                    <circle cx="105" cy="71" r="4" fill="#ffffff" opacity="0.7" />
+                                    <!-- Cute Star inside Window -->
+                                    <circle cx="106" cy="77" r="1.8" fill="#1e293b" />
+                                    <circle cx="114" cy="77" r="1.8" fill="#1e293b" />
+                                    <path d="M107,81 Q110,84 113,81" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round" />
+                                </g>
+                            </svg>
+
+                            <!-- 2) CARTOON SILLY BALLOON -->
+                            <svg id="timer-balloon-svg" viewBox="0 0 220 170" class="rush-cartoon-svg overflow-visible" aria-hidden="true">
+                                <!-- Confetti Sparks (shown on finish) -->
+                                <g class="balloon-confetti">
+                                    <circle cx="48" cy="40" r="5" fill="#facc15" stroke="#1e293b" stroke-width="2" />
+                                    <rect x="164" y="34" width="10" height="10" rx="2" fill="#38bdf8" stroke="#1e293b" stroke-width="2" transform="rotate(20 169 39)" />
+                                    <circle cx="174" cy="108" r="5" fill="#4ade80" stroke="#1e293b" stroke-width="2" />
+                                    <rect x="42" y="102" width="9" height="9" rx="2" fill="#fb923c" stroke="#1e293b" stroke-width="2" transform="rotate(-18 46 106)" />
+                                </g>
+                                <!-- Curly String -->
+                                <path d="M110,126 Q102,140 112,150 Q120,158 108,166" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+                                <!-- Scalable Balloon Body -->
+                                <g id="balloon-body-group" class="balloon-body" transform="translate(110, 74) scale(0.82)">
+                                    <!-- Knot -->
+                                    <path d="M-7,46 L7,46 L3,54 L-3,54 Z" fill="#ff4785" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" />
+                                    <!-- Balloon Shape -->
+                                    <ellipse cx="0" cy="0" rx="46" ry="52" fill="#ff4785" stroke="#1e293b" stroke-width="4" />
+                                    <!-- Glossy Cartoon Highlight -->
+                                    <ellipse cx="-18" cy="-22" rx="9" ry="15" fill="#ffffff" opacity="0.55" transform="rotate(-24 -18 -22)" />
+                                    <circle cx="-24" cy="-5" r="3.5" fill="#ffffff" opacity="0.55" />
+                                    <!-- Cute Face -->
+                                    <circle cx="-14" cy="-4" r="5" fill="#1e293b" />
+                                    <circle cx="14" cy="-4" r="5" fill="#1e293b" />
+                                    <circle cx="-16" cy="-6" r="1.8" fill="#ffffff" />
+                                    <circle cx="12" cy="-6" r="1.8" fill="#ffffff" />
+                                    <!-- Rosy Cheeks -->
+                                    <ellipse cx="-24" cy="7" rx="6" ry="3.5" fill="#fda4af" opacity="0.85" />
+                                    <ellipse cx="24" cy="7" rx="6" ry="3.5" fill="#fda4af" opacity="0.85" />
+                                    <!-- Dynamic Mouth -->
+                                    <path id="balloon-mouth" d="M-10,10 Q0,20 10,10" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+                                </g>
+                            </svg>
+
+                            <!-- 3) CARTOON CLASSIC FUSE BOMB (Optional) -->
+                            <svg id="timer-bomb-svg" viewBox="0 0 220 170" class="rush-cartoon-svg overflow-visible" aria-hidden="true">
+                                <!-- Bomb Cap -->
+                                <rect x="86" y="44" width="24" height="16" fill="#475569" rx="4" stroke="#1e293b" stroke-width="3.5" />
+                                <!-- Bomb Body -->
+                                <circle cx="98" cy="106" r="49" fill="#334155" stroke="#1e293b" stroke-width="4.5" />
+                                <!-- Glossy Cartoon Highlight -->
+                                <ellipse cx="75" cy="82" rx="9" ry="15" fill="#64748b" opacity="0.7" transform="rotate(-25 75 82)" />
+                                <!-- Cute Expressive Eyes -->
+                                <circle cx="84" cy="102" r="7" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" />
+                                <circle cx="112" cy="102" r="7" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" />
+                                <circle cx="85" cy="102" r="3" fill="#1e293b" />
+                                <circle cx="113" cy="102" r="3" fill="#1e293b" />
+                                <path id="bomb-mouth" d="M90,118 Q98,124 106,118" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+                                <!-- Fuse Track + Burning Rope -->
+                                <path id="timer-fuse-track" d="M98,44 C98,16 142,10 172,28" fill="none" stroke="#94a3b8" stroke-width="4" stroke-dasharray="2 6" stroke-linecap="round" />
+                                <path id="timer-fuse-rush" pathLength="100" d="M98,44 C98,16 142,10 172,28" fill="none" stroke="#ff9b39" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="0" />
+                                <!-- Moving Cartoon Starburst Spark -->
+                                <g id="timer-spark" transform="translate(172, 28)">
+                                    <g class="spark-inner">
+                                        <circle cx="0" cy="0" r="11" fill="#f97316" opacity="0.4" />
+                                        <path d="M0,-12 L2.5,-3.5 L10,-8 L4.5,0 L12,3.5 L3.5,3.5 L4.5,11 L0,4.5 L-6.5,10 L-3.5,2.5 L-11,0 L-3.5,-2.5 L-5.5,-9 L-1,-4.5 Z" fill="#facc15" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+                                        <circle cx="0" cy="0" r="3.2" fill="#fff7c2" />
+                                    </g>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <button type="button" onclick="timerOpenSetupModal()" id="t-rush-display"
+                            class="px-7 py-1.5 rounded-2xl border-[3px] border-[#1e293b] dark:border-slate-600 text-4xl sm:text-5xl font-mono font-bold shadow-[3px_3px_0px_0px_#1e293b] dark:shadow-[3px_3px_0px_0px_#000] bg-white dark:bg-slate-800 text-dark dark:text-white hover:border-orange transition-colors"
+                            aria-label="Set timer duration" title="Click to set timer duration">05:00</button>
+                        <p id="timer-rush-status" class="timer-rush-status">Ready · Rocket on launchpad</p>
                     </div>
 
                     <!-- 3C. TRAFFIC LIGHT VISUAL -->
@@ -635,9 +786,9 @@
                             <div id="traffic-lamp-red" class="traffic-lamp traffic-signal-red dim w-11 h-11 sm:w-14 sm:h-14 rounded-full border-2 border-white/40"></div>
                         </div>
 
-                        <button type="button" onclick="timerEditFromStage()" id="t-traffic-display"
+                        <button type="button" onclick="timerOpenSetupModal()" id="t-traffic-display"
                             class="font-mono font-bold tracking-tight text-dark dark:text-white leading-none hover:text-blue transition-colors"
-                            title="Click to edit time in Zen view">05:00</button>
+                            aria-label="Set timer duration" title="Click to set timer duration">05:00</button>
 
                         <div id="timer-traffic-bar-wrap" class="w-full max-w-xl flex flex-col gap-1.5">
                             <div id="timer-traffic-track" class="w-full h-5 rounded-full border-2 border-[#1e293b] dark:border-slate-600 bg-slate-200 dark:bg-slate-800 overflow-hidden">
@@ -650,55 +801,37 @@
                     </div>
                 </div>
 
-                <!-- Quick Presets -->
-                <div class="focus-hide flex flex-wrap items-center justify-center gap-2 z-10 w-full">
-                    <button onclick="timerSetPreset(30)" class="pro-only btn-chunky px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white">30s</button>
-                    <button onclick="timerSetPreset(60)" class="btn-chunky px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white">1m</button>
-                    <button onclick="timerSetPreset(120)" class="pro-only btn-chunky px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white">2m</button>
-                    <button onclick="timerSetPreset(180)" class="btn-chunky px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white">3m</button>
-                    <button onclick="timerSetPreset(300)" class="btn-chunky px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white">5m</button>
-                    <button onclick="timerSetPreset(600)" class="btn-chunky px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white">10m</button>
-                    <button onclick="timerSetPreset(900)" class="btn-chunky px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white">15m</button>
-                    <button onclick="timerSetPreset(1200)" class="pro-only btn-chunky px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white">20m</button>
-                </div>
-
-                <!-- Controls & Sound Picker -->
-                <div id="timer-controls-bar" class="w-full flex flex-wrap items-center justify-between gap-3 pt-1 z-10">
-                    <div id="timer-audio-controls" class="pro-only focus-hide flex items-center gap-2">
-                        <select id="timer-sound-select" onchange="timerSetSound(this.value)"
-                            class="px-3 py-2 rounded-xl border-2 border-[#1e293b] dark:border-slate-600 bg-white dark:bg-slate-800 text-xs sm:text-sm font-heading font-bold text-dark dark:text-white"
-                            title="Timer Finish Sound">
-                            <option value="chime">Chime</option>
-                            <option value="bell">School Bell</option>
-                            <option value="fanfare">Fanfare</option>
-                            <option value="bomb">Boom</option>
-                        </select>
-                        <button onclick="timerPreviewSound()" id="timer-sound-test"
-                            class="btn-chunky w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white"
-                            title="Preview Timer Sound">
-                            <i data-lucide="play" class="w-4 h-4 text-blue"></i>
-                        </button>
-                        <button onclick="timerToggleTick()" id="timer-tick-btn"
-                            class="btn-chunky px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-blue text-white"
-                            title="Toggle 1-Second Tick Sound">TICK: ON</button>
-                    </div>
-
-                    <div id="timer-controls-group" class="flex items-center gap-2 justify-center mx-auto sm:mx-0">
+                <!-- Compact Controls Bar (Quick Set + Start/Pause + Adjust) -->
+                <div id="timer-controls-bar" class="w-full flex flex-col items-center gap-2.5 pt-1 z-10">
+                    <div id="timer-controls-group" class="flex items-center gap-2 justify-center">
                         <div class="flex flex-col gap-1.5">
-                            <button onclick="timerAdjust(60)" class="btn-chunky px-4 py-2 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" title="Add 1 minute">+1m</button>
-                            <button onclick="timerAdjust(-60)" class="btn-chunky px-4 py-2 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" title="Subtract 1 minute">-1m</button>
+                            <button onclick="timerAdjust(60)" class="btn-chunky px-3.5 py-1.5 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" title="Add 1 minute">+1m</button>
+                            <button onclick="timerAdjust(-60)" class="btn-chunky px-3.5 py-1.5 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" title="Subtract 1 minute">-1m</button>
                         </div>
 
                         <button onclick="timerToggle()" id="timer-btn-start"
                             class="btn-chunky w-20 h-20 rounded-3xl bg-green text-white mx-1"
-                            title="Start / Pause (Space)">
+                            aria-label="Start timer" title="Start / Pause (Space)">
                             <i data-lucide="play" class="w-9 h-9 fill-current ml-0.5"></i>
                         </button>
 
                         <div class="flex flex-col gap-1.5">
-                            <button onclick="timerAdjust(30)" class="btn-chunky px-4 py-2 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" title="Add 30 seconds">+30s</button>
-                            <button onclick="timerReset()" class="btn-chunky px-4 py-2 text-xs sm:text-sm rounded-xl bg-slate-200 dark:bg-slate-700 text-dark dark:text-white" title="Reset Timer (R)">RESET</button>
+                            <button onclick="timerAdjust(30)" class="btn-chunky px-3.5 py-1.5 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" title="Add 30 seconds">+30s</button>
+                            <button onclick="timerReset()" class="btn-chunky px-3.5 py-1.5 text-xs sm:text-sm rounded-xl bg-slate-200 dark:bg-slate-700 text-dark dark:text-white" title="Reset Timer (R)">RESET</button>
                         </div>
+                    </div>
+
+                    <div class="focus-hide flex flex-wrap items-center justify-center gap-1.5 w-full" aria-label="Quick timer durations">
+                        <button onclick="timerSetPreset(60)" class="chip-pill px-3 py-1 text-xs rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white font-heading font-bold">1m</button>
+                        <button onclick="timerSetPreset(180)" class="chip-pill px-3 py-1 text-xs rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white font-heading font-bold">3m</button>
+                        <button onclick="timerSetPreset(300)" class="chip-pill px-3 py-1 text-xs rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white font-heading font-bold">5m</button>
+                        <button onclick="timerSetPreset(600)" class="chip-pill px-3 py-1 text-xs rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white font-heading font-bold">10m</button>
+                        <button onclick="timerSetPreset(900)" class="chip-pill px-3 py-1 text-xs rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white font-heading font-bold">15m</button>
+                        <button onclick="timerOpenSetupModal()" id="timer-btn-edit"
+                            class="chip-pill px-3 py-1 text-xs rounded-xl bg-blue text-white font-heading font-bold inline-flex items-center gap-1"
+                            title="Open comprehensive duration picker">
+                            <i data-lucide="sliders-horizontal" class="w-3 h-3"></i> Set Time
+                        </button>
                     </div>
                 </div>
             </div>
@@ -1031,6 +1164,74 @@
     <!-- ========================================================
          MODAL OVERLAYS (Unified .modal-overlay / .open)
          ======================================================== -->
+
+    <!-- SET TIMER DURATION MODAL -->
+    <div id="timer-setup-modal" class="modal-overlay" onclick="if (event.target === this) timerCloseSetupModal()" aria-hidden="true">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-5 sm:p-6 animate-pop-in text-left">
+            <div class="flex items-center justify-between border-b-2 border-[#1e293b]/20 dark:border-slate-700 pb-3 mb-4">
+                <h3 class="font-heading font-bold text-xl uppercase text-dark dark:text-white flex items-center gap-2">
+                    <i data-lucide="timer" class="w-5 h-5 text-blue"></i> Set Timer Duration
+                </h3>
+                <button type="button" onclick="timerCloseSetupModal()" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" aria-label="Close duration picker" title="Close">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Minutes & Seconds Stepper Cards -->
+            <div class="grid grid-cols-2 gap-3 mb-3">
+                <div class="timer-stepper-card inset-surface rounded-2xl p-3 border-2 border-[#1e293b] dark:border-slate-600 text-center">
+                    <label for="timer-modal-min" class="block font-heading font-bold text-xs uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1">Minutes (0–99)</label>
+                    <input type="number" id="timer-modal-min" min="0" max="99" value="05" inputmode="numeric"
+                        class="w-full text-center font-mono text-4xl font-bold bg-transparent text-dark dark:text-white focus:outline-none focus:text-blue">
+                    <div class="grid grid-cols-4 gap-1 mt-2">
+                        <button type="button" onclick="timerModalStep('min', -5)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">-5</button>
+                        <button type="button" onclick="timerModalStep('min', -1)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">-1</button>
+                        <button type="button" onclick="timerModalStep('min', 1)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">+1</button>
+                        <button type="button" onclick="timerModalStep('min', 5)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">+5</button>
+                    </div>
+                </div>
+
+                <div class="timer-stepper-card inset-surface rounded-2xl p-3 border-2 border-[#1e293b] dark:border-slate-600 text-center">
+                    <label for="timer-modal-sec" class="block font-heading font-bold text-xs uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1">Seconds (0–59)</label>
+                    <input type="number" id="timer-modal-sec" min="0" max="59" value="00" inputmode="numeric"
+                        class="w-full text-center font-mono text-4xl font-bold bg-transparent text-dark dark:text-white focus:outline-none focus:text-blue">
+                    <div class="grid grid-cols-4 gap-1 mt-2">
+                        <button type="button" onclick="timerModalStep('sec', -15)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">-15</button>
+                        <button type="button" onclick="timerModalStep('sec', -5)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">-5</button>
+                        <button type="button" onclick="timerModalStep('sec', 5)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">+5</button>
+                        <button type="button" onclick="timerModalStep('sec', 15)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">+15</button>
+                    </div>
+                </div>
+            </div>
+
+            <p id="timer-modal-summary" class="text-center font-heading font-bold text-xs uppercase tracking-wider text-blue mb-3">Total: 5 minutes</p>
+
+            <!-- Quick Duration Grid -->
+            <div class="mb-4">
+                <span class="block font-heading font-bold text-[11px] uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5">Quick Pick</span>
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" onclick="timerModalPreset(15)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">15s</button>
+                    <button type="button" onclick="timerModalPreset(30)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">30s</button>
+                    <button type="button" onclick="timerModalPreset(45)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">45s</button>
+                    <button type="button" onclick="timerModalPreset(60)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">1m</button>
+                    <button type="button" onclick="timerModalPreset(120)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">2m</button>
+                    <button type="button" onclick="timerModalPreset(180)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">3m</button>
+                    <button type="button" onclick="timerModalPreset(300)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">5m</button>
+                    <button type="button" onclick="timerModalPreset(600)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">10m</button>
+                    <button type="button" onclick="timerModalPreset(900)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">15m</button>
+                    <button type="button" onclick="timerModalPreset(1200)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">20m</button>
+                    <button type="button" onclick="timerModalPreset(1800)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">30m</button>
+                    <button type="button" onclick="timerModalPreset(2700)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">45m</button>
+                </div>
+            </div>
+
+            <div class="flex gap-2 justify-end">
+                <button type="button" onclick="timerCloseSetupModal()" class="btn-chunky px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-dark dark:text-white text-xs sm:text-sm">Cancel</button>
+                <button type="button" onclick="timerApplySetupModal(false)" class="btn-chunky px-4 py-2.5 rounded-xl bg-blue text-white text-xs sm:text-sm">Set Time</button>
+                <button type="button" onclick="timerApplySetupModal(true)" class="btn-chunky px-4 py-2.5 rounded-xl bg-green text-white text-xs sm:text-sm">Set &amp; Start</button>
+            </div>
+        </div>
+    </div>
 
     <!-- TIMER DONE OVERLAY -->
     <div id="timer-done-overlay" class="modal-overlay" aria-hidden="true">

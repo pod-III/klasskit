@@ -353,6 +353,7 @@
             interval: null,
             repeatTimeout: null,
             mode: 'calm', // 'calm' | 'bomb' | 'traffic'
+            rushTheme: 'rocket', // 'rocket' | 'balloon' | 'bomb'
             sound: 'chime', // 'chime' | 'bell' | 'fanfare' | 'bomb'
             tickEnabled: true,
             repeat: false,
@@ -1405,6 +1406,7 @@
         savePrefs() {
             localStorage.setItem(CONSTANTS.LS_TIMER_PREFS, JSON.stringify({
                 mode: state.timer.mode,
+                rushTheme: state.timer.rushTheme,
                 sound: state.timer.sound,
                 tickEnabled: state.timer.tickEnabled,
                 repeat: state.timer.repeat,
@@ -1412,6 +1414,99 @@
                 lastDuration: state.timer.lastDuration
             }));
             saveAllToCloud();
+        },
+        setRushTheme(theme, skipSave = false) {
+            if (!['rocket', 'balloon', 'bomb'].includes(theme)) theme = 'rocket';
+            state.timer.rushTheme = theme;
+
+            const themes = ['rocket', 'balloon', 'bomb'];
+            themes.forEach((t) => {
+                const btn = DOM.get(`btn-rush-${t}`);
+                const svg = DOM.get(`timer-${t}-svg`);
+                if (btn) btn.classList.toggle('active', t === theme);
+                if (svg) svg.classList.toggle('active', t === theme);
+            });
+
+            this.updateVisuals();
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(() => this.updateVisuals());
+            }
+            if (!skipSave) this.savePrefs();
+        },
+        openSetupModal() {
+            this.stop();
+            const totalSec = Math.max(0, Math.ceil(state.timer.remainingMs / 1000));
+            const minEl = DOM.get('timer-modal-min');
+            const secEl = DOM.get('timer-modal-sec');
+            if (minEl) minEl.value = padZero(Math.floor(totalSec / 60));
+            if (secEl) secEl.value = padZero(totalSec % 60);
+            this.updateModalSummary();
+
+            const modal = DOM.get('timer-setup-modal');
+            if (modal) {
+                modal.classList.add('open');
+                modal.setAttribute('aria-hidden', 'false');
+            }
+            if (minEl) {
+                minEl.focus();
+                minEl.select();
+            }
+        },
+        closeSetupModal() {
+            const modal = DOM.get('timer-setup-modal');
+            if (modal) {
+                modal.classList.remove('open');
+                modal.setAttribute('aria-hidden', 'true');
+            }
+        },
+        readModalSec() {
+            const minEl = DOM.get('timer-modal-min');
+            const secEl = DOM.get('timer-modal-sec');
+            const m = Math.max(0, Math.min(99, parseInt(minEl ? minEl.value : '0', 10) || 0));
+            const s = Math.max(0, Math.min(59, parseInt(secEl ? secEl.value : '0', 10) || 0));
+            return m * 60 + s;
+        },
+        updateModalSummary() {
+            const sumEl = DOM.get('timer-modal-summary');
+            if (!sumEl) return;
+            const total = this.readModalSec();
+            const m = Math.floor(total / 60);
+            const s = total % 60;
+            const parts = [];
+            if (m > 0) parts.push(`${m} ${m === 1 ? 'minute' : 'minutes'}`);
+            if (s > 0 || m === 0) parts.push(`${s} ${s === 1 ? 'second' : 'seconds'}`);
+            sumEl.textContent = `Total: ${parts.join(' ')}`;
+        },
+        modalStep(unit, delta) {
+            const minEl = DOM.get('timer-modal-min');
+            const secEl = DOM.get('timer-modal-sec');
+            if (unit === 'min' && minEl) {
+                const next = Math.max(0, Math.min(99, (parseInt(minEl.value, 10) || 0) + delta));
+                minEl.value = padZero(next);
+            } else if (unit === 'sec' && secEl) {
+                let total = this.readModalSec() + delta;
+                total = Math.max(0, Math.min(5999, total));
+                if (minEl) minEl.value = padZero(Math.floor(total / 60));
+                secEl.value = padZero(total % 60);
+            }
+            this.updateModalSummary();
+        },
+        modalPreset(sec) {
+            const minEl = DOM.get('timer-modal-min');
+            const secEl = DOM.get('timer-modal-sec');
+            if (minEl) minEl.value = padZero(Math.floor(sec / 60));
+            if (secEl) secEl.value = padZero(sec % 60);
+            this.updateModalSummary();
+        },
+        applySetupModal(andStart = false) {
+            const sec = this.readModalSec();
+            if (sec <= 0) {
+                showToast('Set a duration greater than 00:00', 'warning');
+                return;
+            }
+            this.closeSetupModal();
+            this.setPreset(sec);
+            if (andStart) this.start();
         },
         setMode(mode, skipSave = false) {
             if (!['calm', 'bomb', 'traffic'].includes(mode)) mode = 'calm';
@@ -1457,18 +1552,33 @@
             if (!skipSave) this.savePrefs();
         },
         editFromStage() {
-            this.stop();
-            this.setMode('calm');
-            const minEl = DOM.get('t-min');
-            if (minEl) {
-                minEl.focus();
-                minEl.select();
+            this.openSetupModal();
+        },
+        toggleOptions() {
+            const drawer = DOM.get('timer-options-drawer');
+            const btn = DOM.get('timer-btn-options');
+            if (!drawer) return;
+            const isHidden = drawer.classList.toggle('is-hidden');
+            if (btn) {
+                btn.setAttribute('aria-expanded', String(!isHidden));
+                btn.classList.toggle('bg-blue', !isHidden);
+                btn.classList.toggle('text-white', !isHidden);
+                btn.classList.toggle('bg-white', isHidden);
+                btn.classList.toggle('dark:bg-slate-800', isHidden);
+                btn.classList.toggle('text-dark', isHidden);
+                btn.classList.toggle('dark:text-white', isHidden);
             }
         },
         syncTaskInputState() {
+            const label = String(state.timer.task || '').trim();
             const inp = DOM.get('timer-task-input');
             if (inp) {
-                inp.classList.toggle('empty-in-focus', !String(state.timer.task || '').trim());
+                inp.classList.toggle('empty-in-focus', !label);
+            }
+            const stageTask = DOM.get('timer-stage-task');
+            if (stageTask) {
+                stageTask.textContent = label;
+                stageTask.classList.toggle('is-hidden', !label);
             }
         },
         setTask(name) {
@@ -1583,12 +1693,17 @@
         },
         syncFromManualInput() {
             const sec = this.readInputsSec();
+            clearTimeout(state.timer.repeatTimeout);
             state.timer.remainingMs = sec * 1000;
             state.timer.initial = Math.max(1, sec);
             state.timer.lastDuration = sec;
             state.timer.hasStarted = false;
+            state.timer.round = 1;
+            localStorage.removeItem(CONSTANTS.LS_TIMER);
             this.updateDisplays();
             this.updateVisuals();
+            this.updateRepeatUI();
+            this.savePrefs();
         },
         updateDisplays() {
             const totalSec = Math.max(0, Math.ceil(state.timer.remainingMs / 1000));
@@ -1623,10 +1738,56 @@
                 ringZen.setAttribute('stroke', strokeColor);
             }
 
-            // 2. Rush Bomb Fuse (normalized pathLength=100) + Moving Spark
+            // 2. Playful Cartoon Visuals (Rocket / Balloon / Classic Fuse)
+            const rushTheme = t.rushTheme || 'rocket';
+            const isUrgent = t.running && t.remainingMs > 0 && t.remainingMs <= 10000;
+            const isFinished = t.remainingMs <= 0 && t.lastDuration > 0 && !t.running;
+            const rushStatus = DOM.get('timer-rush-status');
+
+            // 2A. Rocket
+            const rocketSvg = DOM.get('timer-rocket-svg');
+            const fuelFill = DOM.get('rocket-fuel-fill');
+            if (rocketSvg) {
+                rocketSvg.classList.toggle('rocket-running', t.running && !isFinished);
+                rocketSvg.classList.toggle('rocket-urgent', isUrgent);
+                rocketSvg.classList.toggle('rocket-launched', isFinished);
+            }
+            if (fuelFill) {
+                const maxH = 86;
+                const h = Math.max(0, maxH * pct);
+                fuelFill.setAttribute('height', h.toFixed(1));
+                fuelFill.setAttribute('y', (45 + (maxH - h)).toFixed(1));
+                fuelFill.setAttribute('fill', pct <= 0.15 ? '#ef4444' : pct <= 0.35 ? '#f59e0b' : '#22c55e');
+            }
+
+            // 2B. Balloon
+            const balloonSvg = DOM.get('timer-balloon-svg');
+            const balloonBody = DOM.get('balloon-body-group');
+            const balloonMouth = DOM.get('balloon-mouth');
+            if (balloonSvg) {
+                balloonSvg.classList.toggle('balloon-running', t.running && !isFinished);
+                balloonSvg.classList.toggle('balloon-urgent', isUrgent);
+                balloonSvg.classList.toggle('balloon-popped', isFinished);
+            }
+            if (balloonBody && !isFinished) {
+                const scale = 0.72 + (1 - pct) * 0.4;
+                balloonBody.setAttribute('transform', `translate(110, 74) scale(${scale.toFixed(3)})`);
+            }
+            if (balloonMouth) {
+                if (pct <= 0.15) {
+                    balloonMouth.setAttribute('d', 'M-8,13 Q-3,8 0,13 Q3,18 8,13');
+                } else if (pct <= 0.35) {
+                    balloonMouth.setAttribute('d', 'M-5,11 A5,6 0 1,0 5,11 A5,6 0 1,0 -5,11');
+                } else {
+                    balloonMouth.setAttribute('d', 'M-10,10 Q0,20 10,10');
+                }
+            }
+
+            // 2C. Classic Fuse Bomb
             const fuseRush = DOM.get('timer-fuse-rush');
             const sparkG = DOM.get('timer-spark');
             const bombSvg = DOM.get('timer-bomb-svg');
+            const bombMouth = DOM.get('bomb-mouth');
             if (fuseRush) {
                 fuseRush.style.strokeDasharray = '100';
                 fuseRush.style.strokeDashoffset = String((1 - pct) * 100);
@@ -1649,8 +1810,21 @@
                 }
             }
             if (bombSvg) {
-                const urgent = t.running && t.remainingMs > 0 && t.remainingMs <= 10000;
-                bombSvg.classList.toggle('bomb-urgent', urgent);
+                bombSvg.classList.toggle('bomb-urgent', isUrgent);
+                bombSvg.classList.toggle('bomb-burning', t.running && !isFinished);
+            }
+            if (bombMouth) {
+                bombMouth.setAttribute('d', pct <= 0.2 ? 'M90,121 Q98,115 106,121' : 'M90,118 Q98,124 106,118');
+            }
+
+            if (rushStatus) {
+                const stateLabel = isFinished ? 'Time is up' : t.running ? (rushTheme === 'rocket' ? 'Launching' : rushTheme === 'balloon' ? 'Inflating' : 'Burning') : t.hasStarted ? 'Paused' : 'Ready';
+                const detailLabel = rushTheme === 'rocket'
+                    ? (isFinished ? 'Blast off!' : t.running ? `Fuel ${Math.round(pct * 100)}%` : 'Rocket on launchpad')
+                    : rushTheme === 'balloon'
+                        ? (isFinished ? 'Pop!' : t.running ? 'Growing bigger!' : 'Ready to inflate')
+                        : 'Fuse shows time remaining';
+                rushStatus.textContent = `${stateLabel} · ${detailLabel}`;
             }
 
             // 3. Traffic Light Lamps & Progress Fill
@@ -1712,6 +1886,7 @@
             const btnStart = DOM.get('timer-btn-start');
             if (btnStart) {
                 btnStart.innerHTML = '<i data-lucide="pause" class="w-9 h-9 fill-current"></i>';
+                btnStart.setAttribute('aria-label', 'Pause timer');
                 hydrateIcons(btnStart);
             }
 
@@ -1752,14 +1927,14 @@
             const btnStart = DOM.get('timer-btn-start');
             if (btnStart) {
                 btnStart.innerHTML = '<i data-lucide="play" class="w-9 h-9 fill-current ml-0.5"></i>';
+                btnStart.setAttribute('aria-label', 'Start timer');
                 hydrateIcons(btnStart);
             }
-            const bombSvg = DOM.get('timer-bomb-svg');
-            if (bombSvg) bombSvg.classList.remove('bomb-urgent');
 
             if (!state.stopwatch.running) document.title = 'Clock | KlassKit';
             this.saveState();
-            sidebar.updateBadges();
+            this.updateDisplays();
+            this.updateVisuals();
         },
         reset() {
             this.stop();
@@ -1779,7 +1954,10 @@
             this.stop();
             localStorage.removeItem(CONSTANTS.LS_TIMER);
 
-            const soundToPlay = t.mode === 'bomb' && t.sound === 'chime' ? 'bomb' : t.sound;
+            const isPlay = t.mode === 'bomb';
+            const playTheme = t.rushTheme || 'rocket';
+            const defaultPlaySound = playTheme === 'bomb' ? 'bomb' : 'fanfare';
+            const soundToPlay = isPlay && t.sound === 'chime' ? defaultPlaySound : t.sound;
             audio.playSound(soundToPlay);
 
             if (t.repeat) {
@@ -1802,15 +1980,16 @@
             const titleEl = DOM.get('timer-done-title');
             const subEl = DOM.get('timer-done-subtitle');
 
-            const isBomb = t.mode === 'bomb';
+            const doneIcon = isPlay ? (playTheme === 'rocket' ? 'rocket' : playTheme === 'balloon' ? 'party-popper' : 'flame') : 'bell';
+            const doneWord = isPlay ? (playTheme === 'rocket' ? 'BLAST OFF!' : playTheme === 'balloon' ? 'POP!' : 'BOOM!') : 'DONE!';
             if (iconWrap) {
-                iconWrap.className = `w-24 h-24 rounded-3xl border-4 border-white/40 ${isBomb ? 'bg-orange' : 'bg-green'} text-white mx-auto mb-4 flex items-center justify-center shadow-xl animate-bounce`;
-                iconWrap.innerHTML = `<i data-lucide="${isBomb ? 'flame' : 'bell'}" class="w-12 h-12"></i>`;
+                iconWrap.className = `w-24 h-24 rounded-3xl border-4 border-white/40 ${isPlay ? 'bg-orange' : 'bg-green'} text-white mx-auto mb-4 flex items-center justify-center shadow-xl animate-bounce`;
+                iconWrap.innerHTML = `<i data-lucide="${doneIcon}" class="w-12 h-12"></i>`;
                 hydrateIcons(iconWrap);
             }
             if (titleEl) {
-                titleEl.textContent = isBomb ? 'BOOM!' : 'DONE!';
-                titleEl.className = `text-6xl sm:text-8xl font-heading font-bold ${isBomb ? 'text-orange' : 'text-green'} leading-none mb-2 uppercase`;
+                titleEl.textContent = doneWord;
+                titleEl.className = `text-6xl sm:text-8xl font-heading font-bold ${isPlay ? 'text-orange' : 'text-green'} leading-none mb-2 uppercase`;
             }
             if (subEl) {
                 subEl.textContent = t.task ? `${t.task} Complete` : 'Time Is Up';
@@ -1855,6 +2034,7 @@
                 if (rawPrefs) {
                     const p = JSON.parse(rawPrefs);
                     if (p.mode) state.timer.mode = p.mode;
+                    if (p.rushTheme) state.timer.rushTheme = p.rushTheme;
                     if (p.sound) state.timer.sound = p.sound;
                     if (p.tickEnabled !== undefined) state.timer.tickEnabled = !!p.tickEnabled;
                     if (p.repeat !== undefined) state.timer.repeat = !!p.repeat;
@@ -1903,6 +2083,7 @@
             if (selSound) selSound.value = state.timer.sound;
 
             this.setMode(state.timer.mode, true);
+            this.setRushTheme(state.timer.rushTheme, true);
             this.updateTickUI();
             this.updateRepeatUI();
             this.updateDisplays();
@@ -3022,6 +3203,7 @@
                 },
                 timerPrefs: {
                     mode: state.timer.mode,
+                    rushTheme: state.timer.rushTheme,
                     sound: state.timer.sound,
                     tickEnabled: state.timer.tickEnabled,
                     repeat: state.timer.repeat,
@@ -3050,7 +3232,34 @@
         validateRange(tMin, 0, 99);
         validateRange(tSec, 0, 59);
         [tMin, tSec].forEach((el) => {
-            if (el) el.addEventListener('change', () => timer.syncFromManualInput());
+            if (!el) return;
+            el.addEventListener('change', () => timer.syncFromManualInput());
+            el.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    el.blur();
+                    timer.syncFromManualInput();
+                    timer.start();
+                }
+            });
+        });
+
+        const modalMin = DOM.get('timer-modal-min');
+        const modalSec = DOM.get('timer-modal-sec');
+        validateRange(modalMin, 0, 99);
+        validateRange(modalSec, 0, 59);
+        [modalMin, modalSec].forEach((el) => {
+            if (!el) return;
+            el.addEventListener('input', () => timer.updateModalSummary());
+            el.addEventListener('focus', () => el.select());
+            el.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    timer.applySetupModal(true);
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    timer.closeSetupModal();
+                }
+            });
         });
 
         const alarmHour = DOM.get('alarm-hour');
@@ -3184,12 +3393,17 @@
         if (e.ctrlKey || e.metaKey || e.altKey) return;
 
         // Check active modal overlays first
+        const timerSetupModal = DOM.get('timer-setup-modal');
         const timerOverlay = DOM.get('timer-done-overlay');
         const alarmOverlay = DOM.get('alarm-overlay');
         const cdOverlay = DOM.get('countdown-overlay');
         const scModal = DOM.get('shortcuts-modal');
         const alarmDrawer = DOM.get('alarm-add-form');
 
+        if (timerSetupModal?.classList.contains('open')) {
+            if (e.key === 'Escape') timer.closeSetupModal();
+            return;
+        }
         if (scModal?.classList.contains('open')) {
             if (e.key === 'Escape') closeShortcutsModal();
             return;
@@ -3388,6 +3602,13 @@
 
     // Timer
     window.timerSetMode = (m) => timer.setMode(m);
+    window.timerSetRushTheme = (t) => timer.setRushTheme(t);
+    window.timerOpenSetupModal = () => timer.openSetupModal();
+    window.timerCloseSetupModal = () => timer.closeSetupModal();
+    window.timerModalStep = (u, d) => timer.modalStep(u, d);
+    window.timerModalPreset = (s) => timer.modalPreset(s);
+    window.timerApplySetupModal = (s) => timer.applySetupModal(s);
+    window.timerToggleOptions = () => timer.toggleOptions();
     window.timerToggleRepeat = () => timer.toggleRepeat();
     window.timerSetTask = (t) => timer.setTask(t);
     window.timerEditFromStage = () => timer.editFromStage();

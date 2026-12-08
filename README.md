@@ -238,7 +238,7 @@ The catalog in `games.json` organizes **84 active modules** into five core zones
 | **Notes** | `lessonnotes` · [`apps/tools/lesson-note/`](./apps/tools/lesson-note/index.html) | Smart Pedagogical Journal |
 | **Observation Form** `PRO` | `obs` · [`apps/tools/obs/`](./apps/tools/obs/index.html) | Classroom Observation Form |
 | **Poster Studio** | `poster-studio` · [`apps/tools/poster-studio/`](./apps/tools/poster-studio/index.html) | Creative Poster Lab |
-| **Roar & Snore** | `roar-snore` · [`apps/tools/roar-snore/`](./apps/tools/roar-snore/index.html) | Classroom Sound Monitor, Quiet Beast, Roar Battle & Bouncy Lab |
+| **Voice Meter** | `roar-snore` · [`apps/tools/roar-snore/`](./apps/tools/roar-snore/index.html) | Classroom Sound Monitor, Quiet Beast, Roar Battle & Bouncy Lab |
 | **Scoreboard** | `scoreboard` · [`apps/tools/scorecounter/`](./apps/tools/scorecounter/index.html) | High-Visibility Score Hub |
 | **Scrambler** | `scrambler` · [`apps/tools/word-scrambler/`](./apps/tools/word-scrambler/index.html) | Word & Sentence Scramble Studio |
 | **Slides** | `presentations` · [`apps/tools/presentation-maker/`](./apps/tools/presentation-maker/index.html) | Dynamic Slide Engine |

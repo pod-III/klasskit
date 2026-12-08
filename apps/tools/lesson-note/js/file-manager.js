@@ -459,6 +459,18 @@ Object.assign(app, {
                 };
                 actions.appendChild(delPermBtn);
             } else {
+                const pinBtn = document.createElement('button');
+                pinBtn.type = 'button';
+                pinBtn.title = item.pinned ? 'Unpin Note' : 'Pin Note';
+                pinBtn.setAttribute('aria-label', item.pinned ? 'Unpin Note' : 'Pin Note');
+                pinBtn.className = `p-1 rounded-lg border-2 ${item.pinned ? 'border-orange bg-orange/15 text-orange' : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-400 hover:border-orange hover:text-orange'} cursor-pointer transition-colors`;
+                pinBtn.innerHTML = `<i data-lucide="${item.pinned ? 'pin-off' : 'pin'}" class="w-3.5 h-3.5 pointer-events-none"></i>`;
+                pinBtn.onclick = (ev) => {
+                    ev.stopPropagation();
+                    this.togglePinNote(item.id);
+                };
+                actions.appendChild(pinBtn);
+
                 const trashBtn = document.createElement('button');
                 trashBtn.type = 'button';
                 trashBtn.title = 'Move to Trash';

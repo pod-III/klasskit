@@ -87,6 +87,7 @@
 
     <!-- Hidden File Inputs -->
     <input type="file" id="importInput" accept=".json,application/json" class="sr-only" onchange="app.processImport(this)">
+    <input type="file" id="importMdInput" accept=".md,.markdown,text/markdown,text/plain" class="sr-only" onchange="app.processImportMarkdown(this)">
     <input type="file" id="imageInput" accept="image/*" class="sr-only" onchange="app.processImageInput(this)">
 
     <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
@@ -145,6 +146,12 @@
                     class="btn-chunky hidden md:inline-flex bg-white dark:bg-slate-800 text-dark dark:text-white w-9 h-9 p-0"
                     data-tooltip="Zen Mode" data-tooltip-shortcut="Ctrl+Shift+Z">
                     <i id="zenModeIcon" data-lucide="maximize-2" class="w-4 h-4"></i>
+                </button>
+
+                <button type="button" id="wideModeBtn" onclick="app.toggleWideMode()" aria-label="Toggle Wide / Landscape Typing"
+                    class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white w-9 h-9 p-0"
+                    data-tooltip="Wide / Landscape Typing" aria-pressed="false">
+                    <i data-lucide="move-horizontal" class="w-4 h-4"></i>
                 </button>
 
                 <button type="button" id="outlineToggleBtn" onclick="app.toggleOutline()" aria-label="Toggle Document Outline"
@@ -342,7 +349,49 @@
             <div id="toolbar-container" class="bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-b-[3px] border-dark dark:border-slate-600 px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 flex-none z-20">
                 <div id="note-toolbar" class="flex-1 min-w-0"></div>
 
+                <!-- Markdown Toolbar (shown when editorMode === 'md') -->
+                <div id="md-toolbar" class="is-hidden flex-1 min-w-0 flex items-center gap-1 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-lg bg-purple/15 text-purple text-[10px] font-black uppercase tracking-wider mr-1">Markdown</span>
+                    <button type="button" onclick="app.insertMdSnippet('# ', '')" class="md-fmt-btn" data-tooltip="Heading 1">H1</button>
+                    <button type="button" onclick="app.insertMdSnippet('## ', '')" class="md-fmt-btn" data-tooltip="Heading 2">H2</button>
+                    <button type="button" onclick="app.insertMdSnippet('**', '**')" class="md-fmt-btn" data-tooltip="Bold">B</button>
+                    <button type="button" onclick="app.insertMdSnippet('*', '*')" class="md-fmt-btn italic" data-tooltip="Italic">I</button>
+                    <button type="button" onclick="app.insertMdSnippet('- [ ] ', '')" class="md-fmt-btn" data-tooltip="Checklist">
+                        <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" onclick="app.insertMdSnippet('`', '`')" class="md-fmt-btn font-mono" data-tooltip="Inline Code">&lt;/&gt;</button>
+                    <button type="button" onclick="app.insertMdTableSnippet()" class="md-fmt-btn" data-tooltip="Insert Markdown Table">
+                        <i data-lucide="table" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" onclick="app.triggerImportMarkdown()" class="md-fmt-btn gap-1 px-2" data-tooltip="Load .md File into Note">
+                        <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline text-[11px]">Import .md</span>
+                    </button>
+                    <button type="button" id="mdPreviewToggleBtn" onclick="app.toggleMdPreview()" class="md-fmt-btn gap-1 px-2 ml-auto" data-tooltip="Toggle Live Preview">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline text-[11px]">Preview</span>
+                    </button>
+                </div>
+
                 <div id="actionButtons" class="flex items-center gap-1.5 pl-2.5 border-l-2 border-slate-200 dark:border-slate-700 flex-shrink-0">
+                    <!-- Rich / .md Mode Switcher -->
+                    <div id="editorModeToggle" class="flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-900 border-2 border-dark/70 dark:border-slate-600" role="group" aria-label="Editor format">
+                        <button type="button" id="modeRichBtn" onclick="app.setEditorMode('rich')"
+                            class="editor-mode-pill is-active" data-tooltip="Rich Text Editor">
+                            Rich
+                        </button>
+                        <button type="button" id="modeMdBtn" onclick="app.setEditorMode('md')"
+                            class="editor-mode-pill" data-tooltip="Markdown (.md) Editor">
+                            .md
+                        </button>
+                    </div>
+
+                    <button type="button" id="pinNoteBtn" onclick="app.togglePinCurrentNote()" aria-label="Pin Note"
+                        class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-orange hover:bg-orange/10 transition-colors cursor-pointer"
+                        data-tooltip="Pin Note to Top">
+                        <i data-lucide="pin" class="w-4 h-4"></i>
+                    </button>
+
                     <button type="button" id="softDeleteBtn" onclick="app.softDeleteCurrentNote()" aria-label="Move to Trash"
                         class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-pink hover:bg-pink/10 transition-colors cursor-pointer"
                         data-tooltip="Move to Trash" data-tooltip-shortcut="Ctrl+Shift+Delete">
@@ -382,7 +431,7 @@
 
             <!-- Scrollable Document Canvas -->
             <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 custom-scrollbar relative">
-                <div class="editor-paper max-w-[880px] mx-auto p-5 sm:p-8 lg:p-10 relative">
+                <div id="editorPaper" class="editor-paper max-w-[880px] mx-auto p-5 sm:p-8 lg:p-10 relative">
 
                     <!-- 3-Day Buffer Countdown Banner -->
                     <div id="bufferBanner" class="is-hidden buffer-banner mb-5 p-3.5 rounded-2xl border-2 border-orange/50 bg-orange/10 dark:bg-orange/15">
@@ -450,11 +499,17 @@
                         <span>Loading note content on demand...</span>
                     </div>
 
-                    <!-- Document Title & Quill Editor -->
+                    <!-- Document Title & Quill / Markdown Editor -->
                     <div id="editorDocumentWrap">
                         <input type="text" id="noteTitle" placeholder="Untitled Note..." maxlength="140"
                             class="w-full bg-transparent font-heading font-bold text-3xl sm:text-4xl tracking-tight text-dark dark:text-slate-100 mb-4 focus:outline-none placeholder-slate-300 dark:placeholder-slate-600 leading-tight select-text">
                         <div id="editor-container" class="min-h-[55vh]"></div>
+                        <div id="mdEditorWrap" class="is-hidden min-h-[55vh] flex flex-col lg:flex-row gap-4">
+                            <textarea id="mdEditorTextarea" spellcheck="true"
+                                placeholder="# Lesson Title&#10;&#10;Write in Markdown...&#10;- [ ] Warm-up activity&#10;- [ ] Main task"
+                                class="flex-1 min-h-[55vh] w-full resize-none bg-slate-50/70 dark:bg-slate-900/60 border-2 border-slate-200 dark:border-slate-700 focus:border-blue rounded-2xl p-4 font-mono text-sm leading-relaxed text-dark dark:text-slate-100 placeholder-slate-400 outline-none select-text"></textarea>
+                            <div id="mdPreviewPane" class="is-hidden flex-1 min-h-[55vh] border-2 border-slate-200 dark:border-slate-700 rounded-2xl p-4 bg-white/60 dark:bg-slate-900/40 ql-editor overflow-y-auto"></div>
+                        </div>
                     </div>
 
                     <!-- Empty Buffer / Trash Panel -->
