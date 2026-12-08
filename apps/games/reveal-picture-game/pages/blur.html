@@ -8,7 +8,7 @@
         (function () {
             var p = new URLSearchParams(location.search);
             p.set('mode', 'blur');
-            location.replace('../index.html?' + p.toString());
+            window.location.replace('../index.html?' + p.toString());
         })();
     </script>
 </head>
