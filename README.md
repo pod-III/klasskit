@@ -1,6 +1,6 @@
 # 🍎 KlassKit: The Ultimate Classroom Command Center
 
-![Version](https://img.shields.io/badge/version-1.9.17-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.9.18-blue?style=for-the-badge)
 ![Activities](https://img.shields.io/badge/activities-84%20Active-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-Active%20Development-orange?style=for-the-badge)
 ![Aesthetic](https://img.shields.io/badge/aesthetic-Soft%20Brutalism-pink?style=for-the-badge)
@@ -550,7 +550,7 @@ npm run css:build && git diff --exit-code css/tailwind.generated.css
 Keep version numbers and catalog counts synchronized across `games.json`, `README.md`, `sw.js`, `package.json`, and `package-lock.json`:
 
 ```bash
-node bump.js 1.9.17          # Explicit version (or: patch | minor | major)
+node bump.js 1.9.18          # Explicit version (or: patch | minor | major)
 node bump.js patch --dry-run
 ```
 
@@ -567,4 +567,4 @@ node bump.js patch --dry-run
 Built with ❤️ by **Fahrul Ahyan**.
 KlassKit is a passion project dedicated to teachers everywhere. It is, and always will be, **100% Free**.
 
-*Current Version: 1.9.17 — Active Development.*
+*Current Version: 1.9.18 — Active Development.*
