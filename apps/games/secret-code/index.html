@@ -1,1235 +1,305 @@
-<!doctype html>
-<html lang="en" class="light">
-    <head>
-    <!-- Supabase Auth -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
     <meta charset="UTF-8" />
-        <meta
-            name="viewport"
-            content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-        />
-        <title>Secret Code — Free ESL Classroom Game | KlassKit</title>
-    <meta name="description" content="Engage students with secret messages and cryptographic puzzles. Free, ad-free ESL classroom game for teachers — projector-ready with no login.">
-    <link rel="canonical" href="https://klasskit.fun/apps/games/secret-code/index.html">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Secret Code — Free ESL Classroom Game | KlassKit</title>
+    <meta name="description" content="Engage students with secret messages and cryptographic puzzles. Free, ad-free ESL classroom game for teachers — projector-ready with no login." />
+    <link rel="canonical" href="https://klasskit.fun/apps/games/secret-code/index.html" />
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-        <!-- External Libraries -->
-        <script src="https://unpkg.com/lucide@1.16.0"></script>
-        <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-        <script src="../../../components/input-modal.js"></script>
-        <script src="../../../components/sets-library.js"></script>
+    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
+    <script src="../../../js/theme-init.js" data-theme-key="theme_secret-code"></script>
 
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-            href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500&display=swap"
-            rel="stylesheet"
-        />
+    <!-- Core Typography: Fredoka + Nunito + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
 
-        <style>
-            body {
-                font-family: "Nunito", sans-serif;
-                overflow: hidden;
-                background-color: #f8fafc;
-                background-image:
-                    linear-gradient(#cbd5e1 2px, transparent 2px),
-                    linear-gradient(90deg, #cbd5e1 2px, transparent 2px);
-                background-size: 40px 40px;
-                user-select: none;
-                -webkit-tap-highlight-color: transparent;
-                transition:
-                    background-color 0.3s,
-                    background-image 0.3s;
-            }
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=3" />
+    <link rel="stylesheet" href="../../../css/base.css?v=3" />
+    <link rel="stylesheet" href="../../../css/components.css?v=3" />
+    <link rel="stylesheet" href="./style.css?v=4" />
 
-            .dark body {
-                background-color: #0f172a;
-                background-image:
-                    linear-gradient(#1e293b 2px, transparent 2px),
-                    linear-gradient(90deg, #1e293b 2px, transparent 2px);
-            }
-
-            .game-console {
-                background: #ffffff;
-                border: 6px solid #1e293b;
-                border-radius: 2.5rem;
-                box-shadow: 14px 14px 0px rgba(30, 41, 59, 0.15);
-                display: flex;
-                overflow: hidden;
-                transition:
-                    transform 0.2s,
-                    background-color 0.3s,
-                    border-color 0.3s;
-            }
-
-            .dark .game-console {
-                background: #1e293b;
-                border: 6px solid #94a3b8;
-                box-shadow: 14px 14px 0px rgba(0, 0, 0, 0.3);
-            }
-
-            :where(.btn-chunky) {
-                transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
-                transform: translateY(0);
-                position: relative;
-                border: 3px solid #1e293b;
-                box-shadow: 0 6px 0 #1e293b;
-            }
-
-            .btn-chunky {
-                font-family: "Fredoka", sans-serif;
-                font-weight: 700;
-                text-transform: uppercase;
-                letter-spacing: 0.05em;
-            }
-
-            .btn-chunky:active:not(:disabled) {
-                transform: translateY(6px);
-                box-shadow: 0 0 0 #1e293b !important;
-                border-bottom-width: 3px;
-            }
-
-            :where(.dark .btn-chunky) {
-                border: 3px solid #f8fafc;
-                box-shadow: 0 6px 0 #f8fafc;
-            }
-
-            .dark .btn-chunky:active:not(:disabled) {
-                box-shadow: 0 0 0 #f8fafc !important;
-            }
-
-            .custom-scrollbar::-webkit-scrollbar {
-                height: 10px;
-                width: 10px;
-            }
-            .custom-scrollbar::-webkit-scrollbar-track {
-                background: transparent;
-            }
-            .custom-scrollbar::-webkit-scrollbar-thumb {
-                background: #cbd5e1;
-                border-radius: 10px;
-                border: 2px solid #f8fafc;
-            }
-            .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-                background: #94a3b8;
-            }
-
-            .dark .custom-scrollbar::-webkit-scrollbar-thumb {
-                background: #475569;
-                border: 2px solid #1e293b;
-            }
-
-            textarea {
-                background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
-                background-size: 14px 14px;
-            }
-
-            .dark textarea {
-                background-image: radial-gradient(#334155 1px, transparent 1px);
-            }
-
-            /* Sidebar transitions */
-            .hidden-panel-mobile {
-                transform: translateY(100%);
-                border-bottom-width: 0 !important;
-            }
-            @media (min-width: 768px) {
-                .hidden-panel-desktop {
-                    margin-left: -24rem;
-                    border-right-width: 0 !important;
-                }
-            }
-
-            /* Generic button press */
-            .btn-press {
-                transition: all 0.1s ease;
-            }
-            .btn-press:active:not(:disabled) {
-                transform: translate(4px, 4px);
-                box-shadow: 0px 0px 0px 0px rgba(30, 41, 59, 1);
-            }
-            .dark .btn-press:active:not(:disabled) {
-                box-shadow: 0px 0px 0px 0px rgba(255, 255, 255, 1);
-            }
-        </style>
-        <link rel="stylesheet" href="../../../css/base.css" />
-    <link rel="stylesheet" href="../../../css/components.css" />
-  
-  <script defer src="/js/analytics.js"></script>
+    <!-- Deferred Runtime Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="./script.js?v=4"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
-    <body
-        class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-6 overflow-hidden text-brand-dark dark:text-white transition-colors duration-300"
-    >
-        <div class="game-console w-full h-full relative flex-col md:flex-row">
-            <!-- SIDEBAR CONTROLS -->
-            <aside
-                id="controls"
-                class="w-full md:w-96 bg-white dark:bg-slate-800 border-b-4 md:border-b-0 md:border-r-4 border-brand-dark dark:border-slate-400 flex flex-col z-[60] transition-all duration-300 shadow-xl md:shadow-none h-[45%] md:h-full relative shrink-0"
-            >
-                <div
-                    class="p-5 border-b-4 border-brand-dark dark:border-slate-400 bg-yellow-50 dark:bg-slate-700 flex justify-between items-center shrink-0"
-                >
-                    <div class="flex items-center gap-3">
-                        <div
-                            class="w-10 h-10 bg-brand-orange border-2 border-brand-dark dark:border-slate-300 rounded-xl flex items-center justify-center text-brand-dark shadow-brutal-sm rotate-3"
-                        >
-                            <i
-                                data-lucide="lock-keyhole"
-                                class="w-6 h-6 stroke-[3]"
-                            ></i>
-                        </div>
-                        <div>
-                            <h1
-                                 class="text-2xl font-heading text-brand-dark dark:text-white tracking-wide leading-none"
-                             >
-                                 Secret Code
-                            </h1>
-                            <p
-                                class="text-[10px] text-slate-500 dark:text-slate-300 font-bold uppercase tracking-widest mt-1"
-                            >
-                                Caesar Decoder
-                            </p>
-                        </div>
+
+<body class="h-screen w-screen overflow-hidden flex flex-col font-body text-ink bg-canvas stage-grid-bg antialiased">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
+    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
+        <div class="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Brand + Status -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 rotate-2">
+                    <i data-lucide="lock-keyhole" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none text-ink truncate">
+                        Secret Code
+                    </h1>
+                    <p class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted truncate mt-0.5">
+                        Caesar Cipher Lab
+                    </p>
+                </div>
+
+                <!-- Mission Round Pill -->
+                <div id="round-counter" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-card border-2 border-line shadow-hard-xs font-heading font-bold text-xs uppercase text-ink-muted ml-1">
+                    MISSION: <span id="roundIndicator" class="text-blue-ink">WAITING</span>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- Quick Shift Pill -->
+                <div class="flex items-center bg-card border-2 border-line rounded-xl shadow-hard-xs px-1 py-0.5 h-9">
+                    <button type="button" onclick="changeShift(-1)" aria-label="Decrease shift"
+                        class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-pink/15 text-ink">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <div class="flex flex-col items-center px-1.5 min-w-[38px]">
+                        <span class="text-[8px] font-extrabold uppercase leading-none text-ink-muted">Shift</span>
+                        <span id="shiftValueQuick" class="text-xs font-heading font-bold leading-none text-orange-ink">3</span>
                     </div>
-                    <button
-                        onclick="toggleControlPanel(true)"
-                        class="md:hidden p-2 bg-brand-pink/20 text-brand-pink border-2 border-brand-dark dark:border-slate-400 rounded-lg shadow-brutal-sm active:translate-y-1 active:shadow-none transition-all"
-                    >
-                        <i data-lucide="x" class="w-5 h-5"></i>
+                    <button type="button" onclick="changeShift(1)" aria-label="Increase shift"
+                        class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-green/15 text-ink">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
                     </button>
                 </div>
 
-                <div
-                    class="flex-1 p-5 overflow-y-auto custom-scrollbar space-y-6 bg-white dark:bg-slate-800 relative"
-                >
-                    <!-- DIFFICULTY / SHIFT SETTINGS -->
-                    <div
-                        class="p-4 bg-slate-50 dark:bg-slate-900 border-2 border-brand-dark dark:border-slate-400 rounded-xl shadow-brutal-sm space-y-3"
-                    >
-                        <div class="flex justify-between items-center">
-                            <label
-                                class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-2"
-                            >
-                                <i
-                                    data-lucide="settings-2"
-                                    class="w-4 h-4 text-brand-orange"
-                                ></i>
-                                Difficulty (Shift)
-                            </label>
-                        </div>
+                <button type="button" id="toggleDecoderBtn" onclick="toggleDecoder()" title="Show/Hide Master Key (K)"
+                    class="btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="eye-off" class="w-4 h-4 text-pink"></i>
+                    <span class="hidden md:inline">Hide Key</span>
+                </button>
 
-                        <div
-                            class="flex items-center justify-between bg-white dark:bg-slate-800 rounded-lg border-2 border-brand-dark dark:border-slate-400 p-1"
-                        >
-                            <button
-                                onclick="changeShift(-1)"
-                                class="w-10 h-10 flex items-center justify-center rounded-md hover:bg-brand-pink hover:text-white text-brand-dark dark:text-white transition-colors"
-                            >
-                                <i
-                                    data-lucide="minus"
-                                    class="w-6 h-6 stroke-[4]"
-                                ></i>
-                            </button>
-                            <span
-                                id="shiftValue"
-                                class="text-2xl font-black font-heading w-12 text-center"
-                                >3</span
-                            >
-                            <button
-                                onclick="changeShift(1)"
-                                class="w-10 h-10 flex items-center justify-center rounded-md hover:bg-brand-green hover:text-brand-dark text-brand-dark dark:text-white transition-colors"
-                            >
-                                <i
-                                    data-lucide="plus"
-                                    class="w-6 h-6 stroke-[4]"
-                                ></i>
-                            </button>
-                        </div>
-                    </div>
+                <button type="button" id="setupToggleBtn" onclick="toggleControlPanel()" title="Missions &amp; Sets"
+                    class="btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-orange"></i>
+                    <span class="hidden sm:inline">Setup</span>
+                </button>
 
-                    <!-- MISSION INPUT -->
-                    <div class="space-y-2 flex-1 flex flex-col">
-                        <div class="flex justify-between items-end">
-                            <label
-                                class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-1"
-                            >
-                                <i
-                                    data-lucide="message-square-dashed"
-                                    class="w-4 h-4 text-brand-blue"
-                                ></i>
-                                Secret Messages
-                            </label>
-                            <span
-                                class="text-[10px] bg-brand-green/10 text-brand-green px-2 py-0.5 rounded border border-brand-green/20 font-bold uppercase"
-                                >Auto-Saved</span
-                            >
-                        </div>
-                        <textarea
-                            id="secretInput"
-                            spellcheck="false"
-                            class="w-full h-32 md:h-48 p-4 bg-slate-50 dark:bg-slate-900 text-brand-dark dark:text-white font-heading font-bold text-lg border-2 border-brand-dark dark:border-slate-400 rounded-xl focus:border-brand-blue dark:focus:border-brand-blue focus:ring-0 outline-none resize-none shadow-inner custom-scrollbar uppercase"
-                            placeholder="ONE MESSAGE PER LINE&#10;EXAMPLE:&#10;HELLO WORLD&#10;SECRET AGENT"
-                        ></textarea>
-                        <p
-                            class="text-xs text-brand-blue dark:text-brand-orange mt-1 font-bold font-body"
-                        >
-                            Separate missions by new line or comma.
-                        </p>
-                    </div>
+                <button type="button" id="sfxToggleBtn" onclick="toggleSfx()" aria-label="Toggle sound effects" title="Toggle Sound Effects"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="sfxIconSlot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i></span>
+                </button>
 
-                    <div class="space-y-3 pt-2">
-                        <button
-                            onclick="setSecret()"
-                            class="w-full btn-chunky bg-brand-blue text-white py-3 rounded-xl text-lg tracking-wide flex items-center justify-center gap-2 hover:brightness-105"
-                        >
-                            <i
-                                data-lucide="refresh-cw"
-                                class="w-5 h-5 stroke-[3]"
-                            ></i>
-                            UPDATE MISSION
-                        </button>
+                <button type="button" id="fullscreenBtn" onclick="toggleFullscreen()" aria-label="Toggle fullscreen stage" title="Fullscreen Stage (F)"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="fullscreenIconSlot" class="inline-flex items-center justify-center"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
+                </button>
 
-                        <button
-                            onclick="clearGame()"
-                            class="w-full py-2 rounded-xl text-sm font-bold text-brand-dark dark:text-slate-300 border-2 border-dashed border-slate-300 dark:border-slate-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-500 hover:border-red-300 transition-colors"
-                        >
-                            Clear All Data
-                        </button>
-                    </div>
-
-                    <!-- Word Sets Library -->
-                    <div id="sets-library-slot" class="pt-4 border-t-2 border-dashed border-slate-300 dark:border-slate-600"></div>
-                </div>
-
-                <div
-                    class="p-3 border-t-4 border-brand-dark dark:border-slate-400 bg-brand-chalk dark:bg-slate-900 text-center shrink-0 flex justify-between items-center px-4"
-                >
-                    <div
-                        id="round-counter"
-                        class="font-heading text-slate-500 dark:text-slate-400 text-sm font-bold tracking-widest flex items-center gap-2 w-full justify-between"
-                    >
-                        <span>MISSION STATUS:</span>
-                        <span
-                            id="roundIndicator"
-                            class="text-brand-blue text-lg"
-                            >READY</span
-                        >
-                    </div>
-                </div>
-            </aside>
-
-            <!-- MAIN AREA -->
-            <main
-                class="flex-1 relative h-[55%] md:h-full bg-slate-50 dark:bg-slate-800 overflow-hidden group flex flex-col"
-            >
-                <!-- Dot Pattern Background -->
-                <div
-                    class="absolute inset-0 opacity-10 pointer-events-none z-0"
-                    style="
-                        background-image: radial-gradient(
-                            #1e293b 2px,
-                            transparent 2px
-                        );
-                        background-size: 24px 24px;
-                    "
-                ></div>
-                <div
-                    class="absolute inset-0 opacity-10 pointer-events-none z-0 hidden dark:block"
-                    style="
-                        background-image: radial-gradient(
-                            #f8fafc 2px,
-                            transparent 2px
-                        );
-                        background-size: 24px 24px;
-                    "
-                ></div>
-
-                <!-- Top Floating Controls -->
-                <div
-                    class="relative z-20 flex justify-between items-start p-4 shrink-0 pointer-events-none"
-                >
-                    <div class="pointer-events-auto flex items-center gap-2">
-                        <button
-                            onclick="toggleControlPanel(false)"
-                            class="p-2 bg-white dark:bg-slate-700 border-2 border-brand-dark dark:border-slate-400 rounded-lg shadow-brutal-sm hover:translate-y-[-2px] transition-transform text-slate-500 dark:text-white hover:text-brand-dark"
-                        >
-                            <i
-                                data-lucide="settings"
-                                class="w-6 h-6 stroke-[3]"
-                            ></i>
-                        </button>
-
-                        <!-- Quick Difficulty Shift -->
-                        <div class="flex items-center bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-400 rounded-lg shadow-brutal-sm px-1 py-1 h-[44px]">
-                            <button onclick="changeShift(-1)" class="w-8 h-8 flex items-center justify-center hover:bg-brand-pink/20 text-brand-dark dark:text-white rounded transition-colors group">
-                                <i data-lucide="chevron-left" class="w-5 h-5 stroke-[3] group-hover:text-brand-pink"></i>
-                            </button>
-                            <div class="flex flex-col items-center px-2 min-w-[50px]">
-                                <span class="text-[8px] font-bold text-slate-400 dark:text-slate-300 uppercase leading-none mb-0.5">Shift</span>
-                                <span id="shiftValueQuick" class="text-sm font-black font-heading leading-none text-brand-orange">3</span>
-                            </div>
-                            <button onclick="changeShift(1)" class="w-8 h-8 flex items-center justify-center hover:bg-brand-green/20 text-brand-dark dark:text-white rounded transition-colors group">
-                                <i data-lucide="chevron-right" class="w-5 h-5 stroke-[3] group-hover:text-brand-green"></i>
-                            </button>
-                        </div>
-                        <button
-                            onclick="toggleDarkMode()"
-                            id="darkModeBtn"
-                            class="p-2 bg-brand-chalk dark:bg-slate-700 border-2 border-brand-dark dark:border-slate-400 rounded-lg shadow-brutal-sm hover:translate-y-[-2px] transition-transform text-brand-dark dark:text-white"
-                        >
-                            <i
-                                data-lucide="moon"
-                                class="w-6 h-6 stroke-[3]"
-                            ></i>
-                        </button>
-                    </div>
-
-                    <button
-                        onclick="toggleDecoder()"
-                        id="toggleDecoderBtn"
-                        class="pointer-events-auto p-2 px-4 bg-white dark:bg-slate-700 border-2 border-brand-dark dark:border-slate-400 rounded-lg shadow-brutal-sm hover:translate-y-[-2px] transition-transform text-brand-dark dark:text-white font-heading font-bold flex items-center gap-2"
-                    >
-                        <i data-lucide="eye-off" class="w-5 h-5 stroke-[3]"></i>
-                        <span>Hide Key</span>
-                    </button>
-                </div>
-
-                <!-- Decoder Key Container -->
-                <div
-                    id="decoderContent"
-                    class="relative z-10 px-4 transition-all duration-300 origin-top shrink-0"
-                >
-                    <div
-                        class="bg-white dark:bg-slate-900 border-4 border-brand-dark dark:border-slate-400 rounded-2xl shadow-brutal overflow-hidden flex flex-col"
-                    >
-                        <div
-                            class="bg-brand-dark text-white text-[10px] font-bold uppercase tracking-widest py-1.5 px-4 text-center font-heading flex justify-between items-center gap-2"
-                        >
-                            <div class="flex items-center gap-2">
-                                <i data-lucide="key" class="w-3 h-3 text-brand-orange"></i>
-                                <span>Master Decoder Key</span>
-                            </div>
-                            <div class="flex items-center gap-2 bg-white/10 rounded-full px-2 py-0.5 border border-white/20">
-                                <span class="opacity-70">Shift:</span>
-                                <div class="flex items-center gap-1.5">
-                                    <button onclick="changeShift(-1)" class="hover:text-brand-pink transition-colors">
-                                        <i data-lucide="minus-circle" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                    <span id="shiftValueModal" class="text-brand-orange w-4 font-black text-center">3</span>
-                                    <button onclick="changeShift(1)" class="hover:text-brand-green transition-colors">
-                                        <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        <div
-                            class="flex flex-col p-2 sm:p-3 gap-1.5 sm:gap-2 bg-brand-chalk dark:bg-slate-800 w-full"
-                            id="decoderStrip"
-                        >
-                            <!-- Populated by JS -->
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Puzzle Display -->
-                <div
-                    class="flex-1 relative z-10 flex flex-col items-center justify-center p-4 md:p-8 overflow-y-auto overflow-x-hidden custom-scrollbar"
-                >
-                    <!-- Empty State -->
-                    <div
-                        id="emptyState"
-                        class="flex flex-col items-center justify-center text-center max-w-sm animate-pop bg-white dark:bg-slate-700 p-6 rounded-2xl border-4 border-brand-dark dark:border-slate-400 shadow-brutal"
-                    >
-                        <div
-                            class="w-20 h-20 bg-brand-chalk dark:bg-slate-800 border-4 border-brand-dark dark:border-slate-400 rounded-2xl shadow-brutal-sm flex items-center justify-center mb-4 rotate-[-5deg]"
-                        >
-                            <i
-                                data-lucide="lock"
-                                class="w-10 h-10 stroke-[3] text-brand-dark dark:text-white"
-                            ></i>
-                        </div>
-                        <h4
-                            class="text-2xl font-black font-heading text-brand-dark dark:text-white mb-2"
-                        >
-                            Vault is Empty
-                        </h4>
-                        <p
-                            class="font-body text-brand-dark/70 dark:text-slate-300 font-bold text-sm"
-                        >
-                            Use the sidebar to enter secret messages and update
-                            the mission!
-                        </p>
-                    </div>
-
-                    <!-- Puzzle Tiles Container -->
-                    <div
-                        id="puzzleContainer"
-                        class="flex flex-wrap justify-center gap-x-4 sm:gap-x-8 gap-y-10 w-full transition-opacity duration-300 pb-20"
-                    >
-                        <!-- Populated by JS -->
-                    </div>
-
-                    <!-- Answer Overlay -->
-                    <div
-                        id="answerContainer"
-                        class="hidden absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 transition-all duration-500 ease-out opacity-0 z-30 w-[90%] max-w-3xl"
-                    >
-                        <div
-                            class="relative bg-brand-orange border-4 border-brand-dark px-6 py-8 md:py-12 rounded-2xl shadow-brutal-lg text-center break-words rotate-1"
-                        >
-                            <span
-                                class="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-white dark:bg-slate-800 text-brand-dark dark:text-white border-4 border-brand-dark text-sm font-black font-heading px-4 py-1 rounded-xl uppercase tracking-widest shadow-brutal-sm"
-                            >
-                                Solution
-                            </span>
-                            <span
-                                id="revealedText"
-                                class="text-4xl sm:text-6xl md:text-7xl font-black font-heading text-brand-dark tracking-widest leading-tight drop-shadow-md"
-                            ></span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Bottom Actions -->
-                <div
-                    class="absolute bottom-6 right-6 z-40 flex gap-3 items-end"
-                >
-                    <button
-                        id="revealBtn"
-                        onclick="toggleReveal()"
-                        disabled
-                        class="btn-chunky bg-brand-pink text-white px-6 py-4 rounded-xl text-xl font-heading flex items-center gap-3 opacity-50 pointer-events-none"
-                    >
-                        <i data-lucide="eye" class="w-6 h-6 stroke-[3]"></i>
-                        <span id="revealText">REVEAL</span>
-                    </button>
-
-                    <button
-                        id="nextWordBtn"
-                        onclick="nextWord()"
-                        class="hidden btn-chunky bg-brand-green text-brand-dark px-6 py-4 rounded-xl text-xl font-heading flex items-center gap-2"
-                    >
-                        NEXT
-                        <i
-                            data-lucide="arrow-right"
-                            class="w-6 h-6 stroke-[3]"
-                        ></i>
-                    </button>
-                </div>
-            </main>
-        </div>
-
-        <!-- Custom Alert Modal -->
-        <div
-            id="alertModal"
-            class="fixed inset-0 bg-brand-dark/90 z-[100] hidden flex items-center justify-center backdrop-blur-sm opacity-0 transition-opacity duration-300 p-4"
-        >
-            <div
-                class="bg-brand-pink border-4 border-brand-dark rounded-3xl p-8 w-full max-w-sm shadow-brutal-lg transform scale-95 transition-transform duration-300 text-center"
-                id="alertContent"
-            >
-                <div
-                    class="w-16 h-16 bg-white border-4 border-brand-dark rounded-full mx-auto mb-4 flex items-center justify-center shadow-brutal-sm"
-                >
-                    <i
-                        data-lucide="alert-triangle"
-                        class="w-8 h-8 stroke-[3] text-brand-pink"
-                    ></i>
-                </div>
-                <h3
-                    class="text-3xl font-black text-white font-heading mb-3 tracking-wide drop-shadow-md"
-                >
-                    Oops!
-                </h3>
-                <p
-                    id="alertMessage"
-                    class="text-white font-bold font-body mb-8 text-lg"
-                >
-                    Error message.
-                </p>
-                <button
-                    onclick="closeCustomAlert()"
-                    class="btn-chunky bg-white text-brand-dark w-full py-3 rounded-xl text-xl"
-                >
-                    Got it!
+                <button type="button" id="themeToggleBtn" onclick="toggleDarkMode()" aria-label="Toggle Dark Mode" title="Toggle Dark Mode"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="themeToggleIconSlot" class="inline-flex items-center justify-center"><i data-lucide="moon" class="w-4 h-4"></i></span>
                 </button>
             </div>
         </div>
+    </header>
 
-        <canvas
-            id="confettiCanvas"
-            class="fixed inset-0 pointer-events-none z-[50] hidden"
-        ></canvas>
+    <!-- MAIN WORKSPACE -->
+    <div class="relative flex-1 min-h-0 flex overflow-hidden">
 
-        <script>
-            // --- Game Logic & Persistence ---
-            const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-            let currentShift = 3;
-            let secretList = [];
-            let currentRoundIndex = -1;
-            let isRevealed = false;
-            let isDecoderKeyVisible = true;
+        <!-- Backdrop when Setup Drawer is Open -->
+        <div id="drawerBackdrop" onclick="toggleControlPanel(true)"
+            class="absolute inset-0 bg-black/35 backdrop-blur-[2px] z-30 hidden transition-opacity"></div>
 
-            const decoderContent = document.getElementById("decoderContent");
-            const decoderStrip = document.getElementById("decoderStrip");
-            const puzzleContainer = document.getElementById("puzzleContainer");
-            const emptyState = document.getElementById("emptyState");
-            const answerContainer = document.getElementById("answerContainer");
-            const revealedText = document.getElementById("revealedText");
-            const secretInput = document.getElementById("secretInput");
-            const revealBtn = document.getElementById("revealBtn");
-            const revealTextSpan = document.getElementById("revealText");
-            const nextWordBtn = document.getElementById("nextWordBtn");
-            const shiftValueDisplay = document.getElementById("shiftValue");
-            const roundIndicator = document.getElementById("roundIndicator");
+        <!-- COLLAPSIBLE SETUP DRAWER -->
+        <aside id="controls"
+            class="setup-drawer is-collapsed absolute top-0 bottom-0 left-0 z-40 bg-card border-r-2 border-line shadow-hard-lg flex flex-col">
 
-            // Initialization
-            lucide.createIcons();
+            <div class="px-4 py-3 border-b-2 border-line bg-surface-muted flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="lock-keyhole" class="w-4 h-4 text-orange"></i>
+                    <span class="font-heading font-bold text-sm uppercase tracking-wider text-ink">Missions &amp; Cipher</span>
+                </div>
+                <button type="button" onclick="toggleControlPanel(true)" aria-label="Close setup drawer"
+                    class="btn-chunky bg-card text-ink rounded-lg w-8 h-8 p-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
 
-            // --- THEME PERSISTENCE ---
-            function initTheme() {
-                const saved = localStorage.getItem('theme_secret-code') || 'light';
-                if (saved === 'dark') {
-                    document.documentElement.classList.add('dark');
-                } else {
-                    document.documentElement.classList.remove('dark');
-                }
-                updateDarkModeIcon();
-            }
-            function updateDarkModeIcon() {
-                const btn = document.getElementById('darkModeBtn');
-                if (!btn) return;
-                const isDark = document.documentElement.classList.contains('dark');
-                btn.innerHTML = isDark
-                    ? `<i data-lucide="sun" class="w-6 h-6 stroke-[3]"></i>`
-                    : `<i data-lucide="moon" class="w-6 h-6 stroke-[3]"></i>`;
-                lucide.createIcons();
-            }
+            <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-5">
 
-            // --- IndexedDB LEGACY READER (Non-destructive migration) ---
-            const DB_NAME = 'SecretCodeDB';
-            const DB_VER = 1;
-            const STATE_STORE = 'game_state';
-            const SETS_STORE = 'word_sets';
-            let setsLib = null;
-            let isHydrating = false;
+                <!-- 1. Saved Message Sets (KlassKitSets) -->
+                <div id="sets-library-slot" class="pb-4 border-b-2 border-dashed border-line-muted"></div>
 
-            async function initDB() {
-                return new Promise((resolve, reject) => {
-                    const req = indexedDB.open(DB_NAME, DB_VER);
-                    req.onupgradeneeded = (e) => {
-                        const db = e.target.result;
-                        if (!db.objectStoreNames.contains(STATE_STORE)) db.createObjectStore(STATE_STORE);
-                        if (!db.objectStoreNames.contains(SETS_STORE)) db.createObjectStore(SETS_STORE, { keyPath: 'id', autoIncrement: true });
-                    };
-                    req.onsuccess = (e) => resolve(e.target.result);
-                    req.onerror = (e) => reject(e.target.error);
-                });
-            }
-            async function dbGet(key) {
-                try {
-                    const db = await initDB();
-                    return new Promise((res) => { const r = db.transaction(STATE_STORE, 'readonly').objectStore(STATE_STORE).get(key); r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
-                } catch(e) { return null; }
-            }
-            async function getAllWordSets() {
-                try {
-                    const db = await initDB();
-                    return new Promise((res) => { const r = db.transaction(SETS_STORE, 'readonly').objectStore(SETS_STORE).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); });
-                } catch(e) { return []; }
-            }
+                <!-- 2. Starter ELT Packs -->
+                <div class="space-y-2 pb-4 border-b-2 border-dashed border-line-muted">
+                    <span class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange"></i> Starter Missions
+                    </span>
+                    <div id="starter-packs-pills" class="flex flex-wrap gap-1.5"></div>
+                </div>
 
-            function parseSecretsList(rawText) {
-                return String(rawText || '').toUpperCase()
-                    .split(/[\n,]+/)
-                    .map((s) => s.replace(/[^A-Z\s]/g, "").trim())
-                    .filter((s) => s.length > 0);
-            }
+                <!-- 3. Shift Setting -->
+                <div class="p-3.5 bg-surface-muted border-2 border-line rounded-2xl space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="key" class="w-3.5 h-3.5 text-orange"></i> Caesar Shift
+                        </span>
+                        <button type="button" onclick="randomizeShift()" class="text-[11px] font-bold text-blue-ink hover:underline">
+                            Randomize
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between bg-card rounded-xl border-2 border-line p-1">
+                        <button type="button" onclick="changeShift(-1)" aria-label="Decrease shift"
+                            class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-pink/15 text-ink">
+                            <i data-lucide="minus" class="w-4 h-4"></i>
+                        </button>
+                        <span id="shiftValue" class="text-xl font-heading font-bold text-ink">3</span>
+                        <button type="button" onclick="changeShift(1)" aria-label="Increase shift"
+                            class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-green/15 text-ink">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
 
-            function getSecretCodeWorkspace() {
-                return {
-                    shift: currentShift,
-                    secrets: Array.isArray(secretList) ? secretList : [],
-                    rawText: secretInput.value,
-                    roundIndex: currentRoundIndex,
-                    updatedAt: Date.now()
-                };
-            }
+                <!-- 4. Secret Messages Input + Bulk Import -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="secretInput" class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="message-square-dashed" class="w-3.5 h-3.5 text-blue"></i> Secret Messages
+                        </label>
+                        <button type="button" onclick="openBulkImportModal()"
+                            class="btn-chunky bg-orange text-on-orange rounded-lg px-2.5 py-1 text-[11px] flex items-center gap-1">
+                            <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i> Bulk Import
+                        </button>
+                    </div>
+                    <textarea id="secretInput" spellcheck="false" rows="5"
+                        class="w-full p-3 bg-canvas text-ink font-mono font-bold text-sm border-2 border-line rounded-xl focus:border-blue outline-none resize-y shadow-inner uppercase"
+                        placeholder="ONE MESSAGE PER LINE&#10;HELLO WORLD&#10;SECRET AGENT"></textarea>
+                    <p class="text-[11px] text-ink-muted">Separate missions by new line or comma (A–Z letters &amp; spaces).</p>
 
-            async function applySecretCodeWorkspace(ws) {
-                isHydrating = true;
-                try {
-                    const src = ws && typeof ws === 'object' ? ws : {};
-                    const parsedShift = Number(src.shift);
-                    if (Number.isFinite(parsedShift) && parsedShift >= 1 && parsedShift <= 25) {
-                        currentShift = parsedShift;
-                    }
-                    const rawText = typeof src.rawText === 'string'
-                        ? src.rawText
-                        : (typeof src.content === 'string'
-                            ? src.content
-                            : (Array.isArray(src.secrets) ? src.secrets.join('\n') : ''));
-                    secretInput.value = rawText;
+                    <div class="flex gap-2">
+                        <button type="button" onclick="setSecret()"
+                            class="flex-1 btn-chunky bg-blue text-on-blue py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i> UPDATE MISSION
+                        </button>
+                        <button type="button" onclick="clearGame()"
+                            class="btn-chunky bg-surface-muted text-pink-ink py-2.5 px-3 rounded-xl text-xs" title="Clear All">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
 
-                    const list = Array.isArray(src.secrets) && src.secrets.length > 0
-                        ? src.secrets
-                        : parseSecretsList(rawText);
-                    secretList = list;
-                    currentRoundIndex = secretList.length > 0
-                        ? Math.max(0, Math.min(Number(src.roundIndex ?? 0), secretList.length - 1))
-                        : -1;
+        <!-- MAIN STAGE -->
+        <main class="flex-1 h-full flex flex-col overflow-hidden max-w-7xl mx-auto w-full p-3 sm:p-5 gap-3 sm:gap-4">
 
-                    renderDecoder();
-                    if (secretList.length > 0) {
-                        loadRound();
-                    } else {
-                        renderEmptyState();
-                    }
-                    if (typeof updateNavControls === 'function') updateNavControls();
-                } finally {
-                    isHydrating = false;
-                }
-            }
-
-            // --- State Persistence (KlassKitSets local-first + cloud) ---
-            function saveState() {
-                if (!isHydrating && setsLib) setsLib.markDirty();
-            }
-
-            async function loadState() {
-                await requireAuth();
-
-                if (window.KlassKitSets && typeof window.KlassKitSets.create === 'function') {
-                    setsLib = window.KlassKitSets.create({
-                        id: 'secret-code',
-                        appId: 'secret-code',
-                        title: 'Saved Message Sets',
-                        accentColor: 'orange',
-                        unitLabel: 'message set',
-                        unitLabelPlural: 'message sets',
-                        untitledLabel: 'Untitled Mission',
-                        unsavedSessionLabel: 'Unsaved Mission',
-                        mountBar: '#sets-library-slot',
-                        enableCtrlS: true,
-                        storageKey: 'kk_secret_code_ws',
-                        libraryKey: 'kk_secret_code_sets',
-                        metaKey: 'kk_secret_code_meta',
-                        cloudToolKey: 'secret_code',
-                        useToolSetsTable: true,
-                        getWorkspace: getSecretCodeWorkspace,
-                        serializeSet: (ws) => ({
-                            content: String(ws.rawText || (ws.secrets || []).join('\n')),
-                            shift: ws.shift ?? 3,
-                            secrets: Array.isArray(ws.secrets) && ws.secrets.length ? ws.secrets : parseSecretsList(ws.rawText)
-                        }),
-                        deserializeSet: (rec) => {
-                            const rawText = String(rec.content ?? rec.rawText ?? (Array.isArray(rec.secrets) ? rec.secrets.join('\n') : ''));
-                            const secrets = Array.isArray(rec.secrets) && rec.secrets.length ? rec.secrets : parseSecretsList(rawText);
-                            return {
-                                shift: rec.shift ?? currentShift,
-                                rawText,
-                                secrets,
-                                roundIndex: 0
-                            };
-                        },
-                        getSetMeta: (s) => {
-                            const raw = String(s.content ?? s.rawText ?? (Array.isArray(s.secrets) ? s.secrets.join('\n') : ''));
-                            const count = raw.split(/[\n,]+/).map(x => x.trim()).filter(Boolean).length;
-                            return `${count} messages`;
-                        },
-                        isWorkspacePristine: (ws) => !String(ws?.rawText || '').trim() && (!ws?.secrets || ws.secrets.length === 0),
-                        applyWorkspace: applySecretCodeWorkspace,
-                        createBlankWorkspace: async () => {
-                            isHydrating = true;
-                            try {
-                                secretList = [];
-                                currentRoundIndex = -1;
-                                secretInput.value = '';
-                                resetRevealState(true);
-                                renderEmptyState();
-                                updateNavControls();
-                            } finally {
-                                isHydrating = false;
-                            }
-                        },
-                        legacyImport: async () => {
-                            const [localState, wordSets] = await Promise.all([dbGet('caesarState'), getAllWordSets()]);
-                            const sets = (Array.isArray(wordSets) ? wordSets : []).map((s, idx) => ({
-                                id: s.id !== undefined ? `legacy_sc_${s.id}` : `legacy_sc_idx_${idx}`,
-                                title: s.name || 'Untitled Mission',
-                                name: s.name || 'Untitled Mission',
-                                content: String(s.content || ''),
-                                secrets: parseSecretsList(s.content || ''),
-                                createdAt: s.createdAt || Date.now(),
-                                updated: s.createdAt || Date.now(),
-                                updatedAt: s.createdAt || Date.now()
-                            }));
-                            let workspace = null;
-                            if (localState && typeof localState === 'object') {
-                                const secrets = Array.isArray(localState.secrets) ? localState.secrets : [];
-                                workspace = {
-                                    shift: localState.shift ?? 3,
-                                    secrets,
-                                    rawText: secrets.join('\n'),
-                                    roundIndex: localState.roundIndex ?? 0,
-                                    updatedAt: Date.now()
-                                };
-                            }
-                            return { sets, workspace };
-                        },
-                        parseCloudPayload: (raw) => {
-                            if (!raw || typeof raw !== 'object') return {};
-                            if (Array.isArray(raw.sets) || raw.workspace || raw.meta || raw.deletedIds) {
-                                return {
-                                    workspace: raw.workspace || (raw.secrets ? { shift: raw.shift ?? 3, secrets: raw.secrets, rawText: raw.secrets.join('\n'), roundIndex: raw.roundIndex ?? 0 } : null),
-                                    sets: Array.isArray(raw.sets) ? raw.sets : [],
-                                    meta: raw.meta,
-                                    deletedIds: raw.deletedIds
-                                };
-                            }
-                            if (Array.isArray(raw.secrets) || raw.shift !== undefined) {
-                                const secrets = Array.isArray(raw.secrets) ? raw.secrets : [];
-                                return {
-                                    workspace: {
-                                        shift: raw.shift ?? 3,
-                                        secrets,
-                                        rawText: secrets.join('\n'),
-                                        roundIndex: raw.roundIndex ?? 0,
-                                        updatedAt: 0
-                                    }
-                                };
-                            }
-                            return {};
-                        },
-                        buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
-                            const base = {
-                                workspace,
-                                meta,
-                                deletedIds,
-                                shift: workspace?.shift ?? 3,
-                                secrets: Array.isArray(workspace?.secrets) ? workspace.secrets : [],
-                                roundIndex: workspace?.roundIndex ?? 0
-                            };
-                            if (!useToolSetsTable) base.sets = sets;
-                            return base;
-                        }
-                    });
-
-                    isHydrating = true;
-                    try {
-                        const boot = setsLib.initLocal();
-                        if (boot && boot.workspace) {
-                            await applySecretCodeWorkspace(boot.workspace);
-                        } else {
-                            renderDecoder();
-                            renderEmptyState();
-                        }
-                        setsLib.renderBar();
-                        await setsLib.runLegacyImport();
-                        await setsLib.syncFromCloud();
-                    } finally {
-                        isHydrating = false;
-                    }
-                } else {
-                    renderDecoder();
-                    renderEmptyState();
-                }
-
-                if (window.innerWidth < 768 && secretList.length === 0) {
-                    toggleControlPanel(false);
-                } else if (window.innerWidth < 768 && secretList.length > 0) {
-                    toggleControlPanel(true);
-                }
-            }
-
-            function clearGame() {
-                isHydrating = true;
-                try {
-                    secretList = [];
-                    currentRoundIndex = -1;
-                    secretInput.value = "";
-                    resetRevealState(true);
-                    renderEmptyState();
-                    updateNavControls();
-                } finally {
-                    isHydrating = false;
-                }
-                if (setsLib) {
-                    setsLib.detachActiveSet();
-                    setsLib.markDirty({ immediateCloud: true });
-                }
-            }
-
-            function toggleDarkMode() {
-                const isDark = document.documentElement.classList.toggle("dark");
-                localStorage.setItem('theme_secret-code', isDark ? 'dark' : 'light');
-                updateDarkModeIcon();
-            }
-
-            function toggleDecoder() {
-                isDecoderKeyVisible = !isDecoderKeyVisible;
-                const btn = document.getElementById("toggleDecoderBtn");
-
-                if (isDecoderKeyVisible) {
-                    decoderContent.style.maxHeight =
-                        decoderContent.scrollHeight + "px";
-                    decoderContent.classList.remove(
-                        "opacity-0",
-                        "scale-y-0",
-                        "mb-[-100px]",
-                    );
-                    btn.innerHTML = `<i data-lucide="eye-off" class="w-5 h-5 stroke-[3]"></i> <span>Hide Key</span>`;
-                } else {
-                    decoderContent.style.maxHeight = "0px";
-                    decoderContent.classList.add(
-                        "opacity-0",
-                        "scale-y-0",
-                        "mb-[-100px]",
-                    );
-                    btn.innerHTML = `<i data-lucide="eye" class="w-5 h-5 stroke-[3]"></i> <span>Show Key</span>`;
-                }
-                lucide.createIcons();
-            }
-
-            function showCustomAlert(msg) {
-                document.getElementById("alertMessage").textContent = msg;
-                const alertModal = document.getElementById("alertModal");
-                const alertContent = document.getElementById("alertContent");
-                alertModal.classList.remove("hidden");
-                void alertModal.offsetWidth;
-                alertModal.classList.remove("opacity-0");
-                alertContent.classList.remove("scale-95");
-                alertContent.classList.add("scale-100");
-            }
-
-            function closeCustomAlert() {
-                const alertModal = document.getElementById("alertModal");
-                const alertContent = document.getElementById("alertContent");
-                alertModal.classList.add("opacity-0");
-                alertContent.classList.remove("scale-100");
-                alertContent.classList.add("scale-95");
-                setTimeout(() => alertModal.classList.add("hidden"), 300);
-            }
-
-            // --- Game Functions ---
-
-            function getCipherLetter(char, shift) {
-                const idx = alphabet.indexOf(char);
-                if (idx === -1) return char;
-                return alphabet[(idx + shift) % 26];
-            }
-
-            function renderDecoder() {
-                decoderStrip.innerHTML = "";
-                if (shiftValueDisplay) shiftValueDisplay.textContent = currentShift;
-                if (document.getElementById("shiftValueQuick")) document.getElementById("shiftValueQuick").textContent = currentShift;
-                if (document.getElementById("shiftValueModal")) document.getElementById("shiftValueModal").textContent = currentShift;
-
-                const row1 = document.createElement("div");
-                row1.className = "flex w-full gap-1 sm:gap-2 justify-center";
-
-                const row2 = document.createElement("div");
-                row2.className = "flex w-full gap-1 sm:gap-2 justify-center";
-
-                for (let i = 0; i < alphabet.length; i++) {
-                    const plainChar = alphabet[i];
-                    const cipherChar = getCipherLetter(plainChar, currentShift);
-
-                    const card = document.createElement("div");
-                    card.className =
-                        "flex flex-col border-[1.5px] sm:border-2 border-brand-dark dark:border-slate-400 rounded-md sm:rounded-lg shadow-brutal-sm overflow-hidden flex-1 max-w-[3rem]";
-
-                    card.innerHTML = `
-                        <div class="w-full h-8 sm:h-10 bg-brand-pink text-white flex items-center justify-center font-black font-heading text-sm sm:text-xl border-b-[1.5px] sm:border-b-2 border-brand-dark dark:border-slate-400">
-                            ${cipherChar}
+            <!-- Master Decoder Key Strip -->
+            <div id="decoderContent" class="decoder-panel shrink-0" style="max-height: 260px;">
+                <div class="glass-surface overflow-hidden">
+                    <div class="bg-surface-muted border-b-2 border-line px-4 py-1.5 flex justify-between items-center gap-2">
+                        <div class="flex items-center gap-2 font-heading text-xs font-bold uppercase tracking-widest text-ink">
+                            <i data-lucide="key" class="w-3.5 h-3.5 text-orange"></i>
+                            <span>Master Decoder Key</span>
+                            <span class="hidden sm:inline text-[10px] font-semibold text-ink-muted normal-case tracking-normal">(Top = Cipher, Bottom = Plain)</span>
                         </div>
-                        <div class="w-full h-8 sm:h-10 bg-brand-orange text-brand-dark flex items-center justify-center font-black font-heading text-sm sm:text-xl">
-                            ${plainChar}
+                        <div class="flex items-center gap-1.5 text-xs font-heading font-bold">
+                            <span class="text-ink-muted">Shift:</span>
+                            <span id="shiftValueModal" class="text-orange-ink">3</span>
                         </div>
-                    `;
+                    </div>
+                    <div id="decoderStrip" class="flex flex-col p-2 sm:p-2.5 gap-1.5 bg-canvas w-full">
+                        <!-- Populated by script.js -->
+                    </div>
+                </div>
+            </div>
 
-                    if (i < 13) {
-                        row1.appendChild(card);
-                    } else {
-                        row2.appendChild(card);
-                    }
-                }
+            <!-- Puzzle Display -->
+            <div class="flex-1 min-h-0 relative flex flex-col items-center justify-center overflow-y-auto custom-scrollbar p-2 sm:p-4">
 
-                decoderStrip.appendChild(row1);
-                decoderStrip.appendChild(row2);
-                saveState();
-            }
+                <!-- Empty State -->
+                <div id="emptyState" class="glass-surface max-w-lg w-full p-6 sm:p-8 text-center space-y-5 animate-pop-in">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center -rotate-3">
+                        <i data-lucide="lock" class="w-8 h-8"></i>
+                    </div>
+                    <div class="space-y-1.5">
+                        <h2 class="font-heading text-2xl font-bold uppercase text-ink">Vault is Empty</h2>
+                        <p class="text-sm font-semibold text-ink-muted">
+                            Pick a starter mission below or open <strong>Setup</strong> to write your own secret messages!
+                        </p>
+                    </div>
+                    <div id="empty-starter-pills" class="flex flex-wrap justify-center gap-2"></div>
+                    <div class="flex justify-center pt-1">
+                        <button type="button" onclick="toggleControlPanel(false)"
+                            class="btn-chunky bg-card text-ink px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5">
+                            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-orange"></i> Open Setup &amp; Sets
+                        </button>
+                    </div>
+                </div>
 
-            function changeShift(amount) {
-                currentShift = (currentShift + amount + 26) % 26;
-                if (currentShift === 0) currentShift = amount > 0 ? 1 : 25;
-                renderDecoder();
-                if (secretList.length > 0 && currentRoundIndex >= 0) {
-                    renderPuzzle(secretList[currentRoundIndex]);
-                }
-            }
+                <!-- Puzzle Tiles Container -->
+                <div id="puzzleContainer" class="flex flex-wrap justify-center gap-x-5 sm:gap-x-8 gap-y-8 w-full transition-opacity duration-200 pb-16">
+                    <!-- Populated by script.js -->
+                </div>
 
-            async function setSecret() {
-                const rawInput = secretInput.value.toUpperCase();
-                const newList = rawInput
-                    .split(/[\n,]+/)
-                    .map((s) => s.replace(/[^A-Z\s]/g, "").trim())
-                    .filter((s) => s.length > 0);
+                <!-- Solution Overlay -->
+                <div id="answerContainer" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 transition-all duration-300 opacity-0 scale-90 z-30 w-[90%] max-w-2xl pointer-events-none">
+                    <div class="relative bg-orange text-on-orange border-4 border-line px-6 py-8 sm:py-10 rounded-3xl shadow-hard-lg text-center break-words rotate-1">
+                        <span class="absolute -top-4 left-1/2 -translate-x-1/2 bg-card text-ink border-2 border-line text-xs font-heading font-bold px-4 py-1 rounded-xl uppercase tracking-widest shadow-hard-xs">
+                            Decoded Solution
+                        </span>
+                        <span id="revealedText" class="text-3xl sm:text-5xl md:text-6xl font-heading font-bold tracking-widest leading-tight"></span>
+                    </div>
+                </div>
+            </div>
 
-                if (newList.length === 0) {
-                    await showAlertModal("Please enter at least one secret message!", { title: "Input Required", icon: "alert-circle", iconColor: "orange" });
-                    return;
-                }
+            <!-- Bottom Stage Action Bar -->
+            <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex items-center gap-2">
+                    <button type="button" id="prevWordBtn" onclick="changeRound(-1)" disabled title="Previous Mission (Left Arrow)"
+                        class="btn-chunky bg-card text-ink rounded-xl px-3.5 py-2.5 text-xs sm:text-sm flex items-center gap-1.5">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">PREV</span>
+                    </button>
+                    <button type="button" id="speakBtn" onclick="speakSolution()" disabled title="Speak Decoded Message (S)"
+                        class="btn-chunky bg-card text-ink rounded-xl px-3.5 py-2.5 text-xs sm:text-sm flex items-center gap-1.5">
+                        <i data-lucide="volume-2" class="w-4 h-4 text-orange"></i>
+                        <span class="hidden sm:inline">SPEAK</span>
+                    </button>
+                </div>
 
-                secretList = newList;
-                currentRoundIndex = 0;
-                renderDecoder();
-                loadRound();
+                <div class="flex items-center gap-2">
+                    <button type="button" id="hintBtn" onclick="revealHintLetter()" disabled title="Reveal One Letter (H)"
+                        class="btn-chunky bg-card text-blue-ink rounded-xl px-3.5 py-2.5 text-xs sm:text-sm flex items-center gap-1.5">
+                        <i data-lucide="lightbulb" class="w-4 h-4"></i>
+                        <span>HINT</span>
+                    </button>
 
-                if (window.innerWidth < 768) {
-                    toggleControlPanel(true);
-                }
-            }
+                    <button type="button" id="revealBtn" onclick="toggleReveal()" disabled title="Reveal / Hide Answer (R)"
+                        class="btn-chunky bg-pink text-on-pink rounded-xl px-5 py-2.5 text-xs sm:text-sm flex items-center gap-1.5">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                        <span id="revealText">REVEAL</span>
+                    </button>
 
-            function renderEmptyState() {
-                emptyState.classList.remove("hidden");
-                puzzleContainer.innerHTML = "";
-                revealBtn.disabled = true;
-                revealBtn.classList.add("opacity-50", "pointer-events-none");
-                updateNavControls();
-            }
+                    <button type="button" id="nextWordBtn" onclick="nextWord()" title="Next Mission (Right Arrow)"
+                        class="hidden btn-chunky bg-green text-on-green rounded-xl px-5 py-2.5 text-xs sm:text-sm flex items-center gap-1.5">
+                        <span>NEXT</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
 
-            function loadRound() {
-                if (secretList.length === 0) return;
-                emptyState.classList.add("hidden");
-                resetRevealState(true);
-                renderPuzzle(secretList[currentRoundIndex]);
-                updateNavControls();
+</body>
 
-                revealBtn.disabled = false;
-                revealBtn.classList.remove("opacity-50", "pointer-events-none");
-                saveState();
-            }
-
-            function changeRound(delta) {
-                const newIndex = currentRoundIndex + delta;
-                if (newIndex >= 0 && newIndex < secretList.length) {
-                    currentRoundIndex = newIndex;
-                    loadRound();
-                }
-            }
-
-            function nextWord() {
-                if (currentRoundIndex < secretList.length - 1) changeRound(1);
-            }
-
-            function updateNavControls() {
-                if (secretList.length > 0) {
-                    roundIndicator.innerHTML = `<span class="text-brand-dark dark:text-white">${currentRoundIndex + 1}</span> / ${secretList.length}`;
-                } else {
-                    roundIndicator.textContent = "WAITING";
-                }
-
-                if (
-                    secretList.length > 1 &&
-                    currentRoundIndex < secretList.length - 1
-                ) {
-                    nextWordBtn.classList.remove("hidden");
-                } else {
-                    nextWordBtn.classList.add("hidden");
-                }
-            }
-
-            function renderPuzzle(text) {
-                puzzleContainer.innerHTML = "";
-                puzzleContainer.style.opacity = "0";
-
-                setTimeout(() => {
-                    puzzleContainer.style.opacity = "1";
-                    const words = text.split(" ");
-
-                    words.forEach((word) => {
-                        const wordDiv = document.createElement("div");
-                        wordDiv.className =
-                            "flex gap-2 sm:gap-3 flex-wrap justify-center";
-
-                        for (let char of word) {
-                            const encryptedChar = getCipherLetter(
-                                char,
-                                currentShift,
-                            );
-                            const charDiv = document.createElement("div");
-                            charDiv.className =
-                                "flex flex-col items-center gap-2 animate-pop";
-
-                            charDiv.innerHTML = `
-                            <div class="relative group z-10">
-                                <div class="w-12 h-14 sm:w-16 sm:h-20 md:w-20 md:h-24 bg-white dark:bg-slate-700 text-brand-dark dark:text-white rounded-xl shadow-brutal border-[3px] border-brand-dark dark:border-slate-400 flex items-center justify-center text-3xl sm:text-4xl md:text-5xl font-black font-heading transition-transform hover:-translate-y-1 hover:rotate-1">
-                                    ${encryptedChar}
-                                </div>
-                            </div>
-                            <div class="w-10 h-3 sm:w-14 sm:h-4 md:w-16 md:h-5 border-[3px] border-dashed border-brand-dark/20 dark:border-slate-400/40 rounded-md mt-[-8px] z-0"></div>
-                            `;
-                            wordDiv.appendChild(charDiv);
-                        }
-                        puzzleContainer.appendChild(wordDiv);
-                    });
-                }, 50);
-                revealedText.textContent = text;
-            }
-
-            function toggleReveal() {
-                if (secretList.length === 0) return;
-                isRevealed = !isRevealed;
-
-                if (isRevealed) {
-                    answerContainer.classList.remove("hidden");
-                    void answerContainer.offsetWidth;
-                    answerContainer.classList.remove("opacity-0", "scale-90");
-                    answerContainer.classList.add("opacity-100", "scale-100");
-
-                    puzzleContainer.classList.add("blur-sm", "opacity-40");
-
-                    revealTextSpan.textContent = "HIDE";
-                    revealBtn.classList.replace(
-                        "bg-brand-pink",
-                        "bg-slate-600",
-                    );
-                    fireConfetti();
-                } else {
-                    resetRevealState(false);
-                }
-            }
-
-            function resetRevealState(instant = false) {
-                isRevealed = false;
-                const canvas = document.getElementById("confettiCanvas");
-                canvas.classList.add("hidden");
-
-                puzzleContainer.classList.remove("blur-sm", "opacity-40");
-
-                if (instant) {
-                    answerContainer.classList.add("hidden");
-                    answerContainer.classList.remove(
-                        "opacity-100",
-                        "scale-100",
-                    );
-                    answerContainer.classList.add("opacity-0", "scale-90");
-                } else {
-                    answerContainer.classList.remove(
-                        "opacity-100",
-                        "scale-100",
-                    );
-                    answerContainer.classList.add("opacity-0", "scale-90");
-                    setTimeout(() => {
-                        if (!isRevealed)
-                            answerContainer.classList.add("hidden");
-                    }, 300);
-                }
-                revealTextSpan.textContent = "REVEAL";
-                revealBtn.classList.replace("bg-slate-600", "bg-brand-pink");
-            }
-
-            // --- Layout Controls ---
-
-            function toggleControlPanel(forceHide = false) {
-                const controls = document.getElementById("controls");
-                const isCurrentlyHidden =
-                    window.innerWidth >= 768
-                        ? controls.classList.contains("hidden-panel-desktop")
-                        : controls.classList.contains("hidden-panel-mobile");
-
-                if (forceHide || !isCurrentlyHidden) {
-                    controls.classList.add(
-                        "hidden-panel-mobile",
-                        "hidden-panel-desktop",
-                    );
-                } else {
-                    controls.classList.remove(
-                        "hidden-panel-mobile",
-                        "hidden-panel-desktop",
-                    );
-                }
-            }
-
-            window.addEventListener("resize", () => {
-                const controls = document.getElementById("controls");
-                if (window.innerWidth >= 768) {
-                    controls.classList.remove("hidden-panel-mobile");
-                } else {
-                    controls.classList.remove("hidden-panel-desktop");
-                }
-            });
-
-            // --- Confetti ---
-            function fireConfetti() {
-                const canvas = document.getElementById("confettiCanvas");
-                const ctx = canvas.getContext("2d");
-                canvas.width = window.innerWidth;
-                canvas.height = window.innerHeight;
-                canvas.classList.remove("hidden");
-                const particles = [];
-                const colors = ["#FF6B95", "#FF8C42", "#00E676", "#2979FF"];
-                for (let i = 0; i < 150; i++) {
-                    particles.push({
-                        x: canvas.width / 2,
-                        y: canvas.height / 2,
-                        vx: (Math.random() - 0.5) * 25,
-                        vy: (Math.random() - 0.5) * 25,
-                        size: Math.random() * 10 + 6,
-                        color: colors[
-                            Math.floor(Math.random() * colors.length)
-                        ],
-                        life: 150,
-                    });
-                }
-                function animate() {
-                    if (!isRevealed) {
-                        canvas.classList.add("hidden");
-                        return;
-                    }
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
-                    let active = false;
-                    particles.forEach((p) => {
-                        if (p.life > 0) {
-                            active = true;
-                            p.x += p.vx;
-                            p.y += p.vy;
-                            p.vy += 0.5;
-                            p.vx *= 0.95;
-                            p.life--;
-                            p.size *= 0.96;
-                            ctx.fillStyle = p.color;
-                            ctx.beginPath();
-                            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                            ctx.fill();
-                            ctx.strokeStyle = "#1e293b";
-                            ctx.lineWidth = 2;
-                            ctx.stroke();
-                        }
-                    });
-                    if (active) requestAnimationFrame(animate);
-                    else canvas.classList.add("hidden");
-                }
-                animate();
-            }
-
-            // --- INITIALIZATION ---
-            decoderContent.style.maxHeight = "500px"; // initial open state
-            initTheme();
-            loadState(); // calls the new async loadState at line 733
-
-            // Auto-save textarea on input (debounced)
-            let inputTimeout;
-            secretInput.addEventListener('input', () => {
-                if (inputTimeout) clearTimeout(inputTimeout);
-                inputTimeout = setTimeout(() => {
-                    saveState();
-                }, 1000);
-            });
-        </script>
-    </body>
 </html>

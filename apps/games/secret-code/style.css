@@ -1,0 +1,144 @@
+/* ============================================
+   SECRET CODE — STYLES
+   Token-aligned with KlassKit Hub (10 Themes + Dark Mode)
+   ============================================ */
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+/* --- Glassmorphic Surfaces --- */
+.glass-topbar {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 3px solid var(--border-primary);
+}
+
+.glass-surface {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 3px solid var(--border-primary);
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-xl);
+}
+
+.dark .glass-surface {
+  background: rgb(var(--surface-card-rgb) / 0.88);
+}
+
+/* Subtle grid backdrop */
+.stage-grid-bg {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--text-primary) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--text-primary) 7%, transparent) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Collapsible Setup Drawer */
+.setup-drawer {
+  width: min(26rem, 92vw);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+
+.setup-drawer.is-collapsed {
+  transform: translateX(-105%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Decoder Strip Collapse */
+.decoder-panel {
+  transition: max-height 0.28s ease, opacity 0.22s ease, margin 0.22s ease;
+  overflow: hidden;
+}
+
+.decoder-panel.is-hidden-key {
+  max-height: 0 !important;
+  opacity: 0;
+  margin-bottom: 0 !important;
+  pointer-events: none;
+}
+
+/* Interactive Decode Slot */
+.decode-input {
+  width: 2.75rem;
+  height: 2.5rem;
+  text-align: center;
+  font-family: "Fredoka", sans-serif;
+  font-weight: 700;
+  font-size: 1.25rem;
+  text-transform: uppercase;
+  border-radius: 0.75rem;
+  border: 2.5px dashed var(--border-ink);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+
+@media (min-width: 640px) {
+  .decode-input {
+    width: 3.5rem;
+    height: 3rem;
+    font-size: 1.5rem;
+  }
+}
+
+.decode-input:focus {
+  border-style: solid;
+  border-color: var(--color-blue);
+  transform: translateY(-2px);
+}
+
+.decode-input.is-correct {
+  border-style: solid;
+  border-color: var(--color-green);
+  background: color-mix(in srgb, var(--color-green) 18%, var(--surface-card));
+}
+
+.decode-input.is-wrong {
+  border-style: solid;
+  border-color: var(--color-pink);
+  background: color-mix(in srgb, var(--color-pink) 16%, var(--surface-card));
+  animation: shake 0.35s ease;
+}
+
+/* Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-muted) 35%, transparent);
+  border-radius: 999px;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.94) translateY(6px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.animate-pop-in {
+  animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
