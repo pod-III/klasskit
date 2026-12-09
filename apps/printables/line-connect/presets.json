@@ -1,0 +1,125 @@
+[
+  {
+    "id": "lc_a1_classroom",
+    "level": "A1",
+    "title": "Classroom Objects — Picture to Word",
+    "colCount": 2,
+    "subtitle": "Draw a line from each picture to the matching word.",
+    "chains": [
+      ["pencil picture", "pencil"],
+      ["eraser picture", "eraser"],
+      ["ruler picture", "ruler"],
+      ["book picture", "book"],
+      ["backpack picture", "backpack"],
+      ["scissors picture", "scissors"],
+      ["glue picture", "glue"],
+      ["crayon picture", "crayon"]
+    ]
+  },
+  {
+    "id": "lc_a1_colors",
+    "level": "A1",
+    "title": "Colors — Word to Word",
+    "colCount": 2,
+    "subtitle": "Match each English color word to the same color written differently.",
+    "chains": [
+      ["red", "color of a tomato"],
+      ["blue", "color of the sky"],
+      ["green", "color of grass"],
+      ["yellow", "color of the sun"],
+      ["black", "color of night"],
+      ["white", "color of snow"],
+      ["orange", "color of a carrot"],
+      ["purple", "color of grapes"]
+    ]
+  },
+  {
+    "id": "lc_a2_family",
+    "level": "A2",
+    "title": "Family Members — Description to Word",
+    "colCount": 2,
+    "subtitle": "Draw lines from each family description to the correct family member.",
+    "chains": [
+      ["Your mother's mother", "grandmother"],
+      ["Your father's son", "brother"],
+      ["Your sister's daughter", "niece"],
+      ["Your uncle's wife", "aunt"],
+      ["Your grandmother's husband", "grandfather"],
+      ["Your brother's son", "nephew"],
+      ["Your mother's sister", "aunt"],
+      ["Your parents' child", "sibling"]
+    ]
+  },
+  {
+    "id": "lc_b1_irregular_verbs",
+    "level": "B1",
+    "title": "Irregular Verbs — Base to Past Simple",
+    "colCount": 2,
+    "subtitle": "Draw a line from each base verb to its past simple form.",
+    "chains": [
+      ["eat", "ate"],
+      ["do", "did"],
+      ["go", "went"],
+      ["have", "had"],
+      ["make", "made"],
+      ["see", "saw"],
+      ["take", "took"],
+      ["buy", "bought"],
+      ["bring", "brought"],
+      ["teach", "taught"],
+      ["catch", "caught"],
+      ["think", "thought"]
+    ]
+  },
+  {
+    "id": "lc_b1_verb_forms",
+    "level": "B1",
+    "title": "Irregular Verbs — Triple Connection",
+    "colCount": 3,
+    "subtitle": "Connect all three verb forms: Base -> Past Simple -> Past Participle.",
+    "chains": [
+      ["eat", "ate", "eaten"],
+      ["do", "did", "done"],
+      ["go", "went", "gone"],
+      ["make", "made", "made"],
+      ["see", "saw", "seen"],
+      ["take", "took", "taken"],
+      ["write", "wrote", "written"],
+      ["speak", "spoke", "spoken"]
+    ]
+  },
+  {
+    "id": "lc_b2_professions",
+    "level": "B2",
+    "title": "Professions — Job to Workplace",
+    "colCount": 2,
+    "subtitle": "Match each profession to the place where they usually work.",
+    "chains": [
+      ["doctor", "hospital"],
+      ["teacher", "school"],
+      ["chef", "restaurant"],
+      ["pilot", "airport"],
+      ["farmer", "farm"],
+      ["mechanic", "garage"],
+      ["surgeon", "operating room"],
+      ["architect", "construction site"]
+    ]
+  },
+  {
+    "id": "lc_c1_word_families",
+    "level": "C1",
+    "title": "Word Families — Adjective to Noun to Verb",
+    "colCount": 3,
+    "subtitle": "Connect each word family across its three forms.",
+    "chains": [
+      ["success", "successful", "succeed"],
+      ["production", "productive", "produce"],
+      ["decision", "decisive", "decide"],
+      ["creation", "creative", "create"],
+      ["education", "educational", "educate"],
+      ["invention", "inventive", "invent"],
+      ["imagination", "imaginative", "imagine"],
+      ["information", "informative", "inform"]
+    ]
+  }
+]

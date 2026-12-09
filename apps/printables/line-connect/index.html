@@ -1,0 +1,2228 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Line Connect — Free Printable ESL Worksheet Maker | KlassKit</title>
+    <meta name="description" content="Build 2-column, triple, quadruple, or up-to-6-column line-matching worksheets with text and picture clues — Free printable A4 ESL worksheet generator for…">
+    <link rel="canonical" href="https://klasskit.fun/apps/printables/line-connect/index.html">
+    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+    <!-- Apply the saved theme before first paint (syncs with KlassKit Hub) -->
+    <script>
+        (function () {
+            function readTheme(key) {
+                try {
+                    var raw = localStorage.getItem(key);
+                    if (raw == null) return null;
+                    try { return JSON.parse(raw); } catch (e) { return raw; }
+                } catch (e) { return null; }
+            }
+            function syncTheme() {
+                var toolTheme = readTheme('theme_line-connect') || readTheme('klasskit-theme');
+                var hubTheme = readTheme('theme_hub');
+                var isDark = toolTheme
+                    ? toolTheme === 'dark'
+                    : hubTheme
+                        ? hubTheme === 'dark'
+                        : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                document.documentElement.classList.toggle('dark', isDark);
+            }
+            syncTheme();
+            window.addEventListener('storage', function (e) {
+                if (e.key === 'theme_hub' || e.key === 'theme_line-connect' || e.key === 'klasskit-theme') {
+                    syncTheme();
+                }
+            });
+        })();
+    </script>
+
+    <!-- Supabase Auth & Cloud Persistence -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script src="/supabase.js"></script>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;800&display=swap" rel="stylesheet">
+
+    <!-- Libraries -->
+    <script src="https://unpkg.com/lucide@1.16.0"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+    <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/media-input.js"></script>
+    <script src="../../../components/sets-library.js"></script>
+
+    <!-- Shared KlassKit Styles -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+    <link rel="stylesheet" href="../../../css/base.css" />
+    <link rel="stylesheet" href="../../../css/components.css" />
+    <link rel="stylesheet" href="../../../css/klasskit-print.css" />
+
+    <style>
+        /* ---------- Theme tokens (unified with Word Snake, Crossword & Word Search) ---------- */
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: rgba(255, 255, 255, 0.88);
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border-primary: #1e293b;
+            --border-secondary: rgba(148, 163, 184, 0.7);
+            --accent-blue: #1ea7fd;
+            --accent-pink: #ff4785;
+            --accent-green: #00d063;
+            --accent-orange: #ff7e33;
+            --shadow-color: rgba(15, 23, 42, 0.16);
+            --line: #1e293b;
+            --ink: #1e293b;
+            --surface: #ffffff;
+            --card-bg: #ffffff;
+            --muted: #64748b;
+            --shadow: rgba(15, 23, 42, 0.16);
+        }
+
+        .dark {
+            --bg-primary: #020617;
+            --bg-secondary: rgba(15, 23, 42, 0.85);
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --border-primary: #64748b;
+            --border-secondary: rgba(100, 116, 139, 0.45);
+            --shadow-color: #000000;
+            --line: #64748b;
+            --ink: #f8fafc;
+            --surface: #0f172a;
+            --card-bg: #1e293b;
+            --muted: #94a3b8;
+            --shadow: #000000;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        :focus-visible {
+            outline: 3px solid #1ea7fd;
+            outline-offset: 2px;
+        }
+
+        @media (max-width: 768px) {
+            body { padding-bottom: 0 !important; }
+        }
+
+        /* --- GLASSMORPHIC SOFT-BRUTALISM COMPONENTS --- */
+        .glass-panel {
+            background: var(--bg-secondary);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        .game-console {
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 2px solid var(--border-secondary);
+            border-radius: 1.5rem;
+            box-shadow: 6px 6px 0px var(--shadow-color);
+            display: flex;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .dark .game-console {
+            background: rgba(15, 23, 42, 0.82);
+            border-color: var(--border-primary);
+            box-shadow: 6px 6px 0px var(--shadow-color);
+        }
+
+        :where(.btn-chunky) {
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform: translateY(0);
+            position: relative;
+            border: 1px solid var(--border-secondary);
+            box-shadow: 4px 4px 0 var(--shadow-color);
+        }
+
+        .btn-chunky {
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        :where(.dark .btn-chunky) {
+            border-color: var(--border-primary);
+            box-shadow: 4px 4px 0 var(--shadow-color);
+        }
+
+        .btn-chunky:hover:not(:disabled) {
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0 var(--shadow-color);
+            filter: brightness(105%);
+        }
+
+        .btn-chunky:active:not(:disabled) {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0 var(--shadow-color) !important;
+        }
+
+        .btn-chunky:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* --- SEGMENTED TOGGLE CARDS --- */
+        .seg { position: relative; display: block; }
+        .seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
+        .seg span {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            padding: 0.48rem 0.35rem;
+            font-family: 'Nunito', sans-serif;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            user-select: none;
+            color: var(--text-secondary);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-secondary);
+            border-radius: 0.75rem;
+            box-shadow: 2px 2px 0 var(--shadow-color);
+            transition: all 0.15s ease;
+        }
+
+        .dark .seg span {
+            border-color: var(--border-primary);
+        }
+
+        .seg:hover input:not(:checked) + span {
+            transform: translateY(-1px);
+            color: var(--ink);
+        }
+
+        .seg input:checked + span {
+            background: var(--accent-blue);
+            color: #ffffff;
+            border-color: var(--accent-blue);
+            box-shadow: 1px 1px 0 var(--shadow-color);
+            transform: translateY(1px);
+        }
+
+        .seg input:focus-visible + span {
+            outline: 3px solid var(--color-blue);
+            outline-offset: 2px;
+        }
+
+        /* --- CHAIN PILLS --- */
+        .chain-pill {
+            cursor: pointer;
+            padding: 7px 11px;
+            border-radius: 0.85rem;
+            border: 2px solid var(--border-primary);
+            font-size: 0.78rem;
+            font-weight: 800;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            box-shadow: 3px 3px 0px var(--shadow-color);
+            text-align: left;
+            width: 100%;
+        }
+
+        .chain-pill:hover {
+            transform: translateY(-1px);
+            border-color: var(--accent-blue);
+        }
+
+        .chain-pill.spotlight {
+            background: #ff7e33 !important;
+            color: #1e293b !important;
+            border-color: #1e293b !important;
+            transform: scale(1.02);
+        }
+
+        .chain-pill.solved {
+            background: var(--accent-green) !important;
+            color: #00442a !important;
+            border-color: var(--accent-green) !important;
+            opacity: 0.75;
+            box-shadow: none;
+        }
+
+        /* --- UTILS --- */
+        .custom-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(203, 213, 225, 0.6); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); }
+        .custom-scrollbar { scrollbar-color: rgba(148, 163, 184, 0.5) transparent; scrollbar-width: thin; }
+
+        textarea {
+            user-select: text;
+            background-image: radial-gradient(var(--border-secondary) 1px, transparent 1px);
+            background-size: 10px 10px;
+        }
+
+        /* Panel Toggles */
+        .hidden-panel-mobile {
+            transform: translateY(100%);
+            border-bottom-width: 0 !important;
+        }
+
+        @media (max-width: 767px) {
+            .hidden-panel-mobile {
+                display: none !important;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .hidden-panel-desktop {
+                margin-left: -20rem;
+                border-right-width: 0 !important;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .hidden-panel-desktop {
+                margin-left: -340px;
+            }
+        }
+
+        /* ---------- SVG Connection Canvas ---------- */
+        #svg-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+            transform-origin: center center;
+        }
+
+        #svg-wrapper svg {
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            max-height: 100%;
+            user-select: none;
+        }
+
+        .conn-card-box {
+            fill: var(--card-bg);
+            stroke: var(--line);
+            transition: stroke 0.15s ease, fill 0.15s ease;
+        }
+        .conn-card-label {
+            fill: var(--ink);
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+        }
+        .conn-col-header {
+            fill: var(--muted);
+            font-family: 'Nunito', sans-serif;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+        .conn-stem {
+            stroke: var(--line);
+        }
+        .conn-node {
+            fill: var(--surface);
+            stroke: var(--line);
+            cursor: pointer;
+            transition: fill 0.15s ease, stroke 0.15s ease;
+        }
+        .conn-node:hover {
+            fill: #1ea7fd;
+            stroke: #1ea7fd;
+        }
+        .conn-node.active-node {
+            fill: #ff7e33 !important;
+            stroke: #1e293b !important;
+        }
+        .conn-card-group {
+            cursor: pointer;
+        }
+        .conn-card-group:hover .conn-card-box {
+            stroke: #1ea7fd;
+        }
+        .conn-card-group.active-card .conn-card-box {
+            stroke: #ff7e33;
+            fill: rgba(255, 126, 51, 0.14);
+        }
+
+        .conn-answer-lines { display: none; }
+        .show-answers .conn-answer-lines,
+        #print-area.print-answer-key .conn-answer-lines {
+            display: block;
+        }
+
+        /* ---------- PRINT (Unified with KlassKit Print Identity, always light A4) ---------- */
+        @page { size: A4 portrait; margin: 0; }
+
+        #print-area {
+            --line: #1e293b;
+            --ink: #1e293b;
+            --surface: #ffffff;
+            --card-bg: #ffffff;
+            --muted: #64748b;
+            color: #1e293b;
+        }
+
+        @media print {
+            html,
+            body,
+            html.dark,
+            html.dark body {
+                display: block !important;
+                width: 210mm !important;
+                height: auto !important;
+                background: #ffffff !important;
+                background-image: none !important;
+                color: #1e293b !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            html[data-orient="landscape"],
+            html[data-orient="landscape"] body {
+                width: 297mm !important;
+            }
+
+            body::before,
+            body::after {
+                display: none !important;
+            }
+
+            body > :not(#print-area) {
+                display: none !important;
+            }
+
+            #print-area {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 210mm !important;
+                height: 294mm !important;
+                max-height: 294mm !important;
+                padding: 13mm 14mm 14mm !important;
+                margin: 0 auto !important;
+                box-sizing: border-box !important;
+                overflow: hidden !important;
+                background: #ffffff !important;
+                color: #1e293b !important;
+                font-family: 'Nunito', sans-serif !important;
+            }
+
+            html[data-orient="landscape"] #print-area {
+                width: 297mm !important;
+                height: 207mm !important;
+                max-height: 207mm !important;
+                padding: 10mm 14mm 11mm !important;
+            }
+
+            .conn-print-stage {
+                flex: 1 1 0%;
+                min-height: 0;
+                display: flex !important;
+                justify-content: center;
+                align-items: center;
+                width: 100%;
+                box-sizing: border-box;
+                margin: 3mm 0 3.5mm;
+                padding: 2mm 1mm;
+                overflow: hidden;
+            }
+
+            #print-svg-container {
+                width: 100% !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                display: flex !important;
+                justify-content: center !important;
+                align-items: center !important;
+                overflow: hidden !important;
+            }
+
+            #print-svg-container svg {
+                width: 100% !important;
+                height: 100% !important;
+                max-width: 100% !important;
+                max-height: 100% !important;
+                display: block !important;
+                filter: none !important;
+            }
+
+            #print-area .kk-print-brand-footer {
+                margin-top: auto !important;
+                padding-top: 5px;
+            }
+        }
+    </style>
+    <style id="page-style"></style>
+    <script defer src="/js/analytics.js"></script>
+</head>
+
+<body class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden text-dark dark:text-white">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-[400] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MAIN CONSOLE -->
+    <div class="game-console no-print w-full h-full relative flex-col md:flex-row">
+
+        <!-- SIDEBAR: SETUP (Left) -->
+        <aside id="sidebar"
+            class="w-full md:w-80 lg:w-[340px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+
+            <!-- Header -->
+            <div class="p-4 border-b-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center transition-colors">
+                <div>
+                    <h1 class="text-2xl font-heading text-dark dark:text-slate-100 tracking-wide leading-none transition-colors">
+                        Line Connect
+                    </h1>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1">KlassKit</p>
+                </div>
+                <button id="mobile-close-panel" type="button" onclick="toggleControlPanel(true)" aria-label="Hide setup panel"
+                    class="md:hidden p-2 bg-pink/20 text-pink border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- OPEN STUDENT VIEW -->
+            <div class="px-4 pt-3 pb-1 shrink-0">
+                <button id="btn-open-player" type="button" title="Open Student View"
+                    class="w-full btn-chunky bg-green text-dark py-2.5 rounded-xl text-sm font-black tracking-widest flex items-center justify-center gap-2 hover:brightness-105">
+                    <i data-lucide="monitor" class="w-5 h-5"></i> OPEN STUDENT VIEW
+                </button>
+            </div>
+
+            <!-- Scrollable Content -->
+            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-transparent">
+
+                <!-- Standardized Sets Library Control Bar -->
+                <div id="sets-library-slot" class="shrink-0"></div>
+
+                <!-- Connection Columns (2 = Pair, 3 = Triple, 4 = Quadruple, 5, 6) -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Connection Columns</label>
+                        <span id="col-mode-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-blue">2 Columns (Pairs)</span>
+                    </div>
+                    <div class="grid grid-cols-5 gap-1.5">
+                        <label class="seg" title="2-column pair matching (A -> B)">
+                            <input type="radio" name="col-count" value="2" checked>
+                            <span>2 · Pair</span>
+                        </label>
+                        <label class="seg" title="3-column triple connection (A -> B -> C)">
+                            <input type="radio" name="col-count" value="3">
+                            <span>3 · Triple</span>
+                        </label>
+                        <label class="seg" title="4-column quadruple connection (A -> B -> C -> D)">
+                            <input type="radio" name="col-count" value="4">
+                            <span>4 · Quad</span>
+                        </label>
+                        <label class="seg" title="5-column chain connection">
+                            <input type="radio" name="col-count" value="5">
+                            <span>5 · Col</span>
+                        </label>
+                        <label class="seg" title="6-column chain connection">
+                            <input type="radio" name="col-count" value="6">
+                            <span>6 · Col</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Card Style & Options -->
+                <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
+                    <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Card &amp; Node Style</label>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <label class="seg" title="Rounded boxes with outer connector stems & dots">
+                            <input type="radio" name="card-style" value="handout" checked>
+                            <span>Box + Dot</span>
+                        </label>
+                        <label class="seg" title="Pill-shaped cards with connector nodes">
+                            <input type="radio" name="card-style" value="pill">
+                            <span>Pill + Dot</span>
+                        </label>
+                        <label class="seg" title="Clean borderless text with connector dots">
+                            <input type="radio" name="card-style" value="minimal">
+                            <span>Text + Dot</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <label class="seg"><input type="radio" name="letter-case" value="preserve" checked><span>As Typed</span></label>
+                        <label class="seg"><input type="radio" name="letter-case" value="upper"><span>UPPERCASE</span></label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <label class="seg" title="Show both image and text when an image is attached">
+                            <input type="radio" name="image-mode" value="both" checked>
+                            <span>Img + Text</span>
+                        </label>
+                        <label class="seg" title="Hide text on cards that have an image attached">
+                            <input type="radio" name="image-mode" value="image-only">
+                            <span>Image Only</span>
+                        </label>
+                    </div>
+
+                    <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
+                        <input type="checkbox" id="show-col-headers" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
+                        <span>Show column headers on handout</span>
+                    </label>
+                    <input id="col-headers-input" type="text" value="Base Form | Past Simple | Past Participle | Meaning | Example | Category"
+                        placeholder="Header 1 | Header 2 | Header 3..."
+                        class="hidden w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
+                </div>
+
+                <!-- Connection Chains Input -->
+                <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <label for="chains-input" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Chains</label>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span id="row-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60">8 rows</span>
+                            <button type="button" id="shuffle-btn" title="Re-shuffle columns"
+                                class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                Shuffle
+                            </button>
+                            <button type="button" id="clear-words-btn"
+                                class="text-[10px] bg-white dark:bg-slate-800 hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                Clear
+                            </button>
+                            <button type="button" id="bulk-import-btn"
+                                class="btn-chunky bg-orange text-dark px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
+                                title="Copy AI template or bulk-paste multi-column chains">
+                                <i data-lucide="file-up" class="w-3.5 h-3.5"></i> IMPORT
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="chains-input" spellcheck="false"
+                        class="w-full h-32 p-3 bg-white/60 dark:bg-slate-900/60 text-dark dark:text-slate-200 font-mono text-xs border-[1px] border-slate-300 dark:border-slate-500/50 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
+                        placeholder="eat | ate | eaten | makan">eat | ate | eaten | makan
+do | did | done | melakukan
+go | went | gone | pergi
+have | had | had | mempunyai
+make | made | made | membuat
+see | saw | seen | melihat
+take | took | taken | mengambil
+buy | bought | bought | membeli</textarea>
+
+                    <!-- Optional Card Images Panel (KlassKitMediaInput) -->
+                    <div class="border border-slate-300 dark:border-slate-600/60 rounded-xl bg-white/50 dark:bg-slate-900/40 overflow-hidden">
+                        <button type="button" id="toggle-lc-images-btn"
+                            class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors">
+                            <span class="flex items-center gap-1.5">
+                                <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
+                                <span>Card Images</span>
+                                <span id="lc-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue text-[10px] font-extrabold">0</span>
+                            </span>
+                            <i data-lucide="chevron-down" id="lc-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
+                        </button>
+                        <div id="lc-images-panel" class="hidden border-t border-slate-200 dark:border-slate-700/60 p-2 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
+                            <div id="lc-images-list" class="space-y-1.5"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inline message -->
+                <p id="status" role="status" aria-live="polite"
+                    class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40"></p>
+
+                <!-- Generate Button -->
+                <button id="generate-btn" type="button"
+                    class="w-full btn-chunky bg-green text-dark py-2.5 rounded-xl text-lg tracking-wide flex items-center justify-center gap-2 hover:brightness-105">
+                    <i data-lucide="git-commit-horizontal" class="w-5 h-5"></i> BUILD HANDOUT
+                </button>
+
+                <!-- Handout Header -->
+                <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
+                    <label for="custom-title" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Handout Header</label>
+                    <input id="custom-title" type="text" value="Unit 10 - Irregular Verbs" placeholder="Worksheet Title"
+                        class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
+                    <input id="custom-subtitle" type="text" value="Draw lines from dot to dot to connect the matching forms across each column." placeholder="Student instructions..."
+                        class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-semibold text-xs focus:outline-none focus:border-blue" />
+                </div>
+
+                <!-- Starter Presets (Quick + CEFR) -->
+                <div class="pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40 space-y-2.5">
+                    <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Starter Presets</label>
+                    <div class="flex gap-1.5 flex-wrap">
+                        <button type="button" data-preset="verbs2"
+                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">2-Col · Verbs</button>
+                        <button type="button" data-preset="verbs3"
+                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">3-Col · Triple</button>
+                        <button type="button" data-preset="verbs4"
+                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">4-Col · Quad</button>
+                        <button type="button" data-preset="animals5"
+                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">5-Col · Animals</button>
+                    </div>
+                    <div id="lc-presets-slot"></div>
+                </div>
+
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="p-3 border-t-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 space-y-2 transition-colors">
+                <div class="grid grid-cols-2 gap-1.5">
+                    <label class="seg"><input type="radio" name="page-orient" value="portrait" checked><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
+                    <label class="seg"><input type="radio" name="page-orient" value="landscape"><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
+                </div>
+                <div class="flex gap-2">
+                    <button id="print-btn" type="button" disabled
+                        class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-slate-200 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1.5 hover:brightness-95" title="Print A4 Student Handout">
+                        <i data-lucide="printer" class="w-4 h-4"></i> PRINT HANDOUT
+                    </button>
+                    <button id="print-key-btn" type="button" disabled
+                        class="btn-chunky bg-orange/25 dark:bg-orange/25 text-dark dark:text-orange px-3 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1 hover:brightness-95 shrink-0" title="Print Teacher Answer Key">
+                        <i data-lucide="key-round" class="w-4 h-4"></i> KEY
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN DISPLAY AREA -->
+        <main class="flex-1 relative h-[50%] md:h-full bg-slate-50/40 dark:bg-slate-900/40 flex flex-col lg:flex-row overflow-hidden group transition-colors">
+
+            <!-- Floating Controls (Settings, Theme, Sound, Reveal, Clear, Help) -->
+            <div class="absolute top-3 left-3 z-20 no-print flex gap-2">
+                <button id="toggle-sidebar-btn" type="button" onclick="toggleControlPanel(false)"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white"
+                    title="Toggle Setup Panel" aria-label="Toggle setup panel">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                </button>
+                <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white">
+                    <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                </button>
+                <button id="sound-toggle" type="button" aria-pressed="true" aria-label="Toggle Sound" title="Toggle Sound"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white">
+                    <i data-lucide="volume-2" class="w-5 h-5" id="sound-icon-on"></i>
+                    <i data-lucide="volume-x" class="w-5 h-5 hidden" id="sound-icon-off"></i>
+                </button>
+                <button id="answer-toggle-btn" type="button" aria-pressed="false"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-orange hover:text-dark dark:hover:text-white"
+                    title="Reveal Connection Key" aria-label="Reveal Connection Key">
+                    <i data-lucide="eye" class="w-5 h-5"></i>
+                </button>
+                <button id="reset-board-btn" type="button"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-dark dark:hover:text-white"
+                    title="Clear Drawn Lines on Board" aria-label="Clear Drawn Lines">
+                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                </button>
+                <button id="help-btn" type="button"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-blue hover:text-dark dark:hover:text-white"
+                    title="How to Use Line Connect" aria-label="How to Use">
+                    <i data-lucide="help-circle" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Puzzle Canvas Area -->
+            <div class="flex-1 h-full relative flex items-center justify-center p-4 pt-14 md:pt-6 overflow-hidden">
+                <!-- Empty state -->
+                <div id="empty-state"
+                    class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 opacity-50 pointer-events-none text-center p-6">
+                    <i data-lucide="git-commit-horizontal" class="w-16 h-16 mb-3"></i>
+                    <p class="font-heading text-xl">Build a handout to start</p>
+                    <p class="text-xs font-mono mt-1">Press BUILD HANDOUT on the left.</p>
+                </div>
+
+                <!-- Connection SVG rendered here -->
+                <div id="svg-wrapper" class="relative z-10 w-full h-full"></div>
+
+                <!-- Zoom Controls -->
+                <div class="absolute bottom-3 right-3 z-20 flex gap-2 no-print">
+                    <button id="zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out"
+                        class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-1 active:shadow-none text-slate-700 dark:text-slate-200 transition-all">
+                        <i data-lucide="minus" class="w-4 h-4"></i>
+                    </button>
+                    <button id="zoom-in" type="button" title="Zoom In" aria-label="Zoom In"
+                        class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-1 active:shadow-none text-slate-700 dark:text-slate-200 transition-all">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- CHAINS PANEL (Right Side) -->
+            <div id="play-controls"
+                class="w-full lg:w-72 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-10 shadow-xl lg:shadow-none shrink-0 transition-all">
+                <div class="p-3 bg-pink/90 dark:bg-pink/80 border-b-[1px] border-slate-300 dark:border-slate-500/40 text-white font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="link-2" class="w-5 h-5"></i> CHAINS
+                    </div>
+                    <div class="flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-full text-xs font-bold">
+                        <span id="found-count">0</span>/<span id="total-count">0</span>
+                    </div>
+                </div>
+
+                <!-- Status Feedback -->
+                <div id="status-bar"
+                    class="p-2 bg-slate-50/70 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 text-[10px] font-bold text-center text-slate-500 dark:text-slate-400 uppercase tracking-widest">
+                    Tap Card/Dot to Connect · Tap Chain to Spotlight
+                </div>
+
+                <!-- Chain List -->
+                <ul id="chain-list"
+                    class="flex-1 overflow-y-auto p-3 custom-scrollbar space-y-2 list-none">
+                </ul>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- HOW TO USE / HELP MODAL -->
+    <div id="helpModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
+            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-orange/15 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
+                        <i data-lucide="lightbulb" class="w-6 h-6 text-dark"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-heading font-bold text-dark dark:text-white uppercase leading-tight">How to Use Line Connect</h3>
+                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">2-Column, Triple, Quadruple &amp; Picture Matching Handouts</p>
+                    </div>
+                </div>
+                <button id="help-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 text-sm font-semibold text-slate-600 dark:text-slate-300 max-h-[70vh] overflow-y-auto custom-scrollbar">
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
+                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+                        <i data-lucide="columns-3" class="w-4 h-4 text-blue"></i> 1. Pair, Triple, Quadruple &amp; More
+                    </h4>
+                    <p class="text-xs leading-relaxed">Select <b>2 · Pair</b> for classic left-to-right matching, <b>3 · Triple</b> (<code>eat | ate | eaten</code>), <b>4 · Quad</b> (<code>eat | ate | eaten | makan</code>), or up to <b>6 columns</b>. Middle columns automatically render connector nodes on both sides so students draw continuous paths across the page.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
+                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+                        <i data-lucide="image" class="w-4 h-4 text-pink"></i> 2. Picture Clues &amp; Bulk Import
+                    </h4>
+                    <p class="text-xs leading-relaxed">Open <b>Card Images</b> to attach pictures to any card label (switch between <b>Img + Text</b> or <b>Image Only</b> for A0/young learners), or click <b>IMPORT</b> to paste AI-generated multi-column lists.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
+                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+                        <i data-lucide="monitor-play" class="w-4 h-4 text-green"></i> 3. Print A4 &amp; Live Smartboard Play
+                    </h4>
+                    <p class="text-xs leading-relaxed">Use <b>Portrait</b> for 2–3 columns or <b>Landscape</b> for 4–6 columns. Click <b>PRINT HANDOUT</b> or <b>KEY</b> for crisp A4 sheets, or launch <b>OPEN STUDENT VIEW</b> on your projector.</p>
+                </div>
+                <div class="flex justify-end pt-1">
+                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It!</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRINT LAYOUT (Unified Vector SVG + KlassKit Print Identity) -->
+    <div id="print-area" class="hidden">
+        <div class="kk-print-header">
+            <div class="kk-print-title">
+                <h1 id="print-heading">Unit 10 - Irregular Verbs</h1>
+                <p id="print-subheading">Draw lines from dot to dot to connect the matching forms across each column.</p>
+                <span id="print-mode-badge" hidden class="kk-print-badge kk-badge-orange hidden">Teacher Answer Key</span>
+            </div>
+            <div class="kk-print-meta">
+                <div class="kk-meta-line"><span>Name:</span><span class="kk-line"></span></div>
+                <div class="kk-meta-line"><span>Date:</span><span class="kk-line"></span></div>
+            </div>
+        </div>
+
+        <div id="print-grid-stage" class="conn-print-stage">
+            <div id="print-svg-container"></div>
+        </div>
+
+        <div class="kk-print-brand-footer">
+            <span id="print-footer-note" class="kk-print-footer-note">Line Connect · 2 Columns · 8 Chains</span>
+            <span class="kk-print-brand-mark">
+                <span>Made with <strong>KlassKit</strong></span>
+            </span>
+        </div>
+    </div>
+
+    <!-- Student Toolbar -->
+    <div id="player-toolbar"
+        class="no-print hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-white/95 dark:bg-slate-800/95 border-2 border-dark dark:border-slate-500 rounded-2xl shadow-hard backdrop-blur-sm">
+        <span class="font-bold text-xs uppercase tracking-widest text-slate-400">Student View</span>
+        <div class="w-px h-5 bg-slate-300 dark:bg-slate-600"></div>
+        <span id="student-round-display" class="font-mono text-sm font-bold text-dark dark:text-white">— / —</span>
+    </div>
+
+    <script>
+        (() => {
+            'use strict';
+
+            // ===== PURE LOGIC & CONSTANTS =======================================
+
+            const STORAGE_KEY = 'klasskit_line_connect_v1';
+            const SETS_KEY = 'klasskit_line_connect_sets_v1';
+            const CLOUD_TOOL_KEY = 'line-connect';
+
+            const PALETTE = [
+                '#ff4785', '#1ea7fd', '#00b856', '#ff7e33',
+                '#8b5cf6', '#eab308', '#06b6d4', '#ec4899',
+                '#14b8a6', '#f97316', '#6366f1', '#84cc16'
+            ];
+
+            const PRESETS = {
+                verbs2: {
+                    cols: 2,
+                    orient: 'portrait',
+                    title: 'Unit 10 - Irregular Verbs',
+                    subtitle: 'Draw a line from each base verb on the left to its past simple form on the right.',
+                    headers: 'Base Form | Past Simple',
+                    chains: [
+                        'eat | ate',
+                        'do | did',
+                        'go | went',
+                        'have | had',
+                        'make | made',
+                        'see | saw',
+                        'take | took',
+                        'buy | bought'
+                    ].join('\n')
+                },
+                verbs3: {
+                    cols: 3,
+                    orient: 'portrait',
+                    title: 'Irregular Verbs — Triple Connection',
+                    subtitle: 'Connect all three forms (Base -> Past Simple -> Past Participle) from left to right.',
+                    headers: 'Base Form | Past Simple | Past Participle',
+                    chains: [
+                        'eat | ate | eaten',
+                        'do | did | done',
+                        'go | went | gone',
+                        'make | made | made',
+                        'see | saw | seen',
+                        'take | took | taken',
+                        'write | wrote | written',
+                        'speak | spoke | spoken'
+                    ].join('\n')
+                },
+                verbs4: {
+                    cols: 4,
+                    orient: 'landscape',
+                    title: 'Irregular Verbs — Quadruple Connection',
+                    subtitle: 'Trace each verb across all 4 columns: Base -> Past -> Participle -> Meaning.',
+                    headers: 'Base Form | Past Simple | Past Participle | Indonesian',
+                    chains: [
+                        'eat | ate | eaten | makan',
+                        'go | went | gone | pergi',
+                        'see | saw | seen | melihat',
+                        'take | took | taken | mengambil',
+                        'write | wrote | written | menulis',
+                        'drink | drank | drunk | minum',
+                        'give | gave | given | memberi'
+                    ].join('\n')
+                },
+                animals5: {
+                    cols: 5,
+                    orient: 'landscape',
+                    title: 'Animal Kingdom — 5-Column Chain',
+                    subtitle: 'Connect each animal across all 5 columns from left to right.',
+                    headers: 'Animal | Class | Habitat | Diet | Feature',
+                    chains: [
+                        'Penguin | Bird | Antarctica | Fish | Cannot fly',
+                        'Cheetah | Mammal | Savanna | Carnivore | Fastest runner',
+                        'Clownfish | Fish | Coral Reef | Omnivore | Lives in anemones',
+                        'Chameleon | Reptile | Rainforest | Insects | Changes color',
+                        'Tree Frog | Amphibian | Wetlands | Insects | Sticky toe pads',
+                        'Honeybee | Insect | Meadows | Nectar | Makes honey'
+                    ].join('\n')
+                }
+            };
+
+            const $ = (id) => document.getElementById(id);
+            const round1 = (n) => Math.round(n * 10) / 10;
+            const randInt = (n) => Math.floor(Math.random() * n);
+
+            function escapeHtml(str) {
+                return String(str ?? '').replace(/[&<>"']/g, (ch) => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[ch]));
+            }
+
+            /** Normalize lookup key for attaching images to card labels */
+            function imageKeyFor(text) {
+                return String(text || '').trim().toUpperCase();
+            }
+
+            /** Derangement shuffle so items don't stay on the exact same row when rows > 1 */
+            function derangeIndices(n) {
+                const idx = Array.from({ length: n }, (_, i) => i);
+                if (n <= 1) return idx;
+                for (let attempt = 0; attempt < 25; attempt++) {
+                    for (let i = n - 1; i > 0; i--) {
+                        const j = randInt(i + 1);
+                        [idx[i], idx[j]] = [idx[j], idx[i]];
+                    }
+                    if (idx.every((v, i) => v !== i)) return idx;
+                }
+                return idx.map((_, i) => (i + 1) % n);
+            }
+
+            function parseChains(raw, targetCols) {
+                const lines = String(raw || '').replace(/\r\n?/g, '\n').split('\n');
+                const chains = [];
+                for (const line of lines) {
+                    const trimmed = line.trim();
+                    if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('#')) continue;
+                    const parts = trimmed.split('|').map((s) => s.trim()).filter(Boolean);
+                    if (parts.length < 2) continue;
+                    const row = [];
+                    for (let c = 0; c < targetCols; c++) {
+                        row.push(parts[c] !== undefined ? parts[c] : '—');
+                    }
+                    chains.push(row);
+                }
+                return chains;
+            }
+
+            /** Extract unique card terms across active columns for the Card Images panel */
+            function extractUniqueTerms(raw, targetCols) {
+                const chains = parseChains(raw, targetCols);
+                const seen = new Set();
+                const list = [];
+                for (const row of chains) {
+                    for (const item of row) {
+                        const clean = String(item || '').trim();
+                        if (!clean || clean === '—') continue;
+                        const k = imageKeyFor(clean);
+                        if (!seen.has(k)) {
+                            seen.add(k);
+                            list.push(k);
+                        }
+                    }
+                }
+                return list;
+            }
+
+            function formatLabel(text, letterCase) {
+                return letterCase === 'upper' ? text.toUpperCase() : text;
+            }
+
+            /**
+             * Build the multi-column SVG (2, 3, 4, 5, 6 columns) with optional embedded card images:
+             * - Column 0: Box + right stem + right dot
+             * - Middle columns (1 .. C-2): Left dot + left stem + Box + right stem + right dot
+             * - Last column (C-1): Left dot + left stem + Box
+             */
+            function buildConnectionSVG(model, options = {}) {
+                const {
+                    chains, columnOrder, colCount, cardStyle, letterCase, imageMode,
+                    cardImages, resolvedImageUrls, showHeaders, headers, orient,
+                    userLinks, spotlightChain
+                } = model;
+
+                const isLandscape = orient === 'landscape';
+                const W = isLandscape ? 1120 : 800;
+                const H = isLandscape ? 720 : 1040;
+                const rows = chains.length;
+
+                const topMargin = showHeaders ? 56 : 24;
+                const bottomMargin = 24;
+                const sideMargin = 26;
+
+                const usableW = W - sideMargin * 2;
+                const usableH = H - topMargin - bottomMargin;
+
+                const stemLen = colCount <= 2 ? 18 : colCount === 3 ? 14 : 11;
+                const dotR = colCount <= 3 ? 5 : 4.2;
+                const gapRatio = colCount === 2 ? 1.15 : colCount === 3 ? 0.72 : 0.48;
+                const cardW = usableW / (colCount + (colCount - 1) * gapRatio);
+                const colGap = colCount > 1 ? (usableW - colCount * cardW) / (colCount - 1) : 0;
+
+                const rowStep = usableH / Math.max(1, rows);
+                const cardH = Math.min(78, Math.max(30, rowStep * 0.76));
+                const cardRx = cardStyle === 'pill' ? cardH / 2 : 13;
+
+                const maxChars = Math.max(4, ...chains.flat().map((s) => s.length));
+                const baseFont = Math.min(cardH * 0.45, (cardW - 22) / Math.max(5, maxChars * 0.56));
+                const fontSize = Math.max(11, Math.min(27, round1(baseFont)));
+
+                const getImgSrc = (rawText) => {
+                    const k = imageKeyFor(rawText);
+                    const rawRef = cardImages?.[k] || '';
+                    if (!rawRef) return '';
+                    if (resolvedImageUrls && resolvedImageUrls[rawRef]) return resolvedImageUrls[rawRef];
+                    return rawRef;
+                };
+
+                // Compute coordinates for every cell [col][visualRow]
+                const cells = [];
+                for (let c = 0; c < colCount; c++) {
+                    const colX = sideMargin + c * (cardW + colGap);
+                    const colCells = [];
+                    for (let vr = 0; vr < rows; vr++) {
+                        const chainIdx = columnOrder[c][vr];
+                        const cy = topMargin + (vr + 0.5) * rowStep;
+                        const y = cy - cardH / 2;
+                        const hasLeft = c > 0;
+                        const hasRight = c < colCount - 1;
+                        const leftDotX = hasLeft ? colX - stemLen : null;
+                        const rightDotX = hasRight ? colX + cardW + stemLen : null;
+                        const rawText = chains[chainIdx][c];
+                        const imgSrc = getImgSrc(rawText);
+
+                        colCells.push({
+                            c, vr, chainIdx,
+                            rawText,
+                            text: formatLabel(rawText, letterCase),
+                            imgSrc,
+                            x: colX, y, w: cardW, h: cardH, cy,
+                            leftDotX, rightDotX
+                        });
+                    }
+                    cells.push(colCells);
+                }
+
+                const findCellByChain = (c, chainIdx) => cells[c].find((cell) => cell.chainIdx === chainIdx);
+
+                // 1. Optional Column Headers
+                let headerSvg = '';
+                if (showHeaders) {
+                    const headerTexts = [];
+                    for (let c = 0; c < colCount; c++) {
+                        const label = headers[c] || `Column ${c + 1}`;
+                        const cx = sideMargin + c * (cardW + colGap) + cardW / 2;
+                        headerTexts.push(`<text class="conn-col-header" x="${round1(cx)}" y="30" font-size="13" text-anchor="middle">${escapeHtml(label)}</text>`);
+                    }
+                    headerSvg = `<g>${headerTexts.join('')}</g>`;
+                }
+
+                // 2. Answer Key Curves
+                const answerPaths = [];
+                for (let chainIdx = 0; chainIdx < rows; chainIdx++) {
+                    const color = PALETTE[chainIdx % PALETTE.length];
+                    const isSpot = spotlightChain === chainIdx;
+                    for (let c = 0; c < colCount - 1; c++) {
+                        const a = findCellByChain(c, chainIdx);
+                        const b = findCellByChain(c + 1, chainIdx);
+                        if (!a || !b) continue;
+                        const x1 = a.rightDotX, y1 = a.cy;
+                        const x2 = b.leftDotX, y2 = b.cy;
+                        const ctrl = (x2 - x1) * 0.42;
+                        const d = `M ${round1(x1)} ${round1(y1)} C ${round1(x1 + ctrl)} ${round1(y1)}, ${round1(x2 - ctrl)} ${round1(y2)}, ${round1(x2)} ${round1(y2)}`;
+                        answerPaths.push(
+                            `<path d="${d}" fill="none" stroke="${color}" stroke-width="${isSpot ? 5.5 : 3.5}" stroke-linecap="round" opacity="${isSpot ? 1 : 0.85}"/>`
+                        );
+                    }
+                }
+
+                // 3. User Interactive Curves (Smartboard mode)
+                const userPaths = [];
+                if (!options.forPrint) {
+                    for (const link of userLinks) {
+                        const a = cells[link.fromCol]?.[link.fromVr];
+                        const b = cells[link.toCol]?.[link.toVr];
+                        if (!a || !b) continue;
+                        const color = PALETTE[a.chainIdx % PALETTE.length];
+                        const x1 = a.rightDotX, y1 = a.cy;
+                        const x2 = b.leftDotX, y2 = b.cy;
+                        const ctrl = (x2 - x1) * 0.42;
+                        const d = `M ${round1(x1)} ${round1(y1)} C ${round1(x1 + ctrl)} ${round1(y1)}, ${round1(x2 - ctrl)} ${round1(y2)}, ${round1(x2)} ${round1(y2)}`;
+                        userPaths.push(
+                            `<path d="${d}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round"/>`
+                        );
+                    }
+                }
+
+                // 4. Cards, Embedded Images, Stems & Connector Dots
+                const cardsSvg = [];
+                for (let c = 0; c < colCount; c++) {
+                    for (const cell of cells[c]) {
+                        const isSpot = spotlightChain === cell.chainIdx && !options.forPrint;
+                        const spotStroke = isSpot ? ` style="stroke:#ff7e33;stroke-width:3.5px;"` : '';
+                        const boxMarkup = cardStyle === 'minimal'
+                            ? `<rect class="conn-card-box" x="${round1(cell.x)}" y="${round1(cell.y)}" width="${round1(cell.w)}" height="${round1(cell.h)}" rx="${round1(cardRx)}" fill="transparent" stroke="transparent" stroke-width="0"/>`
+                            : `<rect class="conn-card-box" x="${round1(cell.x)}" y="${round1(cell.y)}" width="${round1(cell.w)}" height="${round1(cell.h)}" rx="${round1(cardRx)}" stroke-width="2.5"${spotStroke}/>`;
+
+                        let contentMarkup = '';
+                        const hasImg = Boolean(cell.imgSrc);
+                        const isImageOnly = hasImg && imageMode === 'image-only';
+
+                        if (isImageOnly) {
+                            const pad = Math.max(4, cell.h * 0.1);
+                            const imgH = Math.max(16, cell.h - pad * 2);
+                            const imgW = Math.min(cell.w - pad * 2, imgH * 1.45);
+                            const imgX = cell.x + (cell.w - imgW) / 2;
+                            const imgY = cell.y + (cell.h - imgH) / 2;
+                            contentMarkup = `<image href="${escapeHtml(cell.imgSrc)}" x="${round1(imgX)}" y="${round1(imgY)}" width="${round1(imgW)}" height="${round1(imgH)}" preserveAspectRatio="xMidYMid meet"/>`;
+                        } else if (hasImg) {
+                            const pad = Math.max(5, cell.h * 0.12);
+                            const imgSize = Math.max(16, cell.h - pad * 2);
+                            const imgX = cell.x + pad + (cardStyle === 'pill' ? cell.h * 0.18 : 0);
+                            const imgY = cell.y + (cell.h - imgSize) / 2;
+                            const textAreaLeft = imgX + imgSize + 6;
+                            const textAreaRight = cell.x + cell.w - pad - (cardStyle === 'pill' ? cell.h * 0.18 : 0);
+                            const textCenterX = (textAreaLeft + textAreaRight) / 2;
+                            const availTextW = Math.max(20, textAreaRight - textAreaLeft);
+                            const adjFont = Math.max(10, Math.min(fontSize, round1((availTextW / Math.max(4, cell.text.length * 0.56)))));
+
+                            contentMarkup = `
+                                <image href="${escapeHtml(cell.imgSrc)}" x="${round1(imgX)}" y="${round1(imgY)}" width="${round1(imgSize)}" height="${round1(imgSize)}" preserveAspectRatio="xMidYMid meet"/>
+                                <text class="conn-card-label" x="${round1(textCenterX)}" y="${round1(cell.cy)}" dy=".35em" font-size="${adjFont}" text-anchor="middle">${escapeHtml(cell.text)}</text>
+                            `;
+                        } else {
+                            contentMarkup = `<text class="conn-card-label" x="${round1(cell.x + cell.w / 2)}" y="${round1(cell.cy)}" dy=".35em" font-size="${fontSize}" text-anchor="middle">${escapeHtml(cell.text)}</text>`;
+                        }
+
+                        let stemsAndDots = '';
+                        if (cell.leftDotX !== null) {
+                            stemsAndDots += `<line class="conn-stem" x1="${round1(cell.leftDotX)}" y1="${round1(cell.cy)}" x2="${round1(cell.x)}" y2="${round1(cell.cy)}" stroke-width="2.2"/>`;
+                            stemsAndDots += `<circle class="conn-node" data-col="${c}" data-vr="${cell.vr}" data-side="left" cx="${round1(cell.leftDotX)}" cy="${round1(cell.cy)}" r="${dotR}" stroke-width="2.2"/>`;
+                        }
+                        if (cell.rightDotX !== null) {
+                            stemsAndDots += `<line class="conn-stem" x1="${round1(cell.x + cell.w)}" y1="${round1(cell.cy)}" x2="${round1(cell.rightDotX)}" y2="${round1(cell.cy)}" stroke-width="2.2"/>`;
+                            stemsAndDots += `<circle class="conn-node" data-col="${c}" data-vr="${cell.vr}" data-side="right" cx="${round1(cell.rightDotX)}" cy="${round1(cell.cy)}" r="${dotR}" stroke-width="2.2"/>`;
+                        }
+
+                        cardsSvg.push(
+                            `<g class="conn-card-group" data-col="${c}" data-vr="${cell.vr}">
+                                ${boxMarkup}
+                                ${contentMarkup}
+                                ${stemsAndDots}
+                            </g>`
+                        );
+                    }
+                }
+
+                return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Line connection handout with ${colCount} columns and ${rows} rows" xmlns="http://www.w3.org/2000/svg">
+                    ${headerSvg}
+                    <g class="conn-answer-lines">${answerPaths.join('')}</g>
+                    <g class="conn-user-lines">${userPaths.join('')}</g>
+                    <g class="conn-cards">${cardsSvg.join('')}</g>
+                </svg>`;
+            }
+
+            // ===== AUDIO ========================================================
+            const SOUND_KEY = 'sound_line_connect';
+            let audioCtx = null;
+            let soundEnabled = true;
+            try { soundEnabled = localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) { soundEnabled = true; }
+
+            function getAudioCtx() {
+                if (!audioCtx && typeof window !== 'undefined') {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) audioCtx = new AudioContextClass();
+                }
+                return audioCtx;
+            }
+
+            const playTone = (freq, type, duration) => {
+                if (!soundEnabled) return;
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                if (ctx.state === 'suspended') ctx.resume();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                gain.gain.setValueAtTime(0.06, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.005, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            };
+
+            function updateSoundToggleUI() {
+                const btn = $('sound-toggle');
+                const onIcon = $('sound-icon-on');
+                const offIcon = $('sound-icon-off');
+                if (btn) btn.setAttribute('aria-pressed', String(soundEnabled));
+                if (onIcon) onIcon.classList.toggle('hidden', !soundEnabled);
+                if (offIcon) offIcon.classList.toggle('hidden', soundEnabled);
+            }
+
+            const Sound = {
+                tap: () => playTone(620, 'sine', 0.06),
+                click: () => playTone(420, 'triangle', 0.05),
+                back: () => playTone(520, 'sine', 0.05),
+                success: () => { playTone(520, 'triangle', 0.1); setTimeout(() => playTone(980, 'triangle', 0.16), 90); },
+                error: () => playTone(160, 'sawtooth', 0.16),
+                win: () => [420, 520, 640, 840].forEach((f, i) => setTimeout(() => playTone(f, 'square', 0.16), i * 90)),
+                toggleMute: () => {
+                    soundEnabled = !soundEnabled;
+                    try { localStorage.setItem(SOUND_KEY, soundEnabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
+                    updateSoundToggleUI();
+                    if (soundEnabled) Sound.click();
+                }
+            };
+
+            // ===== STATE & DOM ==================================================
+            const IS_PLAYER_WINDOW = typeof location !== 'undefined' && new URLSearchParams(location.search).has('player');
+
+            const el = {
+                sidebar: $('sidebar'),
+                chainsInput: $('chains-input'),
+                rowBadge: $('row-count-badge'),
+                colBadge: $('col-mode-badge'),
+                showHeaders: $('show-col-headers'),
+                headersInput: $('col-headers-input'),
+                customTitle: $('custom-title'),
+                customSubtitle: $('custom-subtitle'),
+                status: $('status'),
+                generate: $('generate-btn'),
+                shuffleBtn: $('shuffle-btn'),
+                clearWords: $('clear-words-btn'),
+                printBtn: $('print-btn'),
+                printKeyBtn: $('print-key-btn'),
+                themeBtn: $('theme-btn'),
+                soundToggle: $('sound-toggle'),
+                answerToggle: $('answer-toggle-btn'),
+                resetBoard: $('reset-board-btn'),
+                helpBtn: $('help-btn'),
+                empty: $('empty-state'),
+                wrapper: $('svg-wrapper'),
+                chainList: $('chain-list'),
+                foundCount: $('found-count'),
+                totalCount: $('total-count'),
+                zoomIn: $('zoom-in'),
+                zoomOut: $('zoom-out'),
+                printArea: $('print-area'),
+                printHeading: $('print-heading'),
+                printSubheading: $('print-subheading'),
+                printBadge: $('print-mode-badge'),
+                printSvg: $('print-svg-container'),
+                printFooterNote: $('print-footer-note'),
+                pageStyle: $('page-style'),
+            };
+
+            let lcSetsLib = null;
+            let cardImages = {};
+            let resolvedImageUrls = {};
+
+            let state = {
+                chains: [],
+                columnOrder: [],
+                colCount: 2,
+                cardStyle: 'handout',
+                letterCase: 'preserve',
+                imageMode: 'both',
+                cardImages: {},
+                resolvedImageUrls: {},
+                showHeaders: false,
+                headers: [],
+                orient: 'portrait',
+                userLinks: [],
+                selectedCell: null,
+                spotlightChain: null,
+                showAnswers: false,
+                zoomLevel: 1
+            };
+
+            const choice = (name, fallback = '') => document.querySelector(`input[name="${name}"]:checked`)?.value || fallback;
+            const setRadio = (name, val) => {
+                const r = document.querySelector(`input[name="${name}"][value="${val}"]`);
+                if (r) r.checked = true;
+            };
+
+            function showToast(message, type = 'info') {
+                const container = $('toast-container');
+                if (!container) return;
+                const toast = document.createElement('div');
+                const colors = {
+                    success: 'bg-green text-dark',
+                    error: 'bg-pink text-white',
+                    info: 'bg-dark text-white',
+                    warning: 'bg-orange text-dark',
+                };
+                toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl border-2 border-dark dark:border-slate-500 shadow-hard font-heading text-xs uppercase tracking-wide flex items-center gap-2 pointer-events-auto animate-pop-in`;
+                toast.textContent = message;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(8px)';
+                    toast.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+                    setTimeout(() => toast.remove(), 220);
+                }, 2400);
+            }
+
+            function normalizeCardImagesMap(raw) {
+                const out = {};
+                if (!raw || typeof raw !== 'object') return out;
+                for (const [k, v] of Object.entries(raw)) {
+                    const key = imageKeyFor(k);
+                    const val = typeof v === 'string' ? v.trim() : '';
+                    if (key && val) out[key] = val;
+                }
+                return out;
+            }
+
+            /** Resolve any KlassKit IndexedDB/Cloud media references into data/blob URLs for SVG <image> */
+            async function resolveAllCardImages() {
+                const entries = Object.entries(cardImages);
+                if (!entries.length) {
+                    resolvedImageUrls = {};
+                    state.resolvedImageUrls = resolvedImageUrls;
+                    return;
+                }
+                if (window.KlassKitMediaInput?.applyImgSrc) {
+                    await Promise.all(entries.map(([, ref]) => new Promise((resolve) => {
+                        if (!ref || resolvedImageUrls[ref]) return resolve();
+                        if (/^(data:|blob:|https?:)/i.test(ref)) {
+                            resolvedImageUrls[ref] = ref;
+                            return resolve();
+                        }
+                        const probe = document.createElement('img');
+                        probe.onload = () => {
+                            resolvedImageUrls[ref] = probe.currentSrc || probe.src || ref;
+                            resolve();
+                        };
+                        probe.onerror = () => {
+                            resolvedImageUrls[ref] = ref;
+                            resolve();
+                        };
+                        window.KlassKitMediaInput.applyImgSrc(probe, ref);
+                    })));
+                } else {
+                    for (const [, ref] of entries) {
+                        if (ref) resolvedImageUrls[ref] = ref;
+                    }
+                }
+                state.cardImages = { ...cardImages };
+                state.resolvedImageUrls = { ...resolvedImageUrls };
+            }
+
+            // ----- Persistence (KlassKitSets LocalStorage + Supabase Cloud) -----
+            function getWorkspaceData() {
+                return {
+                    chains: el.chainsInput.value,
+                    cardImages: { ...cardImages },
+                    colCount: parseInt(choice('col-count', '2'), 10),
+                    cardStyle: choice('card-style', 'handout'),
+                    letterCase: choice('letter-case', 'preserve'),
+                    imageMode: choice('image-mode', 'both'),
+                    showHeaders: el.showHeaders.checked,
+                    headersInput: el.headersInput.value,
+                    customTitle: el.customTitle.value,
+                    customSubtitle: el.customSubtitle.value,
+                    orient: choice('page-orient', 'portrait'),
+                    activeSetId: lcSetsLib ? lcSetsLib.getActiveId() : null
+                };
+            }
+
+            function applyWorkspaceData(data) {
+                if (!data || typeof data !== 'object') return;
+                if (typeof data.chains === 'string') el.chainsInput.value = data.chains;
+                cardImages = normalizeCardImagesMap(data.cardImages);
+                if (data.colCount) setRadio('col-count', String(data.colCount));
+                if (data.cardStyle) setRadio('card-style', data.cardStyle);
+                if (data.letterCase) setRadio('letter-case', data.letterCase);
+                if (data.imageMode) setRadio('image-mode', data.imageMode);
+                if (typeof data.showHeaders === 'boolean') {
+                    el.showHeaders.checked = data.showHeaders;
+                    el.headersInput?.classList.toggle('hidden', !data.showHeaders);
+                }
+                if (typeof data.headersInput === 'string') el.headersInput.value = data.headersInput;
+                if (typeof data.customTitle === 'string') el.customTitle.value = data.customTitle;
+                if (typeof data.customSubtitle === 'string') el.customSubtitle.value = data.customSubtitle;
+                if (data.orient) setRadio('page-orient', data.orient);
+                renderCardImagesPanel();
+            }
+
+            function persistState() {
+                if (IS_PLAYER_WINDOW) return;
+                if (lcSetsLib) {
+                    lcSetsLib.markDirty();
+                } else {
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getWorkspaceData())); } catch (e) { /* ignore */ }
+                }
+            }
+
+            function initLineConnectSetsLibrary() {
+                if (IS_PLAYER_WINDOW || !window.KlassKitSets) return null;
+                return window.KlassKitSets.create({
+                    id: 'lineconnect-sets-library',
+                    appId: 'line-connect',
+                    title: 'My Library',
+                    accentColor: 'blue',
+                    unitLabel: 'set',
+                    unitLabelPlural: 'sets',
+                    untitledLabel: 'Untitled Line Connect',
+                    mountBar: '#sets-library-slot',
+                    storageKey: STORAGE_KEY,
+                    libraryKey: SETS_KEY,
+                    cloudToolKey: CLOUD_TOOL_KEY,
+                    useToolSetsTable: true,
+                    getWorkspace: () => getWorkspaceData(),
+                    getSetMeta: (s) => {
+                        const cols = s.colCount || 2;
+                        const rows = parseChains(s.chains || '', cols).length;
+                        return `${rows} rows · ${cols}-col`;
+                    },
+                    async applyWorkspace(data) {
+                        if (!data || typeof data !== 'object') return;
+                        applyWorkspaceData(data);
+                        updateColBadge();
+                        updateRowBadge();
+                        applyPageOrientation();
+                        await resolveAllCardImages();
+                        buildHandout(true, false);
+                    },
+                    async createBlankWorkspace() {
+                        const p = PRESETS.verbs2;
+                        setRadio('col-count', String(p.cols));
+                        setRadio('page-orient', p.orient);
+                        setRadio('card-style', 'handout');
+                        setRadio('letter-case', 'preserve');
+                        setRadio('image-mode', 'both');
+                        el.showHeaders.checked = false;
+                        el.headersInput?.classList.add('hidden');
+                        el.customTitle.value = p.title;
+                        el.customSubtitle.value = p.subtitle;
+                        el.headersInput.value = p.headers;
+                        el.chainsInput.value = p.chains;
+                        cardImages = {};
+                        resolvedImageUrls = {};
+                        renderCardImagesPanel();
+                        updateColBadge();
+                        updateRowBadge();
+                        applyPageOrientation();
+                        buildHandout(true, false);
+                    },
+                    onToast: (msg, type) => showToast(msg, type)
+                });
+            }
+
+            // ----- Core UI Updates -----
+            function updateColBadge() {
+                const c = parseInt(choice('col-count', '2'), 10);
+                const names = {
+                    2: '2 Columns (Pairs)',
+                    3: '3 Columns (Triple)',
+                    4: '4 Columns (Quadruple)',
+                    5: '5 Columns (Quintuple)',
+                    6: '6 Columns (Sextuple)'
+                };
+                if (el.colBadge) el.colBadge.textContent = names[c] || `${c} Columns`;
+            }
+
+            function updateRowBadge() {
+                const c = parseInt(choice('col-count', '2'), 10);
+                const parsed = parseChains(el.chainsInput.value, c);
+                if (el.rowBadge) el.rowBadge.textContent = `${parsed.length} row${parsed.length === 1 ? '' : 's'}`;
+            }
+
+            function applyPageOrientation() {
+                const orient = choice('page-orient', 'portrait');
+                state.orient = orient;
+                document.documentElement.dataset.orient = orient;
+                if (el.pageStyle) el.pageStyle.textContent = `@page { size: A4 ${orient}; margin: 0; }`;
+            }
+
+            function isChainSolved(chainIdx) {
+                if (!state.chains.length) return false;
+                for (let c = 0; c < state.colCount - 1; c++) {
+                    const hasSegment = state.userLinks.some((l) => {
+                        if (l.fromCol !== c || l.toCol !== c + 1) return false;
+                        const leftChain = state.columnOrder[c][l.fromVr];
+                        const rightChain = state.columnOrder[c + 1][l.toVr];
+                        return leftChain === chainIdx && rightChain === chainIdx;
+                    });
+                    if (!hasSegment) return false;
+                }
+                return true;
+            }
+
+            function solvedChainCount() {
+                let count = 0;
+                for (let i = 0; i < state.chains.length; i++) {
+                    if (isChainSolved(i)) count++;
+                }
+                return count;
+            }
+
+            function renderChainList() {
+                const solvedTotal = solvedChainCount();
+                el.foundCount.textContent = String(solvedTotal);
+                el.totalCount.textContent = String(state.chains.length);
+
+                el.chainList.replaceChildren(...state.chains.map((row, idx) => {
+                    const li = document.createElement('li');
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    const solved = isChainSolved(idx);
+                    const spot = state.spotlightChain === idx;
+                    btn.className = `chain-pill${solved ? ' solved' : ''}${spot ? ' spotlight' : ''}`;
+                    btn.textContent = row.join('  →  ');
+                    btn.title = 'Click to spotlight this chain on the board';
+                    btn.addEventListener('click', () => {
+                        state.spotlightChain = state.spotlightChain === idx ? null : idx;
+                        Sound.click();
+                        renderBoard();
+                        renderChainList();
+                        broadcastFullState();
+                    });
+                    li.appendChild(btn);
+                    return li;
+                }));
+            }
+
+            function highlightSelectionOnBoard() {
+                el.wrapper.querySelectorAll('.conn-card-group').forEach((g) => {
+                    const col = parseInt(g.dataset.col, 10);
+                    const vr = parseInt(g.dataset.vr, 10);
+                    const active = state.selectedCell && state.selectedCell.col === col && state.selectedCell.vr === vr;
+                    g.classList.toggle('active-card', Boolean(active));
+                });
+                el.wrapper.querySelectorAll('.conn-node').forEach((n) => {
+                    const col = parseInt(n.dataset.col, 10);
+                    const vr = parseInt(n.dataset.vr, 10);
+                    const active = state.selectedCell && state.selectedCell.col === col && state.selectedCell.vr === vr;
+                    n.classList.toggle('active-node', Boolean(active));
+                });
+            }
+
+            function renderBoard() {
+                if (!state.chains.length) {
+                    el.wrapper.innerHTML = '';
+                    el.wrapper.classList.add('hidden');
+                    el.empty.classList.remove('hidden');
+                    return;
+                }
+                state.cardImages = { ...cardImages };
+                state.resolvedImageUrls = { ...resolvedImageUrls };
+                el.wrapper.innerHTML = buildConnectionSVG(state, { forPrint: false });
+                el.wrapper.classList.toggle('show-answers', state.showAnswers);
+                el.wrapper.classList.remove('hidden');
+                el.empty.classList.add('hidden');
+                highlightSelectionOnBoard();
+            }
+
+            function preparePrintVersion(asKey = false) {
+                applyPageOrientation();
+                const baseTitle = el.customTitle.value.trim() || 'Line Connect';
+                const baseSub = el.customSubtitle.value.trim() || 'Draw lines from dot to dot to connect the matching forms across each column.';
+
+                el.printArea.classList.toggle('print-answer-key', Boolean(asKey));
+                el.printHeading.textContent = baseTitle;
+                el.printSubheading.textContent = asKey
+                    ? 'Teacher Answer Key showing complete multi-column connection paths.'
+                    : baseSub;
+
+                if (el.printBadge) {
+                    el.printBadge.hidden = !asKey;
+                    el.printBadge.classList.toggle('hidden', !asKey);
+                    el.printBadge.style.display = asKey ? 'inline-block' : 'none';
+                }
+
+                if (state.chains.length) {
+                    el.printSvg.innerHTML = buildConnectionSVG({
+                        ...state,
+                        cardImages: { ...cardImages },
+                        resolvedImageUrls: { ...resolvedImageUrls },
+                        spotlightChain: null
+                    }, { forPrint: true });
+                } else {
+                    el.printSvg.innerHTML = '';
+                }
+
+                if (el.printFooterNote) {
+                    el.printFooterNote.textContent = `Line Connect · ${state.colCount} Columns · ${state.chains.length} Chains`;
+                }
+            }
+
+            function buildHandout(silent = false, preserveOrder = false) {
+                const colCount = parseInt(choice('col-count', '2'), 10);
+                const chains = parseChains(el.chainsInput.value, colCount);
+
+                if (!chains.length) {
+                    if (!silent) {
+                        el.status.textContent = 'Add at least 1 row using "|" to separate columns (e.g. eat | ate).';
+                        el.status.classList.remove('hidden');
+                        Sound.error();
+                    }
+                    state.chains = [];
+                    renderBoard();
+                    renderChainList();
+                    el.printBtn.disabled = true;
+                    el.printKeyBtn.disabled = true;
+                    return;
+                }
+
+                el.status.classList.add('hidden');
+                state.colCount = colCount;
+                state.chains = chains;
+                state.cardStyle = choice('card-style', 'handout');
+                state.letterCase = choice('letter-case', 'preserve');
+                state.imageMode = choice('image-mode', 'both');
+                state.showHeaders = el.showHeaders.checked;
+                state.headers = el.headersInput.value.split('|').map((s) => s.trim());
+                state.userLinks = [];
+                state.selectedCell = null;
+                state.spotlightChain = null;
+
+                if (!preserveOrder || state.columnOrder.length !== colCount || state.columnOrder[0]?.length !== chains.length) {
+                    state.columnOrder = Array.from({ length: colCount }, (_, c) =>
+                        c === 0 ? Array.from({ length: chains.length }, (_, i) => i) : derangeIndices(chains.length)
+                    );
+                }
+
+                renderBoard();
+                renderChainList();
+                preparePrintVersion(false);
+                el.printBtn.disabled = false;
+                el.printKeyBtn.disabled = false;
+                if (!silent) Sound.success();
+                persistState();
+                broadcastFullState();
+            }
+
+            // ===== CARD IMAGES PANEL (KlassKitMediaInput) =======================
+            let lcImagePanelCtrl = null;
+
+            function renderCardImagesPanel() {
+                if (lcImagePanelCtrl) {
+                    lcImagePanelCtrl.render();
+                } else if (window.KlassKitMediaInput?.mountWordImagePanel) {
+                    bindCardImagesEvents();
+                    lcImagePanelCtrl?.render();
+                }
+            }
+
+            function bindCardImagesEvents() {
+                if (lcImagePanelCtrl || !window.KlassKitMediaInput?.mountWordImagePanel) return;
+                lcImagePanelCtrl = window.KlassKitMediaInput.mountWordImagePanel({
+                    toggleBtn: $('toggle-lc-images-btn'),
+                    panelEl: $('lc-images-panel'),
+                    chevronEl: $('lc-images-chevron'),
+                    listEl: $('lc-images-list'),
+                    countEl: $('lc-images-count'),
+                    prefix: 'lc',
+                    getWords: () => extractUniqueTerms(el.chainsInput?.value || '', parseInt(choice('col-count', '2'), 10)),
+                    getImages: () => cardImages,
+                    setImage: (term, url) => {
+                        const k = imageKeyFor(term);
+                        if (url) cardImages[k] = url;
+                        else delete cardImages[k];
+                    },
+                    toolId: 'line_connect',
+                    getSetId: () => (lcSetsLib?.getActiveId ? lcSetsLib.getActiveId() : null),
+                    onChange: async () => {
+                        await resolveAllCardImages();
+                        renderBoard();
+                        preparePrintVersion(false);
+                        persistState();
+                        broadcastFullState();
+                    },
+                    onToast: showToast
+                });
+            }
+
+            bindCardImagesEvents();
+
+            // ===== INTERACTIVE BOARD CLICKING ===================================
+            el.wrapper?.addEventListener('click', (e) => {
+                if (IS_PLAYER_WINDOW) return;
+                const target = e.target.closest('[data-col][data-vr]');
+                if (!target) return;
+
+                const col = parseInt(target.dataset.col, 10);
+                const vr = parseInt(target.dataset.vr, 10);
+
+                if (!state.selectedCell) {
+                    state.selectedCell = { col, vr };
+                    Sound.tap();
+                    highlightSelectionOnBoard();
+                    return;
+                }
+
+                if (state.selectedCell.col === col && state.selectedCell.vr === vr) {
+                    state.selectedCell = null;
+                    Sound.back();
+                    highlightSelectionOnBoard();
+                    return;
+                }
+
+                const diff = col - state.selectedCell.col;
+                if (Math.abs(diff) === 1) {
+                    const fromCol = diff === 1 ? state.selectedCell.col : col;
+                    const fromVr = diff === 1 ? state.selectedCell.vr : vr;
+                    const toCol = diff === 1 ? col : state.selectedCell.col;
+                    const toVr = diff === 1 ? vr : state.selectedCell.vr;
+
+                    const leftChain = state.columnOrder[fromCol][fromVr];
+                    const rightChain = state.columnOrder[toCol][toVr];
+
+                    if (leftChain === rightChain) {
+                        const exists = state.userLinks.some((l) => l.fromCol === fromCol && l.fromVr === fromVr && l.toCol === toCol && l.toVr === toVr);
+                        if (!exists) {
+                            state.userLinks.push({ fromCol, fromVr, toCol, toVr });
+                            Sound.success();
+                        }
+                        state.selectedCell = toCol < state.colCount - 1 ? { col: toCol, vr: toVr } : null;
+                        renderBoard();
+                        renderChainList();
+                        if (solvedChainCount() === state.chains.length) {
+                            Sound.win();
+                            if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 65, origin: { y: 0.6 } });
+                            showToast('All connection chains completed!', 'success');
+                        }
+                        broadcastFullState();
+                    } else {
+                        Sound.error();
+                        showToast('Not a match — try again!', 'warning');
+                        state.selectedCell = null;
+                        highlightSelectionOnBoard();
+                    }
+                } else {
+                    state.selectedCell = { col, vr };
+                    Sound.tap();
+                    highlightSelectionOnBoard();
+                }
+            });
+
+            // ===== BROADCAST CHANNEL (Student View) =============================
+            const BROADCAST_CHANNEL = 'line-connect-sync';
+            const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(BROADCAST_CHANNEL) : null;
+
+            function broadcastFullState() {
+                if (!bc || IS_PLAYER_WINDOW) return;
+                bc.postMessage({
+                    type: 'state-update',
+                    svgHtml: state.chains.length ? buildConnectionSVG({
+                        ...state,
+                        cardImages: { ...cardImages },
+                        resolvedImageUrls: { ...resolvedImageUrls }
+                    }, { forPrint: false }) : '',
+                    showAnswers: state.showAnswers,
+                    solved: solvedChainCount(),
+                    total: state.chains.length,
+                    zoomLevel: state.zoomLevel
+                });
+            }
+
+            if (bc && IS_PLAYER_WINDOW) {
+                bc.onmessage = ({ data }) => {
+                    if (data.type !== 'state-update') return;
+                    if (window._playerRetryInterval) { clearInterval(window._playerRetryInterval); window._playerRetryInterval = null; }
+                    window._playerLoadingEl?.remove(); window._playerLoadingEl = null;
+
+                    if (data.svgHtml) {
+                        el.wrapper.innerHTML = data.svgHtml;
+                        el.wrapper.classList.toggle('show-answers', Boolean(data.showAnswers));
+                        el.wrapper.classList.remove('hidden');
+                        el.empty.classList.add('hidden');
+                    } else {
+                        el.wrapper.innerHTML = '';
+                        el.wrapper.classList.add('hidden');
+                        el.empty.classList.remove('hidden');
+                    }
+                    el.wrapper.style.transform = `scale(${data.zoomLevel || 1})`;
+                    const sd = $('student-round-display');
+                    if (sd) sd.textContent = data.total ? `${data.solved} / ${data.total} chains` : 'Waiting...';
+                };
+            }
+
+            // ===== EVENT LISTENERS ==============================================
+            document.querySelectorAll('input[name="col-count"]').forEach((r) => {
+                r.addEventListener('change', () => {
+                    const c = parseInt(choice('col-count', '2'), 10);
+                    if (c >= 4 && choice('page-orient') === 'portrait') {
+                        setRadio('page-orient', 'landscape');
+                    }
+                    updateColBadge();
+                    updateRowBadge();
+                    renderCardImagesPanel();
+                    buildHandout(true, false);
+                });
+            });
+
+            document.querySelectorAll('input[name="card-style"], input[name="letter-case"], input[name="image-mode"]').forEach((r) => {
+                r.addEventListener('change', () => buildHandout(true, true));
+            });
+
+            document.querySelectorAll('input[name="page-orient"]').forEach((r) => {
+                r.addEventListener('change', () => {
+                    applyPageOrientation();
+                    buildHandout(true, true);
+                });
+            });
+
+            el.showHeaders?.addEventListener('change', () => {
+                el.headersInput?.classList.toggle('hidden', !el.showHeaders.checked);
+                buildHandout(true, true);
+            });
+            el.headersInput?.addEventListener('input', () => buildHandout(true, true));
+            el.customTitle?.addEventListener('input', persistState);
+            el.customSubtitle?.addEventListener('input', persistState);
+
+            el.chainsInput?.addEventListener('input', () => {
+                updateRowBadge();
+                renderCardImagesPanel();
+                persistState();
+            });
+
+            el.generate?.addEventListener('click', () => {
+                buildHandout(false, false);
+                if (window.innerWidth < 768) window.toggleControlPanel(true);
+            });
+            el.shuffleBtn?.addEventListener('click', () => buildHandout(false, false));
+            el.clearWords?.addEventListener('click', () => {
+                el.chainsInput.value = '';
+                cardImages = {};
+                resolvedImageUrls = {};
+                renderCardImagesPanel();
+                updateRowBadge();
+                buildHandout(true, false);
+                Sound.back();
+            });
+
+            el.answerToggle?.addEventListener('click', () => {
+                state.showAnswers = !state.showAnswers;
+                el.wrapper.classList.toggle('show-answers', state.showAnswers);
+                el.answerToggle.setAttribute('aria-pressed', String(state.showAnswers));
+                el.answerToggle.classList.toggle('bg-pink', state.showAnswers);
+                el.answerToggle.classList.toggle('text-white', state.showAnswers);
+                el.answerToggle.classList.toggle('text-orange', !state.showAnswers);
+                Sound.click();
+                broadcastFullState();
+            });
+
+            el.resetBoard?.addEventListener('click', () => {
+                state.userLinks = [];
+                state.selectedCell = null;
+                state.spotlightChain = null;
+                Sound.back();
+                renderBoard();
+                renderChainList();
+                broadcastFullState();
+            });
+
+            el.zoomIn?.addEventListener('click', () => {
+                state.zoomLevel = Math.min(1.6, round1(state.zoomLevel + 0.1));
+                el.wrapper.style.transform = `scale(${state.zoomLevel})`;
+                broadcastFullState();
+            });
+            el.zoomOut?.addEventListener('click', () => {
+                state.zoomLevel = Math.max(0.6, round1(state.zoomLevel - 0.1));
+                el.wrapper.style.transform = `scale(${state.zoomLevel})`;
+                broadcastFullState();
+            });
+
+            let printingAsKey = false;
+            let skipNextBeforePrint = false;
+
+            async function printHandout(asKey = false) {
+                if (!state.chains.length) {
+                    showToast('Build a handout first before printing!', 'warning');
+                    Sound.error();
+                    return;
+                }
+                printingAsKey = Boolean(asKey);
+                await resolveAllCardImages();
+                preparePrintVersion(printingAsKey);
+                if (window.KlassKitMediaInput?.waitForImages) {
+                    await window.KlassKitMediaInput.waitForImages(el.printArea);
+                }
+                skipNextBeforePrint = true;
+                window.print();
+            }
+
+            el.printBtn?.addEventListener('click', () => printHandout(false));
+            el.printKeyBtn?.addEventListener('click', () => printHandout(true));
+
+            window.addEventListener('beforeprint', () => {
+                if (skipNextBeforePrint) {
+                    skipNextBeforePrint = false;
+                    return;
+                }
+                preparePrintVersion(printingAsKey);
+            });
+            window.addEventListener('afterprint', () => {
+                skipNextBeforePrint = false;
+                printingAsKey = false;
+                preparePrintVersion(false);
+            });
+
+            el.themeBtn?.addEventListener('click', () => {
+                const dark = !document.documentElement.classList.contains('dark');
+                document.documentElement.classList.toggle('dark', dark);
+                el.themeBtn?.setAttribute('aria-pressed', String(dark));
+                try {
+                    localStorage.setItem('theme_line-connect', dark ? 'dark' : 'light');
+                    localStorage.setItem('klasskit-theme', dark ? 'dark' : 'light');
+                } catch (e) { /* ignore */ }
+                Sound.click();
+            });
+            el.soundToggle?.addEventListener('click', () => Sound.toggleMute());
+
+            const closeHelp = () => {
+                $('helpModal').classList.add('hidden');
+                $('helpModal').classList.remove('flex');
+            };
+            el.helpBtn?.addEventListener('click', () => {
+                $('helpModal').classList.remove('hidden');
+                $('helpModal').classList.add('flex');
+                if (window.lucide) window.lucide.createIcons();
+            });
+            $('help-close-btn')?.addEventListener('click', closeHelp);
+            $('help-got-it-btn')?.addEventListener('click', closeHelp);
+            $('helpModal')?.addEventListener('click', (e) => { if (e.target === $('helpModal')) closeHelp(); });
+
+            document.querySelectorAll('[data-preset]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const p = PRESETS[btn.dataset.preset];
+                    if (!p) return;
+                    lcSetsLib?.detachActiveSet();
+                    setRadio('col-count', String(p.cols));
+                    setRadio('page-orient', p.orient);
+                    el.customTitle.value = p.title;
+                    el.customSubtitle.value = p.subtitle;
+                    el.headersInput.value = p.headers;
+                    el.chainsInput.value = p.chains;
+                    cardImages = {};
+                    resolvedImageUrls = {};
+                    renderCardImagesPanel();
+                    updateColBadge();
+                    updateRowBadge();
+                    applyPageOrientation();
+                    buildHandout(false, false);
+                    showToast(`Loaded "${p.title}"`, 'info');
+                });
+            });
+
+            // ----- Bulk Import & CEFR Presets (KlassKitBulkImport) --------------
+            const lcBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
+                id: 'lineconnect-bulk-import-overlay',
+                title: 'Line Connect Bulk Import',
+                subtitle: 'Multi-column matching chains — copy AI template or paste pipe-separated rows',
+                accentColor: 'green',
+                unitLabel: 'chain',
+                unitLabelPlural: 'chains',
+                confirmText: 'Build Handout',
+                guideItems: [
+                    { label: 'Title & Guide', syntax: '## Unit 10 Verbs\n? Connect matching forms', color: 'blue', desc: 'Optional worksheet title (##) and instructions (?).' },
+                    { label: 'Chain Rows', syntax: 'eat | ate | eaten | makan\ngo | went | gone | pergi', color: 'green', desc: 'One chain per line, columns separated by | (2 to 6 columns).' },
+                    { label: 'Comments', syntax: '// or # Week 4 Set', color: 'orange', desc: 'Lines starting with // or single # are ignored.' }
+                ],
+                tips: [
+                    '<strong>Auto Column Detection:</strong> Importing 3-part rows automatically switches the board to <b>3 · Triple</b>; 4-part rows switches to <b>4 · Quad</b>.',
+                    '<strong>Recommended Count:</strong> <b>6–12 rows</b> fit cleanly onto a single A4 page.'
+                ],
+                placeholder: '## Irregular Verbs\n? Draw lines to connect all three forms.\neat | ate | eaten\ngo | went | gone\nsee | saw | seen\ntake | took | taken',
+                template: `// ============================================================
+//  KLASSKIT LINE CONNECT MAKER BULK IMPORT TEMPLATE
+//  Generates a printable 2, 3, 4, 5, or 6-column line-matching worksheet.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Format:
+// ## Worksheet Title      (optional heading)
+// ? Instructions          (optional student directions)
+// Col 1 | Col 2 | Col 3   (separate each column item with |)
+// Recommended: 6–12 rows per worksheet.
+
+## Irregular Verbs — Triple Connection
+? Connect all three forms (Base -> Past Simple -> Past Participle).
+eat | ate | eaten
+do | did | done
+go | went | gone
+make | made | made
+see | saw | seen
+take | took | taken
+write | wrote | written
+speak | spoke | spoken`,
+                sample: '## Fruit & Colors\n? Match each fruit to its color and Indonesian name.\nApple | Red | Apel\nBanana | Yellow | Pisang\nGrape | Purple | Anggur\nOrange | Orange | Jeruk\nWatermelon | Green | Semangka\nBlueberry | Blue | Bluberi',
+                options: [
+                    { id: 'append', label: 'Append to current chains (instead of replacing)', defaultChecked: false }
+                ],
+                onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
+                parse(rawText) {
+                    const rawLines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
+                    let title = '';
+                    let subtitle = '';
+                    const items = [];
+                    const warnings = [];
+                    let maxCols = 2;
+
+                    for (const line of rawLines) {
+                        const t = line.trim();
+                        if (!t) continue;
+                        if (t.startsWith('##')) { title = t.slice(2).trim(); continue; }
+                        if (t.startsWith('?')) { subtitle = t.slice(1).trim(); continue; }
+                        if (t.startsWith('#') || t.startsWith('//')) continue;
+
+                        const noBullet = t
+                            .replace(/^[-*•]\s+/, '')
+                            .replace(/^(?:\d+|[A-Za-z])[.)\]]\s+/, '');
+                        const parts = noBullet.split('|').map((s) => s.trim()).filter(Boolean);
+                        if (parts.length < 2) continue;
+                        maxCols = Math.min(6, Math.max(maxCols, parts.length));
+                        items.push(parts.slice(0, 6));
+                    }
+
+                    if (!items.length) {
+                        warnings.push('No valid pipe-separated chains found (use "Item A | Item B").');
+                    }
+
+                    return {
+                        items,
+                        maxCols,
+                        title,
+                        subtitle,
+                        warnings,
+                        badges: items.map((parts, i) => ({
+                            tag: `#${i + 1}`,
+                            label: parts.join(' → '),
+                            tone: 'green'
+                        }))
+                    };
+                },
+                onImport(result, opts) {
+                    const incoming = result.items || [];
+                    if (!incoming.length) return false;
+                    if (result.title) el.customTitle.value = result.title;
+                    if (result.subtitle) el.customSubtitle.value = result.subtitle;
+
+                    const detectedCols = Math.min(6, Math.max(2, result.maxCols || 2));
+                    setRadio('col-count', String(detectedCols));
+                    if (detectedCols >= 4) setRadio('page-orient', 'landscape');
+
+                    const formattedLines = incoming.map((parts) => parts.join(' | ')).join('\n');
+                    if (opts && opts.append && el.chainsInput.value.trim()) {
+                        el.chainsInput.value = `${el.chainsInput.value.trim()}\n${formattedLines}`;
+                    } else {
+                        cardImages = {};
+                        resolvedImageUrls = {};
+                        el.chainsInput.value = formattedLines;
+                    }
+
+                    updateColBadge();
+                    updateRowBadge();
+                    renderCardImagesPanel();
+                    applyPageOrientation();
+                    buildHandout(false, false);
+                    showToast(`Imported ${incoming.length} chains (${detectedCols}-column)`, 'success');
+                    return true;
+                }
+            }) : null;
+
+            $('bulk-import-btn')?.addEventListener('click', () => {
+                Sound.click();
+                lcBulkModal?.open();
+            });
+
+            if (window.KlassKitBulkImport && !IS_PLAYER_WINDOW) {
+                window.KlassKitBulkImport.mountPresets({
+                    container: '#lc-presets-slot',
+                    url: 'presets.json',
+                    title: 'CEFR Connection Sets',
+                    collapsible: true,
+                    getMeta: (p) => ({ icon: 'git-commit-horizontal', label: `${(p.chains || []).length}r` }),
+                    onSelect: (preset) => {
+                        const rows = (preset.chains || []).map((r) => Array.isArray(r) ? r.join(' | ') : String(r)).filter(Boolean);
+                        if (!rows.length) return;
+                        lcSetsLib?.detachActiveSet();
+                        const cols = Math.min(6, Math.max(2, preset.colCount || 2));
+                        setRadio('col-count', String(cols));
+                        setRadio('page-orient', cols >= 4 ? 'landscape' : 'portrait');
+                        el.chainsInput.value = rows.join('\n');
+                        cardImages = {};
+                        resolvedImageUrls = {};
+                        renderCardImagesPanel();
+                        if (preset.title) el.customTitle.value = preset.title;
+                        if (preset.subtitle) el.customSubtitle.value = preset.subtitle;
+                        updateColBadge();
+                        updateRowBadge();
+                        applyPageOrientation();
+                        buildHandout(false, false);
+                        if (window.innerWidth < 768) window.toggleControlPanel(true);
+                        showToast(`Loaded "${preset.title}"`, 'success');
+                    }
+                });
+            }
+
+            window.toggleControlPanel = function (forceHide = false) {
+                const isHidden = window.innerWidth >= 768
+                    ? el.sidebar.classList.contains('hidden-panel-desktop')
+                    : el.sidebar.classList.contains('hidden-panel-mobile');
+                if (forceHide || !isHidden) {
+                    el.sidebar.classList.add('hidden-panel-mobile', 'hidden-panel-desktop');
+                } else {
+                    el.sidebar.classList.remove('hidden-panel-mobile', 'hidden-panel-desktop');
+                }
+            };
+
+            // ===== STARTUP ======================================================
+            (async function init() {
+                updateSoundToggleUI();
+                el.themeBtn?.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
+
+                if (IS_PLAYER_WINDOW) {
+                    document.documentElement.classList.add('player-mode');
+                    document.title = 'Student View | Line Connect';
+                    el.sidebar?.style.setProperty('display', 'none');
+                    $('btn-open-player')?.style.setProperty('display', 'none');
+                    el.answerToggle?.style.setProperty('display', 'none');
+                    el.resetBoard?.style.setProperty('display', 'none');
+                    el.soundToggle?.style.setProperty('display', 'none');
+                    el.helpBtn?.style.setProperty('display', 'none');
+                    $('player-toolbar')?.classList.remove('hidden');
+                    if (window.lucide) window.lucide.createIcons();
+
+                    const loadingEl = document.createElement('div');
+                    loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-white/95 dark:bg-slate-800/95 border-2 border-dark dark:border-slate-500 rounded-full shadow-hard-sm backdrop-blur-sm';
+                    loadingEl.innerHTML = `<svg class="w-4 h-4 animate-spin text-blue" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-bold text-xs text-slate-600 dark:text-slate-200 uppercase tracking-widest">Connecting...</span>`;
+                    document.body.appendChild(loadingEl);
+                    window._playerLoadingEl = loadingEl;
+                    const ping = () => bc?.postMessage({ type: 'player-ready' });
+                    ping();
+                    window._playerRetryInterval = setInterval(ping, 2000);
+                    return;
+                }
+
+                lcSetsLib = initLineConnectSetsLibrary();
+                const boot = lcSetsLib ? lcSetsLib.initLocal() : null;
+                if (boot && boot.workspace) {
+                    applyWorkspaceData(boot.workspace);
+                } else {
+                    try {
+                        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+                        if (saved) applyWorkspaceData(saved);
+                    } catch (e) { /* ignore */ }
+                }
+
+                updateColBadge();
+                updateRowBadge();
+                applyPageOrientation();
+                await resolveAllCardImages();
+                buildHandout(true, false);
+
+                if (window.innerWidth < 768) window.toggleControlPanel(true);
+                lcSetsLib?.renderBar();
+                renderCardImagesPanel();
+
+                if (bc) {
+                    bc.onmessage = (evt) => {
+                        if (evt.data?.type === 'player-ready') broadcastFullState();
+                    };
+                }
+                $('btn-open-player')?.addEventListener('click', () => {
+                    Sound.click();
+                    window.open(location.pathname + '?player=1', 'line-connect-student', 'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
+                });
+                if (window.lucide) window.lucide.createIcons();
+
+                if (lcSetsLib) {
+                    lcSetsLib.syncFromCloud().catch(() => {});
+                }
+            })();
+        })();
+    </script>
+</body>
+
+</html>

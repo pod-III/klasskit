@@ -43,6 +43,11 @@ Modernize and upgrade 10 KlassKit classroom games in 4 waves across visual theme
   - Audited `index.html` CSS payload (`350.3 KB` total across `tailwind.generated.css`, `base.css`, `components.css`; `home.css` not loaded) and documented a collapsible `<details>` "How to Use in Class" + "Related Tools" pattern for app pages.
   - Rebuilt `css/tailwind.generated.css` (`npm run css:build`) and verified with Playwright (`tests/hub.spec.js` + `tests/auto-sandbox.spec.js` — 12 passed; desktop `1280×800` CTA parity `352×128`, zero horizontal overflow, images loaded, `Sign In / Sign Up` redirects to `login.html`).
 
+- **Line Connect Printable Integrated**:
+  - `apps/printables/line-connect/` (`index.html`, `presets.json`): multi-column (2–6) line-matching worksheet maker with SVG connection canvas, text + picture card clues (`KlassKitMediaInput`), `KlassKitBulkImport`, CEFR `presets.json` starter sets, A4 portrait/landscape print + Teacher Answer Key, Dual-Window Student View (`?player=1` over `BroadcastChannel('line-connect-sync')`), `KlassKitSets` cloud sync (`line-connect`), theme-aware light/dark UI, and Web Audio SFX.
+  - Catalog/SEO integration: added `line-connect` entry to `games.json` (`totalGames` 84 → 85), updated `README.md` library tables/counts (Printables 19 → 20, Student View apps 18 → 19), regenerated `sitemap.xml` (82 URLs) via `scripts/build-seo.mjs`, and rebuilt `css/tailwind.generated.css`.
+  - Verified with Playwright (`tests/catalog.spec.js` — 6 passed incl. 20-app printable smoke sweep; manual host + `?player=1` student window load with zero console/page errors).
+
 ## In Progress
 - All 4 planned modernization waves (10/10 target games) are complete and verified.
 

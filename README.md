@@ -1,12 +1,12 @@
 # 🍎 KlassKit: The Ultimate Classroom Command Center
 
 ![Version](https://img.shields.io/badge/version-1.9.19-blue?style=for-the-badge)
-![Activities](https://img.shields.io/badge/activities-84%20Active-green?style=for-the-badge)
+![Activities](https://img.shields.io/badge/activities-85%20Active-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-Active%20Development-orange?style=for-the-badge)
 ![Aesthetic](https://img.shields.io/badge/aesthetic-Soft%20Brutalism-pink?style=for-the-badge)
 ![Themes](https://img.shields.io/badge/themes-9%20Palettes%20%2B%20Dark%20Mode-purple?style=for-the-badge)
 
-KlassKit is a curated, **no-build ecosystem of 84 active interactive tools, printables, and classroom games** (plus 0 modules in active development) built for ELT (English Language Teaching) and modern classrooms. Tailored for students aged 3–18, it turns any browser into a fast, zero-installation teaching workspace optimized for classroom projectors and 1366×768 Chromebooks.
+KlassKit is a curated, **no-build ecosystem of 85 active interactive tools, printables, and classroom games** (plus 0 modules in active development) built for ELT (English Language Teaching) and modern classrooms. Tailored for students aged 3–18, it turns any browser into a fast, zero-installation teaching workspace optimized for classroom projectors and 1366×768 Chromebooks.
 
 > **Live Site:** [klasskit.fun](https://klasskit.fun) · **Catalog Registry:** [`games.json`](./games.json) · **Pattern Docs:** [`ref/`](./ref)
 
@@ -18,7 +18,7 @@ KlassKit is a curated, **no-build ecosystem of 84 active interactive tools, prin
 - [🛡️ Operating Modes: Sandbox vs. Cloud & Storage Isolation](#️-operating-modes-sandbox-vs-cloud--storage-isolation)
 - [🎨 Design System: Soft Brutalism & 9-Theme Engine](#-design-system-soft-brutalism--9-theme-engine)
 - [🏗️ System Architecture & Core Subsystems](#️-system-architecture--core-subsystems)
-- [🧩 The KlassKit Library (84 Active Modules)](#-the-klasskit-library)
+- [🧩 The KlassKit Library (85 Active Modules)](#-the-klasskit-library)
 - [🛡️ Admin Panel](#️-admin-panel)
 - [📁 Repository Structure](#-repository-structure)
 - [🤖 AI Assistant & Developer Reference](#-ai-assistant--developer-reference)
@@ -45,7 +45,7 @@ KlassKit isn't a loose folder of widgets—it is a unified classroom workspace d
 - **📚 Standardized App Tooling**:
   - **My Library (`components/sets-library.js`)**: Local-first workspace auto-persistence, optional inline saved-set sidebar or slide-over set drawer, Save/Rename/Save-as-Copy modal, `Ctrl/Cmd+S`, JSON backup, and 30-day tombstone cloud merge across **50 apps**.
   - **Guided Bulk Import (`components/bulk-import-modal.js`)**: Copyable AI-ready templates, syntax guides, live parser previews, and validation badges/warnings across **26 apps**.
-  - **Dual-Window Student View (`BroadcastChannel`)**: Teacher host controls synced in real time to a dedicated `?player` / `?player=1` projector window across **18 apps**.
+  - **Dual-Window Student View (`BroadcastChannel`)**: Teacher host controls synced in real time to a dedicated `?player` / `?player=1` projector window across **19 apps**.
   - **Unified A4 Print Identity (`css/klasskit-print.css`)**: Consistent A4 headers (`Name`/`Date` lines), `"Made with KlassKit"` footers, and edge-to-edge Full-Board-on-Paper print themes across **13 printables**.
 
 ### ⌨️ Unified Keyboard Shortcuts
@@ -165,12 +165,12 @@ KlassKit is a **zero-bundler, vanilla ES6+ static Single Page Application** back
 | `components/app-bootstrap.js` | `window.KlassKitBootstrap` | 1 App (`domino-maker`) | Legacy app bootstrap helper (superseded for new apps by `js/theme-init.js` + `css/tailwind.generated.css`) |
 | `apps/my-space/shared/sync.js` | `window.Sync` | My Space (`schedule`, `admin-tracker`, `tasks`) | Dual-mode Supabase/localStorage sync layer with recurrence promotion logic |
 
-### 🖥️ Dual-Window Student View (`BroadcastChannel`, 18 Apps)
+### 🖥️ Dual-Window Student View (`BroadcastChannel`, 19 Apps)
 Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.md), teacher host views open a second projector window with `?player` (or `?player=1`):
 - On load, the student window pings `player-ready`; the host replies with `resource-ref` and 60fps-throttled (16ms) `state-update` messages.
 - Heavy assets stay in local `IndexedDB` instead of being re-sent every tick, and `.player-mode` CSS hides teacher answers/notes while keeping spatial card layout intact.
-- **Supported in 18 apps**:
-  - **Printables (3)**: `Crossword`, `Word Search`, `Word Snake`
+- **Supported in 19 apps**:
+  - **Printables (4)**: `Crossword`, `Line Connect`, `Word Search`, `Word Snake`
   - **Games (15)**: `RPG Hub` (Arcane VTT `dnd-map`), `Flashcard Displayer`, `Magic Cups`, `Fix-Em`, `Hangman`, `Mystery Tiles`, `Quiz Maker`, `Quiz Block`, `Reveal Pic`, `Spell It`, `Unscramble Word`, `Word Animator`, `Flashcards`, `Word Rush`, `Word Sort`
 
 ### 📴 PWA & Service Worker (`sw.js`, `manifest.json`)
@@ -197,11 +197,11 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **84 active modules** into five core zones, plus **0 Work in Progress** modules:
+The catalog in `games.json` organizes **85 active modules** into five core zones, plus **0 Work in Progress** modules:
 
 > **Legend:** `PRO` = Requires `pro` or `admin` role in Cloud mode · `?player` = Supports Dual-Window `BroadcastChannel` Student View
 
-### 🖨️ Printables (19)
+### 🖨️ Printables (20)
 *Ready-to-print A4 worksheets, handouts, flashcards, and classroom board puzzles.*
 
 | Printable | ID & Path | Description |
@@ -214,6 +214,7 @@ The catalog in `games.json` organizes **84 active modules** into five core zones
 | **Info Gap Maker** | `info-gap` · [`apps/printables/info-gap/`](./apps/printables/info-gap/index.html) | Paired Speaking & Reading Handout Builder |
 | **Interview Maker** | `interview-maker` · [`apps/printables/interview-maker/`](./apps/printables/interview-maker/index.html) | Customizable Class Survey & Interview Sheet |
 | **Labyrinth Quest** | `labyrinth-quest` · [`apps/printables/labyrinth-quest/`](./apps/printables/labyrinth-quest/index.html) | Point-Hunting Classroom Maze & Prompt Maker |
+| **Line Connect** `?player` | `line-connect` · [`apps/printables/line-connect/`](./apps/printables/line-connect/index.html) | Multi-Column Line Matching Worksheet Maker |
 | **Maze Maker** | `maze-maker` · [`apps/printables/maze-maker/`](./apps/printables/maze-maker/index.html) | Word Path & Wall Maze Handout Generator |
 | **Note Maker** | `note-maker` · [`apps/printables/note-maker/`](./apps/printables/note-maker/index.html) | Precision Vector A4 Note Paper Generator |
 | **Paper Grass** | `paper-grass` · [`apps/printables/paper-grass/`](./apps/printables/paper-grass/index.html) | Tear-Strip Sentence Puzzles |
@@ -349,7 +350,7 @@ klasskit/
 ├── hub.html                      # Main activity hub & multi-tab workspace shell
 ├── login.html                    # Email/password auth gateway & reset flow
 ├── 404.html                      # Custom fallback page (with SW 404 detection marker)
-├── games.json                    # Central catalog registry (84 entries, 84 active)
+├── games.json                    # Central catalog registry (85 entries, 85 active)
 ├── manifest.json                 # PWA manifest
 ├── sw.js                         # Service Worker (Network-First nav, SWR assets, bypass API)
 ├── supabase.js                   # Auth, guards, Sandbox Vault, IDB isolation, sync & media APIs
@@ -364,8 +365,8 @@ klasskit/
 │   ├── analytics.js              # Cookieless Cloudflare Web Analytics loader
 │   └── hub/                      # Hub modules (core, ui, views, workspace, timer, app)
 │
-├── apps/                         # Self-contained activity modules (84 active)
-│   ├── printables/               # A4 printable generators & word puzzle makers (19)
+├── apps/                         # Self-contained activity modules (85 active)
+│   ├── printables/               # A4 printable generators & word puzzle makers (20)
 │   ├── tools/                    # Live teaching tools & classroom utilities (22)
 │   ├── games/                    # Interactive classroom games (34)
 │   ├── workshop/                 # Text, image, PDF, & lesson parser utilities (4)

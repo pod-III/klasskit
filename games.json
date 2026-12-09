@@ -2,7 +2,7 @@
   "version": "1.9.19",
   "lastUpdated": "2026-12-09",
   "metadata": {
-    "totalGames": 84,
+    "totalGames": 85,
     "categories": [
       "printable",
       "tool",
@@ -2292,6 +2292,35 @@
           "Pick a Quick Preset or select a note paper style and tune spacing, margins, paper tint, and ink opacity.",
           "Optionally add a custom Title/Date header block or page number footer.",
           "Print directly to A4 PDF or download a vector SVG or 300 DPI PNG."
+        ]
+      }
+    },
+    {
+      "id": "line-connect",
+      "title": "Line Connect",
+      "category": "printable",
+      "path": "./apps/printables/line-connect/index.html",
+      "icon": "spline",
+      "color": "text-orange",
+      "description": "Multi-Column Line Matching Worksheet Maker",
+      "tags": [
+        "vocabulary",
+        "grammar",
+        "speaking",
+        "materials",
+        "printable",
+        "tool"
+      ],
+      "difficulty": "easy",
+      "ageRange": "6+",
+      "featured": false,
+      "active": true,
+      "guide": {
+        "short": "Build 2-column, triple, quadruple, or up-to-6-column line-matching worksheets with text and picture clues.",
+        "steps": [
+          "Pick 2–6 connection columns, set portrait or landscape orientation, and enter rows as Cell A | Cell B | Cell C.",
+          "Attach picture clues per card, load a CEFR preset, or paste rows with Bulk Import.",
+          "Solve live on the classroom screen with Student View, or print crisp A4 handouts plus a Teacher Answer Key."
         ]
       }
     }
