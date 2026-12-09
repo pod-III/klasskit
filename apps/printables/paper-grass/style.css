@@ -503,6 +503,7 @@ select:focus-visible {
 .strip-type-badge.mode-vowels { background: #dcfce7; }
 .strip-type-badge.mode-anagram { background: #fef9c3; }
 .strip-type-badge.mode-nospaces { background: #ede9fe; }
+.strip-type-badge.mode-raw { background: #e2e8f0; }
 
 .strip-hint {
     font-family: "Nunito", sans-serif;

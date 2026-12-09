@@ -16,7 +16,7 @@ const EXAMPLE_SENTENCES = [
     "If we leave early, we will catch the first train."
 ].join("\n");
 
-const PUZZLE_MODES = ["scramble", "caesar", "fix", "vowels", "anagram", "nospaces"];
+const PUZZLE_MODES = ["scramble", "caesar", "fix", "vowels", "anagram", "nospaces", "raw"];
 const AUTO_MIXED_MODES = ["scramble", "caesar", "vowels", "anagram", "nospaces"];
 const MODE_LABELS = {
     scramble: "Scramble",
@@ -25,6 +25,7 @@ const MODE_LABELS = {
     vowels: "Missing Vowels",
     anagram: "Letter Jumble",
     nospaces: "Word Glue",
+    raw: "Plain Text",
     mixed: "Mixed"
 };
 
@@ -218,6 +219,9 @@ function buildStripPuzzle(rawLine, mode, index) {
             break;
         case "nospaces":
             generated = makeNoSpacesPuzzle(answer);
+            break;
+        case "raw":
+            generated = { puzzle: answer, hint: "" };
             break;
         case "scramble":
         default:
@@ -719,7 +723,7 @@ function syncControlsToState() {
 
 function setPuzzleMode(mode, regenerate = true, shouldSave = true) {
     state.puzzleMode = mode;
-    ["scramble", "caesar", "fix", "vowels", "anagram", "nospaces", "mixed"].forEach((m) => {
+    ["scramble", "caesar", "fix", "vowels", "anagram", "nospaces", "raw", "mixed"].forEach((m) => {
         const btn = document.getElementById(`mode-${m}`);
         if (btn) btn.classList.toggle("active", m === mode);
     });
@@ -1202,7 +1206,7 @@ function ensureBulkImportModal() {
             unitLabelPlural: "sentences",
             confirmText: "Build Strips",
             guideItems: [
-                { label: "Spine & Mode", syntax: "## Past Tense Grass\n!fix", color: "blue", desc: "Optional ## Spine Title and mode: !scramble, !fix, !caesar, !vowels, !anagram, !nospaces, !mixed." },
+                { label: "Spine & Mode", syntax: "## Past Tense Grass\n!fix", color: "blue", desc: "Optional ## Spine Title and mode: !scramble, !fix, !caesar, !vowels, !anagram, !nospaces, !raw, !mixed." },
                 { label: "Sentence Per Line", syntax: "I wake up at seven.", color: "green", desc: "Works for Scramble, Caesar, No Vowels, Jumble, Word Glue." },
                 { label: "Fix Error Pair", syntax: "She went home. | She go home.", color: "orange", desc: "Right Sentence | Wrong Sentence — required for !fix mode." }
             ],
@@ -1219,10 +1223,11 @@ function ensureBulkImportModal() {
 //
 // Optional Directives:
 // ## Spine Title          (printed vertically along the cut spine)
-// !scramble / !fix / !caesar / !vowels / !anagram / !nospaces / !mixed
+// !scramble / !fix / !caesar / !vowels / !anagram / !nospaces / !raw / !mixed
 //
 // Format per strip (one per line):
 // - For Scramble, Caesar, Vowels, Anagram, No Spaces: write one sentence per line.
+// - For Plain Text (!raw): sentences print exactly as typed, no puzzle.
 // - For Fix Error (!fix): write "Right Sentence | Wrong Sentence" per line.
 // Recommended: 6–12 sentences per sheet.
 
@@ -1243,7 +1248,7 @@ I wrote a postcard to my grandma. | I writed a postcard to my grandma.`,
                 const rawLines = String(rawText || "").replace(/\r\n?/g, "\n").split("\n");
                 let title = "";
                 let mode = "";
-                const validModes = new Set(["scramble", "caesar", "fix", "vowels", "anagram", "nospaces", "mixed"]);
+                const validModes = new Set(["scramble", "caesar", "fix", "vowels", "anagram", "nospaces", "raw", "mixed"]);
                 const lines = [];
                 const warnings = [];
 
@@ -1255,7 +1260,7 @@ I wrote a postcard to my grandma. | I writed a postcard to my grandma.`,
                         continue;
                     }
                     if (t.startsWith("#")) continue;
-                    const modeMatch = t.match(/^!(scramble|caesar|fix|vowels|anagram|nospaces|mixed)$/i);
+                    const modeMatch = t.match(/^!(scramble|caesar|fix|vowels|anagram|nospaces|raw|mixed)$/i);
                     if (modeMatch && validModes.has(modeMatch[1].toLowerCase())) {
                         mode = modeMatch[1].toLowerCase();
                         continue;
