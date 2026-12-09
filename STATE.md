@@ -48,6 +48,19 @@ Modernize and upgrade 10 KlassKit classroom games in 4 waves across visual theme
   - Catalog/SEO integration: added `line-connect` entry to `games.json` (`totalGames` 84 → 85), updated `README.md` library tables/counts (Printables 19 → 20, Student View apps 18 → 19), regenerated `sitemap.xml` (82 URLs) via `scripts/build-seo.mjs`, and rebuilt `css/tailwind.generated.css`.
   - Verified with Playwright (`tests/catalog.spec.js` — 6 passed incl. 20-app printable smoke sweep; manual host + `?player=1` student window load with zero console/page errors).
 
+- **Line Connect Sidebar Redesign (Content / Design Tabs + Grid Editor)**:
+  - `apps/printables/line-connect/index.html`: sidebar reorganized into fixed Sets Library bar, Content/Design tab switcher, scrollable tab panels, fixed status + BUILD HANDOUT bar, and a print-only footer.
+  - **Content tab**: Starter Presets (quick + CEFR `presets.json`), Columns selector (2–6), new **grid chain editor** (`#chain-grid-rows`) — per-cell inputs labeled A–F with `→` separators, row numbers, add/delete rows, `Enter` next-row navigation, multi-line `a | b | c` paste with auto column-count detection (≤6), a dimmed trailing spare row that promotes to a normal row once filled, and a collapsible Raw text fallback containing the original `#chains-input` textarea (still the single source of truth for presets, bulk import, sets, and print).
+  - **Design tab**: grouped section cards for Page (orientation), Cards (style / text case / image mode), and Handout Text (title, subtitle, column headers).
+  - `—` empty-cell markers now render blank on cards and chain pills.
+  - Verified with Playwright (grid sync, tab switching, paste auto-detect, preset/sets/raw-text sync, build + print enable — zero errors; `tests/catalog.spec.js` 6 passed; `css/tailwind.generated.css` rebuilt).
+
+- **Line Connect Layout Polish (Expanded Editor + Collapsible Chains Panel)**:
+  - `apps/printables/line-connect/index.html`: **left setup sidebar expanded by default** and widened (`md:w-[440px] lg:w-[520px]`, hide margins matched) for the grid editor/settings; it remains collapsible via the gear toggle (in-flow negative-margin hide). Column picker redesigned as a numbered segmented control (big digit + `A→B→C→D→E→F` hint per option). **Right CHAINS panel minimized by default on ≥1024px** — now an absolutely-positioned right overlay (`lg:w-96`, `chains-panel-hidden` → `translateX(105%)`), toggled by a new `list`-icon button in the floating controls (`window.toggleChainsPanel`, hidden in Student View and below `lg`); mobile keeps the bottom `h-1/3` sheet unchanged.
+  - Starter Presets converted to a `<details open>` collapsible card (minimizable, open by default); `applyWorkspaceData()` now calls `updateRowBadge()` so grid re-renders on every restore path (local boot, sets apply, cloud `syncFromCloud`).
+  - Persistence verified end-to-end: grid edit + title → `klasskit_line_connect_v1`, `prog_line-connect`, `klasskit_line_connect_v1__meta` in localStorage → reload restores both grid cells and Design-tab fields; cloud path is the generic `tool_sets`/`user_progress` `line-connect` key (no whitelist changes needed in `supabase.js`).
+  - Verified with Playwright (collapse/expand transforms, presets toggle, panel widths, persistence round-trip — zero errors; `tests/catalog.spec.js` 6 passed; `css/tailwind.generated.css` rebuilt).
+
 ## In Progress
 - All 4 planned modernization waves (10/10 target games) are complete and verified.
 

@@ -224,6 +224,27 @@
             outline-offset: 2px;
         }
 
+        /* --- NUMBERED COLUMN PICKER --- */
+        .seg-num {
+            flex-direction: column;
+            gap: 0.1rem;
+            padding: 0.55rem 0.3rem;
+            line-height: 1.1;
+        }
+        .seg-num b {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 17px;
+            font-weight: 700;
+        }
+        .seg-num small {
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            opacity: 0.75;
+            white-space: nowrap;
+        }
+
         /* --- CHAIN PILLS --- */
         .chain-pill {
             cursor: pointer;
@@ -287,14 +308,24 @@
 
         @media (min-width: 768px) {
             .hidden-panel-desktop {
-                margin-left: -20rem;
+                margin-left: -440px;
                 border-right-width: 0 !important;
             }
         }
 
         @media (min-width: 1024px) {
             .hidden-panel-desktop {
-                margin-left: -340px;
+                margin-left: -520px;
+            }
+            #play-controls {
+                position: absolute;
+                right: 0;
+                top: 0;
+                bottom: 0;
+            }
+            .chains-panel-hidden {
+                transform: translateX(105%) !important;
+                border-left-width: 0 !important;
             }
         }
 
@@ -484,7 +515,7 @@
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-80 lg:w-[340px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+            class="w-full md:w-[440px] lg:w-[520px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
 
             <!-- Header -->
             <div class="p-4 border-b-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center transition-colors">
@@ -495,7 +526,7 @@
                     <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1">KlassKit</p>
                 </div>
                 <button id="mobile-close-panel" type="button" onclick="toggleControlPanel(true)" aria-label="Hide setup panel"
-                    class="md:hidden p-2 bg-pink/20 text-pink border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
+                    class="p-2 bg-pink/20 text-pink border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -508,109 +539,138 @@
                 </button>
             </div>
 
+            <!-- SETS LIBRARY (fixed) -->
+            <div class="px-4 pt-3 pb-2 shrink-0">
+                <div id="sets-library-slot"></div>
+            </div>
+
+            <!-- TAB SWITCHER -->
+            <div class="px-4 pb-2 shrink-0">
+                <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-500/50">
+                    <button type="button" id="lc-tab-content-btn"
+                        class="lc-tab-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-extrabold uppercase tracking-widest transition-all bg-white dark:bg-slate-700 text-dark dark:text-slate-100 shadow-sm">
+                        <i data-lucide="table-2" class="w-3.5 h-3.5"></i> Content
+                    </button>
+                    <button type="button" id="lc-tab-design-btn"
+                        class="lc-tab-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-extrabold uppercase tracking-widest transition-all text-slate-500 dark:text-slate-400 hover:text-dark dark:hover:text-slate-200">
+                        <i data-lucide="palette" class="w-3.5 h-3.5"></i> Design
+                    </button>
+                </div>
+            </div>
+
             <!-- Scrollable Content -->
-            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-transparent">
+            <div class="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-4 pb-3">
 
-                <!-- Standardized Sets Library Control Bar -->
-                <div id="sets-library-slot" class="shrink-0"></div>
+                <!-- ===== CONTENT TAB ===== -->
+                <div id="lc-tab-content" class="space-y-4">
 
-                <!-- Connection Columns (2 = Pair, 3 = Triple, 4 = Quadruple, 5, 6) -->
-                <div class="space-y-2">
-                    <div class="flex justify-between items-center">
-                        <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Connection Columns</label>
-                        <span id="col-mode-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-blue">2 Columns (Pairs)</span>
-                    </div>
-                    <div class="grid grid-cols-5 gap-1.5">
-                        <label class="seg" title="2-column pair matching (A -> B)">
-                            <input type="radio" name="col-count" value="2" checked>
-                            <span>2 · Pair</span>
-                        </label>
-                        <label class="seg" title="3-column triple connection (A -> B -> C)">
-                            <input type="radio" name="col-count" value="3">
-                            <span>3 · Triple</span>
-                        </label>
-                        <label class="seg" title="4-column quadruple connection (A -> B -> C -> D)">
-                            <input type="radio" name="col-count" value="4">
-                            <span>4 · Quad</span>
-                        </label>
-                        <label class="seg" title="5-column chain connection">
-                            <input type="radio" name="col-count" value="5">
-                            <span>5 · Col</span>
-                        </label>
-                        <label class="seg" title="6-column chain connection">
-                            <input type="radio" name="col-count" value="6">
-                            <span>6 · Col</span>
-                        </label>
-                    </div>
-                </div>
+                    <!-- Starter Presets (Quick + CEFR) — collapsible, open by default -->
+                    <details open class="rounded-2xl border border-slate-300 dark:border-slate-500/50 bg-white/50 dark:bg-slate-900/40 group">
+                        <summary class="cursor-pointer select-none px-3 pt-3 pb-2 flex items-center justify-between gap-2 list-none">
+                            <span class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-blue"></i> Starter Presets
+                            </span>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 transition-transform group-open:rotate-180"></i>
+                        </summary>
+                        <div class="px-3 pb-3 space-y-2.5">
+                            <div class="flex gap-1.5 flex-wrap">
+                                <button type="button" data-preset="verbs2"
+                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">2-Col · Verbs</button>
+                                <button type="button" data-preset="verbs3"
+                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">3-Col · Triple</button>
+                                <button type="button" data-preset="verbs4"
+                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">4-Col · Quad</button>
+                                <button type="button" data-preset="animals5"
+                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">5-Col · Animals</button>
+                            </div>
+                            <div id="lc-presets-slot"></div>
+                        </div>
+                    </details>
 
-                <!-- Card Style & Options -->
-                <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
-                    <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Card &amp; Node Style</label>
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <label class="seg" title="Rounded boxes with outer connector stems & dots">
-                            <input type="radio" name="card-style" value="handout" checked>
-                            <span>Box + Dot</span>
-                        </label>
-                        <label class="seg" title="Pill-shaped cards with connector nodes">
-                            <input type="radio" name="card-style" value="pill">
-                            <span>Pill + Dot</span>
-                        </label>
-                        <label class="seg" title="Clean borderless text with connector dots">
-                            <input type="radio" name="card-style" value="minimal">
-                            <span>Text + Dot</span>
-                        </label>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-1.5">
-                        <label class="seg"><input type="radio" name="letter-case" value="preserve" checked><span>As Typed</span></label>
-                        <label class="seg"><input type="radio" name="letter-case" value="upper"><span>UPPERCASE</span></label>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-1.5">
-                        <label class="seg" title="Show both image and text when an image is attached">
-                            <input type="radio" name="image-mode" value="both" checked>
-                            <span>Img + Text</span>
-                        </label>
-                        <label class="seg" title="Hide text on cards that have an image attached">
-                            <input type="radio" name="image-mode" value="image-only">
-                            <span>Image Only</span>
-                        </label>
+                    <!-- Connection Columns (2 = Pair, 3 = Triple, 4 = Quadruple, 5, 6) -->
+                    <div class="rounded-2xl border border-slate-300 dark:border-slate-500/50 bg-white/50 dark:bg-slate-900/40 p-3 space-y-2.5">
+                        <div class="flex justify-between items-center">
+                            <label class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                <i data-lucide="columns-3" class="w-3.5 h-3.5 text-blue"></i> Columns
+                            </label>
+                            <span id="col-mode-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-blue">2 Columns (Pairs)</span>
+                        </div>
+                        <div class="grid grid-cols-5 gap-1.5">
+                            <label class="seg" title="2-column pair matching (A -> B)">
+                                <input type="radio" name="col-count" value="2" checked>
+                                <span class="seg-num"><b>2</b><small>A→B</small></span>
+                            </label>
+                            <label class="seg" title="3-column triple connection (A -> B -> C)">
+                                <input type="radio" name="col-count" value="3">
+                                <span class="seg-num"><b>3</b><small>A→B→C</small></span>
+                            </label>
+                            <label class="seg" title="4-column quadruple connection (A -> B -> C -> D)">
+                                <input type="radio" name="col-count" value="4">
+                                <span class="seg-num"><b>4</b><small>A→B→C→D</small></span>
+                            </label>
+                            <label class="seg" title="5-column chain connection">
+                                <input type="radio" name="col-count" value="5">
+                                <span class="seg-num"><b>5</b><small>A→B→C→D→E</small></span>
+                            </label>
+                            <label class="seg" title="6-column chain connection">
+                                <input type="radio" name="col-count" value="6">
+                                <span class="seg-num"><b>6</b><small>A→B→C→D→E→F</small></span>
+                            </label>
+                        </div>
+                        <p class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 leading-snug">Each row becomes one connection chain across all columns. Middle columns get connector dots on both sides.</p>
                     </div>
 
-                    <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
-                        <input type="checkbox" id="show-col-headers" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
-                        <span>Show column headers on handout</span>
-                    </label>
-                    <input id="col-headers-input" type="text" value="Base Form | Past Simple | Past Participle | Meaning | Example | Category"
-                        placeholder="Header 1 | Header 2 | Header 3..."
-                        class="hidden w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
-                </div>
+                    <!-- Connection Chains Editor -->
+                    <div class="rounded-2xl border border-slate-300 dark:border-slate-500/50 bg-white/50 dark:bg-slate-900/40 p-3 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <label class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                <i data-lucide="table-2" class="w-3.5 h-3.5 text-blue"></i> Chains
+                            </label>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span id="row-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60">8 rows</span>
+                                <button type="button" id="shuffle-btn" title="Re-shuffle columns"
+                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                    Shuffle
+                                </button>
+                                <button type="button" id="clear-words-btn"
+                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                    Clear
+                                </button>
+                                <button type="button" id="bulk-import-btn"
+                                    class="btn-chunky bg-orange text-dark px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
+                                    title="Copy AI template or bulk-paste multi-column chains">
+                                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> IMPORT
+                                </button>
+                            </div>
+                        </div>
 
-                <!-- Connection Chains Input -->
-                <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40 flex flex-col">
-                    <div class="flex flex-wrap items-center justify-between gap-1.5">
-                        <label for="chains-input" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Chains</label>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <span id="row-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60">8 rows</span>
-                            <button type="button" id="shuffle-btn" title="Re-shuffle columns"
-                                class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
-                                Shuffle
-                            </button>
-                            <button type="button" id="clear-words-btn"
-                                class="text-[10px] bg-white dark:bg-slate-800 hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
-                                Clear
-                            </button>
-                            <button type="button" id="bulk-import-btn"
-                                class="btn-chunky bg-orange text-dark px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
-                                title="Copy AI template or bulk-paste multi-column chains">
-                                <i data-lucide="file-up" class="w-3.5 h-3.5"></i> IMPORT
+                        <!-- Grid Editor -->
+                        <div class="rounded-xl border border-slate-300 dark:border-slate-500/60 bg-white/70 dark:bg-slate-900/60 overflow-hidden">
+                            <div class="overflow-x-auto custom-scrollbar">
+                                <div class="min-w-max">
+                                    <div id="chain-grid-head"
+                                        class="flex items-center gap-1 px-2 py-1.5 border-b border-slate-200 dark:border-slate-700/60 bg-slate-50/80 dark:bg-slate-800/50"></div>
+                                    <div id="chain-grid-rows"
+                                        class="max-h-60 overflow-y-auto custom-scrollbar divide-y divide-slate-200 dark:divide-slate-700/60"></div>
+                                </div>
+                            </div>
+                            <button type="button" id="add-chain-row-btn"
+                                class="w-full px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-widest text-blue hover:bg-blue/5 dark:hover:bg-blue/10 flex items-center justify-center gap-1 border-t border-slate-200 dark:border-slate-700/60 transition-colors">
+                                <i data-lucide="plus" class="w-3 h-3"></i> Add Row
                             </button>
                         </div>
-                    </div>
-                    <textarea id="chains-input" spellcheck="false"
-                        class="w-full h-32 p-3 bg-white/60 dark:bg-slate-900/60 text-dark dark:text-slate-200 font-mono text-xs border-[1px] border-slate-300 dark:border-slate-500/50 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
-                        placeholder="eat | ate | eaten | makan">eat | ate | eaten | makan
+                        <p class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 leading-snug">Tip: press <kbd class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-mono text-[9px]">Enter</kbd> to jump to the next row, or paste <code class="font-mono">a | b | c</code> lines straight into a cell.</p>
+
+                        <!-- Raw Text Fallback -->
+                        <details id="raw-chains-details" class="rounded-xl border border-dashed border-slate-300 dark:border-slate-500/60 overflow-hidden group">
+                            <summary class="cursor-pointer select-none px-3 py-2 text-[10px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 flex items-center justify-between gap-2 list-none">
+                                <span class="flex items-center gap-1.5"><i data-lucide="code" class="w-3 h-3"></i> Raw text</span>
+                                <span class="normal-case font-bold text-slate-400 dark:text-slate-500">a | b | c per line</span>
+                            </summary>
+                            <div class="px-2 pb-2">
+                                <textarea id="chains-input" spellcheck="false"
+                                    class="w-full h-24 p-3 bg-white/60 dark:bg-slate-900/60 text-dark dark:text-slate-200 font-mono text-xs border-[1px] border-slate-300 dark:border-slate-500/50 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
+                                    placeholder="eat | ate | eaten | makan">eat | ate | eaten | makan
 do | did | done | melakukan
 go | went | gone | pergi
 have | had | had | mempunyai
@@ -618,67 +678,121 @@ make | made | made | membuat
 see | saw | seen | melihat
 take | took | taken | mengambil
 buy | bought | bought | membeli</textarea>
+                            </div>
+                        </details>
 
-                    <!-- Optional Card Images Panel (KlassKitMediaInput) -->
-                    <div class="border border-slate-300 dark:border-slate-600/60 rounded-xl bg-white/50 dark:bg-slate-900/40 overflow-hidden">
-                        <button type="button" id="toggle-lc-images-btn"
-                            class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors">
-                            <span class="flex items-center gap-1.5">
-                                <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
-                                <span>Card Images</span>
-                                <span id="lc-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue text-[10px] font-extrabold">0</span>
-                            </span>
-                            <i data-lucide="chevron-down" id="lc-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
-                        </button>
-                        <div id="lc-images-panel" class="hidden border-t border-slate-200 dark:border-slate-700/60 p-2 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
-                            <div id="lc-images-list" class="space-y-1.5"></div>
+                        <!-- Optional Card Images Panel (KlassKitMediaInput) -->
+                        <div class="border border-slate-300 dark:border-slate-600/60 rounded-xl bg-white/50 dark:bg-slate-900/40 overflow-hidden">
+                            <button type="button" id="toggle-lc-images-btn"
+                                class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors">
+                                <span class="flex items-center gap-1.5">
+                                    <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
+                                    <span>Card Images</span>
+                                    <span id="lc-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue text-[10px] font-extrabold">0</span>
+                                </span>
+                                <i data-lucide="chevron-down" id="lc-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
+                            </button>
+                            <div id="lc-images-panel" class="hidden border-t border-slate-200 dark:border-slate-700/60 p-2 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
+                                <div id="lc-images-list" class="space-y-1.5"></div>
+                            </div>
                         </div>
                     </div>
+
                 </div>
 
-                <!-- Inline message -->
-                <p id="status" role="status" aria-live="polite"
-                    class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40"></p>
+                <!-- ===== DESIGN TAB ===== -->
+                <div id="lc-tab-design" class="hidden space-y-4">
 
-                <!-- Generate Button -->
-                <button id="generate-btn" type="button"
-                    class="w-full btn-chunky bg-green text-dark py-2.5 rounded-xl text-lg tracking-wide flex items-center justify-center gap-2 hover:brightness-105">
-                    <i data-lucide="git-commit-horizontal" class="w-5 h-5"></i> BUILD HANDOUT
-                </button>
-
-                <!-- Handout Header -->
-                <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
-                    <label for="custom-title" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Handout Header</label>
-                    <input id="custom-title" type="text" value="Unit 10 - Irregular Verbs" placeholder="Worksheet Title"
-                        class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
-                    <input id="custom-subtitle" type="text" value="Draw lines from dot to dot to connect the matching forms across each column." placeholder="Student instructions..."
-                        class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-semibold text-xs focus:outline-none focus:border-blue" />
-                </div>
-
-                <!-- Starter Presets (Quick + CEFR) -->
-                <div class="pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40 space-y-2.5">
-                    <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Starter Presets</label>
-                    <div class="flex gap-1.5 flex-wrap">
-                        <button type="button" data-preset="verbs2"
-                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">2-Col · Verbs</button>
-                        <button type="button" data-preset="verbs3"
-                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">3-Col · Triple</button>
-                        <button type="button" data-preset="verbs4"
-                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">4-Col · Quad</button>
-                        <button type="button" data-preset="animals5"
-                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">5-Col · Animals</button>
+                    <!-- Page Setup -->
+                    <div class="rounded-2xl border border-slate-300 dark:border-slate-500/50 bg-white/50 dark:bg-slate-900/40 p-3 space-y-2.5">
+                        <label class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue"></i> Page
+                        </label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <label class="seg"><input type="radio" name="page-orient" value="portrait" checked><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
+                            <label class="seg"><input type="radio" name="page-orient" value="landscape"><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
+                        </div>
+                        <p class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 leading-snug">Portrait suits 2–3 columns · Landscape gives 4–6 columns more room.</p>
                     </div>
-                    <div id="lc-presets-slot"></div>
+
+                    <!-- Card Style & Options -->
+                    <div class="rounded-2xl border border-slate-300 dark:border-slate-500/50 bg-white/50 dark:bg-slate-900/40 p-3 space-y-2.5">
+                        <label class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="layout-template" class="w-3.5 h-3.5 text-blue"></i> Cards
+                        </label>
+                        <div class="space-y-1">
+                            <p class="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Style</p>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <label class="seg" title="Rounded boxes with outer connector stems & dots">
+                                    <input type="radio" name="card-style" value="handout" checked>
+                                    <span>Box + Dot</span>
+                                </label>
+                                <label class="seg" title="Pill-shaped cards with connector nodes">
+                                    <input type="radio" name="card-style" value="pill">
+                                    <span>Pill + Dot</span>
+                                </label>
+                                <label class="seg" title="Clean borderless text with connector dots">
+                                    <input type="radio" name="card-style" value="minimal">
+                                    <span>Text + Dot</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="space-y-1">
+                            <p class="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Text Case</p>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <label class="seg"><input type="radio" name="letter-case" value="preserve" checked><span>As Typed</span></label>
+                                <label class="seg"><input type="radio" name="letter-case" value="upper"><span>UPPERCASE</span></label>
+                            </div>
+                        </div>
+                        <div class="space-y-1">
+                            <p class="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Card Images</p>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <label class="seg" title="Show both image and text when an image is attached">
+                                    <input type="radio" name="image-mode" value="both" checked>
+                                    <span>Img + Text</span>
+                                </label>
+                                <label class="seg" title="Hide text on cards that have an image attached">
+                                    <input type="radio" name="image-mode" value="image-only">
+                                    <span>Image Only</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Handout Header -->
+                    <div class="rounded-2xl border border-slate-300 dark:border-slate-500/50 bg-white/50 dark:bg-slate-900/40 p-3 space-y-2.5">
+                        <label class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="pen-line" class="w-3.5 h-3.5 text-blue"></i> Handout Text
+                        </label>
+                        <input id="custom-title" type="text" value="Unit 10 - Irregular Verbs" placeholder="Worksheet Title"
+                            class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
+                        <input id="custom-subtitle" type="text" value="Draw lines from dot to dot to connect the matching forms across each column." placeholder="Student instructions..."
+                            class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-semibold text-xs focus:outline-none focus:border-blue" />
+                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300 pt-1">
+                            <input type="checkbox" id="show-col-headers" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
+                            <span>Show column headers on handout</span>
+                        </label>
+                        <input id="col-headers-input" type="text" value="Base Form | Past Simple | Past Participle | Meaning | Example | Category"
+                            placeholder="Header 1 | Header 2 | Header 3..."
+                            class="hidden w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
+                    </div>
+
                 </div>
 
             </div>
 
+            <!-- Status + Generate (fixed) -->
+            <div class="px-4 pt-1 pb-2 shrink-0 space-y-2">
+                <p id="status" role="status" aria-live="polite"
+                    class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40"></p>
+                <button id="generate-btn" type="button"
+                    class="w-full btn-chunky bg-green text-dark py-2.5 rounded-xl text-lg tracking-wide flex items-center justify-center gap-2 hover:brightness-105">
+                    <i data-lucide="git-commit-horizontal" class="w-5 h-5"></i> BUILD HANDOUT
+                </button>
+            </div>
+
             <!-- Footer Actions -->
-            <div class="p-3 border-t-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 space-y-2 transition-colors">
-                <div class="grid grid-cols-2 gap-1.5">
-                    <label class="seg"><input type="radio" name="page-orient" value="portrait" checked><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
-                    <label class="seg"><input type="radio" name="page-orient" value="landscape"><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
-                </div>
+            <div class="p-3 border-t-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 transition-colors">
                 <div class="flex gap-2">
                     <button id="print-btn" type="button" disabled
                         class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-slate-200 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1.5 hover:brightness-95" title="Print A4 Student Handout">
@@ -727,6 +841,10 @@ buy | bought | bought | membeli</textarea>
                     title="How to Use Line Connect" aria-label="How to Use">
                     <i data-lucide="help-circle" class="w-5 h-5"></i>
                 </button>
+                <button id="toggle-chains-btn" type="button" onclick="toggleChainsPanel(false)" aria-label="Toggle Chains Panel" title="Toggle Chains Panel"
+                    class="hidden lg:flex p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-dark dark:hover:text-white">
+                    <i data-lucide="list" class="w-5 h-5"></i>
+                </button>
             </div>
 
             <!-- Puzzle Canvas Area -->
@@ -757,7 +875,7 @@ buy | bought | bought | membeli</textarea>
 
             <!-- CHAINS PANEL (Right Side) -->
             <div id="play-controls"
-                class="w-full lg:w-72 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-10 shadow-xl lg:shadow-none shrink-0 transition-all">
+                class="chains-panel-hidden w-full lg:w-96 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-40 shadow-xl shrink-0 transition-all">
                 <div class="p-3 bg-pink/90 dark:bg-pink/80 border-b-[1px] border-slate-300 dark:border-slate-500/40 text-white font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
                     <div class="flex items-center gap-2">
                         <i data-lucide="link-2" class="w-5 h-5"></i> CHAINS
@@ -810,7 +928,7 @@ buy | bought | bought | membeli</textarea>
                     <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
                         <i data-lucide="image" class="w-4 h-4 text-pink"></i> 2. Picture Clues &amp; Bulk Import
                     </h4>
-                    <p class="text-xs leading-relaxed">Open <b>Card Images</b> to attach pictures to any card label (switch between <b>Img + Text</b> or <b>Image Only</b> for A0/young learners), or click <b>IMPORT</b> to paste AI-generated multi-column lists.</p>
+                    <p class="text-xs leading-relaxed">Type each chain into the <b>grid editor</b> (one row per chain, <kbd class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono text-[10px]">Enter</kbd> jumps to the next row), paste <code>a | b | c</code> lines straight into a cell, open <b>Raw text</b> for pipe-separated editing, attach pictures via <b>Card Images</b> (switch between <b>Img + Text</b> or <b>Image Only</b> for A0/young learners), or click <b>IMPORT</b> for AI-generated lists.</p>
                 </div>
                 <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
                     <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
@@ -1078,7 +1196,7 @@ buy | bought | bought | membeli</textarea>
                         colCells.push({
                             c, vr, chainIdx,
                             rawText,
-                            text: formatLabel(rawText, letterCase),
+                            text: formatLabel(rawText === '—' ? '' : rawText, letterCase),
                             imgSrc,
                             x: colX, y, w: cardW, h: cardH, cy,
                             leftDotX, rightDotX
@@ -1430,6 +1548,7 @@ buy | bought | bought | membeli</textarea>
                 if (typeof data.customTitle === 'string') el.customTitle.value = data.customTitle;
                 if (typeof data.customSubtitle === 'string') el.customSubtitle.value = data.customSubtitle;
                 if (data.orient) setRadio('page-orient', data.orient);
+                updateRowBadge();
                 renderCardImagesPanel();
             }
 
@@ -1514,6 +1633,219 @@ buy | bought | bought | membeli</textarea>
                 const c = parseInt(choice('col-count', '2'), 10);
                 const parsed = parseChains(el.chainsInput.value, c);
                 if (el.rowBadge) el.rowBadge.textContent = `${parsed.length} row${parsed.length === 1 ? '' : 's'}`;
+                if (!suppressGridRender) renderChainGrid();
+            }
+
+            // ===== SIDEBAR TABS (Content / Design) =============================
+            function setActiveTab(which) {
+                const isContent = which === 'content';
+                $('lc-tab-content')?.classList.toggle('hidden', !isContent);
+                $('lc-tab-design')?.classList.toggle('hidden', isContent);
+                for (const [btnId, active] of [['lc-tab-content-btn', isContent], ['lc-tab-design-btn', !isContent]]) {
+                    const btn = $(btnId);
+                    if (!btn) continue;
+                    btn.classList.toggle('bg-white', active);
+                    btn.classList.toggle('dark:bg-slate-700', active);
+                    btn.classList.toggle('text-dark', active);
+                    btn.classList.toggle('dark:text-slate-100', active);
+                    btn.classList.toggle('shadow-sm', active);
+                    btn.classList.toggle('text-slate-500', !active);
+                    btn.classList.toggle('dark:text-slate-400', !active);
+                    btn.setAttribute('aria-pressed', String(active));
+                }
+            }
+
+            // ===== GRID CHAIN EDITOR ============================================
+            // #chains-input remains the single source of truth; the grid is a
+            // friendly editor that serializes back into it on every change.
+            const COL_LETTERS = 'ABCDEF';
+            let suppressGridRender = false;
+
+            function chainGridRows() {
+                const body = $('chain-grid-rows');
+                return body ? [...body.querySelectorAll('.chain-row')] : [];
+            }
+
+            function blankChainCells(cols) {
+                return Array.from({ length: cols }, () => '');
+            }
+
+            const LC_DEL_BTN_HTML = '<button type="button" class="lc-del w-5 h-5 shrink-0 rounded-md text-slate-300 hover:text-pink hover:bg-pink/10 dark:text-slate-600 dark:hover:text-pink flex items-center justify-center transition-colors" title="Remove row"><i data-lucide="x" class="w-3 h-3"></i></button>';
+
+            function chainRowHtml(cells, index, withDelete, isSpare = false) {
+                const inputs = cells.map((cell, c) => {
+                    const letter = COL_LETTERS[c] || String(c + 1);
+                    const sep = c ? '<span class="w-3 shrink-0 text-center text-[10px] font-black text-slate-300 dark:text-slate-600 select-none">→</span>' : '';
+                    return `${sep}<input type="text" class="lc-cell w-[92px] h-8 shrink-0 px-2 rounded-lg border border-slate-300 dark:border-slate-500/60 bg-white dark:bg-slate-800 text-dark dark:text-slate-200 text-xs font-bold text-center focus:outline-none focus:border-blue focus:ring-1 focus:ring-blue" data-col="${c}" value="${escapeHtml(cell === '—' ? '' : cell)}" placeholder="${letter}" spellcheck="false" autocomplete="off">`;
+                }).join('');
+                const del = withDelete
+                    ? LC_DEL_BTN_HTML
+                    : '<span class="lc-row-spacer w-5 shrink-0"></span>';
+                return `<div class="chain-row flex items-center gap-1 px-2 py-1${isSpare ? ' lc-spare opacity-70' : ''}" data-row="${index}">
+                    <span class="lc-row-num w-5 shrink-0 text-center text-[9px] font-black text-slate-400 dark:text-slate-500">${index + 1}</span>
+                    ${inputs}${del}
+                </div>`;
+            }
+
+            function buildChainRowEl(cells, index, withDelete, isSpare = false) {
+                const wrap = document.createElement('div');
+                wrap.innerHTML = chainRowHtml(cells, index, withDelete, isSpare);
+                return wrap.firstElementChild;
+            }
+
+            function renumberChainRows() {
+                chainGridRows().forEach((row, i) => {
+                    const num = row.querySelector('.lc-row-num');
+                    if (num) num.textContent = String(i + 1);
+                    row.dataset.row = String(i);
+                });
+            }
+
+            function renderChainGrid() {
+                const head = $('chain-grid-head');
+                const body = $('chain-grid-rows');
+                if (!head || !body) return;
+                const cols = parseInt(choice('col-count', '2'), 10) || 2;
+                const parsed = parseChains(el.chainsInput.value, cols);
+
+                const headCells = Array.from({ length: cols }, (_, c) => {
+                    const letter = COL_LETTERS[c] || String(c + 1);
+                    const sep = c ? '<span class="w-3 shrink-0"></span>' : '';
+                    return `${sep}<span class="w-[92px] shrink-0 text-center text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">${letter}</span>`;
+                }).join('');
+                head.innerHTML = `<span class="w-5 shrink-0"></span>${headCells}<span class="w-5 shrink-0"></span>`;
+
+                let rows;
+                if (parsed.length) {
+                    rows = parsed.map((cells, i) => ({ cells, withDelete: true, spare: false }));
+                    rows.push({ cells: blankChainCells(cols), withDelete: false, spare: true });
+                } else {
+                    rows = [0, 1, 2].map(() => ({ cells: blankChainCells(cols), withDelete: true, spare: false }));
+                }
+                body.innerHTML = rows.map((r, i) => chainRowHtml(r.cells, i, r.withDelete, r.spare)).join('');
+                if (window.lucide) window.lucide.createIcons();
+            }
+
+            /** Promote a filled spare row to a normal editable row (gains delete btn). */
+            function promoteChainRows() {
+                for (const row of chainGridRows()) {
+                    if (!row.classList.contains('lc-spare')) continue;
+                    const hasContent = [...row.querySelectorAll('.lc-cell')].some((inp) => inp.value.trim());
+                    if (!hasContent) continue;
+                    row.classList.remove('lc-spare', 'opacity-70');
+                    const spacer = row.querySelector('.lc-row-spacer');
+                    if (spacer) {
+                        spacer.outerHTML = LC_DEL_BTN_HTML;
+                        if (window.lucide) window.lucide.createIcons();
+                    }
+                }
+            }
+
+            function serializeChainGrid() {
+                const rows = [];
+                for (const rowEl of chainGridRows()) {
+                    const cells = [...rowEl.querySelectorAll('.lc-cell')].map((inp) => inp.value.trim());
+                    while (cells.length && !cells[cells.length - 1]) cells.pop();
+                    if (!cells.some(Boolean)) continue;
+                    const filled = cells.map((v) => v || '—');
+                    while (filled.length < 2) filled.push('—');
+                    rows.push(filled.join(' | '));
+                }
+                return rows.join('\n');
+            }
+
+            function commitChainGrid(rerender = false) {
+                el.chainsInput.value = serializeChainGrid();
+                suppressGridRender = true;
+                updateRowBadge();
+                renderCardImagesPanel();
+                persistState();
+                suppressGridRender = false;
+                if (rerender) renderChainGrid();
+            }
+
+            function initChainGridEditor() {
+                const body = $('chain-grid-rows');
+                if (!body) return;
+
+                body.addEventListener('input', (e) => {
+                    if (!e.target.classList.contains('lc-cell')) return;
+                    commitChainGrid(false);
+                    promoteChainRows();
+                });
+
+                body.addEventListener('click', (e) => {
+                    const btn = e.target.closest('.lc-del');
+                    if (!btn) return;
+                    btn.closest('.chain-row')?.remove();
+                    commitChainGrid(true);
+                    Sound.back();
+                });
+
+                body.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Enter') return;
+                    const inp = e.target.closest('.lc-cell');
+                    if (!inp) return;
+                    e.preventDefault();
+                    const row = inp.closest('.chain-row');
+                    let next = row?.nextElementSibling;
+                    if (!next) {
+                        const cols = parseInt(choice('col-count', '2'), 10) || 2;
+                        next = buildChainRowEl(blankChainCells(cols), chainGridRows().length, true);
+                        body.appendChild(next);
+                        if (window.lucide) window.lucide.createIcons();
+                    }
+                    renumberChainRows();
+                    next.querySelector(`.lc-cell[data-col="${inp.dataset.col}"]`)?.focus();
+                    Sound.click();
+                });
+
+                body.addEventListener('paste', (e) => {
+                    const text = e.clipboardData?.getData('text') || '';
+                    if (!/[\n|]/.test(text)) return;
+                    e.preventDefault();
+                    const lines = text.replace(/\r\n?/g, '\n').split('\n')
+                        .map((l) => l.trim())
+                        .filter((l) => l && !l.startsWith('//') && !l.startsWith('#'));
+                    if (!lines.length) return;
+                    const parsedLines = lines.map((l) => l.split('|').map((s) => s.trim()));
+                    const maxParts = Math.max(...parsedLines.map((p) => p.filter(Boolean).length), 1);
+                    let cols = parseInt(choice('col-count', '2'), 10) || 2;
+                    if (maxParts > cols && maxParts <= 6) {
+                        setRadio('col-count', String(maxParts));
+                        document.querySelector(`input[name="col-count"][value="${maxParts}"]`)?.dispatchEvent(new Event('change', { bubbles: true }));
+                        cols = maxParts;
+                    }
+                    const inp = e.target.closest('.lc-cell');
+                    const startRow = inp ? inp.closest('.chain-row') : null;
+                    let pos = startRow ? chainGridRows().indexOf(startRow) : chainGridRows().length - 1;
+                    if (pos < 0) pos = 0;
+                    for (const parts of parsedLines) {
+                        while (chainGridRows().length <= pos) {
+                            body.appendChild(buildChainRowEl(blankChainCells(cols), chainGridRows().length, true));
+                        }
+                        const inputs = chainGridRows()[pos].querySelectorAll('.lc-cell');
+                        parts.slice(0, cols).forEach((part, i) => { if (inputs[i]) inputs[i].value = part; });
+                        pos++;
+                    }
+                    commitChainGrid(true);
+                    showToast(`Pasted ${lines.length} row${lines.length === 1 ? '' : 's'}`, 'success');
+                });
+
+                $('add-chain-row-btn')?.addEventListener('click', () => {
+                    const cols = parseInt(choice('col-count', '2'), 10) || 2;
+                    const rows = chainGridRows();
+                    const newRow = buildChainRowEl(blankChainCells(cols), rows.length, true);
+                    const spare = rows.find((r) => r.classList.contains('lc-spare'));
+                    if (spare) spare.before(newRow); else body.appendChild(newRow);
+                    renumberChainRows();
+                    if (window.lucide) window.lucide.createIcons();
+                    newRow.querySelector('.lc-cell')?.focus();
+                    Sound.click();
+                });
+
+                $('lc-tab-content-btn')?.addEventListener('click', () => { setActiveTab('content'); Sound.click(); });
+                $('lc-tab-design-btn')?.addEventListener('click', () => { setActiveTab('design'); Sound.click(); });
             }
 
             function applyPageOrientation() {
@@ -1557,7 +1889,7 @@ buy | bought | bought | membeli</textarea>
                     const solved = isChainSolved(idx);
                     const spot = state.spotlightChain === idx;
                     btn.className = `chain-pill${solved ? ' solved' : ''}${spot ? ' spotlight' : ''}`;
-                    btn.textContent = row.join('  →  ');
+                    btn.textContent = row.map((v) => (v === '—' ? '' : v)).join('  →  ');
                     btn.title = 'Click to spotlight this chain on the board';
                     btn.addEventListener('click', () => {
                         state.spotlightChain = state.spotlightChain === idx ? null : idx;
@@ -2157,6 +2489,22 @@ speak | spoke | spoken`,
                 }
             };
 
+            window.toggleChainsPanel = function (forceHide = false) {
+                if (window.innerWidth < 1024) return;
+                const pc = $('play-controls');
+                if (!pc) return;
+                const isHidden = pc.classList.contains('chains-panel-hidden');
+                if (forceHide || !isHidden) {
+                    pc.classList.add('chains-panel-hidden');
+                } else {
+                    pc.classList.remove('chains-panel-hidden');
+                }
+                Sound.click();
+            };
+
+            initChainGridEditor();
+            setActiveTab('content');
+
             // ===== STARTUP ======================================================
             (async function init() {
                 updateSoundToggleUI();
@@ -2171,6 +2519,7 @@ speak | spoke | spoken`,
                     el.resetBoard?.style.setProperty('display', 'none');
                     el.soundToggle?.style.setProperty('display', 'none');
                     el.helpBtn?.style.setProperty('display', 'none');
+                    $('toggle-chains-btn')?.style.setProperty('display', 'none');
                     $('player-toolbar')?.classList.remove('hidden');
                     if (window.lucide) window.lucide.createIcons();
 
