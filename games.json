@@ -1859,6 +1859,7 @@
       "ageRange": "3-18",
       "featured": false,
       "active": true,
+      "new":true,
       "guide": {
         "short": "Interactive classroom sound monitor featuring 6 animated guardian beasts (Quiet Beast), a 12-stage Roar Battle boss mode with both quick burst and 1–5 minute speech endurance durations, a teenager-friendly Studio Voice Gauge with FFT spectrum, Bouncy Lab rigid-body physics, fullscreen stage, class timer, star rewards, and an attention bell with separated sound and VFX settings.",
         "steps": [
@@ -2315,6 +2316,7 @@
       "ageRange": "6+",
       "featured": false,
       "active": true,
+      "new":true,
       "guide": {
         "short": "Build 2-column, triple, quadruple, or up-to-6-column line-matching worksheets with text and picture clues.",
         "steps": [
