@@ -6,7 +6,7 @@
 ![Aesthetic](https://img.shields.io/badge/aesthetic-Soft%20Brutalism-pink?style=for-the-badge)
 ![Themes](https://img.shields.io/badge/themes-9%20Palettes%20%2B%20Dark%20Mode-purple?style=for-the-badge)
 
-KlassKit is a curated, **no-build ecosystem of 85 active interactive tools, printables, and classroom games** (plus 0 modules in active development) built for ELT (English Language Teaching) and modern classrooms. Tailored for students aged 3–18, it turns any browser into a fast, zero-installation teaching workspace optimized for classroom projectors and 1366×768 Chromebooks.
+KlassKit is a curated, **no-build ecosystem of 87 active interactive tools, printables, and classroom games** (plus 0 modules in active development) built for ELT (English Language Teaching) and modern classrooms. Tailored for students aged 3–18, it turns any browser into a fast, zero-installation teaching workspace optimized for classroom projectors and 1366×768 Chromebooks.
 
 > **Live Site:** [klasskit.fun](https://klasskit.fun) · **Catalog Registry:** [`games.json`](./games.json) · **Pattern Docs:** [`ref/`](./ref)
 
@@ -165,12 +165,12 @@ KlassKit is a **zero-bundler, vanilla ES6+ static Single Page Application** back
 | `components/app-bootstrap.js` | `window.KlassKitBootstrap` | 1 App (`domino-maker`) | Legacy app bootstrap helper (superseded for new apps by `js/theme-init.js` + `css/tailwind.generated.css`) |
 | `apps/my-space/shared/sync.js` | `window.Sync` | My Space (`schedule`, `admin-tracker`, `tasks`) | Dual-mode Supabase/localStorage sync layer with recurrence promotion logic |
 
-### 🖥️ Dual-Window Student View (`BroadcastChannel`, 19 Apps)
+### 🖥️ Dual-Window Student View (`BroadcastChannel`, 21 Apps)
 Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.md), teacher host views open a second projector window with `?player` (or `?player=1`):
 - On load, the student window pings `player-ready`; the host replies with `resource-ref` and 60fps-throttled (16ms) `state-update` messages.
 - Heavy assets stay in local `IndexedDB` instead of being re-sent every tick, and `.player-mode` CSS hides teacher answers/notes while keeping spatial card layout intact.
-- **Supported in 19 apps**:
-  - **Printables (4)**: `Crossword`, `Line Connect`, `Word Search`, `Word Snake`
+- **Supported in 21 apps**:
+  - **Printables (6)**: `Crossword`, `Cryptogram`, `Line Connect`, `Roll & Read`, `Word Search`, `Word Snake`
   - **Games (15)**: `RPG Hub` (Arcane VTT `dnd-map`), `Flashcard Displayer`, `Magic Cups`, `Fix-Em`, `Hangman`, `Mystery Tiles`, `Quiz Maker`, `Quiz Block`, `Reveal Pic`, `Spell It`, `Unscramble Word`, `Word Animator`, `Flashcards`, `Word Rush`, `Word Sort`
 
 ### 📴 PWA & Service Worker (`sw.js`, `manifest.json`)
@@ -197,11 +197,11 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **85 active modules** into five core zones, plus **0 Work in Progress** modules:
+The catalog in `games.json` organizes **87 active modules** into five core zones, plus **0 Work in Progress** modules:
 
 > **Legend:** `PRO` = Requires `pro` or `admin` role in Cloud mode · `?player` = Supports Dual-Window `BroadcastChannel` Student View
 
-### 🖨️ Printables (20)
+### 🖨️ Printables (22)
 *Ready-to-print A4 worksheets, handouts, flashcards, and classroom board puzzles.*
 
 | Printable | ID & Path | Description |
@@ -209,6 +209,7 @@ The catalog in `games.json` organizes **85 active modules** into five core zones
 | **Bingo Maker** | `bingomaker` · [`apps/printables/bingo/`](./apps/printables/bingo/index.html) | Interactive Bingo Studio |
 | **Cards Maker** | `card-maker` · [`apps/printables/card-maker/`](./apps/printables/card-maker/index.html) | Flashcard generator; smaller grids move overflow cards to additional pages, and replacing cards or removing pictures requires confirmation. Removing pictures from a workspace leaves saved-set images intact. |
 | **Crossword** `?player` | `crossword` · [`apps/printables/crossword/`](./apps/printables/crossword/index.html) | Dynamic Puzzle Studio |
+| **Cryptogram** `?player` | `cryptogram` · [`apps/printables/cryptogram/`](./apps/printables/cryptogram/index.html) | Number Cipher Secret Code & Vocabulary Decoder Maker |
 | **Dice Maker** | `dice-maker` · [`apps/printables/dice-maker/`](./apps/printables/dice-maker/index.html) | Printable 3D Paper Dice & Cube Net Maker |
 | **Domino Maker** | `domino-maker` · [`apps/printables/domino-maker/`](./apps/printables/domino-maker/index.html) | Printable Domino Card Maker |
 | **Info Gap Maker** | `info-gap` · [`apps/printables/info-gap/`](./apps/printables/info-gap/index.html) | Paired Speaking & Reading Handout Builder |
@@ -220,6 +221,7 @@ The catalog in `games.json` organizes **85 active modules** into five core zones
 | **Paper Grass** | `paper-grass` · [`apps/printables/paper-grass/`](./apps/printables/paper-grass/index.html) | Tear-Strip Sentence Puzzles |
 | **Path Board** | `path-board` · [`apps/printables/path-board/`](./apps/printables/path-board/index.html) | Printable Path Board Game Maker |
 | **Puzzle Maker** | `puzzle-maker` · [`apps/printables/puzzle-maker/`](./apps/printables/puzzle-maker/index.html) | Printable Puzzle Line Maker |
+| **Roll & Read** `?player` | `roll-and-read` · [`apps/printables/roll-and-read/`](./apps/printables/roll-and-read/index.html) | 1 & 2 Dice Roll & Read / Roll & Speak 6×6 ESL Grid Maker |
 | **Running Dictation** | `running-dictation` · [`apps/printables/running-dictation/`](./apps/printables/running-dictation/index.html) | Wall Reading & Cloze Worksheet Generator |
 | **Slides & Ladders** | `chutes-ladders` · [`apps/printables/chutes-ladders/`](./apps/printables/chutes-ladders/index.html) | Printable Slides & Ladders Board Maker |
 | **Tracing Maker** | `tracing-maker` · [`apps/printables/tracing-maker/`](./apps/printables/tracing-maker/index.html) | Handwriting & Fun Path Tracing Sheet Maker |

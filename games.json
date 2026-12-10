@@ -1,8 +1,8 @@
 {
   "version": "1.9.19",
-  "lastUpdated": "2026-12-09",
+  "lastUpdated": "2026-12-10",
   "metadata": {
-    "totalGames": 85,
+    "totalGames": 87,
     "categories": [
       "printable",
       "tool",
@@ -1859,7 +1859,7 @@
       "ageRange": "3-18",
       "featured": false,
       "active": true,
-      "new":true,
+      "new": true,
       "guide": {
         "short": "Interactive classroom sound monitor featuring 6 animated guardian beasts (Quiet Beast), a 12-stage Roar Battle boss mode with both quick burst and 1–5 minute speech endurance durations, a teenager-friendly Studio Voice Gauge with FFT spectrum, Bouncy Lab rigid-body physics, fullscreen stage, class timer, star rewards, and an attention bell with separated sound and VFX settings.",
         "steps": [
@@ -2316,13 +2316,73 @@
       "ageRange": "6+",
       "featured": false,
       "active": true,
-      "new":true,
+      "new": true,
       "guide": {
         "short": "Build 2-column, triple, quadruple, or up-to-6-column line-matching worksheets with text and picture clues.",
         "steps": [
           "Pick 2–6 connection columns, set portrait or landscape orientation, and enter rows as Cell A | Cell B | Cell C.",
           "Attach picture clues per card, load a CEFR preset, or paste rows with Bulk Import.",
           "Solve live on the classroom screen with Student View, or print crisp A4 handouts plus a Teacher Answer Key."
+        ]
+      }
+    },
+    {
+      "id": "cryptogram",
+      "title": "Cryptogram",
+      "category": "printable",
+      "path": "./apps/printables/cryptogram/index.html",
+      "icon": "key-round",
+      "color": "text-orange",
+      "description": "Number Cipher Secret Code & Vocabulary Decoder Maker",
+      "tags": [
+        "vocabulary",
+        "grammar",
+        "reading",
+        "materials",
+        "printable",
+        "tool"
+      ],
+      "difficulty": "easy",
+      "ageRange": "6+",
+      "featured": false,
+      "active": true,
+      "new": true,
+      "guide": {
+        "short": "Build printable A–Z number cryptograms, secret messages, and picture-clue vocabulary decoders.",
+        "steps": [
+          "Choose Words or Secret Message mode, paste your vocabulary or phrase, and tune hint letters and key visibility.",
+          "Load a CEFR preset, attach picture clues, or paste lines with Bulk Import.",
+          "Decode live with Student View on the smartboard, or print A4 handouts plus a Teacher Cipher Key."
+        ]
+      }
+    },
+    {
+      "id": "roll-and-read",
+      "title": "Roll & Read",
+      "category": "printable",
+      "path": "./apps/printables/roll-and-read/index.html",
+      "icon": "dices",
+      "color": "text-orange",
+      "description": "1 & 2 Dice Roll & Read / Roll & Speak 6×6 ESL Grid Maker",
+      "tags": [
+        "vocabulary",
+        "phonics",
+        "speaking",
+        "materials",
+        "printable",
+        "tool"
+      ],
+      "difficulty": "easy",
+      "ageRange": "5+",
+      "featured": false,
+      "active": true,
+      "new": true,
+      "guide": {
+        "short": "Create printable 1-die and 2-dice Roll & Read or Roll & Speak grids with words, sentences, and picture clues.",
+        "steps": [
+          "Pick 1-Dice columns or 2-Dice coordinates, choose 4–6 rows, and paste words or comma-separated prompts.",
+          "Load a CEFR preset, attach picture clues, or bulk import items.",
+          "Roll live with Student View or print crisp A4 grids with an optional paper die net."
         ]
       }
     }

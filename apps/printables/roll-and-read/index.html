@@ -1,0 +1,2257 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Roll &amp; Read — Free Printable ESL Worksheet Maker | KlassKit</title>
+    <meta name="description" content="Create printable 1-die and 2-dice Roll &amp; Read or Roll &amp; Speak grids with words, sentences, and picture clues — Free printable A4 ESL worksheet generator for…">
+    <link rel="canonical" href="https://klasskit.fun/apps/printables/roll-and-read/index.html">
+    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+    <!-- Apply the saved theme before first paint (syncs with KlassKit Hub) -->
+    <script>
+        (function () {
+            function readTheme(key) {
+                try {
+                    var raw = localStorage.getItem(key);
+                    if (raw == null) return null;
+                    try { return JSON.parse(raw); } catch (e) { return raw; }
+                } catch (e) { return null; }
+            }
+            function syncTheme() {
+                var toolTheme = readTheme('theme_roll-and-read') || readTheme('klasskit-theme');
+                var hubTheme = readTheme('theme_hub');
+                var isDark = toolTheme
+                    ? toolTheme === 'dark'
+                    : hubTheme
+                        ? hubTheme === 'dark'
+                        : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                document.documentElement.classList.toggle('dark', isDark);
+            }
+            syncTheme();
+            window.addEventListener('storage', function (e) {
+                if (e.key === 'theme_hub' || e.key === 'theme_roll-and-read' || e.key === 'klasskit-theme') {
+                    syncTheme();
+                }
+            });
+        })();
+    </script>
+
+    <!-- Supabase Auth & Cloud Persistence -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script src="/supabase.js"></script>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;800&display=swap" rel="stylesheet">
+
+    <!-- Libraries -->
+    <script src="https://unpkg.com/lucide@1.16.0"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+    <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/media-input.js"></script>
+    <script src="../../../components/sets-library.js"></script>
+
+    <!-- Shared KlassKit Styles -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+    <link rel="stylesheet" href="../../../css/base.css" />
+    <link rel="stylesheet" href="../../../css/components.css" />
+    <link rel="stylesheet" href="../../../css/klasskit-print.css" />
+
+    <style>
+        /* ---------- Theme tokens (unified with KlassKit Printables) ---------- */
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: rgba(255, 255, 255, 0.88);
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border-primary: #1e293b;
+            --border-secondary: rgba(148, 163, 184, 0.7);
+            --accent-blue: #1ea7fd;
+            --accent-pink: #ff4785;
+            --accent-green: #00d063;
+            --accent-orange: #ff7e33;
+            --shadow-color: rgba(15, 23, 42, 0.16);
+            --line: #1e293b;
+            --ink: #1e293b;
+            --surface: #ffffff;
+            --card-bg: #ffffff;
+            --muted: #64748b;
+            --shadow: rgba(15, 23, 42, 0.16);
+        }
+
+        .dark {
+            --bg-primary: #020617;
+            --bg-secondary: rgba(15, 23, 42, 0.85);
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --border-primary: #64748b;
+            --border-secondary: rgba(100, 116, 139, 0.45);
+            --shadow-color: #000000;
+            --line: #64748b;
+            --ink: #f8fafc;
+            --surface: #0f172a;
+            --card-bg: #1e293b;
+            --muted: #94a3b8;
+            --shadow: #000000;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        :focus-visible {
+            outline: 3px solid #1ea7fd;
+            outline-offset: 2px;
+        }
+
+        @media (max-width: 768px) {
+            body { padding-bottom: 0 !important; }
+        }
+
+        /* --- GLASSMORPHIC SOFT-BRUTALISM COMPONENTS --- */
+        .glass-panel {
+            background: var(--bg-secondary);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        .game-console {
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 2px solid var(--border-secondary);
+            border-radius: 1.5rem;
+            box-shadow: 6px 6px 0px var(--shadow-color);
+            display: flex;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .dark .game-console {
+            background: rgba(15, 23, 42, 0.82);
+            border-color: var(--border-primary);
+            box-shadow: 6px 6px 0px var(--shadow-color);
+        }
+
+        :where(.btn-chunky) {
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform: translateY(0);
+            position: relative;
+            border: 1px solid var(--border-secondary);
+            box-shadow: 4px 4px 0 var(--shadow-color);
+        }
+
+        .btn-chunky {
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        :where(.dark .btn-chunky) {
+            border-color: var(--border-primary);
+            box-shadow: 4px 4px 0 var(--shadow-color);
+        }
+
+        .btn-chunky:hover:not(:disabled) {
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0 var(--shadow-color);
+            filter: brightness(105%);
+        }
+
+        .btn-chunky:active:not(:disabled) {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0 var(--shadow-color) !important;
+        }
+
+        .btn-chunky:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* --- SEGMENTED TOGGLE CARDS --- */
+        .seg { position: relative; display: block; }
+        .seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
+        .seg span {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            padding: 0.48rem 0.35rem;
+            font-family: 'Nunito', sans-serif;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            user-select: none;
+            color: var(--text-secondary);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-secondary);
+            border-radius: 0.75rem;
+            box-shadow: 2px 2px 0 var(--shadow-color);
+            transition: all 0.15s ease;
+        }
+
+        .dark .seg span {
+            border-color: var(--border-primary);
+        }
+
+        .seg:hover input:not(:checked) + span {
+            transform: translateY(-1px);
+            color: var(--ink);
+        }
+
+        .seg input:checked + span {
+            background: var(--accent-blue);
+            color: #ffffff;
+            border-color: var(--accent-blue);
+            box-shadow: 1px 1px 0 var(--shadow-color);
+            transform: translateY(1px);
+        }
+
+        .seg input:focus-visible + span {
+            outline: 3px solid var(--color-blue);
+            outline-offset: 2px;
+        }
+
+        /* --- WORD PILLS --- */
+        .word-tag {
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 2px solid var(--border-primary);
+            font-size: 0.8rem;
+            font-weight: 800;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            box-shadow: 3px 3px 0px var(--shadow-color);
+            letter-spacing: 0.03em;
+        }
+
+        .word-tag:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-blue);
+        }
+
+        .word-tag.spotlight {
+            background: #ff7e33 !important;
+            color: #1e293b !important;
+            border-color: #1e293b !important;
+            transform: scale(1.05);
+        }
+
+        .word-tag.done {
+            background: var(--accent-green) !important;
+            color: #00442a !important;
+            border-color: var(--accent-green) !important;
+            opacity: 0.75;
+            box-shadow: none;
+        }
+
+        /* --- UTILS --- */
+        .custom-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(203, 213, 225, 0.6); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); }
+        .custom-scrollbar { scrollbar-color: rgba(148, 163, 184, 0.5) transparent; scrollbar-width: thin; }
+
+        textarea {
+            user-select: text;
+            background-image: radial-gradient(var(--border-secondary) 1px, transparent 1px);
+            background-size: 10px 10px;
+        }
+
+        /* Panel Toggles */
+        .hidden-panel-mobile {
+            transform: translateY(100%);
+            border-bottom-width: 0 !important;
+        }
+
+        @media (max-width: 767px) {
+            .hidden-panel-mobile {
+                display: none !important;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .hidden-panel-desktop {
+                margin-left: -440px;
+                border-right-width: 0 !important;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .hidden-panel-desktop {
+                margin-left: -520px;
+            }
+            #play-controls {
+                position: absolute;
+                right: 0;
+                top: 0;
+                bottom: 0;
+            }
+            .right-panel-hidden {
+                transform: translateX(105%) !important;
+                border-left-width: 0 !important;
+            }
+        }
+
+        /* ---------- SVG Roll & Read Grid ---------- */
+        #svg-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+            transform-origin: center center;
+        }
+
+        #svg-wrapper svg {
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            max-height: 100%;
+            user-select: none;
+        }
+
+        .rr-die-box {
+            fill: var(--card-bg);
+            stroke: var(--line);
+            transition: fill 0.15s ease, stroke 0.15s ease;
+        }
+        .rr-die-pip {
+            fill: var(--ink);
+        }
+        .rr-die-header.rolled-col .rr-die-box,
+        .rr-die-row-header.rolled-row .rr-die-box {
+            fill: #ffedd5;
+            stroke: #ff7e33;
+        }
+        .dark .rr-die-header.rolled-col .rr-die-box,
+        .dark .rr-die-row-header.rolled-row .rr-die-box {
+            fill: rgba(255, 126, 51, 0.28);
+            stroke: #ff7e33;
+        }
+
+        .rr-cell {
+            cursor: pointer;
+        }
+        .rr-cell-box {
+            fill: var(--card-bg);
+            stroke: var(--line);
+            transition: fill 0.15s ease, stroke 0.15s ease;
+        }
+        .rr-cell:hover .rr-cell-box {
+            stroke: #1ea7fd;
+        }
+        .rr-cell.col-highlight .rr-cell-box {
+            fill: rgba(30, 167, 253, 0.12);
+            stroke: #1ea7fd;
+        }
+        .rr-cell.target-cell .rr-cell-box {
+            fill: rgba(255, 126, 51, 0.22);
+            stroke: #ff7e33;
+        }
+        .rr-cell.word-spotlight .rr-cell-box {
+            fill: rgba(255, 126, 51, 0.25);
+            stroke: #ff7e33;
+        }
+        .rr-cell.mark-p1 .rr-cell-box {
+            fill: rgba(30, 167, 253, 0.24);
+            stroke: #1ea7fd;
+        }
+        .rr-cell.mark-p2 .rr-cell-box {
+            fill: rgba(255, 71, 133, 0.24);
+            stroke: #ff4785;
+        }
+        .rr-cell.mark-done .rr-cell-box {
+            fill: rgba(0, 208, 99, 0.24);
+            stroke: #00d063;
+        }
+        .rr-cell-label {
+            fill: var(--ink);
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+        }
+
+        @keyframes diceShake {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-14deg) scale(1.08); }
+            50% { transform: rotate(12deg) scale(1.1); }
+            75% { transform: rotate(-8deg) scale(1.05); }
+        }
+        .dice-rolling {
+            animation: diceShake 0.36s ease-in-out;
+        }
+
+        /* ---------- PRINT (Unified with KlassKit Print Identity, always light A4) ---------- */
+        @page { size: A4 portrait; margin: 0; }
+
+        #print-area {
+            --line: #1e293b;
+            --ink: #1e293b;
+            --surface: #ffffff;
+            --card-bg: #ffffff;
+            --muted: #64748b;
+            color: #1e293b;
+        }
+
+        @media print {
+            html,
+            body,
+            html.dark,
+            html.dark body {
+                display: block !important;
+                width: 210mm !important;
+                height: auto !important;
+                background: #ffffff !important;
+                background-image: none !important;
+                color: #1e293b !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            html[data-orient="landscape"],
+            html[data-orient="landscape"] body {
+                width: 297mm !important;
+            }
+
+            body::before,
+            body::after {
+                display: none !important;
+            }
+
+            body > :not(#print-area) {
+                display: none !important;
+            }
+
+            #print-area {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 210mm !important;
+                height: 294mm !important;
+                max-height: 294mm !important;
+                padding: 12mm 14mm 12mm !important;
+                margin: 0 auto !important;
+                box-sizing: border-box !important;
+                overflow: hidden !important;
+                background: #ffffff !important;
+                color: #1e293b !important;
+                font-family: 'Nunito', sans-serif !important;
+            }
+
+            html[data-orient="landscape"] #print-area {
+                width: 297mm !important;
+                height: 207mm !important;
+                max-height: 207mm !important;
+                padding: 10mm 14mm 10mm !important;
+            }
+
+            .rr-print-stage {
+                flex: 1 1 0%;
+                min-height: 0;
+                display: flex !important;
+                justify-content: center;
+                align-items: center;
+                width: 100%;
+                box-sizing: border-box;
+                margin: 2.5mm 0 2.5mm;
+                overflow: hidden;
+            }
+
+            #print-svg-container {
+                width: 100% !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                display: flex !important;
+                justify-content: center !important;
+                align-items: center !important;
+                overflow: hidden !important;
+            }
+
+            #print-svg-container svg {
+                width: 100% !important;
+                height: 100% !important;
+                max-width: 100% !important;
+                max-height: 100% !important;
+                display: block !important;
+                filter: none !important;
+            }
+
+            .rr-print-legend {
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 5px 10px;
+                margin-bottom: 4px;
+                border: 1.5px solid #1e293b;
+                border-radius: 8px;
+                background: #f8fafc !important;
+                font-size: 0.78rem;
+                font-weight: 800;
+                color: #1e293b;
+            }
+            .rr-legend-players {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+            }
+            .rr-legend-swatch {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+            }
+            .rr-swatch-box {
+                width: 12px;
+                height: 12px;
+                border: 1.5px solid #1e293b;
+                border-radius: 3px;
+                display: inline-block;
+            }
+
+            #print-area .kk-print-brand-footer {
+                margin-top: auto !important;
+                padding-top: 4px;
+            }
+        }
+    </style>
+    <style id="page-style"></style>
+    <script defer src="/js/analytics.js"></script>
+</head>
+
+<body class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden text-dark dark:text-white">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-[400] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MAIN CONSOLE -->
+    <div class="game-console no-print w-full h-full relative flex-col md:flex-row">
+
+        <!-- SIDEBAR: SETUP (Left) -->
+        <aside id="sidebar"
+            class="w-full md:w-[440px] lg:w-[520px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+
+            <!-- Header -->
+            <div class="p-4 border-b-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center transition-colors">
+                <div>
+                    <h1 class="text-2xl font-heading text-dark dark:text-slate-100 tracking-wide leading-none transition-colors">
+                        Roll &amp; Read
+                    </h1>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1">KlassKit</p>
+                </div>
+                <button id="mobile-close-panel" type="button" onclick="toggleControlPanel(true)" aria-label="Hide setup panel"
+                    class="md:hidden p-2 bg-pink/20 text-pink border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- OPEN STUDENT VIEW -->
+            <div class="px-4 pt-3 pb-1 shrink-0">
+                <button id="btn-open-player" type="button" title="Open Student View"
+                    class="w-full btn-chunky bg-green text-dark py-2.5 rounded-xl text-sm font-black tracking-widest flex items-center justify-center gap-2 hover:brightness-105">
+                    <i data-lucide="monitor" class="w-5 h-5"></i> OPEN STUDENT VIEW
+                </button>
+            </div>
+
+            <!-- Scrollable Content -->
+            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-transparent">
+
+                <!-- Standardized Sets Library Control Bar -->
+                <div id="sets-library-slot" class="shrink-0"></div>
+
+                <!-- Dice & Grid Mode -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Dice Mode</label>
+                        <span id="grid-size-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-blue">6 × 6 (36 cells)</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <label class="seg" title="Roll 1 die (1–6) and read/color the bottom-most open square in that column">
+                            <input type="radio" name="dice-mode" value="1die">
+                            <span><i data-lucide="dices" class="w-3.5 h-3.5"></i> 1 Die (Col 1–6)</span>
+                        </label>
+                        <label class="seg" title="Roll 2 dice for exact (Column, Row) coordinate hunting">
+                            <input type="radio" name="dice-mode" value="2dice" checked>
+                            <span><i data-lucide="grid-3x3" class="w-3.5 h-3.5"></i> 2 Dice (Coord)</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-1.5 pt-1">
+                        <label class="seg" title="4 rows × 6 columns (24 cells — quick warm-up)">
+                            <input type="radio" name="row-count" value="4">
+                            <span>4 Rows</span>
+                        </label>
+                        <label class="seg" title="5 rows × 6 columns (30 cells)">
+                            <input type="radio" name="row-count" value="5">
+                            <span>5 Rows</span>
+                        </label>
+                        <label class="seg" title="6 rows × 6 columns (36 cells — classic)">
+                            <input type="radio" name="row-count" value="6" checked>
+                            <span>6 Rows</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Display & Typography Options -->
+                <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
+                    <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Cell Content &amp; Options</label>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <label class="seg"><input type="radio" name="letter-case" value="preserve" checked><span>As Typed</span></label>
+                        <label class="seg"><input type="radio" name="letter-case" value="lower"><span>abc</span></label>
+                        <label class="seg"><input type="radio" name="letter-case" value="upper"><span>ABC</span></label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <label class="seg" title="Show both image and text when an image is attached">
+                            <input type="radio" name="image-mode" value="both" checked>
+                            <span>Img + Text</span>
+                        </label>
+                        <label class="seg" title="Show picture only inside cells that have an image attached">
+                            <input type="radio" name="image-mode" value="image-only">
+                            <span>Picture Only</span>
+                        </label>
+                    </div>
+
+                    <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
+                        <input type="checkbox" id="include-paper-die" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
+                        <span>Include cut-out paper die net on handout</span>
+                    </label>
+                </div>
+
+                <!-- Vocabulary / Prompts Input -->
+                <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <label for="words-input" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Items</label>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span id="item-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60">12 items</span>
+                            <button type="button" id="shuffle-btn" title="Shuffle grid cells"
+                                class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                Shuffle
+                            </button>
+                            <button type="button" id="clear-words-btn"
+                                class="text-[10px] bg-white dark:bg-slate-800 hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                Clear
+                            </button>
+                            <button type="button" id="bulk-import-btn"
+                                class="btn-chunky bg-orange text-dark px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
+                                title="Copy AI template or bulk-paste words or speaking prompts">
+                                <i data-lucide="file-up" class="w-3.5 h-3.5"></i> IMPORT
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="words-input" spellcheck="false"
+                        class="w-full h-28 p-3 bg-white/60 dark:bg-slate-900/60 text-dark dark:text-slate-200 font-mono text-xs border-[1px] border-slate-300 dark:border-slate-500/50 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
+                        placeholder="cat&#10;bat&#10;hat&#10;mat&#10;rat&#10;sat&#10;map&#10;tap&#10;cap&#10;nap&#10;pan&#10;van">cat
+bat
+hat
+mat
+rat
+sat
+map
+tap
+cap
+nap
+pan
+van</textarea>
+
+                    <!-- Optional Cell Images Panel (KlassKitMediaInput) -->
+                    <div class="border border-slate-300 dark:border-slate-600/60 rounded-xl bg-white/50 dark:bg-slate-900/40 overflow-hidden">
+                        <button type="button" id="toggle-rr-images-btn"
+                            class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors">
+                            <span class="flex items-center gap-1.5">
+                                <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
+                                <span>Cell Images</span>
+                                <span id="rr-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue text-[10px] font-extrabold">0</span>
+                            </span>
+                            <i data-lucide="chevron-down" id="rr-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
+                        </button>
+                        <div id="rr-images-panel" class="hidden border-t border-slate-200 dark:border-slate-700/60 p-2 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
+                            <div id="rr-images-list" class="space-y-1.5"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inline message -->
+                <p id="status" role="status" aria-live="polite"
+                    class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40"></p>
+
+                <!-- Generate Button -->
+                <button id="generate-btn" type="button"
+                    class="w-full btn-chunky bg-green text-dark py-2.5 rounded-xl text-lg tracking-wide flex items-center justify-center gap-2 hover:brightness-105">
+                    <i data-lucide="dices" class="w-5 h-5"></i> BUILD GRID
+                </button>
+
+                <!-- Handout Header -->
+                <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
+                    <label for="custom-title" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Handout Header</label>
+                    <input id="custom-title" type="text" value="Roll & Read — Short 'a' Phonics" placeholder="Worksheet Title"
+                        class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
+                    <input id="custom-subtitle" type="text" value="Roll two dice for a column and row, read the word aloud, and color it. First to get 4 in a row wins!" placeholder="Student instructions..."
+                        class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-semibold text-xs focus:outline-none focus:border-blue" />
+                </div>
+
+                <!-- Starter Presets (Quick + CEFR) -->
+                <div class="pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40 space-y-2.5">
+                    <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Starter Presets</label>
+                    <div class="flex gap-1.5 flex-wrap">
+                        <button type="button" data-preset="phonics"
+                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Short 'a' CVC</button>
+                        <button type="button" data-preset="sightwords"
+                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Sight Words</button>
+                        <button type="button" data-preset="verbs"
+                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Past Verbs</button>
+                        <button type="button" data-preset="speaking"
+                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Roll &amp; Speak</button>
+                    </div>
+                    <div id="rr-presets-slot"></div>
+                </div>
+
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="p-3 border-t-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 space-y-2 transition-colors">
+                <div class="grid grid-cols-2 gap-1.5">
+                    <label class="seg"><input type="radio" name="page-orient" value="portrait" checked><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
+                    <label class="seg"><input type="radio" name="page-orient" value="landscape"><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
+                </div>
+                <div class="flex gap-2">
+                    <button id="print-btn" type="button" disabled
+                        class="w-full btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-slate-200 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1.5 hover:brightness-95" title="Print A4 Student Handout">
+                        <i data-lucide="printer" class="w-4 h-4"></i> PRINT A4 HANDOUT
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN DISPLAY AREA -->
+        <main class="flex-1 relative h-[50%] md:h-full bg-slate-50/40 dark:bg-slate-900/40 flex flex-col lg:flex-row overflow-hidden group transition-colors">
+
+            <!-- Floating Controls (Settings, Theme, Sound, Clear, Help) -->
+            <div class="absolute top-3 left-3 z-20 no-print flex gap-2">
+                <button id="toggle-sidebar-btn" type="button" onclick="toggleControlPanel(false)"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white"
+                    title="Toggle Setup Panel" aria-label="Toggle setup panel">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                </button>
+                <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white">
+                    <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                </button>
+                <button id="sound-toggle" type="button" aria-pressed="true" aria-label="Toggle Sound" title="Toggle Sound"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white">
+                    <i data-lucide="volume-2" class="w-5 h-5" id="sound-icon-on"></i>
+                    <i data-lucide="volume-x" class="w-5 h-5 hidden" id="sound-icon-off"></i>
+                </button>
+                <button id="reset-board-btn" type="button"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-dark dark:hover:text-white"
+                    title="Clear Colored Squares on Board" aria-label="Clear Colored Squares">
+                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                </button>
+                <button id="help-btn" type="button"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-blue hover:text-dark dark:hover:text-white"
+                    title="How to Use Roll & Read" aria-label="How to Use">
+                    <i data-lucide="help-circle" class="w-5 h-5"></i>
+                </button>
+                <button id="toggle-right-btn" type="button" onclick="toggleRightPanel(false)" aria-label="Toggle Dice Panel" title="Toggle Dice Panel"
+                    class="hidden lg:flex p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-dark dark:hover:text-white">
+                    <i data-lucide="list" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Puzzle Canvas Area -->
+            <div class="flex-1 h-full relative flex items-center justify-center p-4 pt-14 md:pt-6 overflow-hidden">
+                <!-- Empty state -->
+                <div id="empty-state"
+                    class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 opacity-50 pointer-events-none text-center p-6">
+                    <i data-lucide="dices" class="w-16 h-16 mb-3"></i>
+                    <p class="font-heading text-xl">Build a grid to start</p>
+                    <p class="text-xs font-mono mt-1">Press BUILD GRID on the left.</p>
+                </div>
+
+                <!-- Grid SVG rendered here -->
+                <div id="svg-wrapper" class="relative z-10 w-full h-full"></div>
+
+                <!-- Zoom Controls -->
+                <div class="absolute bottom-3 right-3 z-20 flex gap-2 no-print">
+                    <button id="zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out"
+                        class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-1 active:shadow-none text-slate-700 dark:text-slate-200 transition-all">
+                        <i data-lucide="minus" class="w-4 h-4"></i>
+                    </button>
+                    <button id="zoom-in" type="button" title="Zoom In" aria-label="Zoom In"
+                        class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-1 active:shadow-none text-slate-700 dark:text-slate-200 transition-all">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- SMARTBOARD DICE & ITEMS PANEL (Right Side) -->
+            <div id="play-controls"
+                class="right-panel-hidden w-full lg:w-96 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-40 shadow-xl shrink-0 transition-all">
+                <div class="p-3 bg-pink/90 dark:bg-pink/80 border-b-[1px] border-slate-300 dark:border-slate-500/40 text-white font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="dices" class="w-5 h-5"></i> DICE &amp; ITEMS
+                    </div>
+                    <div class="flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-full text-xs font-bold">
+                        <span id="marked-count">0</span>/<span id="total-cells-count">36</span>
+                    </div>
+                </div>
+
+                <!-- Virtual Dice Roller Box (Smartboard Play) -->
+                <div id="virtual-dice-panel" class="p-3 bg-slate-50/75 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 space-y-2 shrink-0">
+                    <div class="flex items-center justify-center gap-3">
+                        <div id="die-1-box" class="w-12 h-12 rounded-2xl bg-white dark:bg-slate-900 border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center">
+                            <span class="font-heading text-2xl text-dark dark:text-white">?</span>
+                        </div>
+                        <div id="die-2-box" class="hidden w-12 h-12 rounded-2xl bg-white dark:bg-slate-900 border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center">
+                            <span class="font-heading text-2xl text-dark dark:text-white">?</span>
+                        </div>
+                        <button id="roll-dice-btn" type="button"
+                            class="flex-1 btn-chunky bg-orange text-dark py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5">
+                            <i data-lucide="dices" class="w-4 h-4"></i> ROLL DICE
+                        </button>
+                    </div>
+                    <p id="roll-result-text" class="text-[10px] font-bold text-center text-slate-500 dark:text-slate-400 uppercase tracking-widest">
+                        Roll or tap any square to mark
+                    </p>
+                </div>
+
+                <!-- Item Pills -->
+                <ul id="word-bank"
+                    class="flex-1 overflow-y-auto p-3 custom-scrollbar flex flex-wrap gap-1.5 content-start list-none">
+                </ul>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- HOW TO USE / HELP MODAL -->
+    <div id="helpModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
+            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-orange/15 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
+                        <i data-lucide="lightbulb" class="w-6 h-6 text-dark"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-heading font-bold text-dark dark:text-white uppercase leading-tight">How to Use Roll &amp; Read</h3>
+                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Printable A4 Dice Grids &amp; Smartboard Play</p>
+                    </div>
+                </div>
+                <button id="help-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 text-sm font-semibold text-slate-600 dark:text-slate-300 max-h-[70vh] overflow-y-auto custom-scrollbar">
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
+                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+                        <i data-lucide="dices" class="w-4 h-4 text-blue"></i> 1. 1-Die Stack vs. 2-Dice Coordinate
+                    </h4>
+                    <p class="text-xs leading-relaxed">In <b>1 Die (Col 1–6)</b>, students roll one die, read or speak the lowest open square in that column, and color it (4-in-a-row wins!). In <b>2 Dice (Coord)</b>, students roll two dice—one for the top column and one for the left row—to hunt exact squares.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
+                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+                        <i data-lucide="image" class="w-4 h-4 text-pink"></i> 2. Picture Clues &amp; Cut-Out Paper Die
+                    </h4>
+                    <p class="text-xs leading-relaxed">Open <b>Cell Images</b> to attach pictures (toggle <b>Picture Only</b> for A0 phonics/vocabulary), and tick <b>Include cut-out paper die net</b> if students need a foldable die printed right on the page.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
+                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+                        <i data-lucide="monitor-play" class="w-4 h-4 text-green"></i> 3. Live Smartboard &amp; Student View
+                    </h4>
+                    <p class="text-xs leading-relaxed">Click <b>ROLL DICE</b> to highlight the target column or coordinate on both your board and <b>OPEN STUDENT VIEW</b>, then click any square to cycle team colors (Blue → Pink → Green → Clear).</p>
+                </div>
+                <div class="flex justify-end pt-1">
+                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It!</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRINT LAYOUT (Unified Vector SVG + KlassKit Print Identity) -->
+    <div id="print-area" class="hidden">
+        <div class="kk-print-header">
+            <div class="kk-print-title">
+                <h1 id="print-heading">Roll &amp; Read — Short 'a' Phonics</h1>
+                <p id="print-subheading">Roll a die, read the lowest open word in that column, and color it. First to get 4 in a row wins!</p>
+            </div>
+            <div class="kk-print-meta">
+                <div class="kk-meta-line"><span>Name:</span><span class="kk-line"></span></div>
+                <div class="kk-meta-line"><span>Date:</span><span class="kk-line"></span></div>
+            </div>
+        </div>
+
+        <div id="print-grid-stage" class="rr-print-stage">
+            <div id="print-svg-container"></div>
+        </div>
+
+        <div class="rr-print-legend">
+            <div class="rr-legend-players">
+                <span class="rr-legend-swatch"><span class="rr-swatch-box" style="background:#bae6fd;"></span> Player 1: _______________</span>
+                <span class="rr-legend-swatch"><span class="rr-swatch-box" style="background:#fbcfe8;"></span> Player 2: _______________</span>
+            </div>
+            <span id="print-legend-goal">Goal: 4 in a Row!</span>
+        </div>
+
+        <div class="kk-print-brand-footer">
+            <span id="print-footer-note" class="kk-print-footer-note">Roll &amp; Read · 1 Die · 6×6 Grid</span>
+            <span class="kk-print-brand-mark">
+                <span>Made with <strong>KlassKit</strong></span>
+            </span>
+        </div>
+    </div>
+
+    <!-- Student Toolbar -->
+    <div id="player-toolbar"
+        class="no-print hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-white/95 dark:bg-slate-800/95 border-2 border-dark dark:border-slate-500 rounded-2xl shadow-hard backdrop-blur-sm">
+        <span class="font-bold text-xs uppercase tracking-widest text-slate-400">Student View</span>
+        <div class="w-px h-5 bg-slate-300 dark:bg-slate-600"></div>
+        <span id="student-roll-display" class="font-mono text-sm font-bold text-dark dark:text-white">Ready to roll!</span>
+    </div>
+
+    <script>
+        (() => {
+            'use strict';
+
+            // ===== PURE LOGIC & CONSTANTS =======================================
+
+            const STORAGE_KEY = 'klasskit_roll_and_read_v1';
+            const SETS_KEY = 'klasskit_roll_and_read_sets_v1';
+            const CLOUD_TOOL_KEY = 'roll-and-read';
+            const COLS = 6;
+
+            // Pip coordinates normalized in a 0..100 box
+            const DIE_PIPS = {
+                1: [[50, 50]],
+                2: [[28, 28], [72, 72]],
+                3: [[26, 26], [50, 50], [74, 74]],
+                4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+                5: [[26, 26], [74, 26], [50, 50], [26, 74], [74, 74]],
+                6: [[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]]
+            };
+
+            const PRESETS = {
+                phonics: {
+                    diceMode: '1die',
+                    rows: 6,
+                    letterCase: 'lower',
+                    orient: 'portrait',
+                    title: "Roll & Read — Short 'a' Phonics",
+                    subtitle: "Roll a die, read the lowest open word in that column, and color it. First to get 4 in a row wins!",
+                    words: 'cat, bat, hat, mat, rat, sat, map, tap, cap, nap, pan, van'
+                },
+                sightwords: {
+                    diceMode: '1die',
+                    rows: 6,
+                    letterCase: 'lower',
+                    orient: 'portrait',
+                    title: 'Roll & Read — High-Frequency Sight Words',
+                    subtitle: 'Roll a die, read the next open sight word in that column aloud, and color the box.',
+                    words: 'the, and, said, they, was, you, are, have, from, with, what, there, were, when, your, which, their, about'
+                },
+                verbs: {
+                    diceMode: '2dice',
+                    rows: 6,
+                    letterCase: 'preserve',
+                    orient: 'portrait',
+                    title: 'Roll & Say — Past Simple Irregular Verbs',
+                    subtitle: 'Roll 2 dice (Column & Row). Say the Past Simple form and make a sentence to claim the square!',
+                    words: 'eat, go, see, take, buy, make, write, drink, give, swim, run, come, sleep, speak, drive, find, read, sing'
+                },
+                speaking: {
+                    diceMode: '2dice',
+                    rows: 5,
+                    letterCase: 'preserve',
+                    orient: 'landscape',
+                    title: 'Roll & Speak — Conversation Prompts',
+                    subtitle: 'Roll 2 dice to land on a prompt. Speak for 20 seconds to claim the square!',
+                    words: [
+                        'My favorite food',
+                        'Last weekend',
+                        'Dream holiday',
+                        'Best movie ever',
+                        'Morning routine',
+                        'A superpower I want',
+                        'My favorite sport',
+                        'Rainy day activity',
+                        'My best friend',
+                        'Favorite animal',
+                        'Something I can cook',
+                        'A place I want to visit',
+                        'My favorite school subject',
+                        'After school today',
+                        'A funny memory'
+                    ].join('\n')
+                }
+            };
+
+            const $ = (id) => document.getElementById(id);
+            const round1 = (n) => Math.round(n * 10) / 10;
+            const randInt = (n) => Math.floor(Math.random() * n);
+
+            function escapeHtml(str) {
+                return String(str ?? '').replace(/[&<>"']/g, (ch) => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[ch]));
+            }
+
+            function imageKeyFor(text) {
+                return String(text || '').trim().toUpperCase();
+            }
+
+            /** Parse comma/newline/semicolon separated items preserving spaces & punctuation for speaking prompts */
+            function parseItems(raw) {
+                const tokens = String(raw || '')
+                    .split(/[,;\n]+/)
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                const seen = new Set();
+                const unique = [];
+                for (const tok of tokens) {
+                    const k = imageKeyFor(tok);
+                    if (!seen.has(k)) {
+                        seen.add(k);
+                        unique.push(tok);
+                    }
+                }
+                return unique;
+            }
+
+            function itemsToText(raw) {
+                return parseItems(raw).join('\n');
+            }
+
+            function shuffleArray(arr) {
+                const copy = arr.slice();
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = randInt(i + 1);
+                    [copy[i], copy[j]] = [copy[j], copy[i]];
+                }
+                return copy;
+            }
+
+            /** Fill a rows × 6 grid evenly with shuffled repetitions of items, avoiding identical adjacent cells */
+            function buildGridCells(items, rows) {
+                const total = rows * COLS;
+                if (!items.length) return [];
+                let pool = [];
+                while (pool.length < total) {
+                    pool = pool.concat(shuffleArray(items));
+                }
+                pool = pool.slice(0, total);
+
+                // Simple pass to reduce horizontal/vertical neighbors having the exact same item
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        const idx = r * COLS + c;
+                        const leftIdx = c > 0 ? r * COLS + (c - 1) : -1;
+                        const upIdx = r > 0 ? (r - 1) * COLS + c : -1;
+                        if ((leftIdx >= 0 && pool[idx] === pool[leftIdx]) || (upIdx >= 0 && pool[idx] === pool[upIdx])) {
+                            for (let swap = idx + 1; swap < total; swap++) {
+                                if (pool[swap] !== pool[idx]) {
+                                    [pool[idx], pool[swap]] = [pool[swap], pool[idx]];
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                return pool;
+            }
+
+            function formatLabel(text, letterCase) {
+                if (letterCase === 'upper') return text.toUpperCase();
+                if (letterCase === 'lower') return text.toLowerCase();
+                return text;
+            }
+
+            /** Render a crisp vector die face inside SVG at (x, y, size) */
+            function dieFaceSVG(faceNum, x, y, size, extraClass = '') {
+                const rx = round1(size * 0.2);
+                const pipR = round1(size * 0.088);
+                const pips = (DIE_PIPS[faceNum] || []).map(([px, py]) =>
+                    `<circle class="rr-die-pip" cx="${round1(x + (px / 100) * size)}" cy="${round1(y + (py / 100) * size)}" r="${pipR}"/>`
+                ).join('');
+                return `<g class="${extraClass}">
+                    <rect class="rr-die-box" x="${round1(x)}" y="${round1(y)}" width="${round1(size)}" height="${round1(size)}" rx="${rx}" stroke-width="2.5"/>
+                    ${pips}
+                </g>`;
+            }
+
+            /** Render a foldable cross-shaped paper die net at the bottom of the printable page */
+            function paperDieNetSVG(cx, topY, faceSize) {
+                // Classic cross net:
+                //       [2]
+                //   [3] [1] [4] [6]
+                //       [5]
+                const faces = [
+                    { num: 2, gx: 1, gy: 0 },
+                    { num: 3, gx: 0, gy: 1 },
+                    { num: 1, gx: 1, gy: 1 },
+                    { num: 4, gx: 2, gy: 1 },
+                    { num: 6, gx: 3, gy: 1 },
+                    { num: 5, gx: 1, gy: 2 },
+                ];
+                const netW = 4 * faceSize;
+                const startX = cx - netW / 2;
+                const parts = [
+                    `<text x="${round1(startX - 14)}" y="${round1(topY + faceSize * 1.5)}" text-anchor="end" font-family="Nunito, sans-serif" font-size="11" font-weight="800" fill="#64748b">✂ CUT &amp; FOLD DIE:</text>`
+                ];
+                for (const f of faces) {
+                    const fx = startX + f.gx * faceSize;
+                    const fy = topY + f.gy * faceSize;
+                    const pipR = round1(faceSize * 0.085);
+                    const pips = (DIE_PIPS[f.num] || []).map(([px, py]) =>
+                        `<circle fill="#1e293b" cx="${round1(fx + (px / 100) * faceSize)}" cy="${round1(fy + (py / 100) * faceSize)}" r="${pipR}"/>`
+                    ).join('');
+                    parts.push(`<rect x="${round1(fx)}" y="${round1(fy)}" width="${round1(faceSize)}" height="${round1(faceSize)}" fill="#ffffff" stroke="#1e293b" stroke-width="1.6"/>${pips}`);
+                }
+                return `<g>${parts.join('')}</g>`;
+            }
+
+            /** Wrap long text into up to 3 lines for speaking prompts */
+            function wrapCellLines(text, maxCharsPerLine) {
+                if (text.length <= maxCharsPerLine) return [text];
+                const words = text.split(/\s+/);
+                const lines = [];
+                let cur = '';
+                for (const w of words) {
+                    if (!cur) {
+                        cur = w;
+                    } else if ((cur + ' ' + w).length <= maxCharsPerLine) {
+                        cur += ' ' + w;
+                    } else {
+                        lines.push(cur);
+                        cur = w;
+                    }
+                }
+                if (cur) lines.push(cur);
+                return lines.slice(0, 3);
+            }
+
+            /**
+             * Build the 6-column Roll & Read SVG
+             */
+            function buildRollReadSVG(model, options = {}) {
+                const {
+                    gridCells, rows, diceMode, letterCase, imageMode,
+                    cardImages, resolvedImageUrls, orient, includePaperDie,
+                    cellMarks, rolledDie1, rolledDie2, spotlightItem
+                } = model;
+
+                const isLandscape = orient === 'landscape';
+                const is2Dice = diceMode === '2dice';
+                const showNet = Boolean(options.forPrint && includePaperDie);
+
+                const W = isLandscape ? 1120 : 800;
+                const H = isLandscape ? 700 : 1020;
+
+                const pad = 16;
+                const gap = isLandscape ? 10 : 11;
+                const netReserve = showNet ? (isLandscape ? 128 : 148) : 0;
+
+                const usableW = W - pad * 2;
+                const usableH = H - pad * 2 - netReserve;
+
+                // Header die size and cell dimensions
+                const totalColsUnits = is2Dice ? COLS + 0.72 : COLS;
+                const cellW = (usableW - (is2Dice ? COLS : COLS - 1) * gap) / totalColsUnits;
+                const dieSize = is2Dice
+                    ? Math.min(cellW * 0.72, (usableH - rows * gap) / (rows + 0.72))
+                    : Math.min(cellW * 0.56, 68);
+
+                const gridStartX = is2Dice ? pad + dieSize + gap : pad;
+                const gridStartY = pad + dieSize + gap;
+                const actualCellW = (W - pad - gridStartX - (COLS - 1) * gap) / COLS;
+                const actualCellH = (pad + usableH - gridStartY - (rows - 1) * gap) / rows;
+
+                const getImgSrc = (rawText) => {
+                    const k = imageKeyFor(rawText);
+                    const rawRef = cardImages?.[k] || '';
+                    if (!rawRef) return '';
+                    if (resolvedImageUrls && resolvedImageUrls[rawRef]) return resolvedImageUrls[rawRef];
+                    return rawRef;
+                };
+
+                const parts = [];
+
+                // 1. Top Column Dice Headers (1..6)
+                for (let c = 0; c < COLS; c++) {
+                    const dieVal = c + 1;
+                    const cx = gridStartX + c * (actualCellW + gap) + actualCellW / 2;
+                    const dx = cx - dieSize / 2;
+                    const dy = pad;
+                    const isRolledCol = !options.forPrint && rolledDie1 === dieVal;
+                    parts.push(dieFaceSVG(dieVal, dx, dy, dieSize, `rr-die-header${isRolledCol ? ' rolled-col' : ''}`));
+                }
+
+                // 2. Left Row Dice Headers (1..rows) when in 2-Dice Coordinate mode
+                if (is2Dice) {
+                    for (let r = 0; r < rows; r++) {
+                        const dieVal = r + 1;
+                        const cy = gridStartY + r * (actualCellH + gap) + actualCellH / 2;
+                        const dx = pad;
+                        const dy = cy - dieSize / 2;
+                        const isRolledRow = !options.forPrint && rolledDie2 === dieVal;
+                        parts.push(dieFaceSVG(dieVal, dx, dy, dieSize, `rr-die-row-header${isRolledRow ? ' rolled-row' : ''}`));
+                    }
+                }
+
+                // Determine lowest open row in rolled column (for 1-Die mode) or exact cell (for 2-Dice mode)
+                let targetIdx = -1;
+                if (!options.forPrint && rolledDie1 >= 1 && rolledDie1 <= COLS) {
+                    const targetCol = rolledDie1 - 1;
+                    if (is2Dice && rolledDie2 >= 1 && rolledDie2 <= rows) {
+                        targetIdx = (rolledDie2 - 1) * COLS + targetCol;
+                    } else if (!is2Dice) {
+                        for (let r = rows - 1; r >= 0; r--) {
+                            const idx = r * COLS + targetCol;
+                            if (!cellMarks[idx]) {
+                                targetIdx = idx;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                // 3. Grid Cells
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        const idx = r * COLS + c;
+                        const rawText = gridCells[idx] || '';
+                        const text = formatLabel(rawText, letterCase);
+                        const imgSrc = getImgSrc(rawText);
+
+                        const x = gridStartX + c * (actualCellW + gap);
+                        const y = gridStartY + r * (actualCellH + gap);
+                        const rx = Math.min(14, round1(Math.min(actualCellW, actualCellH) * 0.14));
+
+                        const markState = !options.forPrint ? (cellMarks[idx] || 0) : 0;
+                        const markClass = markState === 1 ? ' mark-p1' : markState === 2 ? ' mark-p2' : markState === 3 ? ' mark-done' : '';
+                        const isSpot = !options.forPrint && spotlightItem && imageKeyFor(rawText) === spotlightItem;
+                        const isTarget = !options.forPrint && idx === targetIdx;
+                        const isColHi = !options.forPrint && !is2Dice && rolledDie1 === (c + 1) && !isTarget;
+
+                        let cellContent = '';
+                        const hasImg = Boolean(imgSrc);
+                        const isImageOnly = hasImg && imageMode === 'image-only';
+
+                        if (isImageOnly) {
+                            const imgPad = Math.max(6, Math.min(actualCellW, actualCellH) * 0.12);
+                            const imgW = actualCellW - imgPad * 2;
+                            const imgH = actualCellH - imgPad * 2;
+                            cellContent = `<image href="${escapeHtml(imgSrc)}" x="${round1(x + imgPad)}" y="${round1(y + imgPad)}" width="${round1(imgW)}" height="${round1(imgH)}" preserveAspectRatio="xMidYMid meet"/>`;
+                        } else if (hasImg) {
+                            const imgPad = 6;
+                            const imgH = Math.max(20, actualCellH * 0.54);
+                            const imgW = Math.min(actualCellW - imgPad * 2, imgH * 1.35);
+                            const imgX = x + (actualCellW - imgW) / 2;
+                            const imgY = y + 6;
+                            const textY = y + imgH + (actualCellH - imgH) * 0.55;
+                            const fontSize = Math.max(11, Math.min(20, round1((actualCellW - 14) / Math.max(4, text.length * 0.58))));
+                            cellContent = `
+                                <image href="${escapeHtml(imgSrc)}" x="${round1(imgX)}" y="${round1(imgY)}" width="${round1(imgW)}" height="${round1(imgH)}" preserveAspectRatio="xMidYMid meet"/>
+                                <text class="rr-cell-label" x="${round1(x + actualCellW / 2)}" y="${round1(textY)}" dy=".32em" font-size="${fontSize}" text-anchor="middle">${escapeHtml(text)}</text>
+                            `;
+                        } else {
+                            const maxCharsLine = Math.max(6, Math.floor(actualCellW / 10));
+                            const lines = wrapCellLines(text, maxCharsLine);
+                            const longest = Math.max(3, ...lines.map((l) => l.length));
+                            const rawFont = Math.min(actualCellH * 0.34, (actualCellW - 16) / (longest * 0.56));
+                            const fontSize = lines.length > 1
+                                ? Math.max(11, Math.min(18, round1(rawFont)))
+                                : Math.max(13, Math.min(30, round1(rawFont)));
+                            const lineH = fontSize * 1.18;
+                            const totalTextH = lines.length * lineH;
+                            const startTextY = y + (actualCellH - totalTextH) / 2 + lineH * 0.5;
+
+                            cellContent = lines.map((line, li) =>
+                                `<text class="rr-cell-label" x="${round1(x + actualCellW / 2)}" y="${round1(startTextY + li * lineH)}" dy=".32em" font-size="${fontSize}" text-anchor="middle">${escapeHtml(line)}</text>`
+                            ).join('');
+                        }
+
+                        parts.push(
+                            `<g class="rr-cell${markClass}${isSpot ? ' word-spotlight' : ''}${isTarget ? ' target-cell' : ''}${isColHi ? ' col-highlight' : ''}" data-idx="${idx}">
+                                <rect class="rr-cell-box" x="${round1(x)}" y="${round1(y)}" width="${round1(actualCellW)}" height="${round1(actualCellH)}" rx="${rx}" stroke-width="2.4"/>
+                                ${cellContent}
+                            </g>`
+                        );
+                    }
+                }
+
+                // 4. Optional Foldable Paper Die Net at bottom of printable page
+                if (showNet) {
+                    const netFace = isLandscape ? 36 : 42;
+                    const netTopY = H - netFace * 3 - 8;
+                    parts.push(paperDieNetSVG(W / 2 + 45, netTopY, netFace));
+                }
+
+                return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Roll and Read ${rows} by ${COLS} grid" xmlns="http://www.w3.org/2000/svg">
+                    ${parts.join('')}
+                </svg>`;
+            }
+
+            // ===== AUDIO ========================================================
+            const SOUND_KEY = 'sound_roll_and_read';
+            let audioCtx = null;
+            let soundEnabled = true;
+            try { soundEnabled = localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) { soundEnabled = true; }
+
+            function getAudioCtx() {
+                if (!audioCtx && typeof window !== 'undefined') {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) audioCtx = new AudioContextClass();
+                }
+                return audioCtx;
+            }
+
+            const playTone = (freq, type, duration) => {
+                if (!soundEnabled) return;
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                if (ctx.state === 'suspended') ctx.resume();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                gain.gain.setValueAtTime(0.06, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.005, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            };
+
+            function updateSoundToggleUI() {
+                const btn = $('sound-toggle');
+                const onIcon = $('sound-icon-on');
+                const offIcon = $('sound-icon-off');
+                if (btn) btn.setAttribute('aria-pressed', String(soundEnabled));
+                if (onIcon) onIcon.classList.toggle('hidden', !soundEnabled);
+                if (offIcon) offIcon.classList.toggle('hidden', soundEnabled);
+            }
+
+            const Sound = {
+                tap: () => playTone(620, 'sine', 0.06),
+                click: () => playTone(420, 'triangle', 0.05),
+                back: () => playTone(520, 'sine', 0.05),
+                roll: () => {
+                    [280, 360, 440, 520, 660].forEach((f, i) => setTimeout(() => playTone(f, 'triangle', 0.055), i * 55));
+                },
+                success: () => { playTone(520, 'triangle', 0.1); setTimeout(() => playTone(980, 'triangle', 0.16), 90); },
+                error: () => playTone(160, 'sawtooth', 0.16),
+                toggleMute: () => {
+                    soundEnabled = !soundEnabled;
+                    try { localStorage.setItem(SOUND_KEY, soundEnabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
+                    updateSoundToggleUI();
+                    if (soundEnabled) Sound.click();
+                }
+            };
+
+            // ===== STATE & DOM ==================================================
+            const IS_PLAYER_WINDOW = typeof location !== 'undefined' && new URLSearchParams(location.search).has('player');
+
+            const el = {
+                sidebar: $('sidebar'),
+                wordsInput: $('words-input'),
+                itemBadge: $('item-count-badge'),
+                gridSizeBadge: $('grid-size-badge'),
+                paperDieCheck: $('include-paper-die'),
+                customTitle: $('custom-title'),
+                customSubtitle: $('custom-subtitle'),
+                status: $('status'),
+                generate: $('generate-btn'),
+                shuffleBtn: $('shuffle-btn'),
+                clearWords: $('clear-words-btn'),
+                printBtn: $('print-btn'),
+                themeBtn: $('theme-btn'),
+                soundToggle: $('sound-toggle'),
+                resetBoard: $('reset-board-btn'),
+                helpBtn: $('help-btn'),
+                empty: $('empty-state'),
+                wrapper: $('svg-wrapper'),
+                wordBank: $('word-bank'),
+                markedCount: $('marked-count'),
+                totalCellsCount: $('total-cells-count'),
+                rollBtn: $('roll-dice-btn'),
+                die1Box: $('die-1-box'),
+                die2Box: $('die-2-box'),
+                rollResultText: $('roll-result-text'),
+                zoomIn: $('zoom-in'),
+                zoomOut: $('zoom-out'),
+                printArea: $('print-area'),
+                printHeading: $('print-heading'),
+                printSubheading: $('print-subheading'),
+                printSvg: $('print-svg-container'),
+                printFooterNote: $('print-footer-note'),
+                printLegendGoal: $('print-legend-goal'),
+                pageStyle: $('page-style'),
+            };
+
+            let rrSetsLib = null;
+            let cardImages = {};
+            let resolvedImageUrls = {};
+
+            let state = {
+                items: [],
+                gridCells: [],
+                rows: 6,
+                diceMode: '2dice',
+                letterCase: 'preserve',
+                imageMode: 'both',
+                includePaperDie: false,
+                cardImages: {},
+                resolvedImageUrls: {},
+                orient: 'portrait',
+                cellMarks: {}, // idx -> 1 (Blue), 2 (Pink), 3 (Green)
+                rolledDie1: null,
+                rolledDie2: null,
+                spotlightItem: null,
+                zoomLevel: 1
+            };
+
+            const choice = (name, fallback = '') => document.querySelector(`input[name="${name}"]:checked`)?.value || fallback;
+            const setRadio = (name, val) => {
+                const r = document.querySelector(`input[name="${name}"][value="${val}"]`);
+                if (r) r.checked = true;
+            };
+
+            function showToast(message, type = 'info') {
+                const container = $('toast-container');
+                if (!container) return;
+                const toast = document.createElement('div');
+                const colors = {
+                    success: 'bg-green text-dark',
+                    error: 'bg-pink text-white',
+                    info: 'bg-dark text-white',
+                    warning: 'bg-orange text-dark',
+                };
+                toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl border-2 border-dark dark:border-slate-500 shadow-hard font-heading text-xs uppercase tracking-wide flex items-center gap-2 pointer-events-auto animate-pop-in`;
+                toast.textContent = message;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(8px)';
+                    toast.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+                    setTimeout(() => toast.remove(), 220);
+                }, 2400);
+            }
+
+            function normalizeCardImagesMap(raw) {
+                const out = {};
+                if (!raw || typeof raw !== 'object') return out;
+                for (const [k, v] of Object.entries(raw)) {
+                    const key = imageKeyFor(k);
+                    const val = typeof v === 'string' ? v.trim() : '';
+                    if (key && val) out[key] = val;
+                }
+                return out;
+            }
+
+            async function resolveAllCardImages() {
+                const entries = Object.entries(cardImages);
+                if (!entries.length) {
+                    resolvedImageUrls = {};
+                    state.resolvedImageUrls = resolvedImageUrls;
+                    return;
+                }
+                if (window.KlassKitMediaInput?.applyImgSrc) {
+                    await Promise.all(entries.map(([, ref]) => new Promise((resolve) => {
+                        if (!ref || resolvedImageUrls[ref]) return resolve();
+                        if (/^(data:|blob:|https?:)/i.test(ref)) {
+                            resolvedImageUrls[ref] = ref;
+                            return resolve();
+                        }
+                        const probe = document.createElement('img');
+                        probe.onload = () => {
+                            resolvedImageUrls[ref] = probe.currentSrc || probe.src || ref;
+                            resolve();
+                        };
+                        probe.onerror = () => {
+                            resolvedImageUrls[ref] = ref;
+                            resolve();
+                        };
+                        window.KlassKitMediaInput.applyImgSrc(probe, ref);
+                    })));
+                } else {
+                    for (const [, ref] of entries) {
+                        if (ref) resolvedImageUrls[ref] = ref;
+                    }
+                }
+                state.cardImages = { ...cardImages };
+                state.resolvedImageUrls = { ...resolvedImageUrls };
+            }
+
+            // ----- Persistence (KlassKitSets LocalStorage + Supabase Cloud) -----
+            function getWorkspaceData() {
+                return {
+                    words: el.wordsInput.value,
+                    cardImages: { ...cardImages },
+                    diceMode: choice('dice-mode', '2dice'),
+                    rows: parseInt(choice('row-count', '6'), 10),
+                    letterCase: choice('letter-case', 'preserve'),
+                    imageMode: choice('image-mode', 'both'),
+                    includePaperDie: el.paperDieCheck.checked,
+                    customTitle: el.customTitle.value,
+                    customSubtitle: el.customSubtitle.value,
+                    orient: choice('page-orient', 'portrait'),
+                    activeSetId: rrSetsLib ? rrSetsLib.getActiveId() : null
+                };
+            }
+
+            function applyWorkspaceData(data) {
+                if (!data || typeof data !== 'object') return;
+                if (typeof data.words === 'string') el.wordsInput.value = itemsToText(data.words);
+                cardImages = normalizeCardImagesMap(data.cardImages);
+                if (data.diceMode) setRadio('dice-mode', data.diceMode);
+                if (data.rows) setRadio('row-count', String(data.rows));
+                if (data.letterCase) setRadio('letter-case', data.letterCase);
+                if (data.imageMode) setRadio('image-mode', data.imageMode);
+                if (typeof data.includePaperDie === 'boolean') el.paperDieCheck.checked = data.includePaperDie;
+                if (typeof data.customTitle === 'string') el.customTitle.value = data.customTitle;
+                if (typeof data.customSubtitle === 'string') el.customSubtitle.value = data.customSubtitle;
+                if (data.orient) setRadio('page-orient', data.orient);
+                renderCardImagesPanel();
+            }
+
+            function persistState() {
+                if (IS_PLAYER_WINDOW) return;
+                if (rrSetsLib) {
+                    rrSetsLib.markDirty();
+                } else {
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getWorkspaceData())); } catch (e) { /* ignore */ }
+                }
+            }
+
+            function initRollReadSetsLibrary() {
+                if (IS_PLAYER_WINDOW || !window.KlassKitSets) return null;
+                return window.KlassKitSets.create({
+                    id: 'rollread-sets-library',
+                    appId: 'roll-and-read',
+                    title: 'My Library',
+                    accentColor: 'blue',
+                    unitLabel: 'set',
+                    unitLabelPlural: 'sets',
+                    untitledLabel: 'Untitled Roll & Read',
+                    mountBar: '#sets-library-slot',
+                    storageKey: STORAGE_KEY,
+                    libraryKey: SETS_KEY,
+                    cloudToolKey: CLOUD_TOOL_KEY,
+                    useToolSetsTable: true,
+                    getWorkspace: () => getWorkspaceData(),
+                    getSetMeta: (s) => `${parseItems(s.words || '').length} items · ${s.rows || 6}×6`,
+                    async applyWorkspace(data) {
+                        if (!data || typeof data !== 'object') return;
+                        applyWorkspaceData(data);
+                        updateBadgesAndDiceUI();
+                        applyPageOrientation();
+                        await resolveAllCardImages();
+                        buildGrid(true, false);
+                    },
+                    async createBlankWorkspace() {
+                        const p = PRESETS.phonics;
+                        setRadio('dice-mode', p.diceMode);
+                        setRadio('row-count', String(p.rows));
+                        setRadio('letter-case', p.letterCase);
+                        setRadio('image-mode', 'both');
+                        setRadio('page-orient', p.orient);
+                        el.paperDieCheck.checked = false;
+                        el.customTitle.value = p.title;
+                        el.customSubtitle.value = p.subtitle;
+                        el.wordsInput.value = itemsToText(p.words);
+                        cardImages = {};
+                        resolvedImageUrls = {};
+                        renderCardImagesPanel();
+                        updateBadgesAndDiceUI();
+                        applyPageOrientation();
+                        buildGrid(true, false);
+                    },
+                    onToast: (msg, type) => showToast(msg, type)
+                });
+            }
+
+            // ----- Core UI Updates -----
+            function updateBadgesAndDiceUI() {
+                const rows = parseInt(choice('row-count', '6'), 10);
+                const diceMode = choice('dice-mode', '2dice');
+                const items = parseItems(el.wordsInput.value);
+
+                if (el.gridSizeBadge) el.gridSizeBadge.textContent = `${rows} × ${COLS} (${rows * COLS} cells)`;
+                if (el.itemBadge) el.itemBadge.textContent = `${items.length} item${items.length === 1 ? '' : 's'}`;
+                if (el.die2Box) el.die2Box.classList.toggle('hidden', diceMode !== '2dice');
+            }
+
+            function applyPageOrientation() {
+                const orient = choice('page-orient', 'portrait');
+                state.orient = orient;
+                document.documentElement.dataset.orient = orient;
+                if (el.pageStyle) el.pageStyle.textContent = `@page { size: A4 ${orient}; margin: 0; }`;
+            }
+
+            function renderDieBoxHTML(val) {
+                if (!val) return `<span class="font-heading text-2xl text-dark dark:text-white">?</span>`;
+                const pips = (DIE_PIPS[val] || []).map(([px, py]) =>
+                    `<circle fill="currentColor" cx="${px}" cy="${py}" r="9"/>`
+                ).join('');
+                return `<svg viewBox="0 0 100 100" class="w-8 h-8 text-dark dark:text-white">${pips}</svg>`;
+            }
+
+            function updateDiceBoxesUI() {
+                if (el.die1Box) el.die1Box.innerHTML = renderDieBoxHTML(state.rolledDie1);
+                if (el.die2Box) el.die2Box.innerHTML = renderDieBoxHTML(state.rolledDie2);
+            }
+
+            function renderWordBank() {
+                const totalCells = state.rows * COLS;
+                const marked = Object.keys(state.cellMarks).length;
+                if (el.markedCount) el.markedCount.textContent = String(marked);
+                if (el.totalCellsCount) el.totalCellsCount.textContent = String(totalCells);
+
+                el.wordBank.replaceChildren(...state.items.map((rawItem) => {
+                    const k = imageKeyFor(rawItem);
+                    const isSpot = state.spotlightItem === k;
+                    const label = formatLabel(rawItem, state.letterCase);
+                    const li = document.createElement('li');
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `word-tag${isSpot ? ' spotlight' : ''}`;
+                    btn.textContent = label;
+                    btn.title = 'Click to highlight all matching squares on the grid';
+                    btn.addEventListener('click', () => {
+                        state.spotlightItem = state.spotlightItem === k ? null : k;
+                        Sound.click();
+                        renderBoard();
+                        renderWordBank();
+                        broadcastFullState();
+                    });
+                    li.appendChild(btn);
+                    return li;
+                }));
+            }
+
+            function renderBoard() {
+                if (!state.gridCells.length) {
+                    el.wrapper.innerHTML = '';
+                    el.wrapper.classList.add('hidden');
+                    el.empty.classList.remove('hidden');
+                    return;
+                }
+                state.cardImages = { ...cardImages };
+                state.resolvedImageUrls = { ...resolvedImageUrls };
+                el.wrapper.innerHTML = buildRollReadSVG(state, { forPrint: false });
+                el.wrapper.classList.remove('hidden');
+                el.empty.classList.add('hidden');
+            }
+
+            function preparePrintVersion() {
+                applyPageOrientation();
+                const baseTitle = el.customTitle.value.trim() || 'Roll & Read';
+                const baseSub = el.customSubtitle.value.trim() || 'Roll a die, read the lowest open word in that column, and color it.';
+
+                if (el.printHeading) el.printHeading.textContent = baseTitle;
+                if (el.printSubheading) el.printSubheading.textContent = baseSub;
+
+                if (state.gridCells.length) {
+                    el.printSvg.innerHTML = buildRollReadSVG({
+                        ...state,
+                        cardImages: { ...cardImages },
+                        resolvedImageUrls: { ...resolvedImageUrls },
+                        includePaperDie: el.paperDieCheck.checked
+                    }, { forPrint: true });
+                } else {
+                    el.printSvg.innerHTML = '';
+                }
+
+                const modeLabel = state.diceMode === '2dice' ? '2 Dice Coordinate' : '1 Die Stack';
+                if (el.printFooterNote) {
+                    el.printFooterNote.textContent = `Roll & Read · ${modeLabel} · ${state.rows}×${COLS} Grid`;
+                }
+            }
+
+            function buildGrid(silent = false, keepCells = false) {
+                const items = parseItems(el.wordsInput.value);
+                const rows = parseInt(choice('row-count', '6'), 10);
+                const diceMode = choice('dice-mode', '2dice');
+
+                if (!items.length) {
+                    if (!silent) {
+                        el.status.textContent = 'Add at least 1 word or prompt to fill the Roll & Read grid.';
+                        el.status.classList.remove('hidden');
+                        Sound.error();
+                    }
+                    state.items = [];
+                    state.gridCells = [];
+                    renderBoard();
+                    renderWordBank();
+                    el.printBtn.disabled = true;
+                    return;
+                }
+
+                el.status.classList.add('hidden');
+                state.items = items;
+                state.rows = rows;
+                state.diceMode = diceMode;
+                state.letterCase = choice('letter-case', 'preserve');
+                state.imageMode = choice('image-mode', 'both');
+                state.includePaperDie = el.paperDieCheck.checked;
+                state.rolledDie1 = null;
+                state.rolledDie2 = null;
+                state.spotlightItem = null;
+
+                if (!keepCells || state.gridCells.length !== rows * COLS) {
+                    state.gridCells = buildGridCells(items, rows);
+                    state.cellMarks = {};
+                }
+
+                updateDiceBoxesUI();
+                if (el.rollResultText) el.rollResultText.textContent = 'Roll or tap any square to mark';
+
+                renderBoard();
+                renderWordBank();
+                preparePrintVersion();
+                el.printBtn.disabled = false;
+                if (!silent) Sound.success();
+                persistState();
+                broadcastFullState();
+            }
+
+            // ===== VIRTUAL DICE ROLLER (Smartboard Play) ========================
+            function rollVirtualDice() {
+                if (!state.gridCells.length) return;
+                Sound.roll();
+                el.die1Box?.classList.remove('dice-rolling');
+                el.die2Box?.classList.remove('dice-rolling');
+                void el.die1Box?.offsetWidth;
+                el.die1Box?.classList.add('dice-rolling');
+                if (state.diceMode === '2dice') el.die2Box?.classList.add('dice-rolling');
+
+                setTimeout(() => {
+                    state.rolledDie1 = randInt(COLS) + 1;
+                    state.rolledDie2 = state.diceMode === '2dice' ? (randInt(state.rows) + 1) : null;
+                    updateDiceBoxesUI();
+                    renderBoard();
+
+                    const label = state.diceMode === '2dice'
+                        ? `Rolled Column ${state.rolledDie1}, Row ${state.rolledDie2}`
+                        : `Rolled Column ${state.rolledDie1}`;
+                    if (el.rollResultText) el.rollResultText.textContent = label;
+                    broadcastFullState();
+                }, 280);
+            }
+
+            el.rollBtn?.addEventListener('click', rollVirtualDice);
+
+            // ===== CELL IMAGES PANEL (KlassKitMediaInput) =======================
+            let rrImagePanelCtrl = null;
+
+            function renderCardImagesPanel() {
+                if (rrImagePanelCtrl) {
+                    rrImagePanelCtrl.render();
+                } else if (window.KlassKitMediaInput?.mountWordImagePanel) {
+                    bindCardImagesEvents();
+                    rrImagePanelCtrl?.render();
+                }
+            }
+
+            function bindCardImagesEvents() {
+                if (rrImagePanelCtrl || !window.KlassKitMediaInput?.mountWordImagePanel) return;
+                rrImagePanelCtrl = window.KlassKitMediaInput.mountWordImagePanel({
+                    toggleBtn: $('toggle-rr-images-btn'),
+                    panelEl: $('rr-images-panel'),
+                    chevronEl: $('rr-images-chevron'),
+                    listEl: $('rr-images-list'),
+                    countEl: $('rr-images-count'),
+                    prefix: 'rr',
+                    getWords: () => parseItems(el.wordsInput?.value || '').map(imageKeyFor),
+                    getImages: () => cardImages,
+                    setImage: (term, url) => {
+                        const k = imageKeyFor(term);
+                        if (url) cardImages[k] = url;
+                        else delete cardImages[k];
+                    },
+                    toolId: 'roll_and_read',
+                    getSetId: () => (rrSetsLib?.getActiveId ? rrSetsLib.getActiveId() : null),
+                    onChange: async () => {
+                        await resolveAllCardImages();
+                        renderBoard();
+                        preparePrintVersion();
+                        persistState();
+                        broadcastFullState();
+                    },
+                    onToast: showToast
+                });
+            }
+
+            bindCardImagesEvents();
+
+            // ===== INTERACTIVE CELL CLICKING (Cycle Player 1 / Player 2 / Done) ==
+            el.wrapper?.addEventListener('click', (e) => {
+                if (IS_PLAYER_WINDOW) return;
+                const cell = e.target.closest('.rr-cell[data-idx]');
+                if (!cell) return;
+                const idx = parseInt(cell.dataset.idx, 10);
+                const cur = state.cellMarks[idx] || 0;
+                const next = (cur + 1) % 4; // 0 -> 1 (Blue) -> 2 (Pink) -> 3 (Green) -> 0
+                if (next === 0) {
+                    delete state.cellMarks[idx];
+                    Sound.back();
+                } else {
+                    state.cellMarks[idx] = next;
+                    Sound.tap();
+                }
+                renderBoard();
+                renderWordBank();
+                broadcastFullState();
+            });
+
+            // ===== BROADCAST CHANNEL (Student View) =============================
+            const BROADCAST_CHANNEL = 'roll-and-read-sync';
+            const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(BROADCAST_CHANNEL) : null;
+
+            function broadcastFullState() {
+                if (!bc || IS_PLAYER_WINDOW) return;
+                const rollSummary = state.rolledDie1
+                    ? (state.diceMode === '2dice' ? `Col ${state.rolledDie1} · Row ${state.rolledDie2}` : `Column ${state.rolledDie1}`)
+                    : 'Ready to roll!';
+                bc.postMessage({
+                    type: 'state-update',
+                    svgHtml: state.gridCells.length ? buildRollReadSVG({
+                        ...state,
+                        cardImages: { ...cardImages },
+                        resolvedImageUrls: { ...resolvedImageUrls }
+                    }, { forPrint: false }) : '',
+                    rollSummary,
+                    zoomLevel: state.zoomLevel
+                });
+            }
+
+            if (bc && IS_PLAYER_WINDOW) {
+                bc.onmessage = ({ data }) => {
+                    if (data.type !== 'state-update') return;
+                    if (window._playerRetryInterval) { clearInterval(window._playerRetryInterval); window._playerRetryInterval = null; }
+                    window._playerLoadingEl?.remove(); window._playerLoadingEl = null;
+
+                    if (data.svgHtml) {
+                        el.wrapper.innerHTML = data.svgHtml;
+                        el.wrapper.classList.remove('hidden');
+                        el.empty.classList.add('hidden');
+                    } else {
+                        el.wrapper.innerHTML = '';
+                        el.wrapper.classList.add('hidden');
+                        el.empty.classList.remove('hidden');
+                    }
+                    el.wrapper.style.transform = `scale(${data.zoomLevel || 1})`;
+                    const sd = $('student-roll-display');
+                    if (sd) sd.textContent = data.rollSummary || 'Ready to roll!';
+                };
+            }
+
+            // ===== EVENT LISTENERS ==============================================
+            document.querySelectorAll('input[name="dice-mode"], input[name="row-count"]').forEach((r) => {
+                r.addEventListener('change', () => {
+                    updateBadgesAndDiceUI();
+                    buildGrid(true, false);
+                });
+            });
+
+            document.querySelectorAll('input[name="letter-case"], input[name="image-mode"]').forEach((r) => {
+                r.addEventListener('change', () => buildGrid(true, true));
+            });
+
+            document.querySelectorAll('input[name="page-orient"]').forEach((r) => {
+                r.addEventListener('change', () => {
+                    applyPageOrientation();
+                    buildGrid(true, true);
+                });
+            });
+
+            el.paperDieCheck?.addEventListener('change', () => {
+                state.includePaperDie = el.paperDieCheck.checked;
+                preparePrintVersion();
+                persistState();
+            });
+            el.customTitle?.addEventListener('input', persistState);
+            el.customSubtitle?.addEventListener('input', persistState);
+
+            el.wordsInput?.addEventListener('input', () => {
+                updateBadgesAndDiceUI();
+                renderCardImagesPanel();
+                persistState();
+            });
+
+            el.generate?.addEventListener('click', () => {
+                buildGrid(false, false);
+                if (window.innerWidth < 768) window.toggleControlPanel(true);
+            });
+            el.shuffleBtn?.addEventListener('click', () => buildGrid(false, false));
+            el.clearWords?.addEventListener('click', () => {
+                el.wordsInput.value = '';
+                cardImages = {};
+                resolvedImageUrls = {};
+                renderCardImagesPanel();
+                updateBadgesAndDiceUI();
+                buildGrid(true, false);
+                Sound.back();
+            });
+
+            el.resetBoard?.addEventListener('click', () => {
+                state.cellMarks = {};
+                state.rolledDie1 = null;
+                state.rolledDie2 = null;
+                state.spotlightItem = null;
+                updateDiceBoxesUI();
+                if (el.rollResultText) el.rollResultText.textContent = 'Roll or tap any square to mark';
+                Sound.back();
+                renderBoard();
+                renderWordBank();
+                broadcastFullState();
+            });
+
+            el.zoomIn?.addEventListener('click', () => {
+                state.zoomLevel = Math.min(1.6, round1(state.zoomLevel + 0.1));
+                el.wrapper.style.transform = `scale(${state.zoomLevel})`;
+                broadcastFullState();
+            });
+            el.zoomOut?.addEventListener('click', () => {
+                state.zoomLevel = Math.max(0.6, round1(state.zoomLevel - 0.1));
+                el.wrapper.style.transform = `scale(${state.zoomLevel})`;
+                broadcastFullState();
+            });
+
+            let skipNextBeforePrint = false;
+
+            async function printHandout() {
+                if (!state.gridCells.length) {
+                    showToast('Build a grid first before printing!', 'warning');
+                    Sound.error();
+                    return;
+                }
+                await resolveAllCardImages();
+                preparePrintVersion();
+                if (window.KlassKitMediaInput?.waitForImages) {
+                    await window.KlassKitMediaInput.waitForImages(el.printArea);
+                }
+                skipNextBeforePrint = true;
+                window.print();
+            }
+
+            el.printBtn?.addEventListener('click', printHandout);
+
+            window.addEventListener('beforeprint', () => {
+                if (skipNextBeforePrint) {
+                    skipNextBeforePrint = false;
+                    return;
+                }
+                preparePrintVersion();
+            });
+            window.addEventListener('afterprint', () => {
+                skipNextBeforePrint = false;
+            });
+
+            el.themeBtn?.addEventListener('click', () => {
+                const dark = !document.documentElement.classList.contains('dark');
+                document.documentElement.classList.toggle('dark', dark);
+                el.themeBtn?.setAttribute('aria-pressed', String(dark));
+                try {
+                    localStorage.setItem('theme_roll-and-read', dark ? 'dark' : 'light');
+                    localStorage.setItem('klasskit-theme', dark ? 'dark' : 'light');
+                } catch (e) { /* ignore */ }
+                Sound.click();
+            });
+            el.soundToggle?.addEventListener('click', () => Sound.toggleMute());
+
+            const closeHelp = () => {
+                $('helpModal').classList.add('hidden');
+                $('helpModal').classList.remove('flex');
+            };
+            el.helpBtn?.addEventListener('click', () => {
+                $('helpModal').classList.remove('hidden');
+                $('helpModal').classList.add('flex');
+                if (window.lucide) window.lucide.createIcons();
+            });
+            $('help-close-btn')?.addEventListener('click', closeHelp);
+            $('help-got-it-btn')?.addEventListener('click', closeHelp);
+            $('helpModal')?.addEventListener('click', (e) => { if (e.target === $('helpModal')) closeHelp(); });
+
+            document.querySelectorAll('[data-preset]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const p = PRESETS[btn.dataset.preset];
+                    if (!p) return;
+                    rrSetsLib?.detachActiveSet();
+                    setRadio('dice-mode', p.diceMode);
+                    setRadio('row-count', String(p.rows));
+                    setRadio('letter-case', p.letterCase);
+                    setRadio('page-orient', p.orient);
+                    el.customTitle.value = p.title;
+                    el.customSubtitle.value = p.subtitle;
+                    el.wordsInput.value = itemsToText(p.words);
+                    cardImages = {};
+                    resolvedImageUrls = {};
+                    renderCardImagesPanel();
+                    updateBadgesAndDiceUI();
+                    applyPageOrientation();
+                    buildGrid(false, false);
+                    showToast(`Loaded "${p.title}"`, 'info');
+                });
+            });
+
+            // ----- Bulk Import & CEFR Presets (KlassKitBulkImport) --------------
+            const rrBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
+                id: 'rollread-bulk-import-overlay',
+                title: 'Roll & Read Bulk Import',
+                subtitle: 'Phonics words, sight words, or speaking prompts — copy AI template or paste list',
+                accentColor: 'green',
+                unitLabel: 'item',
+                unitLabelPlural: 'items',
+                confirmText: 'Build Grid',
+                guideItems: [
+                    { label: 'Title & Guide', syntax: '## Short Vowel Words\n? Roll and read aloud!', color: 'blue', desc: 'Optional worksheet title (##) and instructions (?).' },
+                    { label: 'Word / Prompt List', syntax: 'ship\nshop\nfish\ndish', color: 'green', desc: 'One item per line (commas also work). 6–36 items fill the 6×6 grid.' },
+                    { label: 'Comments', syntax: '// or # Unit 4 Phonics', color: 'orange', desc: 'Lines starting with // or single # are ignored.' }
+                ],
+                tips: [
+                    '<strong>Recommended Count:</strong> <b>6–18 unique items</b> repeat evenly across a 36-square grid so every column gets plenty of variety.',
+                    '<strong>Speaking Prompts:</strong> Put longer questions or sentence starters one per line—the grid auto-wraps text cleanly.'
+                ],
+                placeholder: '## Digraph sh & ch\n? Roll two dice, read the word at that column & row, and color it!\nship\nshop\nshell\nfish\ndish\nwish\nchip\nchop\nchat\nchin\nrich\nmuch',
+                template: `// ============================================================
+//  KLASSKIT ROLL & READ MAKER BULK IMPORT TEMPLATE
+//  Generates a printable 6x6 dice-grid worksheet for phonics, vocab, or speaking.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Format:
+// ## Worksheet Title      (optional heading)
+// ? Instructions          (optional student directions)
+// One item per line (commas on one line also work).
+// Recommended: 6–18 items per grid.
+
+## Digraphs sh & ch
+? Roll a die, read the lowest open word in that column, and color it.
+ship
+shop
+shell
+fish
+dish
+wish
+chip
+chop
+chat
+chin
+rich
+much`,
+                sample: '## Magic E Words\n? Roll two dice and read the silent-e word aloud!\ncake\nlake\nmake\nbake\nbike\nlike\nkite\nnine\nbone\ncone\nhome\nnose',
+                options: [
+                    { id: 'append', label: 'Append to current items (instead of replacing)', defaultChecked: false }
+                ],
+                onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
+                parse(rawText) {
+                    const rawLines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
+                    let title = '';
+                    let subtitle = '';
+                    const seen = new Set();
+                    const items = [];
+                    const warnings = [];
+
+                    for (const line of rawLines) {
+                        const t = line.trim();
+                        if (!t) continue;
+                        if (t.startsWith('##')) { title = t.slice(2).trim(); continue; }
+                        if (t.startsWith('?')) { subtitle = t.slice(1).trim(); continue; }
+                        if (t.startsWith('#') || t.startsWith('//')) continue;
+
+                        const segments = t.split(/[,;]+/);
+                        for (const seg of segments) {
+                            const clean = seg.trim()
+                                .replace(/^[-*•]\s+/, '')
+                                .replace(/^(?:\d+|[A-Za-z])[.)\]]\s+/, '');
+                            if (!clean) continue;
+                            const k = imageKeyFor(clean);
+                            if (!seen.has(k)) {
+                                seen.add(k);
+                                items.push(clean);
+                            }
+                        }
+                    }
+
+                    if (!items.length) warnings.push('No valid words or prompts found.');
+                    return {
+                        items,
+                        title,
+                        subtitle,
+                        warnings,
+                        badges: items.map((w, i) => ({ tag: `#${i + 1}`, label: w, tone: 'green' }))
+                    };
+                },
+                onImport(result, opts) {
+                    const incoming = result.items || [];
+                    if (!incoming.length) return false;
+                    if (result.title) el.customTitle.value = result.title;
+                    if (result.subtitle) el.customSubtitle.value = result.subtitle;
+
+                    if (opts && opts.append && el.wordsInput.value.trim()) {
+                        const existing = parseItems(el.wordsInput.value);
+                        const merged = [...existing];
+                        const seen = new Set(existing.map(imageKeyFor));
+                        for (const item of incoming) {
+                            const k = imageKeyFor(item);
+                            if (!seen.has(k)) {
+                                seen.add(k);
+                                merged.push(item);
+                            }
+                        }
+                        el.wordsInput.value = merged.join('\n');
+                    } else {
+                        cardImages = {};
+                        resolvedImageUrls = {};
+                        el.wordsInput.value = incoming.join('\n');
+                    }
+
+                    updateBadgesAndDiceUI();
+                    renderCardImagesPanel();
+                    buildGrid(false, false);
+                    showToast(`Imported ${incoming.length} items into Roll & Read`, 'success');
+                    return true;
+                }
+            }) : null;
+
+            $('bulk-import-btn')?.addEventListener('click', () => {
+                Sound.click();
+                rrBulkModal?.open();
+            });
+
+            if (window.KlassKitBulkImport && !IS_PLAYER_WINDOW) {
+                window.KlassKitBulkImport.mountPresets({
+                    container: '#rr-presets-slot',
+                    url: 'presets.json',
+                    title: 'CEFR Roll & Read Sets',
+                    collapsible: true,
+                    getMeta: (p) => ({ icon: 'dices', label: `${(p.words || []).length}w` }),
+                    onSelect: (preset) => {
+                        const words = (preset.words || []).map((w) => String(w).trim()).filter(Boolean);
+                        if (!words.length) return;
+                        rrSetsLib?.detachActiveSet();
+                        if (preset.diceMode) setRadio('dice-mode', preset.diceMode);
+                        if (preset.rows) setRadio('row-count', String(preset.rows));
+                        el.wordsInput.value = words.join('\n');
+                        cardImages = {};
+                        resolvedImageUrls = {};
+                        renderCardImagesPanel();
+                        if (preset.title) el.customTitle.value = preset.title;
+                        if (preset.subtitle) el.customSubtitle.value = preset.subtitle;
+                        updateBadgesAndDiceUI();
+                        applyPageOrientation();
+                        buildGrid(false, false);
+                        if (window.innerWidth < 768) window.toggleControlPanel(true);
+                        showToast(`Loaded "${preset.title}"`, 'success');
+                    }
+                });
+            }
+
+            window.toggleControlPanel = function (forceHide = false) {
+                const isHidden = window.innerWidth >= 768
+                    ? el.sidebar.classList.contains('hidden-panel-desktop')
+                    : el.sidebar.classList.contains('hidden-panel-mobile');
+                if (forceHide || !isHidden) {
+                    el.sidebar.classList.add('hidden-panel-mobile', 'hidden-panel-desktop');
+                } else {
+                    el.sidebar.classList.remove('hidden-panel-mobile', 'hidden-panel-desktop');
+                }
+            };
+
+            window.toggleRightPanel = function (forceHide = false) {
+                if (window.innerWidth < 1024) return;
+                const pc = $('play-controls');
+                if (!pc) return;
+                const isHidden = pc.classList.contains('right-panel-hidden');
+                if (forceHide || !isHidden) {
+                    pc.classList.add('right-panel-hidden');
+                } else {
+                    pc.classList.remove('right-panel-hidden');
+                }
+                Sound.click();
+            };
+
+            // ===== STARTUP ======================================================
+            (async function init() {
+                updateSoundToggleUI();
+                el.themeBtn?.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
+
+                if (IS_PLAYER_WINDOW) {
+                    document.documentElement.classList.add('player-mode');
+                    document.title = 'Student View | Roll & Read';
+                    el.sidebar?.style.setProperty('display', 'none');
+                    $('btn-open-player')?.style.setProperty('display', 'none');
+                    el.resetBoard?.style.setProperty('display', 'none');
+                    el.soundToggle?.style.setProperty('display', 'none');
+                    el.helpBtn?.style.setProperty('display', 'none');
+                    $('toggle-right-btn')?.style.setProperty('display', 'none');
+                    $('player-toolbar')?.classList.remove('hidden');
+                    if (window.lucide) window.lucide.createIcons();
+
+                    const loadingEl = document.createElement('div');
+                    loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-white/95 dark:bg-slate-800/95 border-2 border-dark dark:border-slate-500 rounded-full shadow-hard-sm backdrop-blur-sm';
+                    loadingEl.innerHTML = `<svg class="w-4 h-4 animate-spin text-blue" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-bold text-xs text-slate-600 dark:text-slate-200 uppercase tracking-widest">Connecting...</span>`;
+                    document.body.appendChild(loadingEl);
+                    window._playerLoadingEl = loadingEl;
+                    const ping = () => bc?.postMessage({ type: 'player-ready' });
+                    ping();
+                    window._playerRetryInterval = setInterval(ping, 2000);
+                    return;
+                }
+
+                rrSetsLib = initRollReadSetsLibrary();
+                const boot = rrSetsLib ? rrSetsLib.initLocal() : null;
+                if (boot && boot.workspace) {
+                    applyWorkspaceData(boot.workspace);
+                } else {
+                    try {
+                        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+                        if (saved) applyWorkspaceData(saved);
+                    } catch (e) { /* ignore */ }
+                }
+
+                updateBadgesAndDiceUI();
+                applyPageOrientation();
+                await resolveAllCardImages();
+                buildGrid(true, false);
+
+                if (window.innerWidth < 768) window.toggleControlPanel(true);
+                rrSetsLib?.renderBar();
+                renderCardImagesPanel();
+
+                if (bc) {
+                    bc.onmessage = (evt) => {
+                        if (evt.data?.type === 'player-ready') broadcastFullState();
+                    };
+                }
+                $('btn-open-player')?.addEventListener('click', () => {
+                    Sound.click();
+                    window.open(location.pathname + '?player=1', 'roll-and-read-student', 'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
+                });
+                if (window.lucide) window.lucide.createIcons();
+
+                if (rrSetsLib) {
+                    rrSetsLib.syncFromCloud().catch(() => {});
+                }
+            })();
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,110 @@
+[
+  {
+    "id": "cg_a1_classroom",
+    "level": "A1",
+    "title": "Classroom Objects — Secret Words",
+    "mode": "words",
+    "hints": 2,
+    "subtitle": "Decode every classroom word with the number cipher key!",
+    "words": [
+      "PENCIL",
+      "ERASER",
+      "RULER",
+      "BOOK",
+      "CRAYON",
+      "DESK",
+      "CHAIR",
+      "BAG"
+    ]
+  },
+  {
+    "id": "cg_a1_animals",
+    "level": "A1",
+    "title": "Animals — Secret Words",
+    "mode": "words",
+    "hints": 2,
+    "subtitle": "Can you crack the animal code?",
+    "words": [
+      "CAT",
+      "DOG",
+      "BIRD",
+      "FISH",
+      "FROG",
+      "BEAR",
+      "LION",
+      "DUCK"
+    ]
+  },
+  {
+    "id": "cg_a1_colors",
+    "level": "A1",
+    "title": "Colors — Secret Words",
+    "mode": "words",
+    "hints": 4,
+    "subtitle": "Use the cipher key to reveal each color!",
+    "words": [
+      "RED",
+      "BLUE",
+      "GREEN",
+      "YELLOW",
+      "BLACK",
+      "WHITE",
+      "PINK",
+      "PURPLE"
+    ]
+  },
+  {
+    "id": "cg_a2_family",
+    "level": "A2",
+    "title": "Family Members — Secret Words",
+    "mode": "words",
+    "hints": 2,
+    "subtitle": "Decode the family vocabulary hidden in numbers.",
+    "words": [
+      "MOTHER",
+      "FATHER",
+      "BROTHER",
+      "SISTER",
+      "UNCLE",
+      "AUNT",
+      "COUSIN",
+      "GRANDPA"
+    ]
+  },
+  {
+    "id": "cg_a2_food",
+    "level": "A2",
+    "title": "Food & Drink — Secret Words",
+    "mode": "words",
+    "hints": 2,
+    "subtitle": "Crack the code to name every food!",
+    "words": [
+      "APPLE",
+      "BREAD",
+      "MILK",
+      "RICE",
+      "EGGS",
+      "SOUP",
+      "CAKE",
+      "JUICE"
+    ]
+  },
+  {
+    "id": "cg_b1_classroom_msg",
+    "level": "B1",
+    "title": "Teacher's Secret Message",
+    "mode": "message",
+    "hints": 4,
+    "subtitle": "Work together to decode the teacher's secret message!",
+    "message": "THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG"
+  },
+  {
+    "id": "cg_b1_praise",
+    "level": "B1",
+    "title": "Classroom Praise Message",
+    "mode": "message",
+    "hints": 2,
+    "subtitle": "Decode this special message from your teacher.",
+    "message": "WELL DONE EVERYONE YOU ARE AMAZING"
+  }
+]

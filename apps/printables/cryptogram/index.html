@@ -1,0 +1,2266 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cryptogram — Free Printable ESL Worksheet Maker | KlassKit</title>
+    <meta name="description" content="Build printable A–Z number cryptograms, secret messages, and picture-clue vocabulary decoders — Free printable A4 ESL worksheet generator for English teachers…">
+    <link rel="canonical" href="https://klasskit.fun/apps/printables/cryptogram/index.html">
+    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+    <!-- Apply the saved theme before first paint (syncs with KlassKit Hub) -->
+    <script>
+        (function () {
+            function readTheme(key) {
+                try {
+                    var raw = localStorage.getItem(key);
+                    if (raw == null) return null;
+                    try { return JSON.parse(raw); } catch (e) { return raw; }
+                } catch (e) { return null; }
+            }
+            function syncTheme() {
+                var toolTheme = readTheme('theme_cryptogram') || readTheme('klasskit-theme');
+                var hubTheme = readTheme('theme_hub');
+                var isDark = toolTheme
+                    ? toolTheme === 'dark'
+                    : hubTheme
+                        ? hubTheme === 'dark'
+                        : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                document.documentElement.classList.toggle('dark', isDark);
+            }
+            syncTheme();
+            window.addEventListener('storage', function (e) {
+                if (e.key === 'theme_hub' || e.key === 'theme_cryptogram' || e.key === 'klasskit-theme') {
+                    syncTheme();
+                }
+            });
+        })();
+    </script>
+
+    <!-- Supabase Auth & Cloud Persistence -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script src="/supabase.js"></script>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;800&display=swap" rel="stylesheet">
+
+    <!-- Libraries -->
+    <script src="https://unpkg.com/lucide@1.16.0"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+    <script src="../../../components/bulk-import-modal.js"></script>
+    <script src="../../../components/media-input.js"></script>
+    <script src="../../../components/sets-library.js"></script>
+
+    <!-- Shared KlassKit Styles -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+    <link rel="stylesheet" href="../../../css/base.css" />
+    <link rel="stylesheet" href="../../../css/components.css" />
+    <link rel="stylesheet" href="../../../css/klasskit-print.css" />
+
+    <style>
+        /* ---------- Theme tokens (unified with KlassKit Printables) ---------- */
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: rgba(255, 255, 255, 0.88);
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border-primary: #1e293b;
+            --border-secondary: rgba(148, 163, 184, 0.7);
+            --accent-blue: #1ea7fd;
+            --accent-pink: #ff4785;
+            --accent-green: #00d063;
+            --accent-orange: #ff7e33;
+            --shadow-color: rgba(15, 23, 42, 0.16);
+            --line: #1e293b;
+            --ink: #1e293b;
+            --surface: #ffffff;
+            --card-bg: #ffffff;
+            --muted: #64748b;
+            --shadow: rgba(15, 23, 42, 0.16);
+        }
+
+        .dark {
+            --bg-primary: #020617;
+            --bg-secondary: rgba(15, 23, 42, 0.85);
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --border-primary: #64748b;
+            --border-secondary: rgba(100, 116, 139, 0.45);
+            --shadow-color: #000000;
+            --line: #64748b;
+            --ink: #f8fafc;
+            --surface: #0f172a;
+            --card-bg: #1e293b;
+            --muted: #94a3b8;
+            --shadow: #000000;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        :focus-visible {
+            outline: 3px solid #1ea7fd;
+            outline-offset: 2px;
+        }
+
+        @media (max-width: 768px) {
+            body { padding-bottom: 0 !important; }
+        }
+
+        /* --- GLASSMORPHIC SOFT-BRUTALISM COMPONENTS --- */
+        .glass-panel {
+            background: var(--bg-secondary);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        .game-console {
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 2px solid var(--border-secondary);
+            border-radius: 1.5rem;
+            box-shadow: 6px 6px 0px var(--shadow-color);
+            display: flex;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .dark .game-console {
+            background: rgba(15, 23, 42, 0.82);
+            border-color: var(--border-primary);
+            box-shadow: 6px 6px 0px var(--shadow-color);
+        }
+
+        :where(.btn-chunky) {
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform: translateY(0);
+            position: relative;
+            border: 1px solid var(--border-secondary);
+            box-shadow: 4px 4px 0 var(--shadow-color);
+        }
+
+        .btn-chunky {
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        :where(.dark .btn-chunky) {
+            border-color: var(--border-primary);
+            box-shadow: 4px 4px 0 var(--shadow-color);
+        }
+
+        .btn-chunky:hover:not(:disabled) {
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0 var(--shadow-color);
+            filter: brightness(105%);
+        }
+
+        .btn-chunky:active:not(:disabled) {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0 var(--shadow-color) !important;
+        }
+
+        .btn-chunky:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* --- SEGMENTED TOGGLE CARDS --- */
+        .seg { position: relative; display: block; }
+        .seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
+        .seg span {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            padding: 0.48rem 0.35rem;
+            font-family: 'Nunito', sans-serif;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            user-select: none;
+            color: var(--text-secondary);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-secondary);
+            border-radius: 0.75rem;
+            box-shadow: 2px 2px 0 var(--shadow-color);
+            transition: all 0.15s ease;
+        }
+
+        .dark .seg span {
+            border-color: var(--border-primary);
+        }
+
+        .seg:hover input:not(:checked) + span {
+            transform: translateY(-1px);
+            color: var(--ink);
+        }
+
+        .seg input:checked + span {
+            background: var(--accent-blue);
+            color: #ffffff;
+            border-color: var(--accent-blue);
+            box-shadow: 1px 1px 0 var(--shadow-color);
+            transform: translateY(1px);
+        }
+
+        .seg input:focus-visible + span {
+            outline: 3px solid var(--color-blue);
+            outline-offset: 2px;
+        }
+
+        /* --- CIPHER KEY BUTTONS (Right Panel) --- */
+        .key-chip {
+            cursor: pointer;
+            border: 2px solid var(--border-primary);
+            border-radius: 0.65rem;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            box-shadow: 2px 2px 0 var(--shadow-color);
+            transition: all 0.15s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 2px;
+        }
+        .key-chip:hover {
+            transform: translateY(-1px);
+            border-color: var(--accent-blue);
+        }
+        .key-chip.active-code {
+            background: #ff7e33 !important;
+            color: #1e293b !important;
+            border-color: #1e293b !important;
+            transform: scale(1.06);
+        }
+        .key-chip.solved-code {
+            background: var(--accent-green) !important;
+            color: #00442a !important;
+            border-color: var(--accent-green) !important;
+        }
+        .key-chip.hint-code {
+            background: #e0f2fe !important;
+            color: #0369a1 !important;
+            border-color: #1ea7fd !important;
+        }
+        .dark .key-chip.hint-code {
+            background: rgba(30, 167, 253, 0.25) !important;
+            color: #7dd3fc !important;
+        }
+
+        /* --- UTILS --- */
+        .custom-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(203, 213, 225, 0.6); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); }
+        .custom-scrollbar { scrollbar-color: rgba(148, 163, 184, 0.5) transparent; scrollbar-width: thin; }
+
+        textarea {
+            user-select: text;
+            background-image: radial-gradient(var(--border-secondary) 1px, transparent 1px);
+            background-size: 10px 10px;
+        }
+
+        /* Panel Toggles */
+        .hidden-panel-mobile {
+            transform: translateY(100%);
+            border-bottom-width: 0 !important;
+        }
+
+        @media (max-width: 767px) {
+            .hidden-panel-mobile {
+                display: none !important;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .hidden-panel-desktop {
+                margin-left: -440px;
+                border-right-width: 0 !important;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .hidden-panel-desktop {
+                margin-left: -520px;
+            }
+            #play-controls {
+                position: absolute;
+                right: 0;
+                top: 0;
+                bottom: 0;
+            }
+            .right-panel-hidden {
+                transform: translateX(105%) !important;
+                border-left-width: 0 !important;
+            }
+        }
+
+        /* ---------- SVG Cryptogram Styles ---------- */
+        #svg-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+            transform-origin: center center;
+        }
+
+        #svg-wrapper svg {
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            max-height: 100%;
+            user-select: none;
+        }
+
+        .cg-key-card {
+            fill: var(--card-bg);
+            stroke: var(--line);
+        }
+        .cg-key-top {
+            fill: #f1f5f9;
+        }
+        .dark .cg-key-top {
+            fill: #0f172a;
+        }
+        .cg-key-letter {
+            fill: var(--ink);
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+        }
+        .cg-key-num {
+            fill: var(--muted);
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 800;
+        }
+
+        .cg-slot {
+            cursor: pointer;
+        }
+        .cg-slot-box {
+            fill: var(--card-bg);
+            stroke: var(--line);
+            transition: fill 0.15s ease, stroke 0.15s ease;
+        }
+        .cg-slot:hover .cg-slot-box {
+            stroke: #1ea7fd;
+        }
+        .cg-slot.active-code .cg-slot-box {
+            fill: rgba(255, 126, 51, 0.22);
+            stroke: #ff7e33;
+        }
+        .cg-slot.is-hint .cg-slot-box {
+            fill: #e0f2fe;
+            stroke: #1ea7fd;
+        }
+        .dark .cg-slot.is-hint .cg-slot-box {
+            fill: rgba(30, 167, 253, 0.22);
+            stroke: #1ea7fd;
+        }
+        .cg-slot.is-correct .cg-slot-box {
+            fill: rgba(0, 208, 99, 0.2);
+            stroke: #00d063;
+        }
+        .cg-slot.is-wrong .cg-slot-box {
+            fill: rgba(255, 71, 133, 0.2);
+            stroke: #ff4785;
+        }
+
+        .cg-slot-num {
+            fill: var(--ink);
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 800;
+        }
+        .cg-slot-char {
+            fill: var(--ink);
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+        }
+        .cg-slot-char.hint-char {
+            fill: #0369a1;
+        }
+        .dark .cg-slot-char.hint-char {
+            fill: #7dd3fc;
+        }
+        .cg-slot-char.key-char {
+            fill: #e11d48;
+        }
+        .cg-punct {
+            fill: var(--ink);
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+        }
+        .cg-row-badge {
+            fill: #f1f5f9;
+            stroke: var(--line);
+        }
+        .dark .cg-row-badge {
+            fill: #1e293b;
+        }
+
+        /* ---------- PRINT (Unified with KlassKit Print Identity, always light A4) ---------- */
+        @page { size: A4 portrait; margin: 0; }
+
+        #print-area {
+            --line: #1e293b;
+            --ink: #1e293b;
+            --surface: #ffffff;
+            --card-bg: #ffffff;
+            --muted: #64748b;
+            color: #1e293b;
+        }
+
+        @media print {
+            html,
+            body,
+            html.dark,
+            html.dark body {
+                display: block !important;
+                width: 210mm !important;
+                height: auto !important;
+                background: #ffffff !important;
+                background-image: none !important;
+                color: #1e293b !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            html[data-orient="landscape"],
+            html[data-orient="landscape"] body {
+                width: 297mm !important;
+            }
+
+            body::before,
+            body::after {
+                display: none !important;
+            }
+
+            body > :not(#print-area) {
+                display: none !important;
+            }
+
+            #print-area {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 210mm !important;
+                height: 294mm !important;
+                max-height: 294mm !important;
+                padding: 12mm 14mm 12mm !important;
+                margin: 0 auto !important;
+                box-sizing: border-box !important;
+                overflow: hidden !important;
+                background: #ffffff !important;
+                color: #1e293b !important;
+                font-family: 'Nunito', sans-serif !important;
+            }
+
+            html[data-orient="landscape"] #print-area {
+                width: 297mm !important;
+                height: 207mm !important;
+                max-height: 207mm !important;
+                padding: 10mm 14mm 10mm !important;
+            }
+
+            .cg-print-stage {
+                flex: 1 1 0%;
+                min-height: 0;
+                display: flex !important;
+                justify-content: center;
+                align-items: center;
+                width: 100%;
+                box-sizing: border-box;
+                margin: 2.5mm 0 2.5mm;
+                overflow: hidden;
+            }
+
+            #print-svg-container {
+                width: 100% !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                display: flex !important;
+                justify-content: center !important;
+                align-items: center !important;
+                overflow: hidden !important;
+            }
+
+            #print-svg-container svg {
+                width: 100% !important;
+                height: 100% !important;
+                max-width: 100% !important;
+                max-height: 100% !important;
+                display: block !important;
+                filter: none !important;
+            }
+
+            #print-area .kk-print-brand-footer {
+                margin-top: auto !important;
+                padding-top: 4px;
+            }
+        }
+    </style>
+    <style id="page-style"></style>
+    <script defer src="/js/analytics.js"></script>
+</head>
+
+<body class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden text-dark dark:text-white">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-[400] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MAIN CONSOLE -->
+    <div class="game-console no-print w-full h-full relative flex-col md:flex-row">
+
+        <!-- SIDEBAR: SETUP (Left) -->
+        <aside id="sidebar"
+            class="w-full md:w-[440px] lg:w-[520px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+
+            <!-- Header -->
+            <div class="p-4 border-b-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center transition-colors">
+                <div>
+                    <h1 class="text-2xl font-heading text-dark dark:text-slate-100 tracking-wide leading-none transition-colors">
+                        Cryptogram
+                    </h1>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1">KlassKit · Number Decoder</p>
+                </div>
+                <button id="mobile-close-panel" type="button" onclick="toggleControlPanel(true)" aria-label="Hide setup panel"
+                    class="md:hidden p-2 bg-pink/20 text-pink border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- OPEN STUDENT VIEW -->
+            <div class="px-4 pt-3 pb-1 shrink-0">
+                <button id="btn-open-player" type="button" title="Open Student View"
+                    class="w-full btn-chunky bg-green text-dark py-2.5 rounded-xl text-sm font-black tracking-widest flex items-center justify-center gap-2 hover:brightness-105">
+                    <i data-lucide="monitor" class="w-5 h-5"></i> OPEN STUDENT VIEW
+                </button>
+            </div>
+
+            <!-- Scrollable Content -->
+            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-transparent">
+
+                <!-- Standardized Sets Library Control Bar -->
+                <div id="sets-library-slot" class="shrink-0"></div>
+
+                <!-- Puzzle Mode -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Puzzle Mode</label>
+                        <span id="mode-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-blue">8 Words</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <label class="seg" title="One numbered word or short phrase per row (with optional picture clues)">
+                            <input type="radio" name="puzzle-mode" value="words" checked>
+                            <span><i data-lucide="list-ordered" class="w-3.5 h-3.5"></i> Word List</span>
+                        </label>
+                        <label class="seg" title="Decode a full secret sentence, joke, or classroom message">
+                            <input type="radio" name="puzzle-mode" value="message">
+                            <span><i data-lucide="message-square-quote" class="w-3.5 h-3.5"></i> Secret Message</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Cipher & Difficulty Options -->
+                <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Starter Hints</label>
+                        <button type="button" id="shuffle-cipher-btn" title="Generate new A-Z number code"
+                            class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-blue px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors flex items-center gap-1">
+                            <i data-lucide="shuffle" class="w-3 h-3"></i> New Code
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <label class="seg" title="No pre-filled letters (full A-Z key shown)">
+                            <input type="radio" name="hint-count" value="0">
+                            <span>0 Hints</span>
+                        </label>
+                        <label class="seg" title="Pre-fill 2 common letters">
+                            <input type="radio" name="hint-count" value="2" checked>
+                            <span>2 Hints</span>
+                        </label>
+                        <label class="seg" title="Pre-fill 4 common letters">
+                            <input type="radio" name="hint-count" value="4">
+                            <span>4 Hints</span>
+                        </label>
+                        <label class="seg" title="Pre-fill 6 common letters (great for young learners)">
+                            <input type="radio" name="hint-count" value="6">
+                            <span>6 Hints</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <label class="seg" title="Show full A=1..Z=26 key bar at top of page">
+                            <input type="radio" name="key-visibility" value="full" checked>
+                            <span>Full A–Z Key</span>
+                        </label>
+                        <label class="seg" title="Hide unrevealed letters in the key bar (harder challenge!)">
+                            <input type="radio" name="key-visibility" value="partial">
+                            <span>Challenge Key</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <label class="seg"><input type="radio" name="letter-case" value="upper" checked><span>ABC</span></label>
+                        <label class="seg"><input type="radio" name="letter-case" value="lower"><span>abc</span></label>
+                    </div>
+                </div>
+
+                <!-- Words / Secret Message Input -->
+                <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <label for="content-input" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Content</label>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" id="clear-words-btn"
+                                class="text-[10px] bg-white dark:bg-slate-800 hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                Clear
+                            </button>
+                            <button type="button" id="bulk-import-btn"
+                                class="btn-chunky bg-orange text-dark px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
+                                title="Copy AI template or bulk-paste words or secret messages">
+                                <i data-lucide="file-up" class="w-3.5 h-3.5"></i> IMPORT
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="content-input" spellcheck="false"
+                        class="w-full h-28 p-3 bg-white/60 dark:bg-slate-900/60 text-dark dark:text-slate-200 font-mono text-xs border-[1px] border-slate-300 dark:border-slate-500/50 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
+                        placeholder="APPLE, BANANA, CHERRY, MANGO, ORANGE, GRAPES">APPLE
+BANANA
+CHERRY
+DRAGONFRUIT
+MANGO
+ORANGE
+GRAPES
+WATERMELON</textarea>
+
+                    <!-- Optional Picture Clues Panel (Word List mode, KlassKitMediaInput) -->
+                    <div id="cg-images-wrap" class="border border-slate-300 dark:border-slate-600/60 rounded-xl bg-white/50 dark:bg-slate-900/40 overflow-hidden">
+                        <button type="button" id="toggle-cg-images-btn"
+                            class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors">
+                            <span class="flex items-center gap-1.5">
+                                <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
+                                <span>Picture Clues</span>
+                                <span id="cg-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue text-[10px] font-extrabold">0</span>
+                            </span>
+                            <i data-lucide="chevron-down" id="cg-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
+                        </button>
+                        <div id="cg-images-panel" class="hidden border-t border-slate-200 dark:border-slate-700/60 p-2 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
+                            <div id="cg-images-list" class="space-y-1.5"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inline message -->
+                <p id="status" role="status" aria-live="polite"
+                    class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40"></p>
+
+                <!-- Generate Button -->
+                <button id="generate-btn" type="button"
+                    class="w-full btn-chunky bg-green text-dark py-2.5 rounded-xl text-lg tracking-wide flex items-center justify-center gap-2 hover:brightness-105">
+                    <i data-lucide="key-round" class="w-5 h-5"></i> BUILD CRYPTOGRAM
+                </button>
+
+                <!-- Handout Header -->
+                <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
+                    <label for="custom-title" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Handout Header</label>
+                    <input id="custom-title" type="text" value="Secret Code — Fruit Vocabulary" placeholder="Worksheet Title"
+                        class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
+                    <input id="custom-subtitle" type="text" value="Use the Number Cipher Key at the top to decode every hidden word!" placeholder="Student instructions..."
+                        class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-semibold text-xs focus:outline-none focus:border-blue" />
+                </div>
+
+                <!-- Starter Presets (Quick + CEFR) -->
+                <div class="pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40 space-y-2.5">
+                    <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Starter Presets</label>
+                    <div class="flex gap-1.5 flex-wrap">
+                        <button type="button" data-preset="fruits"
+                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Fruits (Words)</button>
+                        <button type="button" data-preset="animals"
+                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Animals (Words)</button>
+                        <button type="button" data-preset="riddle"
+                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Secret Riddle</button>
+                        <button type="button" data-preset="quote"
+                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Class Rule</button>
+                    </div>
+                    <div id="cg-presets-slot"></div>
+                </div>
+
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="p-3 border-t-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 space-y-2 transition-colors">
+                <div class="grid grid-cols-2 gap-1.5">
+                    <label class="seg"><input type="radio" name="page-orient" value="portrait" checked><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
+                    <label class="seg"><input type="radio" name="page-orient" value="landscape"><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
+                </div>
+                <div class="flex gap-2">
+                    <button id="print-btn" type="button" disabled
+                        class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-slate-200 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1.5 hover:brightness-95" title="Print A4 Student Handout">
+                        <i data-lucide="printer" class="w-4 h-4"></i> PRINT HANDOUT
+                    </button>
+                    <button id="print-key-btn" type="button" disabled
+                        class="btn-chunky bg-orange/25 dark:bg-orange/25 text-dark dark:text-orange px-3 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1 hover:brightness-95 shrink-0" title="Print Teacher Answer Key">
+                        <i data-lucide="key-round" class="w-4 h-4"></i> KEY
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN DISPLAY AREA -->
+        <main class="flex-1 relative h-[50%] md:h-full bg-slate-50/40 dark:bg-slate-900/40 flex flex-col lg:flex-row overflow-hidden group transition-colors">
+
+            <!-- Floating Controls (Settings, Theme, Sound, Reveal, Clear, Help) -->
+            <div class="absolute top-3 left-3 z-20 no-print flex gap-2">
+                <button id="toggle-sidebar-btn" type="button" onclick="toggleControlPanel(false)"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white"
+                    title="Toggle Setup Panel" aria-label="Toggle setup panel">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                </button>
+                <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white">
+                    <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                </button>
+                <button id="sound-toggle" type="button" aria-pressed="true" aria-label="Toggle Sound" title="Toggle Sound"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white">
+                    <i data-lucide="volume-2" class="w-5 h-5" id="sound-icon-on"></i>
+                    <i data-lucide="volume-x" class="w-5 h-5 hidden" id="sound-icon-off"></i>
+                </button>
+                <button id="answer-toggle-btn" type="button" aria-pressed="false"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-orange hover:text-dark dark:hover:text-white"
+                    title="Reveal Decoded Solution" aria-label="Reveal Decoded Solution">
+                    <i data-lucide="eye" class="w-5 h-5"></i>
+                </button>
+                <button id="reset-board-btn" type="button"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-dark dark:hover:text-white"
+                    title="Clear Guessed Letters on Board" aria-label="Clear Guessed Letters">
+                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                </button>
+                <button id="help-btn" type="button"
+                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-blue hover:text-dark dark:hover:text-white"
+                    title="How to Use Number Cryptogram" aria-label="How to Use">
+                    <i data-lucide="help-circle" class="w-5 h-5"></i>
+                </button>
+                <button id="toggle-right-btn" type="button" onclick="toggleRightPanel(false)" aria-label="Toggle Decoder Panel" title="Toggle Decoder Panel"
+                    class="hidden lg:flex p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-dark dark:hover:text-white">
+                    <i data-lucide="list" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Puzzle Canvas Area -->
+            <div class="flex-1 h-full relative flex items-center justify-center p-4 pt-14 md:pt-6 overflow-hidden">
+                <!-- Empty state -->
+                <div id="empty-state"
+                    class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 opacity-50 pointer-events-none text-center p-6">
+                    <i data-lucide="key-round" class="w-16 h-16 mb-3"></i>
+                    <p class="font-heading text-xl">Build a cryptogram to start</p>
+                    <p class="text-xs font-mono mt-1">Press BUILD CRYPTOGRAM on the left.</p>
+                </div>
+
+                <!-- Cryptogram SVG rendered here -->
+                <div id="svg-wrapper" class="relative z-10 w-full h-full"></div>
+
+                <!-- Zoom Controls -->
+                <div class="absolute bottom-3 right-3 z-20 flex gap-2 no-print">
+                    <button id="zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out"
+                        class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-1 active:shadow-none text-slate-700 dark:text-slate-200 transition-all">
+                        <i data-lucide="minus" class="w-4 h-4"></i>
+                    </button>
+                    <button id="zoom-in" type="button" title="Zoom In" aria-label="Zoom In"
+                        class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-1 active:shadow-none text-slate-700 dark:text-slate-200 transition-all">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- CIPHER DECODER PANEL (Right Side) -->
+            <div id="play-controls"
+                class="right-panel-hidden w-full lg:w-96 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-40 shadow-xl shrink-0 transition-all">
+                <div class="p-3 bg-pink/90 dark:bg-pink/80 border-b-[1px] border-slate-300 dark:border-slate-500/40 text-white font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="hash" class="w-5 h-5"></i> DECODER KEY
+                    </div>
+                    <div class="flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-full text-xs font-bold">
+                        <span id="solved-letters-count">0</span>/<span id="total-letters-count">0</span>
+                    </div>
+                </div>
+
+                <!-- Interactive Letter Keyboard Bar (when a code slot is selected) -->
+                <div id="decoder-keyboard-wrap" class="p-2.5 bg-slate-50/80 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 space-y-1.5 shrink-0">
+                    <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                        <span id="selected-code-label">Tap any box to decode</span>
+                        <button type="button" id="clear-selected-btn" class="hidden text-pink hover:underline">Erase</button>
+                    </div>
+                    <div id="letter-pad" class="grid grid-cols-7 gap-1"></div>
+                </div>
+
+                <!-- Active Cipher Code Pills -->
+                <div id="cipher-pills"
+                    class="flex-1 overflow-y-auto p-3 custom-scrollbar grid grid-cols-4 gap-1.5 content-start">
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- HOW TO USE / HELP MODAL -->
+    <div id="helpModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
+            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-orange/15 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
+                        <i data-lucide="lightbulb" class="w-6 h-6 text-dark"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-heading font-bold text-dark dark:text-white uppercase leading-tight">How to Use Cryptogram</h3>
+                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Number Cipher Worksheets &amp; Smartboard Decoder</p>
+                    </div>
+                </div>
+                <button id="help-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 text-sm font-semibold text-slate-600 dark:text-slate-300 max-h-[70vh] overflow-y-auto custom-scrollbar">
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
+                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+                        <i data-lucide="list-ordered" class="w-4 h-4 text-blue"></i> 1. Word List vs. Secret Message
+                    </h4>
+                    <p class="text-xs leading-relaxed">In <b>Word List</b> mode, each line becomes a numbered row with optional <b>Picture Clues</b>—perfect for A0–A1 spelling &amp; vocabulary. In <b>Secret Message</b> mode, students decode a full riddle, joke, or classroom rule wrapped across the page.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
+                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+                        <i data-lucide="key-round" class="w-4 h-4 text-orange"></i> 2. Full A–Z Key vs. Challenge Key
+                    </h4>
+                    <p class="text-xs leading-relaxed"><b>Full A–Z Key</b> shows all 26 letter-number pairs at the top so younger students match numbers to letters. Switch to <b>Challenge Key</b> to hide unrevealed letters in the key bar so older students deduce patterns from Starter Hints!</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
+                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+                        <i data-lucide="monitor-play" class="w-4 h-4 text-green"></i> 3. Smartboard Play &amp; Teacher Key
+                    </h4>
+                    <p class="text-xs leading-relaxed">Click any box on the puzzle to highlight every matching number, then type or tap a letter in the right-hand <b>Decoder Key</b>. Click <b>PRINT HANDOUT</b> for students or <b>KEY</b> for a completed Teacher Answer Key.</p>
+                </div>
+                <div class="flex justify-end pt-1">
+                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It!</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRINT LAYOUT (Unified Vector SVG + KlassKit Print Identity) -->
+    <div id="print-area" class="hidden">
+        <div class="kk-print-header">
+            <div class="kk-print-title">
+                <h1 id="print-heading">Secret Code — Fruit Vocabulary</h1>
+                <p id="print-subheading">Use the Number Cipher Key at the top to decode every hidden word!</p>
+                <span id="print-mode-badge" hidden class="kk-print-badge kk-badge-orange hidden">Teacher Answer Key</span>
+            </div>
+            <div class="kk-print-meta">
+                <div class="kk-meta-line"><span>Name:</span><span class="kk-line"></span></div>
+                <div class="kk-meta-line"><span>Date:</span><span class="kk-line"></span></div>
+            </div>
+        </div>
+
+        <div id="print-grid-stage" class="cg-print-stage">
+            <div id="print-svg-container"></div>
+        </div>
+
+        <div class="kk-print-brand-footer">
+            <span id="print-footer-note" class="kk-print-footer-note">Number Cryptogram · Word List</span>
+            <span class="kk-print-brand-mark">
+                <span>Made with <strong>KlassKit</strong></span>
+            </span>
+        </div>
+    </div>
+
+    <!-- Student Toolbar -->
+    <div id="player-toolbar"
+        class="no-print hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-white/95 dark:bg-slate-800/95 border-2 border-dark dark:border-slate-500 rounded-2xl shadow-hard backdrop-blur-sm">
+        <span class="font-bold text-xs uppercase tracking-widest text-slate-400">Student View</span>
+        <div class="w-px h-5 bg-slate-300 dark:bg-slate-600"></div>
+        <span id="student-progress-display" class="font-mono text-sm font-bold text-dark dark:text-white">0 / 0 letters</span>
+    </div>
+
+    <script>
+        (() => {
+            'use strict';
+
+            // ===== PURE LOGIC & CONSTANTS =======================================
+
+            const STORAGE_KEY = 'klasskit_cryptogram_v1';
+            const SETS_KEY = 'klasskit_cryptogram_sets_v1';
+            const CLOUD_TOOL_KEY = 'cryptogram';
+            const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+            const FREQ_ORDER = 'ETAOINSHRDLCUMWFGYPBVKJXQZ'.split('');
+
+            const PRESETS = {
+                fruits: {
+                    mode: 'words',
+                    hints: 2,
+                    keyVis: 'full',
+                    orient: 'portrait',
+                    title: 'Secret Code — Fruit Vocabulary',
+                    subtitle: 'Use the Number Cipher Key at the top to decode every hidden fruit!',
+                    content: ['APPLE', 'BANANA', 'CHERRY', 'DRAGONFRUIT', 'MANGO', 'ORANGE', 'GRAPES', 'WATERMELON'].join('\n')
+                },
+                animals: {
+                    mode: 'words',
+                    hints: 3,
+                    keyVis: 'full',
+                    orient: 'portrait',
+                    title: 'Secret Code — Wild Animals',
+                    subtitle: 'Match each code number to its letter in the key box to uncover the animals.',
+                    content: ['ELEPHANT', 'GIRAFFE', 'DOLPHIN', 'PENGUIN', 'KANGAROO', 'CHEETAH', 'ZEBRA', 'CROCODILE'].join('\n')
+                },
+                riddle: {
+                    mode: 'message',
+                    hints: 4,
+                    keyVis: 'partial',
+                    orient: 'portrait',
+                    title: 'Crack the Secret Riddle!',
+                    subtitle: 'Use the starter letter clues and pattern logic to decode the riddle below.',
+                    content: 'WHAT HAS HANDS AND A FACE, BUT CANNOT HOLD ANYTHING OR SMILE? A CLOCK!'
+                },
+                quote: {
+                    mode: 'message',
+                    hints: 3,
+                    keyVis: 'full',
+                    orient: 'landscape',
+                    title: 'Secret Classroom Mission',
+                    subtitle: 'Decode the secret message to unlock today’s classroom challenge!',
+                    content: 'MISTAKES ARE PROOF THAT YOU ARE TRYING. KEEP PRACTICING EVERY DAY!'
+                }
+            };
+
+            const $ = (id) => document.getElementById(id);
+            const round1 = (n) => Math.round(n * 10) / 10;
+            const randInt = (n) => Math.floor(Math.random() * n);
+
+            function escapeHtml(str) {
+                return String(str ?? '').replace(/[&<>"']/g, (ch) => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[ch]));
+            }
+
+            function imageKeyFor(text) {
+                return String(text || '').trim().toUpperCase();
+            }
+
+            function formatChar(ch, letterCase) {
+                return letterCase === 'lower' ? ch.toLowerCase() : ch.toUpperCase();
+            }
+
+            /** Generate a random bijection A-Z -> 1..26 */
+            function generateCipherMap() {
+                const nums = Array.from({ length: 26 }, (_, i) => i + 1);
+                for (let i = nums.length - 1; i > 0; i--) {
+                    const j = randInt(i + 1);
+                    [nums[i], nums[j]] = [nums[j], nums[i]];
+                }
+                const letterToNum = {};
+                const numToLetter = {};
+                ALPHABET.forEach((ch, idx) => {
+                    letterToNum[ch] = nums[idx];
+                    numToLetter[nums[idx]] = ch;
+                });
+                return { letterToNum, numToLetter };
+            }
+
+            function parseWordEntries(raw) {
+                return String(raw || '')
+                    .replace(/\r\n?/g, '\n')
+                    .split(/[\n,;]+/)
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                    .slice(0, 14);
+            }
+
+            /** Pick top N letters that actually appear in the puzzle for Starter Hints */
+            function pickHintLetters(usedLettersSet, count) {
+                const hints = new Set();
+                if (count <= 0) return hints;
+                for (const ch of FREQ_ORDER) {
+                    if (usedLettersSet.has(ch)) {
+                        hints.add(ch);
+                        if (hints.size >= count) break;
+                    }
+                }
+                return hints;
+            }
+
+            /**
+             * Build the complete A4 Cryptogram SVG:
+             * - Top: 2-row × 13-column Cipher Key grid (A–M on top row, N–Z on bottom row)
+             * - Body: Either Word List rows (with optional picture clues) OR word-wrapped Secret Message rows
+             */
+            function buildCryptogramSVG(model, options = {}) {
+                const {
+                    mode, entries, messageText, cipher, hintLetters, keyVisibility,
+                    letterCase, cardImages, resolvedImageUrls, orient,
+                    userGuesses, activeNum, showAnswerKey
+                } = model;
+
+                const isPrintKey = Boolean(options.forPrint && options.asKey);
+                const revealAll = Boolean(showAnswerKey || isPrintKey);
+                const isInteractive = !options.forPrint;
+
+                const isLandscape = orient === 'landscape';
+                const W = isLandscape ? 1120 : 800;
+                const H = isLandscape ? 700 : 1030;
+
+                const pad = 16;
+                const usableW = W - pad * 2;
+                const parts = [];
+
+                // ===== 1. CIPHER KEY BAR (2 rows × 13 cols: A-M, N-Z) =================
+                const keyCols = 13;
+                const keyRows = 2;
+                const keyGapX = 6;
+                const keyGapY = 6;
+                const keyCardW = (usableW - (keyCols - 1) * keyGapX) / keyCols;
+                const keyCardH = isLandscape ? 44 : 48;
+                const keyTopY = 10;
+
+                for (let idx = 0; idx < 26; idx++) {
+                    const ch = ALPHABET[idx];
+                    const codeNum = cipher.letterToNum[ch];
+                    const r = Math.floor(idx / keyCols);
+                    const c = idx % keyCols;
+                    const x = pad + c * (keyCardW + keyGapX);
+                    const y = keyTopY + r * (keyCardH + keyGapY);
+                    const halfH = keyCardH / 2;
+
+                    const isHint = hintLetters.has(ch);
+                    const isActive = isInteractive && activeNum === codeNum;
+                    const showLetterInKey = keyVisibility === 'full' || isHint || revealAll || (isInteractive && userGuesses[codeNum] === ch);
+                    const displayChar = showLetterInKey ? formatChar(ch, letterCase) : '?';
+
+                    const topFill = isActive
+                        ? '#ff7e33'
+                        : isHint
+                            ? '#bae6fd'
+                            : (options.forPrint ? '#f1f5f9' : '');
+                    const topStyle = topFill ? ` style="fill:${topFill};"` : '';
+
+                    parts.push(
+                        `<g class="cg-key-cell" data-num="${codeNum}" style="cursor:${isInteractive ? 'pointer' : 'default'};">
+                            <rect class="cg-key-card" x="${round1(x)}" y="${round1(y)}" width="${round1(keyCardW)}" height="${round1(keyCardH)}" rx="7" stroke-width="1.8"/>
+                            <path class="cg-key-top" d="M ${round1(x + 1)} ${round1(y + halfH)} L ${round1(x + 1)} ${round1(y + 7)} Q ${round1(x + 1)} ${round1(y + 1)} ${round1(x + 7)} ${round1(y + 1)} L ${round1(x + keyCardW - 7)} ${round1(y + 1)} Q ${round1(x + keyCardW - 1)} ${round1(y + 1)} ${round1(x + keyCardW - 1)} ${round1(y + 7)} L ${round1(x + keyCardW - 1)} ${round1(y + halfH)} Z"${topStyle}/>
+                            <line x1="${round1(x)}" y1="${round1(y + halfH)}" x2="${round1(x + keyCardW)}" y2="${round1(y + halfH)}" stroke="var(--line)" stroke-width="1.4"/>
+                            <text class="cg-key-letter" x="${round1(x + keyCardW / 2)}" y="${round1(y + halfH * 0.52)}" dy=".35em" font-size="${isLandscape ? 14 : 15}" text-anchor="middle">${escapeHtml(displayChar)}</text>
+                            <text class="cg-key-num" x="${round1(x + keyCardW / 2)}" y="${round1(y + halfH + halfH * 0.52)}" dy=".35em" font-size="${isLandscape ? 12 : 13}" text-anchor="middle">${codeNum}</text>
+                        </g>`
+                    );
+                }
+
+                const dividerY = keyTopY + keyRows * keyCardH + keyGapY + 14;
+                parts.push(`<line x1="${pad}" y1="${round1(dividerY)}" x2="${W - pad}" y2="${round1(dividerY)}" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 5" opacity="0.5"/>`);
+
+                const bodyTopY = dividerY + 16;
+                const bodyH = H - bodyTopY - 12;
+
+                const getImgSrc = (rawText) => {
+                    const k = imageKeyFor(rawText);
+                    const rawRef = cardImages?.[k] || '';
+                    if (!rawRef) return '';
+                    if (resolvedImageUrls && resolvedImageUrls[rawRef]) return resolvedImageUrls[rawRef];
+                    return rawRef;
+                };
+
+                // Helper to render one letter slot (top box for letter, bottom code number)
+                const renderLetterSlot = (ch, x, y, boxW, boxH, numH) => {
+                    const upper = ch.toUpperCase();
+                    const codeNum = cipher.letterToNum[upper];
+                    const isHint = hintLetters.has(upper);
+                    const guessed = isInteractive ? (userGuesses[codeNum] || '') : '';
+                    const isActive = isInteractive && activeNum === codeNum;
+
+                    let shown = '';
+                    let charClass = 'cg-slot-char';
+                    let slotStateClass = '';
+
+                    if (revealAll) {
+                        shown = formatChar(upper, letterCase);
+                        if (!isHint) charClass += ' key-char';
+                        else slotStateClass = ' is-hint';
+                    } else if (isHint) {
+                        shown = formatChar(upper, letterCase);
+                        charClass += ' hint-char';
+                        slotStateClass = ' is-hint';
+                    } else if (guessed) {
+                        shown = formatChar(guessed, letterCase);
+                        slotStateClass = guessed === upper ? ' is-correct' : ' is-wrong';
+                    }
+
+                    const fontSize = Math.max(13, Math.min(24, round1(boxH * 0.62)));
+                    const numFont = Math.max(10, Math.min(14, round1(numH * 0.68)));
+
+                    return `<g class="cg-slot${isActive ? ' active-code' : ''}${slotStateClass}" data-num="${codeNum}">
+                        <rect class="cg-slot-box" x="${round1(x)}" y="${round1(y)}" width="${round1(boxW)}" height="${round1(boxH)}" rx="6" stroke-width="2"/>
+                        ${shown ? `<text class="${charClass}" x="${round1(x + boxW / 2)}" y="${round1(y + boxH * 0.52)}" dy=".35em" font-size="${fontSize}" text-anchor="middle">${escapeHtml(shown)}</text>` : ''}
+                        <text class="cg-slot-num" x="${round1(x + boxW / 2)}" y="${round1(y + boxH + numH * 0.56)}" dy=".35em" font-size="${numFont}" text-anchor="middle">${codeNum}</text>
+                    </g>`;
+                };
+
+                // ===== 2A. WORD LIST MODE ============================================
+                if (mode === 'words') {
+                    const count = entries.length;
+                    const useTwoCols = isLandscape && count > 5;
+                    const colsCount = useTwoCols ? 2 : 1;
+                    const rowsPerCol = Math.ceil(count / colsCount);
+                    const colGap = 24;
+                    const colW = (usableW - (colsCount - 1) * colGap) / colsCount;
+                    const rowStep = bodyH / Math.max(1, rowsPerCol);
+
+                    const maxWordLen = Math.max(6, ...entries.map((e) => e.length));
+                    const hasAnyImg = entries.some((e) => Boolean(getImgSrc(e)));
+                    const badgeW = 30;
+                    const imgSize = hasAnyImg ? Math.min(48, Math.max(28, rowStep * 0.66)) : 0;
+                    const leadW = badgeW + (hasAnyImg ? imgSize + 10 : 8);
+
+                    const availLettersW = colW - leadW - 6;
+                    const slotGap = 5;
+                    const boxW = Math.min(38, Math.max(20, (availLettersW - (maxWordLen - 1) * slotGap) / maxWordLen));
+                    const boxH = Math.min(40, Math.max(22, rowStep * 0.52));
+                    const numH = Math.min(18, Math.max(13, rowStep * 0.22));
+                    const totalSlotH = boxH + numH;
+
+                    entries.forEach((rawEntry, idx) => {
+                        const colIdx = useTwoCols ? Math.floor(idx / rowsPerCol) : 0;
+                        const rowIdx = useTwoCols ? (idx % rowsPerCol) : idx;
+                        const baseX = pad + colIdx * (colW + colGap);
+                        const rowCenterY = bodyTopY + (rowIdx + 0.5) * rowStep;
+                        const slotTopY = rowCenterY - totalSlotH / 2;
+
+                        // Row number badge
+                        parts.push(
+                            `<circle class="cg-row-badge" cx="${round1(baseX + 12)}" cy="${round1(rowCenterY)}" r="12" stroke-width="1.8"/>
+                             <text x="${round1(baseX + 12)}" y="${round1(rowCenterY)}" dy=".35em" font-family="Nunito, sans-serif" font-size="11" font-weight="800" fill="var(--ink)" text-anchor="middle">${idx + 1}</text>`
+                        );
+
+                        // Optional picture clue next to row number
+                        const imgSrc = getImgSrc(rawEntry);
+                        if (imgSrc) {
+                            const ix = baseX + badgeW;
+                            const iy = rowCenterY - imgSize / 2;
+                            parts.push(
+                                `<rect x="${round1(ix)}" y="${round1(iy)}" width="${round1(imgSize)}" height="${round1(imgSize)}" rx="7" fill="#ffffff" stroke="var(--line)" stroke-width="1.6"/>
+                                 <image href="${escapeHtml(imgSrc)}" x="${round1(ix + 2)}" y="${round1(iy + 2)}" width="${round1(imgSize - 4)}" height="${round1(imgSize - 4)}" preserveAspectRatio="xMidYMid meet"/>`
+                            );
+                        }
+
+                        // Character slots
+                        let curX = baseX + leadW;
+                        for (const ch of rawEntry) {
+                            if (/[A-Za-z]/.test(ch)) {
+                                parts.push(renderLetterSlot(ch, curX, slotTopY, boxW, boxH, numH));
+                                curX += boxW + slotGap;
+                            } else if (ch === ' ') {
+                                curX += boxW * 0.55;
+                            } else {
+                                parts.push(
+                                    `<text class="cg-punct" x="${round1(curX + 6)}" y="${round1(slotTopY + boxH * 0.55)}" dy=".35em" font-size="20" text-anchor="middle">${escapeHtml(ch)}</text>`
+                                );
+                                curX += 14;
+                            }
+                        }
+                    });
+                } else {
+                    // ===== 2B. SECRET MESSAGE MODE (Word-Wrapped Lines) ==========
+                    const words = String(messageText || '').trim().split(/\s+/).filter(Boolean);
+                    const boxW = isLandscape ? 36 : 34;
+                    const boxH = isLandscape ? 38 : 38;
+                    const numH = 18;
+                    const slotGap = 4;
+                    const spaceW = 18;
+                    const maxCharsPerLine = Math.max(10, Math.floor((usableW + slotGap) / (boxW + slotGap)));
+
+                    // Wrap words into lines without breaking any word mid-line
+                    const lines = [];
+                    let curLine = [];
+                    let curLen = 0;
+                    for (const w of words) {
+                        const needed = curLine.length ? (w.length + 1) : w.length;
+                        if (curLine.length && curLen + needed > maxCharsPerLine) {
+                            lines.push(curLine);
+                            curLine = [w];
+                            curLen = w.length;
+                        } else {
+                            curLine.push(w);
+                            curLen += needed;
+                        }
+                    }
+                    if (curLine.length) lines.push(curLine);
+
+                    const rowStep = Math.min(92, Math.max(62, bodyH / Math.max(1, lines.length)));
+                    const totalBlockH = lines.length * rowStep;
+                    const startBlockY = bodyTopY + Math.max(0, (bodyH - totalBlockH) / 2);
+
+                    lines.forEach((lineWords, li) => {
+                        // Compute exact line pixel width to center nicely
+                        let lineW = 0;
+                        lineWords.forEach((w, wi) => {
+                            if (wi > 0) lineW += spaceW;
+                            for (const ch of w) {
+                                lineW += /[A-Za-z]/.test(ch) ? (boxW + slotGap) : 14;
+                            }
+                            lineW -= slotGap;
+                        });
+
+                        let curX = pad + Math.max(0, (usableW - lineW) / 2);
+                        const slotTopY = startBlockY + li * rowStep + (rowStep - (boxH + numH)) / 2;
+
+                        lineWords.forEach((w, wi) => {
+                            if (wi > 0) curX += spaceW;
+                            for (const ch of w) {
+                                if (/[A-Za-z]/.test(ch)) {
+                                    parts.push(renderLetterSlot(ch, curX, slotTopY, boxW, boxH, numH));
+                                    curX += boxW + slotGap;
+                                } else {
+                                    parts.push(
+                                        `<text class="cg-punct" x="${round1(curX + 6)}" y="${round1(slotTopY + boxH * 0.55)}" dy=".35em" font-size="22" text-anchor="middle">${escapeHtml(ch)}</text>`
+                                    );
+                                    curX += 14;
+                                }
+                            }
+                        });
+                    });
+                }
+
+                return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Number cryptogram puzzle" xmlns="http://www.w3.org/2000/svg">
+                    ${parts.join('')}
+                </svg>`;
+            }
+
+            // ===== AUDIO ========================================================
+            const SOUND_KEY = 'sound_cryptogram';
+            let audioCtx = null;
+            let soundEnabled = true;
+            try { soundEnabled = localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) { soundEnabled = true; }
+
+            function getAudioCtx() {
+                if (!audioCtx && typeof window !== 'undefined') {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) audioCtx = new AudioContextClass();
+                }
+                return audioCtx;
+            }
+
+            const playTone = (freq, type, duration) => {
+                if (!soundEnabled) return;
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                if (ctx.state === 'suspended') ctx.resume();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                gain.gain.setValueAtTime(0.06, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.005, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            };
+
+            function updateSoundToggleUI() {
+                const btn = $('sound-toggle');
+                const onIcon = $('sound-icon-on');
+                const offIcon = $('sound-icon-off');
+                if (btn) btn.setAttribute('aria-pressed', String(soundEnabled));
+                if (onIcon) onIcon.classList.toggle('hidden', !soundEnabled);
+                if (offIcon) offIcon.classList.toggle('hidden', soundEnabled);
+            }
+
+            const Sound = {
+                tap: () => playTone(620, 'sine', 0.06),
+                click: () => playTone(420, 'triangle', 0.05),
+                back: () => playTone(520, 'sine', 0.05),
+                success: () => { playTone(520, 'triangle', 0.1); setTimeout(() => playTone(980, 'triangle', 0.16), 90); },
+                error: () => playTone(160, 'sawtooth', 0.16),
+                win: () => [420, 520, 640, 840].forEach((f, i) => setTimeout(() => playTone(f, 'square', 0.16), i * 90)),
+                toggleMute: () => {
+                    soundEnabled = !soundEnabled;
+                    try { localStorage.setItem(SOUND_KEY, soundEnabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
+                    updateSoundToggleUI();
+                    if (soundEnabled) Sound.click();
+                }
+            };
+
+            // ===== STATE & DOM ==================================================
+            const IS_PLAYER_WINDOW = typeof location !== 'undefined' && new URLSearchParams(location.search).has('player');
+
+            const el = {
+                sidebar: $('sidebar'),
+                contentInput: $('content-input'),
+                modeBadge: $('mode-badge'),
+                imagesWrap: $('cg-images-wrap'),
+                shuffleCipherBtn: $('shuffle-cipher-btn'),
+                clearWords: $('clear-words-btn'),
+                generate: $('generate-btn'),
+                customTitle: $('custom-title'),
+                customSubtitle: $('custom-subtitle'),
+                status: $('status'),
+                printBtn: $('print-btn'),
+                printKeyBtn: $('print-key-btn'),
+                themeBtn: $('theme-btn'),
+                soundToggle: $('sound-toggle'),
+                answerToggle: $('answer-toggle-btn'),
+                resetBoard: $('reset-board-btn'),
+                helpBtn: $('help-btn'),
+                empty: $('empty-state'),
+                wrapper: $('svg-wrapper'),
+                solvedCount: $('solved-letters-count'),
+                totalCount: $('total-letters-count'),
+                selectedLabel: $('selected-code-label'),
+                clearSelectedBtn: $('clear-selected-btn'),
+                letterPad: $('letter-pad'),
+                cipherPills: $('cipher-pills'),
+                zoomIn: $('zoom-in'),
+                zoomOut: $('zoom-out'),
+                printArea: $('print-area'),
+                printHeading: $('print-heading'),
+                printSubheading: $('print-subheading'),
+                printBadge: $('print-mode-badge'),
+                printSvg: $('print-svg-container'),
+                printFooterNote: $('print-footer-note'),
+                pageStyle: $('page-style'),
+            };
+
+            let cgSetsLib = null;
+            let cardImages = {};
+            let resolvedImageUrls = {};
+
+            let state = {
+                mode: 'words',
+                entries: [],
+                messageText: '',
+                usedLetters: new Set(),
+                cipher: generateCipherMap(),
+                hintCount: 2,
+                hintLetters: new Set(),
+                keyVisibility: 'full',
+                letterCase: 'upper',
+                cardImages: {},
+                resolvedImageUrls: {},
+                orient: 'portrait',
+                userGuesses: {}, // codeNum -> 'A'..'Z'
+                activeNum: null,
+                showAnswerKey: false,
+                zoomLevel: 1
+            };
+
+            const choice = (name, fallback = '') => document.querySelector(`input[name="${name}"]:checked`)?.value || fallback;
+            const setRadio = (name, val) => {
+                const r = document.querySelector(`input[name="${name}"][value="${val}"]`);
+                if (r) r.checked = true;
+            };
+
+            function showToast(message, type = 'info') {
+                const container = $('toast-container');
+                if (!container) return;
+                const toast = document.createElement('div');
+                const colors = {
+                    success: 'bg-green text-dark',
+                    error: 'bg-pink text-white',
+                    info: 'bg-dark text-white',
+                    warning: 'bg-orange text-dark',
+                };
+                toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl border-2 border-dark dark:border-slate-500 shadow-hard font-heading text-xs uppercase tracking-wide flex items-center gap-2 pointer-events-auto animate-pop-in`;
+                toast.textContent = message;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(8px)';
+                    toast.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+                    setTimeout(() => toast.remove(), 220);
+                }, 2400);
+            }
+
+            function normalizeCardImagesMap(raw) {
+                const out = {};
+                if (!raw || typeof raw !== 'object') return out;
+                for (const [k, v] of Object.entries(raw)) {
+                    const key = imageKeyFor(k);
+                    const val = typeof v === 'string' ? v.trim() : '';
+                    if (key && val) out[key] = val;
+                }
+                return out;
+            }
+
+            async function resolveAllCardImages() {
+                const entries = Object.entries(cardImages);
+                if (!entries.length) {
+                    resolvedImageUrls = {};
+                    state.resolvedImageUrls = resolvedImageUrls;
+                    return;
+                }
+                if (window.KlassKitMediaInput?.applyImgSrc) {
+                    await Promise.all(entries.map(([, ref]) => new Promise((resolve) => {
+                        if (!ref || resolvedImageUrls[ref]) return resolve();
+                        if (/^(data:|blob:|https?:)/i.test(ref)) {
+                            resolvedImageUrls[ref] = ref;
+                            return resolve();
+                        }
+                        const probe = document.createElement('img');
+                        probe.onload = () => {
+                            resolvedImageUrls[ref] = probe.currentSrc || probe.src || ref;
+                            resolve();
+                        };
+                        probe.onerror = () => {
+                            resolvedImageUrls[ref] = ref;
+                            resolve();
+                        };
+                        window.KlassKitMediaInput.applyImgSrc(probe, ref);
+                    })));
+                } else {
+                    for (const [, ref] of entries) {
+                        if (ref) resolvedImageUrls[ref] = ref;
+                    }
+                }
+                state.cardImages = { ...cardImages };
+                state.resolvedImageUrls = { ...resolvedImageUrls };
+            }
+
+            // ----- Persistence (KlassKitSets LocalStorage + Supabase Cloud) -----
+            function getWorkspaceData() {
+                return {
+                    content: el.contentInput.value,
+                    cardImages: { ...cardImages },
+                    mode: choice('puzzle-mode', 'words'),
+                    hintCount: parseInt(choice('hint-count', '2'), 10),
+                    keyVisibility: choice('key-visibility', 'full'),
+                    letterCase: choice('letter-case', 'upper'),
+                    customTitle: el.customTitle.value,
+                    customSubtitle: el.customSubtitle.value,
+                    orient: choice('page-orient', 'portrait'),
+                    activeSetId: cgSetsLib ? cgSetsLib.getActiveId() : null
+                };
+            }
+
+            function applyWorkspaceData(data) {
+                if (!data || typeof data !== 'object') return;
+                if (typeof data.content === 'string') el.contentInput.value = data.content;
+                cardImages = normalizeCardImagesMap(data.cardImages);
+                if (data.mode) setRadio('puzzle-mode', data.mode);
+                if (data.hintCount !== undefined) setRadio('hint-count', String(data.hintCount));
+                if (data.keyVisibility) setRadio('key-visibility', data.keyVisibility);
+                if (data.letterCase) setRadio('letter-case', data.letterCase);
+                if (typeof data.customTitle === 'string') el.customTitle.value = data.customTitle;
+                if (typeof data.customSubtitle === 'string') el.customSubtitle.value = data.customSubtitle;
+                if (data.orient) setRadio('page-orient', data.orient);
+                renderCardImagesPanel();
+            }
+
+            function persistState() {
+                if (IS_PLAYER_WINDOW) return;
+                if (cgSetsLib) {
+                    cgSetsLib.markDirty();
+                } else {
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getWorkspaceData())); } catch (e) { /* ignore */ }
+                }
+            }
+
+            function initCryptogramSetsLibrary() {
+                if (IS_PLAYER_WINDOW || !window.KlassKitSets) return null;
+                return window.KlassKitSets.create({
+                    id: 'cryptogram-sets-library',
+                    appId: 'cryptogram',
+                    title: 'My Library',
+                    accentColor: 'blue',
+                    unitLabel: 'set',
+                    unitLabelPlural: 'sets',
+                    untitledLabel: 'Untitled Cryptogram',
+                    mountBar: '#sets-library-slot',
+                    storageKey: STORAGE_KEY,
+                    libraryKey: SETS_KEY,
+                    cloudToolKey: CLOUD_TOOL_KEY,
+                    useToolSetsTable: true,
+                    getWorkspace: () => getWorkspaceData(),
+                    getSetMeta: (s) => s.mode === 'message' ? 'Secret Message' : `${parseWordEntries(s.content || '').length} words`,
+                    async applyWorkspace(data) {
+                        if (!data || typeof data !== 'object') return;
+                        applyWorkspaceData(data);
+                        updateModeBadge();
+                        applyPageOrientation();
+                        await resolveAllCardImages();
+                        buildCryptogram(true, false);
+                    },
+                    async createBlankWorkspace() {
+                        const p = PRESETS.fruits;
+                        setRadio('puzzle-mode', p.mode);
+                        setRadio('hint-count', String(p.hints));
+                        setRadio('key-visibility', p.keyVis);
+                        setRadio('letter-case', 'upper');
+                        setRadio('page-orient', p.orient);
+                        el.customTitle.value = p.title;
+                        el.customSubtitle.value = p.subtitle;
+                        el.contentInput.value = p.content;
+                        cardImages = {};
+                        resolvedImageUrls = {};
+                        renderCardImagesPanel();
+                        updateModeBadge();
+                        applyPageOrientation();
+                        buildCryptogram(true, false);
+                    },
+                    onToast: (msg, type) => showToast(msg, type)
+                });
+            }
+
+            // ----- Core UI & Decoder Panel --------------------------------------
+            function updateModeBadge() {
+                const mode = choice('puzzle-mode', 'words');
+                el.imagesWrap?.classList.toggle('hidden', mode !== 'words');
+                if (mode === 'words') {
+                    const count = parseWordEntries(el.contentInput.value).length;
+                    if (el.modeBadge) el.modeBadge.textContent = `${count} Word${count === 1 ? '' : 's'}`;
+                } else {
+                    const chars = (el.contentInput.value.match(/[A-Za-z]/g) || []).length;
+                    if (el.modeBadge) el.modeBadge.textContent = `${chars} Letters`;
+                }
+            }
+
+            function applyPageOrientation() {
+                const orient = choice('page-orient', 'portrait');
+                state.orient = orient;
+                document.documentElement.dataset.orient = orient;
+                if (el.pageStyle) el.pageStyle.textContent = `@page { size: A4 ${orient}; margin: 0; }`;
+            }
+
+            function solvedLetterStats() {
+                let solved = 0;
+                const total = state.usedLetters.size;
+                for (const ch of state.usedLetters) {
+                    const codeNum = state.cipher.letterToNum[ch];
+                    if (state.hintLetters.has(ch) || state.userGuesses[codeNum] === ch) {
+                        solved++;
+                    }
+                }
+                return { solved, total };
+            }
+
+            function renderLetterPad() {
+                el.letterPad.replaceChildren(...ALPHABET.map((ch) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.textContent = formatChar(ch, state.letterCase);
+                    btn.className = 'py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-blue hover:text-white font-heading text-xs font-bold text-dark dark:text-slate-200 transition-colors';
+                    btn.addEventListener('click', () => applyGuessToActiveCode(ch));
+                    return btn;
+                }));
+            }
+
+            function renderDecoderPanel() {
+                const { solved, total } = solvedLetterStats();
+                if (el.solvedCount) el.solvedCount.textContent = String(solved);
+                if (el.totalCount) el.totalCount.textContent = String(total);
+
+                if (state.activeNum) {
+                    const trueCh = state.cipher.numToLetter[state.activeNum];
+                    const isHint = trueCh && state.hintLetters.has(trueCh);
+                    el.selectedLabel.textContent = isHint
+                        ? `Code #${state.activeNum} = ${trueCh} (Hint)`
+                        : `Decoding #${state.activeNum} → Pick Letter`;
+                    el.clearSelectedBtn?.classList.toggle('hidden', isHint || !state.userGuesses[state.activeNum]);
+                } else {
+                    el.selectedLabel.textContent = 'Tap any box to decode';
+                    el.clearSelectedBtn?.classList.add('hidden');
+                }
+
+                // Render sorted code numbers used in this puzzle
+                const usedNums = [...state.usedLetters]
+                    .map((ch) => state.cipher.letterToNum[ch])
+                    .sort((a, b) => a - b);
+
+                el.cipherPills.replaceChildren(...usedNums.map((num) => {
+                    const trueCh = state.cipher.numToLetter[num];
+                    const isHint = state.hintLetters.has(trueCh);
+                    const guess = state.userGuesses[num] || '';
+                    const isSolved = isHint || guess === trueCh;
+                    const isActive = state.activeNum === num;
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `key-chip${isActive ? ' active-code' : isSolved ? ' solved-code' : isHint ? ' hint-code' : ''}`;
+                    const topChar = isHint ? formatChar(trueCh, state.letterCase) : (guess ? formatChar(guess, state.letterCase) : '?');
+                    btn.innerHTML = `<span class="font-heading text-sm leading-none">${escapeHtml(topChar)}</span><span class="font-mono text-[10px] opacity-75 mt-0.5">#${num}</span>`;
+                    btn.addEventListener('click', () => {
+                        state.activeNum = state.activeNum === num ? null : num;
+                        Sound.tap();
+                        renderBoard();
+                        renderDecoderPanel();
+                        broadcastFullState();
+                    });
+                    return btn;
+                }));
+            }
+
+            function applyGuessToActiveCode(letter) {
+                if (!state.activeNum) {
+                    showToast('Tap a numbered box on the puzzle first!', 'info');
+                    return;
+                }
+                const trueCh = state.cipher.numToLetter[state.activeNum];
+                if (trueCh && state.hintLetters.has(trueCh)) {
+                    showToast(`Code #${state.activeNum} is already a starter hint!`, 'info');
+                    return;
+                }
+                const upper = letter.toUpperCase();
+                state.userGuesses[state.activeNum] = upper;
+
+                if (upper === trueCh) {
+                    Sound.success();
+                    // Auto-advance to next unsolved code number
+                    const nextUnsolved = [...state.usedLetters]
+                        .map((c) => state.cipher.letterToNum[c])
+                        .sort((a, b) => a - b)
+                        .find((n) => {
+                            const c = state.cipher.numToLetter[n];
+                            return !state.hintLetters.has(c) && state.userGuesses[n] !== c;
+                        });
+                    state.activeNum = nextUnsolved || null;
+                } else {
+                    Sound.error();
+                }
+
+                renderBoard();
+                renderDecoderPanel();
+
+                const { solved, total } = solvedLetterStats();
+                if (total > 0 && solved === total) {
+                    Sound.win();
+                    if (typeof confetti === 'function') confetti({ particleCount: 95, spread: 70, origin: { y: 0.6 } });
+                    showToast('Cryptogram completely decoded!', 'success');
+                }
+                broadcastFullState();
+            }
+
+            function renderBoard() {
+                if ((state.mode === 'words' && !state.entries.length) || (state.mode === 'message' && !state.messageText.trim())) {
+                    el.wrapper.innerHTML = '';
+                    el.wrapper.classList.add('hidden');
+                    el.empty.classList.remove('hidden');
+                    return;
+                }
+                state.cardImages = { ...cardImages };
+                state.resolvedImageUrls = { ...resolvedImageUrls };
+                el.wrapper.innerHTML = buildCryptogramSVG(state, { forPrint: false });
+                el.wrapper.classList.remove('hidden');
+                el.empty.classList.add('hidden');
+            }
+
+            function preparePrintVersion(asKey = false) {
+                applyPageOrientation();
+                const baseTitle = el.customTitle.value.trim() || 'Secret Code';
+                const baseSub = el.customSubtitle.value.trim() || 'Use the Number Cipher Key at the top to decode the puzzle!';
+
+                el.printArea.classList.toggle('print-answer-key', Boolean(asKey));
+                if (el.printHeading) el.printHeading.textContent = baseTitle;
+                if (el.printSubheading) {
+                    el.printSubheading.textContent = asKey
+                        ? 'Teacher Answer Key showing all decoded letters.'
+                        : baseSub;
+                }
+                if (el.printBadge) {
+                    el.printBadge.hidden = !asKey;
+                    el.printBadge.classList.toggle('hidden', !asKey);
+                    el.printBadge.style.display = asKey ? 'inline-block' : 'none';
+                }
+
+                const hasContent = state.mode === 'words' ? state.entries.length > 0 : Boolean(state.messageText.trim());
+                if (hasContent) {
+                    el.printSvg.innerHTML = buildCryptogramSVG({
+                        ...state,
+                        cardImages: { ...cardImages },
+                        resolvedImageUrls: { ...resolvedImageUrls }
+                    }, { forPrint: true, asKey: Boolean(asKey) });
+                } else {
+                    el.printSvg.innerHTML = '';
+                }
+
+                if (el.printFooterNote) {
+                    const modeLabel = state.mode === 'words' ? `${state.entries.length} Words` : 'Secret Message';
+                    el.printFooterNote.textContent = `Number Cryptogram · ${modeLabel} · ${state.hintCount} Hints`;
+                }
+            }
+
+            function buildCryptogram(silent = false, newCipher = false) {
+                const mode = choice('puzzle-mode', 'words');
+                const hintCount = parseInt(choice('hint-count', '2'), 10);
+                const keyVisibility = choice('key-visibility', 'full');
+                const letterCase = choice('letter-case', 'upper');
+
+                const entries = mode === 'words' ? parseWordEntries(el.contentInput.value) : [];
+                const messageText = mode === 'message' ? el.contentInput.value.trim() : '';
+
+                const rawTextForLetters = mode === 'words' ? entries.join(' ') : messageText;
+                const usedLetters = new Set((rawTextForLetters.toUpperCase().match(/[A-Z]/g) || []));
+
+                if (usedLetters.size === 0) {
+                    if (!silent) {
+                        el.status.textContent = 'Add at least one word or message with A–Z letters.';
+                        el.status.classList.remove('hidden');
+                        Sound.error();
+                    }
+                    state.entries = [];
+                    state.messageText = '';
+                    state.usedLetters = new Set();
+                    renderBoard();
+                    renderDecoderPanel();
+                    el.printBtn.disabled = true;
+                    el.printKeyBtn.disabled = true;
+                    return;
+                }
+
+                el.status.classList.add('hidden');
+                if (newCipher) {
+                    state.cipher = generateCipherMap();
+                }
+
+                state.mode = mode;
+                state.entries = entries;
+                state.messageText = messageText;
+                state.usedLetters = usedLetters;
+                state.hintCount = hintCount;
+                state.hintLetters = pickHintLetters(usedLetters, hintCount);
+                state.keyVisibility = keyVisibility;
+                state.letterCase = letterCase;
+                state.userGuesses = {};
+                state.activeNum = null;
+
+                renderLetterPad();
+                renderBoard();
+                renderDecoderPanel();
+                preparePrintVersion(false);
+                el.printBtn.disabled = false;
+                el.printKeyBtn.disabled = false;
+                if (!silent) Sound.success();
+                persistState();
+                broadcastFullState();
+            }
+
+            // ===== PICTURE CLUES PANEL (KlassKitMediaInput) ====================
+            let cgImagePanelCtrl = null;
+
+            function renderCardImagesPanel() {
+                if (cgImagePanelCtrl) {
+                    cgImagePanelCtrl.render();
+                } else if (window.KlassKitMediaInput?.mountWordImagePanel) {
+                    bindCardImagesEvents();
+                    cgImagePanelCtrl?.render();
+                }
+            }
+
+            function bindCardImagesEvents() {
+                if (cgImagePanelCtrl || !window.KlassKitMediaInput?.mountWordImagePanel) return;
+                cgImagePanelCtrl = window.KlassKitMediaInput.mountWordImagePanel({
+                    toggleBtn: $('toggle-cg-images-btn'),
+                    panelEl: $('cg-images-panel'),
+                    chevronEl: $('cg-images-chevron'),
+                    listEl: $('cg-images-list'),
+                    countEl: $('cg-images-count'),
+                    prefix: 'cg',
+                    getWords: () => parseWordEntries(el.contentInput?.value || '').map(imageKeyFor),
+                    getImages: () => cardImages,
+                    setImage: (term, url) => {
+                        const k = imageKeyFor(term);
+                        if (url) cardImages[k] = url;
+                        else delete cardImages[k];
+                    },
+                    toolId: 'cryptogram',
+                    getSetId: () => (cgSetsLib?.getActiveId ? cgSetsLib.getActiveId() : null),
+                    onChange: async () => {
+                        await resolveAllCardImages();
+                        renderBoard();
+                        preparePrintVersion(false);
+                        persistState();
+                        broadcastFullState();
+                    },
+                    onToast: showToast
+                });
+            }
+
+            bindCardImagesEvents();
+
+            // ===== INTERACTIVE SLOT CLICKING & KEYBOARD SHORTCUTS ===============
+            el.wrapper?.addEventListener('click', (e) => {
+                if (IS_PLAYER_WINDOW) return;
+                const slot = e.target.closest('[data-num]');
+                if (!slot) return;
+                const num = parseInt(slot.dataset.num, 10);
+                if (!num) return;
+                state.activeNum = state.activeNum === num ? null : num;
+                Sound.tap();
+                renderBoard();
+                renderDecoderPanel();
+                broadcastFullState();
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (IS_PLAYER_WINDOW || !state.activeNum) return;
+                const tag = document.activeElement?.tagName;
+                if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+                if (/^[a-zA-Z]$/.test(e.key)) {
+                    e.preventDefault();
+                    applyGuessToActiveCode(e.key.toUpperCase());
+                } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                    e.preventDefault();
+                    delete state.userGuesses[state.activeNum];
+                    Sound.back();
+                    renderBoard();
+                    renderDecoderPanel();
+                    broadcastFullState();
+                } else if (e.key === 'Escape') {
+                    state.activeNum = null;
+                    renderBoard();
+                    renderDecoderPanel();
+                    broadcastFullState();
+                }
+            });
+
+            el.clearSelectedBtn?.addEventListener('click', () => {
+                if (!state.activeNum) return;
+                delete state.userGuesses[state.activeNum];
+                Sound.back();
+                renderBoard();
+                renderDecoderPanel();
+                broadcastFullState();
+            });
+
+            // ===== BROADCAST CHANNEL (Student View) =============================
+            const BROADCAST_CHANNEL = 'cryptogram-sync';
+            const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(BROADCAST_CHANNEL) : null;
+
+            function broadcastFullState() {
+                if (!bc || IS_PLAYER_WINDOW) return;
+                const { solved, total } = solvedLetterStats();
+                const hasContent = state.mode === 'words' ? state.entries.length > 0 : Boolean(state.messageText.trim());
+                bc.postMessage({
+                    type: 'state-update',
+                    svgHtml: hasContent ? buildCryptogramSVG({
+                        ...state,
+                        cardImages: { ...cardImages },
+                        resolvedImageUrls: { ...resolvedImageUrls }
+                    }, { forPrint: false }) : '',
+                    progressText: `${solved} / ${total} letters`,
+                    zoomLevel: state.zoomLevel
+                });
+            }
+
+            if (bc && IS_PLAYER_WINDOW) {
+                bc.onmessage = ({ data }) => {
+                    if (data.type !== 'state-update') return;
+                    if (window._playerRetryInterval) { clearInterval(window._playerRetryInterval); window._playerRetryInterval = null; }
+                    window._playerLoadingEl?.remove(); window._playerLoadingEl = null;
+
+                    if (data.svgHtml) {
+                        el.wrapper.innerHTML = data.svgHtml;
+                        el.wrapper.classList.remove('hidden');
+                        el.empty.classList.add('hidden');
+                    } else {
+                        el.wrapper.innerHTML = '';
+                        el.wrapper.classList.add('hidden');
+                        el.empty.classList.remove('hidden');
+                    }
+                    el.wrapper.style.transform = `scale(${data.zoomLevel || 1})`;
+                    const sd = $('student-progress-display');
+                    if (sd) sd.textContent = data.progressText || '0 / 0 letters';
+                };
+            }
+
+            // ===== EVENT LISTENERS ==============================================
+            document.querySelectorAll('input[name="puzzle-mode"]').forEach((r) => {
+                r.addEventListener('change', () => {
+                    updateModeBadge();
+                    buildCryptogram(true, false);
+                });
+            });
+
+            document.querySelectorAll('input[name="hint-count"], input[name="key-visibility"], input[name="letter-case"]').forEach((r) => {
+                r.addEventListener('change', () => buildCryptogram(true, false));
+            });
+
+            document.querySelectorAll('input[name="page-orient"]').forEach((r) => {
+                r.addEventListener('change', () => {
+                    applyPageOrientation();
+                    buildCryptogram(true, false);
+                });
+            });
+
+            el.customTitle?.addEventListener('input', persistState);
+            el.customSubtitle?.addEventListener('input', persistState);
+
+            el.contentInput?.addEventListener('input', () => {
+                updateModeBadge();
+                renderCardImagesPanel();
+                persistState();
+            });
+
+            el.generate?.addEventListener('click', () => {
+                buildCryptogram(false, false);
+                if (window.innerWidth < 768) window.toggleControlPanel(true);
+            });
+            el.shuffleCipherBtn?.addEventListener('click', () => {
+                buildCryptogram(false, true);
+                showToast('Generated new A–Z number cipher!', 'info');
+            });
+            el.clearWords?.addEventListener('click', () => {
+                el.contentInput.value = '';
+                cardImages = {};
+                resolvedImageUrls = {};
+                renderCardImagesPanel();
+                updateModeBadge();
+                buildCryptogram(true, false);
+                Sound.back();
+            });
+
+            el.answerToggle?.addEventListener('click', () => {
+                state.showAnswerKey = !state.showAnswerKey;
+                el.answerToggle.setAttribute('aria-pressed', String(state.showAnswerKey));
+                el.answerToggle.classList.toggle('bg-pink', state.showAnswerKey);
+                el.answerToggle.classList.toggle('text-white', state.showAnswerKey);
+                el.answerToggle.classList.toggle('text-orange', !state.showAnswerKey);
+                Sound.click();
+                renderBoard();
+                broadcastFullState();
+            });
+
+            el.resetBoard?.addEventListener('click', () => {
+                state.userGuesses = {};
+                state.activeNum = null;
+                state.showAnswerKey = false;
+                el.answerToggle?.classList.remove('bg-pink', 'text-white');
+                el.answerToggle?.classList.add('text-orange');
+                Sound.back();
+                renderBoard();
+                renderDecoderPanel();
+                broadcastFullState();
+            });
+
+            el.zoomIn?.addEventListener('click', () => {
+                state.zoomLevel = Math.min(1.6, round1(state.zoomLevel + 0.1));
+                el.wrapper.style.transform = `scale(${state.zoomLevel})`;
+                broadcastFullState();
+            });
+            el.zoomOut?.addEventListener('click', () => {
+                state.zoomLevel = Math.max(0.6, round1(state.zoomLevel - 0.1));
+                el.wrapper.style.transform = `scale(${state.zoomLevel})`;
+                broadcastFullState();
+            });
+
+            let printingAsKey = false;
+            let skipNextBeforePrint = false;
+
+            async function printHandout(asKey = false) {
+                const hasContent = state.mode === 'words' ? state.entries.length > 0 : Boolean(state.messageText.trim());
+                if (!hasContent) {
+                    showToast('Build a cryptogram first before printing!', 'warning');
+                    Sound.error();
+                    return;
+                }
+                printingAsKey = Boolean(asKey);
+                await resolveAllCardImages();
+                preparePrintVersion(printingAsKey);
+                if (window.KlassKitMediaInput?.waitForImages) {
+                    await window.KlassKitMediaInput.waitForImages(el.printArea);
+                }
+                skipNextBeforePrint = true;
+                window.print();
+            }
+
+            el.printBtn?.addEventListener('click', () => printHandout(false));
+            el.printKeyBtn?.addEventListener('click', () => printHandout(true));
+
+            window.addEventListener('beforeprint', () => {
+                if (skipNextBeforePrint) {
+                    skipNextBeforePrint = false;
+                    return;
+                }
+                preparePrintVersion(printingAsKey);
+            });
+            window.addEventListener('afterprint', () => {
+                skipNextBeforePrint = false;
+                printingAsKey = false;
+                preparePrintVersion(false);
+            });
+
+            el.themeBtn?.addEventListener('click', () => {
+                const dark = !document.documentElement.classList.contains('dark');
+                document.documentElement.classList.toggle('dark', dark);
+                el.themeBtn?.setAttribute('aria-pressed', String(dark));
+                try {
+                    localStorage.setItem('theme_cryptogram', dark ? 'dark' : 'light');
+                    localStorage.setItem('klasskit-theme', dark ? 'dark' : 'light');
+                } catch (e) { /* ignore */ }
+                Sound.click();
+            });
+            el.soundToggle?.addEventListener('click', () => Sound.toggleMute());
+
+            const closeHelp = () => {
+                $('helpModal').classList.add('hidden');
+                $('helpModal').classList.remove('flex');
+            };
+            el.helpBtn?.addEventListener('click', () => {
+                $('helpModal').classList.remove('hidden');
+                $('helpModal').classList.add('flex');
+                if (window.lucide) window.lucide.createIcons();
+            });
+            $('help-close-btn')?.addEventListener('click', closeHelp);
+            $('help-got-it-btn')?.addEventListener('click', closeHelp);
+            $('helpModal')?.addEventListener('click', (e) => { if (e.target === $('helpModal')) closeHelp(); });
+
+            document.querySelectorAll('[data-preset]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const p = PRESETS[btn.dataset.preset];
+                    if (!p) return;
+                    cgSetsLib?.detachActiveSet();
+                    setRadio('puzzle-mode', p.mode);
+                    setRadio('hint-count', String(p.hints));
+                    setRadio('key-visibility', p.keyVis);
+                    setRadio('page-orient', p.orient);
+                    el.customTitle.value = p.title;
+                    el.customSubtitle.value = p.subtitle;
+                    el.contentInput.value = p.content;
+                    cardImages = {};
+                    resolvedImageUrls = {};
+                    renderCardImagesPanel();
+                    updateModeBadge();
+                    applyPageOrientation();
+                    buildCryptogram(false, true);
+                    showToast(`Loaded "${p.title}"`, 'info');
+                });
+            });
+
+            // ----- Bulk Import & CEFR Presets (KlassKitBulkImport) --------------
+            const cgBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
+                id: 'cryptogram-bulk-import-overlay',
+                title: 'Cryptogram Bulk Import',
+                subtitle: 'Vocabulary word lists or secret messages — copy AI template or paste text',
+                accentColor: 'green',
+                unitLabel: 'line',
+                unitLabelPlural: 'lines',
+                confirmText: 'Build Cryptogram',
+                guideItems: [
+                    { label: 'Title & Guide', syntax: '## Secret Zoo Words\n? Decode every animal!', color: 'blue', desc: 'Optional worksheet title (##) and instructions (?).' },
+                    { label: 'Words or Message', syntax: 'TIGER, ZEBRA, MONKEY\nOR a full secret sentence', color: 'green', desc: 'One word per line for Word List mode, or a full sentence for Secret Message mode.' },
+                    { label: 'Comments', syntax: '// or # Week 5 Decoder', color: 'orange', desc: 'Lines starting with // or single # are ignored.' }
+                ],
+                tips: [
+                    '<strong>Word List Mode:</strong> Best with <b>6–12 vocabulary words</b> (and optional Picture Clues).',
+                    '<strong>Secret Message Mode:</strong> Switch to <b>Secret Message</b> on the left when pasting riddles, jokes, or classroom quotes.'
+                ],
+                placeholder: '## Weather Vocabulary\n? Use the Number Cipher Key to decode the weather words!\nSUNNY\nRAINY\nCLOUDY\nWINDY\nSTORMY\nSNOWY',
+                template: `// ============================================================
+//  KLASSKIT NUMBER CRYPTOGRAM MAKER BULK IMPORT TEMPLATE
+//  Generates a printable A-Z number cipher puzzle for words or messages.
+//  Lines starting with // or single # are ignored comments.
+// ============================================================
+//
+// Format:
+// ## Worksheet Title      (optional heading)
+// ? Instructions          (optional student directions)
+// List one word per line (for Word List mode) or a full sentence (for Secret Message mode).
+
+## Weather Vocabulary
+? Use the Number Cipher Key at the top to decode every weather word!
+SUNNY
+RAINY
+CLOUDY
+WINDY
+STORMY
+SNOWY
+RAINBOW`,
+                sample: '## Secret Science Fact\n? Decode the secret fact using the cipher key!\nHONEY NEVER SPOILS. ARCHAEOLOGISTS FOUND POTS OF HONEY IN ANCIENT EGYPTIAN TOMBS!',
+                options: [
+                    { id: 'asMessage', label: 'Import as a single Secret Message paragraph', defaultChecked: false }
+                ],
+                onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
+                parse(rawText) {
+                    const rawLines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
+                    let title = '';
+                    let subtitle = '';
+                    const items = [];
+                    const warnings = [];
+
+                    for (const line of rawLines) {
+                        const t = line.trim();
+                        if (!t) continue;
+                        if (t.startsWith('##')) { title = t.slice(2).trim(); continue; }
+                        if (t.startsWith('?')) { subtitle = t.slice(1).trim(); continue; }
+                        if (t.startsWith('#') || t.startsWith('//')) continue;
+                        items.push(t);
+                    }
+
+                    if (!items.length) warnings.push('No text lines found to encode.');
+                    return {
+                        items,
+                        title,
+                        subtitle,
+                        warnings,
+                        badges: items.map((line, i) => ({ tag: `#${i + 1}`, label: line, tone: 'green' }))
+                    };
+                },
+                onImport(result, opts) {
+                    const incoming = result.items || [];
+                    if (!incoming.length) return false;
+                    if (result.title) el.customTitle.value = result.title;
+                    if (result.subtitle) el.customSubtitle.value = result.subtitle;
+
+                    const asMessage = Boolean(opts && opts.asMessage);
+                    setRadio('puzzle-mode', asMessage ? 'message' : 'words');
+                    el.contentInput.value = asMessage ? incoming.join(' ') : incoming.join('\n');
+                    cardImages = {};
+                    resolvedImageUrls = {};
+                    renderCardImagesPanel();
+                    updateModeBadge();
+                    buildCryptogram(false, true);
+                    showToast(`Imported ${incoming.length} line(s) into Cryptogram`, 'success');
+                    return true;
+                }
+            }) : null;
+
+            $('bulk-import-btn')?.addEventListener('click', () => {
+                Sound.click();
+                cgBulkModal?.open();
+            });
+
+            if (window.KlassKitBulkImport && !IS_PLAYER_WINDOW) {
+                window.KlassKitBulkImport.mountPresets({
+                    container: '#cg-presets-slot',
+                    url: 'presets.json',
+                    title: 'CEFR Cryptogram Sets',
+                    collapsible: true,
+                    getMeta: (p) => ({ icon: 'key-round', label: p.mode === 'message' ? 'Msg' : `${(p.words || []).length}w` }),
+                    onSelect: (preset) => {
+                        cgSetsLib?.detachActiveSet();
+                        const mode = preset.mode === 'message' ? 'message' : 'words';
+                        setRadio('puzzle-mode', mode);
+                        if (preset.hints !== undefined) setRadio('hint-count', String(preset.hints));
+                        el.contentInput.value = mode === 'message'
+                            ? String(preset.message || (preset.words || []).join(' '))
+                            : (preset.words || []).join('\n');
+                        cardImages = {};
+                        resolvedImageUrls = {};
+                        renderCardImagesPanel();
+                        if (preset.title) el.customTitle.value = preset.title;
+                        if (preset.subtitle) el.customSubtitle.value = preset.subtitle;
+                        updateModeBadge();
+                        applyPageOrientation();
+                        buildCryptogram(false, true);
+                        if (window.innerWidth < 768) window.toggleControlPanel(true);
+                        showToast(`Loaded "${preset.title}"`, 'success');
+                    }
+                });
+            }
+
+            window.toggleControlPanel = function (forceHide = false) {
+                const isHidden = window.innerWidth >= 768
+                    ? el.sidebar.classList.contains('hidden-panel-desktop')
+                    : el.sidebar.classList.contains('hidden-panel-mobile');
+                if (forceHide || !isHidden) {
+                    el.sidebar.classList.add('hidden-panel-mobile', 'hidden-panel-desktop');
+                } else {
+                    el.sidebar.classList.remove('hidden-panel-mobile', 'hidden-panel-desktop');
+                }
+            };
+
+            window.toggleRightPanel = function (forceHide = false) {
+                if (window.innerWidth < 1024) return;
+                const pc = $('play-controls');
+                if (!pc) return;
+                const isHidden = pc.classList.contains('right-panel-hidden');
+                if (forceHide || !isHidden) {
+                    pc.classList.add('right-panel-hidden');
+                } else {
+                    pc.classList.remove('right-panel-hidden');
+                }
+                Sound.click();
+            };
+
+            // ===== STARTUP ======================================================
+            (async function init() {
+                updateSoundToggleUI();
+                el.themeBtn?.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
+
+                if (IS_PLAYER_WINDOW) {
+                    document.documentElement.classList.add('player-mode');
+                    document.title = 'Student View | Number Cryptogram';
+                    el.sidebar?.style.setProperty('display', 'none');
+                    $('btn-open-player')?.style.setProperty('display', 'none');
+                    el.answerToggle?.style.setProperty('display', 'none');
+                    el.resetBoard?.style.setProperty('display', 'none');
+                    el.soundToggle?.style.setProperty('display', 'none');
+                    el.helpBtn?.style.setProperty('display', 'none');
+                    $('toggle-right-btn')?.style.setProperty('display', 'none');
+                    $('player-toolbar')?.classList.remove('hidden');
+                    if (window.lucide) window.lucide.createIcons();
+
+                    const loadingEl = document.createElement('div');
+                    loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-white/95 dark:bg-slate-800/95 border-2 border-dark dark:border-slate-500 rounded-full shadow-hard-sm backdrop-blur-sm';
+                    loadingEl.innerHTML = `<svg class="w-4 h-4 animate-spin text-blue" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-bold text-xs text-slate-600 dark:text-slate-200 uppercase tracking-widest">Connecting...</span>`;
+                    document.body.appendChild(loadingEl);
+                    window._playerLoadingEl = loadingEl;
+                    const ping = () => bc?.postMessage({ type: 'player-ready' });
+                    ping();
+                    window._playerRetryInterval = setInterval(ping, 2000);
+                    return;
+                }
+
+                cgSetsLib = initCryptogramSetsLibrary();
+                const boot = cgSetsLib ? cgSetsLib.initLocal() : null;
+                if (boot && boot.workspace) {
+                    applyWorkspaceData(boot.workspace);
+                } else {
+                    try {
+                        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+                        if (saved) applyWorkspaceData(saved);
+                    } catch (e) { /* ignore */ }
+                }
+
+                updateModeBadge();
+                applyPageOrientation();
+                await resolveAllCardImages();
+                buildCryptogram(true, false);
+
+                if (window.innerWidth < 768) window.toggleControlPanel(true);
+                cgSetsLib?.renderBar();
+                renderCardImagesPanel();
+
+                if (bc) {
+                    bc.onmessage = (evt) => {
+                        if (evt.data?.type === 'player-ready') broadcastFullState();
+                    };
+                }
+                $('btn-open-player')?.addEventListener('click', () => {
+                    Sound.click();
+                    window.open(location.pathname + '?player=1', 'cryptogram-student', 'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
+                });
+                if (window.lucide) window.lucide.createIcons();
+
+                if (cgSetsLib) {
+                    cgSetsLib.syncFromCloud().catch(() => {});
+                }
+            })();
+        })();
+    </script>
+</body>
+
+</html>
