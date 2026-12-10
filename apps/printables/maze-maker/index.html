@@ -242,15 +242,44 @@
             background-size: 12px 12px;
         }
 
+        .mm-tab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.45rem 0.75rem;
+            border-radius: 0.75rem;
+            border: 2px solid #1e293b;
+            background: #f8fafc;
+            color: #475569;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .dark .mm-tab {
+            background: #1e293b;
+            border-color: #64748b;
+            color: #cbd5e1;
+        }
+        .mm-tab.active {
+            background: #1ea7fd;
+            color: #ffffff;
+            box-shadow: 2px 2px 0 #1e293b;
+        }
+
         /* Panel collapse */
         @media (max-width: 767px) {
             .hidden-panel-mobile { display: none !important; }
         }
         @media (min-width: 768px) {
-            .hidden-panel-desktop { margin-left: -20rem; border-right-width: 0 !important; }
+            .hidden-panel-desktop { margin-left: -50%; border-right-width: 0 !important; }
         }
         @media (min-width: 1024px) {
-            .hidden-panel-desktop { margin-left: -24rem; }
+            .hidden-panel-desktop { margin-left: -50%; }
         }
 
         /* SVG Maze Canvas */
@@ -469,6 +498,115 @@
     </style>
     <style id="page-style"></style>
   <script defer src="/js/analytics.js"></script>
+
+    <style id="kk-sheet-screen-css">
+    /* ===== KK-SHEET-SCREEN-GEN: on-screen worksheet preview (scoped print rules) ===== */
+    .kk-sheet-screen #print-area {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 210mm !important;
+                height: 297mm !important;
+                padding: 12mm 14mm !important;
+                margin: 0 auto !important;
+                box-sizing: border-box !important;
+                overflow: hidden !important;
+                background: #ffffff !important;
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+            }
+    .kk-sheet-screen[data-orient="landscape"] #print-area {
+                width: 297mm !important;
+                height: 210mm !important;
+                padding: 10mm 14mm !important;
+            }
+    .kk-sheet-screen .print-header {
+                flex-shrink: 0;
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-end;
+                border-bottom: 4px solid #1e293b;
+                padding-bottom: 8px;
+                margin-bottom: 10px;
+            }
+    .kk-sheet-screen .print-title h1 {
+                font-family: 'Fredoka', sans-serif;
+                font-size: 2.2rem;
+                text-transform: uppercase;
+                line-height: 1;
+                margin: 0;
+            }
+    .kk-sheet-screen .print-title p {
+                font-family: 'Nunito', sans-serif;
+                font-size: 0.9rem;
+                font-weight: 800;
+                color: #475569;
+                margin: 5px 0 0;
+            }
+    .kk-sheet-screen .print-meta {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                min-width: 220px;
+                font-family: 'Nunito', sans-serif;
+                font-size: 0.95rem;
+                font-weight: 700;
+            }
+    .kk-sheet-screen .meta-line { display: flex; justify-content: space-between; align-items: flex-end; }
+    .kk-sheet-screen .meta-line span:last-child { flex-grow: 1; margin-left: 10px; border-bottom: 2px solid #1e293b; }
+    .kk-sheet-screen #print-svg-container {
+                flex: 1 1 0% !important;
+                min-height: 0 !important;
+                width: 100% !important;
+                display: flex !important;
+                justify-content: center !important;
+                align-items: center !important;
+                overflow: hidden !important;
+            }
+    .kk-sheet-screen #print-svg-container svg {
+                width: 100% !important;
+                height: 100% !important;
+                max-width: 100% !important;
+                max-height: 100% !important;
+                display: block !important;
+                filter: none !important;
+            }
+    .kk-sheet-screen #print-footer {
+                flex-shrink: 0;
+                margin-top: 4mm;
+                padding-top: 3.5mm;
+                border-top: 2px dashed #cbd5e1;
+            }
+    .kk-sheet-screen .print-answer-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(42mm, 1fr));
+                gap: 3mm 5mm;
+            }
+    .kk-sheet-screen .print-slot {
+                display: flex;
+                align-items: flex-end;
+                gap: 6px;
+                font-family: 'Fredoka', sans-serif;
+                font-size: 11pt;
+                font-weight: 700;
+            }
+    .kk-sheet-screen .print-slot-line {
+                flex: 1;
+                border-bottom: 2px solid #1e293b;
+                min-height: 16px;
+                padding-left: 4px;
+                color: #ff4785;
+            }
+    .kk-sheet-screen .print-rule-banner {
+                text-align: center;
+                font-family: 'Fredoka', sans-serif;
+                font-size: 11.5pt;
+                padding: 6px 10px;
+                border: 2.5px dashed #1e293b;
+                border-radius: 8px;
+                background: #f8fafc;
+            }
+    /* ===== end KK-SHEET-SCREEN-GEN ===== */
+    </style>
 </head>
 
 <body class="opacity-0 transition-opacity duration-200 h-screen w-screen flex flex-col items-center justify-center p-2 md:p-5 overflow-hidden text-dark dark:text-white">
@@ -481,7 +619,7 @@
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-80 lg:w-96 bg-white dark:bg-slate-900 border-b-4 md:border-b-0 md:border-r-4 border-dark dark:border-slate-500 flex flex-col z-50 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
+            class="w-full md:w-1/2 lg:w-1/2 bg-white dark:bg-slate-900 border-b-4 md:border-b-0 md:border-r-4 border-dark dark:border-slate-500 flex flex-col z-50 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
 
             <!-- Header -->
             <div class="p-4 border-b-4 border-dark dark:border-slate-500 bg-blue/10 dark:bg-slate-800/80 flex justify-between items-center gap-2 shrink-0">
@@ -513,137 +651,169 @@
                 </div>
             </div>
 
-            <!-- Scrollable Controls -->
-            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-5 bg-white dark:bg-slate-900">
-
-                <!-- Standardized Sets Library Control Bar -->
+            <!-- Library + Primary Build Bar -->
+            <div class="px-4 pt-3 pb-2 space-y-2.5 bg-white dark:bg-slate-900 shrink-0">
                 <div id="sets-library-slot" class="shrink-0"></div>
+                <button id="generate-btn" type="button"
+                    class="w-full btn-chunky bg-green text-dark py-2 rounded-xl text-sm tracking-wide flex items-center justify-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> BUILD MAZE
+                </button>
+            </div>
 
-                <!-- Maze Mode -->
-                <div class="space-y-2">
-                    <label class="text-[11px] font-bold text-slate-400 uppercase tracking-widest block">Maze Mode</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <label class="seg" title="Step only on matching target words to cross the grid">
-                            <input type="radio" name="maze-mode" value="word-path" checked />
-                            <span class="seg-col">
-                                <i data-lucide="grid-3x3" class="w-4 h-4"></i>
-                                Word Path
-                            </span>
-                        </label>
-                        <label class="seg" title="Classic walled labyrinth with checkpoints on the true path">
-                            <input type="radio" name="maze-mode" value="wall-maze" />
-                            <span class="seg-col">
-                                <i data-lucide="route" class="w-4 h-4"></i>
-                                Wall Maze
-                            </span>
-                        </label>
-                    </div>
-                </div>
+            <!-- 2-Tab Studio Switcher -->
+            <div class="px-4 pb-2 border-b-2 border-dark/15 dark:border-slate-700 grid grid-cols-2 gap-1.5 bg-white dark:bg-slate-900 shrink-0" role="tablist" aria-label="Maze Studio Sections">
+                <button type="button" data-mm-tab="words" role="tab" aria-selected="true" class="mm-tab active">
+                    <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                    <span>Words &amp; Presets</span>
+                </button>
+                <button type="button" data-mm-tab="sheet" role="tab" aria-selected="false" class="mm-tab">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                    <span>Maze &amp; Sheet</span>
+                </button>
+            </div>
 
-                <!-- Grid Size Slider -->
-                <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-700">
-                    <div class="flex justify-between items-end">
-                        <label for="size-slider" class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Grid Size</label>
-                        <output id="size-display" for="size-slider" class="font-heading font-bold text-base text-blue">6 × 6</output>
-                    </div>
-                    <input type="range" id="size-slider" min="5" max="8" step="1" value="6"
-                        class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full appearance-none cursor-pointer accent-blue border-2 border-dark dark:border-slate-500" />
-                    <div class="flex justify-between text-[10px] font-bold text-slate-400">
-                        <span id="size-min-label">EASY (5×5)</span>
-                        <span id="size-max-label">CHALLENGE (8×8)</span>
-                    </div>
-                </div>
+            <!-- Scrollable Controls -->
+            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-white dark:bg-slate-900">
 
-                <!-- Styling & Clues -->
-                <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-700">
-                    <label class="text-[11px] font-bold text-slate-400 uppercase tracking-widest block">Handout Options</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div class="grid grid-cols-2 gap-1.5">
-                            <label class="seg"><input type="radio" name="letter-case" value="upper" checked /><span>ABC</span></label>
-                            <label class="seg"><input type="radio" name="letter-case" value="title" /><span style="text-transform:none">Abc</span></label>
+                <!-- TAB 1: WORDS & PRESETS -->
+                <section id="mm-panel-words" class="space-y-4">
+                    <!-- Quick ELT Presets -->
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2 block">Quick ELT Presets</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                            <button type="button" data-preset="irregular"
+                                class="px-2 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">⚡ Irregular Past</button>
+                            <button type="button" data-preset="phonics"
+                                class="px-2 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">🔊 Long /iː/</button>
+                            <button type="button" data-preset="fruits"
+                                class="px-2 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">🍎 Fruits</button>
+                            <button type="button" data-preset="secret"
+                                class="px-2 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">🧩 Secret Path</button>
                         </div>
-                        <select id="footer-mode"
-                            class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-dark dark:text-white font-bold text-xs focus:outline-none focus:border-blue cursor-pointer">
-                            <option value="slots">Write-In Slots</option>
-                            <option value="rule">Rule Banner Only</option>
-                            <option value="none">No Footer</option>
-                        </select>
                     </div>
-                    <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
-                        <input type="checkbox" id="shuffle-targets" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer" />
-                        <span id="shuffle-label">Shuffle target words along path</span>
-                    </label>
-                </div>
 
-                <!-- Worksheet Header -->
-                <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-700">
-                    <label class="text-[11px] font-bold text-slate-400 uppercase tracking-widest block">Worksheet Header</label>
-                    <input id="custom-title" type="text" value="Irregular Verb Maze" placeholder="Worksheet Title"
-                        class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-dark dark:text-white font-bold text-xs focus:outline-none focus:border-blue" />
-                    <input id="custom-subtitle" type="text" value="Move UP, DOWN, LEFT, or RIGHT from START to FINISH by stepping only on irregular past verbs!" placeholder="Student instructions..."
-                        class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-dark dark:text-white font-semibold text-xs focus:outline-none focus:border-blue" />
-                </div>
-
-                <!-- Quick ELT Presets -->
-                <div class="pt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-700">
-                    <label class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2 block">Quick ELT Presets</label>
-                    <div class="flex gap-1.5 flex-wrap">
-                        <button type="button" data-preset="irregular"
-                            class="px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-full text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">⚡ Irregular Past</button>
-                        <button type="button" data-preset="phonics"
-                            class="px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-full text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">🔊 Long /iː/</button>
-                        <button type="button" data-preset="fruits"
-                            class="px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-full text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">🍎 Fruits</button>
-                        <button type="button" data-preset="secret"
-                            class="px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-full text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">🧩 Secret Path</button>
-                    </div>
-                </div>
-
-                <!-- Target & Decoy Inputs -->
-                <div class="space-y-3 pt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-700">
-                    <div class="space-y-1.5">
+                    <!-- Target & Decoy Inputs (2-Column on Desktop) -->
+                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-700">
                         <div class="flex items-center justify-between gap-2">
-                            <label for="target-input" id="target-label" class="text-[11px] font-bold text-green uppercase tracking-widest">Path Words (Correct)</label>
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Word Lists</span>
                             <div class="flex items-center gap-1.5">
-                                <span id="target-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-green/15 text-dark dark:text-white border-2 border-dark dark:border-slate-500">0</span>
-                                <button type="button" id="bulk-import-btn" class="px-2 py-0.5 bg-orange text-dark border-2 border-dark rounded-full text-[10px] font-heading font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
+                                <button type="button" id="tidy-btn" title="Uppercase and deduplicate both lists"
+                                    class="px-2 py-0.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-full text-[10px] font-heading font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
+                                    <i data-lucide="sparkles" class="w-3 h-3 text-blue"></i> Tidy
+                                </button>
+                                <button type="button" id="bulk-import-btn" class="px-2.5 py-0.5 bg-orange text-dark border-2 border-dark rounded-full text-[10px] font-heading font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
                                     <i data-lucide="file-up" class="w-3 h-3"></i> Bulk
                                 </button>
                             </div>
                         </div>
-                        <textarea id="target-input" spellcheck="false"
-                            class="w-full h-24 p-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white font-mono text-xs border-2 border-dark dark:border-slate-500 rounded-xl focus:border-blue outline-none resize-none"
-                            placeholder="WENT, SAW, ATE, TOOK, GAVE, MADE...">WENT, SAW, ATE, TOOK, GAVE, MADE, CAME, FOUND, WROTE, SPOKE, BOUGHT, DRANK</textarea>
-                    </div>
 
-                    <div class="space-y-1.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <label for="decoy-input" id="decoy-label" class="text-[11px] font-bold text-pink uppercase tracking-widest">Decoy Words (Traps)</label>
-                            <span id="decoy-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-pink/15 text-dark dark:text-white border-2 border-dark dark:border-slate-500">0</span>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label for="target-input" id="target-label" class="text-[11px] font-bold text-green uppercase tracking-widest">Path Words (Correct)</label>
+                                    <span id="target-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-green/15 text-dark dark:text-white border-2 border-dark dark:border-slate-500">0</span>
+                                </div>
+                                <textarea id="target-input" spellcheck="false"
+                                    class="w-full h-40 p-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white font-mono text-xs border-2 border-dark dark:border-slate-500 rounded-xl focus:border-blue outline-none resize-none"
+                                    placeholder="WENT, SAW, ATE, TOOK, GAVE, MADE...">WENT, SAW, ATE, TOOK, GAVE, MADE, CAME, FOUND, WROTE, SPOKE, BOUGHT, DRANK</textarea>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label for="decoy-input" id="decoy-label" class="text-[11px] font-bold text-pink uppercase tracking-widest">Decoy Words (Traps)</label>
+                                    <span id="decoy-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-pink/15 text-dark dark:text-white border-2 border-dark dark:border-slate-500">0</span>
+                                </div>
+                                <textarea id="decoy-input" spellcheck="false"
+                                    class="w-full h-40 p-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white font-mono text-xs border-2 border-dark dark:border-slate-500 rounded-xl focus:border-pink outline-none resize-none"
+                                    placeholder="PLAYED, WALKED, JUMPED, COOKED...">PLAYED, WALKED, JUMPED, COOKED, WATCHED, LIKED, WORKED, HELPED, OPENED, CLOSED, CALLED, ASKED, CLEANED, TALKED, VISITED, PAINTED</textarea>
+                            </div>
                         </div>
-                        <textarea id="decoy-input" spellcheck="false"
-                            class="w-full h-24 p-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white font-mono text-xs border-2 border-dark dark:border-slate-500 rounded-xl focus:border-pink outline-none resize-none"
-                            placeholder="PLAYED, WALKED, JUMPED, COOKED...">PLAYED, WALKED, JUMPED, COOKED, WATCHED, LIKED, WORKED, HELPED, OPENED, CLOSED, CALLED, ASKED, CLEANED, TALKED, VISITED, PAINTED</textarea>
                     </div>
-                </div>
 
-                <!-- Inline Status -->
-                <p id="status" role="status" aria-live="polite"
-                    class="hidden px-3 py-2 rounded-xl text-xs font-extrabold bg-pink/20 text-dark dark:text-white border-2 border-pink shadow-hard-sm animate-pop-in"></p>
+                    <!-- Inline Status -->
+                    <p id="status" role="status" aria-live="polite"
+                        class="hidden px-3 py-2 rounded-xl text-xs font-extrabold bg-pink/20 text-dark dark:text-white border-2 border-pink shadow-hard-sm animate-pop-in"></p>
+                </section>
 
-                <!-- Build Button -->
-                <button id="generate-btn" type="button"
-                    class="w-full btn-chunky bg-green text-dark py-3 rounded-xl text-lg tracking-wide flex items-center justify-center gap-2">
-                    <i data-lucide="sparkles" class="w-5 h-5"></i> BUILD MAZE
-                </button>
+                <!-- TAB 2: MAZE & SHEET -->
+                <section id="mm-panel-sheet" class="hidden space-y-4">
+                    <!-- Maze Mode -->
+                    <div class="space-y-2">
+                        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-widest block">Maze Mode</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="seg" title="Step only on matching target words to cross the grid">
+                                <input type="radio" name="maze-mode" value="word-path" checked />
+                                <span class="seg-col">
+                                    <i data-lucide="grid-3x3" class="w-4 h-4"></i>
+                                    Word Path
+                                </span>
+                            </label>
+                            <label class="seg" title="Classic walled labyrinth with checkpoints on the true path">
+                                <input type="radio" name="maze-mode" value="wall-maze" />
+                                <span class="seg-col">
+                                    <i data-lucide="route" class="w-4 h-4"></i>
+                                    Wall Maze
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Grid Size Slider -->
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-700">
+                        <div class="flex justify-between items-end">
+                            <label for="size-slider" class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Grid Size</label>
+                            <output id="size-display" for="size-slider" class="font-heading font-bold text-base text-blue">6 × 6</output>
+                        </div>
+                        <input type="range" id="size-slider" min="5" max="8" step="1" value="6"
+                            class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full appearance-none cursor-pointer accent-blue border-2 border-dark dark:border-slate-500" />
+                        <div class="flex justify-between text-[10px] font-bold text-slate-400">
+                            <span id="size-min-label">EASY (5×5)</span>
+                            <span id="size-max-label">CHALLENGE (8×8)</span>
+                        </div>
+                    </div>
+
+                    <!-- Styling & Clues -->
+                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-700">
+                        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-widest block">Handout Options</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <label class="seg"><input type="radio" name="letter-case" value="upper" checked /><span>ABC</span></label>
+                                <label class="seg"><input type="radio" name="letter-case" value="title" /><span style="text-transform:none">Abc</span></label>
+                            </div>
+                            <select id="footer-mode"
+                                class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-dark dark:text-white font-bold text-xs focus:outline-none focus:border-blue cursor-pointer">
+                                <option value="slots">Write-In Slots</option>
+                                <option value="rule">Rule Banner Only</option>
+                                <option value="none">No Footer</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
+                                <input type="checkbox" id="shuffle-targets" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer" />
+                                <span id="shuffle-label">Shuffle target words</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
+                                <input type="checkbox" id="full-board-print" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
+                                <span>Full Board on Paper</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Worksheet Header -->
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-700">
+                        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-widest block">Worksheet Header</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input id="custom-title" type="text" value="Irregular Verb Maze" placeholder="Worksheet Title"
+                                class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-dark dark:text-white font-bold text-xs focus:outline-none focus:border-blue" />
+                            <input id="custom-subtitle" type="text" value="Move UP, DOWN, LEFT, or RIGHT from START to FINISH by stepping only on irregular past verbs!" placeholder="Student instructions..."
+                                class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-dark dark:text-white font-semibold text-xs focus:outline-none focus:border-blue" />
+                        </div>
+                    </div>
+                </section>
             </div>
 
             <!-- Footer Actions -->
             <div class="p-3 border-t-4 border-dark dark:border-slate-500 bg-slate-100 dark:bg-slate-800 space-y-2 shrink-0">
-                <label class="flex items-center gap-2 cursor-pointer text-[11px] font-extrabold text-slate-600 dark:text-slate-300">
-                    <input type="checkbox" id="full-board-print" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
-                    <span>Full Board on Paper (Max Maze Size)</span>
-                </label>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="seg"><input type="radio" name="page-orient" value="portrait" checked /><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
                     <label class="seg"><input type="radio" name="page-orient" value="landscape" /><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
@@ -740,7 +910,18 @@
                     class="flex-1 overflow-y-auto p-3.5 custom-scrollbar flex flex-wrap gap-2 content-start list-none">
                 </ul>
             </div>
-        </main>
+        
+        <!-- WORKSHEET / GAME VIEW SWITCH -->
+        <div id="view-switch" data-app="maze-maker" role="group" aria-label="Worksheet or Game view">
+            <button type="button" data-view="worksheet" class="vs-btn" aria-pressed="true"><i data-lucide="file-text"></i> Worksheet</button>
+            <button type="button" data-view="game" class="vs-btn" aria-pressed="false"><i data-lucide="gamepad-2"></i> Game</button>
+        </div>
+
+        <!-- A4 WORKSHEET PREVIEW (live print layout) -->
+        <div id="worksheet-view" class="kk-sheet-screen">
+            <div id="sheet-viewport"><div id="sheet-scaled"></div></div>
+        </div>
+    </main>
     </div>
 
     <!-- HELP MODAL -->
@@ -1635,8 +1816,8 @@
             }));
             el.footerMode.addEventListener('change', () => { renderPrintFooter(false); persistState(); playSound('pop'); });
             el.shuffleTargets.addEventListener('change', () => { generate(true); playSound('pop'); });
-            el.customTitle.addEventListener('input', persistState);
-            el.customSubtitle.addEventListener('input', persistState);
+            el.customTitle.addEventListener('input', () => { persistState(); preparePrint(false); });
+            el.customSubtitle.addEventListener('input', () => { persistState(); preparePrint(false); });
             el.targetInput.addEventListener('input', () => { updateWordBadges(); persistState(); });
             el.decoyInput.addEventListener('input', () => { updateWordBadges(); persistState(); });
             document.querySelectorAll('input[name="page-orient"]').forEach((r) => r.addEventListener('change', () => {
@@ -1645,7 +1826,34 @@
                 playSound('pop');
             }));
 
-            el.fullBoardPrint?.addEventListener('change', () => persistState());
+            el.fullBoardPrint?.addEventListener('change', () => {
+                persistState();
+                preparePrint(false);
+                playSound('pop');
+            });
+
+            document.querySelectorAll('[data-mm-tab]').forEach((tabBtn) => {
+                tabBtn.addEventListener('click', () => {
+                    const target = tabBtn.dataset.mmTab;
+                    document.querySelectorAll('[data-mm-tab]').forEach((btn) => {
+                        const on = btn.dataset.mmTab === target;
+                        btn.classList.toggle('active', on);
+                        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+                    });
+                    document.getElementById('mm-panel-words')?.classList.toggle('hidden', target !== 'words');
+                    document.getElementById('mm-panel-sheet')?.classList.toggle('hidden', target !== 'sheet');
+                    playSound('pop');
+                });
+            });
+
+            document.getElementById('tidy-btn')?.addEventListener('click', () => {
+                const tidyList = (raw) => Array.from(new Set(raw.split(/[\n,]+/).map(s => s.trim().toUpperCase()).filter(Boolean))).join(', ');
+                el.targetInput.value = tidyList(el.targetInput.value);
+                el.decoyInput.value = tidyList(el.decoyInput.value);
+                updateWordBadges();
+                persistState();
+                playSound('pop');
+            });
 
             el.generate.addEventListener('click', () => {
                 generate(false);
@@ -2031,6 +2239,7 @@ DECOY: LION, TIGER, ZEBRA, EAGLE, CAMEL, BEAR, WOLF, MONKEY, HORSE, PANDA, KOALA
             })();
         })();
     </script>
+    <script src="../../../components/worksheet-view.js"></script>
 </body>
 
 </html>

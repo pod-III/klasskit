@@ -328,14 +328,14 @@ textarea {
 
 @media (min-width: 768px) {
     .hidden-panel-desktop {
-        margin-left: -20rem;
+        margin-left: -50%;
         border-right-width: 0 !important;
     }
 }
 
 @media (min-width: 1024px) {
     .hidden-panel-desktop {
-        margin-left: -340px;
+        margin-left: -50%;
     }
 }
 
@@ -957,4 +957,554 @@ textarea {
         break-inside: avoid;
         page-break-inside: avoid;
     }
+}
+/* ===== KK-SHEET-SCREEN-GEN: on-screen worksheet preview (scoped print rules) ===== */
+.kk-sheet-screen body::before,
+    .kk-sheet-screen body::after {
+        display: none !important;
+    }
+.kk-sheet-screen #print-area {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 210mm !important;
+        min-height: 294mm !important;
+        padding: 13mm 14mm 14mm !important;
+        margin: 0 auto !important;
+        box-sizing: border-box !important;
+        color: #1e293b !important;
+        background: #ffffff !important;
+        font-family: 'Nunito', sans-serif !important;
+    }
+.kk-sheet-screen .ws-print-page1 {
+        display: flex;
+        flex-direction: column;
+    }
+.kk-sheet-screen .kk-print-footer-p1 {
+        display: none !important;
+    }
+.kk-sheet-screen #print-area.print-separate-pages {
+        display: block !important;
+        min-height: auto !important;
+        padding: 0 !important;
+    }
+.kk-sheet-screen #print-area.print-separate-pages .ws-print-page1 {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 210mm !important;
+        min-height: 294mm !important;
+        padding: 13mm 14mm 14mm !important;
+        box-sizing: border-box !important;
+        break-after: page;
+        page-break-after: always;
+    }
+.kk-sheet-screen #print-area.print-separate-pages .kk-print-footer-p1 {
+        display: flex !important;
+        margin-top: auto !important;
+    }
+.kk-sheet-screen .ws-print-stage {
+        display: flex !important;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 3.5mm 0 4mm;
+        padding: 3.5mm 4.5mm;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 12px;
+        background-color: #f8fafc !important;
+        background-image: radial-gradient(#cbd5e1 0.65px, transparent 0.65px) !important;
+        background-size: 4.5mm 4.5mm !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+.kk-sheet-screen #print-area.print-answer-key .ws-print-stage {
+        border-color: #f9a8d4;
+        background-color: #fffafb !important;
+        background-image: radial-gradient(#f5c2d7 0.65px, transparent 0.65px) !important;
+    }
+.kk-sheet-screen .print-separate-pages .ws-print-stage {
+        flex: 1 1 auto;
+        margin: 4.5mm 0 5mm;
+        padding: 5mm;
+    }
+.kk-sheet-screen #print-grid-container {
+        display: flex !important;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+.kk-sheet-screen .ws-print-svg {
+        display: block !important;
+        max-width: 100% !important;
+        overflow: visible !important;
+        shape-rendering: geometricPrecision;
+    }
+.kk-sheet-screen .ws-print-bank-wrap {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        margin-top: 2mm;
+    }
+.kk-sheet-screen .ws-print-page2-header {
+        display: none;
+    }
+.kk-sheet-screen #print-area.print-separate-pages .ws-print-bank-wrap {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 210mm !important;
+        min-height: 294mm !important;
+        padding: 13mm 14mm 14mm !important;
+        box-sizing: border-box !important;
+        page-break-before: auto;
+        break-before: auto;
+        margin-top: 0 !important;
+    }
+.kk-sheet-screen #print-area .kk-print-brand-footer {
+        margin-top: auto !important;
+        padding-top: 5px;
+    }
+.kk-sheet-screen .print-separate-pages .ws-print-page2-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 14px;
+        border-bottom: 3px solid #1e293b;
+        padding-bottom: 6px;
+        margin-bottom: 12px;
+    }
+.kk-sheet-screen .ws-print-page2-left {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+    }
+.kk-sheet-screen .ws-print-page2-title {
+        font-family: 'Fredoka', sans-serif;
+        font-weight: 700;
+        font-size: 1.45rem;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        line-height: 1.05;
+        color: #1e293b;
+    }
+.kk-sheet-screen .ws-print-page2-sub {
+        font-family: 'Nunito', sans-serif;
+        font-weight: 800;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #475569;
+    }
+.kk-sheet-screen .ws-page2-name-line {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        min-width: 190px;
+        font-family: 'Nunito', sans-serif;
+        font-size: 0.85rem;
+        font-weight: 800;
+        color: #1e293b;
+    }
+.kk-sheet-screen .ws-page2-name-line .kk-line {
+        flex: 1 1 auto;
+        border-bottom: 2px solid #1e293b;
+        height: 1em;
+    }
+.kk-sheet-screen #print-area.print-answer-key .ws-page2-name-line {
+        display: none !important;
+    }
+.kk-sheet-screen .ws-print-bank-card {
+        border: 2px solid #1e293b;
+        border-radius: 10px;
+        padding: 8px 10px 9px;
+        background: #ffffff !important;
+        box-shadow: 2.5px 2.5px 0 #cbd5e1;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+.kk-sheet-screen .ws-print-bank-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-family: 'Fredoka', sans-serif;
+        font-size: 9.8pt;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #1e293b;
+        padding: 3.5px 8px;
+        border-radius: 6px;
+        border: 1.5px solid #1e293b;
+        background: #dcfce7;
+        margin-bottom: 7px;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+.kk-sheet-screen .ws-bank-head-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+.kk-sheet-screen .ws-bank-head-icon {
+        width: 12px;
+        height: 12px;
+        flex-shrink: 0;
+    }
+.kk-sheet-screen .ws-bank-count {
+        font-family: 'Nunito', sans-serif;
+        font-size: 7.8pt;
+        font-weight: 800;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.8);
+        border: 1px solid #1e293b;
+        line-height: 1.2;
+    }
+.kk-sheet-screen #print-word-bank {
+        display: grid;
+        grid-template-columns: repeat(var(--ws-bank-cols, 3), minmax(0, 1fr));
+        gap: 5px 12px;
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        list-style: none;
+    }
+.kk-sheet-screen .print-word {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-family: 'Fredoka', sans-serif !important;
+        font-size: 10pt !important;
+        font-weight: 600 !important;
+        color: #1e293b !important;
+        letter-spacing: 0.03em;
+        margin: 0 !important;
+        break-inside: avoid;
+        list-style: none;
+    }
+.kk-sheet-screen .print-word::before {
+        content: '';
+        flex: none;
+        width: 12px;
+        height: 12px;
+        border: 2px solid #1e293b;
+        border-radius: 3px;
+        background: #ffffff;
+    }
+.kk-sheet-screen .ws-print-count-banner {
+        text-align: center;
+        font-family: 'Fredoka', sans-serif;
+        font-size: 10.5pt;
+        font-weight: 600;
+        color: #1e293b;
+        padding: 7px 10px;
+        border: 2px dashed #1e293b;
+        border-radius: 8px;
+        background: #f8fafc !important;
+    }
+.kk-sheet-screen #print-area.ws-bank-compact .ws-print-bank-card {
+        padding: 6px 8px 7px;
+    }
+.kk-sheet-screen #print-area.ws-bank-compact #print-word-bank {
+        gap: 3.5px 10px;
+    }
+.kk-sheet-screen #print-area.ws-bank-compact .print-word {
+        font-size: 9pt !important;
+    }
+.kk-sheet-screen #print-area.ws-bank-dense .ws-print-bank-card {
+        padding: 5px 7px 6px;
+    }
+.kk-sheet-screen #print-area.ws-bank-dense #print-word-bank {
+        gap: 2.5px 8px;
+    }
+.kk-sheet-screen #print-area.ws-bank-dense .print-word {
+        font-size: 8.2pt !important;
+    }
+.kk-sheet-screen #print-area.ws-bank-dense .print-word::before {
+        width: 10px;
+        height: 10px;
+        border-width: 1.5px;
+    }
+.kk-sheet-screen #print-area.print-separate-pages .ws-print-bank-card {
+        padding: 11px 13px 12px;
+    }
+.kk-sheet-screen #print-area.print-separate-pages .ws-print-bank-head {
+        font-size: 10.5pt;
+        padding: 4px 10px;
+        margin-bottom: 10px;
+    }
+.kk-sheet-screen #print-area.print-separate-pages #print-word-bank {
+        gap: 8px 16px;
+    }
+.kk-sheet-screen #print-area.print-separate-pages .print-word {
+        font-size: 11pt !important;
+    }
+.kk-sheet-screen .ws-print-word-img {
+        display: block;
+        width: 11mm;
+        height: 11mm;
+        object-fit: contain;
+        border-radius: 4px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        flex-shrink: 0;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+.kk-sheet-screen #print-area.ws-bank-compact .ws-print-word-img {
+        width: 9mm;
+        height: 9mm;
+    }
+.kk-sheet-screen #print-area.ws-bank-dense .ws-print-word-img {
+        width: 7.5mm;
+        height: 7.5mm;
+    }
+.kk-sheet-screen #print-area.print-separate-pages .ws-print-word-img {
+        width: 16mm;
+        height: 16mm;
+    }
+.kk-sheet-screen .print-word.is-picture-only .ws-print-word-img {
+        width: 14mm;
+        height: 14mm;
+    }
+.kk-sheet-screen #print-area.print-separate-pages .print-word.is-picture-only .ws-print-word-img {
+        width: 20mm;
+        height: 20mm;
+    }
+.kk-sheet-screen .ws-custom-img {
+        display: block;
+        max-width: 36mm;
+        max-height: 22mm;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        margin-top: 4px;
+        border-radius: 6px;
+        border: 1.5px solid #cbd5e1;
+        background: #ffffff;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+.kk-sheet-screen #print-custom-words-container {
+        display: none !important;
+    }
+.kk-sheet-screen #print-area.print-custom-words .ws-print-page1,
+    .kk-sheet-screen #print-area.print-custom-words .ws-print-bank-wrap {
+        display: none !important;
+    }
+.kk-sheet-screen #print-area.print-custom-words {
+        display: block !important;
+        min-height: auto !important;
+        padding: 12mm 13mm 14mm !important;
+    }
+.kk-sheet-screen #print-area.print-custom-words #print-custom-words-container {
+        display: block !important;
+    }
+.kk-sheet-screen .ws-custom-banner {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 12px;
+        border-bottom: 3px solid #1e293b;
+        padding-bottom: 6px;
+        margin-bottom: 10px;
+    }
+.kk-sheet-screen .ws-custom-title {
+        font-family: 'Fredoka', sans-serif;
+        font-size: 15pt;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0;
+        line-height: 1.1;
+    }
+.kk-sheet-screen .ws-custom-sub {
+        font-size: 8.5pt;
+        font-weight: 700;
+        color: #475569;
+        margin: 2px 0 0;
+    }
+.kk-sheet-screen .ws-custom-count {
+        font-family: 'Fredoka', sans-serif;
+        font-size: 9pt;
+        font-weight: 700;
+        padding: 2px 8px;
+        border: 1.5px solid #1e293b;
+        border-radius: 999px;
+        background: #dcfce7;
+        white-space: nowrap;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+.kk-sheet-screen .ws-custom-meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 2px;
+    }
+.kk-sheet-screen .ws-custom-num {
+        font-family: 'Fredoka', sans-serif;
+        font-weight: 700;
+        font-size: 8.5pt;
+        padding: 1px 6px;
+        border-radius: 5px;
+        background: #e0f2fe;
+        border: 1.5px solid #1e293b;
+        color: #0c4a6e;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+.kk-sheet-screen .ws-custom-len {
+        font-size: 8.5pt;
+        font-weight: 800;
+        color: #64748b;
+    }
+.kk-sheet-screen .ws-custom-text {
+        font-family: 'Fredoka', sans-serif;
+        font-weight: 700;
+        color: #0f172a;
+        letter-spacing: 0.04em;
+        line-height: 1.25;
+    }
+.kk-sheet-screen .ws-size-md .ws-custom-text { font-size: 13pt; }
+.kk-sheet-screen .ws-size-lg .ws-custom-text { font-size: 17pt; }
+.kk-sheet-screen .ws-size-xl .ws-custom-text { font-size: 22pt; }
+.kk-sheet-screen .ws-size-xl .ws-custom-num { font-size: 10pt; padding: 2px 8px; }
+.kk-sheet-screen .ws-size-xl .ws-custom-len { font-size: 10pt; }
+.kk-sheet-screen .ws-grass-sheet {
+        display: flex;
+        align-items: stretch;
+        border: 2.5px solid #1e293b;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+.kk-sheet-screen .ws-grass-spine {
+        width: 16mm;
+        flex-shrink: 0;
+        background: #f1f5f9;
+        border-right: 2.5px solid #1e293b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 2px;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+.kk-sheet-screen .ws-grass-spine span {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        font-family: 'Fredoka', sans-serif;
+        font-weight: 700;
+        font-size: 12pt;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #1e293b;
+    }
+.kk-sheet-screen .ws-grass-strips {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+.kk-sheet-screen .ws-grass-strip {
+        position: relative;
+        padding: 8px 12px 10px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+.kk-sheet-screen .ws-grass-strip:first-child .ws-grass-cut-line {
+        display: none;
+    }
+.kk-sheet-screen .ws-grass-cut-line {
+        position: relative;
+        border-top: 2px dashed #475569;
+        margin: -8px -12px 8px;
+        height: 0;
+    }
+.kk-sheet-screen .ws-cut-scissor {
+        width: 14px;
+        height: 14px;
+        color: #475569;
+        background: #ffffff;
+    }
+.kk-sheet-screen .ws-grass-cut-line .ws-cut-scissor {
+        position: absolute;
+        right: 8px;
+        top: -8px;
+        padding: 0 2px;
+    }
+.kk-sheet-screen .ws-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+.kk-sheet-screen .ws-size-lg .ws-cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+.kk-sheet-screen .ws-size-xl .ws-cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+.kk-sheet-screen .ws-cut-card {
+        position: relative;
+        border: 2px dashed #334155;
+        border-radius: 10px;
+        padding: 10px 12px;
+        background: #ffffff;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+.kk-sheet-screen .ws-card-scissor {
+        position: absolute;
+        top: -8px;
+        right: 10px;
+        background: #ffffff;
+        padding: 0 3px;
+        display: inline-flex;
+    }
+.kk-sheet-screen .ws-large-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 16px;
+    }
+.kk-sheet-screen .ws-size-xl .ws-large-grid {
+        grid-template-columns: 1fr;
+    }
+.kk-sheet-screen .ws-large-row {
+        padding: 6px 8px;
+        border-bottom: 1.5px dotted #cbd5e1;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+/* ===== end KK-SHEET-SCREEN-GEN ===== */
+
+.ws-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.75rem;
+    border: 2px solid #cbd5e1;
+    background: rgba(255, 255, 255, 0.75);
+    color: #475569;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.dark .ws-tab {
+    background: rgba(30, 41, 59, 0.75);
+    border-color: rgba(100, 116, 139, 0.55);
+    color: #cbd5e1;
+}
+.ws-tab.active {
+    background: #1ea7fd;
+    color: #ffffff;
+    border-color: #1e293b;
+    box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.18);
 }

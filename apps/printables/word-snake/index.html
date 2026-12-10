@@ -282,6 +282,36 @@
             background-size: 10px 10px;
         }
 
+        .wsn-tab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.45rem 0.75rem;
+            border-radius: 0.75rem;
+            border: 2px solid #cbd5e1;
+            background: rgba(255, 255, 255, 0.75);
+            color: #475569;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .dark .wsn-tab {
+            background: rgba(30, 41, 59, 0.75);
+            border-color: rgba(100, 116, 139, 0.55);
+            color: #cbd5e1;
+        }
+        .wsn-tab.active {
+            background: #1ea7fd;
+            color: #ffffff;
+            border-color: #1e293b;
+            box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.18);
+        }
+
         /* Panel Toggles (matches Crossword & Word Search) */
         .hidden-panel-mobile {
             transform: translateY(100%);
@@ -296,14 +326,14 @@
 
         @media (min-width: 768px) {
             .hidden-panel-desktop {
-                margin-left: -20rem;
+                margin-left: -50%;
                 border-right-width: 0 !important;
             }
         }
 
         @media (min-width: 1024px) {
             .hidden-panel-desktop {
-                margin-left: -340px;
+                margin-left: -50%;
             }
         }
 
@@ -770,6 +800,310 @@
     </style>
     <style id="page-style"></style>
     <script defer src="/js/analytics.js"></script>
+
+    <style id="kk-sheet-screen-css">
+    /* ===== KK-SHEET-SCREEN-GEN: on-screen worksheet preview (scoped print rules) ===== */
+    .kk-sheet-screen body::before,
+    .kk-sheet-screen body::after {
+                display: none !important;
+            }
+    .kk-sheet-screen #print-area {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 210mm !important;
+                height: 294mm !important;
+                max-height: 294mm !important;
+                padding: 13mm 14mm 14mm !important;
+                margin: 0 auto !important;
+                box-sizing: border-box !important;
+                overflow: hidden !important;
+                background: #ffffff !important;
+                color: #1e293b !important;
+                font-family: 'Nunito', sans-serif !important;
+            }
+    .kk-sheet-screen[data-orient="landscape"] #print-area {
+                width: 297mm !important;
+                height: 207mm !important;
+                max-height: 207mm !important;
+                padding: 10mm 14mm 11mm !important;
+            }
+    .kk-sheet-screen .wsn-print-page1 {
+                display: flex;
+                flex-direction: column;
+                flex: 1 1 0%;
+                min-height: 0;
+            }
+    .kk-sheet-screen .kk-print-footer-p1 {
+                display: none !important;
+            }
+    .kk-sheet-screen #print-area.print-separate-pages {
+                display: block !important;
+                height: auto !important;
+                max-height: none !important;
+                min-height: auto !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+    .kk-sheet-screen #print-area.print-separate-pages .wsn-print-page1 {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 210mm !important;
+                height: 294mm !important;
+                padding: 13mm 14mm 14mm !important;
+                box-sizing: border-box !important;
+                break-after: page;
+                page-break-after: always;
+            }
+    .kk-sheet-screen[data-orient="landscape"] #print-area.print-separate-pages .wsn-print-page1 {
+                width: 297mm !important;
+                height: 207mm !important;
+                padding: 10mm 14mm 11mm !important;
+            }
+    .kk-sheet-screen #print-area.print-separate-pages .kk-print-footer-p1 {
+                display: flex !important;
+                margin-top: auto !important;
+            }
+    .kk-sheet-screen .wsn-print-stage {
+                flex: 1 1 0%;
+                min-height: 0;
+                display: flex !important;
+                justify-content: center;
+                align-items: center;
+                width: 100%;
+                box-sizing: border-box;
+                margin: 3mm 0 3.5mm;
+                padding: 3.5mm 4.5mm;
+                border: 1.5px solid #cbd5e1;
+                border-radius: 12px;
+                background-color: #f8fafc !important;
+                background-image: radial-gradient(#cbd5e1 0.65px, transparent 0.65px) !important;
+                background-size: 4.5mm 4.5mm !important;
+                overflow: hidden;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+    .kk-sheet-screen #print-area.print-answer-key .wsn-print-stage {
+                border-color: #f9a8d4;
+                background-color: #fffafb !important;
+                background-image: radial-gradient(#f5c2d7 0.65px, transparent 0.65px) !important;
+            }
+    .kk-sheet-screen .print-separate-pages .wsn-print-stage {
+                margin: 4mm 0 4.5mm;
+                padding: 5mm;
+            }
+    .kk-sheet-screen #print-svg-container {
+                width: 100% !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                display: flex !important;
+                justify-content: center !important;
+                align-items: center !important;
+                overflow: hidden !important;
+            }
+    .kk-sheet-screen #print-svg-container svg {
+                width: 100% !important;
+                height: 100% !important;
+                max-width: 100% !important;
+                max-height: 100% !important;
+                display: block !important;
+                filter: none !important;
+            }
+    .kk-sheet-screen .wsn-print-bank-wrap {
+                flex-shrink: 0;
+                display: flex;
+                flex-direction: column;
+            }
+    .kk-sheet-screen .wsn-print-page2-header {
+                display: none;
+            }
+    .kk-sheet-screen #print-area.print-separate-pages .wsn-print-bank-wrap {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 210mm !important;
+                min-height: 294mm !important;
+                padding: 13mm 14mm 14mm !important;
+                box-sizing: border-box !important;
+                page-break-before: auto;
+                break-before: auto;
+            }
+    .kk-sheet-screen[data-orient="landscape"] #print-area.print-separate-pages .wsn-print-bank-wrap {
+                width: 297mm !important;
+                min-height: 207mm !important;
+                padding: 10mm 14mm 11mm !important;
+            }
+    .kk-sheet-screen #print-area .kk-print-brand-footer {
+                margin-top: auto !important;
+                padding-top: 5px;
+            }
+    .kk-sheet-screen .print-separate-pages .wsn-print-page2-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-end;
+                gap: 14px;
+                border-bottom: 3px solid #1e293b;
+                padding-bottom: 6px;
+                margin-bottom: 12px;
+            }
+    .kk-sheet-screen .wsn-print-page2-left {
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+                min-width: 0;
+            }
+    .kk-sheet-screen .wsn-print-page2-title {
+                font-family: 'Fredoka', sans-serif;
+                font-weight: 700;
+                font-size: 1.45rem;
+                text-transform: uppercase;
+                letter-spacing: 0.02em;
+                line-height: 1.05;
+                color: #1e293b;
+            }
+    .kk-sheet-screen .wsn-print-page2-sub {
+                font-family: 'Nunito', sans-serif;
+                font-weight: 800;
+                font-size: 0.72rem;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                color: #475569;
+            }
+    .kk-sheet-screen .wsn-page2-name-line {
+                display: flex;
+                align-items: flex-end;
+                gap: 8px;
+                min-width: 190px;
+                font-family: 'Nunito', sans-serif;
+                font-size: 0.85rem;
+                font-weight: 800;
+                color: #1e293b;
+            }
+    .kk-sheet-screen .wsn-page2-name-line .kk-line {
+                flex: 1 1 auto;
+                border-bottom: 2px solid #1e293b;
+                height: 1em;
+            }
+    .kk-sheet-screen #print-area.print-answer-key .wsn-page2-name-line {
+                display: none !important;
+            }
+    .kk-sheet-screen .wsn-print-bank-card {
+                border: 2px solid #1e293b;
+                border-radius: 10px;
+                padding: 7px 10px 8px;
+                background: #ffffff !important;
+                box-shadow: 2.5px 2.5px 0 #cbd5e1;
+                margin-bottom: 2px;
+            }
+    .kk-sheet-screen .wsn-print-bank-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                font-family: 'Fredoka', sans-serif;
+                font-size: 9.8pt;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                color: #1e293b;
+                padding: 3px 8px;
+                border-radius: 6px;
+                border: 1.5px solid #1e293b;
+                background: #dcfce7;
+                margin-bottom: 6px;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+    .kk-sheet-screen .wsn-bank-head-label {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+            }
+    .kk-sheet-screen .wsn-bank-head-icon {
+                width: 12px;
+                height: 12px;
+                flex-shrink: 0;
+            }
+    .kk-sheet-screen .wsn-bank-count {
+                font-family: 'Nunito', sans-serif;
+                font-size: 7.8pt;
+                font-weight: 800;
+                padding: 1px 6px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.8);
+                border: 1px solid #1e293b;
+                line-height: 1.2;
+            }
+    .kk-sheet-screen #print-word-bank {
+                display: grid;
+                grid-template-columns: repeat(var(--wsn-bank-cols, 4), minmax(0, 1fr));
+                gap: 4.5px 12px;
+                margin: 0;
+                padding: 0;
+                width: 100%;
+                list-style: none;
+            }
+    .kk-sheet-screen .print-word {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                font-family: 'Fredoka', sans-serif !important;
+                font-size: 10pt !important;
+                font-weight: 600 !important;
+                color: #1e293b !important;
+                letter-spacing: 0.03em;
+                margin: 0 !important;
+                break-inside: avoid;
+                list-style: none;
+            }
+    .kk-sheet-screen .print-word::before {
+                content: '';
+                flex: none;
+                width: 12px;
+                height: 12px;
+                border: 2px solid #1e293b;
+                border-radius: 3px;
+                background: #ffffff;
+            }
+    .kk-sheet-screen .wsn-print-word-img {
+                display: block;
+                width: 11mm;
+                height: 11mm;
+                object-fit: contain;
+                border-radius: 4px;
+                border: 1px solid #cbd5e1;
+                background: #ffffff;
+                flex-shrink: 0;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+    .kk-sheet-screen #print-area.wsn-bank-compact .wsn-print-word-img { width: 9mm; height: 9mm; }
+    .kk-sheet-screen #print-area.wsn-bank-dense .wsn-print-word-img { width: 7.5mm; height: 7.5mm; }
+    .kk-sheet-screen #print-area.print-separate-pages .wsn-print-word-img { width: 16mm; height: 16mm; }
+    .kk-sheet-screen .print-word.is-picture-only .wsn-print-word-img { width: 14mm; height: 14mm; }
+    .kk-sheet-screen #print-area.print-separate-pages .print-word.is-picture-only .wsn-print-word-img { width: 20mm; height: 20mm; }
+    .kk-sheet-screen .print-count-banner {
+                text-align: center;
+                font-family: 'Fredoka', sans-serif;
+                font-size: 10.5pt;
+                font-weight: 600;
+                color: #1e293b;
+                padding: 6px 10px;
+                border: 2px dashed #1e293b;
+                border-radius: 8px;
+                background: #f8fafc !important;
+            }
+    .kk-sheet-screen #print-area.wsn-bank-compact .wsn-print-bank-card { padding: 5px 8px 6px; }
+    .kk-sheet-screen #print-area.wsn-bank-compact #print-word-bank { gap: 3px 10px; }
+    .kk-sheet-screen #print-area.wsn-bank-compact .print-word { font-size: 9pt !important; }
+    .kk-sheet-screen #print-area.wsn-bank-dense .wsn-print-bank-card { padding: 4px 7px 5px; }
+    .kk-sheet-screen #print-area.wsn-bank-dense #print-word-bank { gap: 2px 8px; }
+    .kk-sheet-screen #print-area.wsn-bank-dense .print-word { font-size: 8.2pt !important; }
+    .kk-sheet-screen #print-area.wsn-bank-dense .print-word::before { width: 10px; height: 10px; border-width: 1.5px; }
+    .kk-sheet-screen #print-area.print-separate-pages .wsn-print-bank-card { padding: 11px 13px 12px; }
+    .kk-sheet-screen #print-area.print-separate-pages .wsn-print-bank-head { font-size: 10.5pt; padding: 4px 10px; margin-bottom: 10px; }
+    .kk-sheet-screen #print-area.print-separate-pages #print-word-bank { gap: 8px 16px; }
+    .kk-sheet-screen #print-area.print-separate-pages .print-word { font-size: 11pt !important; }
+    /* ===== end KK-SHEET-SCREEN-GEN ===== */
+    </style>
 </head>
 
 <body class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden text-dark dark:text-white">
@@ -782,7 +1116,7 @@
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-80 lg:w-[340px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+            class="w-full md:w-1/2 lg:w-1/2 glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
 
             <!-- Header -->
             <div class="p-4 border-b-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center transition-colors">
@@ -798,173 +1132,202 @@
                 </button>
             </div>
 
-            <!-- OPEN STUDENT VIEW -->
-            <div class="px-4 pt-3 pb-1 shrink-0">
-                <button id="btn-open-player" type="button" title="Open Student View"
-                    class="w-full btn-chunky bg-green text-dark py-2.5 rounded-xl text-sm font-black tracking-widest flex items-center justify-center gap-2 hover:brightness-105">
-                    <i data-lucide="monitor" class="w-5 h-5"></i> OPEN STUDENT VIEW
+            <!-- Library + Primary Action Row -->
+            <div class="px-4 pt-3 pb-2 space-y-2.5 shrink-0">
+                <div id="sets-library-slot" class="shrink-0"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-open-player" type="button" title="Open Student View"
+                        class="btn-chunky bg-blue text-white py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        <i data-lucide="monitor" class="w-4 h-4"></i> STUDENT VIEW
+                    </button>
+                    <button id="generate-btn" type="button"
+                        class="btn-chunky bg-green text-dark py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        <i data-lucide="waypoints" class="w-4 h-4"></i> BUILD SNAKE
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2-Tab Studio Switcher -->
+            <div class="px-4 pb-2 border-b-[1px] border-slate-300 dark:border-slate-500/40 grid grid-cols-2 gap-1.5 shrink-0" role="tablist" aria-label="Word Snake Studio Sections">
+                <button type="button" data-wsn-tab="words" role="tab" aria-selected="true" class="wsn-tab active">
+                    <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                    <span>Words &amp; Presets</span>
+                </button>
+                <button type="button" data-wsn-tab="sheet" role="tab" aria-selected="false" class="wsn-tab">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                    <span>Snake &amp; Sheet</span>
                 </button>
             </div>
 
             <!-- Scrollable Content -->
             <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-transparent">
 
-                <!-- Standardized Sets Library Control Bar -->
-                <div id="sets-library-slot" class="shrink-0"></div>
-
-                <!-- Snake Length Control -->
-                <div class="space-y-2">
-                    <div class="flex justify-between items-end">
-                        <label for="size-slider" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Snake Length</label>
-                        <output id="size-display" for="size-slider" class="font-heading text-lg text-blue">3.5 coils</output>
-                    </div>
-                    <input type="range" id="size-slider" min="1.5" max="6" step="0.5" value="3.5"
-                        class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full appearance-none cursor-pointer accent-blue border border-slate-300 dark:border-slate-500/60">
-                    <div class="flex justify-between text-[10px] font-bold text-slate-400 dark:text-slate-500">
-                        <span>SHORT (1.5)</span>
-                        <span>LONG (6)</span>
-                    </div>
-                </div>
-
-                <!-- Shape & Mechanics -->
-                <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
-                    <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Snake Shape</label>
-                    <div class="grid grid-cols-6 gap-1.5">
-                        <label class="seg col-span-2" title="A round spiral">
-                            <input type="radio" name="shape" value="circle" checked>
-                            <span class="seg-col"><i data-lucide="circle" class="w-4 h-4"></i>Circle</span>
-                        </label>
-                        <label class="seg col-span-2" title="A square spiral">
-                            <input type="radio" name="shape" value="square">
-                            <span class="seg-col"><i data-lucide="square" class="w-4 h-4"></i>Square</span>
-                        </label>
-                        <label class="seg col-span-2" title="A wide rectangular spiral">
-                            <input type="radio" name="shape" value="rectangle">
-                            <span class="seg-col"><i data-lucide="rectangle-horizontal" class="w-4 h-4"></i>Rect</span>
-                        </label>
-                        <label class="seg col-span-3" title="A long snake winding to and fro">
-                            <input type="radio" name="shape" value="long">
-                            <span class="seg-col"><i data-lucide="route" class="w-4 h-4"></i>Serpentine</span>
-                        </label>
-                        <label class="seg col-span-3" title="A new random shape every time you click Build">
-                            <input type="radio" name="shape" value="random">
-                            <span class="seg-col"><i data-lucide="shuffle" class="w-4 h-4"></i>Random Maze</span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Filler & Options -->
-                <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
-                    <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Difficulty &amp; Clues</label>
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <label class="seg" title="Random A-Z filler letters between words">
-                            <input type="radio" name="filler-mode" value="random" checked>
-                            <span>A–Z Random</span>
-                        </label>
-                        <label class="seg" title="Uses only letters from your word list so decoys blend in!">
-                            <input type="radio" name="filler-mode" value="blend">
-                            <span>Blend</span>
-                        </label>
-                        <label class="seg" title="No filler letters—words connect directly head-to-tail!">
-                            <input type="radio" name="filler-mode" value="continuous">
-                            <span>No Gaps</span>
-                        </label>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div class="grid grid-cols-2 gap-1.5">
-                            <label class="seg"><input type="radio" name="letter-case" value="upper" checked><span>ABC</span></label>
-                            <label class="seg"><input type="radio" name="letter-case" value="lower"><span>abc</span></label>
+                <!-- TAB 1: WORDS & PRESETS -->
+                <section id="wsn-panel-words" class="space-y-4">
+                    <!-- Vocabulary Input -->
+                    <div class="space-y-2 flex flex-col">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex items-center gap-2">
+                                <label for="word-input" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Vocabulary</label>
+                                <span id="capacity" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60" aria-live="polite"></span>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                                <button type="button" id="tidy-btn" title="Uppercase, strip non-letters, and deduplicate"
+                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors flex items-center gap-1">
+                                    <i data-lucide="sparkles" class="w-3 h-3"></i> Tidy
+                                </button>
+                                <button type="button" id="dedupe-btn" title="Remove duplicate words"
+                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                    Dedupe
+                                </button>
+                                <button type="button" id="clear-words-btn"
+                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                    Clear
+                                </button>
+                                <button type="button" id="bulk-import-btn"
+                                    class="btn-chunky bg-orange text-dark px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
+                                    title="Copy AI template or bulk-paste word lists">
+                                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> IMPORT
+                                </button>
+                            </div>
                         </div>
-                        <select id="bank-mode" aria-label="Word bank mode"
-                            class="w-full px-2 py-1.5 bg-white/75 dark:bg-slate-900/70 border border-slate-300 dark:border-slate-500/50 rounded-xl text-dark dark:text-slate-200 font-bold text-[11px] focus:outline-none focus:border-blue cursor-pointer">
-                            <option value="full">Full Word List</option>
-                            <option value="hints">First-Letter Hints</option>
-                            <option value="pictures">Picture Clues Only</option>
-                            <option value="count">Count Only (Hard)</option>
-                        </select>
-                    </div>
-                    <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
-                        <input type="checkbox" id="shuffle-words" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
-                        <span>Shuffle word order inside snake</span>
-                    </label>
-                </div>
+                        <textarea id="word-input" spellcheck="false"
+                            class="w-full h-36 p-3.5 bg-white/60 dark:bg-slate-900/60 text-dark dark:text-slate-200 font-mono text-sm border-[1px] border-slate-300 dark:border-slate-500/50 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
+                            placeholder="APPLE, BANANA, CHERRY, DRAGONFRUIT">APPLE, BANANA, CHERRY, DRAGONFRUIT, MANGO, ORANGE, GRAPES</textarea>
 
-                <!-- Vocabulary Input -->
-                <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40 flex flex-col">
-                    <div class="flex flex-wrap items-center justify-between gap-1.5">
-                        <label for="word-input" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Vocabulary</label>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <span id="capacity" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60" aria-live="polite"></span>
-                            <button type="button" id="dedupe-btn" title="Remove duplicate words"
-                                class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
-                                Dedupe
+                        <!-- Optional Clue Images Panel -->
+                        <div class="border border-slate-300 dark:border-slate-600/60 rounded-xl bg-white/50 dark:bg-slate-900/40 overflow-hidden">
+                            <button type="button" id="toggle-wsn-images-btn"
+                                class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors">
+                                <span class="flex items-center gap-1.5">
+                                    <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
+                                    <span>Clue Images</span>
+                                    <span id="wsn-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue text-[10px] font-extrabold">0</span>
+                                </span>
+                                <i data-lucide="chevron-down" id="wsn-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
                             </button>
-                            <button type="button" id="clear-words-btn"
-                                class="text-[10px] bg-white dark:bg-slate-800 hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
-                                Clear
-                            </button>
-                            <button type="button" id="bulk-import-btn"
-                                class="btn-chunky bg-orange text-dark px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
-                                title="Copy AI template or bulk-paste word lists">
-                                <i data-lucide="file-up" class="w-3.5 h-3.5"></i> IMPORT
-                            </button>
+                            <div id="wsn-images-panel" class="hidden border-t border-slate-200 dark:border-slate-700/60 p-2 space-y-1.5 max-h-44 overflow-y-auto">
+                                <div id="wsn-images-list" class="space-y-1.5"></div>
+                            </div>
                         </div>
                     </div>
-                    <textarea id="word-input" spellcheck="false"
-                        class="w-full h-28 p-3.5 bg-white/60 dark:bg-slate-900/60 text-dark dark:text-slate-200 font-mono text-sm border-[1px] border-slate-300 dark:border-slate-500/50 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
-                        placeholder="APPLE, BANANA, CHERRY, DRAGONFRUIT">APPLE, BANANA, CHERRY, DRAGONFRUIT, MANGO, ORANGE, GRAPES</textarea>
 
-                    <!-- Optional Clue Images Panel -->
-                    <div class="border border-slate-300 dark:border-slate-600/60 rounded-xl bg-white/50 dark:bg-slate-900/40 overflow-hidden">
-                        <button type="button" id="toggle-wsn-images-btn"
-                            class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors">
-                            <span class="flex items-center gap-1.5">
-                                <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
-                                <span>Clue Images</span>
-                                <span id="wsn-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue text-[10px] font-extrabold">0</span>
-                            </span>
-                            <i data-lucide="chevron-down" id="wsn-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
-                        </button>
-                        <div id="wsn-images-panel" class="hidden border-t border-slate-200 dark:border-slate-700/60 p-2 space-y-1.5 max-h-44 overflow-y-auto">
-                            <div id="wsn-images-list" class="space-y-1.5"></div>
+                    <!-- Inline message -->
+                    <p id="status" role="status" aria-live="polite"
+                        class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40"></p>
+
+                    <!-- Starter Presets (Quick + CEFR) -->
+                    <details class="pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40" open>
+                        <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest select-none">
+                            <span>Starter Presets</span>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                        </summary>
+                        <div class="mt-2.5 space-y-2.5">
+                            <div class="flex gap-1.5 flex-wrap">
+                                <button type="button" data-preset="fruits" data-title="Fruit Market"
+                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Fruits</button>
+                                <button type="button" data-preset="animals" data-title="Wild Animals"
+                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Animals</button>
+                                <button type="button" data-preset="verbs" data-title="Action Verbs"
+                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Verbs</button>
+                                <button type="button" data-preset="jobs" data-title="Jobs Around Town"
+                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Jobs</button>
+                            </div>
+                            <div id="wsn-presets-slot"></div>
+                        </div>
+                    </details>
+                </section>
+
+                <!-- TAB 2: SNAKE & SHEET -->
+                <section id="wsn-panel-sheet" class="hidden space-y-4">
+                    <!-- Snake Length Control -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-end">
+                            <label for="size-slider" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Snake Length</label>
+                            <output id="size-display" for="size-slider" class="font-heading text-lg text-blue">3.5 coils</output>
+                        </div>
+                        <input type="range" id="size-slider" min="1.5" max="6" step="0.5" value="3.5"
+                            class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full appearance-none cursor-pointer accent-blue border border-slate-300 dark:border-slate-500/60">
+                        <div class="flex justify-between text-[10px] font-bold text-slate-400 dark:text-slate-500">
+                            <span>SHORT (1.5)</span>
+                            <span>LONG (6)</span>
                         </div>
                     </div>
-                </div>
 
-                <!-- Inline message -->
-                <p id="status" role="status" aria-live="polite"
-                    class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40"></p>
-
-                <!-- Generate Button -->
-                <button id="generate-btn" type="button"
-                    class="w-full btn-chunky bg-green text-dark py-2.5 rounded-xl text-lg tracking-wide flex items-center justify-center gap-2 hover:brightness-105">
-                    <i data-lucide="waypoints" class="w-5 h-5"></i> BUILD SNAKE
-                </button>
-
-                <!-- Handout Header -->
-                <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
-                    <label for="custom-title" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Handout Header</label>
-                    <input id="custom-title" type="text" value="Word Snake" placeholder="Worksheet Title"
-                        class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
-                    <input id="custom-subtitle" type="text" value="Circle the hidden words along the snake from head to tail and tick them off below." placeholder="Student instructions..."
-                        class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-semibold text-xs focus:outline-none focus:border-blue" />
-                </div>
-
-                <!-- Starter Presets (Quick + CEFR) -->
-                <div class="pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40 space-y-2.5">
-                    <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Starter Presets</label>
-                    <div class="flex gap-1.5 flex-wrap">
-                        <button type="button" data-preset="fruits" data-title="Fruit Market"
-                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Fruits</button>
-                        <button type="button" data-preset="animals" data-title="Wild Animals"
-                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Animals</button>
-                        <button type="button" data-preset="verbs" data-title="Action Verbs"
-                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Verbs</button>
-                        <button type="button" data-preset="jobs" data-title="Jobs Around Town"
-                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Jobs</button>
+                    <!-- Shape & Mechanics -->
+                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
+                        <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Snake Shape</label>
+                        <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                            <label class="seg" title="A round spiral">
+                                <input type="radio" name="shape" value="circle" checked>
+                                <span class="seg-col"><i data-lucide="circle" class="w-4 h-4"></i>Circle</span>
+                            </label>
+                            <label class="seg" title="A square spiral">
+                                <input type="radio" name="shape" value="square">
+                                <span class="seg-col"><i data-lucide="square" class="w-4 h-4"></i>Square</span>
+                            </label>
+                            <label class="seg" title="A wide rectangular spiral">
+                                <input type="radio" name="shape" value="rectangle">
+                                <span class="seg-col"><i data-lucide="rectangle-horizontal" class="w-4 h-4"></i>Rect</span>
+                            </label>
+                            <label class="seg" title="A long snake winding to and fro">
+                                <input type="radio" name="shape" value="long">
+                                <span class="seg-col"><i data-lucide="route" class="w-4 h-4"></i>Serpentine</span>
+                            </label>
+                            <label class="seg col-span-2 sm:col-span-1" title="A new random shape every time you click Build">
+                                <input type="radio" name="shape" value="random">
+                                <span class="seg-col"><i data-lucide="shuffle" class="w-4 h-4"></i>Random</span>
+                            </label>
+                        </div>
                     </div>
-                    <div id="wsn-presets-slot"></div>
-                </div>
+
+                    <!-- Filler & Options -->
+                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
+                        <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Difficulty &amp; Clues</label>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <label class="seg" title="Random A-Z filler letters between words">
+                                <input type="radio" name="filler-mode" value="random" checked>
+                                <span>A–Z Random</span>
+                            </label>
+                            <label class="seg" title="Uses only letters from your word list so decoys blend in!">
+                                <input type="radio" name="filler-mode" value="blend">
+                                <span>Blend</span>
+                            </label>
+                            <label class="seg" title="No filler letters—words connect directly head-to-tail!">
+                                <input type="radio" name="filler-mode" value="continuous">
+                                <span>No Gaps</span>
+                            </label>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <label class="seg"><input type="radio" name="letter-case" value="upper" checked><span>ABC</span></label>
+                                <label class="seg"><input type="radio" name="letter-case" value="lower"><span>abc</span></label>
+                            </div>
+                            <select id="bank-mode" aria-label="Word bank mode"
+                                class="w-full px-2 py-1.5 bg-white/75 dark:bg-slate-900/70 border border-slate-300 dark:border-slate-500/50 rounded-xl text-dark dark:text-slate-200 font-bold text-[11px] focus:outline-none focus:border-blue cursor-pointer">
+                                <option value="full">Full Word List</option>
+                                <option value="hints">First-Letter Hints</option>
+                                <option value="pictures">Picture Clues Only</option>
+                                <option value="count">Count Only (Hard)</option>
+                            </select>
+                        </div>
+                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
+                            <input type="checkbox" id="shuffle-words" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
+                            <span>Shuffle word order inside snake</span>
+                        </label>
+                    </div>
+
+                    <!-- Handout Header -->
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
+                        <label for="custom-title" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Handout Header</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input id="custom-title" type="text" value="Word Snake" placeholder="Worksheet Title"
+                                class="w-full px-3 py-2 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
+                            <input id="custom-subtitle" type="text" value="Circle the hidden words along the snake from head to tail and tick them off below." placeholder="Student instructions..."
+                                class="w-full px-3 py-2 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-semibold text-xs focus:outline-none focus:border-blue" />
+                        </div>
+                    </div>
+                </section>
 
             </div>
 
@@ -1079,7 +1442,18 @@
                 </ul>
             </div>
 
-        </main>
+        
+        <!-- WORKSHEET / GAME VIEW SWITCH -->
+        <div id="view-switch" data-app="word-snake" role="group" aria-label="Worksheet or Game view">
+            <button type="button" data-view="worksheet" class="vs-btn" aria-pressed="true"><i data-lucide="file-text"></i> Worksheet</button>
+            <button type="button" data-view="game" class="vs-btn" aria-pressed="false"><i data-lucide="gamepad-2"></i> Game</button>
+        </div>
+
+        <!-- A4 WORKSHEET PREVIEW (live print layout) -->
+        <div id="worksheet-view" class="kk-sheet-screen">
+            <div id="sheet-viewport"><div id="sheet-scaled"></div></div>
+        </div>
+    </main>
     </div>
 
     <!-- HOW TO USE / HELP MODAL -->
@@ -2305,8 +2679,35 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 broadcastFullState();
             });
             el.shuffleWords?.addEventListener('change', () => generate(true));
-            el.customTitle?.addEventListener('input', persistState);
-            el.customSubtitle?.addEventListener('input', persistState);
+            el.customTitle?.addEventListener('input', () => { persistState(); preparePrintVersion(false); });
+            el.customSubtitle?.addEventListener('input', () => { persistState(); preparePrintVersion(false); });
+
+            document.querySelectorAll('[data-wsn-tab]').forEach((tabBtn) => {
+                tabBtn.addEventListener('click', () => {
+                    const target = tabBtn.dataset.wsnTab;
+                    document.querySelectorAll('[data-wsn-tab]').forEach((btn) => {
+                        const on = btn.dataset.wsnTab === target;
+                        btn.classList.toggle('active', on);
+                        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+                    });
+                    document.getElementById('wsn-panel-words')?.classList.toggle('hidden', target !== 'words');
+                    document.getElementById('wsn-panel-sheet')?.classList.toggle('hidden', target !== 'sheet');
+                    Sound.click();
+                });
+            });
+
+            document.getElementById('tidy-btn')?.addEventListener('click', () => {
+                if (!el.wordInput) return;
+                const items = el.wordInput.value
+                    .split(/[\n,]+/)
+                    .map(s => s.trim().toUpperCase().replace(/[^A-Z]/g, ''))
+                    .filter(Boolean);
+                el.wordInput.value = Array.from(new Set(items)).join(', ');
+                updateCapacity();
+                renderWordImagesPanel();
+                persistState();
+                Sound.click();
+            });
 
             document.querySelectorAll('input[name="page-orient"]').forEach((r) => r.addEventListener('change', () => {
                 applyPage();
@@ -2681,6 +3082,7 @@ CRAYON`,
             })();
         })();
     </script>
+    <script src="../../../components/worksheet-view.js"></script>
 </body>
 
 </html>

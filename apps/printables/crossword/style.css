@@ -281,6 +281,29 @@
             background: rgba(148, 163, 184, 0.8);
         }
 
+        /* Presets collapsible section */
+        .cw-presets-summary::-webkit-details-marker {
+            display: none;
+        }
+
+        details[open] > .cw-presets-summary .cw-presets-chevron {
+            transform: rotate(180deg);
+        }
+
+        /* Grid-only print mode: hide clues, let the grid fill the page.
+           Applies both on-screen (.kk-sheet-screen) and in @media print. */
+        #print-area.print-grid-only .cw-print-clues-wrap {
+            display: none !important;
+        }
+
+        #print-area.print-grid-only .cw-print-page1 {
+            flex: 1 1 auto;
+        }
+
+        #print-area.print-grid-only .cw-print-stage {
+            flex: 1 1 auto;
+        }
+
         /* Mobile Panel Toggle */
         .hidden-panel-mobile {
             transform: translateY(100%);
@@ -289,14 +312,14 @@
 
         @media (min-width: 768px) {
             .hidden-panel-desktop {
-                margin-left: -20rem;
+                margin-left: -50%;
                 border-right-width: 0 !important;
             }
         }
 
         @media (min-width: 1024px) {
             .hidden-panel-desktop {
-                margin-left: -340px;
+                margin-left: -50%;
             }
         }
 
@@ -940,3 +963,629 @@
                 page-break-inside: avoid;
             }
         }
+/* ===== KK-SHEET-SCREEN-GEN: on-screen worksheet preview (scoped print rules) ===== */
+.kk-sheet-screen body::before,
+    .kk-sheet-screen body::after {
+                display: none !important;
+            }
+.kk-sheet-screen #print-area {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 210mm !important;
+                min-height: 294mm !important;
+                padding: 13mm 14mm 14mm !important;
+                margin: 0 auto !important;
+                box-sizing: border-box !important;
+                color: #1e293b !important;
+                background: #ffffff !important;
+                font-family: 'Nunito', sans-serif !important;
+            }
+.kk-sheet-screen .cw-print-page1 {
+                display: flex;
+                flex-direction: column;
+            }
+.kk-sheet-screen .kk-print-footer-p1 {
+                display: none !important;
+            }
+.kk-sheet-screen #print-area.print-separate-pages {
+                display: block !important;
+                min-height: auto !important;
+                padding: 0 !important;
+            }
+.kk-sheet-screen #print-area.print-separate-pages .cw-print-page1 {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 210mm !important;
+                min-height: 294mm !important;
+                padding: 13mm 14mm 14mm !important;
+                box-sizing: border-box !important;
+                break-after: page;
+                page-break-after: always;
+            }
+.kk-sheet-screen #print-area.print-separate-pages .kk-print-footer-p1 {
+                display: flex !important;
+                margin-top: auto !important;
+            }
+.kk-sheet-screen .cw-print-stage {
+                display: flex !important;
+                justify-content: center;
+                align-items: center;
+                width: 100%;
+                box-sizing: border-box;
+                margin: 3.5mm 0 4mm;
+                padding: 3.5mm 4.5mm;
+                border: 1.5px solid #cbd5e1;
+                border-radius: 12px;
+                background-color: #f8fafc !important;
+                background-image: radial-gradient(#cbd5e1 0.65px, transparent 0.65px) !important;
+                background-size: 4.5mm 4.5mm !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+.kk-sheet-screen #print-area.print-answer-key .cw-print-stage {
+                border-color: #f9a8d4;
+                background-color: #fffafb !important;
+                background-image: radial-gradient(#f5c2d7 0.65px, transparent 0.65px) !important;
+            }
+.kk-sheet-screen .print-separate-pages .cw-print-stage {
+                flex: 1 1 auto;
+                margin: 4.5mm 0 5mm;
+                padding: 5mm;
+            }
+.kk-sheet-screen #print-grid-container {
+                display: flex !important;
+                justify-content: center;
+                align-items: center;
+                width: 100%;
+            }
+.kk-sheet-screen .cw-print-svg {
+                display: block !important;
+                max-width: 100% !important;
+                overflow: visible !important;
+                shape-rendering: geometricPrecision;
+            }
+.kk-sheet-screen .cw-print-clues-wrap {
+                flex: 1 1 auto;
+                display: flex;
+                flex-direction: column;
+            }
+.kk-sheet-screen .cw-print-page2-header {
+                display: none;
+            }
+.kk-sheet-screen #print-area.print-separate-pages .cw-print-clues-wrap {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 210mm !important;
+                min-height: 294mm !important;
+                padding: 13mm 14mm 14mm !important;
+                box-sizing: border-box !important;
+                break-before: auto;
+                page-break-before: auto;
+                margin-top: 0 !important;
+            }
+.kk-sheet-screen #print-area .kk-print-brand-footer {
+                margin-top: auto !important;
+                padding-top: 5px;
+            }
+.kk-sheet-screen .print-separate-pages .cw-print-page2-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-end;
+                gap: 14px;
+                border-bottom: 3px solid #1e293b;
+                padding-bottom: 6px;
+                margin-bottom: 12px;
+            }
+.kk-sheet-screen .cw-print-page2-left {
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+                min-width: 0;
+            }
+.kk-sheet-screen .cw-print-page2-title {
+                font-family: 'Fredoka', sans-serif;
+                font-weight: 700;
+                font-size: 1.45rem;
+                text-transform: uppercase;
+                letter-spacing: 0.02em;
+                line-height: 1.05;
+                color: #1e293b;
+            }
+.kk-sheet-screen .cw-print-page2-sub {
+                font-family: 'Nunito', sans-serif;
+                font-weight: 800;
+                font-size: 0.72rem;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                color: #475569;
+            }
+.kk-sheet-screen .cw-page2-name-line {
+                display: flex;
+                align-items: flex-end;
+                gap: 8px;
+                min-width: 190px;
+                font-family: 'Nunito', sans-serif;
+                font-size: 0.85rem;
+                font-weight: 800;
+                color: #1e293b;
+            }
+.kk-sheet-screen .cw-page2-name-line .kk-line {
+                flex: 1 1 auto;
+                border-bottom: 2px solid #1e293b;
+                height: 1em;
+            }
+.kk-sheet-screen #print-area.print-answer-key .cw-page2-name-line {
+                display: none !important;
+            }
+.kk-sheet-screen .cw-print-clues-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+                margin-top: 2px;
+                align-items: start;
+            }
+.kk-sheet-screen .cw-clue-card {
+                border: 2px solid #1e293b;
+                border-radius: 10px;
+                padding: 8px 10px 9px;
+                background: #ffffff;
+                box-shadow: 2.5px 2.5px 0 #cbd5e1;
+            }
+.kk-sheet-screen .cw-clue-card-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                font-family: 'Fredoka', sans-serif;
+                font-size: 9.8pt;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                color: #1e293b;
+                padding: 3.5px 8px;
+                border-radius: 6px;
+                border: 1.5px solid #1e293b;
+                margin-bottom: 6px;
+                break-after: avoid;
+                page-break-after: avoid;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+.kk-sheet-screen .cw-clue-head-label {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+            }
+.kk-sheet-screen .cw-clue-head-icon {
+                width: 12px;
+                height: 12px;
+                flex-shrink: 0;
+            }
+.kk-sheet-screen .cw-clue-count {
+                font-family: 'Nunito', sans-serif;
+                font-size: 7.8pt;
+                font-weight: 800;
+                padding: 1px 6px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.78);
+                border: 1px solid #1e293b;
+                line-height: 1.2;
+            }
+.kk-sheet-screen .cw-head-across { background: #e0f2fe; }
+.kk-sheet-screen .cw-head-down { background: #ffe4ee; }
+.kk-sheet-screen .print-clue {
+                display: flex;
+                align-items: flex-start;
+                gap: 6px;
+                font-family: 'Nunito', sans-serif !important;
+                font-size: 9.2pt !important;
+                line-height: 1.38 !important;
+                padding-bottom: 3.5px;
+                margin-bottom: 3.5px;
+                border-bottom: 0.75px dotted #e2e8f0;
+                color: #1e293b !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+.kk-sheet-screen .print-clue:last-child {
+                border-bottom: none;
+                padding-bottom: 0;
+                margin-bottom: 0;
+            }
+.kk-sheet-screen .print-clue-num {
+                min-width: 19px;
+                text-align: right;
+                font-weight: 800;
+                font-variant-numeric: tabular-nums;
+                color: #0f172a;
+                flex-shrink: 0;
+            }
+.kk-sheet-screen .print-clue-body {
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+.kk-sheet-screen .cw-print-clue-img {
+                display: block;
+                max-width: 26mm;
+                max-height: 16mm;
+                width: auto;
+                height: auto;
+                object-fit: contain;
+                margin-top: 2px;
+                margin-bottom: 2px;
+                border-radius: 4px;
+                border: 1px solid #cbd5e1;
+                background: #ffffff;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+.kk-sheet-screen .print-clue-len {
+                color: #64748b;
+                font-weight: 700;
+                font-size: 7.8pt;
+                white-space: nowrap;
+                margin-left: 2px;
+            }
+.kk-sheet-screen .print-clue-ans {
+                display: none;
+            }
+.kk-sheet-screen #print-area.print-answer-key .print-clue-ans {
+                display: inline-block;
+                font-family: 'Fredoka', sans-serif;
+                font-size: 7.8pt;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                color: #9d174d;
+                background: #fce7f3;
+                border: 1px solid #f9a8d4;
+                border-radius: 4px;
+                padding: 0 4.5px;
+                margin-left: 5px;
+                line-height: 1.25;
+                white-space: nowrap;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+.kk-sheet-screen #print-area.cw-clues-compact .cw-clue-card {
+                padding: 6px 8px 7px;
+            }
+.kk-sheet-screen #print-area.cw-clues-compact .cw-clue-card-head {
+                font-size: 9pt;
+                padding: 2.5px 7px;
+                margin-bottom: 5px;
+            }
+.kk-sheet-screen #print-area.cw-clues-compact .print-clue {
+                font-size: 8.4pt !important;
+                line-height: 1.3 !important;
+                padding-bottom: 2.5px;
+                margin-bottom: 2.5px;
+            }
+.kk-sheet-screen #print-area.cw-clues-compact .cw-print-clue-img {
+                max-height: 12.5mm;
+                max-width: 22mm;
+            }
+.kk-sheet-screen #print-area.cw-clues-dense .cw-clue-card {
+                padding: 5px 7px 6px;
+            }
+.kk-sheet-screen #print-area.cw-clues-dense .cw-clue-card-head {
+                font-size: 8.5pt;
+                padding: 2px 6px;
+                margin-bottom: 4px;
+            }
+.kk-sheet-screen #print-area.cw-clues-dense .print-clue {
+                font-size: 7.8pt !important;
+                line-height: 1.24 !important;
+                padding-bottom: 1.5px;
+                margin-bottom: 1.5px;
+            }
+.kk-sheet-screen #print-area.cw-clues-dense .cw-print-clue-img {
+                max-height: 9.5mm;
+                max-width: 18mm;
+            }
+.kk-sheet-screen #print-area.print-separate-pages:not(.cw-clues-compact):not(.cw-clues-dense) .cw-print-clues-grid {
+                gap: 14px;
+            }
+.kk-sheet-screen #print-area.print-separate-pages:not(.cw-clues-compact):not(.cw-clues-dense) .cw-clue-card {
+                padding: 10px 12px 11px;
+            }
+.kk-sheet-screen #print-area.print-separate-pages:not(.cw-clues-compact):not(.cw-clues-dense) .cw-clue-card-head {
+                font-size: 10.5pt;
+                padding: 4px 10px;
+                margin-bottom: 8px;
+            }
+.kk-sheet-screen #print-area.print-separate-pages:not(.cw-clues-compact):not(.cw-clues-dense) .print-clue {
+                font-size: 10.2pt !important;
+                line-height: 1.45 !important;
+                padding-bottom: 5px;
+                margin-bottom: 5px;
+            }
+.kk-sheet-screen #print-area.print-separate-pages .cw-print-clue-img {
+                max-height: 22mm;
+                max-width: 34mm;
+            }
+.kk-sheet-screen #print-area.print-separate-pages:not(.cw-clues-compact):not(.cw-clues-dense) .print-clue-num {
+                min-width: 22px;
+            }
+.kk-sheet-screen #print-area.print-separate-pages:not(.cw-clues-compact):not(.cw-clues-dense) .print-clue-len {
+                font-size: 8.5pt;
+            }
+.kk-sheet-screen #print-custom-clues-container {
+                display: none !important;
+            }
+.kk-sheet-screen #print-area.print-custom-clues .cw-print-page1,
+    .kk-sheet-screen #print-area.print-custom-clues .cw-print-clues-wrap {
+                display: none !important;
+            }
+.kk-sheet-screen #print-area.print-custom-clues {
+                display: block !important;
+                min-height: auto !important;
+                padding: 12mm 13mm 14mm !important;
+            }
+.kk-sheet-screen #print-area.print-custom-clues #print-custom-clues-container {
+                display: block !important;
+            }
+.kk-sheet-screen .cw-custom-banner {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-end;
+                gap: 12px;
+                border-bottom: 3px solid #1e293b;
+                padding-bottom: 6px;
+                margin-bottom: 10px;
+            }
+.kk-sheet-screen .cw-custom-title {
+                font-family: 'Fredoka', sans-serif;
+                font-size: 15pt;
+                font-weight: 700;
+                color: #0f172a;
+                margin: 0;
+                line-height: 1.1;
+            }
+.kk-sheet-screen .cw-custom-sub {
+                font-size: 8.5pt;
+                font-weight: 700;
+                color: #475569;
+                margin: 2px 0 0;
+            }
+.kk-sheet-screen .cw-custom-count {
+                font-family: 'Fredoka', sans-serif;
+                font-size: 9pt;
+                font-weight: 700;
+                padding: 2px 8px;
+                border: 1.5px solid #1e293b;
+                border-radius: 999px;
+                background: #f1f5f9;
+                white-space: nowrap;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+.kk-sheet-screen .cw-custom-meta {
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-bottom: 3px;
+            }
+.kk-sheet-screen .cw-custom-badge {
+                font-family: 'Fredoka', sans-serif;
+                font-weight: 700;
+                font-size: 8.5pt;
+                padding: 1.5px 7px;
+                border-radius: 6px;
+                border: 1.5px solid #1e293b;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+.kk-sheet-screen .cw-custom-badge.is-across { background: #e0f2fe; color: #0c4a6e; }
+.kk-sheet-screen .cw-custom-badge.is-down { background: #ffe4ee; color: #881337; }
+.kk-sheet-screen .cw-custom-len {
+                font-size: 8.5pt;
+                font-weight: 800;
+                color: #64748b;
+            }
+.kk-sheet-screen .cw-custom-ans {
+                font-family: 'Fredoka', sans-serif;
+                font-size: 9pt;
+                font-weight: 700;
+                text-transform: uppercase;
+                padding: 1px 6px;
+                border-radius: 4px;
+                background: #dcfce7;
+                border: 1px solid #16a34a;
+                color: #14532d;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+.kk-sheet-screen .cw-custom-text {
+                font-family: 'Nunito', sans-serif;
+                font-weight: 800;
+                color: #0f172a;
+                line-height: 1.3;
+            }
+.kk-sheet-screen .cw-custom-img {
+                display: block;
+                max-width: 42mm;
+                max-height: 24mm;
+                width: auto;
+                height: auto;
+                object-fit: contain;
+                margin-top: 4px;
+                margin-bottom: 4px;
+                border-radius: 6px;
+                border: 1.5px solid #cbd5e1;
+                background: #ffffff;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+.kk-sheet-screen .cw-size-md .cw-custom-text { font-size: 12pt; }
+.kk-sheet-screen .cw-size-lg .cw-custom-text { font-size: 15.5pt; }
+.kk-sheet-screen .cw-size-xl .cw-custom-text { font-size: 20pt; line-height: 1.25; }
+.kk-sheet-screen .cw-size-xl .cw-custom-badge { font-size: 10pt; padding: 2px 9px; }
+.kk-sheet-screen .cw-size-xl .cw-custom-len { font-size: 10pt; }
+.kk-sheet-screen .cw-grass-sheet {
+                display: flex;
+                align-items: stretch;
+                border: 2.5px solid #1e293b;
+                border-radius: 8px;
+                overflow: hidden;
+            }
+.kk-sheet-screen .cw-grass-spine {
+                width: 16mm;
+                flex-shrink: 0;
+                background: #f1f5f9;
+                border-right: 2.5px solid #1e293b;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 6px 2px;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+.kk-sheet-screen .cw-grass-spine span {
+                writing-mode: vertical-rl;
+                transform: rotate(180deg);
+                font-family: 'Fredoka', sans-serif;
+                font-weight: 700;
+                font-size: 12pt;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+                color: #1e293b;
+            }
+.kk-sheet-screen .cw-grass-strips {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+            }
+.kk-sheet-screen .cw-grass-strip {
+                position: relative;
+                padding: 8px 12px 10px;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+.kk-sheet-screen .cw-grass-strip:first-child .cw-grass-cut-line {
+                display: none;
+            }
+.kk-sheet-screen .cw-grass-cut-line {
+                position: relative;
+                border-top: 2px dashed #475569;
+                margin: -8px -12px 8px;
+                height: 0;
+            }
+.kk-sheet-screen .cw-cut-scissor {
+                width: 14px;
+                height: 14px;
+                color: #475569;
+                background: #ffffff;
+            }
+.kk-sheet-screen .cw-grass-cut-line .cw-cut-scissor {
+                position: absolute;
+                right: 8px;
+                top: -8px;
+                padding: 0 2px;
+            }
+.kk-sheet-screen .cw-cards-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+.kk-sheet-screen .cw-size-xl .cw-cards-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+.kk-sheet-screen .cw-cut-card {
+                position: relative;
+                border: 2px dashed #334155;
+                border-radius: 10px;
+                padding: 10px 12px;
+                background: #ffffff;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+.kk-sheet-screen .cw-card-scissor {
+                position: absolute;
+                top: -8px;
+                right: 10px;
+                background: #ffffff;
+                padding: 0 3px;
+                display: inline-flex;
+            }
+.kk-sheet-screen .cw-large-cols {
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+.kk-sheet-screen .cw-large-row {
+                padding: 6px 8px;
+                border-bottom: 1.5px dotted #cbd5e1;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+/* ===== end KK-SHEET-SCREEN-GEN ===== */
+
+.cw-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.75rem;
+    border: 2px solid #cbd5e1;
+    background: rgba(255, 255, 255, 0.75);
+    color: #475569;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.dark .cw-tab {
+    background: rgba(30, 41, 59, 0.75);
+    border-color: rgba(100, 116, 139, 0.55);
+    color: #cbd5e1;
+}
+.cw-tab.active {
+    background: #1ea7fd;
+    color: #ffffff;
+    border-color: #1e293b;
+    box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.18);
+}
+
+.cw-print-word-bank {
+    margin-top: 6px;
+    padding: 6px 10px;
+    border: 2px solid #1e293b;
+    border-radius: 8px;
+    background: #f8fafc;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 8.8pt;
+    color: #1e293b;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+.cw-print-word-bank.hidden {
+    display: none !important;
+}
+.cw-print-bank-label {
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 7.8pt;
+    letter-spacing: 0.06em;
+    color: #475569;
+    margin-right: 2px;
+}
+.cw-print-bank-chip {
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+}

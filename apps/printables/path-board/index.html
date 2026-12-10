@@ -235,15 +235,44 @@
             background-size: 12px 12px;
         }
 
+        .pb-tab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.45rem 0.75rem;
+            border-radius: 0.75rem;
+            border: 2px solid #1e293b;
+            background: #f8fafc;
+            color: #475569;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .dark .pb-tab {
+            background: #1e293b;
+            border-color: #64748b;
+            color: #cbd5e1;
+        }
+        .pb-tab.active {
+            background: #1ea7fd;
+            color: #ffffff;
+            box-shadow: 2px 2px 0 #1e293b;
+        }
+
         /* Panel Toggles */
         @media (max-width: 767px) {
             .hidden-panel-mobile { display: none !important; }
         }
         @media (min-width: 768px) {
-            .hidden-panel-desktop { margin-left: -20rem; border-right-width: 0 !important; }
+            .hidden-panel-desktop { margin-left: -50%; border-right-width: 0 !important; }
         }
         @media (min-width: 1024px) {
-            .hidden-panel-desktop { margin-left: -24rem; }
+            .hidden-panel-desktop { margin-left: -50%; }
         }
 
         .canvas-dots {
@@ -493,6 +522,134 @@
     </style>
     <style id="page-style"></style>
   <script defer src="/js/analytics.js"></script>
+
+    <style id="kk-sheet-screen-css">
+    /* ===== KK-SHEET-SCREEN-GEN: on-screen worksheet preview (scoped print rules) ===== */
+    .kk-sheet-screen #print-area {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 297mm !important;
+                height: 210mm !important;
+                max-width: 297mm !important;
+                max-height: 210mm !important;
+                padding: 9mm 12mm !important;
+                margin: 0 auto !important;
+                box-sizing: border-box !important;
+                overflow: hidden !important;
+                background: #fff !important;
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+            }
+    .kk-sheet-screen[data-orient="portrait"] #print-area {
+                width: 210mm !important;
+                height: 297mm !important;
+                max-width: 210mm !important;
+                max-height: 297mm !important;
+                padding: 11mm 12mm !important;
+            }
+    .kk-sheet-screen #print-area .tile-bg-normal { fill: #ffffff !important; }
+    .kk-sheet-screen #print-area .tile-bg-start { fill: #00d063 !important; }
+    .kk-sheet-screen #print-area .tile-bg-finish { fill: #ff4785 !important; }
+    .kk-sheet-screen #print-area .tile-bg-bonus { fill: #FEF08A !important; }
+    .kk-sheet-screen #print-area .tile-bg-back { fill: #FED7AA !important; }
+    .kk-sheet-screen #print-area .tile-bg-skip { fill: #DBEAFE !important; }
+    .kk-sheet-screen #print-area .tile-text { fill: #1e293b !important; }
+    .kk-sheet-screen #print-area .tile-text-light { fill: #ffffff !important; }
+    .kk-sheet-screen #print-area .tile-text-special { fill: #1e293b !important; }
+    .kk-sheet-screen #print-area .tile-rect { stroke: #1e293b !important; }
+    .kk-sheet-screen #print-area .tile-shadow { opacity: 0.22 !important; }
+    .kk-sheet-screen #print-area .track-line { stroke: #1e293b !important; opacity: 0.25 !important; }
+    .kk-sheet-screen #print-area .tile-num { fill: #64748b !important; }
+    .kk-sheet-screen #print-area .player-token { display: none !important; }
+    .kk-sheet-screen .print-header {
+                flex-shrink: 0;
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-end;
+                border-bottom: 4px solid #1e293b;
+                padding-bottom: 6px;
+                margin-bottom: 8px;
+            }
+    .kk-sheet-screen .print-title h1 {
+                font-family: 'Fredoka', sans-serif;
+                font-size: 2rem;
+                text-transform: uppercase;
+                line-height: 1;
+                margin: 0;
+            }
+    .kk-sheet-screen .print-title p {
+                font-family: 'Nunito', sans-serif;
+                font-size: 0.85rem;
+                font-weight: 800;
+                color: #475569;
+                margin: 4px 0 0;
+            }
+    .kk-sheet-screen .print-meta {
+                display: flex;
+                gap: 16px;
+                font-family: 'Nunito', sans-serif;
+                font-size: 0.9rem;
+                font-weight: 700;
+            }
+    .kk-sheet-screen .meta-line { display: flex; align-items: flex-end; min-width: 140px; }
+    .kk-sheet-screen .meta-line span:last-child { flex-grow: 1; margin-left: 8px; border-bottom: 2px solid #1e293b; }
+    .kk-sheet-screen #print-svg-container {
+                flex: 1 1 0% !important;
+                min-height: 0 !important;
+                width: 100% !important;
+                display: flex !important;
+                justify-content: center !important;
+                align-items: center !important;
+                overflow: hidden !important;
+            }
+    .kk-sheet-screen #print-svg-container svg {
+                width: 100% !important;
+                height: 100% !important;
+                max-width: 100% !important;
+                max-height: 100% !important;
+                display: block !important;
+            }
+    .kk-sheet-screen #print-footer {
+                flex-shrink: 0;
+                margin-top: 6px;
+                padding-top: 6px;
+                border-top: 2px dashed #cbd5e1;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+                font-family: 'Nunito', sans-serif;
+                font-size: 9pt;
+                font-weight: 700;
+                color: #334155;
+            }
+    .kk-sheet-screen .print-tokens {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                flex-shrink: 0;
+            }
+    .kk-sheet-screen .print-cut-token {
+                width: 22px;
+                height: 22px;
+                border-radius: 999px;
+                border: 2px dashed #1e293b;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Fredoka', sans-serif;
+                font-size: 9pt;
+                font-weight: 700;
+            }
+    .kk-sheet-screen .print-key-grid {
+                width: 100%;
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(54mm, 1fr));
+                gap: 3px 10px;
+                font-size: 8.5pt;
+            }
+    /* ===== end KK-SHEET-SCREEN-GEN ===== */
+    </style>
 </head>
 
 <body class="opacity-0 transition-opacity duration-200 h-screen w-screen flex flex-col items-center justify-center p-2 md:p-5 overflow-hidden text-dark dark:text-white">
@@ -505,7 +662,7 @@
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-80 lg:w-96 bg-white dark:bg-slate-900 border-b-4 md:border-b-0 md:border-r-4 border-dark dark:border-slate-500 flex flex-col z-30 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
+            class="w-full md:w-1/2 lg:w-1/2 bg-white dark:bg-slate-900 border-b-4 md:border-b-0 md:border-r-4 border-dark dark:border-slate-500 flex flex-col z-30 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
 
             <!-- Header -->
             <div class="p-4 border-b-4 border-dark dark:border-slate-500 bg-blue/10 dark:bg-slate-800/80 flex justify-between items-center gap-2 shrink-0">
@@ -538,140 +695,168 @@
                 </div>
             </div>
 
-            <!-- Scrollable Content -->
-            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-5 bg-white dark:bg-slate-900">
-
-                <!-- Standardized Sets Library Control Bar -->
+            <!-- Library + Primary Build Bar -->
+            <div class="px-4 pt-3 pb-2 space-y-2.5 bg-white dark:bg-slate-900 shrink-0">
                 <div id="sets-library-slot" class="shrink-0"></div>
+                <button id="generate-btn" type="button"
+                    class="w-full btn-chunky bg-green text-dark py-2 rounded-xl text-sm tracking-wide flex items-center justify-center gap-2 hover:brightness-105">
+                    <i data-lucide="dices" class="w-4 h-4"></i> BUILD BOARD
+                </button>
+            </div>
 
-                <!-- Board Length Slider -->
-                <div class="space-y-2.5">
-                    <div class="flex justify-between items-end">
-                        <label for="size-slider" class="text-xs font-bold text-slate-400 uppercase tracking-widest">Board Spaces</label>
-                        <output id="size-display" for="size-slider" class="font-heading font-bold text-lg text-blue">20 spaces</output>
-                    </div>
-                    <input type="range" id="size-slider" min="12" max="28" step="2" value="20"
-                        class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full appearance-none cursor-pointer accent-blue border-2 border-dark dark:border-slate-500 shadow-inner-hard">
-                    <div class="flex justify-between text-[10px] font-bold text-slate-400">
-                        <span>QUICK (12)</span>
-                        <span>EPIC (28)</span>
-                    </div>
-                </div>
+            <!-- 2-Tab Studio Switcher -->
+            <div class="px-4 pb-2 border-b-2 border-dark/15 dark:border-slate-700 grid grid-cols-2 gap-1.5 bg-white dark:bg-slate-900 shrink-0" role="tablist" aria-label="Path Board Studio Sections">
+                <button type="button" data-pb-tab="prompts" role="tab" aria-selected="true" class="pb-tab active">
+                    <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                    <span>Prompts &amp; Presets</span>
+                </button>
+                <button type="button" data-pb-tab="board" role="tab" aria-selected="false" class="pb-tab">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                    <span>Board &amp; Sheet</span>
+                </button>
+            </div>
 
-                <!-- Track Shape -->
-                <div class="space-y-2.5 pt-4 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
-                    <label class="text-xs font-bold text-slate-400 uppercase tracking-widest block">Track Layout</label>
-                    <div class="grid grid-cols-3 gap-2">
-                        <label class="seg" title="Classic S-curve winding path (Landscape)">
-                            <input type="radio" name="shape" value="winding" checked>
-                            <span class="seg-col"><i data-lucide="route" class="w-4 h-4"></i>Winding</span>
-                        </label>
-                        <label class="seg" title="Square spiral inward to Finish">
-                            <input type="radio" name="shape" value="spiral">
-                            <span class="seg-col"><i data-lucide="orbit" class="w-4 h-4"></i>Spiral</span>
-                        </label>
-                        <label class="seg" title="Vertical zig-zag track (Portrait)">
-                            <input type="radio" name="shape" value="zigzag">
-                            <span class="seg-col"><i data-lucide="git-commit-vertical" class="w-4 h-4"></i>Zig-Zag</span>
-                        </label>
-                    </div>
-                </div>
+            <!-- Scrollable Content -->
+            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-white dark:bg-slate-900">
 
-                <!-- Special Tiles & Options -->
-                <div class="space-y-3 pt-4 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
-                    <label class="text-xs font-bold text-slate-400 uppercase tracking-widest block">Action Tiles &amp; Options</label>
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <label class="seg" title="Every space is a prompt">
-                            <input type="radio" name="action-mode" value="none">
-                            <span>None</span>
-                        </label>
-                        <label class="seg" title="Sprinkles a few Roll Again, +2, and Go Back spaces">
-                            <input type="radio" name="action-mode" value="balanced" checked>
-                            <span>Balanced</span>
-                        </label>
-                        <label class="seg" title="Lots of surprise boosts and setbacks!">
-                            <input type="radio" name="action-mode" value="chaotic">
-                            <span>Wild</span>
-                        </label>
-                    </div>
-                    <div class="flex flex-col gap-2">
-                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
-                            <input type="checkbox" id="show-numbers" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
-                            <span>Show tile numbers (1, 2, 3...)</span>
-                        </label>
-                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
-                            <input type="checkbox" id="shuffle-prompts" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
-                            <span>Shuffle prompt order on build</span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Worksheet Header -->
-                <div class="space-y-2 pt-4 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
-                    <label class="text-xs font-bold text-slate-400 uppercase tracking-widest block">Worksheet Header</label>
-                    <input id="custom-title" type="text" value="Speaking Race" placeholder="Board Game Title"
-                        class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-dark dark:text-white font-bold text-xs focus:outline-none focus:border-blue" />
-                    <input id="custom-subtitle" type="text" value="Roll the die, move your token, and answer the prompt in a complete sentence!" placeholder="Student instructions..."
-                        class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-dark dark:text-white font-semibold text-xs focus:outline-none focus:border-blue" />
-                </div>
-
-                <!-- Quick Presets -->
-                <div class="pt-4 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
-                    <label class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2.5 block">Quick Presets</label>
-                    <div class="flex gap-2 flex-wrap">
-                        <button type="button" data-preset="speaking"
-                            class="preset-btn px-3 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-full text-xs font-bold shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[3px] active:shadow-none transition-all">🗣️ Speaking</button>
-                        <button type="button" data-preset="past"
-                            class="preset-btn px-3 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-full text-xs font-bold shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[3px] active:shadow-none transition-all">⚡ Past Tense</button>
-                        <button type="button" data-preset="wyr"
-                            class="preset-btn px-3 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-full text-xs font-bold shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[3px] active:shadow-none transition-all">🤔 Would You Rather</button>
-                        <button type="button" data-preset="vocab"
-                            class="preset-btn px-3 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-full text-xs font-bold shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[3px] active:shadow-none transition-all">🍎 Describe It</button>
-                    </div>
-                </div>
-
-                <!-- Prompts Input -->
-                <div class="space-y-2 pt-4 border-t-2 border-dashed border-slate-300 dark:border-slate-700 flex flex-col">
-                    <div class="flex items-center justify-between gap-2">
-                        <label for="prompt-input" class="text-xs font-bold text-slate-400 uppercase tracking-widest">Prompts (1 per line)</label>
-                        <div class="flex items-center gap-2">
-                            <span id="capacity" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border-2 border-dark dark:border-slate-500" aria-live="polite"></span>
-                            <button type="button" id="bulk-import-btn" class="px-2.5 py-0.5 bg-orange text-dark border-2 border-dark dark:border-slate-500 rounded-full text-[10px] font-heading font-bold uppercase tracking-wider shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
-                                <i data-lucide="file-up" class="w-3 h-3"></i> Bulk Import
-                            </button>
-                            <button type="button" id="clear-prompts-btn" class="text-[11px] font-extrabold text-pink hover:underline">Clear</button>
+                <!-- TAB 1: PROMPTS & PRESETS -->
+                <section id="pb-panel-prompts" class="space-y-4">
+                    <!-- Quick Presets -->
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 block">Quick Presets</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                            <button type="button" data-preset="speaking"
+                                class="preset-btn px-2 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-bold shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[3px] active:shadow-none transition-all truncate">🗣️ Speaking</button>
+                            <button type="button" data-preset="past"
+                                class="preset-btn px-2 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-bold shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[3px] active:shadow-none transition-all truncate">⚡ Past Tense</button>
+                            <button type="button" data-preset="wyr"
+                                class="preset-btn px-2 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-bold shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[3px] active:shadow-none transition-all truncate">🤔 Would You Rather</button>
+                            <button type="button" data-preset="vocab"
+                                class="preset-btn px-2 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-bold shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[3px] active:shadow-none transition-all truncate">🍎 Describe It</button>
                         </div>
                     </div>
-                    <p class="text-[10px] font-bold text-slate-400">Tip: Add <code class="font-mono text-blue">| answer</code> after a prompt to include it on the Teacher Key.</p>
-                    <textarea id="prompt-input" spellcheck="false"
-                        class="w-full h-36 p-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white font-mono text-xs leading-relaxed border-2 border-dark dark:border-slate-500 rounded-xl focus:border-blue focus:ring-0 outline-none resize-none shadow-inner-hard"
-                        placeholder="Favorite food?&#10;Past tense of GO | went&#10;Describe your weekend"></textarea>
-                </div>
 
-                <!-- Inline Status -->
-                <p id="status" role="status" aria-live="polite"
-                    class="hidden px-3 py-2 rounded-xl text-xs font-extrabold bg-pink/20 text-dark dark:text-white border-2 border-pink shadow-hard-sm animate-pop-in"></p>
+                    <!-- Prompts Input -->
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-700 flex flex-col">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <label for="prompt-input" class="text-xs font-bold text-slate-400 uppercase tracking-widest">Prompts (1 per line)</label>
+                                <span id="capacity" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border-2 border-dark dark:border-slate-500" aria-live="polite"></span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" id="tidy-btn" title="Trim spaces and remove duplicate lines"
+                                    class="px-2 py-0.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-full text-[10px] font-heading font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
+                                    <i data-lucide="sparkles" class="w-3 h-3 text-blue"></i> Tidy
+                                </button>
+                                <button type="button" id="bulk-import-btn" class="px-2.5 py-0.5 bg-orange text-dark border-2 border-dark dark:border-slate-500 rounded-full text-[10px] font-heading font-bold uppercase tracking-wider shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
+                                    <i data-lucide="file-up" class="w-3 h-3"></i> Bulk
+                                </button>
+                                <button type="button" id="clear-prompts-btn" class="text-[11px] font-extrabold text-pink hover:underline">Clear</button>
+                            </div>
+                        </div>
+                        <p class="text-[10px] font-bold text-slate-400">Tip: Add <code class="font-mono text-blue">| answer</code> after a prompt to include it on the Teacher Key.</p>
+                        <textarea id="prompt-input" spellcheck="false"
+                            class="w-full h-44 p-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white font-mono text-xs leading-relaxed border-2 border-dark dark:border-slate-500 rounded-xl focus:border-blue focus:ring-0 outline-none resize-none shadow-inner-hard"
+                            placeholder="Favorite food?&#10;Past tense of GO | went&#10;Describe your weekend"></textarea>
+                    </div>
 
-                <!-- Generate Button -->
-                <button id="generate-btn" type="button"
-                    class="w-full btn-chunky bg-green text-dark py-3 rounded-xl text-lg tracking-wide flex items-center justify-center gap-2 hover:brightness-105">
-                    <i data-lucide="dices" class="w-5 h-5"></i> BUILD BOARD
-                </button>
+                    <!-- Worksheet Header -->
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
+                        <label class="text-xs font-bold text-slate-400 uppercase tracking-widest block">Worksheet Header</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input id="custom-title" type="text" value="Speaking Race" placeholder="Board Game Title"
+                                class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-dark dark:text-white font-bold text-xs focus:outline-none focus:border-blue" />
+                            <input id="custom-subtitle" type="text" value="Roll the die, move your token, and answer the prompt in a complete sentence!" placeholder="Student instructions..."
+                                class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-dark dark:text-white font-semibold text-xs focus:outline-none focus:border-blue" />
+                        </div>
+                    </div>
+
+                    <!-- Inline Status -->
+                    <p id="status" role="status" aria-live="polite"
+                        class="hidden px-3 py-2 rounded-xl text-xs font-extrabold bg-pink/20 text-dark dark:text-white border-2 border-pink shadow-hard-sm animate-pop-in"></p>
+                </section>
+
+                <!-- TAB 2: BOARD & SHEET -->
+                <section id="pb-panel-board" class="hidden space-y-4">
+                    <!-- Board Length Slider -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-end">
+                            <label for="size-slider" class="text-xs font-bold text-slate-400 uppercase tracking-widest">Board Spaces</label>
+                            <output id="size-display" for="size-slider" class="font-heading font-bold text-lg text-blue">20 spaces</output>
+                        </div>
+                        <input type="range" id="size-slider" min="12" max="28" step="2" value="20"
+                            class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full appearance-none cursor-pointer accent-blue border-2 border-dark dark:border-slate-500 shadow-inner-hard">
+                        <div class="flex justify-between text-[10px] font-bold text-slate-400">
+                            <span>QUICK (12)</span>
+                            <span>EPIC (28)</span>
+                        </div>
+                    </div>
+
+                    <!-- Track Shape -->
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
+                        <label class="text-xs font-bold text-slate-400 uppercase tracking-widest block">Track Layout</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="seg" title="Classic S-curve winding path (Landscape)">
+                                <input type="radio" name="shape" value="winding" checked>
+                                <span class="seg-col"><i data-lucide="route" class="w-4 h-4"></i>Winding</span>
+                            </label>
+                            <label class="seg" title="Square spiral inward to Finish">
+                                <input type="radio" name="shape" value="spiral">
+                                <span class="seg-col"><i data-lucide="orbit" class="w-4 h-4"></i>Spiral</span>
+                            </label>
+                            <label class="seg" title="Vertical zig-zag track (Portrait)">
+                                <input type="radio" name="shape" value="zigzag">
+                                <span class="seg-col"><i data-lucide="git-commit-vertical" class="w-4 h-4"></i>Zig-Zag</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Special Tiles & Options -->
+                    <div class="space-y-3 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
+                        <label class="text-xs font-bold text-slate-400 uppercase tracking-widest block">Action Tiles &amp; Options</label>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <label class="seg" title="Every space is a prompt">
+                                <input type="radio" name="action-mode" value="none">
+                                <span>None</span>
+                            </label>
+                            <label class="seg" title="Sprinkles a few Roll Again, +2, and Go Back spaces">
+                                <input type="radio" name="action-mode" value="balanced" checked>
+                                <span>Balanced</span>
+                            </label>
+                            <label class="seg" title="Lots of surprise boosts and setbacks!">
+                                <input type="radio" name="action-mode" value="chaotic">
+                                <span>Wild</span>
+                            </label>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
+                                <input type="checkbox" id="show-numbers" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
+                                <span>Show tile numbers</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
+                                <input type="checkbox" id="shuffle-prompts" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
+                                <span>Shuffle prompt order</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
+                                <input type="checkbox" id="full-board-print" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
+                                <span>Full Board on Paper</span>
+                            </label>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-1">
+                            <label for="board-background" class="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400 shrink-0">Full-board background</label>
+                            <select id="board-background" class="w-48 p-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-[11px] font-bold text-dark dark:text-white">
+                                <option value="grass" selected>Grass</option>
+                                <option value="road">Road path</option>
+                                <option value="wood">Wooden floor</option>
+                                <option value="paper">Plain paper</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
             </div>
 
             <!-- Footer Print Actions -->
             <div class="p-3 border-t-4 border-dark dark:border-slate-500 bg-slate-100 dark:bg-slate-800 space-y-2 shrink-0">
-                <label class="flex items-center gap-2 cursor-pointer text-[11px] font-extrabold text-slate-600 dark:text-slate-300">
-                    <input type="checkbox" id="full-board-print" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
-                    <span>Full Board on Paper (Max Board Size)</span>
-                </label>
-                <label for="board-background" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">Full-board background</label>
-                <select id="board-background" class="w-full p-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-[11px] font-bold text-dark dark:text-white">
-                    <option value="grass" selected>Grass</option>
-                    <option value="road">Road path</option>
-                    <option value="wood">Wooden floor</option>
-                    <option value="paper">Plain paper</option>
-                </select>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="seg"><input type="radio" name="page-orient" value="portrait"><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
                     <label class="seg"><input type="radio" name="page-orient" value="landscape" checked><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
@@ -797,7 +982,18 @@
                 </div>
             </div>
 
-        </main>
+        
+        <!-- WORKSHEET / GAME VIEW SWITCH -->
+        <div id="view-switch" data-app="path-board" role="group" aria-label="Worksheet or Game view">
+            <button type="button" data-view="worksheet" class="vs-btn" aria-pressed="true"><i data-lucide="file-text"></i> Worksheet</button>
+            <button type="button" data-view="game" class="vs-btn" aria-pressed="false"><i data-lucide="gamepad-2"></i> Game</button>
+        </div>
+
+        <!-- A4 WORKSHEET PREVIEW (live print layout) -->
+        <div id="worksheet-view" class="kk-sheet-screen">
+            <div id="sheet-viewport"><div id="sheet-scaled"></div></div>
+        </div>
+    </main>
     </div>
 
     <!-- TILE SPOTLIGHT MODAL (Big Projector View when tapping a tile) -->
@@ -1902,13 +2098,35 @@
                 persistState();
             }));
 
-            el.fullBoardPrint?.addEventListener('change', () => persistState());
-            el.boardBackground.addEventListener('change', () => persistState());
+            el.fullBoardPrint?.addEventListener('change', () => { persistState(); preparePrint(false); });
+            el.boardBackground.addEventListener('change', () => { persistState(); preparePrint(false); });
 
             el.showNumbers.addEventListener('change', () => { renderSVGOnly(); persistState(); });
             el.shufflePrompts.addEventListener('change', () => generate(true));
-            el.customTitle.addEventListener('input', persistState);
-            el.customSubtitle.addEventListener('input', persistState);
+            el.customTitle.addEventListener('input', () => { persistState(); preparePrint(false); });
+            el.customSubtitle.addEventListener('input', () => { persistState(); preparePrint(false); });
+
+            document.querySelectorAll('[data-pb-tab]').forEach((tabBtn) => {
+                tabBtn.addEventListener('click', () => {
+                    const target = tabBtn.dataset.pbTab;
+                    document.querySelectorAll('[data-pb-tab]').forEach((btn) => {
+                        const on = btn.dataset.pbTab === target;
+                        btn.classList.toggle('active', on);
+                        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+                    });
+                    document.getElementById('pb-panel-prompts')?.classList.toggle('hidden', target !== 'prompts');
+                    document.getElementById('pb-panel-board')?.classList.toggle('hidden', target !== 'board');
+                    playTone('C5', '16n');
+                });
+            });
+
+            document.getElementById('tidy-btn')?.addEventListener('click', () => {
+                const lines = el.input.value.split('\n').map(l => l.trim()).filter(Boolean);
+                el.input.value = Array.from(new Set(lines)).join('\n');
+                updateCapacity();
+                persistState();
+                playTone('E5', '16n');
+            });
 
             el.slider.addEventListener('input', () => { updateSizeLabel(); updateCapacity(); });
             el.slider.addEventListener('change', () => generate(true));
@@ -2190,6 +2408,7 @@ Past tense of MAKE | made`,
             })();
         })();
     </script>
+    <script src="../../../components/worksheet-view.js"></script>
 </body>
 
 </html>

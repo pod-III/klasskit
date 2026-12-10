@@ -308,14 +308,14 @@
 
         @media (min-width: 768px) {
             .hidden-panel-desktop {
-                margin-left: -440px;
+                margin-left: -50%;
                 border-right-width: 0 !important;
             }
         }
 
         @media (min-width: 1024px) {
             .hidden-panel-desktop {
-                margin-left: -520px;
+                margin-left: -50%;
             }
             #play-controls {
                 position: absolute;
@@ -503,6 +503,68 @@
     </style>
     <style id="page-style"></style>
     <script defer src="/js/analytics.js"></script>
+
+    <style id="kk-sheet-screen-css">
+    /* ===== KK-SHEET-SCREEN-GEN: on-screen worksheet preview (scoped print rules) ===== */
+    .kk-sheet-screen body::before,
+    .kk-sheet-screen body::after {
+                display: none !important;
+            }
+    .kk-sheet-screen #print-area {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 210mm !important;
+                height: 294mm !important;
+                max-height: 294mm !important;
+                padding: 13mm 14mm 14mm !important;
+                margin: 0 auto !important;
+                box-sizing: border-box !important;
+                overflow: hidden !important;
+                background: #ffffff !important;
+                color: #1e293b !important;
+                font-family: 'Nunito', sans-serif !important;
+            }
+    .kk-sheet-screen[data-orient="landscape"] #print-area {
+                width: 297mm !important;
+                height: 207mm !important;
+                max-height: 207mm !important;
+                padding: 10mm 14mm 11mm !important;
+            }
+    .kk-sheet-screen .conn-print-stage {
+                flex: 1 1 0%;
+                min-height: 0;
+                display: flex !important;
+                justify-content: center;
+                align-items: center;
+                width: 100%;
+                box-sizing: border-box;
+                margin: 3mm 0 3.5mm;
+                padding: 2mm 1mm;
+                overflow: hidden;
+            }
+    .kk-sheet-screen #print-svg-container {
+                width: 100% !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                display: flex !important;
+                justify-content: center !important;
+                align-items: center !important;
+                overflow: hidden !important;
+            }
+    .kk-sheet-screen #print-svg-container svg {
+                width: 100% !important;
+                height: 100% !important;
+                max-width: 100% !important;
+                max-height: 100% !important;
+                display: block !important;
+                filter: none !important;
+            }
+    .kk-sheet-screen #print-area .kk-print-brand-footer {
+                margin-top: auto !important;
+                padding-top: 5px;
+            }
+    /* ===== end KK-SHEET-SCREEN-GEN ===== */
+    </style>
 </head>
 
 <body class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden text-dark dark:text-white">
@@ -515,7 +577,7 @@
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-[440px] lg:w-[520px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+            class="w-full md:w-1/2 lg:w-1/2 glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
 
             <!-- Header -->
             <div class="p-4 border-b-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center transition-colors">
@@ -531,17 +593,19 @@
                 </button>
             </div>
 
-            <!-- OPEN STUDENT VIEW -->
-            <div class="px-4 pt-3 pb-1 shrink-0">
-                <button id="btn-open-player" type="button" title="Open Student View"
-                    class="w-full btn-chunky bg-green text-dark py-2.5 rounded-xl text-sm font-black tracking-widest flex items-center justify-center gap-2 hover:brightness-105">
-                    <i data-lucide="monitor" class="w-5 h-5"></i> OPEN STUDENT VIEW
-                </button>
-            </div>
-
-            <!-- SETS LIBRARY (fixed) -->
-            <div class="px-4 pt-3 pb-2 shrink-0">
+            <!-- SETS LIBRARY + PRIMARY ACTIONS (fixed) -->
+            <div class="px-4 pt-3 pb-2 space-y-2.5 shrink-0">
                 <div id="sets-library-slot"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-open-player" type="button" title="Open Student View"
+                        class="btn-chunky bg-blue text-white py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        <i data-lucide="monitor" class="w-4 h-4"></i> STUDENT VIEW
+                    </button>
+                    <button id="generate-btn" type="button"
+                        class="btn-chunky bg-green text-dark py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        <i data-lucide="git-commit-horizontal" class="w-4 h-4"></i> BUILD HANDOUT
+                    </button>
+                </div>
             </div>
 
             <!-- TAB SWITCHER -->
@@ -737,24 +801,26 @@ buy | bought | bought | membeli</textarea>
                                 </label>
                             </div>
                         </div>
-                        <div class="space-y-1">
-                            <p class="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Text Case</p>
-                            <div class="grid grid-cols-2 gap-1.5">
-                                <label class="seg"><input type="radio" name="letter-case" value="preserve" checked><span>As Typed</span></label>
-                                <label class="seg"><input type="radio" name="letter-case" value="upper"><span>UPPERCASE</span></label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div class="space-y-1">
+                                <p class="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Text Case</p>
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <label class="seg"><input type="radio" name="letter-case" value="preserve" checked><span>As Typed</span></label>
+                                    <label class="seg"><input type="radio" name="letter-case" value="upper"><span>UPPERCASE</span></label>
+                                </div>
                             </div>
-                        </div>
-                        <div class="space-y-1">
-                            <p class="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Card Images</p>
-                            <div class="grid grid-cols-2 gap-1.5">
-                                <label class="seg" title="Show both image and text when an image is attached">
-                                    <input type="radio" name="image-mode" value="both" checked>
-                                    <span>Img + Text</span>
-                                </label>
-                                <label class="seg" title="Hide text on cards that have an image attached">
-                                    <input type="radio" name="image-mode" value="image-only">
-                                    <span>Image Only</span>
-                                </label>
+                            <div class="space-y-1">
+                                <p class="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Card Images</p>
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <label class="seg" title="Show both image and text when an image is attached">
+                                        <input type="radio" name="image-mode" value="both" checked>
+                                        <span>Img + Text</span>
+                                    </label>
+                                    <label class="seg" title="Hide text on cards that have an image attached">
+                                        <input type="radio" name="image-mode" value="image-only">
+                                        <span>Image Only</span>
+                                    </label>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -764,10 +830,12 @@ buy | bought | bought | membeli</textarea>
                         <label class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                             <i data-lucide="pen-line" class="w-3.5 h-3.5 text-blue"></i> Handout Text
                         </label>
-                        <input id="custom-title" type="text" value="Unit 10 - Irregular Verbs" placeholder="Worksheet Title"
-                            class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
-                        <input id="custom-subtitle" type="text" value="Draw lines from dot to dot to connect the matching forms across each column." placeholder="Student instructions..."
-                            class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-semibold text-xs focus:outline-none focus:border-blue" />
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input id="custom-title" type="text" value="Unit 10 - Irregular Verbs" placeholder="Worksheet Title"
+                                class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
+                            <input id="custom-subtitle" type="text" value="Draw lines from dot to dot to connect the matching forms across each column." placeholder="Student instructions..."
+                                class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-semibold text-xs focus:outline-none focus:border-blue" />
+                        </div>
                         <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300 pt-1">
                             <input type="checkbox" id="show-col-headers" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
                             <span>Show column headers on handout</span>
@@ -781,15 +849,9 @@ buy | bought | bought | membeli</textarea>
 
             </div>
 
-            <!-- Status + Generate (fixed) -->
-            <div class="px-4 pt-1 pb-2 shrink-0 space-y-2">
-                <p id="status" role="status" aria-live="polite"
-                    class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40"></p>
-                <button id="generate-btn" type="button"
-                    class="w-full btn-chunky bg-green text-dark py-2.5 rounded-xl text-lg tracking-wide flex items-center justify-center gap-2 hover:brightness-105">
-                    <i data-lucide="git-commit-horizontal" class="w-5 h-5"></i> BUILD HANDOUT
-                </button>
-            </div>
+            <!-- Inline Status (fixed) -->
+            <p id="status" role="status" aria-live="polite"
+                class="hidden mx-4 mb-2 px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40 shrink-0"></p>
 
             <!-- Footer Actions -->
             <div class="p-3 border-t-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 transition-colors">
@@ -897,7 +959,18 @@ buy | bought | bought | membeli</textarea>
                 </ul>
             </div>
 
-        </main>
+        
+        <!-- WORKSHEET / GAME VIEW SWITCH -->
+        <div id="view-switch" data-app="line-connect" role="group" aria-label="Worksheet or Game view">
+            <button type="button" data-view="worksheet" class="vs-btn" aria-pressed="true"><i data-lucide="file-text"></i> Worksheet</button>
+            <button type="button" data-view="game" class="vs-btn" aria-pressed="false"><i data-lucide="gamepad-2"></i> Game</button>
+        </div>
+
+        <!-- A4 WORKSHEET PREVIEW (live print layout) -->
+        <div id="worksheet-view" class="kk-sheet-screen">
+            <div id="sheet-viewport"><div id="sheet-scaled"></div></div>
+        </div>
+    </main>
     </div>
 
     <!-- HOW TO USE / HELP MODAL -->
@@ -2189,8 +2262,8 @@ buy | bought | bought | membeli</textarea>
                 buildHandout(true, true);
             });
             el.headersInput?.addEventListener('input', () => buildHandout(true, true));
-            el.customTitle?.addEventListener('input', persistState);
-            el.customSubtitle?.addEventListener('input', persistState);
+            el.customTitle?.addEventListener('input', () => { persistState(); preparePrintVersion(false); });
+            el.customSubtitle?.addEventListener('input', () => { persistState(); preparePrintVersion(false); });
 
             el.chainsInput?.addEventListener('input', () => {
                 updateRowBadge();
@@ -2572,6 +2645,7 @@ speak | spoke | spoken`,
             })();
         })();
     </script>
+    <script src="../../../components/worksheet-view.js"></script>
 </body>
 
 </html>

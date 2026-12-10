@@ -250,3 +250,174 @@
         margin: 0 !important;
     }
 }
+/* ===== KK-SHEET-SCREEN-GEN: on-screen worksheet preview (scoped print rules) ===== */
+.kk-sheet-screen .kk-print-header,
+    .kk-sheet-screen .kk-print-brand-footer,
+    .kk-sheet-screen .kk-print-badge,
+    .kk-sheet-screen .kk-print-brand-mark {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+.kk-sheet-screen #print-area {
+        position: relative !important;
+        isolation: isolate;
+    }
+.kk-sheet-screen #print-area::before {
+        content: "";
+        display: none;
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+.kk-sheet-screen #print-area > * {
+        position: relative;
+        z-index: 1;
+    }
+.kk-sheet-screen #print-area.print-full-board[data-board-background="grass"]::before {
+        display: block;
+        background-color: #c9dfa8;
+        background-image:
+            radial-gradient(ellipse at 18% 22%, rgba(255, 255, 220, 0.48), transparent 28%),
+            radial-gradient(ellipse at 82% 78%, rgba(77, 132, 66, 0.2), transparent 34%),
+            radial-gradient(rgba(63, 117, 59, 0.16) 1px, transparent 1.5px);
+        background-size: auto, auto, 12px 12px;
+    }
+.kk-sheet-screen #print-area.print-full-board[data-board-background="road"]::before {
+        display: block;
+        background-color: #c7dda5;
+        background-image:
+            linear-gradient(90deg, transparent calc(50% - 17mm), #c5a879 calc(50% - 17mm), #c5a879 calc(50% + 17mm), transparent calc(50% + 17mm)),
+            linear-gradient(0deg, transparent calc(50% - 17mm), #c5a879 calc(50% - 17mm), #c5a879 calc(50% + 17mm), transparent calc(50% + 17mm)),
+            linear-gradient(90deg, transparent calc(50% - 15mm), #ead9b4 calc(50% - 15mm), #ead9b4 calc(50% + 15mm), transparent calc(50% + 15mm)),
+            linear-gradient(0deg, transparent calc(50% - 15mm), #ead9b4 calc(50% - 15mm), #ead9b4 calc(50% + 15mm), transparent calc(50% + 15mm)),
+            radial-gradient(rgba(63, 117, 59, 0.15) 1px, transparent 1.5px);
+        background-size: auto, auto, auto, auto, 12px 12px;
+    }
+.kk-sheet-screen #print-area.print-full-board[data-board-background="wood"]::before {
+        display: block;
+        background-color: #c58a50;
+        background-image:
+            repeating-linear-gradient(0deg, transparent 0 24mm, rgba(89, 49, 26, 0.42) 24mm 25mm, transparent 25mm 48mm),
+            repeating-linear-gradient(90deg, #d29a5e 0 52mm, #a96f3c 52mm 53mm, #c58a50 53mm 105mm);
+    }
+.kk-sheet-screen #print-area.print-full-board {
+        padding: 7mm !important;
+        box-sizing: border-box !important;
+    }
+.kk-sheet-screen #print-area.print-full-board .print-header,
+    .kk-sheet-screen #print-area.print-full-board .kk-print-header,
+    .kk-sheet-screen #print-area.print-full-board #print-footer,
+    .kk-sheet-screen #print-area.print-full-board .kk-print-brand-footer,
+    .kk-sheet-screen #print-area.print-full-board #print-cutout-strip,
+    .kk-sheet-screen #print-area.print-full-board #print-key-grid,
+    .kk-sheet-screen #print-area.print-full-board #print-prompts-panel {
+        display: none !important;
+    }
+.kk-sheet-screen #print-area.print-full-board .print-body {
+        display: flex !important;
+        flex: 1 1 0% !important;
+        min-height: 0 !important;
+        width: 100% !important;
+        gap: 0 !important;
+    }
+.kk-sheet-screen #print-area.print-full-board #print-svg-container {
+        flex: 1 1 0% !important;
+        min-height: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+    }
+/* ===== end KK-SHEET-SCREEN-GEN ===== */
+
+/* ==========================================================================
+   Worksheet / Game view switch (printables console)
+   ========================================================================== */
+#view-switch {
+    position: absolute;
+    top: 0.75rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 2px solid #1e293b;
+    border-radius: 1rem;
+    box-shadow: 4px 4px 0 rgba(15, 23, 42, 0.16);
+}
+.dark #view-switch {
+    background: rgba(15, 23, 42, 0.9);
+    border-color: #64748b;
+}
+#view-switch .vs-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 0.75rem;
+    border: 2px solid transparent;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #64748b;
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+#view-switch .vs-btn:hover { color: #1e293b; }
+.dark #view-switch .vs-btn:hover { color: #e2e8f0; }
+#view-switch .vs-btn.is-active {
+    background: #1ea7fd;
+    color: #ffffff;
+    border-color: #1e293b;
+    box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.16);
+}
+#view-switch .vs-btn svg { width: 1rem; height: 1rem; }
+
+#worksheet-view {
+    display: none;
+    flex: 1 1 0%;
+    min-width: 0;
+    min-height: 0;
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background-color: #e2e8f0;
+    background-image: radial-gradient(rgba(100, 116, 139, 0.25) 1px, transparent 1px);
+    background-size: 14px 14px;
+}
+.dark #worksheet-view {
+    background-color: #0f172a;
+    background-image: radial-gradient(rgba(148, 163, 184, 0.18) 1px, transparent 1px);
+}
+.kk-worksheet-mode > .game-chrome { display: none !important; }
+.kk-worksheet-mode #worksheet-view { display: flex !important; }
+
+#sheet-viewport {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+#sheet-scaled {
+    position: relative;
+    flex: none;
+    transform-origin: center center;
+}
+.kk-sheet-screen #print-area {
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.22);
+    border-radius: 3px;
+}

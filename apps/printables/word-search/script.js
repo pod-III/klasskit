@@ -333,6 +333,7 @@ function restoreCurrentGame(game) {
         getCell(r, c)?.classList.add('revealed');
     });
     fitGridToDisplay();
+    preparePrintVersion(false);
     broadcastFullState();
     return true;
 }
@@ -485,7 +486,8 @@ function getWsWorkspaceSnapshot() {
         allowDiagonal: Boolean(Difficulty.allowDiagonal),
         bankMode: Settings.bankMode,
         letterCase: Settings.letterCase,
-        printTitle: activePrintTitle || '',
+        printTitle: document.getElementById('custom-title')?.value?.trim() || activePrintTitle || '',
+        customSubtitle: document.getElementById('custom-subtitle')?.value || '',
         currentGame: State.grid.length ? getCurrentGameSnapshot() : null,
     };
 }
@@ -519,6 +521,13 @@ function normalizeWsLegacyPreset(p) {
         lastUsed: updated,
         usageCount: Number.isFinite(Number(p.usageCount)) ? Math.max(0, Math.floor(Number(p.usageCount))) : 0,
     };
+}
+
+function updateWordCountBadge() {
+    const badge = document.getElementById('word-count-badge');
+    if (!badge || !els.input) return;
+    const count = els.input.value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean).length;
+    badge.textContent = `${count} word${count === 1 ? '' : 's'}`;
 }
 
 function applyWsWorkspaceData(data, ctx = {}) {
@@ -561,6 +570,11 @@ function applyWsWorkspaceData(data, ctx = {}) {
         } else if (typeof src.title === 'string' && ctx.source === 'library') {
             activePrintTitle = src.title;
         }
+        const titleEl = document.getElementById('custom-title');
+        if (titleEl) titleEl.value = activePrintTitle || '';
+        const subEl = document.getElementById('custom-subtitle');
+        if (subEl && typeof src.customSubtitle === 'string') subEl.value = src.customSubtitle;
+        if (typeof updateWordCountBadge === 'function') updateWordCountBadge();
         if (src.currentGame && Array.isArray(src.currentGame.grid) && src.currentGame.grid.length > 0) {
             restoreCurrentGame(src.currentGame);
         }
@@ -1043,6 +1057,7 @@ async function initGame(size, words) {
     renderWordBank(placed);
     updateHUD();
     fitGridToDisplay();
+    preparePrintVersion(false);
     Sound.success();
     if (typeof confetti === 'function') {
         confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
@@ -1468,10 +1483,53 @@ window.onload = async () => {
         };
     }
 
+    document.querySelectorAll('[data-ws-tab]').forEach((tabBtn) => {
+        tabBtn.addEventListener('click', () => {
+            const target = tabBtn.dataset.wsTab;
+            document.querySelectorAll('[data-ws-tab]').forEach((btn) => {
+                const on = btn.dataset.wsTab === target;
+                btn.classList.toggle('active', on);
+                btn.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            document.getElementById('ws-panel-words')?.classList.toggle('hidden', target !== 'words');
+            document.getElementById('ws-panel-sheet')?.classList.toggle('hidden', target !== 'sheet');
+            Sound.click();
+        });
+    });
+
+    updateWordCountBadge();
+
+    els.input?.addEventListener('input', updateWordCountBadge);
+
+    document.getElementById('tidy-btn')?.addEventListener('click', () => {
+        if (!els.input) return;
+        const items = els.input.value
+            .split(/[\n,]+/)
+            .map(s => s.trim().toUpperCase().replace(/[^A-Z]/g, ''))
+            .filter(Boolean);
+        const unique = Array.from(new Set(items));
+        els.input.value = unique.join(', ');
+        updateWordCountBadge();
+        renderWordImagesPanel();
+        markWsDirty();
+        Sound.click();
+    });
+
+    ['custom-title', 'custom-subtitle'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', () => {
+            if (id === 'custom-title') {
+                activePrintTitle = document.getElementById('custom-title')?.value?.trim() || '';
+            }
+            markWsDirty();
+            preparePrintVersion(false);
+        });
+    });
+
     document.getElementById('dedupe-btn')?.addEventListener('click', dedupeWords);
     document.getElementById('clear-words-btn')?.addEventListener('click', () => {
         if (els.input) els.input.value = '';
         wordImages = {};
+        updateWordCountBadge();
         renderWordImagesPanel();
         markWsDirty();
         Sound.back();
@@ -1907,7 +1965,9 @@ function preparePrintVersion(asKey = false) {
     const savedName = (els.savedPuzzleNameInput?.value || '').trim();
     const validPreset = presetName && presetName.toLowerCase() !== 'new preset' && presetName.toLowerCase() !== 'untitled' ? presetName : '';
     const validSaved = savedName && savedName.toLowerCase() !== 'new preset' && savedName.toLowerCase() !== 'untitled' ? savedName : '';
-    const baseTitle = validPreset || validSaved || 'Word Search';
+    const customTitle = document.getElementById('custom-title')?.value?.trim() || '';
+    const customSubtitle = document.getElementById('custom-subtitle')?.value?.trim() || '';
+    const baseTitle = customTitle || validPreset || validSaved || 'Word Search';
 
     const dirParts = ['Horizontal & Vertical'];
     if (Difficulty.allowDiagonal) dirParts.push('Diagonal');
@@ -1927,6 +1987,8 @@ function preparePrintVersion(asKey = false) {
     if (subEl) {
         if (asKey) {
             subEl.textContent = `Teacher Reference Sheet showing all hidden word paths (${dirSummary}).`;
+        } else if (customSubtitle) {
+            subEl.textContent = customSubtitle;
         } else if (Settings.bankMode === 'count') {
             subEl.textContent = `Challenge Mode: Find and circle all hidden words without a word list (${dirSummary}).`;
         } else if (Settings.bankMode === 'hints') {

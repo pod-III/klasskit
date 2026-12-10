@@ -260,14 +260,14 @@ input[type="text"] {
 
 @media (min-width: 768px) {
     .hidden-panel-desktop {
-        margin-left: -20rem;
+        margin-left: -50%;
         border-right-width: 0px !important;
     }
 }
 
 @media (min-width: 1024px) {
     .hidden-panel-desktop {
-        margin-left: -24rem;
+        margin-left: -50%;
     }
 }
 
@@ -548,3 +548,134 @@ input[type="text"] {
         display: none !important;
     }
 }
+/* ===== KK-SHEET-SCREEN-GEN: on-screen worksheet preview (scoped print rules) ===== */
+.kk-sheet-screen #print-area {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        padding: 9mm 11mm !important;
+        margin: 0 auto !important;
+        box-sizing: border-box !important;
+        background: #ffffff !important;
+        overflow: hidden !important;
+        break-after: avoid !important;
+    }
+.kk-sheet-screen[data-orient="landscape"] #print-area {
+        width: 297mm !important;
+        height: 210mm !important;
+        padding: 7mm 11mm !important;
+    }
+.kk-sheet-screen #print-area.print-full-board {
+        padding: 7mm !important;
+    }
+.kk-sheet-screen .print-header {
+        flex-shrink: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 4px solid #1e293b;
+        padding-bottom: 6px;
+        margin-bottom: 7px;
+        gap: 16px;
+    }
+.kk-sheet-screen .print-title h1 {
+        font-family: 'Fredoka', sans-serif;
+        font-size: 1.85rem;
+        text-transform: uppercase;
+        line-height: 1;
+        margin: 0;
+        color: #1e293b;
+    }
+.kk-sheet-screen .print-title p {
+        font-family: 'Nunito', sans-serif;
+        font-size: 0.82rem;
+        font-weight: 800;
+        color: #475569;
+        margin: 4px 0 0;
+    }
+.kk-sheet-screen .print-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 215px;
+        font-family: 'Nunito', sans-serif;
+        font-size: 0.86rem;
+        font-weight: 700;
+    }
+.kk-sheet-screen .meta-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+    }
+.kk-sheet-screen .meta-line span:last-child {
+        flex-grow: 1;
+        margin-left: 8px;
+        border-bottom: 2px solid #1e293b;
+    }
+.kk-sheet-screen #print-svg-container {
+        flex: 1 1 0% !important;
+        min-height: 0 !important;
+        width: 100% !important;
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        overflow: hidden !important;
+    }
+.kk-sheet-screen #print-svg-container svg {
+        width: 100% !important;
+        height: 100% !important;
+        max-width: 100% !important;
+        max-height: 100% !important;
+    }
+.kk-sheet-screen #print-footer {
+        flex-shrink: 0;
+        margin-top: 6px;
+        padding-top: 5px;
+        border-top: 2px dashed #cbd5e1;
+        font-family: 'Nunito', sans-serif;
+        font-size: 8.5pt;
+        font-weight: 700;
+        color: #334155;
+    }
+.kk-sheet-screen #print-legend {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+.kk-sheet-screen #print-cutout-strip {
+        margin-top: 5px;
+        padding-top: 5px;
+        border-top: 1.5px dashed #94a3b8;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+.kk-sheet-screen #print-cutout-strip.hidden {
+        display: none !important;
+    }
+.kk-sheet-screen .cutout-token {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 9999px;
+        border: 2px dashed #1e293b;
+        font-family: 'Fredoka', sans-serif;
+        font-size: 8pt;
+        font-weight: 700;
+    }
+.kk-sheet-screen #print-key-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 2px 10px;
+        font-size: 8pt;
+        margin-top: 4px;
+    }
+.kk-sheet-screen #print-key-grid.hidden {
+        display: none !important;
+    }
+/* ===== end KK-SHEET-SCREEN-GEN ===== */

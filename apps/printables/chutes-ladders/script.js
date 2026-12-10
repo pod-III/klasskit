@@ -1000,6 +1000,7 @@
         if (zoomReset) zoomReset.textContent = `${Math.round(state.zoom * 100)}%`;
 
         updateBoardStatsUI();
+        preparePrint(false);
 
         wrapper.querySelectorAll('.board-tile').forEach(g => {
             g.addEventListener('click', () => {
@@ -2683,14 +2684,17 @@
         document.getElementById('toggle-print-cutouts').addEventListener('change', (e) => {
             state.printCutouts = e.target.checked;
             persistState();
+            preparePrint(false);
         });
         document.getElementById('toggle-full-board-print')?.addEventListener('change', (e) => {
             state.fullBoardPrint = e.target.checked;
             persistState();
+            preparePrint(false);
         });
         document.getElementById('board-background')?.addEventListener('change', (e) => {
             state.boardBackground = e.target.value;
             persistState();
+            preparePrint(false);
         });
 
         // Answer toggle, Smartboard Focus, Reset
@@ -2725,8 +2729,26 @@
             btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
         });
 
-        // Clean & Clear Prompts
+        // Clean, Tag Chips & Clear Prompts
         document.getElementById('clean-prompts-btn').addEventListener('click', cleanPromptsInput);
+        document.querySelectorAll('[data-insert-tag]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const tag = btn.dataset.insertTag;
+                const inp = document.getElementById('prompt-input');
+                if (!inp || !tag) return;
+                const val = inp.value;
+                const pos = typeof inp.selectionStart === 'number' ? inp.selectionStart : val.length;
+                const lineStart = val.lastIndexOf('\n', Math.max(0, pos - 1)) + 1;
+                const prefix = tag + ' ';
+                inp.value = val.slice(0, lineStart) + prefix + val.slice(lineStart);
+                const nextPos = lineStart + prefix.length;
+                inp.focus();
+                inp.setSelectionRange(nextPos, nextPos);
+                updatePromptCountPill();
+                buildBoard({ keepLinks: true, preserveBonus: true });
+                playSound('pop');
+            });
+        });
         document.getElementById('clear-prompts-btn').addEventListener('click', () => {
             document.getElementById('prompt-input').value = '';
             buildBoard({ keepLinks: true, preserveBonus: true });
@@ -2734,8 +2756,14 @@
         });
 
         // Live sync title/subtitle/prompts to board
-        document.getElementById('custom-title').addEventListener('input', () => persistState());
-        document.getElementById('custom-subtitle').addEventListener('input', () => persistState());
+        document.getElementById('custom-title').addEventListener('input', () => {
+            persistState();
+            preparePrint(false);
+        });
+        document.getElementById('custom-subtitle').addEventListener('input', () => {
+            persistState();
+            preparePrint(false);
+        });
         document.getElementById('prompt-input').addEventListener('input', () => {
             updatePromptCountPill();
             clearTimeout(liveInputTimer);

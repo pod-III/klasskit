@@ -95,7 +95,7 @@
     <div id="main-console" class="game-console print:hidden w-full h-full relative flex flex-col md:flex-row overflow-hidden bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl">
 
         <!-- LEFT SIDEBAR: AUTHORING STUDIO -->
-        <aside id="sidebar" class="w-full md:w-80 lg:w-96 bg-white/95 dark:bg-slate-900/95 border-b-4 md:border-b-0 md:border-r-4 border-dark dark:border-slate-500 flex flex-col z-40 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
+        <aside id="sidebar" class="w-full md:w-1/2 lg:w-1/2 bg-white/95 dark:bg-slate-900/95 border-b-4 md:border-b-0 md:border-r-4 border-dark dark:border-slate-500 flex flex-col z-40 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
 
             <!-- Header -->
             <div class="p-3.5 sm:p-4 border-b-4 border-dark dark:border-slate-500 bg-blue/15 dark:bg-slate-800/85 flex justify-between items-center gap-2 shrink-0">
@@ -157,7 +157,7 @@
                     <!-- Quick ELT Presets -->
                     <div>
                         <label class="text-[11px] font-title font-bold text-slate-400 uppercase tracking-widest mb-2 block">Quick ELT Presets</label>
-                        <div class="grid grid-cols-2 gap-1.5">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                             <button type="button" data-preset="past_simple" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5">
                                 <i data-lucide="history" class="w-3.5 h-3.5 text-pink shrink-0"></i>
                                 <span class="truncate">Past Simple</span>
@@ -191,7 +191,7 @@
                             <label for="prompt-input" class="text-[11px] font-title font-bold text-slate-400 uppercase tracking-widest">Square Prompts</label>
                             <span id="prompt-count-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border-2 border-dark dark:border-slate-500">0 prompts</span>
                         </div>
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex items-center gap-1.5 flex-wrap">
                             <button type="button" id="clean-prompts-btn" title="Trim spaces &amp; remove duplicate lines"
                                 class="px-2.5 py-1 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-[10px] font-title font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
                                 <i data-lucide="wand-2" class="w-3 h-3 text-pink"></i> Clean
@@ -200,16 +200,23 @@
                                 class="px-2.5 py-1 bg-orange text-dark border-2 border-dark dark:border-slate-500 rounded-lg text-[10px] font-title font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
                                 <i data-lucide="file-up" class="w-3 h-3"></i> Import
                             </button>
+                            <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 px-1.5 py-0.5 rounded-lg border border-slate-300 dark:border-slate-600" title="Click to insert a special square tag on the current line">
+                                <span class="text-[9px] font-extrabold uppercase text-slate-400">Tag:</span>
+                                <button type="button" data-insert-tag="[+2]" class="px-1.5 py-0.5 rounded bg-green/20 text-green-700 dark:text-green font-mono text-[10px] font-extrabold hover:bg-green/30">+2</button>
+                                <button type="button" data-insert-tag="[ROLL]" class="px-1.5 py-0.5 rounded bg-orange/20 text-orange font-mono text-[10px] font-extrabold hover:bg-orange/30">ROLL</button>
+                                <button type="button" data-insert-tag="[-2]" class="px-1.5 py-0.5 rounded bg-pink/20 text-pink font-mono text-[10px] font-extrabold hover:bg-pink/30">-2</button>
+                                <button type="button" data-insert-tag="[SKIP]" class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono text-[10px] font-extrabold hover:brightness-95">SKIP</button>
+                            </div>
                             <button type="button" id="clear-prompts-btn" title="Clear all square prompts"
                                 class="ml-auto px-2 py-1 text-[10px] font-extrabold text-pink hover:bg-pink/10 rounded-lg transition-colors flex items-center gap-1">
                                 <i data-lucide="eraser" class="w-3 h-3"></i> Clear
                             </button>
                         </div>
                         <p class="text-[10px] font-bold text-slate-400 leading-snug">
-                            One per line. Add <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded text-blue">| answer</code> for Teacher Key, or tags <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded text-green">[+2]</code> <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded text-orange">[ROLL]</code> <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded text-pink">[-2]</code>.
+                            One per line. Add <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded text-blue">| answer</code> for Teacher Key, or click a tag chip above.
                         </p>
                         <textarea id="prompt-input" spellcheck="false"
-                            class="w-full h-36 p-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white font-mono text-xs border-2 border-dark dark:border-slate-500 rounded-xl focus:border-blue outline-none resize-none shadow-inner-hard"
+                            class="w-full h-40 p-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white font-mono text-xs border-2 border-dark dark:border-slate-500 rounded-xl focus:border-blue outline-none resize-none shadow-inner-hard"
                             placeholder="go | went&#10;eat | ate&#10;[+2] Name 3 fruits!"></textarea>
                         <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
                             <input type="checkbox" id="shuffle-prompts" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
@@ -220,10 +227,12 @@
                     <!-- Worksheet Header -->
                     <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
                         <label class="text-[11px] font-title font-bold text-slate-400 uppercase tracking-widest block">Worksheet Header</label>
-                        <input id="custom-title" type="text" value="Slides &amp; Ladders" placeholder="Board Title"
-                            class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-white font-bold text-xs focus:outline-none focus:border-blue">
-                        <input id="custom-subtitle" type="text" value="Roll the die, move your counter, and answer the square! Climb ladders up and slide down slides." placeholder="Student instructions..."
-                            class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-white font-semibold text-xs focus:outline-none focus:border-blue">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input id="custom-title" type="text" value="Slides &amp; Ladders" placeholder="Board Title"
+                                class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-white font-bold text-xs focus:outline-none focus:border-blue">
+                            <input id="custom-subtitle" type="text" value="Roll the die, move your counter, and answer the square! Climb ladders up and slide down slides." placeholder="Student instructions..."
+                                class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-white font-semibold text-xs focus:outline-none focus:border-blue">
+                        </div>
                     </div>
 
                     <!-- Primary Build CTA -->
@@ -272,12 +281,12 @@
                     <!-- Color Theme -->
                     <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
                         <label class="text-[11px] font-title font-bold text-slate-400 uppercase tracking-widest block">Color Theme</label>
-                        <div class="grid grid-cols-3 gap-1.5">
+                        <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
                             <label class="seg" title="Bright KlassKit classroom colors"><input type="radio" name="color-theme" value="vibrant" checked><span>Vibrant</span></label>
                             <label class="seg" title="Soft pastel tones"><input type="radio" name="color-theme" value="pastel"><span>Pastel</span></label>
                             <label class="seg" title="Safari &amp; Jungle greens/earth tones"><input type="radio" name="color-theme" value="jungle"><span>Jungle</span></label>
                             <label class="seg" title="Cool Ocean Reef blues &amp; teals"><input type="radio" name="color-theme" value="ocean"><span>Ocean</span></label>
-                            <label class="seg col-span-2" title="Ink-saving Black &amp; White printable"><input type="radio" name="color-theme" value="bw"><span>B&amp;W Ink-Saver</span></label>
+                            <label class="seg col-span-2 sm:col-span-1" title="Ink-saving Black &amp; White printable"><input type="radio" name="color-theme" value="bw"><span>B&amp;W</span></label>
                         </div>
                     </div>
 
@@ -314,31 +323,35 @@
                     </div>
 
                     <!-- Board Extras -->
-                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
+                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
                         <label class="text-[11px] font-title font-bold text-slate-400 uppercase tracking-widest block">Board Features</label>
-                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
-                            <input type="checkbox" id="toggle-path-arrows" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
-                            <span>Path Direction Arrows (Zig-Zag)</span>
-                        </label>
-                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
-                            <input type="checkbox" id="toggle-bonus-tiles" class="w-4 h-4 shrink-0 accent-green cursor-pointer">
-                            <span>Auto Bonus Squares (+2 / Roll Again / Skip)</span>
-                        </label>
-                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
-                            <input type="checkbox" id="toggle-print-cutouts" checked class="w-4 h-4 shrink-0 accent-orange cursor-pointer">
-                            <span>Include Cut-Out Counters on Printout</span>
-                        </label>
-                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
-                            <input type="checkbox" id="toggle-full-board-print" checked class="w-4 h-4 shrink-0 accent-pink cursor-pointer">
-                            <span>Full Board on Paper (Max Board Size)</span>
-                        </label>
-                        <label for="board-background" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">Full-board background</label>
-                        <select id="board-background" class="w-full p-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-[11px] font-bold text-dark dark:text-white">
-                            <option value="grass" selected>Grass</option>
-                            <option value="road">Road path</option>
-                            <option value="wood">Wooden floor</option>
-                            <option value="paper">Plain paper</option>
-                        </select>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                                <input type="checkbox" id="toggle-path-arrows" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
+                                <span>Path Direction Arrows</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                                <input type="checkbox" id="toggle-bonus-tiles" class="w-4 h-4 shrink-0 accent-green cursor-pointer">
+                                <span>Auto Bonus Squares</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                                <input type="checkbox" id="toggle-print-cutouts" checked class="w-4 h-4 shrink-0 accent-orange cursor-pointer">
+                                <span>Cut-Out Counters</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                                <input type="checkbox" id="toggle-full-board-print" checked class="w-4 h-4 shrink-0 accent-pink cursor-pointer">
+                                <span>Full Board on Paper</span>
+                            </label>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-1">
+                            <label for="board-background" class="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400 shrink-0">Full-board background</label>
+                            <select id="board-background" class="w-48 p-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-[11px] font-bold text-dark dark:text-white">
+                                <option value="grass" selected>Grass</option>
+                                <option value="road">Road path</option>
+                                <option value="wood">Wooden floor</option>
+                                <option value="paper">Plain paper</option>
+                            </select>
+                        </div>
                     </div>
                 </section>
             </div>
@@ -544,7 +557,18 @@
                     </div>
                 </div>
             </div>
-        </main>
+        
+        <!-- WORKSHEET / GAME VIEW SWITCH -->
+        <div id="view-switch" data-app="chutes-ladders" role="group" aria-label="Worksheet or Game view">
+            <button type="button" data-view="worksheet" class="vs-btn" aria-pressed="true"><i data-lucide="file-text"></i> Worksheet</button>
+            <button type="button" data-view="game" class="vs-btn" aria-pressed="false"><i data-lucide="gamepad-2"></i> Game</button>
+        </div>
+
+        <!-- A4 WORKSHEET PREVIEW (live print layout) -->
+        <div id="worksheet-view" class="kk-sheet-screen">
+            <div id="sheet-viewport"><div id="sheet-scaled"></div></div>
+        </div>
+    </main>
     </div>
 
     <!-- TILE PROMPT SPOTLIGHT & CHALLENGE MODAL -->
@@ -738,6 +762,7 @@
     </div>
 
     <script src="./script.js?v=3"></script>
+    <script src="../../../components/worksheet-view.js"></script>
 </body>
 
 </html>

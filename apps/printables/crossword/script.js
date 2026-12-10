@@ -108,6 +108,10 @@ function getCrosswordWorkspaceData() {
     return {
         word_input: els.input ? els.input.value : '',
         clue_images: { ...clueImages },
+        custom_title: document.getElementById('custom-title')?.value || '',
+        custom_subtitle: document.getElementById('custom-subtitle')?.value || '',
+        show_clue_lengths: document.getElementById('toggle-clue-lengths')?.checked ?? true,
+        show_word_bank: document.getElementById('toggle-word-bank')?.checked ?? false,
         grid_rows: GRID_ROWS,
         grid_cols: GRID_COLS,
         puzzle_data: puzzle,
@@ -183,9 +187,19 @@ async function applyCrosswordWorkspaceData(data, ctx = {}) {
         : (typeof data.content === 'string' ? data.content : undefined);
     if (rawWords !== undefined && els.input) {
         els.input.value = rawWords;
+        updateWordCountBadge();
     }
     clueImages = normalizeClueImagesMap(data.clue_images);
     if (typeof renderClueImagesPanel === 'function') renderClueImagesPanel();
+
+    const titleEl = document.getElementById('custom-title');
+    if (titleEl && typeof data.custom_title === 'string') titleEl.value = data.custom_title;
+    const subEl = document.getElementById('custom-subtitle');
+    if (subEl && typeof data.custom_subtitle === 'string') subEl.value = data.custom_subtitle;
+    const lenEl = document.getElementById('toggle-clue-lengths');
+    if (lenEl && typeof data.show_clue_lengths === 'boolean') lenEl.checked = data.show_clue_lengths;
+    const bankEl = document.getElementById('toggle-word-bank');
+    if (bankEl && typeof data.show_word_bank === 'boolean') bankEl.checked = data.show_word_bank;
 
     if (ctx.source === 'library') {
         showBuildFeedback('');
@@ -905,6 +919,7 @@ window.setPrintMode = async function(mode, asKey = false) {
     if (!printArea) return;
     printingCustomClues = mode === 'custom-clues';
     printArea.classList.toggle('print-custom-clues', printingCustomClues);
+    printArea.classList.toggle('print-grid-only', mode === 'grid-only');
     if (mode === 'separate') {
         printArea.classList.add('print-separate-pages');
     } else {
@@ -1103,8 +1118,14 @@ function preparePrintVersion(asKey = false) {
     const printArea = document.getElementById('print-area');
     if (!printContainer || !printArea) return;
 
+    const customTitle = document.getElementById('custom-title')?.value?.trim() || '';
+    const customSubtitle = document.getElementById('custom-subtitle')?.value?.trim() || '';
+    const showClueLengths = document.getElementById('toggle-clue-lengths')?.checked ?? true;
+    const showWordBank = document.getElementById('toggle-word-bank')?.checked ?? false;
+
     const activeTitle = cwSetsLib ? cwSetsLib.getActiveTitle() : '';
-    const baseTitle = (activeTitle && activeTitle !== 'Untitled Crossword' ? activeTitle : '').trim() || 'Crossword Puzzle';
+    const baseTitle = customTitle || (activeTitle && activeTitle !== 'Untitled Crossword' ? activeTitle : '').trim() || 'Crossword Puzzle';
+    const isGridOnly = printArea.classList.contains('print-grid-only');
     const headingEl = document.getElementById('print-heading');
     const subEl = document.getElementById('print-subheading');
     const badgeEl = document.getElementById('print-mode-badge');
@@ -1117,7 +1138,9 @@ function preparePrintVersion(asKey = false) {
     if (subEl) {
         subEl.textContent = asKey
             ? 'Teacher Reference Sheet showing the completed grid and word clues.'
-            : 'Read the clues below and write one letter in each square.';
+            : customSubtitle || (isGridOnly
+                ? 'Complete the crossword grid below.'
+                : 'Read the clues below and write one letter in each square.');
     }
     if (badgeEl) {
         badgeEl.hidden = !asKey;
@@ -1173,6 +1196,10 @@ function preparePrintVersion(asKey = false) {
         maxW = 172;
         maxH = asKey ? 206 : 214;
         maxCellCap = 15.0;
+    } else if (isGridOnly) {
+        maxW = 184;
+        maxH = 218;
+        maxCellCap = 17.5;
     } else {
         const estClueH = maxColLines > 20
             ? (11 + maxColLines * 3.4 + maxColItems * 0.8)
@@ -1205,7 +1232,8 @@ function preparePrintVersion(asKey = false) {
         const ansTag = asKey ? `<span class="print-clue-ans">${escapeHTML(w.word)}</span>` : '';
         const imgTag = w.img ? `<img class="cw-print-clue-img" alt="Clue visual">` : '';
         const textTag = w.clue ? `<span class="print-clue-text">${escapeHTML(w.clue)}</span>` : '';
-        div.innerHTML = `<span class="print-clue-num">${w.num}.</span><span class="print-clue-body">${imgTag}${textTag}<span class="print-clue-len">(${w.word.length})</span>${ansTag}</span>`;
+        const lenTag = showClueLengths ? `<span class="print-clue-len">(${w.word.length})</span>` : '';
+        div.innerHTML = `<span class="print-clue-num">${w.num}.</span><span class="print-clue-body">${imgTag}${textTag}${lenTag}${ansTag}</span>`;
         if (w.img) {
             const imgEl = div.querySelector('.cw-print-clue-img');
             if (imgEl && window.KlassKitMediaInput) {
@@ -1219,6 +1247,19 @@ function preparePrintVersion(asKey = false) {
 
     acrossWords.forEach(w => pa.appendChild(makeClueRow(w)));
     downWords.forEach(w => pd.appendChild(makeClueRow(w)));
+
+    const wordBankEl = document.getElementById('print-word-bank');
+    if (wordBankEl) {
+        const shouldShowBank = showWordBank && !isGridOnly && !asKey && words.length > 0;
+        wordBankEl.classList.toggle('hidden', !shouldShowBank);
+        if (shouldShowBank) {
+            const sortedWords = words.map(w => w.word).slice().sort((a, b) => a.localeCompare(b));
+            wordBankEl.innerHTML = `<span class="cw-print-bank-label">Word Bank:</span>` +
+                sortedWords.map(word => `<span class="cw-print-bank-chip">${escapeHTML(word)}</span>`).join('');
+        } else {
+            wordBankEl.innerHTML = '';
+        }
+    }
 
     renderCustomPrintClues({ baseTitle, acrossWords, downWords });
 }
@@ -1432,6 +1473,43 @@ if (bc && IS_PLAYER_WINDOW) {
     };
 }
 
+function updateWordCountBadge() {
+    const badge = document.getElementById('word-count-badge');
+    if (!badge) return;
+    const n = parseWordsFromInput().length;
+    badge.textContent = `${n} word${n === 1 ? '' : 's'}`;
+}
+
+function tidyWordsInput() {
+    const rawLines = els.input.value.split('\n');
+    let changed = false;
+    const out = rawLines.map((line) => {
+        const trimmed = line.trim();
+        if (!trimmed) return '';
+        const sepIdx = trimmed.search(/[:=|]/);
+        const wordRaw = sepIdx >= 0 ? trimmed.slice(0, sepIdx) : trimmed;
+        const clueRaw = sepIdx >= 0 ? trimmed.slice(sepIdx + 1) : '';
+        const word = wordRaw.trim().toUpperCase().replace(/[^A-Z]/g, '');
+        const clue = clueRaw.trim().replace(/\s+/g, ' ');
+        if (!word) return trimmed;
+        const rebuilt = clue ? `${word} : ${clue}` : word;
+        if (rebuilt !== trimmed) changed = true;
+        return rebuilt;
+    });
+
+    if (!changed) {
+        showBuildFeedback('Word list already tidy.', 'warn');
+        Sound.click();
+        return;
+    }
+    els.input.value = out.join('\n');
+    renderClueImagesPanel();
+    updateWordCountBadge();
+    saveGameState();
+    showBuildFeedback('Word list tidied.', 'success');
+    Sound.click();
+}
+
 function dedupeWords() {
     const rawLines = els.input.value.split('\n');
     const seen = new Set();
@@ -1459,6 +1537,7 @@ function dedupeWords() {
     if (removed > 0) {
         els.input.value = kept.join('\n');
         renderClueImagesPanel();
+        updateWordCountBadge();
         saveGameState();
         showBuildFeedback(`Removed ${removed} duplicate word${removed === 1 ? '' : 's'}.`, 'success');
         Sound.click();
@@ -1798,6 +1877,7 @@ SUNSHINE : Warm bright light coming from the sun`;
             els.input.value = first.content;
             clueImages = {};
             renderClueImagesPanel();
+            updateWordCountBadge();
             await saveGameState();
             await buildPuzzleFromInput({ autoCloseMobile: false, celebrate: true });
 
@@ -1828,6 +1908,7 @@ SUNSHINE : Warm bright light coming from the sun`;
             els.input.value = lines;
             clueImages = {};
             renderClueImagesPanel();
+            updateWordCountBadge();
             await saveGameState();
             Sound.click();
             await buildPuzzleFromInput({ autoCloseMobile: false, celebrate: false });
@@ -1837,6 +1918,33 @@ SUNSHINE : Warm bright light coming from the sun`;
 }
 
 // --- INIT & EVENTS ---
+document.querySelectorAll('[data-cw-tab]').forEach((tabBtn) => {
+    tabBtn.addEventListener('click', () => {
+        const target = tabBtn.dataset.cwTab;
+        document.querySelectorAll('[data-cw-tab]').forEach((btn) => {
+            const on = btn.dataset.cwTab === target;
+            btn.classList.toggle('active', on);
+            btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        document.getElementById('cw-panel-words')?.classList.toggle('hidden', target !== 'words');
+        document.getElementById('cw-panel-sheet')?.classList.toggle('hidden', target !== 'sheet');
+        Sound.click();
+    });
+});
+['custom-title', 'custom-subtitle'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('input', () => {
+        saveGameState();
+        preparePrintVersion(false);
+    });
+});
+['toggle-clue-lengths', 'toggle-word-bank'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('change', () => {
+        saveGameState();
+        preparePrintVersion(false);
+        Sound.click();
+    });
+});
+document.getElementById('tidy-btn')?.addEventListener('click', tidyWordsInput);
 document.getElementById('dedupe-btn')?.addEventListener('click', dedupeWords);
 
 document.getElementById('generate-btn').onclick = async () => { await buildPuzzleFromInput(); };
@@ -1865,7 +1973,14 @@ window.addEventListener('resize', autoFitGrid);
 
 els.input.addEventListener('input', () => {
     renderClueImagesPanel();
+    updateWordCountBadge();
     saveGameState();
+});
+els.input.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        buildPuzzleFromInput();
+    }
 });
 bindClueImagesEvents();
 
@@ -1906,6 +2021,7 @@ window.onload = async () => {
     }
     cwSetsLib?.renderBar();
     renderClueImagesPanel();
+    updateWordCountBadge();
     if (window.innerWidth < 768) toggleControlPanel(true);
 
     if (bc) {

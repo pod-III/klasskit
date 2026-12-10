@@ -15,6 +15,7 @@ test.describe('Printables Clue Image Support', () => {
 
     await hostPage.goto('/apps/printables/crossword/index.html', { waitUntil: 'domcontentloaded' });
     await studentPage.goto('/apps/printables/crossword/index.html?player=1', { waitUntil: 'domcontentloaded' });
+    await hostPage.click('#view-switch [data-view="game"]');
 
     // Build first with text clues, then attach image AFTER building -> must update immediately
     await hostPage.fill('#word-input', 'APPLE : Red fruit\nPEAR : Green fruit');
@@ -74,6 +75,7 @@ test.describe('Printables Clue Image Support', () => {
 
     await hostPage.goto('/apps/printables/word-snake/index.html', { waitUntil: 'domcontentloaded' });
     await studentPage.goto('/apps/printables/word-snake/index.html?player=1', { waitUntil: 'domcontentloaded' });
+    await hostPage.click('#view-switch [data-view="game"]');
 
     await hostPage.waitForSelector('#toggle-wsn-images-btn');
     await hostPage.click('#toggle-wsn-images-btn');
@@ -88,6 +90,7 @@ test.describe('Printables Clue Image Support', () => {
     await expect(hostPage.locator('#wsn-images-count')).toHaveText('1');
 
     // Switch to Picture Clues Only mode
+    await hostPage.click('[data-wsn-tab="sheet"]');
     await hostPage.selectOption('#bank-mode', 'pictures');
 
     // Screen word bank image (picture-only: no text span inside APPLE button)
@@ -133,6 +136,7 @@ test.describe('Printables Clue Image Support', () => {
 
     await hostPage.goto('/apps/printables/word-search/index.html', { waitUntil: 'domcontentloaded' });
     await studentPage.goto('/apps/printables/word-search/index.html?player=1', { waitUntil: 'domcontentloaded' });
+    await hostPage.click('#view-switch [data-view="game"]');
 
     // Load a quick preset first and ensure toggle button remains single-bound
     await hostPage.locator('.preset-btn').first().click();
@@ -148,6 +152,7 @@ test.describe('Printables Clue Image Support', () => {
     await expect(hostPage.locator('#ws-images-count')).toHaveText('1');
 
     // Switch to Picture Clues Only mode
+    await hostPage.click('[data-ws-tab="sheet"]');
     await hostPage.selectOption('#ws-bank-mode', 'pictures');
 
     // Screen word bank image (picture-only)
@@ -176,6 +181,7 @@ test.describe('Printables Clue Image Support', () => {
 
     // Reload and verify 'pictures' bankMode persists cleanly
     await hostPage.reload({ waitUntil: 'domcontentloaded' });
+    await hostPage.click('[data-ws-tab="sheet"]');
     await expect(hostPage.locator('#ws-bank-mode')).toHaveValue('pictures');
 
     hostErrors.assertClean(expect);

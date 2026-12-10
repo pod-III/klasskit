@@ -272,6 +272,36 @@
             background-size: 10px 10px;
         }
 
+        .rr-tab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.45rem 0.75rem;
+            border-radius: 0.75rem;
+            border: 2px solid #cbd5e1;
+            background: rgba(255, 255, 255, 0.75);
+            color: #475569;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .dark .rr-tab {
+            background: rgba(30, 41, 59, 0.75);
+            border-color: rgba(100, 116, 139, 0.55);
+            color: #cbd5e1;
+        }
+        .rr-tab.active {
+            background: #1ea7fd;
+            color: #ffffff;
+            border-color: #1e293b;
+            box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.18);
+        }
+
         /* Panel Toggles */
         .hidden-panel-mobile {
             transform: translateY(100%);
@@ -286,14 +316,14 @@
 
         @media (min-width: 768px) {
             .hidden-panel-desktop {
-                margin-left: -440px;
+                margin-left: -50%;
                 border-right-width: 0 !important;
             }
         }
 
         @media (min-width: 1024px) {
             .hidden-panel-desktop {
-                margin-left: -520px;
+                margin-left: -50%;
             }
             #play-controls {
                 position: absolute;
@@ -532,6 +562,99 @@
     </style>
     <style id="page-style"></style>
     <script defer src="/js/analytics.js"></script>
+
+    <style id="kk-sheet-screen-css">
+    /* ===== KK-SHEET-SCREEN-GEN: on-screen worksheet preview (scoped print rules) ===== */
+    .kk-sheet-screen body::before,
+    .kk-sheet-screen body::after {
+                display: none !important;
+            }
+    .kk-sheet-screen #print-area {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 210mm !important;
+                height: 294mm !important;
+                max-height: 294mm !important;
+                padding: 12mm 14mm 12mm !important;
+                margin: 0 auto !important;
+                box-sizing: border-box !important;
+                overflow: hidden !important;
+                background: #ffffff !important;
+                color: #1e293b !important;
+                font-family: 'Nunito', sans-serif !important;
+            }
+    .kk-sheet-screen[data-orient="landscape"] #print-area {
+                width: 297mm !important;
+                height: 207mm !important;
+                max-height: 207mm !important;
+                padding: 10mm 14mm 10mm !important;
+            }
+    .kk-sheet-screen .rr-print-stage {
+                flex: 1 1 0%;
+                min-height: 0;
+                display: flex !important;
+                justify-content: center;
+                align-items: center;
+                width: 100%;
+                box-sizing: border-box;
+                margin: 2.5mm 0 2.5mm;
+                overflow: hidden;
+            }
+    .kk-sheet-screen #print-svg-container {
+                width: 100% !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                display: flex !important;
+                justify-content: center !important;
+                align-items: center !important;
+                overflow: hidden !important;
+            }
+    .kk-sheet-screen #print-svg-container svg {
+                width: 100% !important;
+                height: 100% !important;
+                max-width: 100% !important;
+                max-height: 100% !important;
+                display: block !important;
+                filter: none !important;
+            }
+    .kk-sheet-screen .rr-print-legend {
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 5px 10px;
+                margin-bottom: 4px;
+                border: 1.5px solid #1e293b;
+                border-radius: 8px;
+                background: #f8fafc !important;
+                font-size: 0.78rem;
+                font-weight: 800;
+                color: #1e293b;
+            }
+    .kk-sheet-screen .rr-legend-players {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+            }
+    .kk-sheet-screen .rr-legend-swatch {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+            }
+    .kk-sheet-screen .rr-swatch-box {
+                width: 12px;
+                height: 12px;
+                border: 1.5px solid #1e293b;
+                border-radius: 3px;
+                display: inline-block;
+            }
+    .kk-sheet-screen #print-area .kk-print-brand-footer {
+                margin-top: auto !important;
+                padding-top: 4px;
+            }
+    /* ===== end KK-SHEET-SCREEN-GEN ===== */
+    </style>
 </head>
 
 <body class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden text-dark dark:text-white">
@@ -544,7 +667,7 @@
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-[440px] lg:w-[520px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+            class="w-full md:w-1/2 lg:w-1/2 glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
 
             <!-- Header -->
             <div class="p-4 border-b-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center transition-colors">
@@ -560,103 +683,78 @@
                 </button>
             </div>
 
-            <!-- OPEN STUDENT VIEW -->
-            <div class="px-4 pt-3 pb-1 shrink-0">
-                <button id="btn-open-player" type="button" title="Open Student View"
-                    class="w-full btn-chunky bg-green text-dark py-2.5 rounded-xl text-sm font-black tracking-widest flex items-center justify-center gap-2 hover:brightness-105">
-                    <i data-lucide="monitor" class="w-5 h-5"></i> OPEN STUDENT VIEW
+            <!-- Library + Primary Action Row -->
+            <div class="px-4 pt-3 pb-2 space-y-2.5 shrink-0">
+                <div id="sets-library-slot" class="shrink-0"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-open-player" type="button" title="Open Student View"
+                        class="btn-chunky bg-blue text-white py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        <i data-lucide="monitor" class="w-4 h-4"></i> STUDENT VIEW
+                    </button>
+                    <button id="generate-btn" type="button"
+                        class="btn-chunky bg-green text-dark py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        <i data-lucide="dices" class="w-4 h-4"></i> BUILD GRID
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2-Tab Studio Switcher -->
+            <div class="px-4 pb-2 border-b-[1px] border-slate-300 dark:border-slate-500/40 grid grid-cols-2 gap-1.5 shrink-0" role="tablist" aria-label="Roll & Read Studio Sections">
+                <button type="button" data-rr-tab="content" role="tab" aria-selected="true" class="rr-tab active">
+                    <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                    <span>Items &amp; Presets</span>
+                </button>
+                <button type="button" data-rr-tab="options" role="tab" aria-selected="false" class="rr-tab">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                    <span>Grid &amp; Sheet</span>
                 </button>
             </div>
 
             <!-- Scrollable Content -->
             <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-transparent">
 
-                <!-- Standardized Sets Library Control Bar -->
-                <div id="sets-library-slot" class="shrink-0"></div>
-
-                <!-- Dice & Grid Mode -->
-                <div class="space-y-2">
-                    <div class="flex justify-between items-center">
-                        <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Dice Mode</label>
-                        <span id="grid-size-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-blue">6 × 6 (36 cells)</span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-1.5">
-                        <label class="seg" title="Roll 1 die (1–6) and read/color the bottom-most open square in that column">
-                            <input type="radio" name="dice-mode" value="1die">
-                            <span><i data-lucide="dices" class="w-3.5 h-3.5"></i> 1 Die (Col 1–6)</span>
-                        </label>
-                        <label class="seg" title="Roll 2 dice for exact (Column, Row) coordinate hunting">
-                            <input type="radio" name="dice-mode" value="2dice" checked>
-                            <span><i data-lucide="grid-3x3" class="w-3.5 h-3.5"></i> 2 Dice (Coord)</span>
-                        </label>
-                    </div>
-
-                    <div class="grid grid-cols-3 gap-1.5 pt-1">
-                        <label class="seg" title="4 rows × 6 columns (24 cells — quick warm-up)">
-                            <input type="radio" name="row-count" value="4">
-                            <span>4 Rows</span>
-                        </label>
-                        <label class="seg" title="5 rows × 6 columns (30 cells)">
-                            <input type="radio" name="row-count" value="5">
-                            <span>5 Rows</span>
-                        </label>
-                        <label class="seg" title="6 rows × 6 columns (36 cells — classic)">
-                            <input type="radio" name="row-count" value="6" checked>
-                            <span>6 Rows</span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Display & Typography Options -->
-                <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
-                    <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Cell Content &amp; Options</label>
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <label class="seg"><input type="radio" name="letter-case" value="preserve" checked><span>As Typed</span></label>
-                        <label class="seg"><input type="radio" name="letter-case" value="lower"><span>abc</span></label>
-                        <label class="seg"><input type="radio" name="letter-case" value="upper"><span>ABC</span></label>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-1.5">
-                        <label class="seg" title="Show both image and text when an image is attached">
-                            <input type="radio" name="image-mode" value="both" checked>
-                            <span>Img + Text</span>
-                        </label>
-                        <label class="seg" title="Show picture only inside cells that have an image attached">
-                            <input type="radio" name="image-mode" value="image-only">
-                            <span>Picture Only</span>
-                        </label>
-                    </div>
-
-                    <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
-                        <input type="checkbox" id="include-paper-die" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
-                        <span>Include cut-out paper die net on handout</span>
-                    </label>
-                </div>
-
-                <!-- Vocabulary / Prompts Input -->
-                <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40 flex flex-col">
-                    <div class="flex flex-wrap items-center justify-between gap-1.5">
-                        <label for="words-input" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Items</label>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <span id="item-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60">12 items</span>
-                            <button type="button" id="shuffle-btn" title="Shuffle grid cells"
-                                class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
-                                Shuffle
-                            </button>
-                            <button type="button" id="clear-words-btn"
-                                class="text-[10px] bg-white dark:bg-slate-800 hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
-                                Clear
-                            </button>
-                            <button type="button" id="bulk-import-btn"
-                                class="btn-chunky bg-orange text-dark px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
-                                title="Copy AI template or bulk-paste words or speaking prompts">
-                                <i data-lucide="file-up" class="w-3.5 h-3.5"></i> IMPORT
-                            </button>
+                <!-- TAB 1: ITEMS & PRESETS -->
+                <section id="rr-panel-content" class="space-y-4">
+                    <!-- Vocabulary / Prompts Input -->
+                    <div class="space-y-2 flex flex-col">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex items-center gap-2">
+                                <label for="words-input" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Items</label>
+                                <span id="item-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60">12 items</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                                <button type="button" id="tidy-btn" title="Trim spaces and remove duplicate lines"
+                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors flex items-center gap-1">
+                                    <i data-lucide="sparkles" class="w-3 h-3"></i> Tidy
+                                </button>
+                                <button type="button" id="shuffle-btn" title="Shuffle grid cells"
+                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                    Shuffle
+                                </button>
+                                <button type="button" id="clear-words-btn"
+                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                    Clear
+                                </button>
+                                <button type="button" id="fun-btn"
+                                    class="btn-chunky bg-pink text-dark px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
+                                    title="Auto-fill the grid with random funny prompts">
+                                    <i data-lucide="dices" class="w-3.5 h-3.5"></i> FUN
+                                </button>
+                                <button type="button" id="grid-edit-btn"
+                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors"
+                                    title="Edit each prompt in a grid">
+                                    Grid
+                                </button>
+                                <button type="button" id="bulk-import-btn"
+                                    class="btn-chunky bg-orange text-dark px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
+                                    title="Copy AI template or bulk-paste words or speaking prompts">
+                                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> IMPORT
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                    <textarea id="words-input" spellcheck="false"
-                        class="w-full h-28 p-3 bg-white/60 dark:bg-slate-900/60 text-dark dark:text-slate-200 font-mono text-xs border-[1px] border-slate-300 dark:border-slate-500/50 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
-                        placeholder="cat&#10;bat&#10;hat&#10;mat&#10;rat&#10;sat&#10;map&#10;tap&#10;cap&#10;nap&#10;pan&#10;van">cat
+                        <textarea id="words-input" spellcheck="false"
+                            class="w-full h-36 p-3 bg-white/60 dark:bg-slate-900/60 text-dark dark:text-slate-200 font-mono text-xs border-[1px] border-slate-300 dark:border-slate-500/50 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
+                            placeholder="cat&#10;bat&#10;hat&#10;mat&#10;rat&#10;sat&#10;map&#10;tap&#10;cap&#10;nap&#10;pan&#10;van">cat
 bat
 hat
 mat
@@ -669,57 +767,138 @@ nap
 pan
 van</textarea>
 
-                    <!-- Optional Cell Images Panel (KlassKitMediaInput) -->
-                    <div class="border border-slate-300 dark:border-slate-600/60 rounded-xl bg-white/50 dark:bg-slate-900/40 overflow-hidden">
-                        <button type="button" id="toggle-rr-images-btn"
-                            class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors">
-                            <span class="flex items-center gap-1.5">
-                                <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
-                                <span>Cell Images</span>
-                                <span id="rr-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue text-[10px] font-extrabold">0</span>
-                            </span>
-                            <i data-lucide="chevron-down" id="rr-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
-                        </button>
-                        <div id="rr-images-panel" class="hidden border-t border-slate-200 dark:border-slate-700/60 p-2 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
-                            <div id="rr-images-list" class="space-y-1.5"></div>
+                        <!-- Per-Item Grid Editor (toggle with Grid button) -->
+                        <div id="items-grid-editor" class="hidden border border-slate-300 dark:border-slate-600/60 rounded-xl bg-white/50 dark:bg-slate-900/40 p-2">
+                            <div class="flex items-center justify-between px-1 pb-1.5">
+                                <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Edit Each Prompt</span>
+                                <span class="text-[10px] font-extrabold text-slate-400 dark:text-slate-500">one box per item</span>
+                            </div>
+                            <div id="items-grid-inputs" class="grid grid-cols-6 gap-1"></div>
+                        </div>
+
+                        <!-- Optional Cell Images Panel (KlassKitMediaInput) -->
+                        <div class="border border-slate-300 dark:border-slate-600/60 rounded-xl bg-white/50 dark:bg-slate-900/40 overflow-hidden">
+                            <button type="button" id="toggle-rr-images-btn"
+                                class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors">
+                                <span class="flex items-center gap-1.5">
+                                    <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
+                                    <span>Cell Images</span>
+                                    <span id="rr-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue text-[10px] font-extrabold">0</span>
+                                </span>
+                                <i data-lucide="chevron-down" id="rr-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
+                            </button>
+                            <div id="rr-images-panel" class="hidden border-t border-slate-200 dark:border-slate-700/60 p-2 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
+                                <div id="rr-images-list" class="space-y-1.5"></div>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- Inline message -->
-                <p id="status" role="status" aria-live="polite"
-                    class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40"></p>
+                    <!-- Inline message -->
+                    <p id="status" role="status" aria-live="polite"
+                        class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40"></p>
 
-                <!-- Generate Button -->
-                <button id="generate-btn" type="button"
-                    class="w-full btn-chunky bg-green text-dark py-2.5 rounded-xl text-lg tracking-wide flex items-center justify-center gap-2 hover:brightness-105">
-                    <i data-lucide="dices" class="w-5 h-5"></i> BUILD GRID
-                </button>
+                    <!-- Starter Presets (Quick + CEFR) -->
+                    <details class="pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40" open>
+                        <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest select-none">
+                            <span>Starter Presets</span>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                        </summary>
+                        <div class="mt-2.5 space-y-2.5">
+                            <div class="flex gap-1.5 flex-wrap">
+                                <button type="button" data-preset="phonics"
+                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Short 'a' CVC</button>
+                                <button type="button" data-preset="sightwords"
+                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Sight Words</button>
+                                <button type="button" data-preset="verbs"
+                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Past Verbs</button>
+                                <button type="button" data-preset="speaking"
+                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Roll &amp; Speak</button>
+                            </div>
+                            <div id="rr-presets-slot"></div>
+                        </div>
+                    </details>
+                </section>
 
-                <!-- Handout Header -->
-                <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
-                    <label for="custom-title" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Handout Header</label>
-                    <input id="custom-title" type="text" value="Roll & Read — Short 'a' Phonics" placeholder="Worksheet Title"
-                        class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
-                    <input id="custom-subtitle" type="text" value="Roll two dice for a column and row, read the word aloud, and color it. First to get 4 in a row wins!" placeholder="Student instructions..."
-                        class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-semibold text-xs focus:outline-none focus:border-blue" />
-                </div>
+                <!-- TAB 2: GRID & SHEET -->
+                <section id="rr-panel-options" class="hidden space-y-4">
+                    <!-- Dice & Grid Mode -->
+                    <div class="space-y-2.5">
+                        <div class="flex justify-between items-center">
+                            <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Dice Mode</label>
+                            <span id="grid-size-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-blue">6 × 6 (36 cells)</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <label class="seg" title="Roll 1 die (1–6) and read/color the bottom-most open square in that column">
+                                <input type="radio" name="dice-mode" value="1die">
+                                <span><i data-lucide="dices" class="w-3.5 h-3.5"></i> 1 Die (Col 1–6)</span>
+                            </label>
+                            <label class="seg" title="Roll 2 dice for exact (Column, Row) coordinate hunting">
+                                <input type="radio" name="dice-mode" value="2dice" checked>
+                                <span><i data-lucide="grid-3x3" class="w-3.5 h-3.5"></i> 2 Dice (Coord)</span>
+                            </label>
+                        </div>
 
-                <!-- Starter Presets (Quick + CEFR) -->
-                <div class="pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40 space-y-2.5">
-                    <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Starter Presets</label>
-                    <div class="flex gap-1.5 flex-wrap">
-                        <button type="button" data-preset="phonics"
-                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Short 'a' CVC</button>
-                        <button type="button" data-preset="sightwords"
-                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Sight Words</button>
-                        <button type="button" data-preset="verbs"
-                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Past Verbs</button>
-                        <button type="button" data-preset="speaking"
-                            class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Roll &amp; Speak</button>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <label class="seg" title="4 rows × 6 columns (24 cells — quick warm-up)">
+                                    <input type="radio" name="row-count" value="4">
+                                    <span>4 Rows</span>
+                                </label>
+                                <label class="seg" title="5 rows × 6 columns (30 cells)">
+                                    <input type="radio" name="row-count" value="5">
+                                    <span>5 Rows</span>
+                                </label>
+                                <label class="seg" title="6 rows × 6 columns (36 cells — classic)">
+                                    <input type="radio" name="row-count" value="6" checked>
+                                    <span>6 Rows</span>
+                                </label>
+                            </div>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <label class="seg" title="First player to mark 3 squares in a row wins"><input type="radio" name="goal-count" value="3"><span>3 Row</span></label>
+                                <label class="seg" title="First player to mark 4 squares in a row wins"><input type="radio" name="goal-count" value="4" checked><span>4 Row</span></label>
+                                <label class="seg" title="First player to mark 5 squares in a row wins"><input type="radio" name="goal-count" value="5"><span>5 Row</span></label>
+                            </div>
+                        </div>
                     </div>
-                    <div id="rr-presets-slot"></div>
-                </div>
+
+                    <!-- Display & Typography Options -->
+                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
+                        <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Cell Content &amp; Options</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <label class="seg"><input type="radio" name="letter-case" value="preserve" checked><span>As Typed</span></label>
+                                <label class="seg"><input type="radio" name="letter-case" value="lower"><span>abc</span></label>
+                                <label class="seg"><input type="radio" name="letter-case" value="upper"><span>ABC</span></label>
+                            </div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <label class="seg" title="Show both image and text when an image is attached">
+                                    <input type="radio" name="image-mode" value="both" checked>
+                                    <span>Img + Text</span>
+                                </label>
+                                <label class="seg" title="Show picture only inside cells that have an image attached">
+                                    <input type="radio" name="image-mode" value="image-only">
+                                    <span>Picture Only</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
+                            <input type="checkbox" id="include-paper-die" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
+                            <span>Include cut-out paper die net on handout</span>
+                        </label>
+                    </div>
+
+                    <!-- Handout Header -->
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
+                        <label for="custom-title" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Handout Header</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input id="custom-title" type="text" value="Roll & Read — Short 'a' Phonics" placeholder="Worksheet Title"
+                                class="w-full px-3 py-2 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
+                            <input id="custom-subtitle" type="text" value="Roll two dice for a column and row, read the word aloud, and color it. First to get 4 in a row wins!" placeholder="Student instructions..."
+                                class="w-full px-3 py-2 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-semibold text-xs focus:outline-none focus:border-blue" />
+                        </div>
+                    </div>
+                </section>
 
             </div>
 
@@ -837,7 +1016,18 @@ van</textarea>
                 </ul>
             </div>
 
-        </main>
+        
+        <!-- WORKSHEET / GAME VIEW SWITCH -->
+        <div id="view-switch" data-app="roll-and-read" role="group" aria-label="Worksheet or Game view">
+            <button type="button" data-view="worksheet" class="vs-btn" aria-pressed="true"><i data-lucide="file-text"></i> Worksheet</button>
+            <button type="button" data-view="game" class="vs-btn" aria-pressed="false"><i data-lucide="gamepad-2"></i> Game</button>
+        </div>
+
+        <!-- A4 WORKSHEET PREVIEW (live print layout) -->
+        <div id="worksheet-view" class="kk-sheet-screen">
+            <div id="sheet-viewport"><div id="sheet-scaled"></div></div>
+        </div>
+    </main>
     </div>
 
     <!-- HOW TO USE / HELP MODAL -->
@@ -862,7 +1052,7 @@ van</textarea>
                     <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
                         <i data-lucide="dices" class="w-4 h-4 text-blue"></i> 1. 1-Die Stack vs. 2-Dice Coordinate
                     </h4>
-                    <p class="text-xs leading-relaxed">In <b>1 Die (Col 1–6)</b>, students roll one die, read or speak the lowest open square in that column, and color it (4-in-a-row wins!). In <b>2 Dice (Coord)</b>, students roll two dice—one for the top column and one for the left row—to hunt exact squares.</p>
+                    <p class="text-xs leading-relaxed">In <b>1 Die (Col 1–6)</b>, students roll one die, read or speak the lowest open square in that column, and color it. In <b>2 Dice (Coord)</b>, students roll two dice—one for the top column and one for the left row—to hunt exact squares. Set the <b>Win Goal</b> (3, 4, or 5 in a row) and it prints on the handout legend.</p>
                 </div>
                 <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
                     <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
@@ -999,6 +1189,57 @@ van</textarea>
                     ].join('\n')
                 }
             };
+
+            // ----- Funny auto-fill prompt pool (FUN button) ---------------------
+            const FUNNY_PROMPTS = [
+                'What did you eat that was a terrible idea?',
+                'Describe your most embarrassing moment.',
+                'What is the weirdest thing in your bag right now?',
+                'If your pet could talk, what would it complain about?',
+                'What song do you secretly sing in the shower?',
+                'Describe your nightmare job.',
+                'What would you do with a million dollars in 24 hours?',
+                'What is the silliest thing you believed as a child?',
+                'Which cartoon character would survive longest in your town?',
+                'What is your most useless talent?',
+                'If you could only eat one food forever, what and why?',
+                'What is the worst haircut you have ever had?',
+                'Describe a time technology betrayed you.',
+                'What would your autobiography be called?',
+                'If animals could text, which one would spam you?',
+                'What is the most chaotic thing in your kitchen right now?',
+                'Would you rather fight 100 ducks or one horse? Explain.',
+                'What is the worst excuse you have ever used?',
+                'If your houseplants could vote, what would they ban?',
+                'Describe your personality as a breakfast food.',
+                'What is the weirdest dream you remember?',
+                'If you invented a holiday, what would people do?',
+                'What is the most dramatic way to open a door?',
+                'Which fictional character would be the worst houseguest?',
+                'What smell instantly takes you back to childhood?',
+                'If you could swap lives for a day, whose and why?',
+                'What is the silliest thing you are afraid of?',
+                'Describe your ideal lazy Sunday, hour by hour.',
+                'What would your robot assistant refuse to do?',
+                'If words were currency, what would you be rich in?',
+                'What is the most ridiculous thing you have googled?',
+                'Would you rather always speak in rhyme or always in questions?',
+                'What is your most useless superpower idea?',
+                'Describe the plot of the movie your life would be.',
+                'What is the funniest thing a teacher ever said to you?',
+                'If your mood had a weather forecast, what is it today?',
+                'What is the worst gift you have ever received?',
+                'Which emoji best describes your Monday morning?',
+                'If you could delete one chore forever, which one?',
+                'What is the strangest combination you have eaten?',
+                'Who would win: you or your internet router, and why?',
+                'What is the most dramatic thing in your bedroom?',
+                'If you were a color, what mood would you be today?',
+                'What is the silliest thing you would put on a pizza?',
+                'Describe your life as a nature documentary.',
+                'What is the most useless thing you own?',
+                'If you could only whisper, what would you say right now?'
+            ];
 
             const $ = (id) => document.getElementById(id);
             const round1 = (n) => Math.round(n * 10) / 10;
@@ -1378,6 +1619,10 @@ van</textarea>
                 generate: $('generate-btn'),
                 shuffleBtn: $('shuffle-btn'),
                 clearWords: $('clear-words-btn'),
+                funBtn: $('fun-btn'),
+                gridEditBtn: $('grid-edit-btn'),
+                itemsGridEditor: $('items-grid-editor'),
+                itemsGridInputs: $('items-grid-inputs'),
                 printBtn: $('print-btn'),
                 themeBtn: $('theme-btn'),
                 soundToggle: $('sound-toggle'),
@@ -1504,6 +1749,7 @@ van</textarea>
                     cardImages: { ...cardImages },
                     diceMode: choice('dice-mode', '2dice'),
                     rows: parseInt(choice('row-count', '6'), 10),
+                    goal: choice('goal-count', '4'),
                     letterCase: choice('letter-case', 'preserve'),
                     imageMode: choice('image-mode', 'both'),
                     includePaperDie: el.paperDieCheck.checked,
@@ -1520,6 +1766,7 @@ van</textarea>
                 cardImages = normalizeCardImagesMap(data.cardImages);
                 if (data.diceMode) setRadio('dice-mode', data.diceMode);
                 if (data.rows) setRadio('row-count', String(data.rows));
+                if (data.goal) setRadio('goal-count', String(data.goal));
                 if (data.letterCase) setRadio('letter-case', data.letterCase);
                 if (data.imageMode) setRadio('image-mode', data.imageMode);
                 if (typeof data.includePaperDie === 'boolean') el.paperDieCheck.checked = data.includePaperDie;
@@ -1594,6 +1841,52 @@ van</textarea>
                 if (el.gridSizeBadge) el.gridSizeBadge.textContent = `${rows} × ${COLS} (${rows * COLS} cells)`;
                 if (el.itemBadge) el.itemBadge.textContent = `${items.length} item${items.length === 1 ? '' : 's'}`;
                 if (el.die2Box) el.die2Box.classList.toggle('hidden', diceMode !== '2dice');
+            }
+
+            // ----- Per-Item Grid Editor & Funny Auto-Fill ----------------------
+            let gridEditorOpen = false;
+
+            function gridInputClass() {
+                return 'w-full px-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-dark dark:text-slate-200 text-[11px] font-semibold focus:outline-none focus:border-blue';
+            }
+
+            function makeGridInput(item) {
+                const inp = document.createElement('input');
+                inp.type = 'text';
+                inp.value = item;
+                inp.spellcheck = false;
+                inp.placeholder = 'prompt…';
+                inp.className = gridInputClass();
+                inp.addEventListener('input', () => {
+                    const vals = [...el.itemsGridInputs.querySelectorAll('input')].map((i) => i.value);
+                    el.wordsInput.value = vals.join('\n');
+                    updateBadgesAndDiceUI();
+                    renderCardImagesPanel();
+                    persistState();
+                });
+                return inp;
+            }
+
+            function renderItemsGridEditor() {
+                if (!el.itemsGridInputs) return;
+                const items = parseItems(el.wordsInput.value);
+                el.itemsGridInputs.replaceChildren(...items.map(makeGridInput));
+            }
+
+            function fillFunnyPrompts() {
+                const rows = parseInt(choice('row-count', '6'), 10);
+                const count = Math.min(rows * COLS, FUNNY_PROMPTS.length);
+                const picks = shuffleArray(FUNNY_PROMPTS.slice()).slice(0, count);
+                rrSetsLib?.detachActiveSet();
+                el.wordsInput.value = picks.join('\n');
+                cardImages = {};
+                resolvedImageUrls = {};
+                renderCardImagesPanel();
+                if (gridEditorOpen) renderItemsGridEditor();
+                updateBadgesAndDiceUI();
+                applyPageOrientation();
+                buildGrid(false, false);
+                showToast(`Filled ${count} funny prompts!`, 'success');
             }
 
             function applyPageOrientation() {
@@ -1680,6 +1973,9 @@ van</textarea>
                 const modeLabel = state.diceMode === '2dice' ? '2 Dice Coordinate' : '1 Die Stack';
                 if (el.printFooterNote) {
                     el.printFooterNote.textContent = `Roll & Read · ${modeLabel} · ${state.rows}×${COLS} Grid`;
+                }
+                if (el.printLegendGoal) {
+                    el.printLegendGoal.textContent = `Goal: ${choice('goal-count', '4')} in a Row!`;
                 }
             }
 
@@ -1892,6 +2188,7 @@ van</textarea>
                 updateBadgesAndDiceUI();
                 renderCardImagesPanel();
                 persistState();
+                if (gridEditorOpen) renderItemsGridEditor();
             });
 
             el.generate?.addEventListener('click', () => {
@@ -1904,9 +2201,65 @@ van</textarea>
                 cardImages = {};
                 resolvedImageUrls = {};
                 renderCardImagesPanel();
+                if (gridEditorOpen) renderItemsGridEditor();
                 updateBadgesAndDiceUI();
                 buildGrid(true, false);
                 Sound.back();
+            });
+
+            el.funBtn?.addEventListener('click', () => {
+                Sound.click();
+                fillFunnyPrompts();
+            });
+
+            document.querySelectorAll('[data-rr-tab]').forEach((tabBtn) => {
+                tabBtn.addEventListener('click', () => {
+                    const target = tabBtn.dataset.rrTab;
+                    document.querySelectorAll('[data-rr-tab]').forEach((btn) => {
+                        const on = btn.dataset.rrTab === target;
+                        btn.classList.toggle('active', on);
+                        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+                    });
+                    document.getElementById('rr-panel-content')?.classList.toggle('hidden', target !== 'content');
+                    document.getElementById('rr-panel-options')?.classList.toggle('hidden', target !== 'options');
+                    Sound.click();
+                });
+            });
+
+            document.getElementById('tidy-btn')?.addEventListener('click', () => {
+                if (!el.wordsInput) return;
+                const lines = el.wordsInput.value.split('\n').map(s => s.trim()).filter(Boolean);
+                el.wordsInput.value = Array.from(new Set(lines)).join('\n');
+                updateBadgesAndDiceUI();
+                renderCardImagesPanel();
+                if (gridEditorOpen) renderItemsGridEditor();
+                persistState();
+                Sound.click();
+            });
+
+            ['custom-title', 'custom-subtitle'].forEach((id) => {
+                document.getElementById(id)?.addEventListener('input', () => {
+                    preparePrintVersion();
+                    persistState();
+                });
+            });
+
+            el.gridEditBtn?.addEventListener('click', () => {
+                gridEditorOpen = !gridEditorOpen;
+                el.itemsGridEditor?.classList.toggle('hidden', !gridEditorOpen);
+                el.gridEditBtn?.classList.toggle('bg-blue/15', gridEditorOpen);
+                el.gridEditBtn?.classList.toggle('text-blue', gridEditorOpen);
+                el.gridEditBtn?.classList.toggle('border-blue', gridEditorOpen);
+                el.gridEditBtn?.setAttribute('aria-pressed', String(gridEditorOpen));
+                if (gridEditorOpen) renderItemsGridEditor();
+                Sound.click();
+            });
+
+            document.querySelectorAll('input[name="goal-count"]').forEach((r) => {
+                r.addEventListener('change', () => {
+                    preparePrintVersion();
+                    persistState();
+                });
             });
 
             el.resetBoard?.addEventListener('click', () => {
@@ -2252,6 +2605,7 @@ much`,
             })();
         })();
     </script>
+    <script src="../../../components/worksheet-view.js"></script>
 </body>
 
 </html>
