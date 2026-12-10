@@ -1,7 +1,7 @@
 # 🍎 KlassKit: The Ultimate Classroom Command Center
 
-![Version](https://img.shields.io/badge/version-1.9.19-blue?style=for-the-badge)
-![Activities](https://img.shields.io/badge/activities-85%20Active-green?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.9.20-blue?style=for-the-badge)
+![Activities](https://img.shields.io/badge/activities-87%20Active-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-Active%20Development-orange?style=for-the-badge)
 ![Aesthetic](https://img.shields.io/badge/aesthetic-Soft%20Brutalism-pink?style=for-the-badge)
 ![Themes](https://img.shields.io/badge/themes-9%20Palettes%20%2B%20Dark%20Mode-purple?style=for-the-badge)
@@ -352,7 +352,7 @@ klasskit/
 ├── hub.html                      # Main activity hub & multi-tab workspace shell
 ├── login.html                    # Email/password auth gateway & reset flow
 ├── 404.html                      # Custom fallback page (with SW 404 detection marker)
-├── games.json                    # Central catalog registry (85 entries, 85 active)
+├── games.json                    # Central catalog registry (87 entries, 87 active)
 ├── manifest.json                 # PWA manifest
 ├── sw.js                         # Service Worker (Network-First nav, SWR assets, bypass API)
 ├── supabase.js                   # Auth, guards, Sandbox Vault, IDB isolation, sync & media APIs
@@ -368,7 +368,7 @@ klasskit/
 │   └── hub/                      # Hub modules (core, ui, views, workspace, timer, app)
 │
 ├── apps/                         # Self-contained activity modules (85 active)
-│   ├── printables/               # A4 printable generators & word puzzle makers (20)
+│   ├── printables/               # A4 printable generators & word puzzle makers (22)
 │   ├── tools/                    # Live teaching tools & classroom utilities (22)
 │   ├── games/                    # Interactive classroom games (34)
 │   ├── workshop/                 # Text, image, PDF, & lesson parser utilities (4)
@@ -553,7 +553,7 @@ npm run css:build && git diff --exit-code css/tailwind.generated.css
 Keep version numbers and catalog counts synchronized across `games.json`, `README.md`, `sw.js`, `package.json`, and `package-lock.json`:
 
 ```bash
-node bump.js 1.9.19          # Explicit version (or: patch | minor | major)
+node bump.js 1.9.20          # Explicit version (or: patch | minor | major)
 node bump.js patch --dry-run
 ```
 
@@ -570,4 +570,4 @@ node bump.js patch --dry-run
 Built with ❤️ by **Fahrul Ahyan**.
 KlassKit is a passion project dedicated to teachers everywhere. It is, and always will be, **100% Free**.
 
-*Current Version: 1.9.19 — Active Development.*
+*Current Version: 1.9.20 — Active Development.*
