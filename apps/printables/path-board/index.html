@@ -10,42 +10,8 @@
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <!-- Apply saved theme before first paint (syncs with KlassKit Hub) -->
-    <script>
-        (function () {
-            function readTheme(key) {
-                try {
-                    var raw = localStorage.getItem(key);
-                    if (raw == null) return null;
-                    try { return JSON.parse(raw); } catch (e) { return raw; }
-                } catch (e) { return null; }
-            }
-            function syncTheme(changedKey) {
-                var isDark;
-                if (changedKey === 'theme_hub') {
-                    var hubVal = readTheme('theme_hub');
-                    isDark = hubVal ? hubVal === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                } else {
-                    var toolTheme = readTheme('theme_path-board') || readTheme('theme_board-game') || readTheme('klasskit-theme');
-                    var hubTheme = readTheme('theme_hub');
-                    isDark = toolTheme
-                        ? toolTheme === 'dark'
-                        : hubTheme
-                            ? hubTheme === 'dark'
-                            : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                }
-                document.documentElement.classList.toggle('dark', isDark);
-                var btn = document.getElementById('theme-btn');
-                if (btn) btn.setAttribute('aria-pressed', String(isDark));
-            }
-            syncTheme();
-            window.addEventListener('storage', function (e) {
-                if (e.key === 'theme_hub' || e.key === 'theme_path-board' || e.key === 'theme_board-game' || e.key === 'klasskit-theme') {
-                    syncTheme(e.key);
-                }
-            });
-        })();
-    </script>
+    <!-- Apply saved theme & Hub color theme before first paint -->
+    <script src="../../../js/theme-init.js" data-migrate-theme="theme_path-board"></script>
 
     <!-- Supabase Auth & Cloud Persistence -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -70,29 +36,16 @@
     <link rel="stylesheet" href="../../../css/klasskit-print.css" />
 
     <style>
-        /* ---------- Theme tokens (light = chalk paper, dark = OLED slate) ---------- */
+        /* ---------- Theme tokens (aliased onto the shared KlassKit theme) ---------- */
         :root {
-            --line: #1e293b;
-            --ink: #1e293b;
-            --surface: #ffffff;
-            --muted: #64748b;
-            --shadow: #1e293b;
-            --dots: #cbd5e1;
-            --track: #e2e8f0;
-            --tile-bg: #ffffff;
-            --tile-ink: #1e293b;
-        }
-
-        .dark {
-            --line: #64748b;
-            --ink: #f8fafc;
-            --surface: #0f172a;
-            --muted: #94a3b8;
-            --shadow: #000000;
-            --dots: #334155;
-            --track: #1e293b;
-            --tile-bg: #1e293b;
-            --tile-ink: #f8fafc;
+            --line: var(--border-primary);
+            --ink: var(--ink-primary);
+            --surface: var(--bg-surface);
+            --muted: var(--ink-muted);
+            --shadow: var(--shadow-color);
+            --dots: var(--border-secondary);
+            --tile-bg: var(--bg-surface);
+            --tile-ink: var(--ink-primary);
         }
 
         body {
@@ -108,14 +61,9 @@
 
         /* --- NEO-BRUTALISM CONSOLE --- */
         .game-console {
-            border: 6px solid #1e293b;
+            border: 6px solid var(--line);
             border-radius: 2rem;
-            box-shadow: 14px 14px 0px rgba(30, 41, 59, 0.15);
-        }
-
-        .dark .game-console {
-            border-color: #64748b;
-            box-shadow: 14px 14px 0px rgba(0, 0, 0, 0.45);
+            box-shadow: 14px 14px 0px var(--shadow-color);
         }
 
         :where(.btn-chunky) {
@@ -173,15 +121,13 @@
             letter-spacing: 0.04em;
             text-transform: uppercase;
             user-select: none;
-            color: #64748b;
+            color: var(--muted);
             background: var(--surface);
             border: 2px solid var(--line);
             border-radius: 0.75rem;
             box-shadow: 2px 2px 0 var(--shadow);
             transition: all 0.15s ease;
         }
-
-        .dark .seg span { color: #94a3b8; }
 
         .seg span.seg-col { flex-direction: column; gap: 0.25rem; padding: 0.6rem 0.25rem; }
 
@@ -196,8 +142,8 @@
         }
 
         .seg input:checked + span {
-            background: #1ea7fd;
-            color: #ffffff;
+            background: var(--color-blue);
+            color: var(--on-blue);
             border-color: var(--line);
             box-shadow: 2px 2px 0 var(--shadow);
             transform: translateY(2px);
@@ -225,9 +171,8 @@
 
         /* --- UTILS --- */
         .custom-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
-        .custom-scrollbar { scrollbar-color: #cbd5e1 transparent; scrollbar-width: thin; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border-secondary); border-radius: 10px; }
+        .custom-scrollbar { scrollbar-color: var(--border-secondary) transparent; scrollbar-width: thin; }
 
         textarea {
             user-select: text;
@@ -242,9 +187,9 @@
             gap: 0.4rem;
             padding: 0.45rem 0.75rem;
             border-radius: 0.75rem;
-            border: 2px solid #1e293b;
-            background: #f8fafc;
-            color: #475569;
+            border: 2px solid var(--line);
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
             font-family: 'Fredoka', sans-serif;
             font-weight: 700;
             font-size: 0.72rem;
@@ -253,15 +198,10 @@
             cursor: pointer;
             transition: all 0.15s ease;
         }
-        .dark .pb-tab {
-            background: #1e293b;
-            border-color: #64748b;
-            color: #cbd5e1;
-        }
         .pb-tab.active {
-            background: #1ea7fd;
-            color: #ffffff;
-            box-shadow: 2px 2px 0 #1e293b;
+            background: var(--color-blue);
+            color: var(--on-blue);
+            box-shadow: 2px 2px 0 var(--shadow);
         }
 
         /* Panel Toggles */
@@ -298,20 +238,17 @@
         }
 
         .board-tile { cursor: pointer; transition: opacity 0.15s ease; }
-        .board-tile:hover .tile-rect { stroke: #1ea7fd; stroke-width: 4.5px; }
+        .board-tile:hover .tile-rect { stroke: var(--color-blue); stroke-width: 4.5px; }
         .tile-shadow { fill: var(--shadow); opacity: 0.22; }
-        .dark .tile-shadow { opacity: 0.5; }
         .tile-rect { stroke: var(--line); stroke-width: 3px; }
         .tile-bg-normal { fill: var(--tile-bg); }
-        .tile-bg-start { fill: #00d063; }
-        .tile-bg-finish { fill: #ff4785; }
+        .tile-bg-start { fill: var(--color-green); }
+        .tile-bg-finish { fill: var(--color-pink); }
         .tile-bg-bonus { fill: #FEF08A; }
-        .tile-bg-back { fill: #FED7AA; }
-        .tile-bg-skip { fill: #DBEAFE; }
+        .tile-bg-back { fill: rgb(var(--color-orange-rgb) / 0.35); }
+        .tile-bg-skip { fill: rgb(var(--color-blue-rgb) / 0.2); }
 
         .dark .tile-bg-bonus { fill: #854d0e; }
-        .dark .tile-bg-back { fill: #9a3412; }
-        .dark .tile-bg-skip { fill: #1e3a8a; }
 
         .tile-text {
             fill: var(--tile-ink);
@@ -320,8 +257,7 @@
             pointer-events: none;
         }
         .tile-text-dark { fill: #1e293b; }
-        .tile-text-light { fill: #ffffff; }
-        .dark .tile-text-special { fill: #f8fafc; }
+        .tile-text-light { fill: var(--on-pink); }
 
         .tile-num {
             fill: var(--muted);
@@ -330,7 +266,7 @@
             pointer-events: none;
         }
         .tile-answer {
-            fill: #ff4785;
+            fill: var(--color-pink);
             font-family: 'JetBrains Mono', monospace;
             font-weight: 700;
             display: none;
@@ -338,7 +274,6 @@
         }
         .show-answers .tile-answer { display: block; }
         .track-line { stroke: var(--line); opacity: 0.25; }
-        .dark .track-line { stroke: #94a3b8; opacity: 0.35; }
         .track-dash { stroke: var(--line); opacity: 0.45; }
 
         /* Team tokens on SVG */
@@ -699,7 +634,7 @@
             <div class="px-4 pt-3 pb-2 space-y-2.5 bg-white dark:bg-slate-900 shrink-0">
                 <div id="sets-library-slot" class="shrink-0"></div>
                 <button id="generate-btn" type="button"
-                    class="w-full btn-chunky bg-green text-dark py-2 rounded-xl text-sm tracking-wide flex items-center justify-center gap-2 hover:brightness-105">
+                    class="w-full btn-chunky bg-green text-on-green py-2 rounded-xl text-sm tracking-wide flex items-center justify-center gap-2 hover:brightness-105">
                     <i data-lucide="dices" class="w-4 h-4"></i> BUILD BOARD
                 </button>
             </div>
@@ -748,7 +683,7 @@
                                     class="px-2 py-0.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-full text-[10px] font-heading font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
                                     <i data-lucide="sparkles" class="w-3 h-3 text-blue"></i> Tidy
                                 </button>
-                                <button type="button" id="bulk-import-btn" class="px-2.5 py-0.5 bg-orange text-dark border-2 border-dark dark:border-slate-500 rounded-full text-[10px] font-heading font-bold uppercase tracking-wider shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
+                                <button type="button" id="bulk-import-btn" class="px-2.5 py-0.5 bg-orange text-on-orange border-2 border-dark dark:border-slate-500 rounded-full text-[10px] font-heading font-bold uppercase tracking-wider shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
                                     <i data-lucide="file-up" class="w-3 h-3"></i> Bulk
                                 </button>
                                 <button type="button" id="clear-prompts-btn" class="text-[11px] font-extrabold text-pink hover:underline">Clear</button>
@@ -863,7 +798,7 @@
                 </div>
                 <div class="flex gap-2">
                     <button id="print-btn" type="button"
-                        class="flex-1 btn-chunky bg-blue text-white py-2 rounded-lg text-xs border-2 border-dark flex items-center justify-center gap-1.5" title="Print Student Handout">
+                        class="flex-1 btn-chunky bg-blue text-on-blue py-2 rounded-lg text-xs border-2 border-dark flex items-center justify-center gap-1.5" title="Print Student Handout">
                         <i data-lucide="printer" class="w-4 h-4"></i> HANDOUT
                     </button>
                     <button id="print-key-btn" type="button"
@@ -932,13 +867,13 @@
             <!-- LIVE PLAY & SAVED SETS PANEL (Right Side) -->
             <div class="w-full lg:w-80 h-[40%] lg:h-full bg-white dark:bg-slate-900 border-t-4 lg:border-t-0 lg:border-l-4 border-dark dark:border-slate-500 flex flex-col z-10 shadow-xl lg:shadow-none shrink-0"
                 id="play-controls">
-                <div class="p-3 bg-pink border-b-4 border-dark dark:border-slate-500 text-white font-heading font-bold text-lg tracking-wide flex items-center justify-between gap-2 shrink-0">
+                <div class="p-3 bg-pink border-b-4 border-dark dark:border-slate-500 text-on-pink font-heading font-bold text-lg tracking-wide flex items-center justify-between gap-2 shrink-0">
                     <div class="flex items-center gap-2">
                         <i data-lucide="gamepad-2" class="w-5 h-5"></i> LIVE PLAY
                     </div>
                     <div class="flex items-center gap-1 bg-dark/20 px-2 py-0.5 rounded-full text-[11px] font-bold">
                         <label for="team-count" class="sr-only">Teams</label>
-                        <select id="team-count" class="bg-transparent text-white font-extrabold text-xs focus:outline-none cursor-pointer">
+                        <select id="team-count" class="bg-transparent text-on-pink font-extrabold text-xs focus:outline-none cursor-pointer">
                             <option value="2" class="text-dark">2 Teams</option>
                             <option value="3" class="text-dark">3 Teams</option>
                             <option value="4" class="text-dark" selected>4 Teams</option>
@@ -966,7 +901,7 @@
                             <p id="turn-team-name" class="font-heading font-bold text-base truncate text-dark dark:text-white">Team Pink</p>
                             <div class="flex items-center gap-1.5 mt-1.5">
                                 <button id="roll-text-btn" type="button"
-                                    class="flex-1 btn-chunky bg-orange text-dark py-1 px-2 rounded-lg text-[11px]">
+                                    class="flex-1 btn-chunky bg-orange text-on-orange py-1 px-2 rounded-lg text-[11px]">
                                     ROLL
                                 </button>
                                 <button id="step-back-btn" type="button" title="Move Back 1 Space"
@@ -1001,7 +936,7 @@
         <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
             <div id="tile-modal-header" class="p-4 border-b-4 border-dark dark:border-slate-500 bg-blue/15 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5">
-                    <span id="tile-modal-badge" class="px-3 py-1 rounded-xl bg-blue text-white border-2 border-dark font-heading font-bold text-sm">SPACE 1</span>
+                    <span id="tile-modal-badge" class="px-3 py-1 rounded-xl bg-blue text-on-blue border-2 border-dark font-heading font-bold text-sm">SPACE 1</span>
                     <span id="tile-modal-type" class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-300">Prompt</span>
                 </div>
                 <button id="tile-modal-close" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 text-dark dark:text-white flex items-center justify-center">
@@ -1011,13 +946,13 @@
             <div class="p-6 text-center space-y-5">
                 <p id="tile-modal-prompt" class="font-heading font-bold text-2xl md:text-3xl text-dark dark:text-white leading-snug"></p>
                 <div id="tile-modal-answer-wrap" class="hidden space-y-2">
-                    <button id="tile-modal-reveal-btn" type="button" class="btn-chunky px-4 py-2 rounded-xl text-xs bg-orange text-dark">
+                    <button id="tile-modal-reveal-btn" type="button" class="btn-chunky px-4 py-2 rounded-xl text-xs bg-orange text-on-orange">
                         Reveal Answer
                     </button>
                     <p id="tile-modal-answer" class="hidden p-3 rounded-xl bg-green/20 border-2 border-dark dark:border-green font-mono font-bold text-base text-dark dark:text-white"></p>
                 </div>
                 <div class="flex justify-center gap-2 pt-1">
-                    <button id="tile-modal-done" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Done</button>
+                    <button id="tile-modal-done" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-on-green">Done</button>
                 </div>
             </div>
         </div>
@@ -1054,7 +989,7 @@
                     <p class="text-xs leading-relaxed">Hide the left sidebar, pick 2–4 teams, and roll the built-in die! Tokens hop automatically along the path, trigger bonus/go-back tiles, and open a big readable prompt card when a team lands on a space.</p>
                 </div>
                 <div class="flex justify-end pt-1">
-                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It!</button>
+                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-on-green">Got It!</button>
                 </div>
             </div>
         </div>
@@ -1191,10 +1126,10 @@
             ];
 
             const TEAM_DEFS = [
-                { id: 'pink', name: 'Team Pink', short: 'P', color: '#ff4785', text: '#ffffff' },
-                { id: 'blue', name: 'Team Blue', short: 'B', color: '#1ea7fd', text: '#ffffff' },
-                { id: 'green', name: 'Team Green', short: 'G', color: '#00d063', text: '#1e293b' },
-                { id: 'orange', name: 'Team Orange', short: 'O', color: '#ff7e33', text: '#1e293b' },
+                { id: 'pink', name: 'Team Pink', short: 'P', color: 'var(--color-pink)', text: 'var(--on-pink)' },
+                { id: 'blue', name: 'Team Blue', short: 'B', color: 'var(--color-blue)', text: 'var(--on-blue)' },
+                { id: 'green', name: 'Team Green', short: 'G', color: 'var(--color-green)', text: 'var(--on-green)' },
+                { id: 'orange', name: 'Team Orange', short: 'O', color: 'var(--color-orange)', text: 'var(--on-orange)' },
             ];
 
             const DEFAULT_ORIENT = { winding: 'landscape', spiral: 'landscape', zigzag: 'portrait' };
@@ -1379,7 +1314,7 @@
                     const deg = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
                     arrows.push(
                         `<g transform="translate(${mx} ${my}) rotate(${deg})">
-                            <polygon points="-6,-6 7,0 -6,6" fill="#1ea7fd" stroke="#1e293b" stroke-width="1.5" />
+                            <polygon points="-6,-6 7,0 -6,6" fill="var(--color-blue)" stroke="var(--line)" stroke-width="1.5" />
                         </g>`
                     );
                 }
@@ -1459,8 +1394,8 @@
                     const ty = c.y + oy;
                     return `<g class="player-token" data-team-idx="${tIdx}" transform="translate(${tx} ${ty})">
                         ${isTurn ? `<circle r="19" fill="none" stroke="${team.color}" stroke-width="3.5" stroke-dasharray="5 3" opacity="0.95" />` : ''}
-                        <circle cx="2" cy="3" r="14" fill="#1e293b" opacity="0.35" />
-                        <circle r="14" fill="${team.color}" stroke="#1e293b" stroke-width="3" />
+                        <circle cx="2" cy="3" r="14" fill="var(--shadow)" opacity="0.35" />
+                        <circle r="14" fill="${team.color}" stroke="var(--line)" stroke-width="3" />
                         <text y="5" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="13" fill="${team.text}">${team.short}</text>
                     </g>`;
                 }).join('');
@@ -1589,10 +1524,10 @@
                 if (!container) return;
                 const toast = document.createElement('div');
                 const colors = {
-                    success: 'bg-green text-dark border-dark',
-                    error: 'bg-pink text-white border-dark',
-                    info: 'bg-blue text-white border-dark',
-                    warning: 'bg-orange text-dark border-dark',
+                    success: 'bg-green text-on-green border-dark',
+                    error: 'bg-pink text-on-pink border-dark',
+                    info: 'bg-blue text-on-blue border-dark',
+                    warning: 'bg-orange text-on-orange border-dark',
                 };
                 const icons = {
                     success: 'check-circle',
@@ -1979,7 +1914,7 @@
 
                     if (answered.length > 0) {
                         el.printFooter.innerHTML = `<div class="print-key-grid">${
-                            answered.map((a) => `<div><b>#${a.i}:</b> ${escapeXml(a.text)} → <span style="color:#ff4785">${escapeXml(a.answer)}</span></div>`).join('')
+                            answered.map((a) => `<div><b>#${a.i}:</b> ${escapeXml(a.text)} → <span style="color:var(--color-pink)">${escapeXml(a.answer)}</span></div>`).join('')
                         }</div>`;
                     } else {
                         el.printFooter.innerHTML = `<div>Tip: Add <code>| answer</code> after any prompt line in the sidebar to print a full answer key here.</div>`;
@@ -2024,12 +1959,12 @@
             }
 
             function setTheme(dark) {
-                document.documentElement.classList.toggle('dark', dark);
+                if (window.KlassKitTheme) {
+                    KlassKitTheme.setDark(dark);
+                } else {
+                    document.documentElement.classList.toggle('dark', dark);
+                }
                 el.theme.setAttribute('aria-pressed', String(dark));
-                try {
-                    localStorage.setItem('theme_path-board', dark ? 'dark' : 'light');
-                    localStorage.setItem('klasskit-theme', dark ? 'dark' : 'light');
-                } catch (e) { /* ignore */ }
             }
 
             function applyZoom() {
@@ -2073,7 +2008,7 @@
                 el.answerToggle.classList.toggle('bg-white/90', !showAnswers);
                 el.answerToggle.classList.toggle('dark:bg-slate-800/90', !showAnswers);
                 el.answerToggle.classList.toggle('bg-pink', showAnswers);
-                el.answerToggle.classList.toggle('text-white', showAnswers);
+                el.answerToggle.classList.toggle('text-on-pink', showAnswers);
                 el.answerToggle.classList.toggle('text-orange', !showAnswers);
             });
 

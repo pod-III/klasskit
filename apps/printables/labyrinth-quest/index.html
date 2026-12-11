@@ -10,42 +10,8 @@
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <!-- Apply saved theme before first paint (syncs with KlassKit Hub) -->
-    <script>
-        (function () {
-            function readTheme(key) {
-                try {
-                    var raw = localStorage.getItem(key);
-                    if (raw == null) return null;
-                    try { return JSON.parse(raw); } catch (e) { return raw; }
-                } catch (e) { return null; }
-            }
-            function syncTheme(changedKey) {
-                var isDark;
-                if (changedKey === 'theme_hub') {
-                    var hubVal = readTheme('theme_hub');
-                    isDark = hubVal ? hubVal === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                } else {
-                    var toolTheme = readTheme('theme_labyrinth-quest') || readTheme('theme_labyrinth-maker') || readTheme('klasskit-theme');
-                    var hubTheme = readTheme('theme_hub');
-                    isDark = toolTheme
-                        ? toolTheme === 'dark'
-                        : hubTheme
-                            ? hubTheme === 'dark'
-                            : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                }
-                document.documentElement.classList.toggle('dark', isDark);
-                var btn = document.getElementById('theme-btn');
-                if (btn) btn.setAttribute('aria-pressed', String(isDark));
-            }
-            syncTheme();
-            window.addEventListener('storage', function (e) {
-                if (e.key === 'theme_hub' || e.key === 'theme_labyrinth-quest' || e.key === 'theme_labyrinth-maker' || e.key === 'klasskit-theme') {
-                    syncTheme(e.key);
-                }
-            });
-        })();
-    </script>
+    <!-- Apply saved theme & Hub color theme before first paint -->
+    <script src="../../../js/theme-init.js" data-migrate-theme="theme_labyrinth-quest"></script>
 
     <!-- Supabase Auth & Cloud Persistence -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -70,31 +36,15 @@
 
     <style>
         :root {
-            --color-pink: #ff4785;
-            --color-orange: #ff7e33;
-            --color-green: #00d063;
-            --color-blue: #1ea7fd;
-            --line: #1e293b;
-            --ink: #1e293b;
-            --surface: #ffffff;
-            --muted: #64748b;
-            --shadow: #1e293b;
-            --dots: #cbd5e1;
-            --maze-bg: #ffffff;
-            --maze-wall: #1e293b;
-            --maze-grid-dot: #e2e8f0;
-        }
-
-        .dark {
-            --line: #64748b;
-            --ink: #f8fafc;
-            --surface: #0f172a;
-            --muted: #94a3b8;
-            --shadow: #000000;
-            --dots: #334155;
-            --maze-bg: #0f172a;
-            --maze-wall: #e2e8f0;
-            --maze-grid-dot: #1e293b;
+            --line: var(--border-primary);
+            --ink: var(--ink-primary);
+            --surface: var(--bg-surface);
+            --muted: var(--ink-muted);
+            --shadow: var(--shadow-color);
+            --dots: var(--border-secondary);
+            --maze-bg: var(--bg-surface);
+            --maze-wall: var(--ink-primary);
+            --maze-grid-dot: var(--border-secondary);
         }
 
         body {
@@ -109,14 +59,9 @@
         }
 
         .game-console {
-            border: 6px solid #1e293b;
+            border: 6px solid var(--line);
             border-radius: 2rem;
-            box-shadow: 14px 14px 0px rgba(30, 41, 59, 0.15);
-        }
-
-        .dark .game-console {
-            border-color: #64748b;
-            box-shadow: 14px 14px 0px rgba(0, 0, 0, 0.45);
+            box-shadow: 14px 14px 0px var(--shadow-color);
         }
 
         .canvas-dots {
@@ -176,19 +121,18 @@
             font-weight: 800;
             letter-spacing: 0.03em;
             text-transform: uppercase;
-            color: #64748b;
+            color: var(--muted);
             background: var(--surface);
             border: 2px solid var(--line);
             border-radius: 0.75rem;
             box-shadow: 2px 2px 0 var(--shadow);
             transition: all 0.15s ease;
         }
-        .dark .seg span { color: #94a3b8; }
         .seg span.seg-col { flex-direction: column; gap: 0.25rem; padding: 0.55rem 0.3rem; }
         .seg:hover input:not(:checked) + span { transform: translateY(-1px); color: var(--ink); }
         .seg input:checked + span {
-            background: #1ea7fd;
-            color: #ffffff;
+            background: var(--color-blue);
+            color: var(--on-blue);
             border-color: var(--line);
             transform: translateY(2px);
             box-shadow: 1px 1px 0 var(--shadow);
@@ -197,43 +141,31 @@
         /* Quest Prompt Cards in Right Panel */
         .prompt-card {
             cursor: pointer;
-            border: 2.5px solid #1e293b;
+            border: 2.5px solid var(--line);
             border-radius: 0.9rem;
-            background: #ffffff;
-            box-shadow: 3px 3px 0px #1e293b;
+            background: var(--surface);
+            box-shadow: 3px 3px 0px var(--shadow);
             transition: all 0.16s ease;
-        }
-        .dark .prompt-card {
-            background: #1e293b;
-            border-color: #64748b;
-            box-shadow: 3px 3px 0px #000000;
         }
         .prompt-card:hover {
             transform: translateY(-2px);
-            border-color: #1ea7fd;
+            border-color: var(--color-blue);
         }
         .prompt-card.spotlight {
-            border-color: #ff7e33 !important;
-            background: #fff7ed !important;
+            border-color: var(--color-orange) !important;
+            background: rgb(var(--color-orange-rgb) / 0.12) !important;
             transform: scale(1.015);
         }
-        .dark .prompt-card.spotlight {
-            background: #431407 !important;
-        }
         .prompt-card.collected {
-            background: #ecfdf5 !important;
-            border-color: #00d063 !important;
+            background: rgb(var(--color-green-rgb) / 0.12) !important;
+            border-color: var(--color-green) !important;
             box-shadow: none;
             opacity: 0.82;
         }
-        .dark .prompt-card.collected {
-            background: #064e3b !important;
-        }
 
         .custom-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
-        .custom-scrollbar { scrollbar-color: #cbd5e1 transparent; scrollbar-width: thin; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border-secondary); border-radius: 10px; }
+        .custom-scrollbar { scrollbar-color: var(--border-secondary) transparent; scrollbar-width: thin; }
 
         textarea {
             user-select: text;
@@ -270,12 +202,12 @@
         .maze-board-bg { fill: var(--maze-bg); stroke: var(--line); }
         .maze-wall-stroke { stroke: var(--maze-wall); stroke-linecap: round; stroke-linejoin: round; fill: none; }
         .maze-cell-hit { fill: transparent; cursor: pointer; transition: fill 0.12s ease; }
-        .maze-cell-hit:hover { fill: rgba(30, 167, 253, 0.15); }
-        .maze-cell-hit.user-traced { fill: rgba(0, 208, 99, 0.32); }
+        .maze-cell-hit:hover { fill: rgb(var(--color-blue-rgb) / 0.15); }
+        .maze-cell-hit.user-traced { fill: rgb(var(--color-green-rgb) / 0.32); }
 
         .node-group { cursor: pointer; transition: transform 0.15s ease; }
-        .node-group.collected .node-ring { fill: #00d063 !important; stroke: #1e293b !important; }
-        .node-group.collected .node-num { fill: #1e293b !important; }
+        .node-group.collected .node-ring { fill: var(--color-green) !important; stroke: var(--line) !important; }
+        .node-group.collected .node-num { fill: var(--on-green) !important; }
         .node-group.spotlight .node-halo { opacity: 1 !important; }
 
         .solution-layer { opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
@@ -648,7 +580,7 @@
                         <label for="prompts-input" class="text-[11px] font-bold text-slate-500 dark:text-slate-300 uppercase tracking-widest">Prompts &amp; Points</label>
                         <div class="flex items-center gap-1.5">
                             <span id="prompt-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-dark dark:text-white border-2 border-dark dark:border-slate-500">0</span>
-                            <button type="button" id="bulk-import-btn" class="px-2 py-0.5 bg-orange text-dark border-2 border-dark rounded-full text-[10px] font-heading font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
+                            <button type="button" id="bulk-import-btn" class="px-2 py-0.5 bg-orange text-on-orange border-2 border-dark rounded-full text-[10px] font-heading font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
                                 <i data-lucide="file-up" class="w-3 h-3"></i> Bulk
                             </button>
                         </div>
@@ -671,7 +603,7 @@ Act out a job and let your partner guess it! | 50</textarea>
 
                 <!-- Build Button -->
                 <button id="generate-btn" type="button"
-                    class="w-full btn-chunky bg-green text-dark py-3 rounded-xl text-lg tracking-wide flex items-center justify-center gap-2">
+                    class="w-full btn-chunky bg-green text-on-green py-3 rounded-xl text-lg tracking-wide flex items-center justify-center gap-2">
                     <i data-lucide="sparkles" class="w-5 h-5"></i> BUILD LABYRINTH
                 </button>
             </div>
@@ -695,11 +627,11 @@ Act out a job and let your partner guess it! | 50</textarea>
                 </div>
                 <div class="flex gap-2">
                     <button id="print-btn" type="button"
-                        class="flex-1 btn-chunky bg-blue text-white border-2 border-dark py-2 rounded-lg text-xs flex items-center justify-center gap-1.5" title="Print Student Handout">
+                        class="flex-1 btn-chunky bg-blue text-on-blue border-2 border-dark py-2 rounded-lg text-xs flex items-center justify-center gap-1.5" title="Print Student Handout">
                         <i data-lucide="printer" class="w-4 h-4"></i> HANDOUT
                     </button>
                     <button id="print-key-btn" type="button"
-                        class="flex-1 btn-chunky bg-orange text-dark border-2 border-dark py-2 rounded-lg text-xs flex items-center justify-center gap-1.5" title="Print Teacher Answer Key">
+                        class="flex-1 btn-chunky bg-orange text-on-orange border-2 border-dark py-2 rounded-lg text-xs flex items-center justify-center gap-1.5" title="Print Teacher Answer Key">
                         <i data-lucide="key-round" class="w-4 h-4"></i> KEY
                     </button>
                 </div>
@@ -774,7 +706,7 @@ Act out a job and let your partner guess it! | 50</textarea>
             <!-- RIGHT PANEL: QUEST PROMPTS & LIVE SCORE -->
             <div id="play-controls"
                 class="w-full lg:w-80 xl:w-96 h-[40%] lg:h-full bg-white dark:bg-slate-900 border-t-4 lg:border-t-0 lg:border-l-4 border-dark dark:border-slate-500 flex flex-col z-10 shrink-0">
-                <div class="p-3 bg-pink border-b-4 border-dark dark:border-slate-500 text-white font-heading font-bold text-base tracking-wide flex items-center justify-between gap-2 shrink-0">
+                <div class="p-3 bg-pink border-b-4 border-dark dark:border-slate-500 text-on-pink font-heading font-bold text-base tracking-wide flex items-center justify-between gap-2 shrink-0">
                     <div class="flex items-center gap-2">
                         <i data-lucide="trophy" class="w-4 h-4"></i>
                         <span>QUEST PROMPTS</span>
@@ -840,7 +772,7 @@ Act out a job and let your partner guess it! | 50</textarea>
                     <p class="leading-relaxed">Use <b>HANDOUT</b> for a clean A4 student sheet (maze + numbered prompt checklist + score box) and <b>KEY</b> to print the dashed escape route and answer key.</p>
                 </div>
                 <div class="flex justify-end pt-1">
-                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2 rounded-xl text-xs bg-green text-dark">Got It!</button>
+                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2 rounded-xl text-xs bg-green text-on-green">Got It!</button>
                 </div>
             </div>
         </div>
@@ -1001,9 +933,9 @@ Act out a job and let your partner guess it! | 50</textarea>
             }
 
             function tierColor(pts) {
-                if (pts >= 40) return { fill: '#ff4785', text: '#ffffff', tagBg: 'bg-pink text-white', printBg: '#ffe4ef' };
-                if (pts >= 20) return { fill: '#ff7e33', text: '#1e293b', tagBg: 'bg-orange text-dark', printBg: '#ffedd5' };
-                return { fill: '#1ea7fd', text: '#ffffff', tagBg: 'bg-blue text-white', printBg: '#e0f2fe' };
+                if (pts >= 40) return { fill: 'var(--color-pink)', text: 'var(--on-pink)', tagBg: 'bg-pink text-on-pink', printBg: '#ffe4ef' };
+                if (pts >= 20) return { fill: 'var(--color-orange)', text: 'var(--on-orange)', tagBg: 'bg-orange text-on-orange', printBg: '#ffedd5' };
+                return { fill: 'var(--color-blue)', text: 'var(--on-blue)', tagBg: 'bg-blue text-on-blue', printBg: '#e0f2fe' };
             }
 
             // ===== LABYRINTH GENERATOR =====
@@ -1236,11 +1168,11 @@ Act out a job and let your partner guess it! | 50</textarea>
                     const tc = tierColor(n.pts);
                     nodesSvg += `
                     <g class="node-group" data-node-id="${n.id}">
-                        <circle class="node-halo" cx="${x}" cy="${y}" r="${radius + 7}" fill="none" stroke="#ff7e33" stroke-width="4" stroke-dasharray="6 4" opacity="0" />
-                        <circle class="node-ring" cx="${x}" cy="${y - 2}" r="${radius}" fill="${tc.fill}" stroke="#1e293b" stroke-width="3.5" />
+                        <circle class="node-halo" cx="${x}" cy="${y}" r="${radius + 7}" fill="none" stroke="var(--color-orange)" stroke-width="4" stroke-dasharray="6 4" opacity="0" />
+                        <circle class="node-ring" cx="${x}" cy="${y - 2}" r="${radius}" fill="${tc.fill}" stroke="var(--line)" stroke-width="3.5" />
                         <text class="node-num" x="${x}" y="${y - 1}" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="${numFont}" fill="${tc.text}">${n.id}</text>
-                        <rect x="${x - 19}" y="${y + radius - 10}" width="38" height="15" rx="7.5" fill="#ffffff" stroke="#1e293b" stroke-width="2" />
-                        <text x="${x}" y="${y + radius - 2}" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="${ptsFont}" fill="#1e293b">+${n.pts}</text>
+                        <rect x="${x - 19}" y="${y + radius - 10}" width="38" height="15" rx="7.5" fill="var(--surface)" stroke="var(--line)" stroke-width="2" />
+                        <text x="${x}" y="${y + radius - 2}" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="${ptsFont}" fill="var(--ink)">+${n.pts}</text>
                     </g>`;
                 });
 
@@ -1253,15 +1185,15 @@ Act out a job and let your partner guess it! | 50</textarea>
                     <rect class="maze-board-bg" x="10" y="10" width="${vbW - 20}" height="${vbH - 20}" rx="26" stroke-width="5" />
                     <g>${floorSvg}</g>
                     <g class="solution-layer">
-                        <polyline points="${solPts}" fill="none" stroke="#ff4785" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="14 10" opacity="0.82" />
+                        <polyline points="${solPts}" fill="none" stroke="var(--color-pink)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="14 10" opacity="0.82" />
                     </g>
                     <path class="maze-wall-stroke" d="${wallPathD}" stroke-width="${rows >= 13 ? 4.5 : 5.5}" />
                     <g>${nodesSvg}</g>
                     <g pointer-events="none">
-                        <rect x="${startX - 40}" y="${startY - 13}" width="80" height="26" rx="13" fill="#00d063" stroke="#1e293b" stroke-width="3" />
-                        <text x="${startX}" y="${startY + 1}" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, sans-serif" font-size="13" font-weight="700" fill="#1e293b">START ↓</text>
-                        <rect x="${endX - 42}" y="${endY - 13}" width="84" height="26" rx="13" fill="#ff4785" stroke="#1e293b" stroke-width="3" />
-                        <text x="${endX}" y="${endY + 1}" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, sans-serif" font-size="13" font-weight="700" fill="#ffffff">★ EXIT</text>
+                        <rect x="${startX - 40}" y="${startY - 13}" width="80" height="26" rx="13" fill="var(--color-green)" stroke="var(--line)" stroke-width="3" />
+                        <text x="${startX}" y="${startY + 1}" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, sans-serif" font-size="13" font-weight="700" fill="var(--on-green)">START ↓</text>
+                        <rect x="${endX - 42}" y="${endY - 13}" width="84" height="26" rx="13" fill="var(--color-pink)" stroke="var(--line)" stroke-width="3" />
+                        <text x="${endX}" y="${endY + 1}" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, sans-serif" font-size="13" font-weight="700" fill="var(--on-pink)">★ EXIT</text>
                     </g>
                 </svg>`;
             }
@@ -1270,7 +1202,6 @@ Act out a job and let your partner guess it! | 50</textarea>
             const WS_STORAGE_KEY = 'klasskit_labyrinth_quest_v1';
             const SETS_STORAGE_KEY = 'klasskit_labyrinth_quest_sets_v1';
             const CLOUD_TOOL_KEY = 'labyrinth-quest';
-            const THEME_KEY = 'theme_labyrinth-quest';
 
             const $ = (id) => document.getElementById(id);
             const el = {
@@ -1386,10 +1317,10 @@ Act out a job and let your partner guess it! | 50</textarea>
                 const container = $('toast-container');
                 if (!container) return;
                 const colors = {
-                    success: 'bg-green text-dark',
-                    error: 'bg-pink text-white',
-                    info: 'bg-blue text-white',
-                    warning: 'bg-orange text-dark',
+                    success: 'bg-green text-on-green',
+                    error: 'bg-pink text-on-pink',
+                    info: 'bg-blue text-on-blue',
+                    warning: 'bg-orange text-on-orange',
                 };
                 const icons = {
                     success: 'check-circle',
@@ -1482,7 +1413,7 @@ Act out a job and let your partner guess it! | 50</textarea>
                             <div class="flex-1 min-w-0">
                                 <div class="flex items-center justify-between gap-1 mb-0.5">
                                     <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">${zoneTag}</span>
-                                    <span class="px-2 py-0.5 rounded-full border-2 border-dark text-[10px] font-heading font-bold ${isDone ? 'bg-green text-dark' : 'bg-slate-100 dark:bg-slate-800 text-dark dark:text-white'}">+${n.pts} pts</span>
+                                    <span class="px-2 py-0.5 rounded-full border-2 border-dark text-[10px] font-heading font-bold ${isDone ? 'bg-green text-on-green' : 'bg-slate-100 dark:bg-slate-800 text-dark dark:text-white'}">+${n.pts} pts</span>
                                 </div>
                                 <p class="text-xs font-bold text-dark dark:text-white leading-snug ${isDone ? 'line-through opacity-75' : ''}">${escapeXml(n.text)}</p>
                                 ${showAnswers && n.answer ? `<p class="text-[11px] font-extrabold text-pink mt-1">Key: ${escapeXml(n.answer)}</p>` : ''}
@@ -1492,7 +1423,7 @@ Act out a job and let your partner guess it! | 50</textarea>
                             <button type="button" data-spot-id="${n.id}" class="text-[10px] font-extrabold text-blue hover:underline uppercase">
                                 ${isSpot ? 'Clear Spotlight' : 'Find in Maze'}
                             </button>
-                            <button type="button" data-collect-id="${n.id}" class="px-2 py-0.5 rounded-md border-2 border-dark text-[10px] font-heading font-bold uppercase ${isDone ? 'bg-green text-dark' : 'bg-white dark:bg-slate-800 text-dark dark:text-white'}">
+                            <button type="button" data-collect-id="${n.id}" class="px-2 py-0.5 rounded-md border-2 border-dark text-[10px] font-heading font-bold uppercase ${isDone ? 'bg-green text-on-green' : 'bg-white dark:bg-slate-800 text-dark dark:text-white'}">
                                 ${isDone ? 'Collected ✓' : 'Collect +' + n.pts}
                             </button>
                         </div>
@@ -1725,12 +1656,13 @@ Act out a job and let your partner guess it! | 50</textarea>
             });
 
             el.themeBtn.addEventListener('click', () => {
-                const dark = document.documentElement.classList.toggle('dark');
+                const dark = !document.documentElement.classList.contains('dark');
+                if (window.KlassKitTheme) {
+                    KlassKitTheme.setDark(dark);
+                } else {
+                    document.documentElement.classList.toggle('dark', dark);
+                }
                 el.themeBtn.setAttribute('aria-pressed', String(dark));
-                try {
-                    localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
-                    localStorage.setItem('klasskit-theme', dark ? 'dark' : 'light');
-                } catch (e) {}
                 playSound('pop');
             });
 
@@ -1757,7 +1689,7 @@ Act out a job and let your partner guess it! | 50</textarea>
                 el.answerToggle.classList.toggle('dark:bg-slate-800/90', !showAnswers);
                 el.answerToggle.classList.toggle('text-orange', !showAnswers);
                 el.answerToggle.classList.toggle('bg-pink', showAnswers);
-                el.answerToggle.classList.toggle('text-white', showAnswers);
+                el.answerToggle.classList.toggle('text-on-pink', showAnswers);
                 renderPromptCards();
                 playSound('pop');
             });

@@ -10,34 +10,8 @@
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <!-- Apply the saved theme before first paint (syncs with KlassKit Hub) -->
-    <script>
-        (function () {
-            function readTheme(key) {
-                try {
-                    var raw = localStorage.getItem(key);
-                    if (raw == null) return null;
-                    try { return JSON.parse(raw); } catch (e) { return raw; }
-                } catch (e) { return null; }
-            }
-            function syncTheme() {
-                var toolTheme = readTheme('theme_cryptogram') || readTheme('klasskit-theme');
-                var hubTheme = readTheme('theme_hub');
-                var isDark = toolTheme
-                    ? toolTheme === 'dark'
-                    : hubTheme
-                        ? hubTheme === 'dark'
-                        : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                document.documentElement.classList.toggle('dark', isDark);
-            }
-            syncTheme();
-            window.addEventListener('storage', function (e) {
-                if (e.key === 'theme_hub' || e.key === 'theme_cryptogram' || e.key === 'klasskit-theme') {
-                    syncTheme();
-                }
-            });
-        })();
-    </script>
+    <!-- Apply saved theme & Hub color theme before first paint -->
+    <script src="../../../js/theme-init.js" data-migrate-theme="theme_cryptogram"></script>
 
     <!-- Supabase Auth & Cloud Persistence -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -63,41 +37,16 @@
     <link rel="stylesheet" href="../../../css/klasskit-print.css" />
 
     <style>
-        /* ---------- Theme tokens (unified with KlassKit Printables) ---------- */
+        /* ---------- Theme tokens (aliased onto the shared KlassKit theme) ---------- */
         :root {
-            --bg-primary: #f8fafc;
-            --bg-secondary: rgba(255, 255, 255, 0.88);
-            --text-primary: #0f172a;
-            --text-secondary: #64748b;
-            --border-primary: #1e293b;
-            --border-secondary: rgba(148, 163, 184, 0.7);
-            --accent-blue: #1ea7fd;
-            --accent-pink: #ff4785;
-            --accent-green: #00d063;
-            --accent-orange: #ff7e33;
-            --shadow-color: rgba(15, 23, 42, 0.16);
-            --line: #1e293b;
-            --ink: #1e293b;
-            --surface: #ffffff;
-            --card-bg: #ffffff;
-            --muted: #64748b;
-            --shadow: rgba(15, 23, 42, 0.16);
-        }
-
-        .dark {
-            --bg-primary: #020617;
-            --bg-secondary: rgba(15, 23, 42, 0.85);
-            --text-primary: #e2e8f0;
-            --text-secondary: #94a3b8;
-            --border-primary: #64748b;
-            --border-secondary: rgba(100, 116, 139, 0.45);
-            --shadow-color: #000000;
-            --line: #64748b;
-            --ink: #f8fafc;
-            --surface: #0f172a;
-            --card-bg: #1e293b;
-            --muted: #94a3b8;
-            --shadow: #000000;
+            --accent-blue: var(--color-blue);
+            --accent-pink: var(--color-pink);
+            --accent-green: var(--color-green);
+            --accent-orange: var(--color-orange);
+            --line: var(--border-primary);
+            --ink: var(--ink-primary);
+            --card-bg: var(--bg-surface);
+            --muted: var(--ink-muted);
         }
 
         body {
@@ -109,7 +58,7 @@
         }
 
         :focus-visible {
-            outline: 3px solid #1ea7fd;
+            outline: 3px solid var(--color-blue);
             outline-offset: 2px;
         }
 
@@ -125,7 +74,7 @@
         }
 
         .game-console {
-            background: rgba(255, 255, 255, 0.72);
+            background: var(--bg-secondary);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border: 2px solid var(--border-secondary);
@@ -134,12 +83,6 @@
             display: flex;
             overflow: hidden;
             transition: all 0.3s ease;
-        }
-
-        .dark .game-console {
-            background: rgba(15, 23, 42, 0.82);
-            border-color: var(--border-primary);
-            box-shadow: 6px 6px 0px var(--shadow-color);
         }
 
         :where(.btn-chunky) {
@@ -212,9 +155,9 @@
         }
 
         .seg input:checked + span {
-            background: var(--accent-blue);
-            color: #ffffff;
-            border-color: var(--accent-blue);
+            background: var(--color-blue);
+            color: var(--on-blue);
+            border-color: var(--color-blue);
             box-shadow: 1px 1px 0 var(--shadow-color);
             transform: translateY(1px);
         }
@@ -244,24 +187,20 @@
             border-color: var(--accent-blue);
         }
         .key-chip.active-code {
-            background: #ff7e33 !important;
-            color: #1e293b !important;
-            border-color: #1e293b !important;
+            background: var(--color-orange) !important;
+            color: var(--on-orange) !important;
+            border-color: var(--ink-primary) !important;
             transform: scale(1.06);
         }
         .key-chip.solved-code {
-            background: var(--accent-green) !important;
-            color: #00442a !important;
-            border-color: var(--accent-green) !important;
+            background: var(--color-green) !important;
+            color: var(--on-green) !important;
+            border-color: var(--color-green) !important;
         }
         .key-chip.hint-code {
-            background: #e0f2fe !important;
-            color: #0369a1 !important;
-            border-color: #1ea7fd !important;
-        }
-        .dark .key-chip.hint-code {
-            background: rgba(30, 167, 253, 0.25) !important;
-            color: #7dd3fc !important;
+            background: rgb(var(--color-blue-rgb) / 0.14) !important;
+            color: var(--blue-ink) !important;
+            border-color: var(--color-blue) !important;
         }
 
         /* --- UTILS --- */
@@ -284,9 +223,9 @@
             gap: 0.4rem;
             padding: 0.45rem 0.75rem;
             border-radius: 0.75rem;
-            border: 2px solid #cbd5e1;
-            background: rgba(255, 255, 255, 0.75);
-            color: #475569;
+            border: 2px solid var(--border-secondary);
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
             font-family: 'Fredoka', sans-serif;
             font-weight: 700;
             font-size: 0.72rem;
@@ -295,16 +234,11 @@
             cursor: pointer;
             transition: all 0.15s ease;
         }
-        .dark .cg-tab {
-            background: rgba(30, 41, 59, 0.75);
-            border-color: rgba(100, 116, 139, 0.55);
-            color: #cbd5e1;
-        }
         .cg-tab.active {
-            background: #1ea7fd;
-            color: #ffffff;
-            border-color: #1e293b;
-            box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.18);
+            background: var(--color-blue);
+            color: var(--on-blue);
+            border-color: var(--border-primary);
+            box-shadow: 2px 2px 0 var(--shadow-color);
         }
 
         /* Panel Toggles */
@@ -364,10 +298,7 @@
             stroke: var(--line);
         }
         .cg-key-top {
-            fill: #f1f5f9;
-        }
-        .dark .cg-key-top {
-            fill: #0f172a;
+            fill: var(--bg-tertiary);
         }
         .cg-key-letter {
             fill: var(--ink);
@@ -389,27 +320,23 @@
             transition: fill 0.15s ease, stroke 0.15s ease;
         }
         .cg-slot:hover .cg-slot-box {
-            stroke: #1ea7fd;
+            stroke: var(--color-blue);
         }
         .cg-slot.active-code .cg-slot-box {
-            fill: rgba(255, 126, 51, 0.22);
-            stroke: #ff7e33;
+            fill: rgb(var(--color-orange-rgb) / 0.22);
+            stroke: var(--color-orange);
         }
         .cg-slot.is-hint .cg-slot-box {
-            fill: #e0f2fe;
-            stroke: #1ea7fd;
-        }
-        .dark .cg-slot.is-hint .cg-slot-box {
-            fill: rgba(30, 167, 253, 0.22);
-            stroke: #1ea7fd;
+            fill: rgb(var(--color-blue-rgb) / 0.14);
+            stroke: var(--color-blue);
         }
         .cg-slot.is-correct .cg-slot-box {
-            fill: rgba(0, 208, 99, 0.2);
-            stroke: #00d063;
+            fill: rgb(var(--color-green-rgb) / 0.2);
+            stroke: var(--color-green);
         }
         .cg-slot.is-wrong .cg-slot-box {
-            fill: rgba(255, 71, 133, 0.2);
-            stroke: #ff4785;
+            fill: rgb(var(--color-pink-rgb) / 0.2);
+            stroke: var(--color-pink);
         }
 
         .cg-slot-num {
@@ -423,13 +350,10 @@
             font-weight: 700;
         }
         .cg-slot-char.hint-char {
-            fill: #0369a1;
-        }
-        .dark .cg-slot-char.hint-char {
-            fill: #7dd3fc;
+            fill: var(--blue-ink);
         }
         .cg-slot-char.key-char {
-            fill: #e11d48;
+            fill: var(--color-pink);
         }
         .cg-punct {
             fill: var(--ink);
@@ -437,11 +361,8 @@
             font-weight: 700;
         }
         .cg-row-badge {
-            fill: #f1f5f9;
+            fill: var(--bg-tertiary);
             stroke: var(--line);
-        }
-        .dark .cg-row-badge {
-            fill: #1e293b;
         }
 
         /* ---------- PRINT (Unified with KlassKit Print Identity, always light A4) ---------- */
@@ -457,8 +378,12 @@
         }
 
         /* The A4 sheet always renders light, so dark-mode fills must not leak in. */
-        #print-area .cg-row-badge {
+        #print-area .cg-row-badge,
+        #print-area .cg-key-top {
             fill: #f1f5f9;
+        }
+        #print-area .cg-slot-char.hint-char {
+            fill: #0369a1;
         }
 
         @media print {
@@ -648,11 +573,11 @@
                 <div id="sets-library-slot" class="shrink-0"></div>
                 <div class="grid grid-cols-2 gap-2">
                     <button id="btn-open-player" type="button" title="Open Student View"
-                        class="btn-chunky bg-blue text-white py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        class="btn-chunky bg-blue text-on-blue py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
                         <i data-lucide="monitor" class="w-4 h-4"></i> STUDENT VIEW
                     </button>
                     <button id="generate-btn" type="button"
-                        class="btn-chunky bg-green text-dark py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        class="btn-chunky bg-green text-on-green py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
                         <i data-lucide="key-round" class="w-4 h-4"></i> BUILD CRYPTOGRAM
                     </button>
                 </div>
@@ -707,7 +632,7 @@
                                     Clear
                                 </button>
                                 <button type="button" id="bulk-import-btn"
-                                    class="btn-chunky bg-orange text-dark px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
+                                    class="btn-chunky bg-orange text-on-orange px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
                                     title="Copy AI template or bulk-paste words or secret messages">
                                     <i data-lucide="file-up" class="w-3.5 h-3.5"></i> IMPORT
                                 </button>
@@ -924,7 +849,7 @@ WATERMELON</textarea>
             <!-- CIPHER DECODER PANEL (Right Side) -->
             <div id="play-controls"
                 class="right-panel-hidden w-full lg:w-96 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-40 shadow-xl shrink-0 transition-all">
-                <div class="p-3 bg-pink/90 dark:bg-pink/80 border-b-[1px] border-slate-300 dark:border-slate-500/40 text-white font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
+                <div class="p-3 bg-pink/90 dark:bg-pink/80 border-b-[1px] border-slate-300 dark:border-slate-500/40 text-on-pink font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
                     <div class="flex items-center gap-2">
                         <i data-lucide="hash" class="w-5 h-5"></i> DECODER KEY
                     </div>
@@ -999,7 +924,7 @@ WATERMELON</textarea>
                     <p class="text-xs leading-relaxed">Click any box on the puzzle to highlight every matching number, then type or tap a letter in the right-hand <b>Decoder Key</b>. Click <b>PRINT HANDOUT</b> for students or <b>KEY</b> for a completed Teacher Answer Key.</p>
                 </div>
                 <div class="flex justify-end pt-1">
-                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It!</button>
+                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-on-green">Got It!</button>
                 </div>
             </div>
         </div>
@@ -1228,9 +1153,9 @@ WATERMELON</textarea>
                         const isHint = showKeyBar && hintLetters.has(ch);
                         const isActive = showKeyBar && isInteractive && activeNum === codeNum;
                         const topFill = isActive
-                            ? '#ff7e33'
+                            ? 'var(--color-orange)'
                             : isHint
-                                ? '#bae6fd'
+                                ? 'rgb(var(--color-blue-rgb) / 0.35)'
                                 : (options.forPrint ? '#f1f5f9' : '');
                         const topStyle = topFill ? ` style="fill:${topFill};"` : '';
 
@@ -1576,10 +1501,10 @@ WATERMELON</textarea>
                 if (!container) return;
                 const toast = document.createElement('div');
                 const colors = {
-                    success: 'bg-green text-dark',
-                    error: 'bg-pink text-white',
-                    info: 'bg-dark text-white',
-                    warning: 'bg-orange text-dark',
+                    success: 'bg-green text-on-green',
+                    error: 'bg-pink text-on-pink',
+                    info: 'bg-ink text-card',
+                    warning: 'bg-orange text-on-orange',
                 };
                 toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl border-2 border-dark dark:border-slate-500 shadow-hard font-heading text-xs uppercase tracking-wide flex items-center gap-2 pointer-events-auto animate-pop-in`;
                 toast.textContent = message;
@@ -1759,7 +1684,7 @@ WATERMELON</textarea>
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.textContent = formatChar(ch, state.letterCase);
-                    btn.className = 'py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-blue hover:text-white font-heading text-xs font-bold text-dark dark:text-slate-200 transition-colors';
+                    btn.className = 'py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-blue hover:text-on-blue font-heading text-xs font-bold text-dark dark:text-slate-200 transition-colors';
                     btn.addEventListener('click', () => applyGuessToActiveCode(ch));
                     return btn;
                 }));
@@ -2177,7 +2102,7 @@ WATERMELON</textarea>
                 state.showAnswerKey = !state.showAnswerKey;
                 el.answerToggle.setAttribute('aria-pressed', String(state.showAnswerKey));
                 el.answerToggle.classList.toggle('bg-pink', state.showAnswerKey);
-                el.answerToggle.classList.toggle('text-white', state.showAnswerKey);
+                el.answerToggle.classList.toggle('text-on-pink', state.showAnswerKey);
                 el.answerToggle.classList.toggle('text-orange', !state.showAnswerKey);
                 Sound.click();
                 renderBoard();
@@ -2188,7 +2113,7 @@ WATERMELON</textarea>
                 state.userGuesses = {};
                 state.activeNum = null;
                 state.showAnswerKey = false;
-                el.answerToggle?.classList.remove('bg-pink', 'text-white');
+                el.answerToggle?.classList.remove('bg-pink', 'text-on-pink');
                 el.answerToggle?.classList.add('text-orange');
                 Sound.back();
                 renderBoard();
@@ -2245,12 +2170,12 @@ WATERMELON</textarea>
 
             el.themeBtn?.addEventListener('click', () => {
                 const dark = !document.documentElement.classList.contains('dark');
-                document.documentElement.classList.toggle('dark', dark);
+                if (window.KlassKitTheme) {
+                    KlassKitTheme.setDark(dark);
+                } else {
+                    document.documentElement.classList.toggle('dark', dark);
+                }
                 el.themeBtn?.setAttribute('aria-pressed', String(dark));
-                try {
-                    localStorage.setItem('theme_cryptogram', dark ? 'dark' : 'light');
-                    localStorage.setItem('klasskit-theme', dark ? 'dark' : 'light');
-                } catch (e) { /* ignore */ }
                 Sound.click();
             });
             el.soundToggle?.addEventListener('click', () => Sound.toggleMute());
