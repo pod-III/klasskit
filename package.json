@@ -6,6 +6,7 @@
   "scripts": {
     "css:build": "tailwindcss -i ./css/tailwind.input.css -o ./css/tailwind.generated.css --minify",
     "css:watch": "tailwindcss -i ./css/tailwind.input.css -o ./css/tailwind.generated.css --watch",
+    "docs:build": "node scripts/build-readme-library.mjs",
     "test": "playwright test",
     "test:chromium": "playwright test --project=chromium --workers=2",
     "test:smoke": "playwright test tests/catalog.spec.js --project=chromium --workers=2"

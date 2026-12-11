@@ -18,3 +18,7 @@ activities.json
 **/activities.json
 **/presets.json
 **/books.json
+
+# Generated public docs
+README.md
+sitemap.xml

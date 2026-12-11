@@ -24,6 +24,11 @@ jobs:
           npm run css:build
           git diff --exit-code css/tailwind.generated.css
 
+      - name: Verify README library is up to date
+        run: |
+          npm run docs:build
+          git diff --exit-code README.md
+
       - name: Verify auth guards and JS syntax
         run: |
           node --check supabase.js

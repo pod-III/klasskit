@@ -4,7 +4,7 @@
 ![Activities](https://img.shields.io/badge/activities-87%20Active-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-Active%20Development-orange?style=for-the-badge)
 ![Aesthetic](https://img.shields.io/badge/aesthetic-Soft%20Brutalism-pink?style=for-the-badge)
-![Themes](https://img.shields.io/badge/themes-9%20Palettes%20%2B%20Dark%20Mode-purple?style=for-the-badge)
+![Themes](https://img.shields.io/badge/themes-10%20Palettes%20%2B%20Dark%20Mode-purple?style=for-the-badge)
 
 KlassKit is a curated, **no-build ecosystem of 87 active interactive tools, printables, and classroom games** (plus 0 modules in active development) built for ELT (English Language Teaching) and modern classrooms. Tailored for students aged 3–18, it turns any browser into a fast, zero-installation teaching workspace optimized for classroom projectors and 1366×768 Chromebooks.
 
@@ -16,12 +16,12 @@ KlassKit is a curated, **no-build ecosystem of 87 active interactive tools, prin
 
 - [🌟 The KlassKit Experience](#-the-klasskit-experience)
 - [🛡️ Operating Modes: Sandbox vs. Cloud & Storage Isolation](#️-operating-modes-sandbox-vs-cloud--storage-isolation)
-- [🎨 Design System: Soft Brutalism & 9-Theme Engine](#-design-system-soft-brutalism--9-theme-engine)
+- [🎨 Design System: Soft Brutalism & 10-Theme Engine](#-design-system-soft-brutalism--10-theme-engine)
 - [🏗️ System Architecture & Core Subsystems](#️-system-architecture--core-subsystems)
-- [🧩 The KlassKit Library (85 Active Modules)](#-the-klasskit-library)
+- [🧩 The KlassKit Library (90 Active Modules)](#-the-klasskit-library)
 - [🛡️ Admin Panel](#️-admin-panel)
 - [📁 Repository Structure](#-repository-structure)
-- [🤖 AI Assistant & Developer Reference](#-ai-assistant--developer-reference)
+- [🤖 Developer Reference](./docs/DEVELOPMENT.md)
 - [🛠️ Technology Stack](#️-technology-stack)
 - [🚀 Get Started](#-get-started)
 - [🙏 Credits & Vision](#-credits--vision)
@@ -41,12 +41,12 @@ KlassKit isn't a loose folder of widgets—it is a unified classroom workspace d
 - **📑 Multi-Tab Workspace, Tab Groups & Split Screen**: Keep up to **20 persistent activity tabs** open (`openTabs`), organize them into **8 color-coded collapsible tab groups** (`tabGroups`: Blue, Pink, Green, Orange, Purple, Teal, Red, Amber), drag-reorder tabs, or run two tools side-by-side in **Split Screen** (stacking vertically on mobile).
 - **🔍 Discovery, Pinning & View Modes**: Press `/` anywhere to fuzzy-search across titles, descriptions, and tags. Switch between **Icons**, **Cards**, and **List** layouts, filter by category/difficulty/tags, sort (`A–Z`, `Z–A`, `Recently Used`, `Pinned First`), pin favorite activities, and resume from the **Recently Used** bar (up to 5 recent apps).
 - **⏱️ Universal Floating Timer & Focus Mode**: Draggable countdown timer floating above every workspace tab with `1m`, `2m`, `3m`, `5m`, and `10m` presets, custom durations, synthesized Web Audio alarm, and distraction-free Focus Mode.
-- **⚙️ Hub Settings & Theme Picker**: Structured 4-section settings modal (`Appearance`, `Library & Tabs`, `Audio & Timer`, `Data & Controls`) supporting 9 color palettes, Blackboard Dark Mode, Reduce Motion (`klasskit_reduceMotion`), synthesized UI click SFX (`AudioEngine`), live Announcements, a 10 MB storage usage meter, and the integrated **Media Manager**.
+- **⚙️ Hub Settings & Theme Picker**: Structured 4-section settings modal (`Appearance`, `Library & Tabs`, `Audio & Timer`, `Data & Controls`) supporting 10 color palettes, Blackboard Dark Mode, Reduce Motion (`klasskit_reduceMotion`), synthesized UI click SFX (`AudioEngine`), live Announcements, a 10 MB storage usage meter, and the integrated **Media Manager**.
 - **📚 Standardized App Tooling**:
-  - **My Library (`components/sets-library.js`)**: Local-first workspace auto-persistence, optional inline saved-set sidebar or slide-over set drawer, Save/Rename/Save-as-Copy modal, `Ctrl/Cmd+S`, JSON backup, and 30-day tombstone cloud merge across **50 apps**.
-  - **Guided Bulk Import (`components/bulk-import-modal.js`)**: Copyable AI-ready templates, syntax guides, live parser previews, and validation badges/warnings across **26 apps**.
-  - **Dual-Window Student View (`BroadcastChannel`)**: Teacher host controls synced in real time to a dedicated `?player` / `?player=1` projector window across **19 apps**.
-  - **Unified A4 Print Identity (`css/klasskit-print.css`)**: Consistent A4 headers (`Name`/`Date` lines), `"Made with KlassKit"` footers, and edge-to-edge Full-Board-on-Paper print themes across **13 printables**.
+  - **My Library (`components/sets-library.js`)**: Local-first workspace auto-persistence, optional inline saved-set sidebar or slide-over set drawer, Save/Rename/Save-as-Copy modal, `Ctrl/Cmd+S`, JSON backup, and 30-day tombstone cloud merge across **63 apps**.
+  - **Guided Bulk Import (`components/bulk-import-modal.js`)**: Copyable AI-ready templates, syntax guides, live parser previews, and validation badges/warnings across **45 apps**.
+  - **Dual-Window Student View (`BroadcastChannel`)**: Teacher host controls synced in real time to a dedicated `?player` / `?player=1` projector window across **21 apps**.
+  - **Unified A4 Print Identity (`css/klasskit-print.css`)**: Consistent A4 headers (`Name`/`Date` lines), `"Made with KlassKit"` footers, and edge-to-edge Full-Board-on-Paper print themes across **16 printables**.
 
 ### ⌨️ Unified Keyboard Shortcuts
 Press `?` outside text inputs to open the Hub shortcuts modal. The Hub also attaches bubble-phase `keydown` listeners into loaded same-origin activity iframes so app-level shortcuts run first (`e.preventDefault()`), while unhandled shortcuts bubble seamlessly to the Hub:
@@ -103,9 +103,9 @@ Three user roles exist in `profiles.role`: **`teacher`** (default), **`pro`**, a
 
 ---
 
-## 🎨 Design System: Soft Brutalism & 9-Theme Engine
+## 🎨 Design System: Soft Brutalism & 10-Theme Engine
 
-KlassKit pairs a tactile **Soft Brutalism** aesthetic with a centralized 9-theme CSS token engine (`css/base.css`, `css/tailwind.input.css`, `js/theme-init.js`).
+KlassKit pairs a tactile **Soft Brutalism** aesthetic with a centralized 10-theme CSS token engine (`css/base.css`, `css/tailwind.input.css`, `js/theme-init.js`).
 
 ### 🧱 Core Visual Rules
 - **Typography**: `Fredoka` (`font-heading`, bold/uppercase with tight tracking) for titles, buttons, and badges; `Nunito` (`font-body`, weights 400/600/700/800) for body copy; `JetBrains Mono` (`font-mono`) for timers, shortcuts, and numeric readouts (plus display/handwriting utilities `font-hand`, `font-bebas`, `font-cinzel`, `font-lora`, `font-sigCaveat`, `font-sigDancing`, `font-sigPacifico` in `tailwind.config.js`).
@@ -113,12 +113,13 @@ KlassKit pairs a tactile **Soft Brutalism** aesthetic with a centralized 9-theme
 - **Glassmorphism & Grid Canvas**: Frosted panels (`backdrop-filter: blur(16px)`) over a `32px` grid overlay canvas (`--grid-color`), paired with **Lucide Icons** (`lucide@1.16.0`), `animate-pop-in` / `animate-slide-down` micro-interactions, `focus-visible` outlines, and `prefers-reduced-motion` / `hub-reduce-motion` safeguards.
 - **Custom Breakpoints (`tailwind.config.js`)**: `xs: 475px`, `ipad: 820px`, `3xl: 1600px`, `4xl: 1920px`.
 
-### 🎨 9 Brand Color Themes (Light + Dark + Dynamic SVG Logo)
+### 🎨 10 Brand Color Themes (Light + Dark + Dynamic SVG Logo)
 `js/theme-init.js` runs synchronously in `<head>` to prevent first-paint flashes, sets `html.dark` and `data-theme`, dynamically re-renders the SVG K-logo favicon & `<meta name="theme-color">`, and syncs theme changes across browser tabs (`storage` event) and workspace iframes (`postMessage` `'klasskit:theme-sync'`).
 
 | Theme ID (`data-theme`) | Display Name | Aesthetic | Primary Swatches |
 | :--- | :--- | :--- | :--- |
-| `rainbow` *(default, attr omitted)* | **Rainbow** | Colorful KlassKit (`#f8fafc` / `#020617` OLED) | `#ff4785` `#ff7e33` `#00d063` `#1ea7fd` |
+| `nusantara` *(default)* | **Nusantara** | Batik Indigo & Gold (`#faf7f0` / `#15223d`) | `#26468f` `#e5a229` `#c95b34` `#faf7f0` |
+| `rainbow` | **Rainbow** | Colorful KlassKit (`#f8fafc` / `#020617` OLED) | `#ff4785` `#ff7e33` `#00d063` `#1ea7fd` |
 | `earthy` | **Earthy** | Warm Parchment & Terracotta | `#4d6b45` `#a84a32` `#c9963b` `#efe8d8` |
 | `sky` | **Sky** | Airy & High-Energy | `#1da1f2` `#ffe066` `#8ba3e3` `#f2f8fd` |
 | `forest` | **Forest** | Botanical & Calm | `#183b2b` `#108a4e` `#b5ce4b` `#f4f1e4` |
@@ -128,7 +129,7 @@ KlassKit pairs a tactile **Soft Brutalism** aesthetic with a centralized 9-theme
 | `cobalt-lime` | **Cobalt & Lime** | Fresh Modern SaaS | `#a3e635` `#0f294a` `#38bdf8` `#f4f8fb` |
 | `paper` | **B&W Paper** | Ink & Worksheet Minimal | `#111111` `#52525b` `#d4d4d8` `#faf9f6` |
 
-> Older stored theme names are automatically migrated in `js/theme-init.js`: `classic` and `legacy` → `rainbow`, `pastel` → `berry-pop`, `botanical` → `sunset-coral`, `oceanic` → `cobalt-lime`, `monochrome` → `paper`.
+> Older stored theme names are automatically migrated in `js/theme-init.js`: `classic` and `legacy` → `rainbow`, `pastel` → `berry-pop`, `botanical` → `sunset-coral`, `oceanic` → `cobalt-lime`, `monochrome` → `paper`; missing or unknown IDs fall back to `nusantara`.
 
 ### 🖍️ Semantic Tokens & Print Chrome
 - **Semantic Tailwind Tokens (`tailwind.config.js`)**: `bg-canvas`, `bg-card`, `bg-surface-muted`, `bg-glass`, `text-ink`, `text-ink-muted`, `border-line`, `border-line-muted`, contrast foregrounds (`text-on-pink`, `text-on-orange`, `text-on-green`, `text-on-blue`), high-contrast text accents (`text-pink-ink`, `text-orange-ink`, `text-green-ink`, `text-blue-ink`, `text-hero-accent`), plus an automatic `.bg-{color}.text-white` safety rule in `css/tailwind.input.css`.
@@ -155,13 +156,15 @@ KlassKit is a **zero-bundler, vanilla ES6+ static Single Page Application** back
 ### 🧱 Shared Components & Platform Scripts
 | File | Global Export(s) | Adoption | Purpose |
 | :--- | :--- | :--- | :--- |
-| `js/theme-init.js` | `window.KlassKitTheme` | Hub, Admin, Login, 24+ Apps | Pre-paint dark/color-theme init, dynamic SVG favicon, live cross-tab & `postMessage` iframe sync |
+| `js/theme-init.js` | `window.KlassKitTheme` | Hub, Admin, Login, 47 Apps | Pre-paint dark/color-theme init, dynamic SVG favicon, live cross-tab & `postMessage` iframe sync |
 | `js/analytics.js` | *(IIFE)* | Root & Apps | Cookieless Cloudflare Web Analytics beacon (skipped on `localhost`, `127.0.0.1`, `file:`, `.local`, `.vercel.app`, `.pages.dev`) |
 | `supabase.js` | `db`, `requireAuth`, `requirePro`, `requireAdmin`, `isSandbox`, `getUser`, `getCloudUser`, `getUserProfile`, `saveProgress`, `loadProgress`, `uploadMedia`, `compressImage`, `resolveMediaUrl(s)`, `getUserStorageUsage`, `saveDndSave`/`loadDndSaves`/`deleteDndSave`, `vtt*` | All Guarded Pages | Auth, guards, Sandbox Vault, IDB prefix isolation, sanitized cloud progress sync, WebP media uploads, and VTT APIs |
-| `components/sets-library.js` | `window.KlassKitSets` | 50 Apps | Local-first workspace + optional inline saved-set sidebar or `My Library` slide-over drawer, Save/Rename/Save-as-Copy modal, `Ctrl/Cmd+S`, 30-day tombstone cloud merge, non-destructive legacy migration, JSON export/import |
-| `components/bulk-import-modal.js` | `window.KlassKitBulkImport` | 26 Apps | Guided copy-template + AI-ready prompt templates + live parser preview modal with counts, badges, and warnings |
+| `components/sets-library.js` | `window.KlassKitSets` | 63 Apps | Local-first workspace + optional inline saved-set sidebar or `My Library` slide-over drawer, Save/Rename/Save-as-Copy modal, `Ctrl/Cmd+S`, 30-day tombstone cloud merge, non-destructive legacy migration, JSON export/import |
+| `components/bulk-import-modal.js` | `window.KlassKitBulkImport` | 45 Apps | Guided copy-template + AI-ready prompt templates + live parser preview modal with counts, badges, and warnings |
 | `components/input-modal.js` | `showInputModal`, `quickPrompt`, `showAlertModal`, `showConfirmModal` | Hub, Admin, Apps | Standardized Soft Brutalism modal prompts and confirmation dialogs |
 | `components/media-manager.js` | `MediaManager` | Hub | Unified Sandbox `IndexedDB` + Cloud Storage (`klasskit-media`) file browser, search/sort, bulk deletion, and quota reconciliation |
+| `components/media-input.js` | `window.KlassKitMediaInput` | 16 Apps | Shared image upload, compression/Cloud Storage routing, signed URL resolution, URL/paste modals, and print image waiting |
+| `components/worksheet-view.js` | *(IIFE)* | 9 Printables | Worksheet/Game view switch that scales the print area on screen and restores it for `window.print()` |
 | `components/app-bootstrap.js` | `window.KlassKitBootstrap` | 1 App (`domino-maker`) | Legacy app bootstrap helper (superseded for new apps by `js/theme-init.js` + `css/tailwind.generated.css`) |
 | `apps/my-space/shared/sync.js` | `window.Sync` | My Space (`schedule`, `admin-tracker`, `tasks`) | Dual-mode Supabase/localStorage sync layer with recurrence promotion logic |
 
@@ -174,7 +177,7 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
   - **Games (15)**: `RPG Hub` (Arcane VTT `dnd-map`), `Flashcard Displayer`, `Magic Cups`, `Fix-Em`, `Hangman`, `Mystery Tiles`, `Quiz Maker`, `Quiz Block`, `Reveal Pic`, `Spell It`, `Unscramble Word`, `Word Animator`, `Flashcards`, `Word Rush`, `Word Sort`
 
 ### 📴 PWA & Service Worker (`sw.js`, `manifest.json`)
-- Versioned cache `klasskit-v1.9.6` (automatically updated by `bump.js`) pre-caches core HTML shells, Hub/Admin scripts, shared components, CSS, and media previews.
+- Versioned cache `klasskit-v1.9.20` (automatically updated by `bump.js`) pre-caches core HTML shells, Hub/Admin scripts, shared components, CSS, and media previews.
 - **Fetch Strategy**:
   - `supabase.co` and `cloudflareinsights.com`: **Bypassed (Network-Only)**
   - HTML navigations (`request.mode === 'navigate'`): **Network-First** with `404.html` and offline shell fallbacks
@@ -186,7 +189,7 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
   - **My Space**: `myspace_events`, `myspace_settings`, `myspace_class_admin`, `myspace_class_units`, `myspace_tasks`, `myspace_task_categories`, `myspace_my_class`, `myspace_clock`, `myspace_clock_schedules`
   - **Dedicated App Tables**: `tools_cardmaker`, `tools_puzzlemaker`, `tools_worksheetmaker`, `tools_dnd`, `workshop_lessonparser`, `workshop_lessonparser_modules`
   - **Arcane VTT (`RPG Hub`)**: `vtt_campaigns`, `vtt_maps`, `vtt_wall_data`, `vtt_tokens`, `vtt_token_library`, `vtt_fog_shapes`, `vtt_waypoints`
-- **Hardening & Security (`supabase/sql/phase1`–`phase6`)**:
+- **Hardening & Security (`supabase/sql/phase1`–`phase12`, plus `tools_dnd_vtt.sql` and `tools_lessonplanner.sql`)**:
   - Row Level Security (RLS) across user tables, `protect_profile_role` and `protect_storage_limit` triggers, atomic storage quota triggers (`sync_storage_on_insert`, `sync_storage_on_update`, `sync_storage_on_delete`), `sanitizeCloudPayload()` (strips raw `data:` URLs and strings `> 10,000` chars before writing to `user_progress`), and `private.*` / `public.admin_*` RPCs.
 - **Media Pipeline (`klasskit-media` Private Bucket)**:
   - Images (except SVGs) are compressed client-side via `browser-image-compression` (`maxSizeMB: 0.2`, `maxWidthOrHeight: 800`, `image/webp`) against a default **10 MB** user quota, stored privately under `{user_id}/{toolId}/...`, and resolved via batched/cached Signed URLs (`resolveMediaUrls`).
@@ -197,11 +200,14 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **87 active modules** into five core zones, plus **0 Work in Progress** modules:
+The catalog in `games.json` organizes **90 active modules** into five core zones, plus **0 Work in Progress** modules:
+
+<!-- BEGIN GENERATED LIBRARY: npm run docs:build -->
 
 > **Legend:** `PRO` = Requires `pro` or `admin` role in Cloud mode · `?player` = Supports Dual-Window `BroadcastChannel` Student View
 
 ### 🖨️ Printables (22)
+
 *Ready-to-print A4 worksheets, handouts, flashcards, and classroom board puzzles.*
 
 | Printable | ID & Path | Description |
@@ -229,7 +235,8 @@ The catalog in `games.json` organizes **87 active modules** into five core zones
 | **Word Snake** `?player` | `word-snake` · [`apps/printables/word-snake/`](./apps/printables/word-snake/index.html) | Printable Word Snake Puzzle Maker |
 | **Worksheet Maker** | `worksheet-maker` · [`apps/printables/worksheet-maker/`](./apps/printables/worksheet-maker/index.html) | Universal Worksheet Generator |
 
-### 🧰 Teaching Tools (22)
+### 🧰 Teaching Tools (25)
+
 *Essential utilities for real-time classroom management, sound monitoring, and live instruction.*
 
 | Tool | ID & Path | Description |
@@ -256,8 +263,12 @@ The catalog in `games.json` organizes **87 active modules** into five core zones
 | **Video Library** | `youtube` · [`apps/tools/youtube/`](./apps/tools/youtube/index.html) | Curated Video Resource Library |
 | **Whiteboard** | `whiteboard` · [`apps/tools/whiteboard/`](./apps/tools/whiteboard/index.html) | Infinite Canvas for Ideas |
 | **Word List** | `wordlist` · [`apps/tools/random-word-list/`](./apps/tools/random-word-list/index.html) | Precision Word Selector |
+| **Classroom Studio** | `classroom-studio` · [`apps/tools/classroom-studio/`](./apps/tools/classroom-studio/index.html) | Design Worksheets, Flashcards & Posters |
+| **Happy House** | `happy-house` · [`apps/tools/happy-house/`](./apps/tools/happy-house/index.html) | Positive Classroom Community World |
+| **Instant List** | `instant-list` · [`apps/tools/instant-list/`](./apps/tools/instant-list/index.html) | Projector-Ready Classroom List Generator |
 
 ### 🎮 Classroom Games (34)
+
 *High-engagement battles, team challenges, and language games.*
 
 | Game | ID & Path | Description |
@@ -298,6 +309,7 @@ The catalog in `games.json` organizes **87 active modules** into five core zones
 | **Word Sort** `?player` | `word-sort` · [`apps/games/word-sort/`](./apps/games/word-sort/index.html) | Strategic Categorization Battle |
 
 ### 🛠️ Classroom Workshop (4)
+
 *Utilities for prepping texts, visuals, PDFs, and lesson materials.*
 
 | Tool | ID & Path | Description |
@@ -308,6 +320,7 @@ The catalog in `games.json` organizes **87 active modules** into five core zones
 | **Text Workshop** | `text-workshop` · [`apps/workshop/text-workshop/`](./apps/workshop/text-workshop/index.html) | Pro Text Processing Suite |
 
 ### 🏡 My Space (5 — Pro / Admin)
+
 *Personal teacher workspace for planning, tasks, schedules, and student records.*
 
 | App | ID & Path | Description |
@@ -319,7 +332,10 @@ The catalog in `games.json` organizes **87 active modules** into five core zones
 | **My Task** `PRO` | `tasks` · [`apps/my-space/tasks/`](./apps/my-space/tasks/index.html) | Smart Productivity Hub |
 
 ### 🚧 Work in Progress (0)
+
 *No active WIP prototypes at this time.*
+
+<!-- END GENERATED LIBRARY -->
 
 ### 🧭 Multi-Page Sub-Modules & Editors
 Several parent modules host specialized sub-pages and editors:
@@ -357,32 +373,36 @@ klasskit/
 ├── sw.js                         # Service Worker (Network-First nav, SWR assets, bypass API)
 ├── supabase.js                   # Auth, guards, Sandbox Vault, IDB isolation, sync & media APIs
 ├── bump.js                       # Version bumper (games.json, README.md, sw.js, package*.json)
-├── package.json                  # Scripts (css:build, css:watch) & Playwright dev dependencies
+├── package.json                  # Scripts (css:build, css:watch, docs:build, test:smoke, test:chromium) & Playwright dev dependencies
 ├── tailwind.config.js            # Shared Tailwind CSS v3 config, tokens, breakpoints & safelist
 ├── playwright.config.js          # Cross-browser E2E config (serves on :4173, blocks SW)
 ├── serve.json                    # Local static server config ("cleanUrls": false)
+├── robots.txt                    # Crawl rules (private routes disallowed)
+├── sitemap.xml                   # Generated public URL map
+├── docs/                         # Developer reference (DEVELOPMENT.md)
 │
 ├── js/
 │   ├── theme-init.js             # Pre-paint dark/color-theme init, dynamic favicon & live sync
 │   ├── analytics.js              # Cookieless Cloudflare Web Analytics loader
 │   └── hub/                      # Hub modules (core, ui, views, workspace, timer, app)
 │
-├── apps/                         # Self-contained activity modules (85 active)
+├── apps/                         # Self-contained activity modules (90 active)
 │   ├── printables/               # A4 printable generators & word puzzle makers (22)
 │   ├── tools/                    # Live teaching tools & classroom utilities (22)
 │   ├── games/                    # Interactive classroom games (34)
 │   ├── workshop/                 # Text, image, PDF, & lesson parser utilities (4)
 │   └── my-space/                 # Teacher productivity suite (5, Pro/Admin) + shared/sync.js
 │
-├── components/                   # Shared UI modules (sets-library, bulk-import-modal, input-modal, media-manager, app-bootstrap)
+├── components/                   # Shared UI modules (sets-library, bulk-import-modal, media-input, media-manager, input-modal, worksheet-view, app-bootstrap)
 ├── css/                          # Precompiled Tailwind (tailwind.input/generated) + base, components, home, side-panel, api, klasskit-print
 ├── admin/                        # Admin dashboard (index.html, style.css, js/*.js)
 ├── api/                          # Auth & error pages (confirmation, reset-password, 500, unauthorized)
-├── supabase/sql/                 # Schema, RLS, VTT, storage triggers, and admin RPC SQL migrations
+├── supabase/sql/                 # Local SQL migrations (gitignored; no Edge Functions)
 ├── media/                        # App icons, SVG mark, and WebP previews
-├── tests/                        # Playwright E2E specs (catalog, dnd, hub, lesson-note, my-space, quiz-block, worksheet-maker)
+├── tests/                        # Playwright E2E specs (29 files; see package.json scripts)
 ├── ref/                          # Architecture pattern guides (BroadcastChannel, modals/toasts, sets, tooltips)
 ├── scratch/                      # Maintenance scripts (check_guards.py, fix_paths.js)
+├── scripts/                      # Repo tooling (build-seo.mjs, build-readme-library.mjs)
 └── .github/
     ├── workflows/                # CI (playwright.yml) & scheduled DB/storage backups (supabase-backup.yml)
     └── scripts/                  # Backup storage sync script (sync-supabase-storage.mjs)
@@ -390,121 +410,16 @@ klasskit/
 
 ---
 
-## 🤖 AI Assistant & Developer Reference
+## 🤖 Developer Reference
 
-Use this section as the single source of truth when building, debugging, or refactoring features in KlassKit.
-
-### 1. Non-Negotiable Engineering Rules & CI Checks
-Every push/PR to `main` runs `.github/workflows/playwright.yml`, which enforces:
-1. **Auth Guard Required on Every App HTML**: Every `.html` page inside `apps/` must reference `requireAuth`, `requirePro`, or `requireAdmin` in HTML or an included JS file. Checked by `python3 scratch/check_guards.py` (only `apps/games/dnd/pages/character/reserve/index.html` is exempted).
-2. **Precompiled Tailwind CSS Only**: Never add `cdn.tailwindcss.com`. Always link `css/tailwind.generated.css` and run `npm run css:build` after adding or changing Tailwind classes. CI fails if `git diff --exit-code css/tailwind.generated.css` is dirty.
-3. **JS Syntax Check**: CI runs `node --check` on `js/hub/*.js`, `admin/js/*.js`, `components/*.js`, `apps/games/quiz-block/script.js`, and `tests/*.spec.js`.
-4. **Soft Brutalism & Theme Token Discipline**: Use semantic tokens (`bg-canvas`, `bg-card`, `bg-surface-muted`, `text-ink`, `text-ink-muted`, `border-line`, `border-line-muted`, `.btn-chunky`, `Fredoka`/`Nunito`, Lucide icons) so all **9 themes** and **Light/Dark modes** render cleanly without hardcoded slate assumptions.
-5. **Storage & Payload Rules**:
-   - Store structured user inputs/configs in `localStorage` (prefer `window.KlassKitSets` for saveable multi-set apps).
-   - Store binary images/media in `IndexedDB` locally or via `uploadMedia()` in Cloud mode. Never store `data:` URLs or >10 KB strings inside `saveProgress()` (`sanitizeCloudPayload()` strips them).
-6. **Preserve `bump.js` Anchors**: Do not alter the regex-matched headings, counts, or tree comments in `README.md` or `CACHE_NAME` in `sw.js`.
-
-### 2. Canonical New-App Boilerplate
-Model new standalone activities (3 directory levels deep, e.g., `apps/<category>/<slug>/index.html`) after `apps/tools/roar-snore/index.html`:
-
-```html
-<!DOCTYPE html>
-<html lang="en" class="kk-app">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Activity | KlassKit</title>
-  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
-  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
-
-  <!-- Pre-paint dark mode, 9-theme palette, and iframe sync -->
-  <script src="../../../js/theme-init.js"></script>
-
-  <!-- Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-
-  <!-- Precompiled Tailwind & Shared Styles -->
-  <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-  <link rel="stylesheet" href="../../../css/base.css" />
-  <link rel="stylesheet" href="../../../css/components.css" />
-  <!-- Optional for A4 printables: <link rel="stylesheet" href="../../../css/klasskit-print.css" /> -->
-  <link rel="stylesheet" href="./style.css" />
-
-  <!-- Auth, Icons & Shared Components -->
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-  <script defer src="/supabase.js"></script>
-  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
-  <!-- Optional: ../../../components/sets-library.js, bulk-import-modal.js, input-modal.js -->
-  <script defer src="./script.js"></script>
-  <script defer src="/js/analytics.js"></script>
-</head>
-<body class="min-h-screen flex flex-col">
-  <script>
-    window.addEventListener('DOMContentLoaded', async () => {
-      await requireAuth(); // or requirePro() / requireAdmin()
-      if (window.lucide) lucide.createIcons();
-    });
-  </script>
-</body>
-</html>
-```
-
-### 3. `games.json` Entry Schema
-Every app registered in `games.json` follows this schema:
-
-```json
-{
-  "id": "my-activity",
-  "title": "My Activity",
-  "category": "tool",
-  "path": "./apps/tools/my-activity/index.html",
-  "icon": "sparkles",
-  "color": "text-blue",
-  "description": "Concise one-line card subtitle",
-  "tags": ["vocabulary", "interactive", "tool"],
-  "difficulty": "easy",
-  "ageRange": "6-14",
-  "featured": false,
-  "active": true,
-  "pro": false,
-  "new": true,
-  "guide": {
-    "short": "One-paragraph summary shown in the Hub activity guide.",
-    "steps": [
-      "Step 1 instructions.",
-      "Step 2 instructions.",
-      "Step 3 instructions."
-    ]
-  }
-}
-```
-- Valid `category` values: `printable`, `tool`, `game`, `workshop`, `myspace`, `under-construction`.
-- Optional access flags: `"pro": true`, `"adminOnly": true`.
-
-### 4. Storage Key, Iframe & URL Conventions
-- **Device Preference Keys** *(retained across Sandbox/Cloud switches)*: `theme_hub`, `klasskit_colorTheme`, `klasskit_reduceMotion`, `soundMuted`, `theme_*`, `sound_*`, `*_zoom`, plus exact keys in `DEVICE_PREF_EXACT_KEYS` (`supabase.js`).
-- **System Keys**: `kk_mode`, `kk_storage_owner`, `kk_current_user_id`, `kk_cloud_idb_registry`, `after_login`, `sb-*`.
-- **App Data Keys** *(isolated per mode & backed up in `KlassKit_SandboxVault`)*: `prog_<toolKey>` (`saveProgress` / `loadProgress`), `klasskit_<appId>_v1`, `klasskit_<appId>_sets_v1`, `klasskit_<appId>_v1__meta`.
-- **Hub → Iframe Theme Sync**: `Theme.syncToIframe()` updates `iframe.contentDocument.documentElement` directly when same-origin and sends `postMessage({ type: 'klasskit:theme-sync', dark, colorTheme }, window.location.origin)`.
-- **URL Query Parameters**: `?player` / `?player=1` (Student View window), `?home=1` (stay on `index.html` instead of auto-redirecting to `hub.html`).
-
-### 5. Architecture Pattern Docs (`ref/`)
-| Document | Topic & Current Usage Note |
-| :--- | :--- |
-| [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.md) | Standard Host/Student `?player` sync protocol (`player-ready`, `resource-ref`, 16ms-throttled `state-update`, `.player-mode` CSS) |
-| [`ref/sets_management_pattern.md`](./ref/sets_management_pattern.md) | Set library lifecycle; for new or updated apps, use the drop-in [`components/sets-library.js`](./components/sets-library.js) implementation |
-| [`ref/modal_toast_pattern.md`](./ref/modal_toast_pattern.md) | Confirm modal & toast patterns; use `css/tailwind.generated.css` instead of the legacy Tailwind CDN `<head>` snippet shown in the doc |
-| [`ref/tooltip-design.md`](./ref/tooltip-design.md) | Singleton `[data-tooltip]` overlay specification |
+See [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) for engineering rules, the canonical app boilerplate, the `games.json` schema, and storage/URL conventions.
 
 ---
 
 ## 🛠️ Technology Stack
 
 - **Frontend Engine**: Vanilla ES6+ JavaScript (no-build static SPA)
-- **Styling**: Tailwind CSS v3.4 CLI (`css/tailwind.generated.css`) + CSS Custom Properties (`css/base.css` 9-theme Soft Brutalism system)
+- **Styling**: Tailwind CSS v3.4 CLI (`css/tailwind.generated.css`) + CSS Custom Properties (`css/base.css` 10-theme Soft Brutalism system)
 - **Backend, Auth & DB**: Supabase JS v2.105.4 (`supabase.js`), PostgreSQL 17 with RLS, private `klasskit-media` bucket, and RPCs
 - **Local Persistence & Sync**: `localStorage`, `IndexedDB` (with `kk_cloud_` isolation), `BroadcastChannel`, and Service Worker (`sw.js`)
 - **UI & Media Libraries**: Lucide Icons `1.16.0`, Chart.js `4.5.1` (Admin), `browser-image-compression` `2.0.2`, Web Audio API
@@ -536,17 +451,26 @@ npm run css:watch
 ```
 
 ### Testing & CI Checks
-Playwright starts `npx serve . -p 4173` automatically (`serviceWorkers: 'block'`) and runs 7 E2E suites in `tests/` (`catalog`, `dnd`, `hub`, `lesson-note`, `my-space`, `quiz-block`, `worksheet-maker`):
+Playwright starts `npx serve . -p 4173` automatically (`serviceWorkers: 'block'`) and runs **29 E2E specs** in `tests/` (catalog, hub, admin, printables, and per-app wave suites):
 
 ```bash
-# Run cross-browser E2E tests
+# Run the full cross-browser matrix
 npx playwright test
+
+# Faster iteration: Chromium only
+npm run test:chromium
+
+# Catalog integrity smoke test
+npm run test:smoke
 
 # Verify all apps/ HTML files include an auth guard
 python3 scratch/check_guards.py
 
 # Check Tailwind build is clean
 npm run css:build && git diff --exit-code css/tailwind.generated.css
+
+# Sync README library tables from games.json
+npm run docs:build
 ```
 
 ### Version Management
@@ -558,10 +482,10 @@ node bump.js patch --dry-run
 ```
 
 ### Contributing a New Activity
-1. Create your self-contained module under `apps/<category>/<slug>/` using the canonical boilerplate above (`js/theme-init.js`, `css/tailwind.generated.css`, `supabase.js`, and an auth guard).
+1. Create your self-contained module under `apps/<category>/<slug>/` using the canonical boilerplate in [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) (`js/theme-init.js`, `css/tailwind.generated.css`, `supabase.js`, and an auth guard).
 2. Add the entry to `games.json` (`printable`, `tool`, `game`, `workshop`, `myspace`, or `under-construction`).
-3. Run `npm run css:build`, verify `python3 scratch/check_guards.py`, and run `npx playwright test`.
-4. Your module automatically inherits Hub **Tabs, Tab Groups, Split Screen, Pins, Fuzzy Search, Floating Timer, and 9-Theme Light/Dark Sync**.
+3. Run `npm run css:build`, `npm run docs:build`, verify `python3 scratch/check_guards.py`, and run `npx playwright test`.
+4. Your module automatically inherits Hub **Tabs, Tab Groups, Split Screen, Pins, Fuzzy Search, Floating Timer, and 10-Theme Light/Dark Sync**.
 
 ---
 
