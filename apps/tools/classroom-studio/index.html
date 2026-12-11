@@ -854,6 +854,34 @@
       }
 
       /* -----------------------------------------------------------------------
+         FABRIC.JS AVAILABILITY GUARD
+         ----------------------------------------------------------------------- */
+      if (typeof fabric === 'undefined' || !fabric.Canvas) {
+        window.addEventListener('DOMContentLoaded', async () => {
+          if (typeof requireAuth === 'function') {
+            await requireAuth();
+          }
+
+          const themeMeta = getThemeList().find((t) => t.id === currentColorTheme());
+          if (themeMeta) document.getElementById('current-theme-label').textContent = themeMeta.name;
+
+          const wrapper = document.getElementById('canvas-scale-wrapper');
+          if (wrapper) {
+            wrapper.innerHTML = `
+              <div class="brutal-panel max-w-md p-6 text-center space-y-3">
+                <i data-lucide="unplug" class="w-8 h-8 mx-auto text-[var(--pink)]"></i>
+                <h2 class="font-fredoka text-lg font-bold">Design engine unavailable</h2>
+                <p class="text-sm text-[var(--ink-muted)]">Classroom Studio could not load Fabric.js. Check your connection and reload the page.</p>
+              </div>
+            `;
+          }
+          if (window.lucide) lucide.createIcons();
+          showToast('Fabric.js failed to load. Check your connection and reload.');
+        });
+        return;
+      }
+
+      /* -----------------------------------------------------------------------
          INITIALIZE FABRIC.JS CANVAS & SMART CENTER GUIDES
          ----------------------------------------------------------------------- */
       const canvas = new fabric.Canvas('studio-canvas', {
