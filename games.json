@@ -2393,7 +2393,7 @@
       "category": "tool",
       "path": "./apps/tools/happy-house/index.html",
       "icon": "home",
-      "color": "text-green",
+      "color": "text-blue",
       "description": "Positive Classroom Community World",
       "tags": [
         "classroom-management",
@@ -2421,7 +2421,7 @@
       "category": "tool",
       "path": "./apps/tools/instant-list/index.html",
       "icon": "list-checks",
-      "color": "text-orange",
+      "color": "text-blue",
       "description": "Projector-Ready Classroom List Generator",
       "tags": [
         "vocabulary",
@@ -2450,7 +2450,7 @@
       "category": "tool",
       "path": "./apps/tools/classroom-studio/index.html",
       "icon": "palette",
-      "color": "text-pink",
+      "color": "text-blue",
       "description": "Design Worksheets, Flashcards & Posters",
       "tags": [
         "creative",
