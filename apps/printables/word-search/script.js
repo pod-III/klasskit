@@ -1,6 +1,5 @@
 // ==================== AUDIO & THEME ====================
 const SOUND_KEY = 'sound_word_search';
-const THEME_KEY = 'theme_word-search';
 const PREFS_KEY = 'word_search_prefs_v1';
 
 let audioCtx = null;
@@ -64,23 +63,20 @@ const Sound = {
 };
 
 function initTheme() {
-    let savedTheme = null;
-    try {
-        savedTheme = localStorage.getItem(THEME_KEY) || localStorage.getItem('klasskit-theme') || localStorage.getItem('theme_hub');
-    } catch (e) { /* ignore */ }
-    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-        document.documentElement.classList.add('dark');
-    } else {
-        document.documentElement.classList.remove('dark');
-    }
+    if (window.KlassKitTheme) KlassKitTheme.applyMode();
+    const themeBtn = document.getElementById('theme-toggle');
+    if (themeBtn) themeBtn.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
 }
 
 function toggleTheme() {
-    const isDark = document.documentElement.classList.toggle('dark');
-    try {
-        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
-        localStorage.setItem('klasskit-theme', isDark ? 'dark' : 'light');
-    } catch (e) { /* ignore */ }
+    const nextDark = !document.documentElement.classList.contains('dark');
+    if (window.KlassKitTheme) {
+        KlassKitTheme.setDark(nextDark);
+    } else {
+        document.documentElement.classList.toggle('dark', nextDark);
+    }
+    const themeBtn = document.getElementById('theme-toggle');
+    if (themeBtn) themeBtn.setAttribute('aria-pressed', String(nextDark));
     Sound.click();
 }
 
@@ -91,13 +87,13 @@ function showToast(message, type = 'info', duration = 2600) {
 
     const toast = document.createElement('div');
     const colors = {
-        success: 'bg-green text-dark',
-        error: 'bg-pink text-white',
-        info: 'bg-dark text-white',
-        warning: 'bg-orange text-dark'
+        success: 'bg-green text-on-green',
+        error: 'bg-pink text-on-pink',
+        info: 'bg-blue text-on-blue',
+        warning: 'bg-orange text-on-orange'
     };
 
-    toast.className = `px-4 py-2.5 rounded-2xl border-2 border-dark dark:border-slate-500 shadow-hard font-heading text-xs uppercase tracking-wide flex items-center gap-2 pointer-events-auto ${colors[type] || colors.info}`;
+    toast.className = `px-4 py-2.5 rounded-2xl border-2 border-ink shadow-hard font-heading text-xs uppercase tracking-wide flex items-center gap-2 pointer-events-auto ${colors[type] || colors.info}`;
     toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
     container.appendChild(toast);
 
@@ -115,12 +111,12 @@ function showConfirmToast(message, onConfirm, onCancel) {
     if (!container) return;
 
     const toast = document.createElement('div');
-    toast.className = 'bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 px-4 py-3 rounded-2xl shadow-hard min-w-[280px] pointer-events-auto';
+    toast.className = 'bg-card border-2 border-ink px-4 py-3 rounded-2xl shadow-hard min-w-[280px] pointer-events-auto';
     toast.innerHTML = `
-        <p class="font-bold text-dark dark:text-white text-sm mb-3">${escapeHtml(message)}</p>
+        <p class="font-bold text-ink text-sm mb-3">${escapeHtml(message)}</p>
         <div class="flex gap-2">
-            <button id="confirm-yes" class="flex-1 bg-pink text-white py-2 rounded-xl border-2 border-dark font-bold text-xs hover:brightness-110 transition">YES</button>
-            <button id="confirm-no" class="flex-1 bg-slate-200 dark:bg-slate-700 text-dark dark:text-white py-2 rounded-xl border-2 border-dark font-bold text-xs hover:brightness-110 transition">NO</button>
+            <button id="confirm-yes" class="flex-1 bg-pink text-on-pink py-2 rounded-xl border-2 border-ink font-bold text-xs hover:brightness-110 transition">YES</button>
+            <button id="confirm-no" class="flex-1 bg-surface-muted text-ink py-2 rounded-xl border-2 border-line font-bold text-xs hover:brightness-110 transition">NO</button>
         </div>
     `;
 
@@ -1134,7 +1130,7 @@ function renderWordBank(words) {
         if (imgUrl) {
             const img = document.createElement('img');
             img.alt = 'Clue visual';
-            img.className = 'w-6 h-6 rounded object-cover border border-slate-300 dark:border-slate-600 bg-white shrink-0';
+            img.className = 'w-6 h-6 rounded object-cover border border-line bg-card shrink-0';
             if (window.KlassKitMediaInput) {
                 window.KlassKitMediaInput.applyImgSrc(img, imgUrl);
             } else {
@@ -1402,8 +1398,8 @@ window.onload = async () => {
         document.getElementById('player-toolbar')?.classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
         const loadingEl = document.createElement('div');
-        loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-white/95 dark:bg-slate-800/95 border-2 border-dark dark:border-slate-500 rounded-full shadow-hard-sm backdrop-blur-sm';
-        loadingEl.innerHTML = `<svg class="w-4 h-4 animate-spin text-blue" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-bold text-xs text-slate-600 dark:text-slate-200 uppercase tracking-widest">Connecting...</span>`;
+        loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-card/95 border-2 border-line rounded-full shadow-hard-sm backdrop-blur-sm';
+        loadingEl.innerHTML = `<svg class="w-4 h-4 animate-spin text-blue" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-bold text-xs text-ink-muted uppercase tracking-widest">Connecting...</span>`;
         document.body.appendChild(loadingEl);
         window._playerLoadingEl = loadingEl;
         const ping = () => bc?.postMessage({ type: 'player-ready' });
@@ -1760,12 +1756,11 @@ window.setCustomPrintStyle = function (style) {
     document.querySelectorAll('[data-ws-print-style]').forEach(btn => {
         const active = btn.getAttribute('data-ws-print-style') === style;
         btn.classList.toggle('bg-blue', active);
-        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-on-blue', active);
         btn.classList.toggle('border-blue', active);
-        btn.classList.toggle('bg-slate-100', !active);
-        btn.classList.toggle('dark:bg-slate-700', !active);
-        btn.classList.toggle('text-slate-700', !active);
-        btn.classList.toggle('dark:text-slate-200', !active);
+        btn.classList.toggle('bg-surface-muted', !active);
+        btn.classList.toggle('text-ink', !active);
+        btn.classList.toggle('border-line', !active);
     });
 };
 
@@ -1774,12 +1769,11 @@ window.setCustomPrintSize = function (size) {
     document.querySelectorAll('[data-ws-print-size]').forEach(btn => {
         const active = btn.getAttribute('data-ws-print-size') === size;
         btn.classList.toggle('bg-green', active);
-        btn.classList.toggle('text-dark', active);
+        btn.classList.toggle('text-on-green', active);
         btn.classList.toggle('border-green', active);
-        btn.classList.toggle('bg-slate-100', !active);
-        btn.classList.toggle('dark:bg-slate-700', !active);
-        btn.classList.toggle('text-slate-700', !active);
-        btn.classList.toggle('dark:text-slate-200', !active);
+        btn.classList.toggle('bg-surface-muted', !active);
+        btn.classList.toggle('text-ink', !active);
+        btn.classList.toggle('border-line', !active);
     });
 };
 

@@ -28,10 +28,9 @@
         const btn = document.getElementById(`zoom-${k}`);
         if (!btn) return;
         const active = currentZoomMode === k;
-        btn.classList.toggle('bg-brand-blue', active);
-        btn.classList.toggle('text-white', active);
-        btn.classList.toggle('text-slate-600', !active);
-        btn.classList.toggle('dark:text-slate-300', !active);
+        btn.classList.toggle('bg-blue', active);
+        btn.classList.toggle('text-on-blue', active);
+        btn.classList.toggle('text-ink-muted', !active);
       });
     }
 
@@ -75,7 +74,7 @@
         drawing: 'text-rose-500 bg-rose-500/10 border-rose-500/30',
         checklist: 'text-emerald-600 bg-emerald-500/10 border-emerald-500/30',
         passage: 'text-sky-600 bg-sky-500/10 border-sky-500/30',
-        section: 'text-slate-700 bg-slate-500/15 border-slate-500/30 dark:text-slate-200'
+        section: 'text-ink bg-ink/10 border-ink/20'
       };
       return map[type] || map.sa;
     }
@@ -84,14 +83,14 @@
       const items = Object.values(QUESTION_TYPES).filter(t => groups.includes(t.group));
       if (layout === 'tray') {
         return items.map(t => `
-          <button type="button" data-action="add-question" data-type="${t.id}" class="btn-chunky bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-dark dark:text-white px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+          <button type="button" data-action="add-question" data-type="${t.id}" class="btn-chunky bg-card hover:bg-surface-muted text-ink px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
             <i data-lucide="${t.icon}" class="w-3.5 h-3.5 text-blue"></i>
             <span>${t.label}</span>
           </button>
         `).join('');
       }
       return items.map(t => `
-        <button type="button" data-action="add-question" data-type="${t.id}" class="btn-chunky bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-dark dark:text-white py-2 px-2 rounded-xl text-[10px] flex items-center justify-start gap-1.5 text-left">
+        <button type="button" data-action="add-question" data-type="${t.id}" class="btn-chunky bg-card hover:bg-surface-muted text-ink py-2 px-2 rounded-xl text-[10px] flex items-center justify-start gap-1.5 text-left">
           <i data-lucide="${t.icon}" class="w-3.5 h-3.5 text-blue shrink-0"></i>
           <span class="truncate">${t.label}</span>
         </button>
@@ -103,28 +102,28 @@
       const totalPts = getTotalPoints();
       const isDark = document.documentElement.classList.contains('dark');
       const presetBtnCls = (mode) => state.viewMode === mode
-        ? 'bg-brand-blue text-white shadow-hard-sm'
-        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700';
+        ? 'bg-blue text-on-blue shadow-hard-sm'
+        : 'bg-card text-ink-muted hover:bg-surface-muted';
 
       return `
         <aside id="ws-sidebar" class="sidebar glass-panel no-print flex flex-col p-4 sm:p-5 ${sidebarCollapsed && window.innerWidth >= 768 ? 'hidden-panel-desktop' : ''} ${sidebarCollapsed && window.innerWidth < 768 ? 'hidden' : ''}">
           <!-- Header (Card Maker Style) -->
-          <div class="mb-4 border-b-2 border-slate-100 dark:border-slate-700 pb-4 flex items-center justify-between gap-2 shrink-0">
+          <div class="mb-4 border-b-2 border-line-muted pb-4 flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
-              <h1 class="text-2xl sm:text-3xl font-heading text-brand-dark dark:text-white tracking-tight leading-none">
-                WORKSHEET<span class="text-brand-blue">MAKER</span>
+              <h1 class="text-2xl sm:text-3xl font-heading text-ink  tracking-tight leading-none">
+                WORKSHEET<span class="text-blue">MAKER</span>
               </h1>
               <div class="flex items-center gap-2 mt-2">
-                <span class="px-2 py-0.5 rounded bg-brand-dark text-white text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
-                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Edition</span>
+                <span class="px-2 py-0.5 rounded bg-ink text-card text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
+                <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Edition</span>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" data-action="toggle-theme" title="Toggle Dark Mode" aria-label="Toggle dark mode"
-                class="bg-white dark:bg-slate-800 text-brand-dark dark:text-white p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm hover:-translate-y-0.5 transition-all group">
+                class="bg-card text-ink  p-2 rounded-full border-2 border-ink shadow-neo-sm hover:-translate-y-0.5 transition-all group">
                 <i data-lucide="${isDark ? 'sun' : 'moon'}" class="w-4 h-4 ${isDark ? 'text-orange group-hover:rotate-90' : 'group-hover:rotate-12'} transition-transform"></i>
               </button>
-              <button type="button" data-action="toggle-sidebar" title="Hide Sidebar" class="md:hidden bg-pink/15 text-pink p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm">
+              <button type="button" data-action="toggle-sidebar" title="Hide Sidebar" class="md:hidden bg-pink/15 text-pink p-2 rounded-full border-2 border-ink shadow-neo-sm">
                 <i data-lucide="x" class="w-4 h-4"></i>
               </button>
             </div>
@@ -140,31 +139,31 @@
             <section class="space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <label class="section-label mb-0">Workspace Mode</label>
-                <span id="ws-summary-pill" class="px-2 py-0.5 rounded bg-brand-blue/15 text-brand-blue border border-brand-blue/40 text-[10px] font-extrabold font-mono uppercase">
+                <span id="ws-summary-pill" class="px-2 py-0.5 rounded bg-blue/15 text-blue border border-blue/40 text-[10px] font-extrabold font-mono uppercase">
                   ${state.worksheet.questions.length} Qs · ${totalPts} Pts
                 </span>
               </div>
               <div class="grid grid-cols-3 gap-1.5">
-                <button type="button" data-action="set-view-mode" data-mode="edit" class="py-2 px-2 rounded-xl border-2 border-brand-dark dark:border-slate-500 text-[10px] font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all ${presetBtnCls('edit')}">
+                <button type="button" data-action="set-view-mode" data-mode="edit" class="py-2 px-2 rounded-xl border-2 border-ink  text-[10px] font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all ${presetBtnCls('edit')}">
                   <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Builder
                 </button>
-                <button type="button" data-action="set-view-mode" data-mode="split" class="py-2 px-2 rounded-xl border-2 border-brand-dark dark:border-slate-500 text-[10px] font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all ${presetBtnCls('split')}">
+                <button type="button" data-action="set-view-mode" data-mode="split" class="py-2 px-2 rounded-xl border-2 border-ink  text-[10px] font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all ${presetBtnCls('split')}">
                   <i data-lucide="columns-2" class="w-3.5 h-3.5"></i> Split
                 </button>
-                <button type="button" data-action="set-view-mode" data-mode="preview" class="py-2 px-2 rounded-xl border-2 border-brand-dark dark:border-slate-500 text-[10px] font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all ${presetBtnCls('preview')}">
+                <button type="button" data-action="set-view-mode" data-mode="preview" class="py-2 px-2 rounded-xl border-2 border-ink  text-[10px] font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all ${presetBtnCls('preview')}">
                   <i data-lucide="file-text" class="w-3.5 h-3.5"></i> A4 Sheet
                 </button>
               </div>
               <div class="grid grid-cols-2 gap-1.5">
-                <button type="button" data-action="set-answer-mode" data-ans="false" class="py-1.5 px-2 rounded-xl border-2 border-brand-dark dark:border-slate-500 text-[10px] font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all ${!state.showAnswers ? 'bg-green text-dark shadow-hard-sm' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-300'}">
+                <button type="button" data-action="set-answer-mode" data-ans="false" class="py-1.5 px-2 rounded-xl border-2 border-ink  text-[10px] font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all ${!state.showAnswers ? 'bg-green text-ink shadow-hard-sm' : 'bg-card text-ink-muted'}">
                   Student Sheet
                 </button>
-                <button type="button" data-action="set-answer-mode" data-ans="true" class="py-1.5 px-2 rounded-xl border-2 border-brand-dark dark:border-slate-500 text-[10px] font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all ${state.showAnswers ? 'bg-orange text-dark shadow-hard-sm' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-300'}">
+                <button type="button" data-action="set-answer-mode" data-ans="true" class="py-1.5 px-2 rounded-xl border-2 border-ink  text-[10px] font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all ${state.showAnswers ? 'bg-orange text-ink shadow-hard-sm' : 'bg-card text-ink-muted'}">
                   Answer Key
                 </button>
               </div>
               <div class="grid grid-cols-2 gap-2 pt-1">
-                <button type="button" onclick="createNewSet()" class="btn-chunky bg-white dark:bg-slate-700 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 dark:text-white">
+                <button type="button" onclick="createNewSet()" class="btn-chunky bg-card py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 ">
                   <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> New
                 </button>
                 <button type="button" data-action="open-bulk-import" class="btn-chunky bg-pink text-white py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
@@ -174,7 +173,7 @@
             </section>
 
             <!-- Quick Add Modules (Questions + Activities & Layout) -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-3">
+            <section class="border-t-2 border-line-muted pt-4 space-y-3">
               <div>
                 <label class="section-label">Questions</label>
                 <div class="grid grid-cols-2 gap-1.5">
@@ -194,12 +193,12 @@
           </div>
 
           <!-- Sticky Footer Print & View Action -->
-          <div class="mt-4 pt-4 border-t-2 border-brand-dark dark:border-slate-700 shrink-0">
+          <div class="mt-4 pt-4 border-t-2 border-ink  shrink-0">
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" data-action="print" class="btn-chunky bg-green text-dark py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Print A4 Worksheet">
+              <button type="button" data-action="print" class="btn-chunky bg-green text-ink py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Print A4 Worksheet">
                 <i data-lucide="printer" class="w-4 h-4"></i> PRINT
               </button>
-              <button type="button" data-action="set-view-mode" data-mode="${state.viewMode === 'preview' ? 'edit' : 'preview'}" class="btn-chunky bg-orange text-dark py-3 rounded-xl text-sm flex items-center justify-center gap-1.5">
+              <button type="button" data-action="set-view-mode" data-mode="${state.viewMode === 'preview' ? 'edit' : 'preview'}" class="btn-chunky bg-orange text-ink py-3 rounded-xl text-sm flex items-center justify-center gap-1.5">
                 <i data-lucide="${state.viewMode === 'preview' ? 'edit-3' : 'eye'}" class="w-4 h-4"></i> ${state.viewMode === 'preview' ? 'BUILDER' : 'A4 PREVIEW'}
               </button>
             </div>
@@ -213,14 +212,14 @@
 
       return `
         <aside id="ws-right-sidebar" class="sidebar-right glass-panel no-print flex flex-col p-4 sm:p-5 ${rightSidebarCollapsed && window.innerWidth >= 768 ? 'hidden-panel-desktop' : ''} ${rightSidebarCollapsed && window.innerWidth < 768 ? 'hidden' : ''}">
-          <div class="mb-4 border-b-2 border-slate-100 dark:border-slate-700 pb-3.5 flex items-center justify-between gap-2 shrink-0">
+          <div class="mb-4 border-b-2 border-line-muted pb-3.5 flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
-              <h2 class="text-lg font-heading text-brand-dark dark:text-white tracking-tight leading-none uppercase flex items-center gap-2">
-                <i data-lucide="palette" class="w-4 h-4 text-brand-pink"></i> Sheet Style
+              <h2 class="text-lg font-heading text-ink  tracking-tight leading-none uppercase flex items-center gap-2">
+                <i data-lucide="palette" class="w-4 h-4 text-pink"></i> Sheet Style
               </h2>
-              <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">Appearance &amp; Paper</p>
+              <p class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-1">Appearance &amp; Paper</p>
             </div>
-            <button type="button" data-action="toggle-right-sidebar" title="Hide Style Panel" class="md:hidden bg-pink/15 text-pink p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm">
+            <button type="button" data-action="toggle-right-sidebar" title="Hide Style Panel" class="md:hidden bg-pink/15 text-pink p-2 rounded-full border-2 border-ink shadow-neo-sm">
               <i data-lucide="x" class="w-4 h-4"></i>
             </button>
           </div>
@@ -230,17 +229,17 @@
             <section class="space-y-2.5">
               <label class="section-label mb-0">Header Text</label>
               <div>
-                <span class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Title</span>
+                <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Title</span>
                 <input type="text" data-action="update-ws-title" value="${esc(state.worksheet.title)}" placeholder="Worksheet Title" class="input-chunky py-2 px-3 text-xs">
               </div>
               <div>
-                <span class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Instructions</span>
+                <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Instructions</span>
                 <textarea data-action="update-ws-inst" rows="2" placeholder="Student instructions..." class="input-chunky py-2 px-3 text-xs resize-none">${esc(state.worksheet.instructions)}</textarea>
               </div>
             </section>
 
             <!-- Sheet Visual Theme -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-3">
+            <section class="border-t-2 border-line-muted pt-4 space-y-3">
               <div>
                 <span class="section-label">Sheet Theme</span>
                 <div class="grid grid-cols-2 gap-1.5">
@@ -248,9 +247,9 @@
                     const active = settings.theme === t.id;
                     return `
                       <button type="button" data-action="set-ws-look" data-setting="theme" data-val="${t.id}"
-                        class="text-left p-2 rounded-xl border-2 transition-all ${active ? 'border-brand-blue bg-brand-blue/10 dark:bg-brand-blue/20 shadow-hard-sm' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-brand-dark dark:hover:border-slate-500'}">
-                        <div class="text-[11px] font-heading font-bold uppercase ${active ? 'text-brand-blue dark:text-blue-300' : 'text-dark dark:text-white'}">${t.label}</div>
-                        <div class="text-[9px] text-slate-400 truncate">${t.desc}</div>
+                        class="text-left p-2 rounded-xl border-2 transition-all ${active ? 'border-blue bg-blue/10 shadow-hard-sm' : 'border-line-muted bg-card hover:border-ink'}">
+                        <div class="text-[11px] font-heading font-bold uppercase ${active ? 'text-blue-ink' : 'text-ink'}">${t.label}</div>
+                        <div class="text-[9px] text-ink-muted truncate">${t.desc}</div>
                       </button>
                     `;
                   }).join('')}
@@ -259,13 +258,13 @@
 
               <!-- Accent Palette -->
               <div>
-                <span class="text-[10px] font-bold text-slate-400 uppercase mb-1.5 block">Accent Color</span>
-                <div class="flex items-center justify-between gap-1.5 bg-slate-50 dark:bg-slate-900/70 p-2 rounded-xl border-2 border-slate-200 dark:border-slate-700">
+                <span class="text-[10px] font-bold text-ink-muted uppercase mb-1.5 block">Accent Color</span>
+                <div class="flex items-center justify-between gap-1.5 bg-surface-muted p-2 rounded-xl border-2 border-line-muted">
                   ${Object.values(WS_ACCENTS).map(a => {
                     const active = settings.accentColor === a.id;
                     return `
                       <button type="button" data-action="set-ws-look" data-setting="accentColor" data-val="${a.id}" title="${a.label}" aria-label="Accent color ${a.label}"
-                        class="w-7 h-7 rounded-full border-2 border-brand-dark dark:border-slate-300 transition-transform ${active ? 'scale-110 ring-2 ring-brand-blue ring-offset-2 dark:ring-offset-slate-900' : 'opacity-80 hover:opacity-100 hover:scale-105'}"
+                        class="w-7 h-7 rounded-full border-2 border-ink  transition-transform ${active ? 'scale-110 ring-2 ring-blue ' : 'opacity-80 hover:opacity-100 hover:scale-105'}"
                         style="background:${a.hex};">
                       </button>
                     `;
@@ -275,11 +274,11 @@
             </section>
 
             <!-- Typography, Header Banner, Border, Columns -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-3">
+            <section class="border-t-2 border-line-muted pt-4 space-y-3">
               <label class="section-label mb-0">Typography &amp; Layout</label>
               <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <span class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Font Style</span>
+                  <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Font Style</span>
                   <select data-action="update-ws-setting" data-setting="fontFamily" class="input-chunky py-1.5 px-2 text-xs cursor-pointer">
                     <option value="sans" ${settings.fontFamily === 'sans' ? 'selected' : ''}>Nunito Sans</option>
                     <option value="serif" ${settings.fontFamily === 'serif' ? 'selected' : ''}>Classic Serif</option>
@@ -288,7 +287,7 @@
                   </select>
                 </div>
                 <div>
-                  <span class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Text Size</span>
+                  <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Text Size</span>
                   <select data-action="update-ws-setting" data-setting="fontSize" class="input-chunky py-1.5 px-2 text-xs cursor-pointer">
                     <option value="sm" ${settings.fontSize === 'sm' ? 'selected' : ''}>Compact</option>
                     <option value="md" ${settings.fontSize === 'md' ? 'selected' : ''}>Standard A4</option>
@@ -296,7 +295,7 @@
                   </select>
                 </div>
                 <div>
-                  <span class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Header Look</span>
+                  <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Header Look</span>
                   <select data-action="update-ws-setting" data-setting="headerStyle" class="input-chunky py-1.5 px-2 text-xs cursor-pointer">
                     <option value="standard" ${settings.headerStyle === 'standard' ? 'selected' : ''}>Standard</option>
                     <option value="boxed" ${settings.headerStyle === 'boxed' ? 'selected' : ''}>Boxed Frame</option>
@@ -305,7 +304,7 @@
                   </select>
                 </div>
                 <div>
-                  <span class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Page Border</span>
+                  <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Page Border</span>
                   <select data-action="update-ws-setting" data-setting="pageBorder" class="input-chunky py-1.5 px-2 text-xs cursor-pointer">
                     <option value="none" ${settings.pageBorder === 'none' ? 'selected' : ''}>No Frame</option>
                     <option value="simple" ${settings.pageBorder === 'simple' ? 'selected' : ''}>Solid Frame</option>
@@ -318,35 +317,35 @@
 
               <!-- Question Columns Toggle -->
               <div>
-                <span class="text-[10px] font-bold text-slate-400 uppercase mb-1.5 block">Question Columns</span>
+                <span class="text-[10px] font-bold text-ink-muted uppercase mb-1.5 block">Question Columns</span>
                 <div class="grid grid-cols-2 gap-1.5">
-                  <button type="button" data-action="set-ws-look" data-setting="questionColumns" data-val="1" class="py-1.5 px-2 rounded-xl border-2 border-brand-dark dark:border-slate-500 text-[10px] font-heading font-bold uppercase ${Number(settings.questionColumns) !== 2 ? 'bg-brand-blue text-white shadow-hard-sm' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-300'}">1 Column</button>
-                  <button type="button" data-action="set-ws-look" data-setting="questionColumns" data-val="2" class="py-1.5 px-2 rounded-xl border-2 border-brand-dark dark:border-slate-500 text-[10px] font-heading font-bold uppercase ${Number(settings.questionColumns) === 2 ? 'bg-brand-blue text-white shadow-hard-sm' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-300'}">2 Columns</button>
+                  <button type="button" data-action="set-ws-look" data-setting="questionColumns" data-val="1" class="py-1.5 px-2 rounded-xl border-2 border-ink  text-[10px] font-heading font-bold uppercase ${Number(settings.questionColumns) !== 2 ? 'bg-blue text-on-blue shadow-hard-sm' : 'bg-card text-ink-muted'}">1 Column</button>
+                  <button type="button" data-action="set-ws-look" data-setting="questionColumns" data-val="2" class="py-1.5 px-2 rounded-xl border-2 border-ink  text-[10px] font-heading font-bold uppercase ${Number(settings.questionColumns) === 2 ? 'bg-blue text-on-blue shadow-hard-sm' : 'bg-card text-ink-muted'}">2 Columns</button>
                 </div>
               </div>
             </section>
 
             <!-- Paper Options -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-2">
+            <section class="border-t-2 border-line-muted pt-4 space-y-2">
               <label class="section-label mb-0">Paper Options</label>
               <div class="space-y-1.5">
-                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                   <input type="checkbox" data-action="update-ws-setting" data-setting="showHeaderFields" ${settings.showHeaderFields ? 'checked' : ''} class="w-4 h-4 accent-blue cursor-pointer">
                   <span>Show Name / Date / Section lines</span>
                 </label>
-                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                   <input type="checkbox" data-action="update-ws-setting" data-setting="showTotalScore" ${settings.showTotalScore ? 'checked' : ''} class="w-4 h-4 accent-blue cursor-pointer">
                   <span>Show Total Score badge</span>
                 </label>
-                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                   <input type="checkbox" data-action="update-ws-setting" data-setting="showPoints" ${settings.showPoints ? 'checked' : ''} class="w-4 h-4 accent-blue cursor-pointer">
                   <span>Show per-question points</span>
                 </label>
-                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300" title="Automatically list all Fill-in-the-Blank answers in a Word Bank at the top of the printout">
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted" title="Automatically list all Fill-in-the-Blank answers in a Word Bank at the top of the printout">
                   <input type="checkbox" data-action="update-ws-setting" data-setting="showWordBank" ${settings.showWordBank ? 'checked' : ''} class="w-4 h-4 accent-green cursor-pointer">
                   <span>Auto FIB Word Bank box</span>
                 </label>
-                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                   <input type="checkbox" data-action="update-ws-setting" data-setting="showFooter" ${settings.showFooter ? 'checked' : ''} class="w-4 h-4 accent-purple cursor-pointer">
                   <span>Custom bottom footer text</span>
                 </label>
@@ -655,10 +654,10 @@
         return `
           <div class="page-wrapper flex flex-col items-center">
             <div class="no-print w-full flex items-center justify-between gap-3 mb-2 px-1">
-              <span class="text-xs font-heading font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">
                 Page ${pageNum} of ${totalPages} — ${state.showAnswers ? 'Answer Key' : 'Student Copy'}
               </span>
-              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-white/80 dark:bg-slate-800/80 border border-brand-dark/30 dark:border-slate-600 text-slate-600 dark:text-slate-300 uppercase">
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-card/80 border border-ink/30  text-ink-muted uppercase">
                 210 × 297 mm
               </span>
             </div>
@@ -720,29 +719,29 @@
         const editorHtml = (editorBuilders[q.type] || getSAEditor)(q);
 
         return `
-          <div class="bg-white dark:bg-slate-800 rounded-2xl border-[3px] border-brand-dark dark:border-slate-600 shadow-neo dark:shadow-[4px_4px_0px_0px_#000000] overflow-hidden group animate-pop-in">
-            <div class="bg-slate-50 dark:bg-slate-900/90 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-brand-dark dark:border-slate-600">
+          <div class="bg-card rounded-2xl border-[3px] border-ink  shadow-neo overflow-hidden group animate-pop-in">
+            <div class="bg-surface-muted px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink ">
               <div class="flex items-center gap-2 font-bold text-sm font-heading uppercase tracking-wide">
-                <span class="bg-brand-dark text-white dark:bg-slate-700 px-2.5 py-0.5 rounded-lg text-xs">${badgeLbl}</span>
+                <span class="bg-ink text-card px-2.5 py-0.5 rounded-lg text-xs">${badgeLbl}</span>
                 <span class="w-7 h-7 rounded-lg border flex items-center justify-center ${getQuestionCardTone(q.type)}">
                   <i data-lucide="${typeInfo.icon}" class="w-4 h-4"></i>
                 </span>
-                <select data-action="change-q-type" data-qid="${q.id}" aria-label="Module ${index + 1} type" class="bg-white dark:bg-slate-800 border-2 border-brand-dark/30 dark:border-slate-600 rounded-lg px-2 py-1 text-xs font-heading font-bold uppercase text-dark dark:text-white cursor-pointer focus:outline-none focus:border-blue">
+                <select data-action="change-q-type" data-qid="${q.id}" aria-label="Module ${index + 1} type" class="bg-card border-2 border-ink/30  rounded-lg px-2 py-1 text-xs font-heading font-bold uppercase text-ink cursor-pointer focus:outline-none focus:border-blue">
                   ${Object.values(QUESTION_TYPES).map(t => `<option value="${t.id}" ${t.id === q.type ? 'selected' : ''}>${t.label}</option>`).join('')}
                 </select>
               </div>
               <div class="flex items-center gap-1">
                 ${isLayoutBlock ? '' : `
-                  <div class="flex items-center mr-2 border-2 border-brand-dark dark:border-slate-500 rounded-lg overflow-hidden bg-white dark:bg-slate-800">
-                    <span class="px-2 text-[11px] text-slate-500 dark:text-slate-400 border-r-2 border-brand-dark dark:border-slate-500 bg-slate-50 dark:bg-slate-900 font-black">Pts</span>
-                    <input type="number" min="0" data-action="update-q-pts" data-qid="${q.id}" value="${q.points}" class="w-12 px-2 py-1 text-xs font-bold outline-none bg-transparent text-dark dark:text-white" />
+                  <div class="flex items-center mr-2 border-2 border-ink  rounded-lg overflow-hidden bg-card">
+                    <span class="px-2 text-[11px] text-ink-muted border-r-2 border-ink bg-surface-muted font-black">Pts</span>
+                    <input type="number" min="0" data-action="update-q-pts" data-qid="${q.id}" value="${q.points}" class="w-12 px-2 py-1 text-xs font-bold outline-none bg-transparent text-ink" />
                   </div>
                 `}
-                <button type="button" data-action="duplicate-question" data-qid="${q.id}" title="Duplicate Module" class="p-1.5 text-slate-500 hover:text-blue dark:text-slate-400 dark:hover:text-blue hover:bg-blue/10 rounded-lg transition-all"><i data-lucide="copy" class="w-4 h-4"></i></button>
-                <button type="button" data-action="move-up" data-qid="${q.id}" ${index === 0 ? 'disabled' : ''} title="Move Up" class="p-1.5 text-slate-500 hover:text-dark dark:text-slate-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg disabled:opacity-30 transition-all"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
-                <button type="button" data-action="move-down" data-qid="${q.id}" ${index === state.worksheet.questions.length - 1 ? 'disabled' : ''} title="Move Down" class="p-1.5 text-slate-500 hover:text-dark dark:text-slate-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg disabled:opacity-30 transition-all"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
-                <div class="w-0.5 h-5 bg-slate-300 dark:bg-slate-700 mx-1 rounded-full"></div>
-                <button type="button" data-action="delete-question" data-qid="${q.id}" title="Delete Module" class="p-1.5 text-slate-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-all"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                <button type="button" data-action="duplicate-question" data-qid="${q.id}" title="Duplicate Module" class="p-1.5 text-ink-muted hover:text-blue hover:bg-blue/10 rounded-lg transition-all"><i data-lucide="copy" class="w-4 h-4"></i></button>
+                <button type="button" data-action="move-up" data-qid="${q.id}" ${index === 0 ? 'disabled' : ''} title="Move Up" class="p-1.5 text-ink-muted hover:text-ink hover:bg-surface-muted rounded-lg disabled:opacity-30 transition-all"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
+                <button type="button" data-action="move-down" data-qid="${q.id}" ${index === state.worksheet.questions.length - 1 ? 'disabled' : ''} title="Move Down" class="p-1.5 text-ink-muted hover:text-ink hover:bg-surface-muted rounded-lg disabled:opacity-30 transition-all"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+                <div class="w-0.5 h-5 bg-ink/20 mx-1 rounded-full"></div>
+                <button type="button" data-action="delete-question" data-qid="${q.id}" title="Delete Module" class="p-1.5 text-ink-muted hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
               </div>
             </div>
             <div class="p-4 sm:p-5">${editorHtml}</div>
@@ -751,15 +750,15 @@
       }).join('');
 
       const emptyStateHtml = state.worksheet.questions.length === 0 ? `
-        <div class="text-center py-12 px-5 text-slate-500 dark:text-slate-400 border-[3px] border-dashed border-brand-dark/50 dark:border-slate-600 rounded-2xl bg-white/90 dark:bg-slate-800/90 shadow-neo dark:shadow-none animate-pop-in">
-          <i data-lucide="file-edit" class="w-12 h-12 mx-auto mb-3 text-slate-400 dark:text-slate-500"></i>
-          <p class="text-xl font-bold font-heading text-dark dark:text-white uppercase tracking-wide">Your worksheet is empty</p>
+        <div class="text-center py-12 px-5 text-ink-muted border-[3px] border-dashed border-ink/50  rounded-2xl bg-card/90 shadow-neo  animate-pop-in">
+          <i data-lucide="file-edit" class="w-12 h-12 mx-auto mb-3 text-ink-muted"></i>
+          <p class="text-xl font-bold font-heading text-ink uppercase tracking-wide">Your worksheet is empty</p>
           <p class="text-sm mt-1.5 font-medium max-w-md mx-auto">Add a question block below, choose a Starter Preset in the left panel, or paste formatted text in Bulk Import.</p>
           <div class="mt-5 flex flex-wrap justify-center gap-2">
             <button type="button" data-action="open-bulk-import" class="btn-chunky bg-pink text-white px-5 py-2.5 rounded-xl text-xs flex items-center gap-2">
               <i data-lucide="file-up" class="w-4 h-4"></i> Bulk Import Text
             </button>
-            <button type="button" data-action="add-question" data-type="mcq" class="btn-chunky bg-blue text-white px-5 py-2.5 rounded-xl text-xs flex items-center gap-2">
+            <button type="button" data-action="add-question" data-type="mcq" class="btn-chunky bg-blue text-on-blue px-5 py-2.5 rounded-xl text-xs flex items-center gap-2">
               <i data-lucide="plus-circle" class="w-4 h-4"></i> Add First MCQ
             </button>
           </div>
@@ -767,19 +766,19 @@
       ` : '';
 
       const modeTabCls = (m) => state.viewMode === m
-        ? 'bg-brand-blue text-white'
-        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+        ? 'bg-blue text-on-blue'
+        : 'text-ink-muted hover:bg-surface-muted';
 
       return `
         <main id="previewArea" class="preview-area transition-all duration-300 flex-1 p-4 sm:p-6 pb-24">
 
           <!-- Sticky Top Workspace Bar -->
-          <div class="workspace-toolbar no-print sticky top-0 z-30 mb-6 flex flex-wrap items-center justify-between gap-2.5 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-[3px] border-brand-dark dark:border-slate-500 rounded-2xl p-2 shadow-neo dark:shadow-[4px_4px_0px_0px_#000000]">
+          <div class="workspace-toolbar no-print sticky top-0 z-30 mb-6 flex flex-wrap items-center justify-between gap-2.5 bg-card/85 backdrop-blur-md border-[3px] border-ink  rounded-2xl p-2 shadow-neo">
             <div class="flex items-center gap-2 flex-wrap">
-              <button id="toggle-sidebar-btn" type="button" data-action="toggle-sidebar" title="Toggle Sidebar" class="p-2 rounded-xl border-2 border-brand-dark dark:border-slate-500 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:-translate-y-0.5 transition-transform">
+              <button id="toggle-sidebar-btn" type="button" data-action="toggle-sidebar" title="Toggle Sidebar" class="p-2 rounded-xl border-2 border-ink bg-surface-muted text-ink hover:-translate-y-0.5 transition-transform">
                 <i data-lucide="panel-left" class="w-4 h-4"></i>
               </button>
-              <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+              <div class="flex items-center gap-1 bg-surface-muted p-1 rounded-xl border border-line-muted">
                 <button type="button" data-action="set-view-mode" data-mode="edit" class="px-3 py-1 rounded-lg text-[11px] font-heading font-bold uppercase transition-colors flex items-center gap-1.5 ${modeTabCls('edit')}">
                   <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Builder
                 </button>
@@ -793,17 +792,17 @@
             </div>
 
             <div class="flex items-center gap-2 flex-wrap">
-              <span id="ws-top-summary-pill" class="hidden sm:inline-flex text-[11px] font-black text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 font-mono">
+              <span id="ws-top-summary-pill" class="hidden sm:inline-flex text-[11px] font-black text-ink-muted bg-surface-muted px-2.5 py-1.5 rounded-xl border border-line font-mono">
                 ${state.worksheet.questions.length} Qs · ${totalPts} Pts
               </span>
-              <label class="flex items-center gap-2 cursor-pointer bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border-2 border-brand-dark/25 dark:border-slate-600 text-xs font-bold">
+              <label class="flex items-center gap-2 cursor-pointer bg-surface-muted px-3 py-1.5 rounded-xl border-2 border-ink/25  text-xs font-bold">
                 <input type="checkbox" data-action="toggle-answers" ${state.showAnswers ? 'checked' : ''} class="w-4 h-4 rounded accent-orange cursor-pointer">
                 <span class="font-heading text-[11px] uppercase tracking-wider">Answer Key</span>
               </label>
-              <button type="button" data-action="print" class="btn-chunky bg-green text-dark px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+              <button type="button" data-action="print" class="btn-chunky bg-green text-ink px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
                 <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
               </button>
-              <button id="toggle-right-sidebar-btn" type="button" data-action="toggle-right-sidebar" title="Toggle Style Panel" class="p-2 rounded-xl border-2 border-brand-dark dark:border-slate-500 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:-translate-y-0.5 transition-transform">
+              <button id="toggle-right-sidebar-btn" type="button" data-action="toggle-right-sidebar" title="Toggle Style Panel" class="p-2 rounded-xl border-2 border-ink bg-surface-muted text-ink hover:-translate-y-0.5 transition-transform">
                 <i data-lucide="panel-right" class="w-4 h-4"></i>
               </button>
             </div>
@@ -815,7 +814,7 @@
             <!-- BUILDER PANE -->
             <div class="editor-pane no-print ${isPreview ? 'hidden' : 'w-full'} ${isEdit ? 'max-w-3xl' : ''} space-y-5">
               <!-- Compact Title & Instructions Header Card -->
-              <div class="bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm rounded-2xl border-[3px] border-brand-dark dark:border-slate-600 shadow-neo dark:shadow-[4px_4px_0px_0px_#000000] p-5 space-y-3">
+              <div class="bg-card/95 backdrop-blur-sm rounded-2xl border-[3px] border-ink  shadow-neo p-5 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                   <span class="section-label mb-0">Worksheet Overview</span>
                   <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${state.showAnswers ? 'bg-orange/15 text-orange border border-orange/40' : 'bg-green/15 text-green border border-green/40'} uppercase">
@@ -831,14 +830,14 @@
               ${emptyStateHtml}
 
               <!-- Inline Add Module Tray -->
-              <div class="bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm rounded-2xl border-[3px] border-dashed border-brand-dark/50 dark:border-slate-600 p-4 space-y-3">
+              <div class="bg-card/90 backdrop-blur-sm rounded-2xl border-[3px] border-dashed border-ink/50  p-4 space-y-3">
                 <div>
                   <span class="section-label text-center">Add Question Module</span>
                   <div class="flex flex-wrap justify-center gap-2">
                     ${getModuleButtonsByGroup(['question'], 'tray')}
                   </div>
                 </div>
-                <div class="border-t border-slate-200 dark:border-slate-700 pt-2.5">
+                <div class="border-t border-line-muted pt-2.5">
                   <span class="section-label text-center">Add Activity or Layout Block</span>
                   <div class="flex flex-wrap justify-center gap-2">
                     ${getModuleButtonsByGroup(['activity', 'layout'], 'tray')}
@@ -855,7 +854,7 @@
           </div>
 
           <!-- Floating Bottom-Right Zoom Bar (inside center preview area) -->
-          <div id="zoom-bar" class="no-print ${isEdit ? 'hidden' : 'sticky bottom-4 ml-auto mt-6 w-fit z-[60] flex items-center gap-1 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-[3px] border-brand-dark dark:border-slate-500 rounded-2xl p-1 shadow-neo dark:shadow-[4px_4px_0px_0px_#000000]'}">
+          <div id="zoom-bar" class="no-print ${isEdit ? 'hidden' : 'sticky bottom-4 ml-auto mt-6 w-fit z-[60] flex items-center gap-1 bg-card/90 backdrop-blur-md border-[3px] border-ink  rounded-2xl p-1 shadow-neo'}">
             <button type="button" onclick="setPreviewZoom(0.5)" id="zoom-0.5" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold transition-colors">50%</button>
             <button type="button" onclick="setPreviewZoom(0.75)" id="zoom-0.75" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold transition-colors">75%</button>
             <button type="button" onclick="setPreviewZoom(1)" id="zoom-1" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold transition-colors">100%</button>

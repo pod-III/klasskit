@@ -37,13 +37,13 @@ function showToast(message, type = "info") {
     const toast = document.createElement("div");
 
     const colors = {
-        success: "bg-brand-green text-brand-dark border-brand-dark",
-        error: "bg-brand-pink text-white border-brand-dark",
-        info: "bg-brand-blue text-white border-brand-dark",
-        warning: "bg-brand-orange text-brand-dark border-brand-dark",
+        success: "bg-green text-on-green border-ink",
+        error: "bg-pink text-on-pink border-ink",
+        info: "bg-blue text-on-blue border-ink",
+        warning: "bg-orange text-on-orange border-ink",
     };
 
-    toast.className = `${colors[type]} px-6 py-3 rounded-2xl shadow-neo border-2 border-dark font-bold text-sm flex items-center gap-2 pointer-events-auto animate-pop-in`;
+    toast.className = `${colors[type]} px-6 py-3 rounded-2xl shadow-neo border-2 border-ink font-bold text-sm flex items-center gap-2 pointer-events-auto animate-pop-in`;
     toast.innerHTML = `<i data-lucide="${type === "success" ? "check-circle" : type === "error" ? "alert-circle" : "info"}" class="w-4 h-4"></i> ${message}`;
 
     container.appendChild(toast);
@@ -66,15 +66,18 @@ function showConfirm(title, message) {
 
 // --- Core Functions ---
 
+// --- THEME (handled by js/theme-init.js via window.KlassKitTheme) ---
 function toggleTheme() {
-    const isDark = document.documentElement.classList.toggle("dark");
-    localStorage.setItem("theme_card-maker", isDark ? "dark" : "light");
+    const nextDark = !document.documentElement.classList.contains("dark");
+    if (window.KlassKitTheme) {
+        KlassKitTheme.setDark(nextDark);
+    } else {
+        document.documentElement.classList.toggle("dark", nextDark);
+    }
 }
 
 function initTheme() {
-    const saved = localStorage.getItem('theme_card-maker');
-    if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
-    else document.documentElement.classList.remove('dark');
+    if (window.KlassKitTheme) KlassKitTheme.applyMode();
 }
 
 // --- IndexedDB ---
@@ -1616,7 +1619,7 @@ function renderSinglePage(pageIndex, pageData) {
 
     const pageLabel = document.createElement("div");
     pageLabel.className =
-        "font-heading font-bold text-slate-400 text-sm uppercase tracking-widest";
+        "font-heading font-bold text-ink-muted text-sm uppercase tracking-widest";
     pageLabel.innerText = `Page ${pageIndex + 1}`;
     headerDiv.appendChild(pageLabel);
 
@@ -1626,7 +1629,7 @@ function renderSinglePage(pageIndex, pageData) {
     // Save PNG Btn
     const saveImgBtn = document.createElement("button");
     saveImgBtn.className =
-        "bg-brand-blue text-white border-2 border-brand-dark dark:border-slate-500 px-3 py-1.5 rounded-lg font-heading font-bold text-[11px] shadow-neo-sm hover:scale-105 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center gap-1.5";
+        "bg-blue text-on-blue border-2 border-ink px-3 py-1.5 rounded-lg font-heading font-bold text-[11px] shadow-neo-sm hover:scale-105 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center gap-1.5";
     saveImgBtn.innerHTML = `<i data-lucide="image" class="w-3.5 h-3.5"></i> SAVE PNG`;
     saveImgBtn.onclick = () => savePageAsImage(pageIndex, wrapper);
     controlsDiv.appendChild(saveImgBtn);
@@ -1634,7 +1637,7 @@ function renderSinglePage(pageIndex, pageData) {
     // Duplicate Page Btn
     const dupBtn = document.createElement("button");
     dupBtn.className =
-        "bg-brand-green text-brand-dark border-2 border-brand-dark dark:border-slate-500 px-3 py-1.5 rounded-lg font-heading font-bold text-[11px] shadow-neo-sm hover:scale-105 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center gap-1.5";
+        "bg-green text-on-green border-2 border-ink px-3 py-1.5 rounded-lg font-heading font-bold text-[11px] shadow-neo-sm hover:scale-105 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center gap-1.5";
     dupBtn.innerHTML = `<i data-lucide="copy" class="w-3.5 h-3.5"></i> DUPLICATE`;
     dupBtn.onclick = () => duplicatePage(pageIndex);
     controlsDiv.appendChild(dupBtn);
@@ -1642,7 +1645,7 @@ function renderSinglePage(pageIndex, pageData) {
     // Shuffle Page Btn
     const shufBtn = document.createElement("button");
     shufBtn.className =
-        "bg-brand-orange text-brand-dark border-2 border-brand-dark dark:border-slate-500 px-3 py-1.5 rounded-lg font-heading font-bold text-[11px] shadow-neo-sm hover:scale-105 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center gap-1.5";
+        "bg-orange text-on-orange border-2 border-ink px-3 py-1.5 rounded-lg font-heading font-bold text-[11px] shadow-neo-sm hover:scale-105 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center gap-1.5";
     shufBtn.innerHTML = `<i data-lucide="shuffle" class="w-3.5 h-3.5"></i> SHUFFLE`;
     shufBtn.onclick = () => shufflePage(pageIndex);
     controlsDiv.appendChild(shufBtn);
@@ -1651,7 +1654,7 @@ function renderSinglePage(pageIndex, pageData) {
     if (state.pages.length > 1) {
         const delBtn = document.createElement("button");
         delBtn.className =
-            "bg-brand-pink text-white border-2 border-brand-dark dark:border-slate-500 px-3 py-1.5 rounded-lg font-heading font-bold text-[11px] shadow-neo-sm hover:scale-105 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center gap-1.5";
+            "bg-pink text-on-pink border-2 border-ink px-3 py-1.5 rounded-lg font-heading font-bold text-[11px] shadow-neo-sm hover:scale-105 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center gap-1.5";
         delBtn.innerHTML = `<i data-lucide="trash-2" class="w-3.5 h-3.5"></i> DELETE PAGE`;
         delBtn.onclick = () => deletePage(pageIndex);
         controlsDiv.appendChild(delBtn);
@@ -1691,7 +1694,7 @@ function renderSinglePage(pageIndex, pageData) {
         // 2. Remove Image Button
         const delBtn = document.createElement("button");
         delBtn.id = `del-${uid}`;
-        delBtn.className = `no-print absolute top-2 right-2 bg-red-500 text-white rounded-md p-1 border-2 border-brand-dark shadow-sm z-50 hover:scale-110 transition-transform ${savedCard.img ? "" : "hidden"}`;
+        delBtn.className = `no-print absolute top-2 right-2 bg-red-500 text-white rounded-md p-1 border-2 border-ink shadow-sm z-50 hover:scale-110 transition-transform ${savedCard.img ? "" : "hidden"}`;
         delBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
         delBtn.onclick = (e) => {
             e.stopPropagation();
@@ -2064,10 +2067,9 @@ function applyPreviewZoom() {
         const btn = document.getElementById(`zoom-${k}`);
         if (!btn) return;
         const active = currentZoomMode === k;
-        btn.classList.toggle("bg-brand-blue", active);
+        btn.classList.toggle("bg-blue", active);
         btn.classList.toggle("text-white", active);
-        btn.classList.toggle("text-slate-600", !active);
-        btn.classList.toggle("dark:text-slate-300", !active);
+        btn.classList.toggle("text-ink-muted", !active);
     });
 }
 
@@ -2152,7 +2154,7 @@ async function renderImageTray() {
     if (clearBtn) clearBtn.classList.toggle('hidden', pool.length === 0);
 
     if (pool.length === 0) {
-        list.innerHTML = '<p class="col-span-3 text-slate-400 text-[10px] italic py-2 text-center">No pictures stored yet.</p>';
+        list.innerHTML = '<p class="col-span-3 text-ink-muted text-[10px] italic py-2 text-center">No pictures stored yet.</p>';
         return;
     }
 
@@ -2162,7 +2164,7 @@ async function renderImageTray() {
     pool.forEach((item, idx) => {
         const displayUrl = resolved[idx] || item.src;
         const tile = document.createElement('div');
-        tile.className = 'relative aspect-square rounded-xl border-2 border-brand-dark dark:border-slate-500 bg-white dark:bg-slate-800 overflow-hidden group cursor-pointer shadow-neo-sm hover:-translate-y-0.5 transition-all';
+        tile.className = 'relative aspect-square rounded-xl border-2 border-ink bg-card overflow-hidden group cursor-pointer shadow-neo-sm hover:-translate-y-0.5 transition-all';
         tile.draggable = true;
         tile.title = 'Click to place on card (or drag onto any card)';
 
@@ -2182,12 +2184,12 @@ async function renderImageTray() {
         imgEl.className = 'w-full h-full object-contain p-1 pointer-events-none';
 
         const badge = document.createElement('span');
-        badge.className = 'absolute top-1 left-1 px-1.5 py-0.5 rounded bg-brand-dark/80 text-white text-[9px] font-heading font-bold leading-none pointer-events-none';
+        badge.className = 'absolute top-1 left-1 px-1.5 py-0.5 rounded bg-ink/80 text-card text-[9px] font-heading font-bold leading-none pointer-events-none';
         badge.textContent = `#${idx + 1}`;
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
-        delBtn.className = 'absolute top-1 right-1 p-1 rounded-md bg-brand-pink text-white border border-brand-dark opacity-0 group-hover:opacity-100 transition-opacity hover:scale-105';
+        delBtn.className = 'absolute top-1 right-1 p-1 rounded-md bg-pink text-on-pink border border-ink opacity-0 group-hover:opacity-100 transition-opacity hover:scale-105';
         delBtn.title = 'Delete from Picture Bank & cards';
         delBtn.innerHTML = '<i data-lucide="trash-2" class="w-3 h-3"></i>';
         delBtn.onclick = (e) => {

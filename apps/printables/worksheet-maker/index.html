@@ -19,38 +19,21 @@
   <link rel="stylesheet" href="../../../css/klasskit-print.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
   <script src="/supabase.js"></script>
-  <script>
-    // Theme sync with system/localStorage
-    function syncTheme() {
-      const toolTheme = localStorage.getItem('theme_worksheet-maker');
-      const hubTheme = localStorage.getItem('theme_hub');
-      if (toolTheme === 'dark' || (!toolTheme && hubTheme === 'dark') || (!toolTheme && !hubTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-    }
-    syncTheme();
-    window.addEventListener('storage', (e) => {
-      if (e.key === 'theme_hub' || e.key === 'theme_worksheet-maker') {
-        syncTheme();
-      }
-    });
-  </script>
-  <link rel="stylesheet" href="./style.css?v=2">
+  <script src="../../../js/theme-init.js" data-migrate-theme="theme_worksheet-maker"></script>
+  <link rel="stylesheet" href="./style.css?v=3">
   <script defer src="/js/analytics.js"></script>
 </head>
-<body class="flex flex-col md:flex-row min-h-screen md:h-screen md:overflow-hidden text-brand-dark dark:text-white transition-colors duration-300">
+<body class="flex flex-col md:flex-row min-h-screen md:h-screen md:overflow-hidden bg-canvas text-ink transition-colors duration-300">
 
   <div id="app" class="w-full flex-1 flex flex-col md:flex-row min-w-0 min-h-0"></div>
   <input type="file" id="ws-hidden-image-input" accept="image/*" class="hidden">
   <input type="file" id="ws-hidden-json-input" accept=".json,application/json" class="hidden">
 
-  <script src="./js/state.js?v=2"></script>
-  <script src="./js/editors.js?v=2"></script>
-  <script src="./js/preview.js?v=2"></script>
-  <script src="./js/render.js?v=2"></script>
-  <script src="./js/presets.js?v=2"></script>
-  <script src="./script.js?v=2"></script>
+  <script src="./js/state.js?v=3"></script>
+  <script src="./js/editors.js?v=3"></script>
+  <script src="./js/preview.js?v=3"></script>
+  <script src="./js/render.js?v=3"></script>
+  <script src="./js/presets.js?v=3"></script>
+  <script src="./script.js?v=3"></script>
 </body>
 </html>

@@ -1,40 +1,22 @@
-/* Base Styles & Standard Variables */
+/* Base Styles — KlassKit semantic theme tokens */
 :root {
-    --color-pink: #ff4785;
-    --color-orange: #ff7e33;
-    --color-green: #00d063;
-    --color-blue: #1ea7fd;
-    --color-dark: #1e293b;
-    --color-chalk: #f8fafc;
-
-    --border-primary: var(--color-dark);
-    --shadow-hard-sm: 2px 2px 0px 0px var(--border-primary);
-    --shadow-hard-md: 4px 4px 0px 0px var(--border-primary);
-    --shadow-hard-lg: 8px 8px 0px 0px var(--border-primary);
+    --accent-blue: var(--color-blue);
+    --accent-pink: var(--color-pink);
+    --accent-green: var(--color-green);
+    --accent-orange: var(--color-orange);
 }
 
 body {
     font-family: "Nunito", sans-serif;
-    background-color: var(--color-chalk);
-    color: var(--color-dark);
-}
-
-/* Dark Mode Equivalents */
-.dark body {
-    background-color: #020617;
-    /* OLED Slate */
-    color: white;
-    --border-primary: #64748b;
-    --shadow-hard-sm: 2px 2px 0px 0px #000000;
-    --shadow-hard-md: 4px 4px 0px 0px #000000;
-    --shadow-hard-lg: 8px 8px 0px 0px #000000;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
 }
 
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-    outline: 3px solid #1ea7fd;
+    outline: 3px solid var(--color-blue);
     outline-offset: 2px;
 }
 
@@ -45,29 +27,29 @@ select:focus-visible {
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-    background: rgba(30, 41, 59, 0.05);
+    background: var(--bg-tertiary);
     border-radius: 4px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: var(--border-secondary);
     border-radius: 4px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
+    background: var(--ink-muted);
 }
 
 /* Workspace Background (Graph Paper) */
 .preview-area {
-    background-color: #f8fafc;
+    background-color: var(--bg-canvas);
     background-image:
-        linear-gradient(rgba(30, 41, 59, 0.05) 1px,
+        linear-gradient(var(--grid-color) 1px,
             transparent 1px),
         linear-gradient(90deg,
-            rgba(30, 41, 59, 0.05) 1px,
+            var(--grid-color) 1px,
             transparent 1px);
-    background-size: 20px 20px;
+    background-size: var(--grid-size) var(--grid-size);
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -79,19 +61,9 @@ select:focus-visible {
     /* Increased gap for controls */
 }
 
-.dark .preview-area {
-    background-color: #020617;
-    background-image:
-        linear-gradient(rgba(255, 255, 255, 0.05) 1px,
-            transparent 1px),
-        linear-gradient(90deg,
-            rgba(255, 255, 255, 0.05) 1px,
-            transparent 1px);
-}
-
 .sidebar {
     width: 320px;
-    background: rgba(255, 255, 255, 0.85);
+    background: var(--bg-secondary);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border-right: 4px solid var(--border-primary);
@@ -109,15 +81,10 @@ select:focus-visible {
     }
 }
 
-.dark .sidebar {
-    background: rgba(30, 41, 59, 0.85);
-    /* Slate 800 */
-}
-
 /* Right Side Panel (Images & Saves) */
 .right-sidebar {
     width: 320px;
-    background: rgba(255, 255, 255, 0.85);
+    background: var(--bg-secondary);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border-left: 4px solid var(--border-primary);
@@ -136,10 +103,6 @@ select:focus-visible {
     .right-sidebar {
         width: 350px;
     }
-}
-
-.dark .right-sidebar {
-    background: rgba(30, 41, 59, 0.85);
 }
 
 .right-sidebar.collapsed {
@@ -177,17 +140,17 @@ select:focus-visible {
 
 .image-tray-dropzone.drag-over {
     border-color: var(--color-blue);
-    background-color: rgba(30, 167, 253, 0.1);
+    background-color: color-mix(in srgb, var(--color-blue) 10%, transparent);
 }
 
-/* A4 Page Simulation */
+/* A4 Page Simulation — printable paper content, stays paper-like in every theme */
 .page-wrapper {
     position: relative;
     transition: transform 0.2s ease;
 }
 
 .a4-page {
-    background: white;
+    background: #ffffff;
     color: #1e293b;
     display: grid;
     position: relative;
@@ -197,14 +160,6 @@ select:focus-visible {
     box-shadow: 12px 12px 0px rgba(30, 41, 59, 0.15);
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    transition: background-color 0.3s, border-color 0.3s;
-}
-
-.dark .a4-page {
-    background: white;
-    color: #1e293b;
-    border-color: #64748b;
-    box-shadow: 12px 12px 0px #000000;
 }
 
 .a4-portrait {
@@ -294,7 +249,7 @@ select:focus-visible {
     }
 }
 
-/* Card Styles */
+/* Card Styles — printable paper content, stays paper-like in every theme */
 .brutalist-card {
     display: flex;
     flex-direction: column;
@@ -302,7 +257,7 @@ select:focus-visible {
     justify-content: center;
     text-align: center;
     box-sizing: border-box;
-    background: white;
+    background: #ffffff;
     color: #1e293b;
     position: relative;
     z-index: 10;
@@ -337,7 +292,7 @@ select:focus-visible {
     outline-offset: -4px;
 }
 
-/* Top Left Input Style */
+/* Top Left Input Style — sits on the printable card, stays paper-like */
 .card-label-input {
     position: absolute;
     top: 6px;
@@ -358,11 +313,11 @@ select:focus-visible {
 
 .card-label-input:hover {
     border-color: #1e293b;
-    background: white;
+    background: #ffffff;
 }
 
 .card-label-input:focus {
-    background: white;
+    background: #ffffff;
     border: 2px solid #1e293b;
     outline: none;
     box-shadow: 2px 2px 0px #1e293b;
@@ -373,7 +328,7 @@ select:focus-visible {
     opacity: 0.3;
 }
 
-/* Cutting Guides */
+/* Cutting Guides — printed on the paper sheet */
 .guide-line {
     position: absolute;
     background: transparent;
@@ -428,17 +383,13 @@ select:focus-visible {
 
 /* Glass Panel */
 .glass-panel {
-    background: rgba(255, 255, 255, 0.8);
+    background: var(--bg-secondary);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border-bottom: 4px solid var(--border-primary);
 }
 
-.dark .glass-panel {
-    background: rgba(30, 41, 59, 0.8);
-}
-
-/* Editor Styles */
+/* Editor Styles — card text content stays paper-like */
 [contenteditable] {
     outline: none;
     width: 100%;
@@ -481,7 +432,7 @@ select:focus-visible {
     position: relative;
 }
 
-/* Writing Lines inside text-container */
+/* Writing Lines inside text-container — printed ruling on paper */
 .text-container.wlines-single {
     background-image: repeating-linear-gradient(
         to bottom,
@@ -528,40 +479,31 @@ select:focus-visible {
     object-fit: cover;
 }
 
-/* Toggle Switch */
+/* Toggle Switch — app chrome control */
 .toggle-container {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #f8fafc;
+    background: var(--bg-tertiary);
     padding: 0.75rem 1rem;
-    border: 2px solid #1e293b;
+    border: 2px solid var(--border-ink);
     border-radius: 12px;
     cursor: pointer;
     transition: all 0.2s;
 }
 
 .toggle-container:hover {
-    background: #f1f5f9;
-}
-
-.dark .toggle-container {
-    background: #0f172a;
-    border-color: #64748b;
-}
-
-.dark .toggle-container:hover {
-    background: #1e293b;
+    background: var(--bg-surface);
 }
 
 .toggle-switch {
     width: 44px;
     height: 24px;
-    background: #cbd5e1;
+    background: var(--border-secondary);
     border-radius: 12px;
     position: relative;
     transition: background 0.2s;
-    border: 2px solid #1e293b;
+    border: 2px solid var(--border-ink);
 }
 
 .toggle-switch::after {
@@ -569,16 +511,16 @@ select:focus-visible {
     position: absolute;
     width: 16px;
     height: 16px;
-    background: white;
+    background: var(--bg-surface);
     border-radius: 50%;
     top: 2px;
     left: 2px;
     transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    border: 2px solid #1e293b;
+    border: 2px solid var(--border-ink);
 }
 
 .toggle-container.active .toggle-switch {
-    background: #00e676;
+    background: var(--color-green);
 }
 
 .toggle-container.active .toggle-switch::after {
@@ -587,35 +529,21 @@ select:focus-visible {
 
 /* Right Panel Switcher Tabs */
 .rtab-btn {
-    color: #64748b;
+    color: var(--ink-muted);
     background: transparent;
 }
 
-.dark .rtab-btn {
-    color: #94a3b8;
-}
-
 .rtab-btn.active {
-    background: #1ea7fd;
-    color: #ffffff;
-    box-shadow: 2px 2px 0px #1e293b;
-}
-
-.dark .rtab-btn.active {
-    box-shadow: 2px 2px 0px #000000;
+    background: var(--color-blue);
+    color: var(--on-blue);
+    box-shadow: 2px 2px 0px var(--border-ink);
 }
 
 .card-preset-btn.active {
-    background-color: #1e293b !important;
-    color: #ffffff !important;
-}
-
-.dark .card-preset-btn.active {
-    background-color: #1ea7fd !important;
-    border-color: #ffffff !important;
-    color: #ffffff !important;
+    background-color: var(--ink-primary) !important;
+    color: var(--bg-canvas) !important;
 }
 
 .card-preset-btn.active .preset-sub {
-    color: rgba(255, 255, 255, 0.85) !important;
+    color: color-mix(in srgb, var(--bg-canvas) 85%, transparent) !important;
 }

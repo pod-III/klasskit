@@ -660,8 +660,9 @@
           render();
           break;
         case 'toggle-theme': {
-          const isDark = document.documentElement.classList.toggle('dark');
-          localStorage.setItem('theme_worksheet-maker', isDark ? 'dark' : 'light');
+          const nextDark = !document.documentElement.classList.contains('dark');
+          if (window.KlassKitTheme) KlassKitTheme.setDark(nextDark);
+          else document.documentElement.classList.toggle('dark', nextDark);
           render();
           break;
         }

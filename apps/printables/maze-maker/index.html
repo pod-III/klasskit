@@ -11,41 +11,7 @@
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
     <!-- Apply saved theme before first paint (syncs with KlassKit Hub) -->
-    <script>
-        (function () {
-            function readTheme(key) {
-                try {
-                    var raw = localStorage.getItem(key);
-                    if (raw == null) return null;
-                    try { return JSON.parse(raw); } catch (e) { return raw; }
-                } catch (e) { return null; }
-            }
-            function syncTheme(changedKey) {
-                var isDark;
-                if (changedKey === 'theme_hub') {
-                    var hubVal = readTheme('theme_hub');
-                    isDark = hubVal ? hubVal === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                } else {
-                    var toolTheme = readTheme('theme_maze-maker') || readTheme('klasskit-theme');
-                    var hubTheme = readTheme('theme_hub');
-                    isDark = toolTheme
-                        ? toolTheme === 'dark'
-                        : hubTheme
-                            ? hubTheme === 'dark'
-                            : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                }
-                document.documentElement.classList.toggle('dark', isDark);
-                var btn = document.getElementById('theme-btn');
-                if (btn) btn.setAttribute('aria-pressed', String(isDark));
-            }
-            syncTheme();
-            window.addEventListener('storage', function (e) {
-                if (e.key === 'theme_hub' || e.key === 'theme_maze-maker' || e.key === 'klasskit-theme') {
-                    syncTheme(e.key);
-                }
-            });
-        })();
-    </script>
+    <script src="../../../js/theme-init.js" data-migrate-theme="theme_maze-maker"></script>
 
     <!-- Supabase Auth & Cloud Persistence -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -70,31 +36,16 @@
 
     <style>
         :root {
-            --color-pink: #ff4785;
-            --color-orange: #ff7e33;
-            --color-green: #00d063;
-            --color-blue: #1ea7fd;
-            --line: #1e293b;
-            --ink: #1e293b;
-            --surface: #ffffff;
-            --muted: #64748b;
-            --shadow: #1e293b;
-            --dots: #cbd5e1;
-            --tile-bg: #ffffff;
-            --tile-ink: #1e293b;
-            --maze-wall: #1e293b;
-        }
-
-        .dark {
-            --line: #64748b;
-            --ink: #f8fafc;
-            --surface: #0f172a;
-            --muted: #94a3b8;
-            --shadow: #000000;
-            --dots: #334155;
-            --tile-bg: #1e293b;
-            --tile-ink: #f8fafc;
-            --maze-wall: #e2e8f0;
+            --line: var(--border-ink);
+            --ink: var(--ink-primary);
+            --surface: var(--bg-surface);
+            --muted: var(--ink-muted);
+            --shadow: var(--shadow-color);
+            --dots: var(--grid-color);
+            --track: var(--bg-tertiary);
+            --tile-bg: var(--bg-surface);
+            --tile-ink: var(--ink-primary);
+            --maze-wall: var(--border-ink);
         }
 
         body {
@@ -109,14 +60,9 @@
         }
 
         .game-console {
-            border: 6px solid #1e293b;
+            border: 6px solid var(--line);
             border-radius: 2rem;
-            box-shadow: 14px 14px 0px rgba(30, 41, 59, 0.15);
-        }
-
-        .dark .game-console {
-            border-color: #64748b;
-            box-shadow: 14px 14px 0px rgba(0, 0, 0, 0.45);
+            box-shadow: 14px 14px 0px color-mix(in srgb, var(--border-ink) 15%, transparent);
         }
 
         .canvas-dots {
@@ -176,19 +122,18 @@
             font-weight: 800;
             letter-spacing: 0.03em;
             text-transform: uppercase;
-            color: #64748b;
+            color: var(--muted);
             background: var(--surface);
             border: 2px solid var(--line);
             border-radius: 0.75rem;
             box-shadow: 2px 2px 0 var(--shadow);
             transition: all 0.15s ease;
         }
-        .dark .seg span { color: #94a3b8; }
         .seg span.seg-col { flex-direction: column; gap: 0.25rem; padding: 0.6rem 0.3rem; }
         .seg:hover input:not(:checked) + span { transform: translateY(-1px); color: var(--ink); }
         .seg input:checked + span {
-            background: #1ea7fd;
-            color: #ffffff;
+            background: var(--color-blue);
+            color: var(--on-blue);
             border-color: var(--line);
             transform: translateY(2px);
             box-shadow: 1px 1px 0 var(--shadow);
@@ -199,32 +144,26 @@
             cursor: pointer;
             padding: 5px 12px;
             border-radius: 999px;
-            border: 2px solid #1e293b;
+            border: 2px solid var(--line);
             font-size: 0.8rem;
             font-weight: 800;
             transition: all 0.2s ease;
-            background: #ffffff;
-            color: #334155;
-            box-shadow: 2px 2px 0px #1e293b;
+            background: var(--surface);
+            color: var(--ink);
+            box-shadow: 2px 2px 0px var(--shadow);
             text-transform: uppercase;
             letter-spacing: 0.04em;
         }
-        .dark .word-tag {
-            background: #1e293b;
-            color: #e2e8f0;
-            border-color: #64748b;
-            box-shadow: 2px 2px 0px #000000;
-        }
-        .word-tag:hover { transform: translateY(-2px); border-color: #1ea7fd; }
+        .word-tag:hover { transform: translateY(-2px); border-color: var(--color-blue); }
         .word-tag.spotlight {
-            background: #ff7e33 !important;
-            color: #1e293b !important;
-            border-color: #1e293b !important;
+            background: var(--color-orange) !important;
+            color: var(--on-orange) !important;
+            border-color: var(--border-ink) !important;
             transform: scale(1.05);
         }
         .word-tag.found {
-            background: #00d063 !important;
-            color: #1e293b !important;
+            background: var(--color-green) !important;
+            color: var(--on-green) !important;
             text-decoration: line-through;
             opacity: 0.72;
             box-shadow: none;
@@ -232,9 +171,8 @@
         }
 
         .custom-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
-        .custom-scrollbar { scrollbar-color: #cbd5e1 transparent; scrollbar-width: thin; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border-secondary); border-radius: 10px; }
+        .custom-scrollbar { scrollbar-color: var(--border-secondary) transparent; scrollbar-width: thin; }
 
         textarea {
             user-select: text;
@@ -249,9 +187,9 @@
             gap: 0.4rem;
             padding: 0.45rem 0.75rem;
             border-radius: 0.75rem;
-            border: 2px solid #1e293b;
-            background: #f8fafc;
-            color: #475569;
+            border: 2px solid var(--line);
+            background: var(--track);
+            color: var(--muted);
             font-family: 'Fredoka', sans-serif;
             font-weight: 700;
             font-size: 0.72rem;
@@ -260,15 +198,10 @@
             cursor: pointer;
             transition: all 0.15s ease;
         }
-        .dark .mm-tab {
-            background: #1e293b;
-            border-color: #64748b;
-            color: #cbd5e1;
-        }
         .mm-tab.active {
-            background: #1ea7fd;
-            color: #ffffff;
-            box-shadow: 2px 2px 0 #1e293b;
+            background: var(--color-blue);
+            color: var(--on-blue);
+            box-shadow: 2px 2px 0 var(--shadow);
         }
 
         /* Panel collapse */
@@ -305,8 +238,7 @@
             transition: fill 0.14s ease, stroke 0.14s ease;
         }
         .maze-tile-group { cursor: pointer; }
-        .maze-tile-group:hover .maze-tile-bg { fill: #e0f2fe; }
-        .dark .maze-tile-group:hover .maze-tile-bg { fill: #334155; }
+        .maze-tile-group:hover .maze-tile-bg { fill: color-mix(in srgb, var(--color-blue) 12%, var(--tile-bg)); }
         .maze-tile-text {
             fill: var(--tile-ink);
             font-family: 'Fredoka', sans-serif;
@@ -315,37 +247,37 @@
         }
 
         .maze-tile-group.user-picked .maze-tile-bg {
-            fill: #00d063 !important;
-            stroke: #1e293b !important;
+            fill: var(--color-green) !important;
+            stroke: var(--border-ink) !important;
         }
-        .maze-tile-group.user-picked .maze-tile-text { fill: #1e293b !important; }
+        .maze-tile-group.user-picked .maze-tile-text { fill: var(--on-green) !important; }
 
         .maze-tile-group.user-wrong .maze-tile-bg {
-            fill: #ffd6e4 !important;
-            stroke: #ff4785 !important;
+            fill: color-mix(in srgb, var(--color-pink) 25%, var(--tile-bg)) !important;
+            stroke: var(--color-pink) !important;
         }
-        .maze-tile-group.user-wrong .maze-tile-text { fill: #9f1239 !important; }
+        .maze-tile-group.user-wrong .maze-tile-text { fill: var(--pink-ink) !important; }
 
         .maze-tile-group.word-spotlight .maze-tile-bg {
-            fill: #ff7e33 !important;
-            stroke: #1e293b !important;
+            fill: var(--color-orange) !important;
+            stroke: var(--border-ink) !important;
         }
-        .maze-tile-group.word-spotlight .maze-tile-text { fill: #1e293b !important; }
+        .maze-tile-group.word-spotlight .maze-tile-text { fill: var(--on-orange) !important; }
 
         .solution-layer { opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
         .show-answers .solution-layer { opacity: 1; }
         .show-answers .maze-tile-group[data-path="1"] .maze-tile-bg {
-            fill: #ffe4ef;
-            stroke: #ff4785;
+            fill: color-mix(in srgb, var(--color-pink) 18%, var(--tile-bg));
+            stroke: var(--color-pink);
         }
         .show-answers .maze-tile-group[data-path="1"] .maze-tile-text {
-            fill: #be123c;
+            fill: var(--pink-ink);
         }
 
         .wall-cell-hit { fill: transparent; cursor: pointer; transition: fill 0.12s ease; }
         .wall-cell-hit:hover { fill: rgba(30, 167, 253, 0.14); }
-        .wall-cell-hit.user-picked { fill: rgba(0, 208, 99, 0.32); }
-        .wall-cell-hit.word-spotlight { fill: rgba(255, 126, 51, 0.35); }
+        .wall-cell-hit.user-picked { fill: color-mix(in srgb, var(--color-green) 32%, transparent); }
+        .wall-cell-hit.word-spotlight { fill: color-mix(in srgb, var(--color-orange) 35%, transparent); }
         .maze-wall-stroke { stroke: var(--maze-wall); stroke-linecap: round; stroke-linejoin: round; fill: none; }
         .maze-board-bg { fill: var(--tile-bg); stroke: var(--line); }
 
@@ -609,59 +541,59 @@
     </style>
 </head>
 
-<body class="opacity-0 transition-opacity duration-200 h-screen w-screen flex flex-col items-center justify-center p-2 md:p-5 overflow-hidden text-dark dark:text-white">
+<body class="opacity-0 transition-opacity duration-200 h-screen w-screen flex flex-col items-center justify-center p-2 md:p-5 overflow-hidden bg-canvas text-ink">
 
     <!-- Toast Container -->
     <div id="toast-container" class="print:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[600] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- MAIN CONSOLE -->
-    <div class="game-console print:hidden w-full h-full relative flex flex-col md:flex-row overflow-hidden bg-white dark:bg-slate-900">
+    <div class="game-console print:hidden w-full h-full relative flex flex-col md:flex-row overflow-hidden bg-card">
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-1/2 lg:w-1/2 bg-white dark:bg-slate-900 border-b-4 md:border-b-0 md:border-r-4 border-dark dark:border-slate-500 flex flex-col z-50 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
+            class="w-full md:w-1/2 lg:w-1/2 bg-card border-b-4 md:border-b-0 md:border-r-4 border-ink  flex flex-col z-50 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
 
             <!-- Header -->
-            <div class="p-4 border-b-4 border-dark dark:border-slate-500 bg-blue/10 dark:bg-slate-800/80 flex justify-between items-center gap-2 shrink-0">
+            <div class="p-4 border-b-4 border-ink  bg-blue/10  flex justify-between items-center gap-2 shrink-0">
                 <div>
-                    <h1 class="text-2xl font-heading font-bold text-dark dark:text-white tracking-wide leading-none">
+                    <h1 class="text-2xl font-heading font-bold text-ink tracking-wide leading-none">
                         MAZE<span class="text-blue">MAKER</span>
                     </h1>
-                    <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1">KlassKit Handout Studio</p>
+                    <p class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-1">KlassKit Handout Studio</p>
                 </div>
                 <div class="flex items-center gap-1.5">
                     <button id="sound-btn" type="button" title="Toggle Sound Effects" aria-pressed="true"
-                        class="p-2 bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
+                        class="p-2 bg-card text-ink border-2 border-ink  rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
                         <span id="sound-icon-on" class="inline-flex"><i data-lucide="volume-2" class="w-4 h-4"></i></span>
-                        <span id="sound-icon-off" class="hidden inline-flex"><i data-lucide="volume-x" class="w-4 h-4 text-slate-400"></i></span>
+                        <span id="sound-icon-off" class="hidden inline-flex"><i data-lucide="volume-x" class="w-4 h-4 text-ink-muted"></i></span>
                     </button>
                     <button id="help-btn" type="button" title="How to Use &amp; Classroom Ideas"
-                        class="p-2 bg-orange/20 text-orange border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
+                        class="p-2 bg-orange/20 text-orange border-2 border-ink  rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
                         <i data-lucide="help-circle" class="w-4 h-4"></i>
                     </button>
                     <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode"
-                        class="p-2 bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
+                        class="p-2 bg-card text-ink border-2 border-ink  rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
                         <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
                         <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange"></i>
                     </button>
                     <button id="mobile-close-panel" type="button"
-                        class="md:hidden p-2 bg-pink/20 text-pink border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
+                        class="md:hidden p-2 bg-pink/20 text-pink border-2 border-ink  rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
             </div>
 
             <!-- Library + Primary Build Bar -->
-            <div class="px-4 pt-3 pb-2 space-y-2.5 bg-white dark:bg-slate-900 shrink-0">
+            <div class="px-4 pt-3 pb-2 space-y-2.5 bg-card shrink-0">
                 <div id="sets-library-slot" class="shrink-0"></div>
                 <button id="generate-btn" type="button"
-                    class="w-full btn-chunky bg-green text-dark py-2 rounded-xl text-sm tracking-wide flex items-center justify-center gap-2">
+                    class="w-full btn-chunky bg-green text-ink py-2 rounded-xl text-sm tracking-wide flex items-center justify-center gap-2">
                     <i data-lucide="sparkles" class="w-4 h-4"></i> BUILD MAZE
                 </button>
             </div>
 
             <!-- 2-Tab Studio Switcher -->
-            <div class="px-4 pb-2 border-b-2 border-dark/15 dark:border-slate-700 grid grid-cols-2 gap-1.5 bg-white dark:bg-slate-900 shrink-0" role="tablist" aria-label="Maze Studio Sections">
+            <div class="px-4 pb-2 border-b-2 border-ink/15  grid grid-cols-2 gap-1.5 bg-card shrink-0" role="tablist" aria-label="Maze Studio Sections">
                 <button type="button" data-mm-tab="words" role="tab" aria-selected="true" class="mm-tab active">
                     <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
                     <span>Words &amp; Presets</span>
@@ -673,35 +605,35 @@
             </div>
 
             <!-- Scrollable Controls -->
-            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-white dark:bg-slate-900">
+            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-card">
 
                 <!-- TAB 1: WORDS & PRESETS -->
                 <section id="mm-panel-words" class="space-y-4">
                     <!-- Quick ELT Presets -->
                     <div>
-                        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2 block">Quick ELT Presets</label>
+                        <label class="text-[11px] font-bold text-ink-muted uppercase tracking-widest mb-2 block">Quick ELT Presets</label>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                             <button type="button" data-preset="irregular"
-                                class="px-2 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">⚡ Irregular Past</button>
+                                class="px-2 py-1.5 bg-card border-2 border-ink  rounded-xl text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">⚡ Irregular Past</button>
                             <button type="button" data-preset="phonics"
-                                class="px-2 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">🔊 Long /iː/</button>
+                                class="px-2 py-1.5 bg-card border-2 border-ink  rounded-xl text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">🔊 Long /iː/</button>
                             <button type="button" data-preset="fruits"
-                                class="px-2 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">🍎 Fruits</button>
+                                class="px-2 py-1.5 bg-card border-2 border-ink  rounded-xl text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">🍎 Fruits</button>
                             <button type="button" data-preset="secret"
-                                class="px-2 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">🧩 Secret Path</button>
+                                class="px-2 py-1.5 bg-card border-2 border-ink  rounded-xl text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">🧩 Secret Path</button>
                         </div>
                     </div>
 
                     <!-- Target & Decoy Inputs (2-Column on Desktop) -->
-                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-700">
+                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-line-muted">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Word Lists</span>
+                            <span class="text-[11px] font-bold text-ink-muted uppercase tracking-widest">Word Lists</span>
                             <div class="flex items-center gap-1.5">
                                 <button type="button" id="tidy-btn" title="Uppercase and deduplicate both lists"
-                                    class="px-2 py-0.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-full text-[10px] font-heading font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
+                                    class="px-2 py-0.5 bg-card border-2 border-ink  rounded-full text-[10px] font-heading font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
                                     <i data-lucide="sparkles" class="w-3 h-3 text-blue"></i> Tidy
                                 </button>
-                                <button type="button" id="bulk-import-btn" class="px-2.5 py-0.5 bg-orange text-dark border-2 border-dark rounded-full text-[10px] font-heading font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
+                                <button type="button" id="bulk-import-btn" class="px-2.5 py-0.5 bg-orange text-ink border-2 border-ink rounded-full text-[10px] font-heading font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
                                     <i data-lucide="file-up" class="w-3 h-3"></i> Bulk
                                 </button>
                             </div>
@@ -711,20 +643,20 @@
                             <div class="space-y-1.5">
                                 <div class="flex items-center justify-between gap-2">
                                     <label for="target-input" id="target-label" class="text-[11px] font-bold text-green uppercase tracking-widest">Path Words (Correct)</label>
-                                    <span id="target-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-green/15 text-dark dark:text-white border-2 border-dark dark:border-slate-500">0</span>
+                                    <span id="target-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-green/15 text-ink border-2 border-ink ">0</span>
                                 </div>
                                 <textarea id="target-input" spellcheck="false"
-                                    class="w-full h-40 p-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white font-mono text-xs border-2 border-dark dark:border-slate-500 rounded-xl focus:border-blue outline-none resize-none"
+                                    class="w-full h-40 p-3 bg-surface-muted text-ink font-mono text-xs border-2 border-ink  rounded-xl focus:border-blue outline-none resize-none"
                                     placeholder="WENT, SAW, ATE, TOOK, GAVE, MADE...">WENT, SAW, ATE, TOOK, GAVE, MADE, CAME, FOUND, WROTE, SPOKE, BOUGHT, DRANK</textarea>
                             </div>
 
                             <div class="space-y-1.5">
                                 <div class="flex items-center justify-between gap-2">
                                     <label for="decoy-input" id="decoy-label" class="text-[11px] font-bold text-pink uppercase tracking-widest">Decoy Words (Traps)</label>
-                                    <span id="decoy-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-pink/15 text-dark dark:text-white border-2 border-dark dark:border-slate-500">0</span>
+                                    <span id="decoy-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-pink/15 text-ink border-2 border-ink ">0</span>
                                 </div>
                                 <textarea id="decoy-input" spellcheck="false"
-                                    class="w-full h-40 p-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white font-mono text-xs border-2 border-dark dark:border-slate-500 rounded-xl focus:border-pink outline-none resize-none"
+                                    class="w-full h-40 p-3 bg-surface-muted text-ink font-mono text-xs border-2 border-ink  rounded-xl focus:border-pink outline-none resize-none"
                                     placeholder="PLAYED, WALKED, JUMPED, COOKED...">PLAYED, WALKED, JUMPED, COOKED, WATCHED, LIKED, WORKED, HELPED, OPENED, CLOSED, CALLED, ASKED, CLEANED, TALKED, VISITED, PAINTED</textarea>
                             </div>
                         </div>
@@ -732,14 +664,14 @@
 
                     <!-- Inline Status -->
                     <p id="status" role="status" aria-live="polite"
-                        class="hidden px-3 py-2 rounded-xl text-xs font-extrabold bg-pink/20 text-dark dark:text-white border-2 border-pink shadow-hard-sm animate-pop-in"></p>
+                        class="hidden px-3 py-2 rounded-xl text-xs font-extrabold bg-pink/20 text-ink border-2 border-pink shadow-hard-sm animate-pop-in"></p>
                 </section>
 
                 <!-- TAB 2: MAZE & SHEET -->
                 <section id="mm-panel-sheet" class="hidden space-y-4">
                     <!-- Maze Mode -->
                     <div class="space-y-2">
-                        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-widest block">Maze Mode</label>
+                        <label class="text-[11px] font-bold text-ink-muted uppercase tracking-widest block">Maze Mode</label>
                         <div class="grid grid-cols-2 gap-2">
                             <label class="seg" title="Step only on matching target words to cross the grid">
                                 <input type="radio" name="maze-mode" value="word-path" checked />
@@ -759,40 +691,40 @@
                     </div>
 
                     <!-- Grid Size Slider -->
-                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-700">
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
                         <div class="flex justify-between items-end">
-                            <label for="size-slider" class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Grid Size</label>
+                            <label for="size-slider" class="text-[11px] font-bold text-ink-muted uppercase tracking-widest">Grid Size</label>
                             <output id="size-display" for="size-slider" class="font-heading font-bold text-base text-blue">6 × 6</output>
                         </div>
                         <input type="range" id="size-slider" min="5" max="8" step="1" value="6"
-                            class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full appearance-none cursor-pointer accent-blue border-2 border-dark dark:border-slate-500" />
-                        <div class="flex justify-between text-[10px] font-bold text-slate-400">
+                            class="w-full h-3 bg-surface-muted rounded-full appearance-none cursor-pointer accent-blue border-2 border-ink " />
+                        <div class="flex justify-between text-[10px] font-bold text-ink-muted">
                             <span id="size-min-label">EASY (5×5)</span>
                             <span id="size-max-label">CHALLENGE (8×8)</span>
                         </div>
                     </div>
 
                     <!-- Styling & Clues -->
-                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-700">
-                        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-widest block">Handout Options</label>
+                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-line-muted">
+                        <label class="text-[11px] font-bold text-ink-muted uppercase tracking-widest block">Handout Options</label>
                         <div class="grid grid-cols-2 gap-2">
                             <div class="grid grid-cols-2 gap-1.5">
                                 <label class="seg"><input type="radio" name="letter-case" value="upper" checked /><span>ABC</span></label>
                                 <label class="seg"><input type="radio" name="letter-case" value="title" /><span style="text-transform:none">Abc</span></label>
                             </div>
                             <select id="footer-mode"
-                                class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-dark dark:text-white font-bold text-xs focus:outline-none focus:border-blue cursor-pointer">
+                                class="w-full p-2 bg-surface-muted border-2 border-ink  rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue cursor-pointer">
                                 <option value="slots">Write-In Slots</option>
                                 <option value="rule">Rule Banner Only</option>
                                 <option value="none">No Footer</option>
                             </select>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                                 <input type="checkbox" id="shuffle-targets" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer" />
                                 <span id="shuffle-label">Shuffle target words</span>
                             </label>
-                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                                 <input type="checkbox" id="full-board-print" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
                                 <span>Full Board on Paper</span>
                             </label>
@@ -800,31 +732,31 @@
                     </div>
 
                     <!-- Worksheet Header -->
-                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-700">
-                        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-widest block">Worksheet Header</label>
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
+                        <label class="text-[11px] font-bold text-ink-muted uppercase tracking-widest block">Worksheet Header</label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <input id="custom-title" type="text" value="Irregular Verb Maze" placeholder="Worksheet Title"
-                                class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-dark dark:text-white font-bold text-xs focus:outline-none focus:border-blue" />
+                                class="w-full p-2 bg-surface-muted border-2 border-ink  rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
                             <input id="custom-subtitle" type="text" value="Move UP, DOWN, LEFT, or RIGHT from START to FINISH by stepping only on irregular past verbs!" placeholder="Student instructions..."
-                                class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-dark dark:text-white font-semibold text-xs focus:outline-none focus:border-blue" />
+                                class="w-full p-2 bg-surface-muted border-2 border-ink  rounded-lg text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
                         </div>
                     </div>
                 </section>
             </div>
 
             <!-- Footer Actions -->
-            <div class="p-3 border-t-4 border-dark dark:border-slate-500 bg-slate-100 dark:bg-slate-800 space-y-2 shrink-0">
+            <div class="p-3 border-t-4 border-ink  bg-surface-muted space-y-2 shrink-0">
                 <div class="grid grid-cols-2 gap-2">
                     <label class="seg"><input type="radio" name="page-orient" value="portrait" checked /><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
                     <label class="seg"><input type="radio" name="page-orient" value="landscape" /><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
                 </div>
                 <div class="flex gap-2">
                     <button id="print-btn" type="button"
-                        class="flex-1 btn-chunky bg-blue text-white border-2 border-dark py-2 rounded-lg text-xs flex items-center justify-center gap-1.5" title="Print Student Handout">
+                        class="flex-1 btn-chunky bg-blue text-white border-2 border-ink py-2 rounded-lg text-xs flex items-center justify-center gap-1.5" title="Print Student Handout">
                         <i data-lucide="printer" class="w-4 h-4"></i> HANDOUT
                     </button>
                     <button id="print-key-btn" type="button"
-                        class="flex-1 btn-chunky bg-orange text-dark border-2 border-dark py-2 rounded-lg text-xs flex items-center justify-center gap-1.5" title="Print Teacher Answer Key">
+                        class="flex-1 btn-chunky bg-orange text-ink border-2 border-ink py-2 rounded-lg text-xs flex items-center justify-center gap-1.5" title="Print Teacher Answer Key">
                         <i data-lucide="key-round" class="w-4 h-4"></i> KEY
                     </button>
                 </div>
@@ -832,7 +764,7 @@
         </aside>
 
         <!-- MAIN DISPLAY AREA -->
-        <main class="flex-1 relative h-[52%] md:h-full bg-slate-50 dark:bg-slate-950 flex flex-col lg:flex-row overflow-hidden">
+        <main class="flex-1 relative h-[52%] md:h-full bg-surface-muted flex flex-col lg:flex-row overflow-hidden">
 
             <!-- Subtle Dot Grid -->
             <div class="canvas-dots absolute inset-0 opacity-60 dark:opacity-50 pointer-events-none"></div>
@@ -840,22 +772,22 @@
             <!-- Floating Top-Left Canvas Controls -->
             <div class="absolute top-4 left-4 z-20 flex gap-2">
                 <button id="toggle-sidebar-btn" type="button"
-                    class="p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-dark dark:text-slate-200"
+                    class="p-2 bg-card/90 backdrop-blur-md border-2 border-ink  rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-ink"
                     title="Toggle Setup Panel">
                     <i data-lucide="panel-left" class="w-5 h-5"></i>
                 </button>
                 <button id="reroll-btn" type="button"
-                    class="p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-blue"
+                    class="p-2 bg-card/90 backdrop-blur-md border-2 border-ink  rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-blue"
                     title="New Maze Layout (Same Words)">
                     <i data-lucide="shuffle" class="w-5 h-5"></i>
                 </button>
                 <button id="answer-toggle-btn" type="button" aria-pressed="false"
-                    class="p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-orange"
+                    class="p-2 bg-card/90 backdrop-blur-md border-2 border-ink  rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-orange"
                     title="Reveal Solution Path">
                     <i data-lucide="eye" class="w-5 h-5"></i>
                 </button>
                 <button id="reset-board-btn" type="button"
-                    class="hidden p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-pink"
+                    class="hidden p-2 bg-card/90 backdrop-blur-md border-2 border-ink  rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-pink"
                     title="Clear tapped path marks">
                     <i data-lucide="eraser" class="w-5 h-5"></i>
                 </button>
@@ -864,23 +796,23 @@
             <!-- Maze SVG Canvas -->
             <div class="flex-1 h-full relative flex items-center justify-center p-4 pt-14 pb-12 overflow-hidden">
                 <!-- Mode / Path Info Pill (top-right of canvas) -->
-                <div class="absolute top-4 right-4 z-20 pointer-events-none hidden sm:flex items-center gap-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-full px-3 py-1 shadow-hard-sm text-[11px] font-extrabold">
+                <div class="absolute top-4 right-4 z-20 pointer-events-none hidden sm:flex items-center gap-2 bg-card/90 backdrop-blur-md border-2 border-ink  rounded-full px-3 py-1 shadow-hard-sm text-[11px] font-extrabold">
                     <span id="canvas-mode-pill" class="text-blue uppercase">Word Path</span>
-                    <span class="text-slate-300 dark:text-slate-600">•</span>
-                    <span id="canvas-stats-pill" class="text-slate-600 dark:text-slate-300">0 steps</span>
+                    <span class="text-ink-muted">•</span>
+                    <span id="canvas-stats-pill" class="text-ink-muted">0 steps</span>
                 </div>
                 <div id="svg-wrapper" class="relative z-10 w-full h-full"></div>
 
                 <!-- Bottom-Right Zoom Controls -->
                 <div class="absolute bottom-4 right-4 z-20 flex gap-2">
                     <button id="zoom-out" type="button" title="Zoom Out"
-                        class="p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:shadow-none transition-all">
+                        class="p-2 bg-card/90 backdrop-blur-md border-2 border-ink  rounded-lg shadow-hard-sm hover:bg-surface-muted active:translate-y-0.5 active:shadow-none transition-all">
                         <i data-lucide="minus" class="w-4 h-4"></i>
                     </button>
                     <button id="zoom-reset" type="button" title="Reset Zoom"
-                        class="px-2.5 py-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm text-[11px] font-heading font-bold active:translate-y-0.5 active:shadow-none transition-all">100%</button>
+                        class="px-2.5 py-2 bg-card/90 backdrop-blur-md border-2 border-ink  rounded-lg shadow-hard-sm text-[11px] font-heading font-bold active:translate-y-0.5 active:shadow-none transition-all">100%</button>
                     <button id="zoom-in" type="button" title="Zoom In"
-                        class="p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:shadow-none transition-all">
+                        class="p-2 bg-card/90 backdrop-blur-md border-2 border-ink  rounded-lg shadow-hard-sm hover:bg-surface-muted active:translate-y-0.5 active:shadow-none transition-all">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -888,8 +820,8 @@
 
             <!-- RIGHT PANEL: PATH CHECKLIST & SAVED SETS -->
             <div id="play-controls"
-                class="w-full lg:w-72 xl:w-80 h-[40%] lg:h-full bg-white dark:bg-slate-900 border-t-4 lg:border-t-0 lg:border-l-4 border-dark dark:border-slate-500 flex flex-col z-10 shrink-0">
-                <div class="p-3 bg-pink border-b-4 border-dark dark:border-slate-500 text-white font-heading font-bold text-base tracking-wide flex items-center justify-between gap-2 shrink-0">
+                class="w-full lg:w-72 xl:w-80 h-[40%] lg:h-full bg-card border-t-4 lg:border-t-0 lg:border-l-4 border-ink  flex flex-col z-10 shrink-0">
+                <div class="p-3 bg-pink border-b-4 border-ink  text-white font-heading font-bold text-base tracking-wide flex items-center justify-between gap-2 shrink-0">
                     <div class="flex items-center gap-2">
                         <i data-lucide="flag" class="w-4 h-4"></i>
                         <span id="right-panel-title">PATH STEPS</span>
@@ -901,7 +833,7 @@
 
                 <!-- Status Tip -->
                 <div id="status-bar"
-                    class="p-2 bg-slate-50 dark:bg-slate-800 border-b-2 border-slate-200 dark:border-slate-700 text-[10px] font-bold text-center text-slate-500 dark:text-slate-400 uppercase tracking-wider shrink-0">
+                    class="p-2 bg-surface-muted border-b-2 border-line-muted text-[10px] font-bold text-center text-ink-muted uppercase tracking-wider shrink-0">
                     Tap Maze Tiles to Solve • Tap Pill to Spotlight
                 </div>
 
@@ -925,37 +857,37 @@
     </div>
 
     <!-- HELP MODAL -->
-    <div id="helpModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-orange/15 flex items-center justify-between gap-3">
+    <div id="helpModal" class="hidden fixed inset-0 bg-ink/60 backdrop-blur-md z-[500] items-center justify-center p-4">
+        <div class="bg-card w-full max-w-lg rounded-[2rem] border-4 border-ink  shadow-hard-lg animate-pop-in overflow-hidden">
+            <div class="p-5 border-b-4 border-ink  bg-orange/15 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
-                        <i data-lucide="lightbulb" class="w-5 h-5 text-dark"></i>
+                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-ink shadow-hard-sm shrink-0">
+                        <i data-lucide="lightbulb" class="w-5 h-5 text-ink"></i>
                     </div>
                     <div>
-                        <h3 class="text-lg font-heading font-bold text-dark dark:text-white uppercase leading-tight">How to Use Maze Maker</h3>
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Two Classroom Modes + Strict A4 Print</p>
+                        <h3 class="text-lg font-heading font-bold text-ink uppercase leading-tight">How to Use Maze Maker</h3>
+                        <p class="text-xs font-semibold text-ink-muted">Two Classroom Modes + Strict A4 Print</p>
                     </div>
                 </div>
-                <button id="help-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 text-dark dark:text-white flex items-center justify-center">
+                <button id="help-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-card text-ink flex items-center justify-center">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <div class="p-5 space-y-3 text-xs font-semibold text-slate-600 dark:text-slate-300 max-h-[68vh] overflow-y-auto custom-scrollbar">
-                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading font-bold text-sm uppercase text-dark dark:text-white mb-1">1. Word Path Maze (Grid Sorting)</h4>
+            <div class="p-5 space-y-3 text-xs font-semibold text-ink-muted max-h-[68vh] overflow-y-auto custom-scrollbar">
+                <div class="p-3 rounded-xl bg-surface-muted border-2 border-ink ">
+                    <h4 class="font-heading font-bold text-sm uppercase text-ink mb-1">1. Word Path Maze (Grid Sorting)</h4>
                     <p class="leading-relaxed">Builds a single guaranteed non-touching path from <b>START</b> to <b>FINISH</b> filled with your <b>Path Words</b>, surrounded by <b>Decoy Words</b>. Ideal for irregular verbs, phonics sounds, or category sorting.</p>
                 </div>
-                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading font-bold text-sm uppercase text-dark dark:text-white mb-1">2. Wall Maze + Checkpoints</h4>
+                <div class="p-3 rounded-xl bg-surface-muted border-2 border-ink ">
+                    <h4 class="font-heading font-bold text-sm uppercase text-ink mb-1">2. Wall Maze + Checkpoints</h4>
                     <p class="leading-relaxed">Generates a classic walled labyrinth and places your target words or letters along the true solution route while hiding decoys inside dead ends. Students trace the maze and record the checkpoints they collect.</p>
                 </div>
-                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading font-bold text-sm uppercase text-dark dark:text-white mb-1">3. Smartboard &amp; A4 Print</h4>
+                <div class="p-3 rounded-xl bg-surface-muted border-2 border-ink ">
+                    <h4 class="font-heading font-bold text-sm uppercase text-ink mb-1">3. Smartboard &amp; A4 Print</h4>
                     <p class="leading-relaxed">Tap tiles or maze cells directly on screen to solve together as a class, tap any right-panel pill to spotlight it, or use <b>HANDOUT</b> and <b>KEY</b> to print clean A4 sheets.</p>
                 </div>
                 <div class="flex justify-end pt-1">
-                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2 rounded-xl text-xs bg-green text-dark">Got It!</button>
+                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2 rounded-xl text-xs bg-green text-ink">Got It!</button>
                 </div>
             </div>
         </div>
@@ -1404,7 +1336,6 @@
             const WS_STORAGE_KEY = 'klasskit_maze_maker_v1';
             const SETS_STORAGE_KEY = 'klasskit_maze_maker_sets_v1';
             const CLOUD_TOOL_KEY = 'maze-maker';
-            const THEME_KEY = 'theme_maze-maker';
 
             const $ = (id) => document.getElementById(id);
             const el = {
@@ -1522,10 +1453,10 @@
                 const container = $('toast-container');
                 if (!container) return;
                 const colors = {
-                    success: 'bg-green text-dark',
+                    success: 'bg-green text-ink',
                     error: 'bg-pink text-white',
                     info: 'bg-blue text-white',
-                    warning: 'bg-orange text-dark',
+                    warning: 'bg-orange text-ink',
                 };
                 const icons = {
                     success: 'check-circle',
@@ -1534,7 +1465,7 @@
                     warning: 'alert-triangle',
                 };
                 const toast = document.createElement('div');
-                toast.className = `${colors[type] || colors.info} px-5 py-3 rounded-2xl border-3 border-dark shadow-hard font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 pointer-events-auto animate-pop-in`;
+                toast.className = `${colors[type] || colors.info} px-5 py-3 rounded-2xl border-3 border-ink shadow-hard font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 pointer-events-auto animate-pop-in`;
                 toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span></span>`;
                 toast.querySelector('span').textContent = message;
                 container.appendChild(toast);
@@ -1878,12 +1809,10 @@
             });
 
             el.themeBtn.addEventListener('click', () => {
-                const dark = document.documentElement.classList.toggle('dark');
+                const dark = !document.documentElement.classList.contains('dark');
+                if (window.KlassKitTheme) KlassKitTheme.setDark(dark);
+                else document.documentElement.classList.toggle('dark', dark);
                 el.themeBtn.setAttribute('aria-pressed', String(dark));
-                try {
-                    localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
-                    localStorage.setItem('klasskit-theme', dark ? 'dark' : 'light');
-                } catch (e) {}
                 playSound('pop');
             });
 
@@ -1906,11 +1835,10 @@
                 showAnswers = !showAnswers;
                 el.wrapper.classList.toggle('show-answers', showAnswers);
                 el.answerToggle.setAttribute('aria-pressed', String(showAnswers));
-                el.answerToggle.classList.toggle('bg-white/90', !showAnswers);
-                el.answerToggle.classList.toggle('dark:bg-slate-800/90', !showAnswers);
+                el.answerToggle.classList.toggle('bg-card/90', !showAnswers);
                 el.answerToggle.classList.toggle('text-orange', !showAnswers);
                 el.answerToggle.classList.toggle('bg-pink', showAnswers);
-                el.answerToggle.classList.toggle('text-white', showAnswers);
+                el.answerToggle.classList.toggle('text-on-pink', showAnswers);
                 playSound('pop');
             });
 

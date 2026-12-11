@@ -29,16 +29,7 @@
         href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400;1,700&family=Patrick+Hand&display=swap"
         rel="stylesheet" />
 
-    <script>
-        (function () {
-            try {
-                var saved = localStorage.getItem('theme_card-maker') || localStorage.getItem('theme_hub');
-                if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                    document.documentElement.classList.add('dark');
-                }
-            } catch (e) {}
-        })();
-    </script>
+    <script src="../../../js/theme-init.js" data-migrate-theme="theme_card-maker"></script>
 
     <link rel="stylesheet" href="../../../css/base.css" />
     <link rel="stylesheet" href="../../../css/components.css" />
@@ -53,7 +44,7 @@
 
     <style>
         .btn-chunky {
-            border: 3px solid #1e293b;
+            border: 3px solid var(--border-ink);
             font-family: "Fredoka", sans-serif;
             font-weight: 700;
             text-transform: uppercase;
@@ -61,18 +52,9 @@
             box-shadow: var(--shadow-hard-md);
         }
 
-        .dark .btn-chunky {
-            border-color: #64748b;
-            box-shadow: 4px 4px 0px 0px #000000;
-        }
-
         .btn-chunky:hover {
             transform: translateY(-2px);
-            box-shadow: var(--shadow-hard-lg);
-        }
-
-        .dark .btn-chunky:hover {
-            box-shadow: 6px 6px 0px 0px #000000;
+            box-shadow: var(--shadow-lg);
         }
 
         .btn-chunky:active {
@@ -81,66 +63,42 @@
         }
 
         .btn-chunky.active {
-            background-color: #1e293b;
-            color: #ffffff;
+            background-color: var(--ink-primary);
+            color: var(--bg-canvas);
             transform: translate(4px, 4px);
             box-shadow: none;
         }
 
-        .dark .btn-chunky.active {
-            background-color: #475569;
-            border-color: #64748b;
-            color: #ffffff;
-        }
-
         .input-chunky {
             width: 100%;
-            border: 3px solid #1e293b;
+            border: 3px solid var(--border-ink);
             border-radius: 0.75rem;
             padding: 0.6rem 0.9rem;
             font-weight: 700;
-            background-color: #ffffff;
-            color: #1e293b;
+            background-color: var(--bg-surface);
+            color: var(--ink-primary);
             outline: none;
             box-shadow: var(--shadow-hard-sm);
             transition: box-shadow 0.15s ease;
         }
 
         .input-chunky:focus {
-            box-shadow: 0 0 0 4px rgba(30, 167, 253, 0.3);
-        }
-
-        .dark .input-chunky {
-            background-color: #1e293b;
-            border-color: #64748b;
-            color: #ffffff;
-            box-shadow: 2px 2px 0px 0px #000000;
-        }
-
-        .dark .input-chunky:focus {
-            box-shadow: 0 0 0 4px rgba(30, 167, 253, 0.5);
+            box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-blue) 30%, transparent);
         }
 
         .hub-card {
-            border: 3px solid #1e293b;
+            border: 3px solid var(--border-ink);
             border-radius: 1rem;
-            background-color: #ffffff;
+            background-color: var(--bg-surface);
             box-shadow: var(--shadow-hard-md);
             overflow: hidden;
             position: relative;
         }
 
-        .dark .hub-card {
-            background-color: #1e293b;
-            border-color: #64748b;
-            color: #ffffff;
-            box-shadow: 4px 4px 0px 0px #000000;
-        }
-
         .section-label {
             font-size: 11px;
             font-weight: 700;
-            color: #94a3b8;
+            color: var(--ink-muted);
             text-transform: uppercase;
             letter-spacing: 0.1em;
             margin-bottom: 0.5rem;
@@ -152,24 +110,24 @@
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="flex min-h-screen text-brand-dark dark:text-white transition-colors duration-300">
+<body class="flex min-h-screen bg-canvas text-ink transition-colors duration-300">
     <!-- SIDEBAR CONTROLS -->
     <aside class="sidebar glass-panel no-print flex flex-col p-4 sm:p-5">
         <!-- Header -->
-        <div class="mb-4 border-b-2 border-slate-100 dark:border-slate-700 pb-4 flex items-center justify-between">
+        <div class="mb-4 border-b-2 border-line-muted pb-4 flex items-center justify-between">
             <div>
-                <h1 class="text-3xl font-heading text-brand-dark dark:text-white tracking-tight leading-none">
-                    CARDS<span class="text-brand-blue">MAKER</span>
+                <h1 class="text-3xl font-heading text-ink tracking-tight leading-none">
+                    CARDS<span class="text-blue">MAKER</span>
                 </h1>
                 <div class="flex items-center gap-2 mt-2">
                     <span
-                        class="px-2 py-0.5 rounded bg-brand-dark text-white text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
-                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Edition</span>
+                        class="px-2 py-0.5 rounded bg-ink text-card text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
+                    <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Edition</span>
                 </div>
             </div>
 
             <button onclick="toggleTheme()"
-                class="bg-white dark:bg-slate-800 text-brand-dark dark:text-white p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm hover:-translate-y-1 transition-all group focus:outline-none">
+                class="bg-card text-ink p-2 rounded-full border-2 border-ink shadow-neo-sm hover:-translate-y-1 transition-all group focus:outline-none">
                 <i data-lucide="moon" class="w-4 h-4 dark:hidden group-hover:rotate-12 transition-transform"></i>
                 <i data-lucide="sun" class="w-4 h-4 hidden dark:block group-hover:rotate-90 transition-transform"></i>
             </button>
@@ -180,15 +138,15 @@
             <section>
                 <div class="grid grid-cols-2 gap-2 mb-2.5">
                     <button onclick="addNewPage()"
-                        class="btn-chunky bg-brand-blue text-white py-3 rounded-xl flex items-center justify-center gap-2">
+                        class="btn-chunky bg-blue text-on-blue py-3 rounded-xl flex items-center justify-center gap-2">
                         <i data-lucide="plus-circle" class="w-5 h-5"></i> Page
                     </button>
                     <button onclick="resetTool()"
-                        class="btn-chunky bg-white dark:bg-slate-700 py-3 rounded-xl flex items-center justify-center gap-2 dark:text-white">
+                        class="btn-chunky bg-card py-3 rounded-xl flex items-center justify-center gap-2 ">
                         <i data-lucide="sparkles" class="w-5 h-5"></i> New
                     </button>
                 </div>
-                <div id="workspace-stats" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-100/80 dark:bg-slate-800/80 border-2 border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                <div id="workspace-stats" class="text-[10px] font-bold uppercase tracking-wider text-ink-muted bg-surface-muted border-2 border-line-muted rounded-lg px-2.5 py-1.5 flex items-center justify-between">
                     <span>1 Page · 9 Slots</span>
                     <span>0 Filled</span>
                 </div>
@@ -199,12 +157,12 @@
                 <label class="section-label">Bulk Actions</label>
                 <div class="grid grid-cols-2 gap-2">
                     <button onclick="openBulkTextModal()"
-                        class="btn-chunky bg-white dark:bg-slate-700 py-2 rounded-xl text-xs flex items-center justify-center gap-1 dark:text-white"
+                        class="btn-chunky bg-card py-2 rounded-xl text-xs flex items-center justify-center gap-1 "
                         title="Import a list of names/words">
                         <i data-lucide="align-left" class="w-3 h-3"></i> Bulk Text
                     </button>
                     <button onclick="document.getElementById('bulkImageInput').click()"
-                        class="btn-chunky bg-white dark:bg-slate-700 py-2 rounded-xl text-xs flex items-center justify-center gap-1 dark:text-white"
+                        class="btn-chunky bg-card py-2 rounded-xl text-xs flex items-center justify-center gap-1 "
                         title="Select multiple images to create cards">
                         <i data-lucide="images" class="w-3 h-3"></i> Bulk Images
                     </button>
@@ -215,10 +173,10 @@
             </section>
 
             <!-- Layout -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4">
+            <section class="border-t-2 border-line-muted pt-4">
                 <label class="section-label">Page Layout</label>
                 <div class="mb-3">
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-1.5">Preset Grid</span>
+                    <span class="text-xs font-bold text-ink block mb-1.5">Preset Grid</span>
                     <select id="gridSelect" onchange="syncFromPreset()" class="input-chunky py-2 text-xs">
                         <option value="3,3">3x3 Grid (Standard)</option>
                         <option value="2,4">2x4 Grid (Large)</option>
@@ -231,26 +189,26 @@
 
                 <div class="grid grid-cols-2 gap-3 mb-3">
                     <div>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Columns</span>
+                        <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Columns</span>
                         <input id="inputCols" type="number" min="1" max="10" value="3" onchange="handleCustomGrid()"
                             class="input-chunky py-2 px-3 text-sm" />
                     </div>
                     <div>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Rows</span>
+                        <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Rows</span>
                         <input id="inputRows" type="number" min="1" max="10" value="3" onchange="handleCustomGrid()"
                             class="input-chunky py-2 px-3 text-sm" />
                     </div>
                 </div>
 
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-1.5">Orientation</span>
+                    <span class="text-xs font-bold text-ink block mb-1.5">Orientation</span>
                     <div class="flex gap-2">
                         <button id="btnPortrait" onclick="setOrientation('portrait')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-2 rounded-xl text-xs dark:text-white">
+                            class="btn-chunky flex-1 bg-card py-2 rounded-xl text-xs ">
                             Portrait
                         </button>
                         <button id="btnLandscape" onclick="setOrientation('landscape')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-2 rounded-xl text-xs dark:text-white">
+                            class="btn-chunky flex-1 bg-card py-2 rounded-xl text-xs ">
                             Landscape
                         </button>
                     </div>
@@ -258,49 +216,49 @@
             </section>
 
             <!-- Card Design (Legacy High-Priority + Font Controls) -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-3.5">
+            <section class="border-t-2 border-line-muted pt-4 space-y-3.5">
                 <label class="section-label">Card Design</label>
 
                 <div>
                     <div class="flex justify-between items-center mb-1.5">
-                        <span class="text-xs font-bold text-brand-dark dark:text-white">Image Size</span>
-                        <span id="imgSizeLabel" class="text-[10px] font-bold text-brand-blue">50%</span>
+                        <span class="text-xs font-bold text-ink">Image Size</span>
+                        <span id="imgSizeLabel" class="text-[10px] font-bold text-blue">50%</span>
                     </div>
                     <div class="flex justify-between gap-1">
                         <button id="img-0" onclick="setImageSize(0)"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">None</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">None</button>
                         <button id="img-25" onclick="setImageSize(25)"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">XS</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">XS</button>
                         <button id="img-50" onclick="setImageSize(50)"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">MED</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">MED</button>
                         <button id="img-75" onclick="setImageSize(75)"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">LG</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">LG</button>
                         <button id="img-100" onclick="setImageSize(100)"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">FULL</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">FULL</button>
                     </div>
                 </div>
 
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-1.5">Base Font Size</span>
+                    <span class="text-xs font-bold text-ink block mb-1.5">Base Font Size</span>
                     <div class="flex justify-between gap-1">
                         <button id="font-0.8" onclick="setFontSize(0.8)"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[9px] dark:text-white">XS</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[9px] ">XS</button>
                         <button id="font-1.2" onclick="setFontSize(1.2)"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[9px] dark:text-white">SM</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[9px] ">SM</button>
                         <button id="font-2" onclick="setFontSize(2)"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[9px] dark:text-white">MD</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[9px] ">MD</button>
                         <button id="font-3.5" onclick="setFontSize(3.5)"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[9px] dark:text-white">LG</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[9px] ">LG</button>
                         <button id="font-5" onclick="setFontSize(5)"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[9px] dark:text-white">XL</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[9px] ">XL</button>
                         <button id="font-7" onclick="setFontSize(7)"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[9px] dark:text-white">2XL</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[9px] ">2XL</button>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-[1fr_auto] gap-2 items-end">
                     <div>
-                        <span class="text-xs font-bold text-brand-dark dark:text-white block mb-1.5">Font Style</span>
+                        <span class="text-xs font-bold text-ink block mb-1.5">Font Style</span>
                         <select id="fontFamilySelect" onchange="setFontFamily(this.value)" class="input-chunky py-1.5 text-xs">
                             <option value="fredoka">Fredoka (Rounded)</option>
                             <option value="nunito">Nunito (Clean)</option>
@@ -311,67 +269,67 @@
                     </div>
                     <div class="flex gap-1">
                         <button id="btnFontBold" onclick="toggleFontBold()" title="Bold"
-                            class="btn-chunky w-9 py-1.5 rounded-lg text-xs font-black bg-white dark:bg-slate-700 dark:text-white">B</button>
+                            class="btn-chunky w-9 py-1.5 rounded-lg text-xs font-black bg-card ">B</button>
                         <button id="btnFontItalic" onclick="toggleFontItalic()" title="Italic"
-                            class="btn-chunky w-9 py-1.5 rounded-lg text-xs italic font-serif bg-white dark:bg-slate-700 dark:text-white">I</button>
+                            class="btn-chunky w-9 py-1.5 rounded-lg text-xs italic font-serif bg-card ">I</button>
                     </div>
                 </div>
 
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-1.5">Font Case</span>
+                    <span class="text-xs font-bold text-ink block mb-1.5">Font Case</span>
                     <div class="grid grid-cols-2 gap-1.5">
                         <button id="case-uppercase" onclick="setFontCase('uppercase')" title="ALL CAPS"
-                            class="btn-chunky bg-white dark:bg-slate-700 py-1.5 px-2 rounded-lg text-[10px] dark:text-white">UPPERCASE</button>
+                            class="btn-chunky bg-card py-1.5 px-2 rounded-lg text-[10px] ">UPPERCASE</button>
                         <button id="case-lowercase" onclick="setFontCase('lowercase')" title="lowercase"
-                            class="btn-chunky bg-white dark:bg-slate-700 py-1.5 px-2 rounded-lg text-[10px] normal-case dark:text-white">lowercase</button>
+                            class="btn-chunky bg-card py-1.5 px-2 rounded-lg text-[10px] normal-case ">lowercase</button>
                         <button id="case-capitalize" onclick="setFontCase('capitalize')" title="Title Case"
-                            class="btn-chunky bg-white dark:bg-slate-700 py-1.5 px-2 rounded-lg text-[10px] normal-case dark:text-white">Title Case</button>
+                            class="btn-chunky bg-card py-1.5 px-2 rounded-lg text-[10px] normal-case ">Title Case</button>
                         <button id="case-none" onclick="setFontCase('none')" title="As Typed"
-                            class="btn-chunky bg-white dark:bg-slate-700 py-1.5 px-2 rounded-lg text-[10px] normal-case dark:text-white">Raw</button>
+                            class="btn-chunky bg-card py-1.5 px-2 rounded-lg text-[10px] normal-case ">Raw</button>
                     </div>
                 </div>
 
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-1.5">Text Align</span>
+                    <span class="text-xs font-bold text-ink block mb-1.5">Text Align</span>
                     <div class="flex justify-between gap-1">
                         <button id="align-left" onclick="setTextAlign('left')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg flex items-center justify-center dark:text-white"><i data-lucide="align-left" class="w-4 h-4"></i></button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg flex items-center justify-center "><i data-lucide="align-left" class="w-4 h-4"></i></button>
                         <button id="align-center" onclick="setTextAlign('center')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg flex items-center justify-center dark:text-white"><i data-lucide="align-center" class="w-4 h-4"></i></button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg flex items-center justify-center "><i data-lucide="align-center" class="w-4 h-4"></i></button>
                         <button id="align-right" onclick="setTextAlign('right')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg flex items-center justify-center dark:text-white"><i data-lucide="align-right" class="w-4 h-4"></i></button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg flex items-center justify-center "><i data-lucide="align-right" class="w-4 h-4"></i></button>
                         <button id="align-justify" onclick="setTextAlign('justify')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg flex items-center justify-center dark:text-white"><i data-lucide="align-justify" class="w-4 h-4"></i></button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg flex items-center justify-center "><i data-lucide="align-justify" class="w-4 h-4"></i></button>
                     </div>
                 </div>
 
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-1.5">Picture Outline</span>
+                    <span class="text-xs font-bold text-ink block mb-1.5">Picture Outline</span>
                     <div class="flex justify-between gap-1">
                         <button id="outline-none" onclick="setPictureOutline('none')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">None</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">None</button>
                         <button id="outline-thin" onclick="setPictureOutline('thin')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">Thin</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">Thin</button>
                         <button id="outline-thick" onclick="setPictureOutline('thick')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">Thick</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">Thick</button>
                     </div>
                 </div>
 
                 <div id="toggleAutoFit" onclick="toggleAutoFit()" class="toggle-container">
-                    <span class="text-xs font-bold text-brand-dark dark:text-white">Auto-Fit Text</span>
+                    <span class="text-xs font-bold text-ink">Auto-Fit Text</span>
                     <div class="toggle-switch"></div>
                 </div>
             </section>
         </div>
 
-        <div class="mt-4 space-y-2 pt-4 border-t-2 border-brand-dark dark:border-slate-700">
+        <div class="mt-4 space-y-2 pt-4 border-t-2 border-line">
             <div class="grid grid-cols-2 gap-2">
                 <button onclick="window.print()"
-                    class="btn-chunky bg-brand-green py-3 rounded-xl text-sm flex items-center justify-center gap-1 text-brand-dark">
+                    class="btn-chunky bg-green py-3 rounded-xl text-sm flex items-center justify-center gap-1 text-on-green">
                     <i data-lucide="printer" class="w-4 h-4"></i> PRINT
                 </button>
                 <button onclick="exportToPNG()"
-                    class="btn-chunky bg-brand-orange py-3 rounded-xl text-sm flex items-center justify-center gap-1 text-brand-dark">
+                    class="btn-chunky bg-orange py-3 rounded-xl text-sm flex items-center justify-center gap-1 text-on-orange">
                     <i data-lucide="image" class="w-4 h-4"></i> SAVE PNG
                 </button>
             </div>
@@ -382,17 +340,17 @@
     <div class="flex-1 relative flex flex-col min-w-0 h-screen overflow-hidden">
         <!-- Toggle Right Panel Button -->
         <button id="right-toggle-btn" onclick="toggleRightPanel()"
-            class="no-print absolute top-4 right-4 z-[60] p-2.5 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-[3px] border-brand-dark dark:border-slate-500 rounded-2xl shadow-neo dark:shadow-[4px_4px_0px_0px_#000000] hover:-translate-y-0.5 transition-all text-brand-dark dark:text-white"
+            class="no-print absolute top-4 right-4 z-[60] p-2.5 bg-card/90 backdrop-blur-md border-[3px] border-ink rounded-2xl shadow-neo hover:-translate-y-0.5 transition-all text-ink"
             title="Toggle Images &amp; Saves Panel" aria-label="Toggle Images and Saves Panel">
             <i data-lucide="panel-right-close" class="w-5 h-5" id="right-toggle-icon"></i>
         </button>
 
         <!-- FLOATING ZOOM BAR -->
-        <div id="zoom-bar" class="no-print absolute bottom-4 right-4 z-[60] flex items-center gap-1 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-[3px] border-brand-dark dark:border-slate-500 rounded-2xl p-1 shadow-neo dark:shadow-[4px_4px_0px_0px_#000000]">
-            <button onclick="setPreviewZoom(0.5)" id="zoom-0.5" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">50%</button>
-            <button onclick="setPreviewZoom(0.75)" id="zoom-0.75" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">75%</button>
-            <button onclick="setPreviewZoom(1)" id="zoom-1" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-brand-blue text-white transition-colors">100%</button>
-            <button onclick="setPreviewZoom('fit')" id="zoom-fit" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Fit page to screen">FIT</button>
+        <div id="zoom-bar" class="no-print absolute bottom-4 right-4 z-[60] flex items-center gap-1 bg-card/90 backdrop-blur-md border-[3px] border-ink rounded-2xl p-1 shadow-neo ">
+            <button onclick="setPreviewZoom(0.5)" id="zoom-0.5" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">50%</button>
+            <button onclick="setPreviewZoom(0.75)" id="zoom-0.75" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">75%</button>
+            <button onclick="setPreviewZoom(1)" id="zoom-1" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-blue text-on-blue transition-colors">100%</button>
+            <button onclick="setPreviewZoom('fit')" id="zoom-fit" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors" title="Fit page to screen">FIT</button>
         </div>
 
         <!-- MAIN WORKSPACE -->
@@ -404,26 +362,26 @@
     <!-- RIGHT SIDEBAR: IMAGES & SAVES + STYLE & LINES -->
     <aside id="right-panel" class="right-sidebar glass-panel no-print flex flex-col p-4 sm:p-5">
         <!-- Header & Tabs -->
-        <div class="mb-3 border-b-2 border-slate-100 dark:border-slate-700 pb-3 shrink-0 space-y-3">
+        <div class="mb-3 border-b-2 border-line-muted pb-3 shrink-0 space-y-3">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-xl bg-brand-orange/20 border-2 border-brand-dark dark:border-slate-500 flex items-center justify-center text-brand-orange">
+                    <div class="w-8 h-8 rounded-xl bg-orange/20 border-2 border-ink flex items-center justify-center text-orange">
                         <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <h2 id="right-panel-title" class="text-sm font-heading font-bold text-brand-dark dark:text-white uppercase tracking-wide leading-none">
+                        <h2 id="right-panel-title" class="text-sm font-heading font-bold text-ink uppercase tracking-wide leading-none">
                             Images &amp; Saves
                         </h2>
-                        <p id="right-panel-subtitle" class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">IndexedDB Vault</p>
+                        <p id="right-panel-subtitle" class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-0.5">IndexedDB Vault</p>
                     </div>
                 </div>
-                <button onclick="toggleRightPanel()" class="lg:hidden p-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-lg border-2 border-brand-dark dark:border-slate-500" aria-label="Close right panel">
+                <button onclick="toggleRightPanel()" class="lg:hidden p-1.5 bg-surface-muted text-ink-muted rounded-lg border-2 border-ink" aria-label="Close right panel">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
             <!-- Panel Switcher Tabs -->
-            <div class="grid grid-cols-2 gap-1.5 bg-slate-100/90 dark:bg-slate-800/90 p-1 rounded-xl border-2 border-brand-dark dark:border-slate-600">
+            <div class="grid grid-cols-2 gap-1.5 bg-surface-muted p-1 rounded-xl border-2 border-ink">
                 <button type="button" id="rtab-btn-media" onclick="setRightPanelTab('media')"
                     class="rtab-btn active py-1.5 px-2 rounded-lg text-[11px] font-heading font-bold uppercase flex items-center justify-center gap-1.5 transition-all">
                     <i data-lucide="folder-heart" class="w-3.5 h-3.5"></i> Images
@@ -442,16 +400,16 @@
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-1.5">
                         <label class="section-label mb-0">Picture Bank</label>
-                        <span id="image-tray-count" class="px-1.5 py-0.5 rounded-md bg-brand-blue/15 text-brand-blue text-[10px] font-black">0</span>
+                        <span id="image-tray-count" class="px-1.5 py-0.5 rounded-md bg-blue/15 text-blue text-[10px] font-black">0</span>
                     </div>
                     <div class="flex items-center gap-1.5">
                         <button type="button" onclick="applyTrayImagesToCards()" id="tray-autofill-btn"
-                            class="px-2 py-1 rounded-lg bg-brand-green/20 hover:bg-brand-green/35 text-brand-dark dark:text-white border-2 border-brand-dark dark:border-slate-500 text-[10px] font-heading font-bold uppercase transition-colors"
+                            class="px-2 py-1 rounded-lg bg-green/20 hover:bg-green/35 text-ink border-2 border-ink text-[10px] font-heading font-bold uppercase transition-colors"
                             title="Fill cards with images from Picture Bank">
                             Auto-Fill
                         </button>
                         <button type="button" onclick="clearImageTray()" id="tray-clear-btn"
-                            class="px-2 py-1 rounded-lg bg-brand-pink/15 hover:bg-brand-pink hover:text-white text-brand-pink border-2 border-brand-dark dark:border-slate-500 text-[10px] font-heading font-bold uppercase flex items-center gap-1 transition-colors hidden"
+                            class="px-2 py-1 rounded-lg bg-pink/15 hover:bg-pink hover:text-on-pink text-pink border-2 border-ink text-[10px] font-heading font-bold uppercase flex items-center gap-1 transition-colors hidden"
                             title="Delete all pictures from this set">
                             <i data-lucide="trash-2" class="w-3 h-3"></i> Delete All
                         </button>
@@ -460,13 +418,13 @@
 
                 <!-- Upload / Drop / Paste Zone -->
                 <div id="image-tray-dropzone"
-                    class="image-tray-dropzone p-2.5 border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 flex items-center justify-between gap-2 transition-colors">
+                    class="image-tray-dropzone p-2.5 border-2 border-dashed border-line rounded-xl bg-surface-muted/80 flex items-center justify-between gap-2 transition-colors">
                     <div class="min-w-0">
-                        <p class="text-[11px] font-bold text-brand-dark dark:text-white leading-tight">Drop, Paste, or Add</p>
-                        <p class="text-[10px] text-slate-400 truncate">Click a thumb to place on card</p>
+                        <p class="text-[11px] font-bold text-ink leading-tight">Drop, Paste, or Add</p>
+                        <p class="text-[10px] text-ink-muted truncate">Click a thumb to place on card</p>
                     </div>
                     <button type="button" onclick="document.getElementById('trayImageInput').click()"
-                        class="btn-chunky bg-brand-blue text-white px-2.5 py-1.5 rounded-xl text-[10px] flex items-center gap-1 shrink-0">
+                        class="btn-chunky bg-blue text-on-blue px-2.5 py-1.5 rounded-xl text-[10px] flex items-center gap-1 shrink-0">
                         <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> Add
                     </button>
                     <input type="file" id="trayImageInput" multiple accept="image/*" class="hidden" onchange="handleTrayImageUpload(this)" />
@@ -474,12 +432,12 @@
 
                 <!-- Image Thumbnails Grid -->
                 <div id="image-tray-list" class="grid grid-cols-3 gap-2 max-h-56 overflow-y-auto custom-scrollbar pr-0.5">
-                    <p class="col-span-3 text-slate-400 text-[10px] italic py-2 text-center">No pictures stored yet.</p>
+                    <p class="col-span-3 text-ink-muted text-[10px] italic py-2 text-center">No pictures stored yet.</p>
                 </div>
             </section>
 
             <!-- My Library Bar -->
-            <div id="sets-library-slot" class="border-t-2 border-slate-100 dark:border-slate-700 pt-4"></div>
+            <div id="sets-library-slot" class="border-t-2 border-line-muted pt-4"></div>
         </div>
 
         <!-- TAB 2: STYLE & LINES -->
@@ -489,120 +447,120 @@
                 <label class="section-label mb-0">Card Style Set</label>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" id="preset-classic" onclick="setCardPreset('classic')"
-                        class="card-preset-btn btn-chunky bg-white dark:bg-slate-700 px-3 py-2 rounded-xl flex flex-col items-start justify-center gap-0.5 text-left normal-case dark:text-white">
+                        class="card-preset-btn btn-chunky bg-card px-3 py-2 rounded-xl flex flex-col items-start justify-center gap-0.5 text-left normal-case ">
                         <span class="block text-xs font-heading font-bold leading-snug">Classic</span>
-                        <span class="preset-sub block text-[10px] font-sans font-semibold leading-tight text-slate-500 dark:text-slate-300">Clean &amp; flush</span>
+                        <span class="preset-sub block text-[10px] font-sans font-semibold leading-tight text-ink-muted">Clean &amp; flush</span>
                     </button>
                     <button type="button" id="preset-flashcard" onclick="setCardPreset('flashcard')"
-                        class="card-preset-btn btn-chunky bg-white dark:bg-slate-700 px-3 py-2 rounded-xl flex flex-col items-start justify-center gap-0.5 text-left normal-case dark:text-white">
+                        class="card-preset-btn btn-chunky bg-card px-3 py-2 rounded-xl flex flex-col items-start justify-center gap-0.5 text-left normal-case ">
                         <span class="block text-xs font-heading font-bold leading-snug">Flashcard</span>
-                        <span class="preset-sub block text-[10px] font-sans font-semibold leading-tight text-slate-500 dark:text-slate-300">Crisp rounded frame</span>
+                        <span class="preset-sub block text-[10px] font-sans font-semibold leading-tight text-ink-muted">Crisp rounded frame</span>
                     </button>
                     <button type="button" id="preset-brutalist" onclick="setCardPreset('brutalist')"
-                        class="card-preset-btn btn-chunky bg-white dark:bg-slate-700 px-3 py-2 rounded-xl flex flex-col items-start justify-center gap-0.5 text-left normal-case dark:text-white">
+                        class="card-preset-btn btn-chunky bg-card px-3 py-2 rounded-xl flex flex-col items-start justify-center gap-0.5 text-left normal-case ">
                         <span class="block text-xs font-heading font-bold leading-snug">Brutalist</span>
-                        <span class="preset-sub block text-[10px] font-sans font-semibold leading-tight text-slate-500 dark:text-slate-300">Bold border + shadow</span>
+                        <span class="preset-sub block text-[10px] font-sans font-semibold leading-tight text-ink-muted">Bold border + shadow</span>
                     </button>
                     <button type="button" id="preset-ticket" onclick="setCardPreset('ticket')"
-                        class="card-preset-btn btn-chunky bg-white dark:bg-slate-700 px-3 py-2 rounded-xl flex flex-col items-start justify-center gap-0.5 text-left normal-case dark:text-white">
+                        class="card-preset-btn btn-chunky bg-card px-3 py-2 rounded-xl flex flex-col items-start justify-center gap-0.5 text-left normal-case ">
                         <span class="block text-xs font-heading font-bold leading-snug">Ticket</span>
-                        <span class="preset-sub block text-[10px] font-sans font-semibold leading-tight text-slate-500 dark:text-slate-300">Dashed + warm cream</span>
+                        <span class="preset-sub block text-[10px] font-sans font-semibold leading-tight text-ink-muted">Dashed + warm cream</span>
                     </button>
                     <button type="button" id="preset-pastel" onclick="setCardPreset('pastel')"
-                        class="card-preset-btn btn-chunky bg-white dark:bg-slate-700 px-3 py-2 rounded-xl flex flex-col items-start justify-center gap-0.5 text-left normal-case dark:text-white">
+                        class="card-preset-btn btn-chunky bg-card px-3 py-2 rounded-xl flex flex-col items-start justify-center gap-0.5 text-left normal-case ">
                         <span class="block text-xs font-heading font-bold leading-snug">Soft Pastel</span>
-                        <span class="preset-sub block text-[10px] font-sans font-semibold leading-tight text-slate-500 dark:text-slate-300">Soft sky blue</span>
+                        <span class="preset-sub block text-[10px] font-sans font-semibold leading-tight text-ink-muted">Soft sky blue</span>
                     </button>
                     <button type="button" id="preset-rainbow" onclick="setCardPreset('rainbow')"
-                        class="card-preset-btn btn-chunky bg-white dark:bg-slate-700 px-3 py-2 rounded-xl flex flex-col items-start justify-center gap-0.5 text-left normal-case dark:text-white">
+                        class="card-preset-btn btn-chunky bg-card px-3 py-2 rounded-xl flex flex-col items-start justify-center gap-0.5 text-left normal-case ">
                         <span class="block text-xs font-heading font-bold leading-snug">Rainbow</span>
-                        <span class="preset-sub block text-[10px] font-sans font-semibold leading-tight text-slate-500 dark:text-slate-300">Color-coded deck</span>
+                        <span class="preset-sub block text-[10px] font-sans font-semibold leading-tight text-ink-muted">Color-coded deck</span>
                     </button>
                 </div>
             </section>
 
             <!-- Line Controls -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-3">
+            <section class="border-t-2 border-line-muted pt-4 space-y-3">
                 <label class="section-label mb-0">Line Controls</label>
 
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-1.5">Cutting Guides</span>
+                    <span class="text-xs font-bold text-ink block mb-1.5">Cutting Guides</span>
                     <div class="grid grid-cols-4 gap-1.5">
                         <button id="guide-dashed" onclick="setGuideStyle('dashed')"
-                            class="btn-chunky bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">Dash</button>
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] ">Dash</button>
                         <button id="guide-solid" onclick="setGuideStyle('solid')"
-                            class="btn-chunky bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">Solid</button>
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] ">Solid</button>
                         <button id="guide-crops" onclick="setGuideStyle('crops')"
-                            class="btn-chunky bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">Crops</button>
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] ">Crops</button>
                         <button id="guide-none" onclick="setGuideStyle('none')"
-                            class="btn-chunky bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">Off</button>
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] ">Off</button>
                     </div>
                 </div>
 
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-1.5">Card Divider Line</span>
+                    <span class="text-xs font-bold text-ink block mb-1.5">Card Divider Line</span>
                     <div class="flex gap-1.5">
                         <button id="divider-none" onclick="setTextDivider('none')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">None</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">None</button>
                         <button id="divider-solid" onclick="setTextDivider('solid')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">Solid</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">Solid</button>
                         <button id="divider-dashed" onclick="setTextDivider('dashed')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">Dashed</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">Dashed</button>
                     </div>
                 </div>
 
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-1.5">Writing Lines</span>
+                    <span class="text-xs font-bold text-ink block mb-1.5">Writing Lines</span>
                     <div class="flex gap-1.5">
                         <button id="wlines-none" onclick="setWritingLines('none')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">None</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">None</button>
                         <button id="wlines-single" onclick="setWritingLines('single')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">1-Line</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">1-Line</button>
                         <button id="wlines-ruled" onclick="setWritingLines('ruled')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">3-Line</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">3-Line</button>
                     </div>
                 </div>
 
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-1.5">Text Line Spacing</span>
+                    <span class="text-xs font-bold text-ink block mb-1.5">Text Line Spacing</span>
                     <div class="flex gap-1.5">
                         <button id="lh-1.1" onclick="setLineHeight(1.1)"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">Tight</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">Tight</button>
                         <button id="lh-1.35" onclick="setLineHeight(1.35)"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">Normal</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">Normal</button>
                         <button id="lh-1.6" onclick="setLineHeight(1.6)"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">Relaxed</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">Relaxed</button>
                     </div>
                 </div>
             </section>
 
             <!-- Layout & Labels -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-3">
+            <section class="border-t-2 border-line-muted pt-4 space-y-3">
                 <label class="section-label mb-0">Layout &amp; Labels</label>
 
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-1.5">Text Position</span>
+                    <span class="text-xs font-bold text-ink block mb-1.5">Text Position</span>
                     <div class="flex gap-1.5">
                         <button id="pos-bottom" onclick="setTextPosition('bottom')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">Image Top</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">Image Top</button>
                         <button id="pos-top" onclick="setTextPosition('top')"
-                            class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">Text Top</button>
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-lg text-[10px] ">Text Top</button>
                     </div>
                 </div>
 
                 <div id="toggleShowLabels" onclick="toggleShowLabels()" class="toggle-container">
-                    <span class="text-xs font-bold text-brand-dark dark:text-white">Corner Labels (#)</span>
+                    <span class="text-xs font-bold text-ink">Corner Labels (#)</span>
                     <div class="toggle-switch"></div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-1.5">
                     <button type="button" onclick="autoNumberLabels()"
-                        class="btn-chunky bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] flex items-center justify-center gap-1 dark:text-white"
+                        class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] flex items-center justify-center gap-1 "
                         title="Number all cards 1, 2, 3...">
                         <i data-lucide="list-ordered" class="w-3 h-3"></i> 1,2,3 Auto
                     </button>
                     <button type="button" onclick="clearAllLabels()"
-                        class="btn-chunky bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] flex items-center justify-center gap-1 dark:text-white"
+                        class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] flex items-center justify-center gap-1 "
                         title="Clear all corner labels">
                         <i data-lucide="eraser" class="w-3 h-3"></i> Clear #
                     </button>
@@ -617,8 +575,8 @@
     <!-- Drag & Drop Overlay Template (Hidden) -->
     <div id="dragOverlay"
         class="hidden fixed inset-0 bg-blue/20 z-[200] flex items-center justify-center pointer-events-none backdrop-blur-sm border-8 border-blue m-4 rounded-3xl border-dashed">
-        <div class="bg-white p-6 rounded-2xl border-4 border-dark shadow-hard transform rotate-2">
-            <h2 class="font-heading text-2xl font-bold text-dark flex items-center gap-2">
+        <div class="bg-card p-6 rounded-2xl border-4 border-ink shadow-hard-md transform rotate-2">
+            <h2 class="font-heading text-2xl font-bold text-ink flex items-center gap-2">
                 <i data-lucide="image-plus"></i> Drop Image Here
             </h2>
         </div>

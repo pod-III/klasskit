@@ -36,10 +36,10 @@ function showBuildFeedback(message, tone = 'error') {
     el.textContent = message;
     el.className = 'text-xs font-bold px-3 py-2 rounded-lg border transition-colors ' + (
         tone === 'error'
-            ? 'bg-pink/15 text-pink border-pink/40 dark:bg-pink/20 dark:text-pink'
+            ? 'bg-pink/15 text-pink-ink border-pink/40'
             : tone === 'warn'
-                ? 'bg-orange/15 text-orange border-orange/40 dark:bg-orange/20 dark:text-orange'
-                : 'bg-green/15 text-green-700 border-green/40 dark:bg-green/20 dark:text-green-400'
+                ? 'bg-orange/15 text-orange-ink border-orange/40'
+                : 'bg-green/15 text-green-ink border-green/40'
     );
 }
 
@@ -344,20 +344,22 @@ function initCrosswordSetsLibrary() {
     });
 }
 
-// --- THEME ---
-const THEME_KEY = 'theme_crossword';
+// --- THEME (handled by js/theme-init.js via window.KlassKitTheme) ---
 function initTheme() {
-    const savedTheme = localStorage.getItem(THEME_KEY);
-    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-        document.documentElement.classList.add('dark');
-    } else {
-        document.documentElement.classList.remove('dark');
-    }
+    if (window.KlassKitTheme) KlassKitTheme.applyMode();
+    const themeBtn = document.getElementById('theme-toggle');
+    if (themeBtn) themeBtn.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
 }
 
 function toggleTheme() {
-    const isDark = document.documentElement.classList.toggle('dark');
-    localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+    const nextDark = !document.documentElement.classList.contains('dark');
+    if (window.KlassKitTheme) {
+        KlassKitTheme.setDark(nextDark);
+    } else {
+        document.documentElement.classList.toggle('dark', nextDark);
+    }
+    const themeBtn = document.getElementById('theme-toggle');
+    if (themeBtn) themeBtn.setAttribute('aria-pressed', String(nextDark));
     Sound.click();
 }
 
@@ -700,8 +702,8 @@ function render() {
 
     els.across.innerHTML = ''; els.down.innerHTML = '';
     if (words.length === 0) {
-        els.across.innerHTML = '<p class="text-slate-400 dark:text-slate-500 text-sm">No words placed yet.</p>';
-        els.down.innerHTML = '<p class="text-slate-400 dark:text-slate-500 text-sm">No words placed yet.</p>';
+        els.across.innerHTML = '<p class="text-ink-muted text-sm">No words placed yet.</p>';
+        els.down.innerHTML = '<p class="text-ink-muted text-sm">No words placed yet.</p>';
     } else {
         const makeClueListItem = (w, numColorClass) => {
             const li = document.createElement('div');
@@ -709,7 +711,7 @@ function render() {
             li.id = `clue-${w.num}-${w.dir}`;
             const numSpan = `<span class="font-bold ${numColorClass} shrink-0">${w.num}.</span>`;
             const imgHtml = w.img
-                ? `<img data-cw-clue-img="${w.num}-${w.dir}" alt="Clue visual" class="w-12 h-12 rounded-lg border border-slate-300 dark:border-slate-600 object-cover bg-white shrink-0">`
+                ? `<img data-cw-clue-img="${w.num}-${w.dir}" alt="Clue visual" class="w-12 h-12 rounded-lg border border-line object-cover bg-card shrink-0">`
                 : '';
             const textHtml = w.clue ? `<span class="flex-1 min-w-0">${escapeHTML(w.clue)}</span>` : '';
             li.innerHTML = `${numSpan}${imgHtml}${textHtml}`;
@@ -875,12 +877,11 @@ window.setCustomPrintStyle = function(style) {
     document.querySelectorAll('[data-cw-print-style]').forEach(btn => {
         const active = btn.getAttribute('data-cw-print-style') === style;
         btn.classList.toggle('bg-blue', active);
-        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-on-blue', active);
         btn.classList.toggle('border-blue', active);
-        btn.classList.toggle('bg-slate-100', !active);
-        btn.classList.toggle('dark:bg-slate-700', !active);
-        btn.classList.toggle('text-slate-700', !active);
-        btn.classList.toggle('dark:text-slate-200', !active);
+        btn.classList.toggle('bg-surface-muted', !active);
+        btn.classList.toggle('text-ink', !active);
+        btn.classList.toggle('border-line', !active);
     });
 };
 
@@ -889,12 +890,11 @@ window.setCustomPrintSize = function(size) {
     document.querySelectorAll('[data-cw-print-size]').forEach(btn => {
         const active = btn.getAttribute('data-cw-print-size') === size;
         btn.classList.toggle('bg-green', active);
-        btn.classList.toggle('text-dark', active);
+        btn.classList.toggle('text-on-green', active);
         btn.classList.toggle('border-green', active);
-        btn.classList.toggle('bg-slate-100', !active);
-        btn.classList.toggle('dark:bg-slate-700', !active);
-        btn.classList.toggle('text-slate-700', !active);
-        btn.classList.toggle('dark:text-slate-200', !active);
+        btn.classList.toggle('bg-surface-muted', !active);
+        btn.classList.toggle('text-ink', !active);
+        btn.classList.toggle('border-line', !active);
     });
 };
 
@@ -1690,12 +1690,12 @@ function showCwToast(message, type = 'info') {
         document.body.appendChild(container);
     }
     const bgMap = {
-        success: 'bg-green text-dark',
-        warning: 'bg-orange text-dark',
-        info: 'bg-dark text-white',
+        success: 'bg-green text-on-green',
+        warning: 'bg-orange text-on-orange',
+        info: 'bg-blue text-on-blue',
     };
     const toast = document.createElement('div');
-    toast.className = `px-4 py-2.5 rounded-2xl border-2 border-dark dark:border-slate-500 shadow-hard font-heading text-xs uppercase tracking-wide flex items-center gap-2 ${bgMap[type] || bgMap.info}`;
+    toast.className = `px-4 py-2.5 rounded-2xl border-2 border-ink shadow-hard font-heading text-xs uppercase tracking-wide flex items-center gap-2 ${bgMap[type] || bgMap.info}`;
     toast.textContent = message;
     container.appendChild(toast);
     setTimeout(() => {
@@ -2004,8 +2004,8 @@ window.onload = async () => {
         document.getElementById('player-toolbar')?.classList.remove('hidden');
         lucide.createIcons();
         const loadingEl = document.createElement('div');
-        loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-white/95 dark:bg-slate-800/95 border-2 border-dark dark:border-slate-500 rounded-full shadow-hard-sm backdrop-blur-sm';
-        loadingEl.innerHTML = `<svg class="w-4 h-4 animate-spin text-blue" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-bold text-xs text-slate-600 dark:text-slate-200 uppercase tracking-widest">Connecting...</span>`;
+        loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-card/95 border-2 border-line rounded-full shadow-hard-sm backdrop-blur-sm';
+        loadingEl.innerHTML = `<svg class="w-4 h-4 animate-spin text-blue" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-bold text-xs text-ink-muted uppercase tracking-widest">Connecting...</span>`;
         document.body.appendChild(loadingEl);
         window._playerLoadingEl = loadingEl;
         const ping = () => bc?.postMessage({ type: 'player-ready' });

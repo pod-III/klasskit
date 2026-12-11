@@ -10,34 +10,8 @@
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <!-- Apply the saved theme before first paint (syncs with KlassKit Hub) -->
-    <script>
-        (function () {
-            function readTheme(key) {
-                try {
-                    var raw = localStorage.getItem(key);
-                    if (raw == null) return null;
-                    try { return JSON.parse(raw); } catch (e) { return raw; }
-                } catch (e) { return null; }
-            }
-            function syncTheme() {
-                var toolTheme = readTheme('theme_line-connect') || readTheme('klasskit-theme');
-                var hubTheme = readTheme('theme_hub');
-                var isDark = toolTheme
-                    ? toolTheme === 'dark'
-                    : hubTheme
-                        ? hubTheme === 'dark'
-                        : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                document.documentElement.classList.toggle('dark', isDark);
-            }
-            syncTheme();
-            window.addEventListener('storage', function (e) {
-                if (e.key === 'theme_hub' || e.key === 'theme_line-connect' || e.key === 'klasskit-theme') {
-                    syncTheme();
-                }
-            });
-        })();
-    </script>
+    <!-- Apply saved theme & Hub color theme before first paint -->
+    <script src="../../../js/theme-init.js" data-migrate-theme="theme_line-connect"></script>
 
     <!-- Supabase Auth & Cloud Persistence -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -63,41 +37,18 @@
     <link rel="stylesheet" href="../../../css/klasskit-print.css" />
 
     <style>
-        /* ---------- Theme tokens (unified with Word Snake, Crossword & Word Search) ---------- */
+        /* ---------- Semantic tokens from KlassKit design system ---------- */
         :root {
-            --bg-primary: #f8fafc;
-            --bg-secondary: rgba(255, 255, 255, 0.88);
-            --text-primary: #0f172a;
-            --text-secondary: #64748b;
-            --border-primary: #1e293b;
-            --border-secondary: rgba(148, 163, 184, 0.7);
-            --accent-blue: #1ea7fd;
-            --accent-pink: #ff4785;
-            --accent-green: #00d063;
-            --accent-orange: #ff7e33;
-            --shadow-color: rgba(15, 23, 42, 0.16);
-            --line: #1e293b;
-            --ink: #1e293b;
-            --surface: #ffffff;
-            --card-bg: #ffffff;
-            --muted: #64748b;
-            --shadow: rgba(15, 23, 42, 0.16);
-        }
-
-        .dark {
-            --bg-primary: #020617;
-            --bg-secondary: rgba(15, 23, 42, 0.85);
-            --text-primary: #e2e8f0;
-            --text-secondary: #94a3b8;
-            --border-primary: #64748b;
-            --border-secondary: rgba(100, 116, 139, 0.45);
-            --shadow-color: #000000;
-            --line: #64748b;
-            --ink: #f8fafc;
-            --surface: #0f172a;
-            --card-bg: #1e293b;
-            --muted: #94a3b8;
-            --shadow: #000000;
+            --accent-blue: var(--color-blue);
+            --accent-pink: var(--color-pink);
+            --accent-green: var(--color-green);
+            --accent-orange: var(--color-orange);
+            --line: var(--border-ink);
+            --ink: var(--ink-primary);
+            --surface: var(--bg-surface);
+            --card-bg: var(--bg-surface);
+            --muted: var(--ink-muted);
+            --shadow: var(--shadow-color);
         }
 
         body {
@@ -109,7 +60,7 @@
         }
 
         :focus-visible {
-            outline: 3px solid #1ea7fd;
+            outline: 3px solid var(--color-blue);
             outline-offset: 2px;
         }
 
@@ -125,21 +76,15 @@
         }
 
         .game-console {
-            background: rgba(255, 255, 255, 0.72);
+            background: var(--bg-secondary);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border: 2px solid var(--border-secondary);
             border-radius: 1.5rem;
-            box-shadow: 6px 6px 0px var(--shadow-color);
+            box-shadow: var(--shadow-hard-md);
             display: flex;
             overflow: hidden;
             transition: all 0.3s ease;
-        }
-
-        .dark .game-console {
-            background: rgba(15, 23, 42, 0.82);
-            border-color: var(--border-primary);
-            box-shadow: 6px 6px 0px var(--shadow-color);
         }
 
         :where(.btn-chunky) {
@@ -147,7 +92,7 @@
             transform: translateY(0);
             position: relative;
             border: 1px solid var(--border-secondary);
-            box-shadow: 4px 4px 0 var(--shadow-color);
+            box-shadow: var(--shadow-hard-sm);
         }
 
         .btn-chunky {
@@ -157,20 +102,15 @@
             letter-spacing: 0.05em;
         }
 
-        :where(.dark .btn-chunky) {
-            border-color: var(--border-primary);
-            box-shadow: 4px 4px 0 var(--shadow-color);
-        }
-
         .btn-chunky:hover:not(:disabled) {
             transform: translate(-2px, -2px);
-            box-shadow: 6px 6px 0 var(--shadow-color);
+            box-shadow: var(--shadow-hard-md);
             filter: brightness(105%);
         }
 
         .btn-chunky:active:not(:disabled) {
             transform: translate(2px, 2px);
-            box-shadow: 2px 2px 0 var(--shadow-color) !important;
+            box-shadow: var(--shadow-hard-sm) !important;
         }
 
         .btn-chunky:disabled {
@@ -200,10 +140,6 @@
             border-radius: 0.75rem;
             box-shadow: 2px 2px 0 var(--shadow-color);
             transition: all 0.15s ease;
-        }
-
-        .dark .seg span {
-            border-color: var(--border-primary);
         }
 
         .seg:hover input:not(:checked) + span {
@@ -256,7 +192,7 @@
             transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
             background: var(--bg-secondary);
             color: var(--text-primary);
-            box-shadow: 3px 3px 0px var(--shadow-color);
+            box-shadow: var(--shadow-hard-sm);
             text-align: left;
             width: 100%;
         }
@@ -267,15 +203,15 @@
         }
 
         .chain-pill.spotlight {
-            background: #ff7e33 !important;
-            color: #1e293b !important;
-            border-color: #1e293b !important;
+            background: var(--accent-orange) !important;
+            color: var(--ink-primary) !important;
+            border-color: var(--ink-primary) !important;
             transform: scale(1.02);
         }
 
         .chain-pill.solved {
             background: var(--accent-green) !important;
-            color: #00442a !important;
+            color: var(--on-green) !important;
             border-color: var(--accent-green) !important;
             opacity: 0.75;
             box-shadow: none;
@@ -284,9 +220,8 @@
         /* --- UTILS --- */
         .custom-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(203, 213, 225, 0.6); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
-        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); }
-        .custom-scrollbar { scrollbar-color: rgba(148, 163, 184, 0.5) transparent; scrollbar-width: thin; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border-secondary); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
+        .custom-scrollbar { scrollbar-color: var(--border-secondary) transparent; scrollbar-width: thin; }
 
         textarea {
             user-select: text;
@@ -373,21 +308,21 @@
             transition: fill 0.15s ease, stroke 0.15s ease;
         }
         .conn-node:hover {
-            fill: #1ea7fd;
-            stroke: #1ea7fd;
+            fill: var(--color-blue);
+            stroke: var(--color-blue);
         }
         .conn-node.active-node {
-            fill: #ff7e33 !important;
-            stroke: #1e293b !important;
+            fill: var(--accent-orange) !important;
+            stroke: var(--ink-primary) !important;
         }
         .conn-card-group {
             cursor: pointer;
         }
         .conn-card-group:hover .conn-card-box {
-            stroke: #1ea7fd;
+            stroke: var(--color-blue);
         }
         .conn-card-group.active-card .conn-card-box {
-            stroke: #ff7e33;
+            stroke: var(--accent-orange);
             fill: rgba(255, 126, 51, 0.14);
         }
 
@@ -400,7 +335,36 @@
         /* ---------- PRINT (Unified with KlassKit Print Identity, always light A4) ---------- */
         @page { size: A4 portrait; margin: 0; }
 
+        /* Pin paper values inside #print-area so the sheet looks identical
+           in the on-screen worksheet preview and in print, regardless of theme */
         #print-area {
+            --bg-primary: #ffffff;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f8fafc;
+            --bg-canvas: #ffffff;
+            --bg-surface: #ffffff;
+            --surface-card: #ffffff;
+            --ink-primary: #1e293b;
+            --ink-muted: #64748b;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-tertiary: #94a3b8;
+            --border-ink: #1e293b;
+            --border-primary: #1e293b;
+            --border-secondary: #cbd5e1;
+            --color-blue: #1ea7fd;
+            --color-pink: #ff4785;
+            --color-green: #00d063;
+            --color-orange: #ff7e33;
+            --blue-ink: #0c4a6e;
+            --pink-ink: #9d174d;
+            --green-ink: #14532d;
+            --orange-ink: #7c2d12;
+            --on-blue: #ffffff;
+            --on-pink: #ffffff;
+            --on-green: #ffffff;
+            --on-orange: #ffffff;
+            --shadow-color: #cbd5e1;
             --line: #1e293b;
             --ink: #1e293b;
             --surface: #ffffff;
@@ -567,7 +531,7 @@
     </style>
 </head>
 
-<body class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden text-dark dark:text-white">
+<body class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden bg-canvas text-ink">
 
     <!-- Toast Container -->
     <div id="toast-container" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-[400] flex flex-col gap-2 pointer-events-none"></div>
@@ -577,18 +541,18 @@
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-1/2 lg:w-1/2 glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+            class="w-full md:w-1/2 lg:w-1/2 glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
 
             <!-- Header -->
-            <div class="p-4 border-b-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center transition-colors">
+            <div class="p-4 border-b-[1px] border-line bg-surface-muted flex justify-between items-center transition-colors">
                 <div>
-                    <h1 class="text-2xl font-heading text-dark dark:text-slate-100 tracking-wide leading-none transition-colors">
+                    <h1 class="text-2xl font-heading text-ink tracking-wide leading-none transition-colors">
                         Line Connect
                     </h1>
-                    <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1">KlassKit</p>
+                    <p class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-1">KlassKit</p>
                 </div>
                 <button id="mobile-close-panel" type="button" onclick="toggleControlPanel(true)" aria-label="Hide setup panel"
-                    class="p-2 bg-pink/20 text-pink border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
+                    class="p-2 bg-pink/20 text-pink-ink border-2 border-line rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -598,11 +562,11 @@
                 <div id="sets-library-slot"></div>
                 <div class="grid grid-cols-2 gap-2">
                     <button id="btn-open-player" type="button" title="Open Student View"
-                        class="btn-chunky bg-blue text-white py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        class="btn-chunky bg-blue text-on-blue py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
                         <i data-lucide="monitor" class="w-4 h-4"></i> STUDENT VIEW
                     </button>
                     <button id="generate-btn" type="button"
-                        class="btn-chunky bg-green text-dark py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        class="btn-chunky bg-green text-on-green py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
                         <i data-lucide="git-commit-horizontal" class="w-4 h-4"></i> BUILD HANDOUT
                     </button>
                 </div>
@@ -610,13 +574,13 @@
 
             <!-- TAB SWITCHER -->
             <div class="px-4 pb-2 shrink-0">
-                <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-500/50">
+                <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-surface-muted border border-line">
                     <button type="button" id="lc-tab-content-btn"
-                        class="lc-tab-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-extrabold uppercase tracking-widest transition-all bg-white dark:bg-slate-700 text-dark dark:text-slate-100 shadow-sm">
+                        class="lc-tab-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-extrabold uppercase tracking-widest transition-all bg-card text-ink shadow-sm">
                         <i data-lucide="table-2" class="w-3.5 h-3.5"></i> Content
                     </button>
                     <button type="button" id="lc-tab-design-btn"
-                        class="lc-tab-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-extrabold uppercase tracking-widest transition-all text-slate-500 dark:text-slate-400 hover:text-dark dark:hover:text-slate-200">
+                        class="lc-tab-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-extrabold uppercase tracking-widest transition-all text-ink-muted hover:text-ink">
                         <i data-lucide="palette" class="w-3.5 h-3.5"></i> Design
                     </button>
                 </div>
@@ -629,32 +593,32 @@
                 <div id="lc-tab-content" class="space-y-4">
 
                     <!-- Starter Presets (Quick + CEFR) — collapsible, open by default -->
-                    <details open class="rounded-2xl border border-slate-300 dark:border-slate-500/50 bg-white/50 dark:bg-slate-900/40 group">
+                    <details open class="rounded-2xl border border-line bg-card/50 group">
                         <summary class="cursor-pointer select-none px-3 pt-3 pb-2 flex items-center justify-between gap-2 list-none">
-                            <span class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <span class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
                                 <i data-lucide="sparkles" class="w-3.5 h-3.5 text-blue"></i> Starter Presets
                             </span>
-                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 transition-transform group-open:rotate-180"></i>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-ink-muted transition-transform group-open:rotate-180"></i>
                         </summary>
                         <div class="px-3 pb-3 space-y-2.5">
                             <div class="flex gap-1.5 flex-wrap">
                                 <button type="button" data-preset="verbs2"
-                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">2-Col · Verbs</button>
+                                    class="preset-btn px-2.5 py-1 bg-card border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">2-Col · Verbs</button>
                                 <button type="button" data-preset="verbs3"
-                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">3-Col · Triple</button>
+                                    class="preset-btn px-2.5 py-1 bg-card border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">3-Col · Triple</button>
                                 <button type="button" data-preset="verbs4"
-                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">4-Col · Quad</button>
+                                    class="preset-btn px-2.5 py-1 bg-card border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">4-Col · Quad</button>
                                 <button type="button" data-preset="animals5"
-                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">5-Col · Animals</button>
+                                    class="preset-btn px-2.5 py-1 bg-card border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">5-Col · Animals</button>
                             </div>
                             <div id="lc-presets-slot"></div>
                         </div>
                     </details>
 
                     <!-- Connection Columns (2 = Pair, 3 = Triple, 4 = Quadruple, 5, 6) -->
-                    <div class="rounded-2xl border border-slate-300 dark:border-slate-500/50 bg-white/50 dark:bg-slate-900/40 p-3 space-y-2.5">
+                    <div class="rounded-2xl border border-line bg-card/50 p-3 space-y-2.5">
                         <div class="flex justify-between items-center">
-                            <label class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <label class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
                                 <i data-lucide="columns-3" class="w-3.5 h-3.5 text-blue"></i> Columns
                             </label>
                             <span id="col-mode-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-blue">2 Columns (Pairs)</span>
@@ -681,27 +645,27 @@
                                 <span class="seg-num"><b>6</b><small>A→B→C→D→E→F</small></span>
                             </label>
                         </div>
-                        <p class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 leading-snug">Each row becomes one connection chain across all columns. Middle columns get connector dots on both sides.</p>
+                        <p class="text-[10px] font-semibold text-ink-muted leading-snug">Each row becomes one connection chain across all columns. Middle columns get connector dots on both sides.</p>
                     </div>
 
                     <!-- Connection Chains Editor -->
-                    <div class="rounded-2xl border border-slate-300 dark:border-slate-500/50 bg-white/50 dark:bg-slate-900/40 p-3 space-y-2.5">
+                    <div class="rounded-2xl border border-line bg-card/50 p-3 space-y-2.5">
                         <div class="flex flex-wrap items-center justify-between gap-1.5">
-                            <label class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <label class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
                                 <i data-lucide="table-2" class="w-3.5 h-3.5 text-blue"></i> Chains
                             </label>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <span id="row-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60">8 rows</span>
+                                <span id="row-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-card border border-line">8 rows</span>
                                 <button type="button" id="shuffle-btn" title="Re-shuffle columns"
-                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                    class="text-[10px] bg-card hover:bg-surface-muted text-ink-muted px-2 py-0.5 rounded border border-line font-bold transition-colors">
                                     Shuffle
                                 </button>
                                 <button type="button" id="clear-words-btn"
-                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                    class="text-[10px] bg-card hover:bg-pink/10 text-pink-ink px-2 py-0.5 rounded border border-line font-bold transition-colors">
                                     Clear
                                 </button>
                                 <button type="button" id="bulk-import-btn"
-                                    class="btn-chunky bg-orange text-dark px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
+                                    class="btn-chunky bg-orange text-ink px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
                                     title="Copy AI template or bulk-paste multi-column chains">
                                     <i data-lucide="file-up" class="w-3.5 h-3.5"></i> IMPORT
                                 </button>
@@ -709,31 +673,31 @@
                         </div>
 
                         <!-- Grid Editor -->
-                        <div class="rounded-xl border border-slate-300 dark:border-slate-500/60 bg-white/70 dark:bg-slate-900/60 overflow-hidden">
+                        <div class="rounded-xl border border-line bg-card/70 overflow-hidden">
                             <div class="overflow-x-auto custom-scrollbar">
                                 <div class="min-w-max">
                                     <div id="chain-grid-head"
-                                        class="flex items-center gap-1 px-2 py-1.5 border-b border-slate-200 dark:border-slate-700/60 bg-slate-50/80 dark:bg-slate-800/50"></div>
+                                        class="flex items-center gap-1 px-2 py-1.5 border-b border-line-muted bg-surface-muted"></div>
                                     <div id="chain-grid-rows"
-                                        class="max-h-60 overflow-y-auto custom-scrollbar divide-y divide-slate-200 dark:divide-slate-700/60"></div>
+                                        class="max-h-60 overflow-y-auto custom-scrollbar divide-y divide-line-muted"></div>
                                 </div>
                             </div>
                             <button type="button" id="add-chain-row-btn"
-                                class="w-full px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-widest text-blue hover:bg-blue/5 dark:hover:bg-blue/10 flex items-center justify-center gap-1 border-t border-slate-200 dark:border-slate-700/60 transition-colors">
+                                class="w-full px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-widest text-blue hover:bg-blue/5 flex items-center justify-center gap-1 border-t border-line-muted transition-colors">
                                 <i data-lucide="plus" class="w-3 h-3"></i> Add Row
                             </button>
                         </div>
-                        <p class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 leading-snug">Tip: press <kbd class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-mono text-[9px]">Enter</kbd> to jump to the next row, or paste <code class="font-mono">a | b | c</code> lines straight into a cell.</p>
+                        <p class="text-[10px] font-semibold text-ink-muted leading-snug">Tip: press <kbd class="px-1 py-0.5 rounded bg-surface-muted font-mono text-[9px]">Enter</kbd> to jump to the next row, or paste <code class="font-mono">a | b | c</code> lines straight into a cell.</p>
 
                         <!-- Raw Text Fallback -->
-                        <details id="raw-chains-details" class="rounded-xl border border-dashed border-slate-300 dark:border-slate-500/60 overflow-hidden group">
-                            <summary class="cursor-pointer select-none px-3 py-2 text-[10px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 flex items-center justify-between gap-2 list-none">
+                        <details id="raw-chains-details" class="rounded-xl border border-dashed border-line-muted overflow-hidden group">
+                            <summary class="cursor-pointer select-none px-3 py-2 text-[10px] font-extrabold uppercase tracking-widest text-ink-muted hover:bg-surface-muted flex items-center justify-between gap-2 list-none">
                                 <span class="flex items-center gap-1.5"><i data-lucide="code" class="w-3 h-3"></i> Raw text</span>
-                                <span class="normal-case font-bold text-slate-400 dark:text-slate-500">a | b | c per line</span>
+                                <span class="normal-case font-bold text-ink-muted">a | b | c per line</span>
                             </summary>
                             <div class="px-2 pb-2">
                                 <textarea id="chains-input" spellcheck="false"
-                                    class="w-full h-24 p-3 bg-white/60 dark:bg-slate-900/60 text-dark dark:text-slate-200 font-mono text-xs border-[1px] border-slate-300 dark:border-slate-500/50 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
+                                    class="w-full h-24 p-3 bg-card/60 text-ink font-mono text-xs border-[1px] border-line-muted rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
                                     placeholder="eat | ate | eaten | makan">eat | ate | eaten | makan
 do | did | done | melakukan
 go | went | gone | pergi
@@ -746,9 +710,9 @@ buy | bought | bought | membeli</textarea>
                         </details>
 
                         <!-- Optional Card Images Panel (KlassKitMediaInput) -->
-                        <div class="border border-slate-300 dark:border-slate-600/60 rounded-xl bg-white/50 dark:bg-slate-900/40 overflow-hidden">
+                        <div class="border border-line-muted rounded-xl bg-card/50 overflow-hidden">
                             <button type="button" id="toggle-lc-images-btn"
-                                class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors">
+                                class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-ink-muted hover:bg-surface-muted transition-colors">
                                 <span class="flex items-center gap-1.5">
                                     <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
                                     <span>Card Images</span>
@@ -756,7 +720,7 @@ buy | bought | bought | membeli</textarea>
                                 </span>
                                 <i data-lucide="chevron-down" id="lc-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
                             </button>
-                            <div id="lc-images-panel" class="hidden border-t border-slate-200 dark:border-slate-700/60 p-2 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
+                            <div id="lc-images-panel" class="hidden border-t border-line-muted p-2 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
                                 <div id="lc-images-list" class="space-y-1.5"></div>
                             </div>
                         </div>
@@ -768,24 +732,24 @@ buy | bought | bought | membeli</textarea>
                 <div id="lc-tab-design" class="hidden space-y-4">
 
                     <!-- Page Setup -->
-                    <div class="rounded-2xl border border-slate-300 dark:border-slate-500/50 bg-white/50 dark:bg-slate-900/40 p-3 space-y-2.5">
-                        <label class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <div class="rounded-2xl border border-line bg-card/50 p-3 space-y-2.5">
+                        <label class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
                             <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue"></i> Page
                         </label>
                         <div class="grid grid-cols-2 gap-1.5">
                             <label class="seg"><input type="radio" name="page-orient" value="portrait" checked><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
                             <label class="seg"><input type="radio" name="page-orient" value="landscape"><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
                         </div>
-                        <p class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 leading-snug">Portrait suits 2–3 columns · Landscape gives 4–6 columns more room.</p>
+                        <p class="text-[10px] font-semibold text-ink-muted leading-snug">Portrait suits 2–3 columns · Landscape gives 4–6 columns more room.</p>
                     </div>
 
                     <!-- Card Style & Options -->
-                    <div class="rounded-2xl border border-slate-300 dark:border-slate-500/50 bg-white/50 dark:bg-slate-900/40 p-3 space-y-2.5">
-                        <label class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <div class="rounded-2xl border border-line bg-card/50 p-3 space-y-2.5">
+                        <label class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
                             <i data-lucide="layout-template" class="w-3.5 h-3.5 text-blue"></i> Cards
                         </label>
                         <div class="space-y-1">
-                            <p class="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Style</p>
+                            <p class="text-[9px] font-extrabold uppercase tracking-widest text-ink-muted">Style</p>
                             <div class="grid grid-cols-3 gap-1.5">
                                 <label class="seg" title="Rounded boxes with outer connector stems & dots">
                                     <input type="radio" name="card-style" value="handout" checked>
@@ -803,14 +767,14 @@ buy | bought | bought | membeli</textarea>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div class="space-y-1">
-                                <p class="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Text Case</p>
+                                <p class="text-[9px] font-extrabold uppercase tracking-widest text-ink-muted">Text Case</p>
                                 <div class="grid grid-cols-2 gap-1.5">
                                     <label class="seg"><input type="radio" name="letter-case" value="preserve" checked><span>As Typed</span></label>
                                     <label class="seg"><input type="radio" name="letter-case" value="upper"><span>UPPERCASE</span></label>
                                 </div>
                             </div>
                             <div class="space-y-1">
-                                <p class="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Card Images</p>
+                                <p class="text-[9px] font-extrabold uppercase tracking-widest text-ink-muted">Card Images</p>
                                 <div class="grid grid-cols-2 gap-1.5">
                                     <label class="seg" title="Show both image and text when an image is attached">
                                         <input type="radio" name="image-mode" value="both" checked>
@@ -826,23 +790,23 @@ buy | bought | bought | membeli</textarea>
                     </div>
 
                     <!-- Handout Header -->
-                    <div class="rounded-2xl border border-slate-300 dark:border-slate-500/50 bg-white/50 dark:bg-slate-900/40 p-3 space-y-2.5">
-                        <label class="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <div class="rounded-2xl border border-line bg-card/50 p-3 space-y-2.5">
+                        <label class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
                             <i data-lucide="pen-line" class="w-3.5 h-3.5 text-blue"></i> Handout Text
                         </label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <input id="custom-title" type="text" value="Unit 10 - Irregular Verbs" placeholder="Worksheet Title"
-                                class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
+                                class="w-full px-3 py-1.5 bg-card/60 border border-line-muted rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
                             <input id="custom-subtitle" type="text" value="Draw lines from dot to dot to connect the matching forms across each column." placeholder="Student instructions..."
-                                class="w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-semibold text-xs focus:outline-none focus:border-blue" />
+                                class="w-full px-3 py-1.5 bg-card/60 border border-line-muted rounded-lg text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
                         </div>
-                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300 pt-1">
+                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted pt-1">
                             <input type="checkbox" id="show-col-headers" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
                             <span>Show column headers on handout</span>
                         </label>
                         <input id="col-headers-input" type="text" value="Base Form | Past Simple | Past Participle | Meaning | Example | Category"
                             placeholder="Header 1 | Header 2 | Header 3..."
-                            class="hidden w-full px-3 py-1.5 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
+                            class="hidden w-full px-3 py-1.5 bg-card/60 border border-line-muted rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
                     </div>
 
                 </div>
@@ -851,17 +815,17 @@ buy | bought | bought | membeli</textarea>
 
             <!-- Inline Status (fixed) -->
             <p id="status" role="status" aria-live="polite"
-                class="hidden mx-4 mb-2 px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40 shrink-0"></p>
+                class="hidden mx-4 mb-2 px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink-ink border border-pink/40 shrink-0"></p>
 
             <!-- Footer Actions -->
-            <div class="p-3 border-t-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 transition-colors">
+            <div class="p-3 border-t-[1px] border-line bg-surface-muted transition-colors">
                 <div class="flex gap-2">
                     <button id="print-btn" type="button" disabled
-                        class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-slate-200 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1.5 hover:brightness-95" title="Print A4 Student Handout">
+                        class="flex-1 btn-chunky bg-card text-ink py-2 rounded-lg text-xs border-[1px] border-line flex items-center justify-center gap-1.5 hover:brightness-95" title="Print A4 Student Handout">
                         <i data-lucide="printer" class="w-4 h-4"></i> PRINT HANDOUT
                     </button>
                     <button id="print-key-btn" type="button" disabled
-                        class="btn-chunky bg-orange/25 dark:bg-orange/25 text-dark dark:text-orange px-3 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1 hover:brightness-95 shrink-0" title="Print Teacher Answer Key">
+                        class="btn-chunky bg-orange/25 text-ink px-3 py-2 rounded-lg text-xs border-[1px] border-line flex items-center justify-center gap-1 hover:brightness-95 shrink-0" title="Print Teacher Answer Key">
                         <i data-lucide="key-round" class="w-4 h-4"></i> KEY
                     </button>
                 </div>
@@ -869,42 +833,42 @@ buy | bought | bought | membeli</textarea>
         </aside>
 
         <!-- MAIN DISPLAY AREA -->
-        <main class="flex-1 relative h-[50%] md:h-full bg-slate-50/40 dark:bg-slate-900/40 flex flex-col lg:flex-row overflow-hidden group transition-colors">
+        <main class="flex-1 relative h-[50%] md:h-full bg-canvas/40 flex flex-col lg:flex-row overflow-hidden group transition-colors">
 
             <!-- Floating Controls (Settings, Theme, Sound, Reveal, Clear, Help) -->
             <div class="absolute top-3 left-3 z-20 no-print flex gap-2">
                 <button id="toggle-sidebar-btn" type="button" onclick="toggleControlPanel(false)"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink-muted hover:text-ink"
                     title="Toggle Setup Panel" aria-label="Toggle setup panel">
                     <i data-lucide="settings" class="w-5 h-5"></i>
                 </button>
                 <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white">
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink-muted hover:text-ink">
                     <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
                     <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
                 </button>
                 <button id="sound-toggle" type="button" aria-pressed="true" aria-label="Toggle Sound" title="Toggle Sound"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white">
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink-muted hover:text-ink">
                     <i data-lucide="volume-2" class="w-5 h-5" id="sound-icon-on"></i>
                     <i data-lucide="volume-x" class="w-5 h-5 hidden" id="sound-icon-off"></i>
                 </button>
                 <button id="answer-toggle-btn" type="button" aria-pressed="false"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-orange hover:text-dark dark:hover:text-white"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-orange-ink hover:text-ink"
                     title="Reveal Connection Key" aria-label="Reveal Connection Key">
                     <i data-lucide="eye" class="w-5 h-5"></i>
                 </button>
                 <button id="reset-board-btn" type="button"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-dark dark:hover:text-white"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink-ink hover:text-ink"
                     title="Clear Drawn Lines on Board" aria-label="Clear Drawn Lines">
                     <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
                 </button>
                 <button id="help-btn" type="button"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-blue hover:text-dark dark:hover:text-white"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-blue-ink hover:text-ink"
                     title="How to Use Line Connect" aria-label="How to Use">
                     <i data-lucide="help-circle" class="w-5 h-5"></i>
                 </button>
                 <button id="toggle-chains-btn" type="button" onclick="toggleChainsPanel(false)" aria-label="Toggle Chains Panel" title="Toggle Chains Panel"
-                    class="hidden lg:flex p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-dark dark:hover:text-white">
+                    class="hidden lg:flex p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink-ink hover:text-ink">
                     <i data-lucide="list" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -913,7 +877,7 @@ buy | bought | bought | membeli</textarea>
             <div class="flex-1 h-full relative flex items-center justify-center p-4 pt-14 md:pt-6 overflow-hidden">
                 <!-- Empty state -->
                 <div id="empty-state"
-                    class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 opacity-50 pointer-events-none text-center p-6">
+                    class="hidden absolute inset-0 flex flex-col items-center justify-center text-ink-muted opacity-50 pointer-events-none text-center p-6">
                     <i data-lucide="git-commit-horizontal" class="w-16 h-16 mb-3"></i>
                     <p class="font-heading text-xl">Build a handout to start</p>
                     <p class="text-xs font-mono mt-1">Press BUILD HANDOUT on the left.</p>
@@ -925,11 +889,11 @@ buy | bought | bought | membeli</textarea>
                 <!-- Zoom Controls -->
                 <div class="absolute bottom-3 right-3 z-20 flex gap-2 no-print">
                     <button id="zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out"
-                        class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-1 active:shadow-none text-slate-700 dark:text-slate-200 transition-all">
+                        class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:bg-surface-muted active:translate-y-1 active:shadow-none text-ink-muted transition-all">
                         <i data-lucide="minus" class="w-4 h-4"></i>
                     </button>
                     <button id="zoom-in" type="button" title="Zoom In" aria-label="Zoom In"
-                        class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-1 active:shadow-none text-slate-700 dark:text-slate-200 transition-all">
+                        class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:bg-surface-muted active:translate-y-1 active:shadow-none text-ink-muted transition-all">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -937,8 +901,8 @@ buy | bought | bought | membeli</textarea>
 
             <!-- CHAINS PANEL (Right Side) -->
             <div id="play-controls"
-                class="chains-panel-hidden w-full lg:w-96 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-40 shadow-xl shrink-0 transition-all">
-                <div class="p-3 bg-pink/90 dark:bg-pink/80 border-b-[1px] border-slate-300 dark:border-slate-500/40 text-white font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
+                class="chains-panel-hidden w-full lg:w-96 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-line flex flex-col z-40 shadow-xl shrink-0 transition-all">
+                <div class="p-3 bg-pink/90 text-on-pink font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
                     <div class="flex items-center gap-2">
                         <i data-lucide="link-2" class="w-5 h-5"></i> CHAINS
                     </div>
@@ -949,7 +913,7 @@ buy | bought | bought | membeli</textarea>
 
                 <!-- Status Feedback -->
                 <div id="status-bar"
-                    class="p-2 bg-slate-50/70 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 text-[10px] font-bold text-center text-slate-500 dark:text-slate-400 uppercase tracking-widest">
+                    class="p-2 bg-surface-muted border-b border-line-muted text-[10px] font-bold text-center text-ink-muted uppercase tracking-widest">
                     Tap Card/Dot to Connect · Tap Chain to Spotlight
                 </div>
 
@@ -974,43 +938,43 @@ buy | bought | bought | membeli</textarea>
     </div>
 
     <!-- HOW TO USE / HELP MODAL -->
-    <div id="helpModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] items-center justify-center p-4 no-print">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-orange/15 flex items-center justify-between gap-3">
+    <div id="helpModal" class="hidden fixed inset-0 bg-ink/60 backdrop-blur-md z-[500] items-center justify-center p-4 no-print">
+        <div class="bg-card w-full max-w-lg rounded-[2rem] border-4 border-line shadow-hard-lg animate-pop-in overflow-hidden">
+            <div class="p-5 border-b-4 border-line bg-orange/15 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
-                        <i data-lucide="lightbulb" class="w-6 h-6 text-dark"></i>
+                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-line shadow-hard-sm shrink-0">
+                        <i data-lucide="lightbulb" class="w-6 h-6 text-ink"></i>
                     </div>
                     <div>
-                        <h3 class="text-xl font-heading font-bold text-dark dark:text-white uppercase leading-tight">How to Use Line Connect</h3>
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">2-Column, Triple, Quadruple &amp; Picture Matching Handouts</p>
+                        <h3 class="text-xl font-heading font-bold text-ink uppercase leading-tight">How to Use Line Connect</h3>
+                        <p class="text-xs font-semibold text-ink-muted">2-Column, Triple, Quadruple &amp; Picture Matching Handouts</p>
                     </div>
                 </div>
-                <button id="help-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center">
+                <button id="help-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-card flex items-center justify-center">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <div class="p-6 space-y-4 text-sm font-semibold text-slate-600 dark:text-slate-300 max-h-[70vh] overflow-y-auto custom-scrollbar">
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+            <div class="p-6 space-y-4 text-sm font-semibold text-ink-muted max-h-[70vh] overflow-y-auto custom-scrollbar">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
                         <i data-lucide="columns-3" class="w-4 h-4 text-blue"></i> 1. Pair, Triple, Quadruple &amp; More
                     </h4>
                     <p class="text-xs leading-relaxed">Select <b>2 · Pair</b> for classic left-to-right matching, <b>3 · Triple</b> (<code>eat | ate | eaten</code>), <b>4 · Quad</b> (<code>eat | ate | eaten | makan</code>), or up to <b>6 columns</b>. Middle columns automatically render connector nodes on both sides so students draw continuous paths across the page.</p>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
                         <i data-lucide="image" class="w-4 h-4 text-pink"></i> 2. Picture Clues &amp; Bulk Import
                     </h4>
-                    <p class="text-xs leading-relaxed">Type each chain into the <b>grid editor</b> (one row per chain, <kbd class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono text-[10px]">Enter</kbd> jumps to the next row), paste <code>a | b | c</code> lines straight into a cell, open <b>Raw text</b> for pipe-separated editing, attach pictures via <b>Card Images</b> (switch between <b>Img + Text</b> or <b>Image Only</b> for A0/young learners), or click <b>IMPORT</b> for AI-generated lists.</p>
+                    <p class="text-xs leading-relaxed">Type each chain into the <b>grid editor</b> (one row per chain, <kbd class="px-1 rounded bg-surface-muted font-mono text-[10px]">Enter</kbd> jumps to the next row), paste <code>a | b | c</code> lines straight into a cell, open <b>Raw text</b> for pipe-separated editing, attach pictures via <b>Card Images</b> (switch between <b>Img + Text</b> or <b>Image Only</b> for A0/young learners), or click <b>IMPORT</b> for AI-generated lists.</p>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
                         <i data-lucide="monitor-play" class="w-4 h-4 text-green"></i> 3. Print A4 &amp; Live Smartboard Play
                     </h4>
                     <p class="text-xs leading-relaxed">Use <b>Portrait</b> for 2–3 columns or <b>Landscape</b> for 4–6 columns. Click <b>PRINT HANDOUT</b> or <b>KEY</b> for crisp A4 sheets, or launch <b>OPEN STUDENT VIEW</b> on your projector.</p>
                 </div>
                 <div class="flex justify-end pt-1">
-                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It!</button>
+                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-on-green">Got It!</button>
                 </div>
             </div>
         </div>
@@ -1044,10 +1008,10 @@ buy | bought | bought | membeli</textarea>
 
     <!-- Student Toolbar -->
     <div id="player-toolbar"
-        class="no-print hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-white/95 dark:bg-slate-800/95 border-2 border-dark dark:border-slate-500 rounded-2xl shadow-hard backdrop-blur-sm">
-        <span class="font-bold text-xs uppercase tracking-widest text-slate-400">Student View</span>
-        <div class="w-px h-5 bg-slate-300 dark:bg-slate-600"></div>
-        <span id="student-round-display" class="font-mono text-sm font-bold text-dark dark:text-white">— / —</span>
+        class="no-print hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-card/95 border-2 border-line rounded-2xl shadow-hard backdrop-blur-sm">
+        <span class="font-bold text-xs uppercase tracking-widest text-ink-muted">Student View</span>
+        <div class="w-px h-5 bg-line-muted"></div>
+        <span id="student-round-display" class="font-mono text-sm font-bold text-ink">— / —</span>
     </div>
 
     <script>
@@ -1525,12 +1489,12 @@ buy | bought | bought | membeli</textarea>
                 if (!container) return;
                 const toast = document.createElement('div');
                 const colors = {
-                    success: 'bg-green text-dark',
-                    error: 'bg-pink text-white',
-                    info: 'bg-dark text-white',
-                    warning: 'bg-orange text-dark',
+                    success: 'bg-green text-on-green',
+                    error: 'bg-pink text-on-pink',
+                    info: 'bg-blue text-on-blue',
+                    warning: 'bg-orange text-on-orange',
                 };
-                toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl border-2 border-dark dark:border-slate-500 shadow-hard font-heading text-xs uppercase tracking-wide flex items-center gap-2 pointer-events-auto animate-pop-in`;
+                toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl border-2 border-ink shadow-hard font-heading text-xs uppercase tracking-wide flex items-center gap-2 pointer-events-auto animate-pop-in`;
                 toast.textContent = message;
                 container.appendChild(toast);
                 setTimeout(() => {
@@ -1717,13 +1681,10 @@ buy | bought | bought | membeli</textarea>
                 for (const [btnId, active] of [['lc-tab-content-btn', isContent], ['lc-tab-design-btn', !isContent]]) {
                     const btn = $(btnId);
                     if (!btn) continue;
-                    btn.classList.toggle('bg-white', active);
-                    btn.classList.toggle('dark:bg-slate-700', active);
-                    btn.classList.toggle('text-dark', active);
-                    btn.classList.toggle('dark:text-slate-100', active);
+                    btn.classList.toggle('bg-card', active);
+                    btn.classList.toggle('text-ink', active);
                     btn.classList.toggle('shadow-sm', active);
-                    btn.classList.toggle('text-slate-500', !active);
-                    btn.classList.toggle('dark:text-slate-400', !active);
+                    btn.classList.toggle('text-ink-muted', !active);
                     btn.setAttribute('aria-pressed', String(active));
                 }
             }
@@ -1743,19 +1704,19 @@ buy | bought | bought | membeli</textarea>
                 return Array.from({ length: cols }, () => '');
             }
 
-            const LC_DEL_BTN_HTML = '<button type="button" class="lc-del w-5 h-5 shrink-0 rounded-md text-slate-300 hover:text-pink hover:bg-pink/10 dark:text-slate-600 dark:hover:text-pink flex items-center justify-center transition-colors" title="Remove row"><i data-lucide="x" class="w-3 h-3"></i></button>';
+            const LC_DEL_BTN_HTML = '<button type="button" class="lc-del w-5 h-5 shrink-0 rounded-md text-ink-muted hover:text-pink-ink hover:bg-pink/10 flex items-center justify-center transition-colors" title="Remove row"><i data-lucide="x" class="w-3 h-3"></i></button>';
 
             function chainRowHtml(cells, index, withDelete, isSpare = false) {
                 const inputs = cells.map((cell, c) => {
                     const letter = COL_LETTERS[c] || String(c + 1);
-                    const sep = c ? '<span class="w-3 shrink-0 text-center text-[10px] font-black text-slate-300 dark:text-slate-600 select-none">→</span>' : '';
-                    return `${sep}<input type="text" class="lc-cell w-[92px] h-8 shrink-0 px-2 rounded-lg border border-slate-300 dark:border-slate-500/60 bg-white dark:bg-slate-800 text-dark dark:text-slate-200 text-xs font-bold text-center focus:outline-none focus:border-blue focus:ring-1 focus:ring-blue" data-col="${c}" value="${escapeHtml(cell === '—' ? '' : cell)}" placeholder="${letter}" spellcheck="false" autocomplete="off">`;
+                    const sep = c ? '<span class="w-3 shrink-0 text-center text-[10px] font-black text-ink-muted select-none">→</span>' : '';
+                    return `${sep}<input type="text" class="lc-cell w-[92px] h-8 shrink-0 px-2 rounded-lg border border-line bg-card text-ink text-xs font-bold text-center focus:outline-none focus:border-blue focus:ring-1 focus:ring-blue" data-col="${c}" value="${escapeHtml(cell === '—' ? '' : cell)}" placeholder="${letter}" spellcheck="false" autocomplete="off">`;
                 }).join('');
                 const del = withDelete
                     ? LC_DEL_BTN_HTML
                     : '<span class="lc-row-spacer w-5 shrink-0"></span>';
                 return `<div class="chain-row flex items-center gap-1 px-2 py-1${isSpare ? ' lc-spare opacity-70' : ''}" data-row="${index}">
-                    <span class="lc-row-num w-5 shrink-0 text-center text-[9px] font-black text-slate-400 dark:text-slate-500">${index + 1}</span>
+                    <span class="lc-row-num w-5 shrink-0 text-center text-[9px] font-black text-ink-muted">${index + 1}</span>
                     ${inputs}${del}
                 </div>`;
             }
@@ -1784,7 +1745,7 @@ buy | bought | bought | membeli</textarea>
                 const headCells = Array.from({ length: cols }, (_, c) => {
                     const letter = COL_LETTERS[c] || String(c + 1);
                     const sep = c ? '<span class="w-3 shrink-0"></span>' : '';
-                    return `${sep}<span class="w-[92px] shrink-0 text-center text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">${letter}</span>`;
+                    return `${sep}<span class="w-[92px] shrink-0 text-center text-[9px] font-black uppercase tracking-widest text-ink-muted">${letter}</span>`;
                 }).join('');
                 head.innerHTML = `<span class="w-5 shrink-0"></span>${headCells}<span class="w-5 shrink-0"></span>`;
 
@@ -2291,7 +2252,7 @@ buy | bought | bought | membeli</textarea>
                 el.wrapper.classList.toggle('show-answers', state.showAnswers);
                 el.answerToggle.setAttribute('aria-pressed', String(state.showAnswers));
                 el.answerToggle.classList.toggle('bg-pink', state.showAnswers);
-                el.answerToggle.classList.toggle('text-white', state.showAnswers);
+                el.answerToggle.classList.toggle('text-on-pink', state.showAnswers);
                 el.answerToggle.classList.toggle('text-orange', !state.showAnswers);
                 Sound.click();
                 broadcastFullState();
@@ -2355,12 +2316,12 @@ buy | bought | bought | membeli</textarea>
 
             el.themeBtn?.addEventListener('click', () => {
                 const dark = !document.documentElement.classList.contains('dark');
-                document.documentElement.classList.toggle('dark', dark);
+                if (window.KlassKitTheme) {
+                    KlassKitTheme.setDark(dark);
+                } else {
+                    document.documentElement.classList.toggle('dark', dark);
+                }
                 el.themeBtn?.setAttribute('aria-pressed', String(dark));
-                try {
-                    localStorage.setItem('theme_line-connect', dark ? 'dark' : 'light');
-                    localStorage.setItem('klasskit-theme', dark ? 'dark' : 'light');
-                } catch (e) { /* ignore */ }
                 Sound.click();
             });
             el.soundToggle?.addEventListener('click', () => Sound.toggleMute());
@@ -2597,8 +2558,8 @@ speak | spoke | spoken`,
                     if (window.lucide) window.lucide.createIcons();
 
                     const loadingEl = document.createElement('div');
-                    loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-white/95 dark:bg-slate-800/95 border-2 border-dark dark:border-slate-500 rounded-full shadow-hard-sm backdrop-blur-sm';
-                    loadingEl.innerHTML = `<svg class="w-4 h-4 animate-spin text-blue" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-bold text-xs text-slate-600 dark:text-slate-200 uppercase tracking-widest">Connecting...</span>`;
+                    loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-card/95 border-2 border-line rounded-full shadow-hard-sm backdrop-blur-sm';
+                    loadingEl.innerHTML = `<svg class="w-4 h-4 animate-spin text-blue" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-bold text-xs text-ink-muted uppercase tracking-widest">Connecting...</span>`;
                     document.body.appendChild(loadingEl);
                     window._playerLoadingEl = loadingEl;
                     const ping = () => bc?.postMessage({ type: 'player-ready' });

@@ -114,42 +114,42 @@
         <div class="flex flex-wrap gap-1.5 mb-3">
           ${levels.map(lvl => {
             const active = lvl === starterPresetFilter;
-            return `<button data-action="filter-presets" data-level="${esc(lvl)}" class="px-2.5 py-1 rounded-lg border-2 border-dark dark:border-slate-500 text-[10px] font-heading font-bold uppercase tracking-wider transition-all ${active ? 'bg-blue text-white shadow-hard-sm' : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${esc(lvl)}</button>`;
+            return `<button data-action="filter-presets" data-level="${esc(lvl)}" class="px-2.5 py-1 rounded-lg border-2 border-dark  text-[10px] font-heading font-bold uppercase tracking-wider transition-all ${active ? 'bg-blue text-on-blue shadow-hard-sm' : 'bg-surface-muted text-ink-muted hover:bg-surface-muted'}">${esc(lvl)}</button>`;
           }).join('')}
         </div>
       ` : '';
 
       const cardsHtml = filtered.length === 0
-        ? `<div class="text-center py-5 text-xs font-bold text-slate-400">No starter packs loaded yet.</div>`
+        ? `<div class="text-center py-5 text-xs font-bold text-ink-muted">No starter packs loaded yet.</div>`
         : filtered.map(preset => {
             const qCount = Array.isArray(preset.questions) ? preset.questions.length : 0;
-            const toneCls = levelPillTones[preset.level] || 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600';
+            const toneCls = levelPillTones[preset.level] || 'bg-surface-muted text-ink border-line';
             const activeLibId = wsSetsLib ? wsSetsLib.getActiveId() : null;
             const isLoaded = loadedPresetId === preset.id && !activeLibId;
             return `
-              <button data-action="load-starter-preset" data-preset-id="${esc(preset.id)}" class="w-full text-left p-2.5 rounded-xl border-2 transition-all group ${isLoaded ? 'border-blue bg-blue/5 dark:bg-blue/10' : 'border-dark/80 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/70 hover:border-blue hover:bg-blue/5'}">
+              <button data-action="load-starter-preset" data-preset-id="${esc(preset.id)}" class="w-full text-left p-2.5 rounded-xl border-2 transition-all group ${isLoaded ? 'border-blue bg-blue/5 ' : 'border-dark/80  bg-surface-muted hover:border-blue hover:bg-blue/5'}">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       ${preset.level ? `<span class="text-[9px] font-black px-1.5 py-0.5 rounded border ${toneCls}">${esc(preset.level)}</span>` : ''}
-                      <span class="font-heading font-bold text-xs text-dark dark:text-white group-hover:text-blue truncate">${esc(preset.title)}</span>
+                      <span class="font-heading font-bold text-xs text-ink group-hover:text-blue truncate">${esc(preset.title)}</span>
                     </div>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-snug">${esc(preset.topic || preset.instructions || '')}</p>
+                    <p class="text-[11px] text-ink-muted mt-1 line-clamp-2 leading-snug">${esc(preset.topic || preset.instructions || '')}</p>
                   </div>
-                  <span class="shrink-0 text-[10px] font-black px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 font-mono">${qCount} Qs</span>
+                  <span class="shrink-0 text-[10px] font-black px-1.5 py-0.5 rounded bg-surface-muted text-ink-muted  font-mono">${qCount} Qs</span>
                 </div>
               </button>
             `;
           }).join('');
 
       return `
-        <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4">
+        <section class="border-t-2 border-line-muted pt-4">
           <button type="button" data-action="toggle-presets-drawer" class="w-full flex items-center justify-between text-left group">
-            <span class="section-label mb-0 group-hover:text-brand-blue transition-colors flex items-center gap-1.5">
+            <span class="section-label mb-0 group-hover:text-blue transition-colors flex items-center gap-1.5">
               Starter Presets
-              <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-mono">${starterPresets.length}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-muted text-ink-muted font-mono">${starterPresets.length}</span>
             </span>
-            <i data-lucide="${starterPresetsOpen ? 'chevron-down' : 'chevron-right'}" class="w-4 h-4 text-slate-400"></i>
+            <i data-lucide="${starterPresetsOpen ? 'chevron-down' : 'chevron-right'}" class="w-4 h-4 text-ink-muted"></i>
           </button>
           ${starterPresetsOpen ? `
             <div class="mt-3 animate-pop-in">
@@ -511,8 +511,8 @@
             { label: 'Match & Essay', syntax: '[matching] Match:\n- Big | Small\n\n[essay] @5pt ~4 Prompt', color: 'green', desc: 'Use Left | Right for pairs, @5pt for points, ~4 for blank lines.' }
           ],
           tips: [
-            '<strong>Fast Shorthand:</strong> Question types are auto-detected even without <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">[type]</code> tags whenever you use <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">- choices</code>, <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">*true/*false</code>, <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">Left | Right</code>, or <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">___</code>.',
-            'Add <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">@3pt</code> on any question line to assign custom point values. Lines starting with <code>//</code> or single <code>#</code> are ignored.'
+            '<strong>Fast Shorthand:</strong> Question types are auto-detected even without <code class="px-1 rounded bg-surface-muted font-mono">[type]</code> tags whenever you use <code class="px-1 rounded bg-surface-muted font-mono">- choices</code>, <code class="px-1 rounded bg-surface-muted font-mono">*true/*false</code>, <code class="px-1 rounded bg-surface-muted font-mono">Left | Right</code>, or <code class="px-1 rounded bg-surface-muted font-mono">___</code>.',
+            'Add <code class="px-1 rounded bg-surface-muted font-mono">@3pt</code> on any question line to assign custom point values. Lines starting with <code>//</code> or single <code>#</code> are ignored.'
           ],
           placeholder: '## Quick Grammar Check\n? Complete all items.\n\n[mcq] Yesterday I ___ a movie.\n- see\n*- saw\n- seen\n\n[fib] Water boils at ___ degrees Celsius.\n= 100',
           template: WORKSHEET_IMPORT_TEMPLATE,

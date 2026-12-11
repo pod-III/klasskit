@@ -35,14 +35,8 @@
     <style>
         /* Local specific overrides if necessary */
         :focus-visible {
-            outline: 3px solid #1ea7fd;
+            outline: 3px solid var(--color-blue);
             outline-offset: 2px;
-        }
-
-        .dark {
-            --shadow-hard-sm: 0 2px 0 #000000;
-            --shadow-hard-md: 0 4px 0 #000000;
-            --shadow-hard-lg: 0 6px 0 #000000;
         }
 
         /* Hide scrollbar for cleaner UI */
@@ -132,51 +126,43 @@
         }
     </style>
 
-    <script>
-        (function () {
-            const saved = localStorage.getItem('theme_bingo');
-            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if (saved === 'dark' || (!saved && prefersDark)) {
-                document.documentElement.classList.add('dark');
-            }
-        })();
-    </script>
+    <script src="../../../js/theme-init.js" data-migrate-theme="theme_bingo"></script>
 
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="font-body text-brand-dark dark:text-white min-h-screen flex flex-col transition-colors duration-300">
+<body class="font-body bg-canvas text-ink min-h-screen flex flex-col transition-colors duration-300">
 
     <!-- Navbar -->
-    <nav class="sticky top-0 z-50 glass-panel border-b-4 border-brand-dark dark:border-slate-500 px-4 py-2.5 no-print">
+    <nav class="sticky top-0 z-50 glass-panel border-b-4 border-ink  px-4 py-2.5 no-print">
         <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <div
-                    class="w-10 h-10 bg-brand-pink rounded-xl border-2 border-brand-dark dark:border-slate-500 flex items-center justify-center shadow-neo">
-                    <i data-lucide="grid-3x3" class="text-brand-dark"></i>
+                    class="w-10 h-10 bg-pink rounded-xl border-2 border-ink  flex items-center justify-center shadow-neo">
+                    <i data-lucide="grid-3x3" class="text-ink"></i>
                 </div>
-                <h1 class="font-heading text-2xl font-bold text-brand-dark dark:text-white tracking-wide uppercase">Bingo Maker
+                <h1 class="font-heading text-2xl font-bold text-ink  tracking-wide uppercase">Bingo Maker
                 </h1>
             </div>
 
             <div
-                class="flex gap-2 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl p-1 shadow-neo overflow-x-auto">
+                class="flex gap-2 bg-card border-2 border-ink  rounded-xl p-1 shadow-neo overflow-x-auto">
                 <button onclick="switchTab('setup')" id="tab-setup"
-                    class="tab-btn px-4 py-1.5 rounded-lg font-heading font-bold transition-all border-2 border-transparent hover:bg-slate-100 dark:hover:bg-slate-700">
+                    class="tab-btn px-4 py-1.5 rounded-lg font-heading font-bold transition-all border-2 border-transparent hover:bg-surface-muted">
                     Setup
                 </button>
                 <button onclick="switchTab('print')" id="tab-print"
-                    class="tab-btn px-4 py-1.5 rounded-lg font-heading font-bold transition-all border-2 border-transparent hover:bg-slate-100 dark:hover:bg-slate-700">
+                    class="tab-btn px-4 py-1.5 rounded-lg font-heading font-bold transition-all border-2 border-transparent hover:bg-surface-muted">
                     Print Cards
                 </button>
                 <button onclick="switchTab('caller')" id="tab-caller"
-                    class="tab-btn px-4 py-1.5 rounded-lg font-heading font-bold transition-all border-2 border-transparent hover:bg-slate-100 dark:hover:bg-slate-700">
+                    class="tab-btn px-4 py-1.5 rounded-lg font-heading font-bold transition-all border-2 border-transparent hover:bg-surface-muted">
                     Caller Mode
                 </button>
             </div>
 
             <button onclick="toggleTheme()" title="Toggle Dark Mode" aria-label="Toggle Dark Mode"
-                class="stick-btn bg-white dark:bg-slate-800 text-brand-dark dark:text-white dark:border-slate-500 group">
+                class="stick-btn bg-card text-ink   group">
                 <i data-lucide="moon" class="w-5 h-5 dark:hidden group-hover:rotate-12 transition-transform"></i>
                 <i data-lucide="sun" class="w-5 h-5 hidden dark:block group-hover:rotate-90 transition-transform"></i>
             </button>
@@ -191,14 +177,14 @@
             <div class="grid lg:grid-cols-3 gap-5 h-full">
 
                 <!-- Col 1: Content -->
-                <div class="hub-card bg-white dark:bg-slate-800 dark:border-slate-500 p-5 relative flex flex-col h-full">
+                <div class="hub-card bg-card  p-5 relative flex flex-col h-full">
                     <div
-                        class="absolute top-0 right-0 bg-brand-orange text-white font-heading font-bold px-4 py-1 rounded-bl-xl border-b-2 border-l-2 border-brand-dark dark:border-slate-500 z-10 shadow-neo-sm">
+                        class="absolute top-0 right-0 bg-orange text-on-orange font-heading font-bold px-4 py-1 rounded-bl-xl border-b-2 border-l-2 border-ink  z-10 shadow-neo-sm">
                         Step 1: Content
                     </div>
 
                     <h2 class="font-heading text-xl font-bold mb-3 flex items-center gap-2 mt-4 lg:mt-0">
-                        <i data-lucide="pencil" class="text-brand-blue"></i> Words / Terms
+                        <i data-lucide="pencil" class="text-blue"></i> Words / Terms
                     </h2>
 
                     <!-- Standardized Sets Library Control Bar -->
@@ -208,47 +194,47 @@
 
                     <label class="block text-sm font-bold mb-1 shrink-0">Bingo Title</label>
                     <input type="text" id="bingoTitle" value="Bingo Maker"
-                        class="input-chunky w-full mb-3 px-3 py-1.5 font-heading text-brand-dark dark:text-white text-sm shrink-0">
+                        class="input-chunky w-full mb-3 px-3 py-1.5 font-heading text-ink  text-sm shrink-0">
 
                     <div class="flex items-center justify-between gap-2 mb-1 shrink-0">
                         <label class="block text-sm font-bold">Word List</label>
                         <div class="flex items-center gap-1.5">
                             <button type="button" id="btnBulkImport"
-                                class="px-2.5 py-0.5 text-[11px] font-heading font-bold rounded-lg border-2 border-brand-dark dark:border-slate-500 bg-brand-pink text-white hover:brightness-110 transition-all flex items-center gap-1"
+                                class="px-2.5 py-0.5 text-[11px] font-heading font-bold rounded-lg border-2 border-ink  bg-pink text-on-pink hover:brightness-110 transition-all flex items-center gap-1"
                                 title="Guided Bulk Import">
                                 <i data-lucide="file-up" class="w-3 h-3"></i> Bulk Import
                             </button>
                             <button type="button" onclick="dedupeWords()"
-                                class="px-2 py-0.5 text-[11px] font-heading font-bold rounded-lg border-2 border-brand-dark dark:border-slate-500 bg-brand-chalk dark:bg-slate-700 hover:bg-brand-orange hover:text-white transition-colors"
+                                class="px-2 py-0.5 text-[11px] font-heading font-bold rounded-lg border-2 border-ink  bg-canvas  hover:bg-orange hover:text-on-orange transition-colors"
                                 title="Remove duplicate words">
                                 Dedupe
                             </button>
                         </div>
                     </div>
                     <textarea id="wordInput"
-                        class="input-chunky w-full flex-grow px-3 py-2 font-body font-bold resize-none custom-scrollbar text-brand-dark dark:text-white text-sm min-h-[110px]"
+                        class="input-chunky w-full flex-grow px-3 py-2 font-body font-bold resize-none custom-scrollbar text-ink  text-sm min-h-[110px]"
                         placeholder="Apple, Banana, Cat, Dog...">Apple, Banana, Cherry, Date, Elderberry, Fig, Grape, Honeydew, Kiwi, Lemon, Mango, Nectarine, Orange, Papaya, Quince, Raspberry, Strawberry, Tangerine, Ugli Fruit, Vanilla, Watermelon, Xigua, Yam, Zucchini</textarea>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 font-bold flex justify-between shrink-0">
+                    <p class="text-xs text-ink-muted mt-1.5 font-bold flex justify-between shrink-0">
                         <span>Separate with commas/newlines.</span>
-                        <span id="wordCount" class="text-brand-pink">24 words</span>
+                        <span id="wordCount" class="text-pink">24 words</span>
                     </p>
                 </div>
 
                 <!-- Col 2: Settings -->
                 <div
-                    class="hub-card bg-brand-chalk dark:bg-slate-800 dark:border-slate-500 p-4 relative flex flex-col h-full justify-between overflow-y-auto custom-scrollbar">
+                    class="hub-card bg-canvas   p-4 relative flex flex-col h-full justify-between overflow-y-auto custom-scrollbar">
                     <div
-                        class="absolute top-0 right-0 bg-brand-green text-white font-heading font-bold px-4 py-1 rounded-bl-xl border-b-2 border-l-2 border-brand-dark dark:border-slate-500 shadow-neo-sm z-10">
+                        class="absolute top-0 right-0 bg-green text-on-green font-heading font-bold px-4 py-1 rounded-bl-xl border-b-2 border-l-2 border-ink  shadow-neo-sm z-10">
                         Step 2: Settings
                     </div>
 
                     <div>
                         <div class="flex justify-between items-center mb-3 mt-4 lg:mt-0">
                             <h2 class="font-heading text-xl font-bold flex items-center gap-2">
-                                <i data-lucide="settings" class="text-brand-green"></i> Grid Settings
+                                <i data-lucide="settings" class="text-green"></i> Grid Settings
                             </h2>
                             <button onclick="resetSettings()"
-                                class="btn-chunky bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:text-brand-dark px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-colors"
+                                class="btn-chunky bg-surface-muted text-ink-muted  hover:text-ink px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-colors"
                                 title="Revert to default settings">
                                 <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset
                             </button>
@@ -256,12 +242,12 @@
 
                         <div class="flex flex-col gap-2.5 mb-3">
                             <div
-                                class="bg-white dark:bg-slate-700 p-3 rounded-xl border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm">
+                                class="bg-card p-3 rounded-xl border-2 border-ink  shadow-neo-sm">
                                 <label
-                                    class="block text-xs font-bold text-slate-500 dark:text-slate-300 uppercase tracking-widest mb-1">Grid
+                                    class="block text-xs font-bold text-ink-muted uppercase tracking-widest mb-1">Grid
                                     Size</label>
                                 <select id="gridSize"
-                                    class="input-chunky w-full px-3 py-1.5 font-heading text-brand-dark dark:text-white bg-slate-50 dark:bg-slate-800 text-sm">
+                                    class="input-chunky w-full px-3 py-1.5 font-heading text-ink  bg-surface-muted text-sm">
                                     <option value="3">3 x 3 (9 items)</option>
                                     <option value="4">4 x 4 (16 items)</option>
                                     <option value="5" selected>5 x 5 (25 items)</option>
@@ -269,72 +255,72 @@
                             </div>
 
                             <div
-                                class="bg-white dark:bg-slate-700 p-3 rounded-xl border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm">
+                                class="bg-card p-3 rounded-xl border-2 border-ink  shadow-neo-sm">
                                 <label
-                                    class="block text-xs font-bold text-slate-500 dark:text-slate-300 uppercase tracking-widest mb-1">Free
+                                    class="block text-xs font-bold text-ink-muted uppercase tracking-widest mb-1">Free
                                     Space</label>
                                 <select id="freeSpace"
-                                    class="input-chunky w-full px-3 py-1.5 font-heading text-brand-dark dark:text-white bg-slate-50 dark:bg-slate-800 text-sm">
+                                    class="input-chunky w-full px-3 py-1.5 font-heading text-ink  bg-surface-muted text-sm">
                                     <option value="center">Center (Text)</option>
                                     <option value="none">None</option>
                                 </select>
                             </div>
 
                             <div
-                                class="bg-white dark:bg-slate-700 p-3 rounded-xl border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm space-y-2">
+                                class="bg-card p-3 rounded-xl border-2 border-ink  shadow-neo-sm space-y-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <div class="flex items-center gap-2">
                                         <label for="fontSizeSlider"
-                                            class="text-xs font-bold text-slate-500 dark:text-slate-300 uppercase tracking-widest">Font
+                                            class="text-xs font-bold text-ink-muted uppercase tracking-widest">Font
                                             Size</label>
                                         <span id="fontSizeValue"
-                                            class="text-xs font-heading font-bold text-brand-blue">100%</span>
+                                            class="text-xs font-heading font-bold text-blue">100%</span>
                                     </div>
                                     <label
-                                        class="flex items-center gap-1.5 cursor-pointer text-[11px] font-bold text-slate-500 dark:text-slate-300 select-none"
+                                        class="flex items-center gap-1.5 cursor-pointer text-[11px] font-bold text-ink-muted select-none"
                                         title="Automatically shrink longer words so they fit inside cells">
                                         <input type="checkbox" id="fontAutoFit" checked
-                                            class="w-3.5 h-3.5 accent-brand-blue cursor-pointer">
+                                            class="w-3.5 h-3.5 accent-blue cursor-pointer">
                                         <span>Auto-fit</span>
                                     </label>
                                 </div>
                                 <div class="grid grid-cols-5 gap-1.5">
                                     <button type="button" onclick="setFontSizePreset(75)" data-font-preset="75"
-                                        class="font-preset-btn py-1 rounded-lg border-2 border-brand-dark dark:border-slate-500 font-heading font-bold text-[11px] bg-slate-50 dark:bg-slate-800 text-brand-dark dark:text-white hover:bg-brand-blue/15 transition-colors">XS</button>
+                                        class="font-preset-btn py-1 rounded-lg border-2 border-ink  font-heading font-bold text-[11px] bg-surface-muted text-ink  hover:bg-blue/15 transition-colors">XS</button>
                                     <button type="button" onclick="setFontSizePreset(90)" data-font-preset="90"
-                                        class="font-preset-btn py-1 rounded-lg border-2 border-brand-dark dark:border-slate-500 font-heading font-bold text-[11px] bg-slate-50 dark:bg-slate-800 text-brand-dark dark:text-white hover:bg-brand-blue/15 transition-colors">S</button>
+                                        class="font-preset-btn py-1 rounded-lg border-2 border-ink  font-heading font-bold text-[11px] bg-surface-muted text-ink  hover:bg-blue/15 transition-colors">S</button>
                                     <button type="button" onclick="setFontSizePreset(100)" data-font-preset="100"
-                                        class="font-preset-btn py-1 rounded-lg border-2 border-brand-dark dark:border-slate-500 font-heading font-bold text-[11px] bg-brand-blue text-white transition-colors">M</button>
+                                        class="font-preset-btn py-1 rounded-lg border-2 border-ink  font-heading font-bold text-[11px] bg-blue text-on-blue transition-colors">M</button>
                                     <button type="button" onclick="setFontSizePreset(120)" data-font-preset="120"
-                                        class="font-preset-btn py-1 rounded-lg border-2 border-brand-dark dark:border-slate-500 font-heading font-bold text-[11px] bg-slate-50 dark:bg-slate-800 text-brand-dark dark:text-white hover:bg-brand-blue/15 transition-colors">L</button>
+                                        class="font-preset-btn py-1 rounded-lg border-2 border-ink  font-heading font-bold text-[11px] bg-surface-muted text-ink  hover:bg-blue/15 transition-colors">L</button>
                                     <button type="button" onclick="setFontSizePreset(140)" data-font-preset="140"
-                                        class="font-preset-btn py-1 rounded-lg border-2 border-brand-dark dark:border-slate-500 font-heading font-bold text-[11px] bg-slate-50 dark:bg-slate-800 text-brand-dark dark:text-white hover:bg-brand-blue/15 transition-colors">XL</button>
+                                        class="font-preset-btn py-1 rounded-lg border-2 border-ink  font-heading font-bold text-[11px] bg-surface-muted text-ink  hover:bg-blue/15 transition-colors">XL</button>
                                 </div>
                                 <input type="range" id="fontSizeSlider" min="60" max="160" step="5" value="100"
-                                    class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full appearance-none cursor-pointer accent-brand-blue border-2 border-brand-dark dark:border-slate-500">
+                                    class="w-full h-2.5 bg-surface-muted rounded-full appearance-none cursor-pointer accent-blue border-2 border-ink ">
                             </div>
                         </div>
                     </div>
 
-                    <div class="bg-white dark:bg-slate-700 p-3 rounded-xl border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm shrink-0">
-                        <label class="block text-xs font-bold text-slate-500 dark:text-slate-300 uppercase tracking-widest mb-2">Theme
+                    <div class="bg-card p-3 rounded-xl border-2 border-ink  shadow-neo-sm shrink-0">
+                        <label class="block text-xs font-bold text-ink-muted uppercase tracking-widest mb-2">Theme
                             Color</label>
                         <div class="flex gap-2 justify-between">
                             <button onclick="setTheme('pink')" data-theme-btn="pink" aria-label="Pink theme"
-                                class="theme-swatch w-11 h-11 rounded-2xl bg-brand-pink border-4 border-brand-dark dark:border-slate-500 shadow-neo hover:-translate-y-1 transition-transform active:translate-y-1 active:shadow-none focus-ring focus-visible"></button>
+                                class="theme-swatch w-11 h-11 rounded-2xl bg-pink border-4 border-ink  shadow-neo hover:-translate-y-1 transition-transform active:translate-y-1 active:shadow-none focus-ring focus-visible"></button>
                             <button onclick="setTheme('orange')" data-theme-btn="orange" aria-label="Orange theme"
-                                class="theme-swatch w-11 h-11 rounded-2xl bg-brand-orange border-4 border-brand-dark dark:border-slate-500 shadow-neo hover:-translate-y-1 transition-transform active:translate-y-1 active:shadow-none focus-ring focus-visible"></button>
+                                class="theme-swatch w-11 h-11 rounded-2xl bg-orange border-4 border-ink  shadow-neo hover:-translate-y-1 transition-transform active:translate-y-1 active:shadow-none focus-ring focus-visible"></button>
                             <button onclick="setTheme('green')" data-theme-btn="green" aria-label="Green theme"
-                                class="theme-swatch w-11 h-11 rounded-2xl bg-brand-green border-4 border-brand-dark dark:border-slate-500 shadow-neo hover:-translate-y-1 transition-transform active:translate-y-1 active:shadow-none focus-ring focus-visible"></button>
+                                class="theme-swatch w-11 h-11 rounded-2xl bg-green border-4 border-ink  shadow-neo hover:-translate-y-1 transition-transform active:translate-y-1 active:shadow-none focus-ring focus-visible"></button>
                             <button onclick="setTheme('blue')" data-theme-btn="blue" aria-label="Blue theme"
-                                class="theme-swatch w-11 h-11 rounded-2xl bg-brand-blue border-4 border-brand-dark dark:border-slate-500 shadow-neo hover:-translate-y-1 transition-transform active:translate-y-1 active:shadow-none focus-ring focus-visible"></button>
+                                class="theme-swatch w-11 h-11 rounded-2xl bg-blue border-4 border-ink  shadow-neo hover:-translate-y-1 transition-transform active:translate-y-1 active:shadow-none focus-ring focus-visible"></button>
                         </div>
                     </div>
                 </div>
 
                 <!-- Col 3: Preview -->
                 <div class="flex flex-col items-center h-full pt-2 lg:pt-0">
-                    <div class="mb-2 font-heading font-bold text-lg text-slate-500 dark:text-slate-300">Live Preview</div>
+                    <div class="mb-2 font-heading font-bold text-lg text-ink-muted">Live Preview</div>
                     <div class="flex-grow flex items-center justify-center w-full max-w-sm">
                         <div id="previewCard" class="w-full transition-all duration-300">
                             <!-- Card generates here -->
@@ -342,12 +328,12 @@
                     </div>
                     <div class="mt-3 flex gap-3 w-full px-4 max-w-sm justify-center shrink-0 pb-2 lg:pb-0">
                         <button onclick="updatePreview()"
-                            class="btn-chunky bg-white dark:bg-slate-700 text-brand-dark dark:text-white px-4 py-2.5 rounded-xl flex-1 items-center justify-center gap-2 group text-sm">
+                            class="btn-chunky bg-card text-ink  px-4 py-2.5 rounded-xl flex-1 items-center justify-center gap-2 group text-sm">
                             <i data-lucide="refresh-cw"
                                 class="w-4 h-4 group-hover:rotate-180 transition-transform duration-500"></i> Refresh
                         </button>
                         <button onclick="switchTab('print')"
-                            class="btn-chunky bg-brand-blue text-white px-4 py-2.5 rounded-xl flex-1 items-center justify-center gap-2 group text-sm">
+                            class="btn-chunky bg-blue text-on-blue px-4 py-2.5 rounded-xl flex-1 items-center justify-center gap-2 group text-sm">
                             Print <i data-lucide="arrow-right"
                                 class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
                         </button>
@@ -358,36 +344,36 @@
 
         <!-- PRINT VIEW -->
         <section id="view-print" class="view-section hidden">
-            <div class="hub-card bg-white dark:bg-slate-800 dark:border-slate-500 p-5 mb-6 no-print">
+            <div class="hub-card bg-card  p-5 mb-6 no-print">
                 <div
-                    class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 border-b-2 border-slate-100 dark:border-slate-700 pb-4">
+                    class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 border-b-2 border-line-muted pb-4">
                     <div>
                         <h2 class="font-heading text-2xl font-bold mb-1">Print Center</h2>
-                        <p class="text-slate-500 font-bold text-sm">Generate cards for the whole class.</p>
+                        <p class="text-ink-muted font-bold text-sm">Generate cards for the whole class.</p>
                     </div>
                     <div class="flex gap-2 w-full md:w-auto">
                         <button onclick="resetPrintSettings()"
-                            class="btn-chunky flex-none bg-slate-200 dark:bg-slate-700 text-slate-500 hover:text-brand-dark px-4 py-3 rounded-xl text-sm gap-2 flex justify-center items-center transition-colors" title="Revert to default settings">
+                            class="btn-chunky flex-none bg-surface-muted text-ink-muted hover:text-ink px-4 py-3 rounded-xl text-sm gap-2 flex justify-center items-center transition-colors" title="Revert to default settings">
                             <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset
                         </button>
                         <button onclick="generatePrintCards()"
-                            class="btn-chunky flex-1 md:flex-none bg-brand-green text-brand-dark px-6 py-3 rounded-xl text-sm gap-2 flex justify-center items-center">
+                            class="btn-chunky flex-1 md:flex-none bg-green text-on-green px-6 py-3 rounded-xl text-sm gap-2 flex justify-center items-center">
                             <i data-lucide="layers" class="w-5 h-5"></i> Generate
                         </button>
                         <button onclick="handleBingoPrint()"
-                            class="btn-chunky flex-1 md:flex-none bg-brand-dark text-white px-6 py-3 rounded-xl text-sm gap-2 flex justify-center items-center">
+                            class="btn-chunky flex-1 md:flex-none bg-ink text-card px-6 py-3 rounded-xl text-sm gap-2 flex justify-center items-center">
                             <i data-lucide="printer" class="w-5 h-5"></i> Print Now
                         </button>
                     </div>
                 </div>
 
                 <div
-                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50 dark:bg-slate-700 p-4 rounded-xl border-2 border-slate-200 dark:border-slate-600">
+                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-surface-muted p-4 rounded-xl border-2 border-line-muted">
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Paper
+                        <label class="block text-xs font-bold text-ink-muted uppercase tracking-widest mb-2">Paper
                             Size</label>
                         <select id="printPaperSize"
-                            class="input-chunky w-full px-3 py-2 text-brand-dark dark:text-white text-sm"
+                            class="input-chunky w-full px-3 py-2 text-ink  text-sm"
                             onchange="updatePrintPreviewLayout()">
                             <option value="A4 portrait">A4 Portrait</option>
                             <option value="A4 landscape" selected>A4 Landscape</option>
@@ -396,10 +382,10 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Cards /
+                        <label class="block text-xs font-bold text-ink-muted uppercase tracking-widest mb-2">Cards /
                             Page</label>
                         <select id="printCardsPerPage"
-                            class="input-chunky w-full px-3 py-2 text-brand-dark dark:text-white text-sm"
+                            class="input-chunky w-full px-3 py-2 text-ink  text-sm"
                             onchange="updatePrintPreviewLayout()">
                             <option value="1">1 Card</option>
                             <option value="2" selected>2 Cards</option>
@@ -408,38 +394,38 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Total
+                        <label class="block text-xs font-bold text-ink-muted uppercase tracking-widest mb-2">Total
                             Cards</label>
                         <input type="number" id="printCount" value="20" min="1" max="100"
                             onchange="updatePrintPreviewLayout()"
-                            class="input-chunky w-full px-3 py-2 text-brand-dark dark:text-white text-sm">
+                            class="input-chunky w-full px-3 py-2 text-ink  text-sm">
                     </div>
                     <div>
                         <div class="flex items-center justify-between gap-2 mb-2">
                             <label for="printFontSizeSlider"
-                                class="block text-xs font-bold text-slate-500 uppercase tracking-widest">Font Size</label>
+                                class="block text-xs font-bold text-ink-muted uppercase tracking-widest">Font Size</label>
                             <span id="printFontSizeValue"
-                                class="text-xs font-heading font-bold text-brand-blue">100%</span>
+                                class="text-xs font-heading font-bold text-blue">100%</span>
                         </div>
                         <div class="flex items-center gap-1.5">
                             <button type="button" onclick="adjustFontSize(-10)" title="Decrease Font Size"
-                                class="px-2 py-1.5 rounded-lg border-2 border-brand-dark dark:border-slate-500 bg-white dark:bg-slate-800 text-brand-dark dark:text-white font-heading font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-600 transition-colors">-</button>
+                                class="px-2 py-1.5 rounded-lg border-2 border-ink  bg-card text-ink  font-heading font-bold text-xs hover:bg-surface-muted transition-colors">-</button>
                             <input type="range" id="printFontSizeSlider" min="60" max="160" step="5" value="100"
-                                class="flex-1 min-w-0 h-2.5 bg-white dark:bg-slate-800 rounded-full appearance-none cursor-pointer accent-brand-blue border-2 border-brand-dark dark:border-slate-500">
+                                class="flex-1 min-w-0 h-2.5 bg-card rounded-full appearance-none cursor-pointer accent-blue border-2 border-ink ">
                             <button type="button" onclick="adjustFontSize(10)" title="Increase Font Size"
-                                class="px-2 py-1.5 rounded-lg border-2 border-brand-dark dark:border-slate-500 bg-white dark:bg-slate-800 text-brand-dark dark:text-white font-heading font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-600 transition-colors">+</button>
+                                class="px-2 py-1.5 rounded-lg border-2 border-ink  bg-card text-ink  font-heading font-bold text-xs hover:bg-surface-muted transition-colors">+</button>
                             <button type="button" onclick="setFontSizePreset(100)" title="Reset Font Size to 100%"
-                                class="px-2 py-1.5 rounded-lg border-2 border-brand-dark dark:border-slate-500 bg-slate-200 dark:bg-slate-600 text-brand-dark dark:text-white font-heading font-bold text-[10px] hover:brightness-95 transition-colors">100%</button>
+                                class="px-2 py-1.5 rounded-lg border-2 border-ink  bg-surface-muted text-ink  font-heading font-bold text-[10px] hover:brightness-95 transition-colors">100%</button>
                         </div>
                     </div>
                 </div>
             </div>
 
             <div id="printGrid"
-                class="w-full print:bg-white flex flex-col gap-8 items-center bg-slate-200 dark:bg-slate-900 p-8 rounded-2xl print:p-0 print:bg-transparent">
+                class="w-full print:bg-white flex flex-col gap-8 items-center bg-surface-muted p-8 rounded-2xl print:p-0 print:bg-transparent">
                 <!-- Generated cards go here -->
                 <div
-                    class="flex items-center justify-center p-12 text-slate-400 font-heading text-xl border-4 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl w-full">
+                    class="flex items-center justify-center p-12 text-ink-muted font-heading text-xl border-4 border-dashed border-line-muted rounded-2xl w-full">
                     Click "Generate" to see layout
                 </div>
             </div>
@@ -451,27 +437,27 @@
                 <!-- Main Caller Area -->
                 <div class="lg:col-span-2 flex flex-col gap-4 h-full">
                     <div
-                        class="flex-grow hub-card bg-white dark:bg-slate-800 dark:border-slate-500 flex flex-col items-center justify-center p-6 relative overflow-hidden group">
+                        class="flex-grow hub-card bg-card  flex flex-col items-center justify-center p-6 relative overflow-hidden group">
                         <!-- Decorative bg circles -->
                         <div
-                            class="absolute -top-10 -right-10 w-40 h-40 bg-brand-pink rounded-full opacity-20 group-hover:scale-110 transition-transform duration-700">
+                            class="absolute -top-10 -right-10 w-40 h-40 bg-pink rounded-full opacity-20 group-hover:scale-110 transition-transform duration-700">
                         </div>
                         <div
-                            class="absolute -bottom-10 -left-10 w-40 h-40 bg-brand-blue rounded-full opacity-20 group-hover:scale-110 transition-transform duration-700">
+                            class="absolute -bottom-10 -left-10 w-40 h-40 bg-blue rounded-full opacity-20 group-hover:scale-110 transition-transform duration-700">
                         </div>
 
-                        <div class="font-heading text-xl text-slate-400 mb-3 uppercase tracking-widest">Current Word
+                        <div class="font-heading text-xl text-ink-muted mb-3 uppercase tracking-widest">Current Word
                         </div>
                         <div id="currentCall"
-                            class="font-heading text-5xl md:text-7xl lg:text-8xl font-black text-center text-brand-dark dark:text-white break-words max-w-full z-10 animate-bounce-short">
+                            class="font-heading text-5xl md:text-7xl lg:text-8xl font-black text-center text-ink  break-words max-w-full z-10 animate-bounce-short">
                             Ready?
                         </div>
                         <div class="mt-4 flex flex-wrap items-center justify-center gap-2 z-10">
                             <div id="itemsRemaining"
-                                class="px-3 py-1 bg-slate-100 dark:bg-slate-700/50 rounded-full text-sm font-bold border-2 border-slate-300 dark:border-slate-500 text-slate-500 dark:text-slate-300">
+                                class="px-3 py-1 bg-surface-muted/50 rounded-full text-sm font-bold border-2 border-line  text-ink-muted">
                                 0 / 0 Called
                             </div>
-                            <span class="hidden sm:inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-700/50 border-2 border-slate-200 dark:border-slate-600 text-slate-400">
+                            <span class="hidden sm:inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-surface-muted/50 border-2 border-line-muted text-ink-muted">
                                 Space: Next • R: Reset
                             </span>
                         </div>
@@ -479,16 +465,16 @@
 
                     <div class="flex gap-3 h-20 shrink-0">
                         <button onclick="callNext()" id="btnCallNext"
-                            class="btn-chunky flex-grow bg-brand-green text-brand-dark rounded-2xl h-full flex items-center justify-center gap-3 text-2xl">
+                            class="btn-chunky flex-grow bg-green text-on-green rounded-2xl h-full flex items-center justify-center gap-3 text-2xl">
                             <i data-lucide="play" class="w-8 h-8"></i> Next Word
                         </button>
                         <button onclick="toggleSpeech()" id="btnSpeakToggle"
-                            class="btn-chunky w-20 bg-white dark:bg-slate-700 text-brand-dark dark:text-white dark:border-slate-500 rounded-2xl h-full flex items-center justify-center p-0"
+                            class="btn-chunky w-20 bg-card text-ink   rounded-2xl h-full flex items-center justify-center p-0"
                             title="Toggle Voice Readout" aria-pressed="false">
-                            <i data-lucide="volume-x" id="speakIcon" class="w-7 h-7 text-slate-400"></i>
+                            <i data-lucide="volume-x" id="speakIcon" class="w-7 h-7 text-ink-muted"></i>
                         </button>
                         <button onclick="resetCaller()"
-                            class="btn-chunky w-20 bg-brand-orange rounded-2xl h-full flex items-center justify-center p-0"
+                            class="btn-chunky w-20 bg-orange rounded-2xl h-full flex items-center justify-center p-0"
                             title="Reset Game">
                             <i data-lucide="rotate-ccw" class="w-7 h-7 text-white"></i>
                         </button>
@@ -496,18 +482,18 @@
                 </div>
 
                 <!-- History -->
-                <div class="hub-card bg-brand-chalk dark:bg-slate-800 dark:border-slate-500 flex flex-col overflow-hidden max-h-full">
+                <div class="hub-card bg-canvas   flex flex-col overflow-hidden max-h-full">
                     <div
-                        class="p-3.5 bg-brand-dark text-white font-heading font-bold text-lg flex justify-between items-center border-b-2 border-brand-dark dark:border-slate-500">
+                        class="p-3.5 bg-ink text-card font-heading font-bold text-lg flex justify-between items-center border-b-2 border-ink ">
                         <span class="flex items-center gap-2"><i data-lucide="history" class="w-5 h-5"></i> Call History</span>
                         <button onclick="copyCallHistory()" type="button"
-                            class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-brand-blue text-xs font-heading font-bold flex items-center gap-1 transition-colors"
+                            class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-blue text-xs font-heading font-bold flex items-center gap-1 transition-colors"
                             title="Copy called words">
                             <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
                         </button>
                     </div>
                     <div id="callHistory" class="flex-grow overflow-y-auto custom-scrollbar p-3.5 space-y-2">
-                        <div class="text-center text-slate-400 italic mt-4 font-bold text-sm">No words called yet.</div>
+                        <div class="text-center text-ink-muted italic mt-4 font-bold text-sm">No words called yet.</div>
                     </div>
                 </div>
             </div>
@@ -518,17 +504,17 @@
     <!-- Modal for Winner/Alert -->
     <div id="modal"
         class="fixed inset-0 z-[100] flex items-center justify-center glass-panel hidden opacity-0 transition-opacity duration-300">
-        <div class="hub-card bg-white dark:bg-slate-800 p-8 max-w-sm w-full text-center transform scale-95 transition-transform duration-300 m-4"
+        <div class="hub-card bg-card p-8 max-w-sm w-full text-center transform scale-95 transition-transform duration-300 m-4"
             id="modalContent">
             <div
-                class="w-20 h-20 bg-brand-green rounded-full border-4 border-brand-dark mx-auto mb-4 flex items-center justify-center shadow-neo-sm">
-                <i id="modalIcon" data-lucide="trophy" class="w-10 h-10 text-brand-dark"></i>
+                class="w-20 h-20 bg-green rounded-full border-4 border-ink mx-auto mb-4 flex items-center justify-center shadow-neo-sm">
+                <i id="modalIcon" data-lucide="trophy" class="w-10 h-10 text-ink"></i>
             </div>
-            <h3 id="modalTitle" class="font-heading text-3xl font-black mb-2 text-brand-dark dark:text-white">Winner!
+            <h3 id="modalTitle" class="font-heading text-3xl font-black mb-2 text-ink ">Winner!
             </h3>
-            <p id="modalMsg" class="font-body font-bold text-slate-600 dark:text-slate-400 mb-6 text-lg">You have a
+            <p id="modalMsg" class="font-body font-bold text-ink-muted mb-6 text-lg">You have a
                 valid Bingo!</p>
-            <button onclick="closeModal()" class="btn-chunky w-full py-3 bg-brand-dark text-white rounded-xl">
+            <button onclick="closeModal()" class="btn-chunky w-full py-3 bg-ink text-card rounded-xl">
                 Awesome!
             </button>
         </div>
@@ -536,8 +522,8 @@
 
     <!-- Toast Notification -->
     <div id="toast"
-        class="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-[200] flex items-center gap-3 px-6 py-3 bg-brand-dark text-white rounded-2xl shadow-neo font-body font-bold transition-all duration-300 translate-y-20 opacity-0 pointer-events-none">
-        <i data-lucide="info" id="toastIcon" class="w-5 h-5 text-brand-blue"></i>
+        class="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-[200] flex items-center gap-3 px-6 py-3 bg-ink text-card rounded-2xl shadow-neo font-body font-bold transition-all duration-300 translate-y-20 opacity-0 pointer-events-none">
+        <i data-lucide="info" id="toastIcon" class="w-5 h-5 text-blue"></i>
         <span id="toastMsg">Notification</span>
     </div>
 
@@ -558,10 +544,16 @@
         };
 
         const themeColors = {
-            pink: 'bg-brand-pink',
-            orange: 'bg-brand-orange',
-            green: 'bg-brand-green',
-            blue: 'bg-brand-blue'
+            pink: 'bg-pink',
+            orange: 'bg-orange',
+            green: 'bg-green',
+            blue: 'bg-blue'
+        };
+        const paperThemeColors = {
+            pink: 'bg-[#ff4785]',
+            orange: 'bg-[#ff7e33]',
+            green: 'bg-[#00d063]',
+            blue: 'bg-[#1ea7fd]'
         };
 
         // --- INDEXEDDB LEGACY STORE & STANDARDIZED SETS LIBRARY ---
@@ -1010,12 +1002,10 @@ Tomato`,
 
             document.querySelectorAll('.font-preset-btn').forEach(btn => {
                 const isActive = parseInt(btn.dataset.fontPreset, 10) === size;
-                btn.classList.toggle('bg-brand-blue', isActive);
-                btn.classList.toggle('text-white', isActive);
-                btn.classList.toggle('bg-slate-50', !isActive);
-                btn.classList.toggle('dark:bg-slate-800', !isActive);
-                btn.classList.toggle('text-brand-dark', !isActive);
-                btn.classList.toggle('dark:text-white', !isActive);
+                btn.classList.toggle('bg-blue', isActive);
+                btn.classList.toggle('text-on-blue', isActive);
+                btn.classList.toggle('bg-surface-muted', !isActive);
+                btn.classList.toggle('text-ink', !isActive);
             });
         }
 
@@ -1061,7 +1051,7 @@ Tomato`,
             const countEl = document.getElementById('wordCount');
             const minWords = state.gridSize * state.gridSize - (state.freeSpace === 'center' && state.gridSize % 2 !== 0 ? 1 : 0);
             countEl.textContent = `${state.words.length} words (Need ${minWords})`;
-            countEl.className = state.words.length >= minWords ? 'text-brand-green font-bold' : 'text-brand-pink font-bold';
+            countEl.className = state.words.length >= minWords ? 'text-green font-bold' : 'text-pink font-bold';
 
             syncFontSizeUI();
             updateThemeSwatchUI();
@@ -1077,9 +1067,8 @@ Tomato`,
             document.querySelectorAll('.theme-swatch').forEach(btn => {
                 const isActive = btn.dataset.themeBtn === state.theme;
                 btn.classList.toggle('ring-4', isActive);
-                btn.classList.toggle('ring-brand-blue', isActive);
+                btn.classList.toggle('ring-blue', isActive);
                 btn.classList.toggle('ring-offset-2', isActive);
-                btn.classList.toggle('dark:ring-offset-slate-800', isActive);
                 btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
             });
         }
@@ -1162,14 +1151,14 @@ Tomato`,
 
         function updateActiveTabStyle() {
             document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.classList.remove('bg-brand-pink', 'bg-brand-orange', 'bg-brand-green', 'bg-brand-blue', 'text-brand-dark', 'text-white', 'border-brand-dark', 'shadow-neo');
+                btn.classList.remove('bg-pink', 'bg-orange', 'bg-green', 'bg-blue', 'text-ink', 'text-white', 'border-ink', 'shadow-neo');
                 btn.classList.add('border-transparent');
             });
 
             const activeBtn = document.getElementById(`tab-${currentActiveTab}`);
             if (activeBtn) {
                 activeBtn.classList.remove('border-transparent');
-                activeBtn.classList.add(themeColors[state.theme], 'text-white', 'border-brand-dark', 'shadow-neo');
+                activeBtn.classList.add(themeColors[state.theme], 'text-white', 'border-ink', 'shadow-neo');
             }
         }
 
@@ -1215,10 +1204,10 @@ Tomato`,
 
             let gridHTML = `
                 <div class="hub-card bg-white rounded-2xl overflow-hidden aspect-[4/5] flex flex-col w-full max-w-[400px] mx-auto break-inside-avoid">
-                    <div class="${themeColors[state.theme]} border-b-4 border-brand-dark p-3 text-center">
-                        <h1 class="font-heading font-black text-4xl tracking-[0.2em] text-brand-dark uppercase drop-shadow-sm">BINGO</h1>
+                    <div class="${paperThemeColors[state.theme]} border-b-4 border-slate-800 p-3 text-center">
+                        <h1 class="font-heading font-black text-4xl tracking-[0.2em] text-slate-800 uppercase drop-shadow-sm">BINGO</h1>
                     </div>
-                    <div class="grid grid-cols-${size} grid-rows-${size} flex-grow bg-brand-dark gap-0.5 border-b-2 border-brand-dark">
+                    <div class="grid grid-cols-${size} grid-rows-${size} flex-grow bg-slate-800 gap-0.5 border-b-2 border-slate-800">
             `;
 
             const currentCardValues = [];
@@ -1236,14 +1225,14 @@ Tomato`,
 
                 gridHTML += `
                     <div class="bg-white flex items-center justify-center p-1 md:p-2 text-center font-body font-bold leading-tight border border-slate-200 aspect-square break-words overflow-hidden" style="container-type: inline-size;">
-                        <span class="bingo-cell-text ${isFree ? 'font-black text-brand-pink' : 'text-brand-dark'}" data-is-free="${isFree ? '1' : '0'}" style="${computeCellFontSizeStyle(content, isFree)}">${escapeHTML(content)}</span>
+                        <span class="bingo-cell-text ${isFree ? 'font-black text-[#ff4785]' : 'text-slate-800'}" data-is-free="${isFree ? '1' : '0'}" style="${computeCellFontSizeStyle(content, isFree)}">${escapeHTML(content)}</span>
                     </div>
                 `;
             }
 
             gridHTML += `
                     </div>
-                    <div class="p-2 bg-brand-chalk text-center text-xs font-bold text-slate-400 border-t-2 border-slate-200">
+                    <div class="p-2 bg-slate-50 text-center text-xs font-bold text-slate-400 border-t-2 border-slate-200">
                         ${escapeHTML(state.title)}
                     </div>
                 </div>
@@ -1399,17 +1388,17 @@ Tomato`,
             const icon = document.getElementById('speakIcon');
             btn.setAttribute('aria-pressed', speechEnabled ? 'true' : 'false');
             if (speechEnabled) {
-                btn.classList.remove('bg-white', 'dark:bg-slate-700', 'text-brand-dark', 'dark:text-white');
-                btn.classList.add('bg-brand-blue', 'text-white');
+                btn.classList.remove('bg-card', 'text-ink');
+                btn.classList.add('bg-blue', 'text-on-blue');
                 icon.setAttribute('data-lucide', 'volume-2');
                 icon.className = 'w-7 h-7 text-white';
                 showToast('Voice readout ON', 'success');
             } else {
                 window.speechSynthesis.cancel();
-                btn.classList.remove('bg-brand-blue', 'text-white');
-                btn.classList.add('bg-white', 'dark:bg-slate-700', 'text-brand-dark', 'dark:text-white');
+                btn.classList.remove('bg-blue', 'text-on-blue');
+                btn.classList.add('bg-card', 'text-ink');
                 icon.setAttribute('data-lucide', 'volume-x');
-                icon.className = 'w-7 h-7 text-slate-400';
+                icon.className = 'w-7 h-7 text-ink-muted';
                 showToast('Voice readout OFF', 'info');
             }
             lucide.createIcons();
@@ -1443,7 +1432,7 @@ Tomato`,
             state.callerQueue = shuffleArray(state.words);
             state.calledHistory = [];
             document.getElementById('currentCall').textContent = "Ready?";
-            document.getElementById('callHistory').innerHTML = '<div class="text-center text-slate-400 italic mt-4 font-bold text-sm">No words called yet.</div>';
+            document.getElementById('callHistory').innerHTML = '<div class="text-center text-ink-muted italic mt-4 font-bold text-sm">No words called yet.</div>';
             document.getElementById('btnCallNext').disabled = false;
             document.getElementById('itemsRemaining').textContent = `0 / ${state.words.length} Called`;
         }
@@ -1478,12 +1467,12 @@ Tomato`,
             // Update History
             const historyEl = document.getElementById('callHistory');
             const newEntry = document.createElement('div');
-            newEntry.className = "p-3 bg-white dark:bg-slate-700 border-2 border-brand-dark dark:border-slate-500 rounded-xl shadow-neo-sm font-bold text-brand-dark dark:text-white animate-fade-in flex items-center justify-between gap-2";
+            newEntry.className = "p-3 bg-card border-2 border-ink  rounded-xl shadow-neo-sm font-bold text-ink  animate-fade-in flex items-center justify-between gap-2";
             const wordSpan = document.createElement('span');
             wordSpan.className = "truncate";
             wordSpan.textContent = word;
             const numSpan = document.createElement('span');
-            numSpan.className = "text-xs text-slate-400 shrink-0";
+            numSpan.className = "text-xs text-ink-muted shrink-0";
             numSpan.textContent = `#${called}`;
             newEntry.appendChild(wordSpan);
             newEntry.appendChild(numSpan);
@@ -1526,13 +1515,13 @@ Tomato`,
 
             if (type === 'success') {
                 icon.setAttribute('data-lucide', 'check-circle');
-                icon.className = 'w-5 h-5 text-brand-green';
+                icon.className = 'w-5 h-5 text-green-ink';
             } else if (type === 'error') {
                 icon.setAttribute('data-lucide', 'alert-circle');
-                icon.className = 'w-5 h-5 text-brand-pink';
+                icon.className = 'w-5 h-5 text-pink-ink';
             } else {
                 icon.setAttribute('data-lucide', 'info');
-                icon.className = 'w-5 h-5 text-brand-blue';
+                icon.className = 'w-5 h-5 text-blue-ink';
             }
             lucide.createIcons();
 
@@ -1544,8 +1533,9 @@ Tomato`,
         }
 
         function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme_bingo', isDark ? 'dark' : 'light');
+            const nextDark = !document.documentElement.classList.contains('dark');
+            if (window.KlassKitTheme) KlassKitTheme.setDark(nextDark);
+            else document.documentElement.classList.toggle('dark', nextDark);
         }
 
         document.addEventListener('keydown', (e) => {

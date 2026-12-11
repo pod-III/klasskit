@@ -11,33 +11,7 @@
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
     <!-- Apply the saved theme before first paint (syncs with KlassKit Hub) -->
-    <script>
-        (function () {
-            function readTheme(key) {
-                try {
-                    var raw = localStorage.getItem(key);
-                    if (raw == null) return null;
-                    try { return JSON.parse(raw); } catch (e) { return raw; }
-                } catch (e) { return null; }
-            }
-            function syncTheme() {
-                var toolTheme = readTheme('theme_roll-and-read') || readTheme('klasskit-theme');
-                var hubTheme = readTheme('theme_hub');
-                var isDark = toolTheme
-                    ? toolTheme === 'dark'
-                    : hubTheme
-                        ? hubTheme === 'dark'
-                        : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                document.documentElement.classList.toggle('dark', isDark);
-            }
-            syncTheme();
-            window.addEventListener('storage', function (e) {
-                if (e.key === 'theme_hub' || e.key === 'theme_roll-and-read' || e.key === 'klasskit-theme') {
-                    syncTheme();
-                }
-            });
-        })();
-    </script>
+    <script src="../../../js/theme-init.js" data-migrate-theme="theme_roll-and-read"></script>
 
     <!-- Supabase Auth & Cloud Persistence -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -65,39 +39,22 @@
     <style>
         /* ---------- Theme tokens (unified with KlassKit Printables) ---------- */
         :root {
-            --bg-primary: #f8fafc;
-            --bg-secondary: rgba(255, 255, 255, 0.88);
-            --text-primary: #0f172a;
-            --text-secondary: #64748b;
-            --border-primary: #1e293b;
-            --border-secondary: rgba(148, 163, 184, 0.7);
-            --accent-blue: #1ea7fd;
-            --accent-pink: #ff4785;
-            --accent-green: #00d063;
-            --accent-orange: #ff7e33;
-            --shadow-color: rgba(15, 23, 42, 0.16);
-            --line: #1e293b;
-            --ink: #1e293b;
-            --surface: #ffffff;
-            --card-bg: #ffffff;
-            --muted: #64748b;
-            --shadow: rgba(15, 23, 42, 0.16);
-        }
-
-        .dark {
-            --bg-primary: #020617;
-            --bg-secondary: rgba(15, 23, 42, 0.85);
-            --text-primary: #e2e8f0;
-            --text-secondary: #94a3b8;
-            --border-primary: #64748b;
-            --border-secondary: rgba(100, 116, 139, 0.45);
-            --shadow-color: #000000;
-            --line: #64748b;
-            --ink: #f8fafc;
-            --surface: #0f172a;
-            --card-bg: #1e293b;
-            --muted: #94a3b8;
-            --shadow: #000000;
+            --bg-primary: var(--bg-canvas);
+            --bg-secondary: var(--bg-glass);
+            --text-primary: var(--ink-primary);
+            --text-secondary: var(--ink-muted);
+            --border-primary: var(--border-ink);
+            --border-secondary: var(--border-secondary);
+            --accent-blue: var(--color-blue);
+            --accent-pink: var(--color-pink);
+            --accent-green: var(--color-green);
+            --accent-orange: var(--color-orange);
+            --line: var(--border-ink);
+            --ink: var(--ink-primary);
+            --surface: var(--bg-surface);
+            --card-bg: var(--bg-surface);
+            --muted: var(--ink-muted);
+            --shadow: var(--shadow-color);
         }
 
         body {
@@ -109,7 +66,7 @@
         }
 
         :focus-visible {
-            outline: 3px solid #1ea7fd;
+            outline: 3px solid var(--color-blue);
             outline-offset: 2px;
         }
 
@@ -136,12 +93,6 @@
             transition: all 0.3s ease;
         }
 
-        .dark .game-console {
-            background: rgba(15, 23, 42, 0.82);
-            border-color: var(--border-primary);
-            box-shadow: 6px 6px 0px var(--shadow-color);
-        }
-
         :where(.btn-chunky) {
             transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             transform: translateY(0);
@@ -155,11 +106,6 @@
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-        }
-
-        :where(.dark .btn-chunky) {
-            border-color: var(--border-primary);
-            box-shadow: 4px 4px 0 var(--shadow-color);
         }
 
         .btn-chunky:hover:not(:disabled) {
@@ -202,10 +148,6 @@
             transition: all 0.15s ease;
         }
 
-        .dark .seg span {
-            border-color: var(--border-primary);
-        }
-
         .seg:hover input:not(:checked) + span {
             transform: translateY(-1px);
             color: var(--ink);
@@ -213,7 +155,7 @@
 
         .seg input:checked + span {
             background: var(--accent-blue);
-            color: #ffffff;
+            color: var(--on-blue);
             border-color: var(--accent-blue);
             box-shadow: 1px 1px 0 var(--shadow-color);
             transform: translateY(1px);
@@ -245,15 +187,15 @@
         }
 
         .word-tag.spotlight {
-            background: #ff7e33 !important;
-            color: #1e293b !important;
-            border-color: #1e293b !important;
+            background: var(--color-orange) !important;
+            color: var(--on-orange) !important;
+            border-color: var(--border-ink) !important;
             transform: scale(1.05);
         }
 
         .word-tag.done {
             background: var(--accent-green) !important;
-            color: #00442a !important;
+            color: var(--on-green) !important;
             border-color: var(--accent-green) !important;
             opacity: 0.75;
             box-shadow: none;
@@ -262,9 +204,8 @@
         /* --- UTILS --- */
         .custom-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(203, 213, 225, 0.6); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
-        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); }
-        .custom-scrollbar { scrollbar-color: rgba(148, 163, 184, 0.5) transparent; scrollbar-width: thin; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border-secondary); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
+        .custom-scrollbar { scrollbar-color: var(--border-secondary) transparent; scrollbar-width: thin; }
 
         textarea {
             user-select: text;
@@ -279,9 +220,9 @@
             gap: 0.4rem;
             padding: 0.45rem 0.75rem;
             border-radius: 0.75rem;
-            border: 2px solid #cbd5e1;
+            border: 2px solid var(--border-secondary);
             background: rgba(255, 255, 255, 0.75);
-            color: #475569;
+            color: var(--muted);
             font-family: 'Fredoka', sans-serif;
             font-weight: 700;
             font-size: 0.72rem;
@@ -290,15 +231,10 @@
             cursor: pointer;
             transition: all 0.15s ease;
         }
-        .dark .rr-tab {
-            background: rgba(30, 41, 59, 0.75);
-            border-color: rgba(100, 116, 139, 0.55);
-            color: #cbd5e1;
-        }
         .rr-tab.active {
-            background: #1ea7fd;
-            color: #ffffff;
-            border-color: #1e293b;
+            background: var(--color-blue);
+            color: var(--on-blue);
+            border-color: var(--border-ink);
             box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.18);
         }
 
@@ -364,13 +300,8 @@
         }
         .rr-die-header.rolled-col .rr-die-box,
         .rr-die-row-header.rolled-row .rr-die-box {
-            fill: #ffedd5;
-            stroke: #ff7e33;
-        }
-        .dark .rr-die-header.rolled-col .rr-die-box,
-        .dark .rr-die-row-header.rolled-row .rr-die-box {
-            fill: rgba(255, 126, 51, 0.28);
-            stroke: #ff7e33;
+            fill: color-mix(in srgb, var(--color-orange) 18%, var(--card-bg));
+            stroke: var(--color-orange);
         }
 
         .rr-cell {
@@ -382,31 +313,31 @@
             transition: fill 0.15s ease, stroke 0.15s ease;
         }
         .rr-cell:hover .rr-cell-box {
-            stroke: #1ea7fd;
+            stroke: var(--color-blue);
         }
         .rr-cell.col-highlight .rr-cell-box {
-            fill: rgba(30, 167, 253, 0.12);
-            stroke: #1ea7fd;
+            fill: color-mix(in srgb, var(--color-blue) 12%, var(--card-bg));
+            stroke: var(--color-blue);
         }
         .rr-cell.target-cell .rr-cell-box {
-            fill: rgba(255, 126, 51, 0.22);
-            stroke: #ff7e33;
+            fill: color-mix(in srgb, var(--color-orange) 22%, var(--card-bg));
+            stroke: var(--color-orange);
         }
         .rr-cell.word-spotlight .rr-cell-box {
-            fill: rgba(255, 126, 51, 0.25);
-            stroke: #ff7e33;
+            fill: color-mix(in srgb, var(--color-orange) 25%, var(--card-bg));
+            stroke: var(--color-orange);
         }
         .rr-cell.mark-p1 .rr-cell-box {
-            fill: rgba(30, 167, 253, 0.24);
-            stroke: #1ea7fd;
+            fill: color-mix(in srgb, var(--color-blue) 24%, var(--card-bg));
+            stroke: var(--color-blue);
         }
         .rr-cell.mark-p2 .rr-cell-box {
-            fill: rgba(255, 71, 133, 0.24);
-            stroke: #ff4785;
+            fill: color-mix(in srgb, var(--color-pink) 24%, var(--card-bg));
+            stroke: var(--color-pink);
         }
         .rr-cell.mark-done .rr-cell-box {
-            fill: rgba(0, 208, 99, 0.24);
-            stroke: #00d063;
+            fill: color-mix(in srgb, var(--color-green) 24%, var(--card-bg));
+            stroke: var(--color-green);
         }
         .rr-cell-label {
             fill: var(--ink);
@@ -657,7 +588,7 @@
     </style>
 </head>
 
-<body class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden text-dark dark:text-white">
+<body class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden bg-canvas text-ink">
 
     <!-- Toast Container -->
     <div id="toast-container" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-[400] flex flex-col gap-2 pointer-events-none"></div>
@@ -667,18 +598,18 @@
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-1/2 lg:w-1/2 glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+            class="w-full md:w-1/2 lg:w-1/2 glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
 
             <!-- Header -->
-            <div class="p-4 border-b-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center transition-colors">
+            <div class="p-4 border-b-[1px] border-line bg-surface-muted/50 flex justify-between items-center transition-colors">
                 <div>
-                    <h1 class="text-2xl font-heading text-dark dark:text-slate-100 tracking-wide leading-none transition-colors">
+                    <h1 class="text-2xl font-heading text-ink tracking-wide leading-none transition-colors">
                         Roll &amp; Read
                     </h1>
-                    <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1">KlassKit</p>
+                    <p class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-1">KlassKit</p>
                 </div>
                 <button id="mobile-close-panel" type="button" onclick="toggleControlPanel(true)" aria-label="Hide setup panel"
-                    class="md:hidden p-2 bg-pink/20 text-pink border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
+                    class="md:hidden p-2 bg-pink/20 text-pink border-2 border-ink  rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -692,14 +623,14 @@
                         <i data-lucide="monitor" class="w-4 h-4"></i> STUDENT VIEW
                     </button>
                     <button id="generate-btn" type="button"
-                        class="btn-chunky bg-green text-dark py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        class="btn-chunky bg-green text-ink py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
                         <i data-lucide="dices" class="w-4 h-4"></i> BUILD GRID
                     </button>
                 </div>
             </div>
 
             <!-- 2-Tab Studio Switcher -->
-            <div class="px-4 pb-2 border-b-[1px] border-slate-300 dark:border-slate-500/40 grid grid-cols-2 gap-1.5 shrink-0" role="tablist" aria-label="Roll & Read Studio Sections">
+            <div class="px-4 pb-2 border-b-[1px] border-line grid grid-cols-2 gap-1.5 shrink-0" role="tablist" aria-label="Roll & Read Studio Sections">
                 <button type="button" data-rr-tab="content" role="tab" aria-selected="true" class="rr-tab active">
                     <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
                     <span>Items &amp; Presets</span>
@@ -719,41 +650,41 @@
                     <div class="space-y-2 flex flex-col">
                         <div class="flex flex-wrap items-center justify-between gap-1.5">
                             <div class="flex items-center gap-2">
-                                <label for="words-input" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Items</label>
-                                <span id="item-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60">12 items</span>
+                                <label for="words-input" class="text-xs font-bold text-ink-muted uppercase tracking-widest">Items</label>
+                                <span id="item-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-card/80 border border-line">12 items</span>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
                                 <button type="button" id="tidy-btn" title="Trim spaces and remove duplicate lines"
-                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors flex items-center gap-1">
+                                    class="text-[10px] bg-card hover:bg-surface-muted text-ink-muted px-2 py-0.5 rounded border border-line font-bold transition-colors flex items-center gap-1">
                                     <i data-lucide="sparkles" class="w-3 h-3"></i> Tidy
                                 </button>
                                 <button type="button" id="shuffle-btn" title="Shuffle grid cells"
-                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                    class="text-[10px] bg-card hover:bg-surface-muted text-ink-muted px-2 py-0.5 rounded border border-line font-bold transition-colors">
                                     Shuffle
                                 </button>
                                 <button type="button" id="clear-words-btn"
-                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                    class="text-[10px] bg-card hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-line font-bold transition-colors">
                                     Clear
                                 </button>
                                 <button type="button" id="fun-btn"
-                                    class="btn-chunky bg-pink text-dark px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
+                                    class="btn-chunky bg-pink text-ink px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
                                     title="Auto-fill the grid with random funny prompts">
                                     <i data-lucide="dices" class="w-3.5 h-3.5"></i> FUN
                                 </button>
                                 <button type="button" id="grid-edit-btn"
-                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors"
+                                    class="text-[10px] bg-card hover:bg-surface-muted text-ink-muted px-2 py-0.5 rounded border border-line font-bold transition-colors"
                                     title="Edit each prompt in a grid">
                                     Grid
                                 </button>
                                 <button type="button" id="bulk-import-btn"
-                                    class="btn-chunky bg-orange text-dark px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
+                                    class="btn-chunky bg-orange text-ink px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
                                     title="Copy AI template or bulk-paste words or speaking prompts">
                                     <i data-lucide="file-up" class="w-3.5 h-3.5"></i> IMPORT
                                 </button>
                             </div>
                         </div>
                         <textarea id="words-input" spellcheck="false"
-                            class="w-full h-36 p-3 bg-white/60 dark:bg-slate-900/60 text-dark dark:text-slate-200 font-mono text-xs border-[1px] border-slate-300 dark:border-slate-500/50 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
+                            class="w-full h-36 p-3 bg-card/60 text-ink font-mono text-xs border-[1px] border-line rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
                             placeholder="cat&#10;bat&#10;hat&#10;mat&#10;rat&#10;sat&#10;map&#10;tap&#10;cap&#10;nap&#10;pan&#10;van">cat
 bat
 hat
@@ -768,18 +699,18 @@ pan
 van</textarea>
 
                         <!-- Per-Item Grid Editor (toggle with Grid button) -->
-                        <div id="items-grid-editor" class="hidden border border-slate-300 dark:border-slate-600/60 rounded-xl bg-white/50 dark:bg-slate-900/40 p-2">
+                        <div id="items-grid-editor" class="hidden border border-line rounded-xl bg-card/50 p-2">
                             <div class="flex items-center justify-between px-1 pb-1.5">
-                                <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Edit Each Prompt</span>
-                                <span class="text-[10px] font-extrabold text-slate-400 dark:text-slate-500">one box per item</span>
+                                <span class="text-[10px] font-bold text-ink-muted uppercase tracking-widest">Edit Each Prompt</span>
+                                <span class="text-[10px] font-extrabold text-ink-muted">one box per item</span>
                             </div>
                             <div id="items-grid-inputs" class="grid grid-cols-6 gap-1"></div>
                         </div>
 
                         <!-- Optional Cell Images Panel (KlassKitMediaInput) -->
-                        <div class="border border-slate-300 dark:border-slate-600/60 rounded-xl bg-white/50 dark:bg-slate-900/40 overflow-hidden">
+                        <div class="border border-line rounded-xl bg-card/50 overflow-hidden">
                             <button type="button" id="toggle-rr-images-btn"
-                                class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors">
+                                class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-ink-muted hover:bg-surface-muted/70 transition-colors">
                                 <span class="flex items-center gap-1.5">
                                     <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
                                     <span>Cell Images</span>
@@ -787,7 +718,7 @@ van</textarea>
                                 </span>
                                 <i data-lucide="chevron-down" id="rr-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
                             </button>
-                            <div id="rr-images-panel" class="hidden border-t border-slate-200 dark:border-slate-700/60 p-2 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
+                            <div id="rr-images-panel" class="hidden border-t border-line-muted/60 p-2 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
                                 <div id="rr-images-list" class="space-y-1.5"></div>
                             </div>
                         </div>
@@ -798,21 +729,21 @@ van</textarea>
                         class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40"></p>
 
                     <!-- Starter Presets (Quick + CEFR) -->
-                    <details class="pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40" open>
-                        <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest select-none">
+                    <details class="pt-3 border-t-2 border-dashed border-line" open>
+                        <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-bold text-ink-muted uppercase tracking-widest select-none">
                             <span>Starter Presets</span>
                             <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
                         </summary>
                         <div class="mt-2.5 space-y-2.5">
                             <div class="flex gap-1.5 flex-wrap">
                                 <button type="button" data-preset="phonics"
-                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Short 'a' CVC</button>
+                                    class="preset-btn px-2.5 py-1 bg-card/80 border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Short 'a' CVC</button>
                                 <button type="button" data-preset="sightwords"
-                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Sight Words</button>
+                                    class="preset-btn px-2.5 py-1 bg-card/80 border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Sight Words</button>
                                 <button type="button" data-preset="verbs"
-                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Past Verbs</button>
+                                    class="preset-btn px-2.5 py-1 bg-card/80 border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Past Verbs</button>
                                 <button type="button" data-preset="speaking"
-                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Roll &amp; Speak</button>
+                                    class="preset-btn px-2.5 py-1 bg-card/80 border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Roll &amp; Speak</button>
                             </div>
                             <div id="rr-presets-slot"></div>
                         </div>
@@ -824,7 +755,7 @@ van</textarea>
                     <!-- Dice & Grid Mode -->
                     <div class="space-y-2.5">
                         <div class="flex justify-between items-center">
-                            <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Dice Mode</label>
+                            <label class="text-xs font-bold text-ink-muted uppercase tracking-widest">Dice Mode</label>
                             <span id="grid-size-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-blue">6 × 6 (36 cells)</span>
                         </div>
                         <div class="grid grid-cols-2 gap-1.5">
@@ -862,8 +793,8 @@ van</textarea>
                     </div>
 
                     <!-- Display & Typography Options -->
-                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
-                        <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Cell Content &amp; Options</label>
+                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-line">
+                        <label class="text-xs font-bold text-ink-muted uppercase tracking-widest block">Cell Content &amp; Options</label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div class="grid grid-cols-3 gap-1.5">
                                 <label class="seg"><input type="radio" name="letter-case" value="preserve" checked><span>As Typed</span></label>
@@ -882,20 +813,20 @@ van</textarea>
                             </div>
                         </div>
 
-                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-300">
+                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                             <input type="checkbox" id="include-paper-die" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
                             <span>Include cut-out paper die net on handout</span>
                         </label>
                     </div>
 
                     <!-- Handout Header -->
-                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
-                        <label for="custom-title" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Handout Header</label>
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line">
+                        <label for="custom-title" class="text-xs font-bold text-ink-muted uppercase tracking-widest block">Handout Header</label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <input id="custom-title" type="text" value="Roll & Read — Short 'a' Phonics" placeholder="Worksheet Title"
-                                class="w-full px-3 py-2 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
+                                class="w-full px-3 py-2 bg-card/60 border border-line rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
                             <input id="custom-subtitle" type="text" value="Roll two dice for a column and row, read the word aloud, and color it. First to get 4 in a row wins!" placeholder="Student instructions..."
-                                class="w-full px-3 py-2 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-semibold text-xs focus:outline-none focus:border-blue" />
+                                class="w-full px-3 py-2 bg-card/60 border border-line rounded-lg text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
                         </div>
                     </div>
                 </section>
@@ -903,14 +834,14 @@ van</textarea>
             </div>
 
             <!-- Footer Actions -->
-            <div class="p-3 border-t-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 space-y-2 transition-colors">
+            <div class="p-3 border-t-[1px] border-line bg-surface-muted/50 space-y-2 transition-colors">
                 <div class="grid grid-cols-2 gap-1.5">
                     <label class="seg"><input type="radio" name="page-orient" value="portrait" checked><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
                     <label class="seg"><input type="radio" name="page-orient" value="landscape"><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
                 </div>
                 <div class="flex gap-2">
                     <button id="print-btn" type="button" disabled
-                        class="w-full btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-slate-200 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1.5 hover:brightness-95" title="Print A4 Student Handout">
+                        class="w-full btn-chunky bg-card text-ink py-2 rounded-lg text-xs border-[1px] border-line flex items-center justify-center gap-1.5 hover:brightness-95" title="Print A4 Student Handout">
                         <i data-lucide="printer" class="w-4 h-4"></i> PRINT A4 HANDOUT
                     </button>
                 </div>
@@ -918,37 +849,37 @@ van</textarea>
         </aside>
 
         <!-- MAIN DISPLAY AREA -->
-        <main class="flex-1 relative h-[50%] md:h-full bg-slate-50/40 dark:bg-slate-900/40 flex flex-col lg:flex-row overflow-hidden group transition-colors">
+        <main class="flex-1 relative h-[50%] md:h-full bg-surface-muted/40 flex flex-col lg:flex-row overflow-hidden group transition-colors">
 
             <!-- Floating Controls (Settings, Theme, Sound, Clear, Help) -->
             <div class="absolute top-3 left-3 z-20 no-print flex gap-2">
                 <button id="toggle-sidebar-btn" type="button" onclick="toggleControlPanel(false)"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white"
+                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink hover:text-ink "
                     title="Toggle Setup Panel" aria-label="Toggle setup panel">
                     <i data-lucide="settings" class="w-5 h-5"></i>
                 </button>
                 <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white">
+                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink hover:text-ink ">
                     <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
                     <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
                 </button>
                 <button id="sound-toggle" type="button" aria-pressed="true" aria-label="Toggle Sound" title="Toggle Sound"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white">
+                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink hover:text-ink ">
                     <i data-lucide="volume-2" class="w-5 h-5" id="sound-icon-on"></i>
                     <i data-lucide="volume-x" class="w-5 h-5 hidden" id="sound-icon-off"></i>
                 </button>
                 <button id="reset-board-btn" type="button"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-dark dark:hover:text-white"
+                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-ink "
                     title="Clear Colored Squares on Board" aria-label="Clear Colored Squares">
                     <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
                 </button>
                 <button id="help-btn" type="button"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-blue hover:text-dark dark:hover:text-white"
+                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-blue hover:text-ink "
                     title="How to Use Roll & Read" aria-label="How to Use">
                     <i data-lucide="help-circle" class="w-5 h-5"></i>
                 </button>
                 <button id="toggle-right-btn" type="button" onclick="toggleRightPanel(false)" aria-label="Toggle Dice Panel" title="Toggle Dice Panel"
-                    class="hidden lg:flex p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-dark dark:hover:text-white">
+                    class="hidden lg:flex p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-ink ">
                     <i data-lucide="list" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -957,7 +888,7 @@ van</textarea>
             <div class="flex-1 h-full relative flex items-center justify-center p-4 pt-14 md:pt-6 overflow-hidden">
                 <!-- Empty state -->
                 <div id="empty-state"
-                    class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 opacity-50 pointer-events-none text-center p-6">
+                    class="hidden absolute inset-0 flex flex-col items-center justify-center text-ink-muted opacity-50 pointer-events-none text-center p-6">
                     <i data-lucide="dices" class="w-16 h-16 mb-3"></i>
                     <p class="font-heading text-xl">Build a grid to start</p>
                     <p class="text-xs font-mono mt-1">Press BUILD GRID on the left.</p>
@@ -969,11 +900,11 @@ van</textarea>
                 <!-- Zoom Controls -->
                 <div class="absolute bottom-3 right-3 z-20 flex gap-2 no-print">
                     <button id="zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out"
-                        class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-1 active:shadow-none text-slate-700 dark:text-slate-200 transition-all">
+                        class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:bg-surface-muted active:translate-y-1 active:shadow-none text-ink transition-all">
                         <i data-lucide="minus" class="w-4 h-4"></i>
                     </button>
                     <button id="zoom-in" type="button" title="Zoom In" aria-label="Zoom In"
-                        class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-1 active:shadow-none text-slate-700 dark:text-slate-200 transition-all">
+                        class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:bg-surface-muted active:translate-y-1 active:shadow-none text-ink transition-all">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -981,8 +912,8 @@ van</textarea>
 
             <!-- SMARTBOARD DICE & ITEMS PANEL (Right Side) -->
             <div id="play-controls"
-                class="right-panel-hidden w-full lg:w-96 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-40 shadow-xl shrink-0 transition-all">
-                <div class="p-3 bg-pink/90 dark:bg-pink/80 border-b-[1px] border-slate-300 dark:border-slate-500/40 text-white font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
+                class="right-panel-hidden w-full lg:w-96 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-line flex flex-col z-40 shadow-xl shrink-0 transition-all">
+                <div class="p-3 bg-pink/90  border-b-[1px] border-line text-white font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
                     <div class="flex items-center gap-2">
                         <i data-lucide="dices" class="w-5 h-5"></i> DICE &amp; ITEMS
                     </div>
@@ -992,20 +923,20 @@ van</textarea>
                 </div>
 
                 <!-- Virtual Dice Roller Box (Smartboard Play) -->
-                <div id="virtual-dice-panel" class="p-3 bg-slate-50/75 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 space-y-2 shrink-0">
+                <div id="virtual-dice-panel" class="p-3 bg-surface-muted/75 border-b border-line-muted space-y-2 shrink-0">
                     <div class="flex items-center justify-center gap-3">
-                        <div id="die-1-box" class="w-12 h-12 rounded-2xl bg-white dark:bg-slate-900 border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center">
-                            <span class="font-heading text-2xl text-dark dark:text-white">?</span>
+                        <div id="die-1-box" class="w-12 h-12 rounded-2xl bg-card border-2 border-ink  shadow-hard-sm flex items-center justify-center">
+                            <span class="font-heading text-2xl text-ink">?</span>
                         </div>
-                        <div id="die-2-box" class="hidden w-12 h-12 rounded-2xl bg-white dark:bg-slate-900 border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center">
-                            <span class="font-heading text-2xl text-dark dark:text-white">?</span>
+                        <div id="die-2-box" class="hidden w-12 h-12 rounded-2xl bg-card border-2 border-ink  shadow-hard-sm flex items-center justify-center">
+                            <span class="font-heading text-2xl text-ink">?</span>
                         </div>
                         <button id="roll-dice-btn" type="button"
-                            class="flex-1 btn-chunky bg-orange text-dark py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5">
+                            class="flex-1 btn-chunky bg-orange text-ink py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5">
                             <i data-lucide="dices" class="w-4 h-4"></i> ROLL DICE
                         </button>
                     </div>
-                    <p id="roll-result-text" class="text-[10px] font-bold text-center text-slate-500 dark:text-slate-400 uppercase tracking-widest">
+                    <p id="roll-result-text" class="text-[10px] font-bold text-center text-ink-muted uppercase tracking-widest">
                         Roll or tap any square to mark
                     </p>
                 </div>
@@ -1031,43 +962,43 @@ van</textarea>
     </div>
 
     <!-- HOW TO USE / HELP MODAL -->
-    <div id="helpModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] items-center justify-center p-4 no-print">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-orange/15 flex items-center justify-between gap-3">
+    <div id="helpModal" class="hidden fixed inset-0 bg-ink/60 backdrop-blur-md z-[500] items-center justify-center p-4 no-print">
+        <div class="bg-card w-full max-w-lg rounded-[2rem] border-4 border-ink  shadow-hard-lg animate-pop-in overflow-hidden">
+            <div class="p-5 border-b-4 border-ink  bg-orange/15 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
-                        <i data-lucide="lightbulb" class="w-6 h-6 text-dark"></i>
+                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-ink shadow-hard-sm shrink-0">
+                        <i data-lucide="lightbulb" class="w-6 h-6 text-ink"></i>
                     </div>
                     <div>
-                        <h3 class="text-xl font-heading font-bold text-dark dark:text-white uppercase leading-tight">How to Use Roll &amp; Read</h3>
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Printable A4 Dice Grids &amp; Smartboard Play</p>
+                        <h3 class="text-xl font-heading font-bold text-ink uppercase leading-tight">How to Use Roll &amp; Read</h3>
+                        <p class="text-xs font-semibold text-ink-muted">Printable A4 Dice Grids &amp; Smartboard Play</p>
                     </div>
                 </div>
-                <button id="help-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center">
+                <button id="help-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-card flex items-center justify-center">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <div class="p-6 space-y-4 text-sm font-semibold text-slate-600 dark:text-slate-300 max-h-[70vh] overflow-y-auto custom-scrollbar">
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+            <div class="p-6 space-y-4 text-sm font-semibold text-ink-muted max-h-[70vh] overflow-y-auto custom-scrollbar">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-ink ">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
                         <i data-lucide="dices" class="w-4 h-4 text-blue"></i> 1. 1-Die Stack vs. 2-Dice Coordinate
                     </h4>
                     <p class="text-xs leading-relaxed">In <b>1 Die (Col 1–6)</b>, students roll one die, read or speak the lowest open square in that column, and color it. In <b>2 Dice (Coord)</b>, students roll two dice—one for the top column and one for the left row—to hunt exact squares. Set the <b>Win Goal</b> (3, 4, or 5 in a row) and it prints on the handout legend.</p>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-ink ">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
                         <i data-lucide="image" class="w-4 h-4 text-pink"></i> 2. Picture Clues &amp; Cut-Out Paper Die
                     </h4>
                     <p class="text-xs leading-relaxed">Open <b>Cell Images</b> to attach pictures (toggle <b>Picture Only</b> for A0 phonics/vocabulary), and tick <b>Include cut-out paper die net</b> if students need a foldable die printed right on the page.</p>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-ink ">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
                         <i data-lucide="monitor-play" class="w-4 h-4 text-green"></i> 3. Live Smartboard &amp; Student View
                     </h4>
                     <p class="text-xs leading-relaxed">Click <b>ROLL DICE</b> to highlight the target column or coordinate on both your board and <b>OPEN STUDENT VIEW</b>, then click any square to cycle team colors (Blue → Pink → Green → Clear).</p>
                 </div>
                 <div class="flex justify-end pt-1">
-                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It!</button>
+                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-ink">Got It!</button>
                 </div>
             </div>
         </div>
@@ -1108,10 +1039,10 @@ van</textarea>
 
     <!-- Student Toolbar -->
     <div id="player-toolbar"
-        class="no-print hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-white/95 dark:bg-slate-800/95 border-2 border-dark dark:border-slate-500 rounded-2xl shadow-hard backdrop-blur-sm">
-        <span class="font-bold text-xs uppercase tracking-widest text-slate-400">Student View</span>
-        <div class="w-px h-5 bg-slate-300 dark:bg-slate-600"></div>
-        <span id="student-roll-display" class="font-mono text-sm font-bold text-dark dark:text-white">Ready to roll!</span>
+        class="no-print hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-card/95 border-2 border-ink  rounded-2xl shadow-hard backdrop-blur-sm">
+        <span class="font-bold text-xs uppercase tracking-widest text-ink-muted">Student View</span>
+        <div class="w-px h-5 bg-line"></div>
+        <span id="student-roll-display" class="font-mono text-sm font-bold text-ink">Ready to roll!</span>
     </div>
 
     <script>
@@ -1681,12 +1612,12 @@ van</textarea>
                 if (!container) return;
                 const toast = document.createElement('div');
                 const colors = {
-                    success: 'bg-green text-dark',
+                    success: 'bg-green text-ink',
                     error: 'bg-pink text-white',
-                    info: 'bg-dark text-white',
-                    warning: 'bg-orange text-dark',
+                    info: 'bg-ink text-card',
+                    warning: 'bg-orange text-ink',
                 };
-                toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl border-2 border-dark dark:border-slate-500 shadow-hard font-heading text-xs uppercase tracking-wide flex items-center gap-2 pointer-events-auto animate-pop-in`;
+                toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl border-2 border-ink  shadow-hard font-heading text-xs uppercase tracking-wide flex items-center gap-2 pointer-events-auto animate-pop-in`;
                 toast.textContent = message;
                 container.appendChild(toast);
                 setTimeout(() => {
@@ -1847,7 +1778,7 @@ van</textarea>
             let gridEditorOpen = false;
 
             function gridInputClass() {
-                return 'w-full px-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-dark dark:text-slate-200 text-[11px] font-semibold focus:outline-none focus:border-blue';
+                return 'w-full px-2 py-1.5 bg-card border border-line rounded-lg text-ink text-[11px] font-semibold focus:outline-none focus:border-blue';
             }
 
             function makeGridInput(item) {
@@ -1897,11 +1828,11 @@ van</textarea>
             }
 
             function renderDieBoxHTML(val) {
-                if (!val) return `<span class="font-heading text-2xl text-dark dark:text-white">?</span>`;
+                if (!val) return `<span class="font-heading text-2xl text-ink">?</span>`;
                 const pips = (DIE_PIPS[val] || []).map(([px, py]) =>
                     `<circle fill="currentColor" cx="${px}" cy="${py}" r="9"/>`
                 ).join('');
-                return `<svg viewBox="0 0 100 100" class="w-8 h-8 text-dark dark:text-white">${pips}</svg>`;
+                return `<svg viewBox="0 0 100 100" class="w-8 h-8 text-ink">${pips}</svg>`;
             }
 
             function updateDiceBoxesUI() {
@@ -2318,12 +2249,9 @@ van</textarea>
 
             el.themeBtn?.addEventListener('click', () => {
                 const dark = !document.documentElement.classList.contains('dark');
-                document.documentElement.classList.toggle('dark', dark);
+                if (window.KlassKitTheme) KlassKitTheme.setDark(dark);
+                else document.documentElement.classList.toggle('dark', dark);
                 el.themeBtn?.setAttribute('aria-pressed', String(dark));
-                try {
-                    localStorage.setItem('theme_roll-and-read', dark ? 'dark' : 'light');
-                    localStorage.setItem('klasskit-theme', dark ? 'dark' : 'light');
-                } catch (e) { /* ignore */ }
                 Sound.click();
             });
             el.soundToggle?.addEventListener('click', () => Sound.toggleMute());
@@ -2558,8 +2486,8 @@ much`,
                     if (window.lucide) window.lucide.createIcons();
 
                     const loadingEl = document.createElement('div');
-                    loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-white/95 dark:bg-slate-800/95 border-2 border-dark dark:border-slate-500 rounded-full shadow-hard-sm backdrop-blur-sm';
-                    loadingEl.innerHTML = `<svg class="w-4 h-4 animate-spin text-blue" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-bold text-xs text-slate-600 dark:text-slate-200 uppercase tracking-widest">Connecting...</span>`;
+                    loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-card/95 border-2 border-ink  rounded-full shadow-hard-sm backdrop-blur-sm';
+                    loadingEl.innerHTML = `<svg class="w-4 h-4 animate-spin text-blue" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-bold text-xs text-ink-muted uppercase tracking-widest">Connecting...</span>`;
                     document.body.appendChild(loadingEl);
                     window._playerLoadingEl = loadingEl;
                     const ping = () => bc?.postMessage({ type: 'player-ready' });

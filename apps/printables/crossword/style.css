@@ -1,25 +1,8 @@
         :root {
-            --bg-primary: #f8fafc;
-            --bg-secondary: rgba(255, 255, 255, 0.88);
-            --text-primary: #0f172a;
-            --text-secondary: #64748b;
-            --border-primary: #1e293b;
-            --border-secondary: rgba(148, 163, 184, 0.7);
-            --accent-blue: #1ea7fd;
-            --accent-pink: #ff4785;
-            --accent-green: #00d063;
-            --accent-orange: #ff7e33;
-            --shadow-color: rgba(15, 23, 42, 0.16);
-        }
-
-        .dark {
-            --bg-primary: #020617;
-            --bg-secondary: rgba(15, 23, 42, 0.85);
-            --text-primary: #e2e8f0;
-            --text-secondary: #94a3b8;
-            --border-primary: #64748b;
-            --border-secondary: rgba(100, 116, 139, 0.45);
-            --shadow-color: #000000;
+            --accent-blue: var(--color-blue);
+            --accent-pink: var(--color-pink);
+            --accent-green: var(--color-green);
+            --accent-orange: var(--color-orange);
         }
 
         body {
@@ -31,7 +14,7 @@
         }
 
         :focus-visible {
-            outline: 3px solid #1ea7fd;
+            outline: 3px solid var(--color-blue);
             outline-offset: 2px;
         }
 
@@ -43,21 +26,15 @@
         }
 
         .game-console {
-            background: rgba(255, 255, 255, 0.72);
+            background: var(--bg-secondary);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border: 2px solid var(--border-secondary);
             border-radius: 1.5rem;
-            box-shadow: 6px 6px 0px var(--shadow-color);
+            box-shadow: var(--shadow-hard-md);
             display: flex;
             overflow: hidden;
             transition: all 0.3s ease;
-        }
-
-        .dark .game-console {
-            background: rgba(15, 23, 42, 0.82);
-            border-color: var(--border-primary);
-            box-shadow: 6px 6px 0px var(--shadow-color);
         }
 
         :where(.btn-chunky) {
@@ -65,7 +42,7 @@
             transform: translateY(0);
             position: relative;
             border: 1px solid var(--border-secondary);
-            box-shadow: 4px 4px 0 var(--shadow-color);
+            box-shadow: var(--shadow-hard-sm);
         }
 
         .btn-chunky {
@@ -75,20 +52,15 @@
             letter-spacing: 0.05em;
         }
 
-        :where(.dark .btn-chunky) {
-            border-color: var(--border-primary);
-            box-shadow: 4px 4px 0 var(--shadow-color);
-        }
-
         .btn-chunky:hover:not(:disabled) {
             transform: translate(-2px, -2px);
-            box-shadow: 6px 6px 0 var(--shadow-color);
+            box-shadow: var(--shadow-hard-md);
             filter: brightness(105%);
         }
 
         .btn-chunky:active:not(:disabled) {
             transform: translate(2px, 2px);
-            box-shadow: 2px 2px 0 var(--shadow-color) !important;
+            box-shadow: var(--shadow-hard-sm) !important;
         }
 
         /* --- CROSSWORD GRID STYLES --- */
@@ -128,7 +100,7 @@
 
         .cw-cell.filled:hover {
             transform: translateY(-2px);
-            box-shadow: 6px 6px 0px var(--shadow-color);
+            box-shadow: var(--shadow-hard-md);
         }
 
         /* Focused Cell */
@@ -137,26 +109,22 @@
             border-color: var(--accent-blue) !important;
             transform: scale(1.15) !important;
             z-index: 10;
-            box-shadow: 8px 8px 0px var(--shadow-color);
+            box-shadow: var(--shadow-lg);
         }
 
         .cw-cell.cell-focused input {
-            color: white;
+            color: var(--on-blue);
         }
 
         .cw-cell.cell-focused .cw-number {
-            color: rgba(255, 255, 255, 0.7);
+            color: color-mix(in srgb, var(--on-blue) 70%, transparent);
         }
 
         /* Highlighted Word (Related to focus) */
         .cw-cell.word-highlight:not(.cell-focused) {
-            background: rgba(30, 167, 253, 0.18) !important;
+            background: color-mix(in srgb, var(--accent-blue) 18%, transparent) !important;
             transform: scale(1.04);
             z-index: 5;
-        }
-
-        .dark .cw-cell.word-highlight:not(.cell-focused) {
-            background: rgba(30, 167, 253, 0.32) !important;
         }
 
         /* Locked/Correct Cell */
@@ -164,11 +132,11 @@
             background: var(--accent-green) !important;
             border-color: var(--accent-green) !important;
             transform: scale(1) !important;
-            box-shadow: 2px 2px 0px var(--shadow-color) !important;
+            box-shadow: var(--shadow-hard-sm) !important;
         }
 
         .cw-cell.locked input {
-            color: #00442a;
+            color: var(--on-green);
             pointer-events: none;
         }
 
@@ -185,7 +153,7 @@
             background: transparent;
             border: none;
             text-align: center;
-            color: #1e293b;
+            color: var(--ink-primary);
             font-family: 'JetBrains Mono', monospace;
             font-size: 1.5rem;
             font-weight: 800;
@@ -196,23 +164,15 @@
             caret-color: transparent;
         }
 
-        .dark .cw-cell input {
-            color: #f1f5f9;
-        }
-
         .cw-number {
             position: absolute;
             top: 2px;
             left: 4px;
             font-size: 0.7rem;
-            color: #334155;
+            color: var(--ink-muted);
             font-family: 'Nunito', sans-serif;
             font-weight: 800;
             pointer-events: none;
-        }
-
-        .dark .cw-number {
-            color: #cbd5e1;
         }
 
         /* --- CLUE LIST STYLES --- */
@@ -224,11 +184,7 @@
             font-size: 0.9rem;
             margin-bottom: 4px;
             transition: all 0.2s;
-            color: #334155;
-        }
-
-        .dark .clue-item {
-            color: #cbd5e1;
+            color: var(--ink-muted);
         }
 
         .clue-item:hover {
@@ -237,9 +193,9 @@
 
         .clue-item.active {
             background: var(--accent-blue);
-            color: white;
+            color: var(--on-blue);
             border: 2px solid var(--border-primary);
-            box-shadow: 4px 4px 0px var(--shadow-color);
+            box-shadow: var(--shadow-hard-sm);
             font-weight: bold;
             transform: translateX(4px);
         }
@@ -267,18 +223,14 @@
         }
 
         .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: rgba(203, 213, 225, 0.6);
+            background: var(--border-secondary);
             border-radius: 10px;
             border: 2px solid transparent;
             background-clip: content-box;
         }
 
-        .dark .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.2);
-        }
-
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: rgba(148, 163, 184, 0.8);
+            background: var(--border-ink);
         }
 
         /* Presets collapsible section */
@@ -323,6 +275,38 @@
             }
         }
 
+        /* Pin paper values inside #print-area so the sheet looks identical
+           in the on-screen worksheet preview and in print, regardless of theme */
+        #print-area {
+            --bg-primary: #ffffff;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f8fafc;
+            --bg-canvas: #ffffff;
+            --bg-surface: #ffffff;
+            --surface-card: #ffffff;
+            --ink-primary: #1e293b;
+            --ink-muted: #64748b;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-tertiary: #94a3b8;
+            --border-ink: #1e293b;
+            --border-primary: #1e293b;
+            --border-secondary: #cbd5e1;
+            --color-blue: #1ea7fd;
+            --color-pink: #ff4785;
+            --color-green: #00d063;
+            --color-orange: #ff7e33;
+            --blue-ink: #0c4a6e;
+            --pink-ink: #9d174d;
+            --green-ink: #14532d;
+            --orange-ink: #7c2d12;
+            --on-blue: #ffffff;
+            --on-pink: #ffffff;
+            --on-green: #ffffff;
+            --on-orange: #ffffff;
+            --shadow-color: #cbd5e1;
+        }
+
         /* --- PRINT STYLES --- */
         @page {
             size: A4 portrait;
@@ -339,7 +323,7 @@
                 height: auto !important;
                 background: #ffffff !important;
                 background-image: none !important;
-                color: #1e293b !important;
+                color: var(--ink-primary) !important;
                 padding: 0 !important;
                 margin: 0 !important;
                 overflow: visible !important;
@@ -364,8 +348,8 @@
                 padding: 13mm 14mm 14mm !important;
                 margin: 0 auto !important;
                 box-sizing: border-box !important;
-                color: #1e293b !important;
-                background: #ffffff !important;
+                color: var(--ink-primary) !important;
+                background: var(--bg-surface) !important;
                 font-family: 'Nunito', sans-serif !important;
             }
 
@@ -408,10 +392,10 @@
                 box-sizing: border-box;
                 margin: 3.5mm 0 4mm;
                 padding: 3.5mm 4.5mm;
-                border: 1.5px solid #cbd5e1;
+                border: 1.5px solid var(--border-secondary);
                 border-radius: 12px;
-                background-color: #f8fafc !important;
-                background-image: radial-gradient(#cbd5e1 0.65px, transparent 0.65px) !important;
+                background-color: var(--bg-tertiary) !important;
+                background-image: radial-gradient(var(--border-secondary) 0.65px, transparent 0.65px) !important;
                 background-size: 4.5mm 4.5mm !important;
                 break-inside: avoid;
                 page-break-inside: avoid;
@@ -420,9 +404,9 @@
             }
 
             #print-area.print-answer-key .cw-print-stage {
-                border-color: #f9a8d4;
-                background-color: #fffafb !important;
-                background-image: radial-gradient(#f5c2d7 0.65px, transparent 0.65px) !important;
+                border-color: var(--color-pink);
+                background-color: var(--bg-surface) !important;
+                background-image: radial-gradient(var(--color-pink) 0.65px, transparent 0.65px) !important;
             }
 
             .print-separate-pages .cw-print-stage {
@@ -477,7 +461,7 @@
                 justify-content: space-between;
                 align-items: flex-end;
                 gap: 14px;
-                border-bottom: 3px solid #1e293b;
+                border-bottom: 3px solid var(--ink-primary);
                 padding-bottom: 6px;
                 margin-bottom: 12px;
             }
@@ -496,7 +480,7 @@
                 text-transform: uppercase;
                 letter-spacing: 0.02em;
                 line-height: 1.05;
-                color: #1e293b;
+                color: var(--ink-primary);
             }
 
             .cw-print-page2-sub {
@@ -505,7 +489,7 @@
                 font-size: 0.72rem;
                 text-transform: uppercase;
                 letter-spacing: 0.06em;
-                color: #475569;
+                color: var(--ink-muted);
             }
 
             .cw-page2-name-line {
@@ -516,12 +500,12 @@
                 font-family: 'Nunito', sans-serif;
                 font-size: 0.85rem;
                 font-weight: 800;
-                color: #1e293b;
+                color: var(--ink-primary);
             }
 
             .cw-page2-name-line .kk-line {
                 flex: 1 1 auto;
-                border-bottom: 2px solid #1e293b;
+                border-bottom: 2px solid var(--ink-primary);
                 height: 1em;
             }
 
@@ -538,11 +522,11 @@
             }
 
             .cw-clue-card {
-                border: 2px solid #1e293b;
+                border: 2px solid var(--ink-primary);
                 border-radius: 10px;
                 padding: 8px 10px 9px;
-                background: #ffffff;
-                box-shadow: 2.5px 2.5px 0 #cbd5e1;
+                background: var(--bg-surface);
+                box-shadow: 2.5px 2.5px 0 var(--border-secondary);
             }
 
             .cw-clue-card-head {
@@ -555,10 +539,10 @@
                 font-weight: 700;
                 text-transform: uppercase;
                 letter-spacing: 0.05em;
-                color: #1e293b;
+                color: var(--ink-primary);
                 padding: 3.5px 8px;
                 border-radius: 6px;
-                border: 1.5px solid #1e293b;
+                border: 1.5px solid var(--ink-primary);
                 margin-bottom: 6px;
                 break-after: avoid;
                 page-break-after: avoid;
@@ -585,12 +569,12 @@
                 padding: 1px 6px;
                 border-radius: 999px;
                 background: rgba(255, 255, 255, 0.78);
-                border: 1px solid #1e293b;
+                border: 1px solid var(--ink-primary);
                 line-height: 1.2;
             }
 
-            .cw-head-across { background: #e0f2fe; }
-            .cw-head-down { background: #ffe4ee; }
+            .cw-head-across { background: color-mix(in srgb, var(--color-blue) 14%, var(--bg-surface)); }
+            .cw-head-down { background: color-mix(in srgb, var(--color-pink) 14%, var(--bg-surface)); }
 
             .print-clue {
                 display: flex;
@@ -601,8 +585,8 @@
                 line-height: 1.38 !important;
                 padding-bottom: 3.5px;
                 margin-bottom: 3.5px;
-                border-bottom: 0.75px dotted #e2e8f0;
-                color: #1e293b !important;
+                border-bottom: 0.75px dotted var(--border-secondary);
+                color: var(--ink-primary) !important;
                 break-inside: avoid;
                 page-break-inside: avoid;
             }
@@ -618,7 +602,7 @@
                 text-align: right;
                 font-weight: 800;
                 font-variant-numeric: tabular-nums;
-                color: #0f172a;
+                color: var(--ink-primary);
                 flex-shrink: 0;
             }
 
@@ -637,14 +621,14 @@
                 margin-top: 2px;
                 margin-bottom: 2px;
                 border-radius: 4px;
-                border: 1px solid #cbd5e1;
-                background: #ffffff;
+                border: 1px solid var(--border-secondary);
+                background: var(--bg-surface);
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
 
             .print-clue-len {
-                color: #64748b;
+                color: var(--ink-muted);
                 font-weight: 700;
                 font-size: 7.8pt;
                 white-space: nowrap;
@@ -662,9 +646,9 @@
                 font-weight: 700;
                 letter-spacing: 0.04em;
                 text-transform: uppercase;
-                color: #9d174d;
-                background: #fce7f3;
-                border: 1px solid #f9a8d4;
+                color: var(--pink-ink);
+                background: color-mix(in srgb, var(--color-pink) 14%, var(--bg-surface));
+                border: 1px solid color-mix(in srgb, var(--color-pink) 40%, var(--border-secondary));
                 border-radius: 4px;
                 padding: 0 4.5px;
                 margin-left: 5px;
@@ -762,7 +746,7 @@
                 justify-content: space-between;
                 align-items: flex-end;
                 gap: 12px;
-                border-bottom: 3px solid #1e293b;
+                border-bottom: 3px solid var(--ink-primary);
                 padding-bottom: 6px;
                 margin-bottom: 10px;
             }
@@ -770,14 +754,14 @@
                 font-family: 'Fredoka', sans-serif;
                 font-size: 15pt;
                 font-weight: 700;
-                color: #0f172a;
+                color: var(--ink-primary);
                 margin: 0;
                 line-height: 1.1;
             }
             .cw-custom-sub {
                 font-size: 8.5pt;
                 font-weight: 700;
-                color: #475569;
+                color: var(--ink-muted);
                 margin: 2px 0 0;
             }
             .cw-custom-count {
@@ -785,9 +769,9 @@
                 font-size: 9pt;
                 font-weight: 700;
                 padding: 2px 8px;
-                border: 1.5px solid #1e293b;
+                border: 1.5px solid var(--ink-primary);
                 border-radius: 999px;
-                background: #f1f5f9;
+                background: var(--bg-tertiary);
                 white-space: nowrap;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
@@ -806,16 +790,16 @@
                 font-size: 8.5pt;
                 padding: 1.5px 7px;
                 border-radius: 6px;
-                border: 1.5px solid #1e293b;
+                border: 1.5px solid var(--ink-primary);
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
-            .cw-custom-badge.is-across { background: #e0f2fe; color: #0c4a6e; }
-            .cw-custom-badge.is-down { background: #ffe4ee; color: #881337; }
+            .cw-custom-badge.is-across { background: color-mix(in srgb, var(--color-blue) 14%, var(--bg-surface)); color: var(--blue-ink); }
+            .cw-custom-badge.is-down { background: color-mix(in srgb, var(--color-pink) 14%, var(--bg-surface)); color: var(--pink-ink); }
             .cw-custom-len {
                 font-size: 8.5pt;
                 font-weight: 800;
-                color: #64748b;
+                color: var(--ink-muted);
             }
             .cw-custom-ans {
                 font-family: 'Fredoka', sans-serif;
@@ -824,16 +808,16 @@
                 text-transform: uppercase;
                 padding: 1px 6px;
                 border-radius: 4px;
-                background: #dcfce7;
-                border: 1px solid #16a34a;
-                color: #14532d;
+                background: color-mix(in srgb, var(--color-green) 16%, var(--bg-surface));
+                border: 1px solid var(--color-green);
+                color: var(--green-ink);
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
             .cw-custom-text {
                 font-family: 'Nunito', sans-serif;
                 font-weight: 800;
-                color: #0f172a;
+                color: var(--ink-primary);
                 line-height: 1.3;
             }
             .cw-custom-img {
@@ -846,8 +830,8 @@
                 margin-top: 4px;
                 margin-bottom: 4px;
                 border-radius: 6px;
-                border: 1.5px solid #cbd5e1;
-                background: #ffffff;
+                border: 1.5px solid var(--border-secondary);
+                background: var(--bg-surface);
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
@@ -863,15 +847,15 @@
             .cw-grass-sheet {
                 display: flex;
                 align-items: stretch;
-                border: 2.5px solid #1e293b;
+                border: 2.5px solid var(--ink-primary);
                 border-radius: 8px;
                 overflow: hidden;
             }
             .cw-grass-spine {
                 width: 16mm;
                 flex-shrink: 0;
-                background: #f1f5f9;
-                border-right: 2.5px solid #1e293b;
+                background: var(--bg-tertiary);
+                border-right: 2.5px solid var(--ink-primary);
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -887,7 +871,7 @@
                 font-size: 12pt;
                 text-transform: uppercase;
                 letter-spacing: 0.08em;
-                color: #1e293b;
+                color: var(--ink-primary);
             }
             .cw-grass-strips {
                 flex: 1;
@@ -905,15 +889,15 @@
             }
             .cw-grass-cut-line {
                 position: relative;
-                border-top: 2px dashed #475569;
+                border-top: 2px dashed var(--ink-muted);
                 margin: -8px -12px 8px;
                 height: 0;
             }
             .cw-cut-scissor {
                 width: 14px;
                 height: 14px;
-                color: #475569;
-                background: #ffffff;
+                color: var(--ink-muted);
+                background: var(--bg-surface);
             }
             .cw-grass-cut-line .cw-cut-scissor {
                 position: absolute;
@@ -934,10 +918,10 @@
             }
             .cw-cut-card {
                 position: relative;
-                border: 2px dashed #334155;
+                border: 2px dashed var(--ink-muted);
                 border-radius: 10px;
                 padding: 10px 12px;
-                background: #ffffff;
+                background: var(--bg-surface);
                 break-inside: avoid;
                 page-break-inside: avoid;
             }
@@ -945,7 +929,7 @@
                 position: absolute;
                 top: -8px;
                 right: 10px;
-                background: #ffffff;
+                background: var(--bg-surface);
                 padding: 0 3px;
                 display: inline-flex;
             }
@@ -958,7 +942,7 @@
             }
             .cw-large-row {
                 padding: 6px 8px;
-                border-bottom: 1.5px dotted #cbd5e1;
+                border-bottom: 1.5px dotted var(--border-secondary);
                 break-inside: avoid;
                 page-break-inside: avoid;
             }
@@ -976,8 +960,8 @@
                 padding: 13mm 14mm 14mm !important;
                 margin: 0 auto !important;
                 box-sizing: border-box !important;
-                color: #1e293b !important;
-                background: #ffffff !important;
+                color: var(--ink-primary) !important;
+                background: var(--bg-surface) !important;
                 font-family: 'Nunito', sans-serif !important;
             }
 .kk-sheet-screen .cw-print-page1 {
@@ -1014,10 +998,10 @@
                 box-sizing: border-box;
                 margin: 3.5mm 0 4mm;
                 padding: 3.5mm 4.5mm;
-                border: 1.5px solid #cbd5e1;
+                border: 1.5px solid var(--border-secondary);
                 border-radius: 12px;
-                background-color: #f8fafc !important;
-                background-image: radial-gradient(#cbd5e1 0.65px, transparent 0.65px) !important;
+                background-color: var(--bg-tertiary) !important;
+                background-image: radial-gradient(var(--border-secondary) 0.65px, transparent 0.65px) !important;
                 background-size: 4.5mm 4.5mm !important;
                 break-inside: avoid;
                 page-break-inside: avoid;
@@ -1025,9 +1009,9 @@
                 print-color-adjust: exact !important;
             }
 .kk-sheet-screen #print-area.print-answer-key .cw-print-stage {
-                border-color: #f9a8d4;
-                background-color: #fffafb !important;
-                background-image: radial-gradient(#f5c2d7 0.65px, transparent 0.65px) !important;
+                border-color: color-mix(in srgb, var(--color-pink) 40%, var(--border-secondary));
+                background-color: color-mix(in srgb, var(--color-pink) 5%, var(--bg-surface)) !important;
+                background-image: radial-gradient(color-mix(in srgb, var(--color-pink) 30%, var(--border-secondary)) 0.65px, transparent 0.65px) !important;
             }
 .kk-sheet-screen .print-separate-pages .cw-print-stage {
                 flex: 1 1 auto;
@@ -1074,7 +1058,7 @@
                 justify-content: space-between;
                 align-items: flex-end;
                 gap: 14px;
-                border-bottom: 3px solid #1e293b;
+                border-bottom: 3px solid var(--ink-primary);
                 padding-bottom: 6px;
                 margin-bottom: 12px;
             }
@@ -1091,7 +1075,7 @@
                 text-transform: uppercase;
                 letter-spacing: 0.02em;
                 line-height: 1.05;
-                color: #1e293b;
+                color: var(--ink-primary);
             }
 .kk-sheet-screen .cw-print-page2-sub {
                 font-family: 'Nunito', sans-serif;
@@ -1099,7 +1083,7 @@
                 font-size: 0.72rem;
                 text-transform: uppercase;
                 letter-spacing: 0.06em;
-                color: #475569;
+                color: var(--ink-muted);
             }
 .kk-sheet-screen .cw-page2-name-line {
                 display: flex;
@@ -1109,11 +1093,11 @@
                 font-family: 'Nunito', sans-serif;
                 font-size: 0.85rem;
                 font-weight: 800;
-                color: #1e293b;
+                color: var(--ink-primary);
             }
 .kk-sheet-screen .cw-page2-name-line .kk-line {
                 flex: 1 1 auto;
-                border-bottom: 2px solid #1e293b;
+                border-bottom: 2px solid var(--ink-primary);
                 height: 1em;
             }
 .kk-sheet-screen #print-area.print-answer-key .cw-page2-name-line {
@@ -1127,11 +1111,11 @@
                 align-items: start;
             }
 .kk-sheet-screen .cw-clue-card {
-                border: 2px solid #1e293b;
+                border: 2px solid var(--ink-primary);
                 border-radius: 10px;
                 padding: 8px 10px 9px;
-                background: #ffffff;
-                box-shadow: 2.5px 2.5px 0 #cbd5e1;
+                background: var(--bg-surface);
+                box-shadow: 2.5px 2.5px 0 var(--border-secondary);
             }
 .kk-sheet-screen .cw-clue-card-head {
                 display: flex;
@@ -1143,10 +1127,10 @@
                 font-weight: 700;
                 text-transform: uppercase;
                 letter-spacing: 0.05em;
-                color: #1e293b;
+                color: var(--ink-primary);
                 padding: 3.5px 8px;
                 border-radius: 6px;
-                border: 1.5px solid #1e293b;
+                border: 1.5px solid var(--ink-primary);
                 margin-bottom: 6px;
                 break-after: avoid;
                 page-break-after: avoid;
@@ -1169,12 +1153,12 @@
                 font-weight: 800;
                 padding: 1px 6px;
                 border-radius: 999px;
-                background: rgba(255, 255, 255, 0.78);
-                border: 1px solid #1e293b;
+                background: color-mix(in srgb, var(--bg-surface) 78%, transparent);
+                border: 1px solid var(--ink-primary);
                 line-height: 1.2;
             }
-.kk-sheet-screen .cw-head-across { background: #e0f2fe; }
-.kk-sheet-screen .cw-head-down { background: #ffe4ee; }
+.kk-sheet-screen .cw-head-across { background: color-mix(in srgb, var(--color-blue) 14%, var(--bg-surface)); }
+.kk-sheet-screen .cw-head-down { background: color-mix(in srgb, var(--color-pink) 14%, var(--bg-surface)); }
 .kk-sheet-screen .print-clue {
                 display: flex;
                 align-items: flex-start;
@@ -1184,8 +1168,8 @@
                 line-height: 1.38 !important;
                 padding-bottom: 3.5px;
                 margin-bottom: 3.5px;
-                border-bottom: 0.75px dotted #e2e8f0;
-                color: #1e293b !important;
+                border-bottom: 0.75px dotted var(--border-secondary);
+                color: var(--ink-primary) !important;
                 break-inside: avoid;
                 page-break-inside: avoid;
             }
@@ -1199,7 +1183,7 @@
                 text-align: right;
                 font-weight: 800;
                 font-variant-numeric: tabular-nums;
-                color: #0f172a;
+                color: var(--ink-primary);
                 flex-shrink: 0;
             }
 .kk-sheet-screen .print-clue-body {
@@ -1216,13 +1200,13 @@
                 margin-top: 2px;
                 margin-bottom: 2px;
                 border-radius: 4px;
-                border: 1px solid #cbd5e1;
-                background: #ffffff;
+                border: 1px solid var(--border-secondary);
+                background: var(--bg-surface);
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
 .kk-sheet-screen .print-clue-len {
-                color: #64748b;
+                color: var(--ink-muted);
                 font-weight: 700;
                 font-size: 7.8pt;
                 white-space: nowrap;
@@ -1238,9 +1222,9 @@
                 font-weight: 700;
                 letter-spacing: 0.04em;
                 text-transform: uppercase;
-                color: #9d174d;
-                background: #fce7f3;
-                border: 1px solid #f9a8d4;
+                color: var(--pink-ink);
+                background: color-mix(in srgb, var(--color-pink) 14%, var(--bg-surface));
+                border: 1px solid color-mix(in srgb, var(--color-pink) 40%, var(--border-secondary));
                 border-radius: 4px;
                 padding: 0 4.5px;
                 margin-left: 5px;
@@ -1332,7 +1316,7 @@
                 justify-content: space-between;
                 align-items: flex-end;
                 gap: 12px;
-                border-bottom: 3px solid #1e293b;
+                border-bottom: 3px solid var(--ink-primary);
                 padding-bottom: 6px;
                 margin-bottom: 10px;
             }
@@ -1340,14 +1324,14 @@
                 font-family: 'Fredoka', sans-serif;
                 font-size: 15pt;
                 font-weight: 700;
-                color: #0f172a;
+                color: var(--ink-primary);
                 margin: 0;
                 line-height: 1.1;
             }
 .kk-sheet-screen .cw-custom-sub {
                 font-size: 8.5pt;
                 font-weight: 700;
-                color: #475569;
+                color: var(--ink-muted);
                 margin: 2px 0 0;
             }
 .kk-sheet-screen .cw-custom-count {
@@ -1355,9 +1339,9 @@
                 font-size: 9pt;
                 font-weight: 700;
                 padding: 2px 8px;
-                border: 1.5px solid #1e293b;
+                border: 1.5px solid var(--ink-primary);
                 border-radius: 999px;
-                background: #f1f5f9;
+                background: var(--bg-tertiary);
                 white-space: nowrap;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
@@ -1375,16 +1359,16 @@
                 font-size: 8.5pt;
                 padding: 1.5px 7px;
                 border-radius: 6px;
-                border: 1.5px solid #1e293b;
+                border: 1.5px solid var(--ink-primary);
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
-.kk-sheet-screen .cw-custom-badge.is-across { background: #e0f2fe; color: #0c4a6e; }
-.kk-sheet-screen .cw-custom-badge.is-down { background: #ffe4ee; color: #881337; }
+.kk-sheet-screen .cw-custom-badge.is-across { background: color-mix(in srgb, var(--color-blue) 14%, var(--bg-surface)); color: var(--blue-ink); }
+.kk-sheet-screen .cw-custom-badge.is-down { background: color-mix(in srgb, var(--color-pink) 14%, var(--bg-surface)); color: var(--pink-ink); }
 .kk-sheet-screen .cw-custom-len {
                 font-size: 8.5pt;
                 font-weight: 800;
-                color: #64748b;
+                color: var(--ink-muted);
             }
 .kk-sheet-screen .cw-custom-ans {
                 font-family: 'Fredoka', sans-serif;
@@ -1393,16 +1377,16 @@
                 text-transform: uppercase;
                 padding: 1px 6px;
                 border-radius: 4px;
-                background: #dcfce7;
-                border: 1px solid #16a34a;
-                color: #14532d;
+                background: color-mix(in srgb, var(--color-green) 16%, var(--bg-surface));
+                border: 1px solid var(--color-green);
+                color: var(--green-ink);
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
 .kk-sheet-screen .cw-custom-text {
                 font-family: 'Nunito', sans-serif;
                 font-weight: 800;
-                color: #0f172a;
+                color: var(--ink-primary);
                 line-height: 1.3;
             }
 .kk-sheet-screen .cw-custom-img {
@@ -1415,8 +1399,8 @@
                 margin-top: 4px;
                 margin-bottom: 4px;
                 border-radius: 6px;
-                border: 1.5px solid #cbd5e1;
-                background: #ffffff;
+                border: 1.5px solid var(--border-secondary);
+                background: var(--bg-surface);
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
@@ -1428,15 +1412,15 @@
 .kk-sheet-screen .cw-grass-sheet {
                 display: flex;
                 align-items: stretch;
-                border: 2.5px solid #1e293b;
+                border: 2.5px solid var(--ink-primary);
                 border-radius: 8px;
                 overflow: hidden;
             }
 .kk-sheet-screen .cw-grass-spine {
                 width: 16mm;
                 flex-shrink: 0;
-                background: #f1f5f9;
-                border-right: 2.5px solid #1e293b;
+                background: var(--bg-tertiary);
+                border-right: 2.5px solid var(--ink-primary);
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -1452,7 +1436,7 @@
                 font-size: 12pt;
                 text-transform: uppercase;
                 letter-spacing: 0.08em;
-                color: #1e293b;
+                color: var(--ink-primary);
             }
 .kk-sheet-screen .cw-grass-strips {
                 flex: 1;
@@ -1470,15 +1454,15 @@
             }
 .kk-sheet-screen .cw-grass-cut-line {
                 position: relative;
-                border-top: 2px dashed #475569;
+                border-top: 2px dashed var(--ink-muted);
                 margin: -8px -12px 8px;
                 height: 0;
             }
 .kk-sheet-screen .cw-cut-scissor {
                 width: 14px;
                 height: 14px;
-                color: #475569;
-                background: #ffffff;
+                color: var(--ink-muted);
+                background: var(--bg-surface);
             }
 .kk-sheet-screen .cw-grass-cut-line .cw-cut-scissor {
                 position: absolute;
@@ -1497,10 +1481,10 @@
             }
 .kk-sheet-screen .cw-cut-card {
                 position: relative;
-                border: 2px dashed #334155;
+                border: 2px dashed var(--ink-muted);
                 border-radius: 10px;
                 padding: 10px 12px;
-                background: #ffffff;
+                background: var(--bg-surface);
                 break-inside: avoid;
                 page-break-inside: avoid;
             }
@@ -1508,7 +1492,7 @@
                 position: absolute;
                 top: -8px;
                 right: 10px;
-                background: #ffffff;
+                background: var(--bg-surface);
                 padding: 0 3px;
                 display: inline-flex;
             }
@@ -1519,7 +1503,7 @@
             }
 .kk-sheet-screen .cw-large-row {
                 padding: 6px 8px;
-                border-bottom: 1.5px dotted #cbd5e1;
+                border-bottom: 1.5px dotted var(--border-secondary);
                 break-inside: avoid;
                 page-break-inside: avoid;
             }
@@ -1532,9 +1516,9 @@
     gap: 0.4rem;
     padding: 0.45rem 0.75rem;
     border-radius: 0.75rem;
-    border: 2px solid #cbd5e1;
-    background: rgba(255, 255, 255, 0.75);
-    color: #475569;
+    border: 2px solid var(--border-secondary);
+    background: color-mix(in srgb, var(--bg-surface) 75%, transparent);
+    color: var(--ink-muted);
     font-family: 'Fredoka', sans-serif;
     font-weight: 700;
     font-size: 0.72rem;
@@ -1543,31 +1527,26 @@
     cursor: pointer;
     transition: all 0.15s ease;
 }
-.dark .cw-tab {
-    background: rgba(30, 41, 59, 0.75);
-    border-color: rgba(100, 116, 139, 0.55);
-    color: #cbd5e1;
-}
 .cw-tab.active {
-    background: #1ea7fd;
-    color: #ffffff;
-    border-color: #1e293b;
-    box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.18);
+    background: var(--color-blue);
+    color: var(--on-blue);
+    border-color: var(--border-ink);
+    box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink-primary) 18%, transparent);
 }
 
 .cw-print-word-bank {
     margin-top: 6px;
     padding: 6px 10px;
-    border: 2px solid #1e293b;
+    border: 2px solid var(--ink-primary);
     border-radius: 8px;
-    background: #f8fafc;
+    background: var(--bg-tertiary);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 8px;
     font-family: 'Fredoka', sans-serif;
     font-size: 8.8pt;
-    color: #1e293b;
+    color: var(--ink-primary);
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
 }
@@ -1579,13 +1558,13 @@
     text-transform: uppercase;
     font-size: 7.8pt;
     letter-spacing: 0.06em;
-    color: #475569;
+    color: var(--ink-muted);
     margin-right: 2px;
 }
 .cw-print-bank-chip {
     font-weight: 700;
     padding: 1px 6px;
     border-radius: 4px;
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
+    border: 1px solid var(--border-secondary);
+    background: var(--bg-surface);
 }

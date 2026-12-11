@@ -536,6 +536,17 @@
     return valid;
   }
 
+  function migrateLegacyTheme(migrateKey) {
+    if (!migrateKey) return;
+    if (readStored('theme_hub')) return;
+    var legacy = readStored(migrateKey);
+    if (legacy === 'dark' || legacy === 'light') {
+      writeStored('theme_hub', legacy);
+    }
+  }
+
+  migrateLegacyTheme(scriptEl ? scriptEl.getAttribute('data-migrate-theme') : null);
+
   var initialDark = applyMode(undefined, true);
   var initialTheme = applyColorTheme(undefined, true);
   updateFaviconAndMeta(initialTheme, initialDark);
