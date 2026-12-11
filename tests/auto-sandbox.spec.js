@@ -102,6 +102,7 @@ test.describe('Public App Auto-Sandbox & Auth Guard Classification', () => {
     await expect(page.locator('#controls')).toBeVisible();
     await page.fill('#word-input', 'APPLE\nBANANA\nCHERRY');
     await page.click('#generate-btn');
+    await page.click('#view-switch [data-view="game"]');
     await expect(page.locator('#word-grid .grid-cell').first()).toBeVisible();
 
     // Standalone navigation bar visible

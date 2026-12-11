@@ -345,16 +345,12 @@
     align-items: center;
     gap: 0.25rem;
     padding: 0.25rem;
-    background: rgba(255, 255, 255, 0.92);
+    background: rgb(var(--surface-card-rgb) / 0.92);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border: 2px solid #1e293b;
+    border: 2px solid var(--border-primary);
     border-radius: 1rem;
-    box-shadow: 4px 4px 0 rgba(15, 23, 42, 0.16);
-}
-.dark #view-switch {
-    background: rgba(15, 23, 42, 0.9);
-    border-color: #64748b;
+    box-shadow: 4px 4px 0 var(--shadow-color);
 }
 #view-switch .vs-btn {
     display: inline-flex;
@@ -368,21 +364,32 @@
     font-size: 0.72rem;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: #64748b;
+    color: var(--text-secondary);
     background: transparent;
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
 }
-#view-switch .vs-btn:hover { color: #1e293b; }
-.dark #view-switch .vs-btn:hover { color: #e2e8f0; }
+#view-switch .vs-btn:hover { color: var(--text-primary); }
 #view-switch .vs-btn.is-active {
-    background: #1ea7fd;
-    color: #ffffff;
-    border-color: #1e293b;
-    box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.16);
+    background: var(--color-blue);
+    color: var(--on-blue);
+    border-color: var(--border-primary);
+    box-shadow: 2px 2px 0 var(--shadow-color);
 }
 #view-switch .vs-btn svg { width: 1rem; height: 1rem; }
+
+/* Worksheet-mode floating toolbar: hosts the rescued panel/theme toggles. */
+#kk-ws-toolbar {
+    display: none;
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 30;
+    align-items: center;
+    gap: 0.35rem;
+}
+.kk-worksheet-mode #kk-ws-toolbar { display: flex; }
 
 #worksheet-view {
     display: none;
@@ -393,13 +400,9 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    background-color: #e2e8f0;
-    background-image: radial-gradient(rgba(100, 116, 139, 0.25) 1px, transparent 1px);
+    background-color: rgb(var(--bg-tertiary-rgb) / 0.45);
+    background-image: radial-gradient(var(--bg-grid) 1px, transparent 1px);
     background-size: 14px 14px;
-}
-.dark #worksheet-view {
-    background-color: #0f172a;
-    background-image: radial-gradient(rgba(148, 163, 184, 0.18) 1px, transparent 1px);
 }
 .kk-worksheet-mode > .game-chrome { display: none !important; }
 .kk-worksheet-mode #worksheet-view { display: flex !important; }
@@ -407,10 +410,13 @@
 #sheet-viewport {
     position: absolute;
     inset: 0;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    /* Keep the sheet clear of the top floating chrome (toolbar + view switch). */
+    padding: 4.5rem 0.75rem 0.75rem;
 }
 #sheet-scaled {
     position: relative;
@@ -418,6 +424,6 @@
     transform-origin: center center;
 }
 .kk-sheet-screen #print-area {
-    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.22);
+    box-shadow: 0 14px 34px rgb(var(--border-primary-rgb) / 0.28);
     border-radius: 3px;
 }

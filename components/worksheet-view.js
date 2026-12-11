@@ -7,6 +7,7 @@
      </div>
    The real #print-area node is moved into #sheet-scaled while in Worksheet
    mode and restored as a direct <body> child for window.print().
+   Apps may call window.__kkWorksheetView.fit() after regenerating content.
    ========================================================================== */
 (function () {
     'use strict';
@@ -21,12 +22,61 @@
 
     var slug = viewSwitch.getAttribute('data-app') || 'printable';
     var STORAGE_KEY = 'kk_sheet_view_' + slug;
+    var PAD = 28;
+    var MIN_SCALE = 0.15;
+    var MAX_SCALE = 1.25;
 
     // Everything else directly inside <main> is interactive "game" chrome.
     Array.prototype.forEach.call(main.children, function (el) {
-        if (el.id === 'worksheet-view' || el.id === 'view-switch') return;
+        if (el.id === 'worksheet-view' || el.id === 'view-switch' || el.id === 'kk-ws-toolbar') return;
         el.classList.add('game-chrome');
     });
+
+    // Buttons that must stay reachable in Worksheet mode: the control-panel
+    // toggle and the dark/light theme toggle. They live in different places
+    // across apps (floating toolbar inside <main>, or the sidebar header), so
+    // they are matched by id/attribute and moved into #kk-ws-toolbar while in
+    // Worksheet mode, then restored on switch back to Game mode.
+    var PANEL_SELECTOR = '#toggle-sidebar-btn, button[title*="Setup Panel" i], button[aria-label*="toggle setup" i]';
+    var THEME_SELECTOR = '#theme-toggle, #theme-btn, button[title*="Dark Mode" i], button[aria-label*="dark mode" i]';
+    var rescued = [];
+    var toolbar = null;
+
+    function findChromeButtons() {
+        var out = [];
+        [PANEL_SELECTOR, THEME_SELECTOR].forEach(function (sel) {
+            Array.prototype.forEach.call(document.querySelectorAll(sel), function (btn) {
+                if (btn.closest('#print-area, #view-switch, #worksheet-view, #kk-ws-toolbar')) return;
+                if (out.indexOf(btn) === -1) out.push(btn);
+            });
+        });
+        return out;
+    }
+
+    function rescueChrome() {
+        if (!toolbar) {
+            toolbar = document.createElement('div');
+            toolbar.id = 'kk-ws-toolbar';
+            main.appendChild(toolbar);
+        }
+        findChromeButtons().forEach(function (btn) {
+            rescued.push({ el: btn, parent: btn.parentNode, next: btn.nextSibling });
+            toolbar.appendChild(btn);
+        });
+    }
+
+    function restoreChrome() {
+        rescued.forEach(function (r) {
+            if (r.next && r.next.parentNode === r.parent) r.parent.insertBefore(r.el, r.next);
+            else if (r.parent) r.parent.appendChild(r.el);
+        });
+        rescued = [];
+        if (toolbar && toolbar.parentNode) toolbar.parentNode.removeChild(toolbar);
+        toolbar = null;
+    }
+
+    var fitQueued = false;
+    var printing = false;
 
     function currentMode() {
         return main.classList.contains('kk-worksheet-mode') ? 'worksheet' : 'game';
@@ -37,16 +87,29 @@
     }
 
     function fitSheet() {
-        if (currentMode() !== 'worksheet') return;
+        if (printing || currentMode() !== 'worksheet') return;
         if (printArea.parentElement !== host) host.appendChild(printArea);
         var w = printArea.offsetWidth || 794;
         var h = printArea.offsetHeight || 1123;
-        var pad = 28;
-        var s = Math.min((viewport.clientWidth - pad) / w, (viewport.clientHeight - pad) / h, 1.25);
-        if (!isFinite(s) || s <= 0) s = 0.5;
+        var s = Math.min(
+            (viewport.clientWidth - PAD) / w,
+            (viewport.clientHeight - PAD) / h,
+            MAX_SCALE
+        );
+        if (!isFinite(s) || s <= 0) s = MIN_SCALE;
+        s = Math.max(s, MIN_SCALE);
         host.style.width = w + 'px';
         host.style.height = h + 'px';
         host.style.transform = 'scale(' + s + ')';
+    }
+
+    function scheduleFit() {
+        if (fitQueued || printing) return;
+        fitQueued = true;
+        requestAnimationFrame(function () {
+            fitQueued = false;
+            fitSheet();
+        });
     }
 
     function applyMode(mode, persist) {
@@ -60,8 +123,10 @@
         syncOrient();
         if (ws) {
             host.appendChild(printArea);
-            requestAnimationFrame(fitSheet);
+            rescueChrome();
+            scheduleFit();
         } else {
+            restoreChrome();
             document.body.appendChild(printArea);
         }
         if (persist) {
@@ -88,19 +153,24 @@
     try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) { /* ignore */ }
     applyMode(saved === 'game' ? 'game' : 'worksheet', false);
 
-    window.addEventListener('resize', fitSheet);
-    window.addEventListener('orientationchange', function () { setTimeout(fitSheet, 120); });
+    // Refits on viewport resize. ResizeObserver covers container-driven size
+    // changes (sidebar toggles, panel collapse) that window.resize misses.
+    if (window.ResizeObserver) {
+        var ro = new ResizeObserver(scheduleFit);
+        ro.observe(viewport);
+    } else {
+        window.addEventListener('resize', scheduleFit);
+    }
+    window.addEventListener('orientationchange', function () { setTimeout(scheduleFit, 120); });
 
+    // Fonts/images can change sheet dimensions after first paint.
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(scheduleFit);
+    }
+    window.addEventListener('load', scheduleFit);
+
+    // Content inside #print-area changing (regeneration, settings) refits.
     if (window.MutationObserver) {
-        var fitQueued = false;
-        var scheduleFit = function () {
-            if (fitQueued) return;
-            fitQueued = true;
-            requestAnimationFrame(function () {
-                fitQueued = false;
-                fitSheet();
-            });
-        };
         var mo = new MutationObserver(scheduleFit);
         mo.observe(printArea, { childList: true, subtree: true, attributes: true });
         var orientMo = new MutationObserver(function () { syncOrient(); scheduleFit(); });
@@ -109,10 +179,19 @@
 
     // #print-area must be a direct <body> child when the print stylesheet runs.
     window.addEventListener('beforeprint', function () {
+        printing = true;
         if (printArea.parentElement !== document.body) document.body.appendChild(printArea);
     });
     window.addEventListener('afterprint', function () {
+        printing = false;
         if (currentMode() === 'worksheet') host.appendChild(printArea);
-        fitSheet();
+        scheduleFit();
     });
+
+    // Public hook for apps that rebuild sheet content programmatically.
+    window.__kkWorksheetView = {
+        fit: scheduleFit,
+        mode: currentMode,
+        setMode: function (mode) { applyMode(mode, true); }
+    };
 })();
