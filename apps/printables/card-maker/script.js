@@ -1043,21 +1043,18 @@ async function handleBulkImageImport(input) {
         }
     }
 
-    // Fill current page's empty image slots first (preserving existing text)
-    const lastPageIdx = state.pages.length - 1;
-    const currentPage = state.pages[lastPageIdx];
-
+    // Fill empty image slots across all existing pages first (preserving existing text)
     let inserted = 0;
-    for (let i = 0; i < cardsPerPage && inserted < newCards.length; i++) {
-        if (i >= currentPage.length) {
-            currentPage.push(newCards[inserted]);
-            inserted++;
-        } else if (!currentPage[i].img) {
-            currentPage[i] = {
-                ...currentPage[i],
-                img: newCards[inserted].img
-            };
-            inserted++;
+    for (let p = 0; p < state.pages.length && inserted < newCards.length; p++) {
+        const page = state.pages[p];
+        while (page.length < cardsPerPage) {
+            page.push({ text: '', img: '', label: '' });
+        }
+        for (let c = 0; c < cardsPerPage && inserted < newCards.length; c++) {
+            if (!page[c].img) {
+                page[c].img = newCards[inserted].img;
+                inserted++;
+            }
         }
     }
 
