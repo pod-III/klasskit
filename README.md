@@ -1,12 +1,12 @@
 # 🍎 KlassKit: The Ultimate Classroom Command Center
 
-![Version](https://img.shields.io/badge/version-1.9.20-blue?style=for-the-badge)
-![Activities](https://img.shields.io/badge/activities-87%20Active-green?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.9.21-blue?style=for-the-badge)
+![Activities](https://img.shields.io/badge/activities-90%20Active-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-Active%20Development-orange?style=for-the-badge)
 ![Aesthetic](https://img.shields.io/badge/aesthetic-Soft%20Brutalism-pink?style=for-the-badge)
 ![Themes](https://img.shields.io/badge/themes-10%20Palettes%20%2B%20Dark%20Mode-purple?style=for-the-badge)
 
-KlassKit is a curated, **no-build ecosystem of 87 active interactive tools, printables, and classroom games** (plus 0 modules in active development) built for ELT (English Language Teaching) and modern classrooms. Tailored for students aged 3–18, it turns any browser into a fast, zero-installation teaching workspace optimized for classroom projectors and 1366×768 Chromebooks.
+KlassKit is a curated, **no-build ecosystem of 90 active interactive tools, printables, and classroom games** (plus 0 modules in active development) built for ELT (English Language Teaching) and modern classrooms. Tailored for students aged 3–18, it turns any browser into a fast, zero-installation teaching workspace optimized for classroom projectors and 1366×768 Chromebooks.
 
 > **Live Site:** [klasskit.fun](https://klasskit.fun) · **Catalog Registry:** [`games.json`](./games.json) · **Pattern Docs:** [`ref/`](./ref)
 
@@ -368,7 +368,7 @@ klasskit/
 ├── hub.html                      # Main activity hub & multi-tab workspace shell
 ├── login.html                    # Email/password auth gateway & reset flow
 ├── 404.html                      # Custom fallback page (with SW 404 detection marker)
-├── games.json                    # Central catalog registry (87 entries, 87 active)
+├── games.json                    # Central catalog registry (90 entries, 90 active)
 ├── manifest.json                 # PWA manifest
 ├── sw.js                         # Service Worker (Network-First nav, SWR assets, bypass API)
 ├── supabase.js                   # Auth, guards, Sandbox Vault, IDB isolation, sync & media APIs
@@ -388,7 +388,7 @@ klasskit/
 │
 ├── apps/                         # Self-contained activity modules (90 active)
 │   ├── printables/               # A4 printable generators & word puzzle makers (22)
-│   ├── tools/                    # Live teaching tools & classroom utilities (22)
+│   ├── tools/                    # Live teaching tools & classroom utilities (25)
 │   ├── games/                    # Interactive classroom games (34)
 │   ├── workshop/                 # Text, image, PDF, & lesson parser utilities (4)
 │   └── my-space/                 # Teacher productivity suite (5, Pro/Admin) + shared/sync.js
@@ -477,7 +477,7 @@ npm run docs:build
 Keep version numbers and catalog counts synchronized across `games.json`, `README.md`, `sw.js`, `package.json`, and `package-lock.json`:
 
 ```bash
-node bump.js 1.9.20          # Explicit version (or: patch | minor | major)
+node bump.js 1.9.21          # Explicit version (or: patch | minor | major)
 node bump.js patch --dry-run
 ```
 
@@ -494,4 +494,4 @@ node bump.js patch --dry-run
 Built with ❤️ by **Fahrul Ahyan**.
 KlassKit is a passion project dedicated to teachers everywhere. It is, and always will be, **100% Free**.
 
-*Current Version: 1.9.20 — Active Development.*
+*Current Version: 1.9.21 — Active Development.*
