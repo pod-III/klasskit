@@ -456,6 +456,11 @@
             color: #1e293b;
         }
 
+        /* The A4 sheet always renders light, so dark-mode fills must not leak in. */
+        #print-area .cg-row-badge {
+            fill: #f1f5f9;
+        }
+
         @media print {
             html,
             body,
@@ -756,6 +761,8 @@ WATERMELON</textarea>
                                     class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Secret Riddle</button>
                                 <button type="button" data-preset="quote"
                                     class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Class Rule</button>
+                                <button type="button" data-preset="hard"
+                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">No-Key Challenge</button>
                             </div>
                             <div id="cg-presets-slot"></div>
                         </div>
@@ -767,14 +774,14 @@ WATERMELON</textarea>
                     <!-- Cipher & Difficulty Options -->
                     <div class="space-y-2.5">
                         <div class="flex justify-between items-center">
-                            <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Starter Hints</label>
+                            <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Hints &amp; Cipher Key</label>
                             <button type="button" id="shuffle-cipher-btn" title="Generate new A-Z number code"
                                 class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-blue px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors flex items-center gap-1">
                                 <i data-lucide="shuffle" class="w-3 h-3"></i> New Code
                             </button>
                         </div>
                         <div class="grid grid-cols-4 gap-1.5">
-                            <label class="seg" title="No pre-filled letters (full A-Z key shown)">
+                            <label class="seg" title="No pre-filled letters — pure code-breaking">
                                 <input type="radio" name="hint-count" value="0">
                                 <span>0 Hints</span>
                             </label>
@@ -792,18 +799,22 @@ WATERMELON</textarea>
                             </label>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                            <div class="grid grid-cols-2 gap-1.5">
-                                <label class="seg" title="Show full A=1..Z=26 key bar at top of page">
+                        <div class="space-y-1.5 pt-1">
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <label class="seg" title="Show every letter with its code number — easiest (lookup practice)">
                                     <input type="radio" name="key-visibility" value="full" checked>
-                                    <span>Full A–Z Key</span>
+                                    <span>Full Key</span>
                                 </label>
-                                <label class="seg" title="Hide unrevealed letters in the key bar (harder challenge!)">
+                                <label class="seg" title="Hide letters in the key until students crack them — key becomes a progress grid">
                                     <input type="radio" name="key-visibility" value="partial">
-                                    <span>Challenge Key</span>
+                                    <span>Hidden Key</span>
+                                </label>
+                                <label class="seg" title="No key at all — students must crack the code from patterns and starter hints">
+                                    <input type="radio" name="key-visibility" value="none">
+                                    <span>No Key</span>
                                 </label>
                             </div>
-                            <div class="grid grid-cols-2 gap-1.5">
+                            <div class="grid grid-cols-2 gap-1.5 pt-1">
                                 <label class="seg"><input type="radio" name="letter-case" value="upper" checked><span>ABC</span></label>
                                 <label class="seg"><input type="radio" name="letter-case" value="lower"><span>abc</span></label>
                             </div>
@@ -977,9 +988,9 @@ WATERMELON</textarea>
                 </div>
                 <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
                     <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
-                        <i data-lucide="key-round" class="w-4 h-4 text-orange"></i> 2. Full A–Z Key vs. Challenge Key
+                        <i data-lucide="key-round" class="w-4 h-4 text-orange"></i> 2. Full Key · Hidden Key · No Key
                     </h4>
-                    <p class="text-xs leading-relaxed"><b>Full A–Z Key</b> shows all 26 letter-number pairs at the top so younger students match numbers to letters. Switch to <b>Challenge Key</b> to hide unrevealed letters in the key bar so older students deduce patterns from Starter Hints!</p>
+                    <p class="text-xs leading-relaxed"><b>Full Key</b> shows all 26 letter-number pairs so younger students can match numbers to letters. <b>Hidden Key</b> hides letters until they are cracked (the grid is sorted by code number, so position never gives the answer away) and doubles as a progress tracker. <b>No Key</b> is the hard mode: the key is removed entirely, and printed handouts include a blank <b>Code Breaker</b> grid for students to write letters as they deduce them.</p>
                 </div>
                 <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
                     <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
@@ -1052,7 +1063,7 @@ WATERMELON</textarea>
                 },
                 animals: {
                     mode: 'words',
-                    hints: 3,
+                    hints: 4,
                     keyVis: 'full',
                     orient: 'portrait',
                     title: 'Secret Code — Wild Animals',
@@ -1076,6 +1087,15 @@ WATERMELON</textarea>
                     title: 'Secret Classroom Mission',
                     subtitle: 'Decode the secret message to unlock today’s classroom challenge!',
                     content: 'MISTAKES ARE PROOF THAT YOU ARE TRYING. KEEP PRACTICING EVERY DAY!'
+                },
+                hard: {
+                    mode: 'message',
+                    hints: 2,
+                    keyVis: 'none',
+                    orient: 'portrait',
+                    title: 'Crack the Code — No Key Challenge',
+                    subtitle: 'No key! Use word patterns and starter clues to crack the code.',
+                    content: 'THE BEST WAY TO PREDICT THE FUTURE IS TO CREATE IT.'
                 }
             };
 
@@ -1137,7 +1157,9 @@ WATERMELON</textarea>
 
             /**
              * Build the complete A4 Cryptogram SVG:
-             * - Top: 2-row × 13-column Cipher Key grid (A–M on top row, N–Z on bottom row)
+             * - Top: 2-row × 13-column Cipher Key grid — A–Z for the full key,
+             *   code-number order for hidden keys, or a blank Code Breaker grid
+             *   for "No Key" handouts
              * - Body: Either Word List rows (with optional picture clues) OR word-wrapped Secret Message rows
              */
             function buildCryptogramSVG(model, options = {}) {
@@ -1159,59 +1181,97 @@ WATERMELON</textarea>
                 const usableW = W - pad * 2;
                 const parts = [];
 
-                // ===== 1. CIPHER KEY BAR (2 rows × 13 cols: A-M, N-Z) =================
+                // ===== 1. CIPHER KEY / CODE BREAKER BAR (2 rows × 13 cols) ==========
                 const keyCols = 13;
                 const keyRows = 2;
                 const keyGapX = 6;
                 const keyGapY = 6;
                 const keyCardW = (usableW - (keyCols - 1) * keyGapX) / keyCols;
-                const keyCardH = isLandscape ? 44 : 48;
                 const keyTopY = 10;
 
-                // When the key is partially hidden, order cards by cipher number
-                // instead of A–Z so a "?" slot's position can't leak its letter.
-                const keyHidden = keyVisibility !== 'full' && !revealAll;
+                // "No Key" removes the key bar on screen and from handouts. The
+                // printed handout still gets a blank Code Breaker grid so students
+                // can pencil in each letter as they crack it.
+                const hideKey = keyVisibility === 'none' && !revealAll;
+                const showKeyBar = !hideKey;
+                const showWriteInBar = hideKey && Boolean(options.forPrint);
+                const hasKeyArea = showKeyBar || showWriteInBar;
+
+                // Write-in cards need a taller bottom half to be writable.
+                const keyCardH = showWriteInBar
+                    ? (isLandscape ? 54 : 58)
+                    : (isLandscape ? 44 : 48);
+
+                // The cards may never be laid out in A–Z order once letters are
+                // hidden: a fixed slot per letter lets students read the answer
+                // straight off the card's position (slot 5 = E, and so on).
+                // Sort by cipher number so the grid only ever reads 1, 2, 3 …
                 const keyOrder = ALPHABET.map((_, i) => i);
-                if (keyHidden) {
+                if (keyVisibility !== 'full' && !revealAll) {
                     keyOrder.sort((a, b) => cipher.letterToNum[ALPHABET[a]] - cipher.letterToNum[ALPHABET[b]]);
                 }
+                const keyLetters = showKeyBar
+                    ? keyOrder.map((idx) => ALPHABET[idx])
+                    : [...ALPHABET].sort((a, b) => cipher.letterToNum[a] - cipher.letterToNum[b]);
 
-                for (const idx of keyOrder) {
-                    const ch = ALPHABET[idx];
-                    const codeNum = cipher.letterToNum[ch];
-                    const r = Math.floor(idx / keyCols);
-                    const c = idx % keyCols;
-                    const x = pad + c * (keyCardW + keyGapX);
-                    const y = keyTopY + r * (keyCardH + keyGapY);
-                    const halfH = keyCardH / 2;
+                let bodyTopY;
 
-                    const isHint = hintLetters.has(ch);
-                    const isActive = isInteractive && activeNum === codeNum;
-                    const showLetterInKey = keyVisibility === 'full' || isHint || revealAll || (isInteractive && userGuesses[codeNum] === ch);
-                    const displayChar = showLetterInKey ? formatChar(ch, letterCase) : '?';
+                if (hasKeyArea) {
+                    keyLetters.forEach((ch, pos) => {
+                        const codeNum = cipher.letterToNum[ch];
+                        const r = Math.floor(pos / keyCols);
+                        const c = pos % keyCols;
+                        const x = pad + c * (keyCardW + keyGapX);
+                        const y = keyTopY + r * (keyCardH + keyGapY);
+                        const halfH = keyCardH / 2;
 
-                    const topFill = isActive
-                        ? '#ff7e33'
-                        : isHint
-                            ? '#bae6fd'
-                            : (options.forPrint ? '#f1f5f9' : '');
-                    const topStyle = topFill ? ` style="fill:${topFill};"` : '';
+                        const isHint = showKeyBar && hintLetters.has(ch);
+                        const isActive = showKeyBar && isInteractive && activeNum === codeNum;
+                        const topFill = isActive
+                            ? '#ff7e33'
+                            : isHint
+                                ? '#bae6fd'
+                                : (options.forPrint ? '#f1f5f9' : '');
+                        const topStyle = topFill ? ` style="fill:${topFill};"` : '';
 
-                    parts.push(
-                        `<g class="cg-key-cell" data-num="${codeNum}" style="cursor:${isInteractive ? 'pointer' : 'default'};">
-                            <rect class="cg-key-card" x="${round1(x)}" y="${round1(y)}" width="${round1(keyCardW)}" height="${round1(keyCardH)}" rx="7" stroke-width="1.8"/>
+                        const cardShell = `<rect class="cg-key-card" x="${round1(x)}" y="${round1(y)}" width="${round1(keyCardW)}" height="${round1(keyCardH)}" rx="7" stroke-width="1.8"/>
                             <path class="cg-key-top" d="M ${round1(x + 1)} ${round1(y + halfH)} L ${round1(x + 1)} ${round1(y + 7)} Q ${round1(x + 1)} ${round1(y + 1)} ${round1(x + 7)} ${round1(y + 1)} L ${round1(x + keyCardW - 7)} ${round1(y + 1)} Q ${round1(x + keyCardW - 1)} ${round1(y + 1)} ${round1(x + keyCardW - 1)} ${round1(y + 7)} L ${round1(x + keyCardW - 1)} ${round1(y + halfH)} Z"${topStyle}/>
-                            <line x1="${round1(x)}" y1="${round1(y + halfH)}" x2="${round1(x + keyCardW)}" y2="${round1(y + halfH)}" stroke="var(--line)" stroke-width="1.4"/>
-                            <text class="cg-key-letter" x="${round1(x + keyCardW / 2)}" y="${round1(y + halfH * 0.52)}" dy=".35em" font-size="${isLandscape ? 14 : 15}" text-anchor="middle">${escapeHtml(displayChar)}</text>
-                            <text class="cg-key-num" x="${round1(x + keyCardW / 2)}" y="${round1(y + halfH + halfH * 0.52)}" dy=".35em" font-size="${isLandscape ? 12 : 13}" text-anchor="middle">${codeNum}</text>
-                        </g>`
-                    );
+                            <line x1="${round1(x)}" y1="${round1(y + halfH)}" x2="${round1(x + keyCardW)}" y2="${round1(y + halfH)}" stroke="var(--line)" stroke-width="1.4"/>`;
+
+                        if (showWriteInBar) {
+                            parts.push(
+                                `<g class="cg-key-cell cg-key-writein" data-num="${codeNum}">
+                                    ${cardShell}
+                                    <text class="cg-key-num" x="${round1(x + keyCardW / 2)}" y="${round1(y + halfH * 0.52)}" dy=".35em" font-size="${isLandscape ? 12 : 13}" text-anchor="middle">${codeNum}</text>
+                                    <rect class="cg-key-answer" x="${round1(x + 8)}" y="${round1(y + halfH + 6)}" width="${round1(keyCardW - 16)}" height="${round1(halfH - 11)}" rx="4" fill="none" stroke="var(--line)" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="3 2"/>
+                                </g>`
+                            );
+                            return;
+                        }
+
+                        const showLetterInKey = keyVisibility === 'full' || isHint || revealAll || (isInteractive && userGuesses[codeNum] === ch);
+                        const displayChar = showLetterInKey ? formatChar(ch, letterCase) : '?';
+
+                        parts.push(
+                            `<g class="cg-key-cell" data-num="${codeNum}" style="cursor:${isInteractive ? 'pointer' : 'default'};">
+                                ${cardShell}
+                                <text class="cg-key-letter" x="${round1(x + keyCardW / 2)}" y="${round1(y + halfH * 0.52)}" dy=".35em" font-size="${isLandscape ? 14 : 15}" text-anchor="middle">${escapeHtml(displayChar)}</text>
+                                <text class="cg-key-num" x="${round1(x + keyCardW / 2)}" y="${round1(y + halfH + halfH * 0.52)}" dy=".35em" font-size="${isLandscape ? 12 : 13}" text-anchor="middle">${codeNum}</text>
+                            </g>`
+                        );
+                    });
+
+                    const keyBottomY = keyTopY + keyRows * keyCardH + keyGapY;
+                    if (showWriteInBar) {
+                        parts.push(`<text x="${pad}" y="${round1(keyBottomY + 15)}" font-family="Nunito, sans-serif" font-size="10" font-weight="800" letter-spacing="1.1" fill="var(--muted)">CODE BREAKER — WRITE EACH LETTER IN ITS BOX AS YOU CRACK IT</text>`);
+                    }
+                    const dividerY = keyBottomY + (showWriteInBar ? 36 : 0) + 12;
+                    parts.push(`<line x1="${pad}" y1="${round1(dividerY)}" x2="${W - pad}" y2="${round1(dividerY)}" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 5" opacity="0.5"/>`);
+                    bodyTopY = dividerY + 16;
+                } else {
+                    bodyTopY = pad + 2;
                 }
 
-                const dividerY = keyTopY + keyRows * keyCardH + keyGapY + 14;
-                parts.push(`<line x1="${pad}" y1="${round1(dividerY)}" x2="${W - pad}" y2="${round1(dividerY)}" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 5" opacity="0.5"/>`);
-
-                const bodyTopY = dividerY + 16;
                 const bodyH = H - bodyTopY - 12;
 
                 const getImgSrc = (rawText) => {
@@ -1835,7 +1895,8 @@ WATERMELON</textarea>
 
                 if (el.printFooterNote) {
                     const modeLabel = state.mode === 'words' ? `${state.entries.length} Words` : 'Secret Message';
-                    el.printFooterNote.textContent = `Number Cryptogram · ${modeLabel} · ${state.hintCount} Hints`;
+                    const keyLabel = state.keyVisibility === 'none' ? 'No Key' : state.keyVisibility === 'partial' ? 'Hidden Key' : 'Full Key';
+                    el.printFooterNote.textContent = `Number Cryptogram · ${modeLabel} · ${state.hintCount} Hints · ${keyLabel}`;
                 }
             }
 
@@ -2034,6 +2095,13 @@ WATERMELON</textarea>
 
             document.querySelectorAll('input[name="hint-count"], input[name="key-visibility"], input[name="letter-case"]').forEach((r) => {
                 r.addEventListener('change', () => buildCryptogram(true, false));
+            });
+
+            document.querySelectorAll('input[name="key-visibility"]').forEach((r) => {
+                r.addEventListener('change', () => {
+                    if (!r.checked || r.value !== 'none') return;
+                    showToast('No Key mode — printed handouts get a blank Code Breaker grid.', 'info');
+                });
             });
 
             document.querySelectorAll('input[name="page-orient"]').forEach((r) => {
@@ -2327,6 +2395,7 @@ RAINBOW`,
                         const mode = preset.mode === 'message' ? 'message' : 'words';
                         setRadio('puzzle-mode', mode);
                         if (preset.hints !== undefined) setRadio('hint-count', String(preset.hints));
+                        if (preset.keyVisibility) setRadio('key-visibility', preset.keyVisibility);
                         el.contentInput.value = mode === 'message'
                             ? String(preset.message || (preset.words || []).join(' '))
                             : (preset.words || []).join('\n');

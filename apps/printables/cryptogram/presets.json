@@ -106,5 +106,15 @@
     "hints": 2,
     "subtitle": "Decode this special message from your teacher.",
     "message": "WELL DONE EVERYONE YOU ARE AMAZING"
+  },
+  {
+    "id": "cg_b2_nokey",
+    "level": "B2",
+    "title": "No-Key Challenge — Secret Sentence",
+    "mode": "message",
+    "hints": 2,
+    "keyVisibility": "none",
+    "subtitle": "No cipher key! Deduce every letter from word patterns and clues.",
+    "message": "SUCCESS IS THE SUM OF SMALL EFFORTS REPEATED DAY AFTER DAY"
   }
 ]
