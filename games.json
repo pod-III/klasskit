@@ -2,7 +2,7 @@
   "version": "1.9.20",
   "lastUpdated": "2026-12-10",
   "metadata": {
-    "totalGames": 87,
+    "totalGames": 90,
     "categories": [
       "printable",
       "tool",
@@ -46,7 +46,8 @@
       "tool",
       "randomizer",
       "drawing"
-    ]
+    ],
+    "lastUpdated": "2026-12-12"
   },
   "games": [
     {
@@ -2383,6 +2384,92 @@
           "Pick 1-Dice columns or 2-Dice coordinates, choose 4–6 rows, and paste words or comma-separated prompts.",
           "Load a CEFR preset, attach picture clues, or bulk import items.",
           "Roll live with Student View or print crisp A4 grids with an optional paper die net."
+        ]
+      }
+    },
+    {
+      "id": "happy-house",
+      "title": "Happy House",
+      "category": "tool",
+      "path": "./apps/tools/happy-house/index.html",
+      "icon": "home",
+      "color": "text-green",
+      "description": "Positive Classroom Community World",
+      "tags": [
+        "classroom-management",
+        "classroom management",
+        "interactive",
+        "teacher"
+      ],
+      "difficulty": "easy",
+      "ageRange": "All ages",
+      "featured": false,
+      "active": true,
+      "new": true,
+      "guide": {
+        "short": "A cozy animated house where students move from The Yard into the Happy House. Celebrate a full house, change the weather mood, and use the non-punitive Recharge Pit Stop.",
+        "steps": [
+          "Open Class Roster and paste one student name per line; each student gets an animated buddy.",
+          "Tap students in The Yard to invite them inside, or use All Home to celebrate the whole class.",
+          "Switch Sunny, Breezy, or Rainy weather for a gentle attention cue, and send anyone to the Recharge Pit Stop for a 60-second reset."
+        ]
+      }
+    },
+    {
+      "id": "instant-list",
+      "title": "Instant List",
+      "category": "tool",
+      "path": "./apps/tools/instant-list/index.html",
+      "icon": "list-checks",
+      "color": "text-orange",
+      "description": "Projector-Ready Classroom List Generator",
+      "tags": [
+        "vocabulary",
+        "classroom-management",
+        "randomizer",
+        "spelling",
+        "tool"
+      ],
+      "difficulty": "easy",
+      "ageRange": "Teacher",
+      "featured": false,
+      "active": true,
+      "new": true,
+      "guide": {
+        "short": "Generate projector-ready ESL vocabulary, number, letter, phonics, or custom lists. Pick a random item, hide all for memory work, check items off, shuffle, sort, copy, or print an A4 worksheet.",
+        "steps": [
+          "Choose a mode: ESL banks with CEFR levels, numbers, letters and phonics, or paste your own one-per-line list.",
+          "Set list length, prefix style, columns, and board text size, then Generate Instant List.",
+          "Use Pick Random, Hide All, Shuffle, check-off, Copy, or Print for classroom and worksheet use."
+        ]
+      }
+    },
+    {
+      "id": "classroom-studio",
+      "title": "Classroom Studio",
+      "category": "tool",
+      "path": "./apps/tools/classroom-studio/index.html",
+      "icon": "palette",
+      "color": "text-pink",
+      "description": "Design Worksheets, Flashcards & Posters",
+      "tags": [
+        "creative",
+        "printable",
+        "teacher",
+        "presentation",
+        "tool"
+      ],
+      "difficulty": "medium",
+      "ageRange": "Teacher",
+      "featured": false,
+      "active": true,
+      "new": true,
+      "guide": {
+        "short": "A Soft-Brutalism design studio for classroom flashcards, A4 worksheets, posters, and 16:9 slides. Add text, chunky shapes, stickers, images, and marker strokes, then export PNG or print-ready PDF.",
+        "steps": [
+          "Pick a canvas preset and load a starter template: vocabulary flashcard, match-and-draw worksheet, rules poster, or warm-up slide.",
+          "Add and style typography, shapes, stickers, clipart, uploaded images, and freehand marker strokes from the left tool rail.",
+          "Use the inspector to tune fill, outline, radius, opacity, and layer order, then export a 2x PNG or Print/PDF."
         ]
       }
     }

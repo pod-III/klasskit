@@ -1,0 +1,2153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classroom Studio — Worksheet, Flashcard &amp; Poster Maker | KlassKit</title>
+  <meta name="description" content="Design classroom flashcards, A4 worksheets, posters, and 16:9 slides with editable templates, chunky shapes, stickers, images, and a marker brush. Export high-res PNG or print-ready PDF." />
+  <link rel="canonical" href="https://klasskit.fun/apps/tools/classroom-studio/index.html" />
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+  <!-- Pre-paint dark mode, 10-theme palette, and iframe sync -->
+  <script src="../../../js/theme-init.js" data-theme-key="theme_classroom-studio"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=4" />
+  <link rel="stylesheet" href="../../../css/base.css?v=4" />
+  <link rel="stylesheet" href="../../../css/components.css?v=4" />
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+  <script defer src="/js/analytics.js"></script>
+
+  <style>
+    /* Map this design's local token names onto KlassKit semantic tokens.
+       Every value below resolves through the shared 10-theme palette. */
+    :root {
+      --canvas: var(--bg-canvas);
+      --card: var(--surface-card);
+      --surface-muted: var(--bg-tertiary);
+      --glass: var(--surface-overlay);
+      --ink: var(--text-primary);
+      --line: var(--border-primary);
+      --line-muted: var(--border-secondary);
+      --pink: var(--color-pink);
+      --orange: var(--color-orange);
+      --green: var(--color-green);
+      --blue: var(--color-blue);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Nunito', sans-serif;
+      background-color: var(--canvas);
+      color: var(--ink);
+      background-image:
+        linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+      background-size: 32px 32px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    h1, h2, h3, .font-fredoka {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Soft Brutalism Borders & Shadows */
+    .brutal-card {
+      background: var(--card);
+      border: 3px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 4px 4px 0 var(--line);
+    }
+
+    .brutal-panel {
+      background: var(--card);
+      border: 2.5px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 3px 3px 0 var(--line);
+    }
+
+    /* Chunky Button Physics */
+    .btn-chunky {
+      border: 2.5px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 var(--line);
+      transition: transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.1s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .btn-chunky:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 4px 5px 0 var(--line);
+    }
+
+    .btn-chunky:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0px 0px 0 var(--line);
+    }
+
+    .btn-chunky:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: 1px 1px 0 var(--line);
+    }
+
+    .btn-pill {
+      border: 2px solid var(--line);
+      border-radius: 999px;
+      box-shadow: 2px 2px 0 var(--line);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+    }
+    .btn-pill:hover {
+      transform: translateY(-1px);
+      box-shadow: 3px 3px 0 var(--line);
+    }
+    .btn-pill:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 var(--line);
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--line-muted);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--ink-muted);
+    }
+
+    /* Artboard Wrapper & Canvas Styling */
+    #artboard-stage {
+      background-color: var(--surface-muted);
+      background-image: radial-gradient(var(--line-muted) 1.25px, transparent 1.25px);
+      background-size: 20px 20px;
+    }
+
+    #canvas-frame {
+      border: 3px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 8px 8px 0 var(--line);
+      overflow: hidden;
+      background: #ffffff;
+      transition: width 0.2s ease, height 0.2s ease;
+    }
+
+    /* Range Slider Styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      background: var(--surface-muted);
+      border: 2px solid var(--line);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--orange);
+      border: 2.5px solid var(--line);
+      cursor: pointer;
+    }
+
+    /* Toast Notification */
+    #toast-box {
+      transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2), opacity 0.2s ease;
+    }
+
+    /* Print Rules for Clean Worksheet / Slide PDF Export */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #print-export-area, #print-export-area * {
+        visibility: visible !important;
+      }
+      #print-export-area {
+        position: fixed !important;
+        inset: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: white !important;
+        z-index: 99999 !important;
+      }
+      #print-export-img {
+        max-width: 100vw !important;
+        max-height: 100vh !important;
+        object-fit: contain !important;
+      }
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col overflow-hidden">
+
+  <!-- Hidden Print Container -->
+  <div id="print-export-area" class="hidden">
+    <img id="print-export-img" alt="Printable Design" />
+  </div>
+
+  <!-- =========================================================================
+       1. TOP ACTION BAR
+       ========================================================================= -->
+  <header class="h-16 px-3 lg:px-4 flex items-center justify-between gap-2 border-b-[3px] border-[var(--line)] bg-[var(--card)] z-30 shrink-0">
+    <!-- Left: Brand Badge + Preset Selector -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-2xl border-[2.5px] border-[var(--line)] bg-[var(--pink)] text-[var(--on-pink)] shadow-[3px_3px_0_var(--line)] shrink-0">
+        <i data-lucide="palette" class="w-5 h-5 stroke-[2.5]"></i>
+        <span class="font-fredoka font-bold tracking-wide text-sm md:text-base uppercase">KLASSKIT STUDIO</span>
+      </div>
+
+      <!-- Canvas Preset Selector -->
+      <div class="hidden sm:flex items-center gap-1.5 bg-[var(--surface-muted)] px-2.5 py-1 rounded-xl border-2 border-[var(--line)]">
+        <i data-lucide="layout-template" class="w-4 h-4 text-[var(--ink-muted)] shrink-0"></i>
+        <select id="preset-select" aria-label="Canvas Size Preset" class="bg-transparent font-bold text-xs md:text-sm text-[var(--ink)] focus:outline-none cursor-pointer pr-1">
+          <option value="flashcard">Flashcard (4:3)</option>
+          <option value="a4">A4 Worksheet (Portrait)</option>
+          <option value="slide">16:9 Classroom Slide</option>
+          <option value="poster">Square Poster (1:1)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Center: Undo/Redo, Zoom, Reset -->
+    <div class="flex items-center gap-1.5 md:gap-2">
+      <!-- Undo / Redo -->
+      <div class="flex items-center gap-1">
+        <button id="btn-undo" title="Undo (Ctrl+Z)" class="btn-chunky p-2 bg-[var(--card)] text-[var(--ink)] flex items-center justify-center" disabled>
+          <i data-lucide="undo-2" class="w-4 h-4 stroke-[2.5]"></i>
+        </button>
+        <button id="btn-redo" title="Redo (Ctrl+Y)" class="btn-chunky p-2 bg-[var(--card)] text-[var(--ink)] flex items-center justify-center" disabled>
+          <i data-lucide="redo-2" class="w-4 h-4 stroke-[2.5]"></i>
+        </button>
+      </div>
+
+      <!-- Zoom Controls -->
+      <div class="hidden md:flex items-center gap-1 bg-[var(--surface-muted)] px-2 py-1 rounded-xl border-2 border-[var(--line)]">
+        <button id="btn-zoom-out" title="Zoom Out" class="p-1 hover:bg-[var(--card)] rounded-lg text-[var(--ink)]">
+          <i data-lucide="minus" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+        </button>
+        <span id="zoom-readout" class="font-mono text-xs font-bold w-12 text-center">100%</span>
+        <button id="btn-zoom-in" title="Zoom In" class="p-1 hover:bg-[var(--card)] rounded-lg text-[var(--ink)]">
+          <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+        </button>
+        <button id="btn-zoom-fit" title="Fit to Screen" class="ml-1 px-2 py-0.5 text-[11px] font-bold bg-[var(--card)] border border-[var(--line)] rounded-lg hover:bg-[var(--orange)] hover:text-[var(--on-orange)]">
+          Fit
+        </button>
+      </div>
+
+      <!-- Reset Button -->
+      <button id="btn-reset" title="Reset to Starter Template" class="btn-chunky px-2.5 py-1.5 bg-[var(--surface-muted)] text-[var(--ink)] text-xs font-bold flex items-center gap-1.5">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+        <span class="hidden xl:inline">Reset</span>
+      </button>
+    </div>
+
+    <!-- Right: Exports, Theme Switcher, Dark Mode, SFX -->
+    <div class="flex items-center gap-1.5 md:gap-2">
+      <!-- Save / Load JSON -->
+      <div class="hidden lg:flex items-center gap-1">
+        <button id="btn-save-json" title="Export Project JSON" class="btn-chunky px-2.5 py-1.5 bg-[var(--card)] text-[var(--ink)] text-xs font-bold flex items-center gap-1">
+          <i data-lucide="file-code-2" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+          <span>JSON</span>
+        </button>
+        <label for="input-load-json" title="Import Project JSON" class="btn-chunky px-2.5 py-1.5 bg-[var(--card)] text-[var(--ink)] text-xs font-bold flex items-center gap-1 cursor-pointer">
+          <i data-lucide="folder-open" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+          <span>Load</span>
+        </label>
+        <input id="input-load-json" type="file" accept=".json,application/json" class="hidden" />
+      </div>
+
+      <!-- Print / Save PDF -->
+      <button id="btn-print" title="Print or Save as PDF" class="btn-chunky px-2.5 py-1.5 bg-[var(--blue)] text-[var(--on-blue)] text-xs font-bold flex items-center gap-1.5">
+        <i data-lucide="printer" class="w-4 h-4 stroke-[2.5]"></i>
+        <span class="hidden md:inline">Print / PDF</span>
+      </button>
+
+      <!-- Download PNG -->
+      <button id="btn-export-png" title="Download High-Res PNG (2x)" class="btn-chunky px-3 py-1.5 bg-[var(--green)] text-[var(--on-green)] text-xs font-extrabold flex items-center gap-1.5">
+        <i data-lucide="download" class="w-4 h-4 stroke-[2.5]"></i>
+        <span>PNG</span>
+      </button>
+
+      <!-- Theme Switcher Pill -->
+      <div class="relative">
+        <button id="btn-theme-menu" title="Switch KlassKit Theme" class="btn-pill px-2.5 py-1.5 bg-[var(--orange)] text-[var(--on-orange)] text-xs font-bold flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded-full bg-[var(--pink)] border border-[var(--line)]"></span>
+          <span id="current-theme-label" class="hidden sm:inline capitalize">Rainbow</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+        </button>
+        <!-- Theme Dropdown -->
+        <div id="theme-dropdown" class="hidden absolute right-0 mt-2 w-48 brutal-panel p-2 z-50 bg-[var(--card)]">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)] px-2 py-1">KlassKit Themes</div>
+          <div id="theme-options-list" class="flex flex-col gap-1 mt-1"></div>
+        </div>
+      </div>
+
+      <!-- Dark Mode Toggle -->
+      <button id="btn-dark-mode" title="Toggle Blackboard Dark Mode" class="btn-chunky p-2 bg-[var(--card)] text-[var(--ink)] flex items-center justify-center">
+        <i id="icon-dark-mode" data-lucide="moon" class="w-4 h-4 stroke-[2.5]"></i>
+      </button>
+
+      <!-- SFX Toggle -->
+      <button id="btn-sfx" title="Toggle Sound Effects" class="btn-chunky p-2 bg-[var(--card)] text-[var(--ink)] flex items-center justify-center">
+        <i id="icon-sfx" data-lucide="volume-2" class="w-4 h-4 stroke-[2.5]"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       2. MAIN WORKSPACE (LEFT RAIL + CENTER ARTBOARD + RIGHT INSPECTOR)
+       ========================================================================= -->
+  <div class="flex-1 flex min-h-0 overflow-hidden">
+
+    <!-- LEFT TOOL RAIL -->
+    <aside class="w-72 xl:w-80 bg-[var(--card)] border-r-[3px] border-[var(--line)] flex flex-col shrink-0 z-20">
+      <!-- Tool Category Tabs -->
+      <div class="grid grid-cols-5 border-b-[2.5px] border-[var(--line)] bg-[var(--surface-muted)] p-1.5 gap-1">
+        <button data-tab="templates" class="tool-tab active flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border-2 border-[var(--line)] bg-[var(--orange)] text-[var(--on-orange)] font-bold text-[10px] shadow-[2px_2px_0_var(--line)]">
+          <i data-lucide="layout-grid" class="w-4 h-4 mb-0.5 stroke-[2.5]"></i>
+          <span>Templates</span>
+        </button>
+        <button data-tab="text" class="tool-tab flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)] font-bold text-[10px]">
+          <i data-lucide="type" class="w-4 h-4 mb-0.5 stroke-[2.5]"></i>
+          <span>Text</span>
+        </button>
+        <button data-tab="shapes" class="tool-tab flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)] font-bold text-[10px]">
+          <i data-lucide="shapes" class="w-4 h-4 mb-0.5 stroke-[2.5]"></i>
+          <span>Shapes</span>
+        </button>
+        <button data-tab="uploads" class="tool-tab flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)] font-bold text-[10px]">
+          <i data-lucide="image-plus" class="w-4 h-4 mb-0.5 stroke-[2.5]"></i>
+          <span>Images</span>
+        </button>
+        <button data-tab="draw" class="tool-tab flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border-2 border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)] font-bold text-[10px]">
+          <i data-lucide="pen-tool" class="w-4 h-4 mb-0.5 stroke-[2.5]"></i>
+          <span>Draw</span>
+        </button>
+      </div>
+
+      <!-- Tool Panel Content -->
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-4">
+
+        <!-- TAB 1: TEMPLATES -->
+        <div id="panel-templates" class="tool-panel space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-[var(--ink)]">Classroom Templates</h2>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[var(--surface-muted)] border border-[var(--line)]">1-Click</span>
+          </div>
+          <p class="text-xs text-[var(--ink-muted)] leading-relaxed">
+            Click any starter layout to load editable ELT flashcards, worksheets, or posters.
+          </p>
+
+          <div class="space-y-2.5">
+            <!-- Template 1 -->
+            <button data-template="flashcard" class="template-card w-full text-left brutal-panel p-3 hover:bg-[var(--surface-muted)] transition flex items-start gap-3">
+              <div class="w-11 h-11 rounded-xl bg-[var(--pink)] text-[var(--on-pink)] border-2 border-[var(--line)] flex items-center justify-center shrink-0">
+                <i data-lucide="book-open" class="w-5 h-5 stroke-[2.5]"></i>
+              </div>
+              <div>
+                <div class="font-fredoka font-bold text-sm text-[var(--ink)]">Vocabulary Flashcard</div>
+                <div class="text-xs text-[var(--ink-muted)] mt-0.5">Big target word, IPA phonetic box, illustration frame & example sentence.</div>
+              </div>
+            </button>
+
+            <!-- Template 2 -->
+            <button data-template="worksheet" class="template-card w-full text-left brutal-panel p-3 hover:bg-[var(--surface-muted)] transition flex items-start gap-3">
+              <div class="w-11 h-11 rounded-xl bg-[var(--green)] text-[var(--on-green)] border-2 border-[var(--line)] flex items-center justify-center shrink-0">
+                <i data-lucide="clipboard-check" class="w-5 h-5 stroke-[2.5]"></i>
+              </div>
+              <div>
+                <div class="font-fredoka font-bold text-sm text-[var(--ink)]">Match & Draw Worksheet</div>
+                <div class="text-xs text-[var(--ink-muted)] mt-0.5">A4 portrait with Name/Date header, instructions banner & 4 prompt boxes.</div>
+              </div>
+            </button>
+
+            <!-- Template 3 -->
+            <button data-template="rules" class="template-card w-full text-left brutal-panel p-3 hover:bg-[var(--surface-muted)] transition flex items-start gap-3">
+              <div class="w-11 h-11 rounded-xl bg-[var(--blue)] text-[var(--on-blue)] border-2 border-[var(--line)] flex items-center justify-center shrink-0">
+                <i data-lucide="award" class="w-5 h-5 stroke-[2.5]"></i>
+              </div>
+              <div>
+                <div class="font-fredoka font-bold text-sm text-[var(--ink)]">Classroom Rules Poster</div>
+                <div class="text-xs text-[var(--ink-muted)] mt-0.5">Bold colorful badges for classroom expectations & positive behavior.</div>
+              </div>
+            </button>
+
+            <!-- Template 4 -->
+            <button data-template="slide" class="template-card w-full text-left brutal-panel p-3 hover:bg-[var(--surface-muted)] transition flex items-start gap-3">
+              <div class="w-11 h-11 rounded-xl bg-[var(--orange)] text-[var(--on-orange)] border-2 border-[var(--line)] flex items-center justify-center shrink-0">
+                <i data-lucide="presentation" class="w-5 h-5 stroke-[2.5]"></i>
+              </div>
+              <div>
+                <div class="font-fredoka font-bold text-sm text-[var(--ink)]">Warm-Up Discussion Slide</div>
+                <div class="text-xs text-[var(--ink-muted)] mt-0.5">16:9 widescreen prompt with Timer callout & Think-Pair-Share cards.</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 2: TEXT -->
+        <div id="panel-text" class="tool-panel hidden space-y-3">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-[var(--ink)]">Add Typography</h2>
+
+          <div class="space-y-2">
+            <button id="add-heading" class="btn-chunky w-full p-3 bg-[var(--card)] text-left flex items-center justify-between">
+              <span class="font-fredoka font-bold text-lg text-[var(--ink)]">Add Heading</span>
+              <span class="text-[11px] font-mono text-[var(--ink-muted)]">Fredoka 42px</span>
+            </button>
+            <button id="add-subheading" class="btn-chunky w-full p-2.5 bg-[var(--card)] text-left flex items-center justify-between">
+              <span class="font-sans font-extrabold text-base text-[var(--ink)]">Add Subheading</span>
+              <span class="text-[11px] font-mono text-[var(--ink-muted)]">Nunito 26px</span>
+            </button>
+            <button id="add-body" class="btn-chunky w-full p-2.5 bg-[var(--card)] text-left flex items-center justify-between">
+              <span class="font-sans font-semibold text-sm text-[var(--ink)]">Add Body Text</span>
+              <span class="text-[11px] font-mono text-[var(--ink-muted)]">Nunito 18px</span>
+            </button>
+            <button id="add-mono" class="btn-chunky w-full p-2.5 bg-[var(--card)] text-left flex items-center justify-between">
+              <span class="font-mono font-bold text-sm text-[var(--ink)]">[ WORD BANK / IPA ]</span>
+              <span class="text-[11px] font-mono text-[var(--ink-muted)]">Mono 18px</span>
+            </button>
+          </div>
+
+          <div class="pt-2 border-t-2 border-[var(--line-muted)]">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-2">Classroom Callout Presets</h3>
+            <div class="grid grid-cols-1 gap-2">
+              <button id="add-preset-badge" class="btn-chunky p-2.5 bg-[var(--pink)] text-[var(--on-pink)] font-fredoka font-bold text-sm text-center">
+                ★ UNIT 1: VOCABULARY BADGE
+              </button>
+              <button id="add-preset-speech" class="btn-chunky p-2.5 bg-[var(--blue)] text-[var(--on-blue)] font-bold text-xs text-center">
+                💬 "How do you spell that?" Card
+              </button>
+              <button id="add-preset-tracing" class="btn-chunky p-2.5 bg-[#ffffff] text-[#18181b] font-mono font-bold text-xs text-center border-dashed">
+                [ Name: ______________ ] Box
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: SHAPES & STICKERS -->
+        <div id="panel-shapes" class="tool-panel hidden space-y-4">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-[var(--ink)] mb-2">Brutalist Shapes</h2>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-shape="rect" class="shape-btn btn-chunky p-2.5 bg-[var(--card)] flex flex-col items-center gap-1">
+                <div class="w-7 h-5 rounded-md bg-[var(--orange)] border-2 border-[var(--line)]"></div>
+                <span class="text-[11px] font-bold">Card</span>
+              </button>
+              <button data-shape="circle" class="shape-btn btn-chunky p-2.5 bg-[var(--card)] flex flex-col items-center gap-1">
+                <div class="w-6 h-6 rounded-full bg-[var(--green)] border-2 border-[var(--line)]"></div>
+                <span class="text-[11px] font-bold">Circle</span>
+              </button>
+              <button data-shape="pill" class="shape-btn btn-chunky p-2.5 bg-[var(--card)] flex flex-col items-center gap-1">
+                <div class="w-8 h-4 rounded-full bg-[var(--pink)] border-2 border-[var(--line)]"></div>
+                <span class="text-[11px] font-bold">Pill</span>
+              </button>
+              <button data-shape="star" class="shape-btn btn-chunky p-2.5 bg-[var(--card)] flex flex-col items-center gap-1">
+                <i data-lucide="star" class="w-6 h-6 text-[var(--orange)] fill-current stroke-[var(--line)] stroke-[2]"></i>
+                <span class="text-[11px] font-bold">Star</span>
+              </button>
+              <button data-shape="arrow" class="shape-btn btn-chunky p-2.5 bg-[var(--card)] flex flex-col items-center gap-1">
+                <i data-lucide="arrow-right" class="w-6 h-6 text-[var(--blue)] stroke-[2.5]"></i>
+                <span class="text-[11px] font-bold">Arrow</span>
+              </button>
+              <button data-shape="line" class="shape-btn btn-chunky p-2.5 bg-[var(--card)] flex flex-col items-center gap-1">
+                <div class="w-7 h-1 bg-[var(--ink)] my-2.5 rounded-full"></div>
+                <span class="text-[11px] font-bold">Divider</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t-2 border-[var(--line-muted)]">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-2">Classroom Stickers</h3>
+            <div id="sticker-grid" class="grid grid-cols-4 gap-2">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: UPLOAD IMAGES -->
+        <div id="panel-uploads" class="tool-panel hidden space-y-3">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-[var(--ink)]">Insert Images</h2>
+
+          <label id="drop-zone" for="image-upload-input" class="brutal-panel border-dashed p-5 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[var(--surface-muted)] transition">
+            <div class="w-11 h-11 rounded-2xl bg-[var(--blue)] text-[var(--on-blue)] border-2 border-[var(--line)] flex items-center justify-center mb-2">
+              <i data-lucide="upload-cloud" class="w-6 h-6 stroke-[2.5]"></i>
+            </div>
+            <span class="font-bold text-xs text-[var(--ink)]">Click or Drop Image Here</span>
+            <span class="text-[11px] text-[var(--ink-muted)] mt-0.5">PNG, JPG, SVG, WebP</span>
+            <input id="image-upload-input" type="file" accept="image/*" class="hidden" />
+          </label>
+
+          <div class="pt-2 border-t-2 border-[var(--line-muted)] space-y-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">Quick Vector Clipart</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-clipart="apple" class="clipart-btn btn-chunky p-2.5 bg-[var(--card)] text-xs font-bold flex items-center gap-2">
+                <span class="text-lg">🍎</span> Red Apple
+              </button>
+              <button data-clipart="globe" class="clipart-btn btn-chunky p-2.5 bg-[var(--card)] text-xs font-bold flex items-center gap-2">
+                <span class="text-lg">🌍</span> World Globe
+              </button>
+              <button data-clipart="rocket" class="clipart-btn btn-chunky p-2.5 bg-[var(--card)] text-xs font-bold flex items-center gap-2">
+                <span class="text-lg">🚀</span> Space Rocket
+              </button>
+              <button data-clipart="medal" class="clipart-btn btn-chunky p-2.5 bg-[var(--card)] text-xs font-bold flex items-center gap-2">
+                <span class="text-lg">🏅</span> Gold Medal
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: FREEHAND DRAW -->
+        <div id="panel-draw" class="tool-panel hidden space-y-4">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-[var(--ink)]">Marker Brush</h2>
+
+          <button id="btn-toggle-draw" class="btn-chunky w-full py-3 px-4 bg-[var(--card)] text-[var(--ink)] font-fredoka font-bold text-sm flex items-center justify-center gap-2">
+            <i data-lucide="pen-tool" class="w-4 h-4 stroke-[2.5]"></i>
+            <span id="draw-mode-label">Enable Freehand Marker</span>
+          </button>
+
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs font-bold">
+              <span>Brush Thickness</span>
+              <span id="brush-size-val" class="font-mono">6px</span>
+            </div>
+            <input id="brush-size" type="range" min="2" max="32" value="6" class="w-full" />
+          </div>
+
+          <div class="space-y-2">
+            <span class="text-xs font-bold block">Marker Ink Color</span>
+            <div id="brush-swatches" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-[var(--surface-muted)] border-2 border-[var(--line)] text-xs text-[var(--ink-muted)]">
+            <strong>Tip:</strong> Switch back to any other tab or click the button above to return to Select & Move mode.
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- CENTER INTERACTIVE ARTBOARD WORKSPACE -->
+    <main id="artboard-stage" class="flex-1 relative flex flex-col items-center justify-center overflow-auto p-6">
+      <!-- Top Floating Artboard Paper Style Bar -->
+      <div class="mb-4 px-3 py-1.5 rounded-2xl bg-[var(--glass)] backdrop-blur-sm border-2 border-[var(--line)] shadow-[3px_3px_0_var(--line)] flex items-center gap-2.5 z-10">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">Page Fill:</span>
+        <button data-bg="#ffffff" title="Crisp White" class="page-bg-btn w-5 h-5 rounded-full bg-[#ffffff] border-2 border-[var(--line)]"></button>
+        <button data-bg="#fffdf5" title="Warm Cream" class="page-bg-btn w-5 h-5 rounded-full bg-[#fffdf5] border-2 border-[var(--line)]"></button>
+        <button data-bg="grid" title="Math Graph Grid" class="page-bg-btn w-5 h-5 rounded-full bg-[#e0f2fe] border-2 border-[var(--line)] text-[9px] font-mono font-bold flex items-center justify-center">#</button>
+        <button data-bg="lined" title="Notebook Lined Paper" class="page-bg-btn w-5 h-5 rounded-full bg-[#fef9c3] border-2 border-[var(--line)] text-[9px] font-mono font-bold flex items-center justify-center">≡</button>
+        <button data-bg="theme-pink" title="Theme Pink" class="page-bg-btn w-5 h-5 rounded-full bg-[var(--pink)] border-2 border-[var(--line)]"></button>
+        <button data-bg="theme-green" title="Theme Green" class="page-bg-btn w-5 h-5 rounded-full bg-[var(--green)] border-2 border-[var(--line)]"></button>
+        <button data-bg="theme-blue" title="Theme Blue" class="page-bg-btn w-5 h-5 rounded-full bg-[var(--blue)] border-2 border-[var(--line)]"></button>
+        <span class="h-4 w-[2px] bg-[var(--line-muted)] mx-0.5"></span>
+        <span id="artboard-dims" class="font-mono text-[11px] font-bold text-[var(--ink-muted)]">800 × 600</span>
+      </div>
+
+      <!-- Scaled Canvas Container -->
+      <div id="canvas-scale-wrapper" class="flex items-center justify-center transition-transform duration-150">
+        <div id="canvas-frame">
+          <canvas id="studio-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Bottom Keyboard Shortcut Hint Pill -->
+      <div class="mt-4 hidden lg:flex items-center gap-3 px-3 py-1 rounded-full bg-[var(--card)] border-2 border-[var(--line)] text-[11px] font-mono text-[var(--ink-muted)]">
+        <span><strong class="text-[var(--ink)]">Double-Click</strong> Text to Edit</span>
+        <span>•</span>
+        <span><strong class="text-[var(--ink)]">Ctrl+D</strong> Duplicate</span>
+        <span>•</span>
+        <span><strong class="text-[var(--ink)]">Arrows</strong> Nudge</span>
+        <span>•</span>
+        <span><strong class="text-[var(--ink)]">Del</strong> Remove</span>
+      </div>
+    </main>
+
+    <!-- RIGHT CONTEXTUAL INSPECTOR & LAYERS PANEL -->
+    <aside class="w-72 xl:w-80 bg-[var(--card)] border-l-[3px] border-[var(--line)] flex flex-col shrink-0 z-20">
+      <!-- Top Half: Contextual Object Properties -->
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-4 border-b-[3px] border-[var(--line)]">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-[var(--ink)]">Inspector</h2>
+          <span id="selection-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-[var(--surface-muted)] border border-[var(--line)]">No Selection</span>
+        </div>
+
+        <!-- Empty State when nothing selected -->
+        <div id="inspector-empty" class="py-8 px-3 text-center space-y-2 rounded-2xl bg-[var(--surface-muted)] border-2 border-dashed border-[var(--line-muted)]">
+          <i data-lucide="mouse-pointer-click" class="w-7 h-7 mx-auto text-[var(--ink-muted)]"></i>
+          <div class="font-bold text-xs text-[var(--ink)]">Click any element on the artboard</div>
+          <p class="text-[11px] text-[var(--ink-muted)]">Edit colors, borders, fonts, alignment, or double-click text to type.</p>
+        </div>
+
+        <!-- Active Object Controls -->
+        <div id="inspector-controls" class="hidden space-y-4">
+          <!-- Quick Actions Row -->
+          <div class="grid grid-cols-4 gap-1.5">
+            <button id="prop-duplicate" title="Duplicate (Ctrl+D)" class="btn-chunky p-2 bg-[var(--surface-muted)] flex items-center justify-center">
+              <i data-lucide="copy" class="w-4 h-4 stroke-[2.5]"></i>
+            </button>
+            <button id="prop-lock" title="Lock / Unlock Position" class="btn-chunky p-2 bg-[var(--surface-muted)] flex items-center justify-center">
+              <i id="icon-prop-lock" data-lucide="unlock" class="w-4 h-4 stroke-[2.5]"></i>
+            </button>
+            <button id="prop-align-h" title="Center Horizontally" class="btn-chunky p-2 bg-[var(--surface-muted)] flex items-center justify-center">
+              <i data-lucide="align-center-vertical" class="w-4 h-4 stroke-[2.5]"></i>
+            </button>
+            <button id="prop-delete" title="Delete (Del)" class="btn-chunky p-2 bg-[#fee2e2] text-[#b91c1c] flex items-center justify-center">
+              <i data-lucide="trash-2" class="w-4 h-4 stroke-[2.5]"></i>
+            </button>
+          </div>
+
+          <!-- Typography Section (Shown only for Text objects) -->
+          <div id="prop-text-section" class="hidden space-y-2.5 pt-2 border-t-2 border-[var(--line-muted)]">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">Typography</div>
+
+            <div class="grid grid-cols-3 gap-1.5">
+              <select id="prop-font-family" class="col-span-2 px-2 py-1.5 rounded-xl border-2 border-[var(--line)] bg-[var(--surface-muted)] text-xs font-bold">
+                <option value="Fredoka">Fredoka (Display)</option>
+                <option value="Nunito">Nunito (Body)</option>
+                <option value="JetBrains Mono">JetBrains Mono</option>
+              </select>
+              <input id="prop-font-size" type="number" min="8" max="160" value="28" class="px-2 py-1.5 rounded-xl border-2 border-[var(--line)] bg-[var(--surface-muted)] font-mono text-xs font-bold text-center" />
+            </div>
+
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex gap-1">
+                <button id="prop-bold" title="Bold" class="btn-chunky px-2.5 py-1.5 bg-[var(--surface-muted)] font-extrabold text-xs">B</button>
+                <button id="prop-italic" title="Italic" class="btn-chunky px-2.5 py-1.5 bg-[var(--surface-muted)] italic font-serif text-xs">I</button>
+                <button id="prop-underline" title="Underline" class="btn-chunky px-2.5 py-1.5 bg-[var(--surface-muted)] underline text-xs">U</button>
+              </div>
+              <div class="flex gap-1">
+                <button data-align="left" class="prop-align-btn btn-chunky p-1.5 bg-[var(--surface-muted)]"><i data-lucide="align-left" class="w-3.5 h-3.5"></i></button>
+                <button data-align="center" class="prop-align-btn btn-chunky p-1.5 bg-[var(--surface-muted)]"><i data-lucide="align-center" class="w-3.5 h-3.5"></i></button>
+                <button data-align="right" class="prop-align-btn btn-chunky p-1.5 bg-[var(--surface-muted)]"><i data-lucide="align-right" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Fill Color Swatches -->
+          <div id="prop-fill-section" class="space-y-2 pt-2 border-t-2 border-[var(--line-muted)]">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">Fill Color</span>
+              <input id="prop-fill-custom" type="color" value="#ff6b9d" class="w-6 h-6 rounded-md border-2 border-[var(--line)] cursor-pointer bg-transparent" />
+            </div>
+            <div id="prop-fill-swatches" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Border / Stroke Controls -->
+          <div id="prop-stroke-section" class="space-y-2 pt-2 border-t-2 border-[var(--line-muted)]">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">Border / Outline</span>
+              <span id="prop-stroke-val" class="font-mono text-xs font-bold">3px</span>
+            </div>
+            <input id="prop-stroke-width" type="range" min="0" max="8" step="1" value="3" class="w-full" />
+            <div id="prop-stroke-swatches" class="flex flex-wrap gap-1.5 pt-1"></div>
+          </div>
+
+          <!-- Corner Radius (Rectangles only) -->
+          <div id="prop-radius-section" class="hidden space-y-1.5 pt-2 border-t-2 border-[var(--line-muted)]">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">Corner Radius</span>
+              <span id="prop-radius-val" class="font-mono text-xs font-bold">16px</span>
+            </div>
+            <input id="prop-radius" type="range" min="0" max="60" step="2" value="16" class="w-full" />
+          </div>
+
+          <!-- Opacity & Layer Order -->
+          <div class="space-y-2 pt-2 border-t-2 border-[var(--line-muted)]">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">Opacity</span>
+              <span id="prop-opacity-val" class="font-mono text-xs font-bold">100%</span>
+            </div>
+            <input id="prop-opacity" type="range" min="10" max="100" step="5" value="100" class="w-full" />
+
+            <div class="grid grid-cols-4 gap-1 pt-2">
+              <button id="layer-front" title="Bring to Front" class="btn-chunky py-1.5 bg-[var(--surface-muted)] text-[10px] font-bold">Front</button>
+              <button id="layer-forward" title="Bring Forward" class="btn-chunky py-1.5 bg-[var(--surface-muted)] text-[10px] font-bold">+1 Up</button>
+              <button id="layer-backward" title="Send Backward" class="btn-chunky py-1.5 bg-[var(--surface-muted)] text-[10px] font-bold">-1 Down</button>
+              <button id="layer-back" title="Send to Back" class="btn-chunky py-1.5 bg-[var(--surface-muted)] text-[10px] font-bold">Back</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Half: Interactive Layers Stack -->
+      <div class="h-52 flex flex-col bg-[var(--surface-muted)] shrink-0">
+        <div class="px-3.5 py-2 border-b-2 border-[var(--line-muted)] flex items-center justify-between bg-[var(--card)]">
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="layers" class="w-4 h-4 stroke-[2.5]"></i>
+            <span class="text-xs font-extrabold uppercase tracking-wider">Layers</span>
+          </div>
+          <span id="layer-count" class="font-mono text-[11px] font-bold text-[var(--ink-muted)]">0 items</span>
+        </div>
+        <div id="layers-list" class="flex-1 overflow-y-auto p-2 space-y-1.5">
+          <!-- Layers populated dynamically -->
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Toast Notification Pill -->
+  <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-20 opacity-0 pointer-events-none z-50 px-4 py-2 rounded-2xl border-[2.5px] border-[var(--line)] bg-[var(--ink)] text-[var(--canvas)] font-bold text-xs shadow-[4px_4px_0_var(--pink)] flex items-center gap-2">
+    <i data-lucide="sparkles" class="w-4 h-4 text-[var(--orange)]"></i>
+    <span id="toast-msg">Saved to KlassKit Studio</span>
+  </div>
+
+  <!-- =========================================================================
+       3. APPLICATION LOGIC (FABRIC.JS + HISTORY + TEMPLATES + WEB AUDIO SFX)
+       ========================================================================= -->
+  <script>
+    // KlassKit tool: Classroom Studio (Fabric.js design & worksheet maker).
+    // Auth runs from the deferred /supabase.js bundle; palette tokens come
+    // from js/theme-init.js + tailwind.generated.css.
+
+    (function () {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+         STATE & CONFIGURATION
+         ----------------------------------------------------------------------- */
+      const STORAGE_KEY = 'klasskit_studio_v1';
+
+      const PRESETS = {
+        flashcard: { width: 800, height: 600, label: 'Flashcard (4:3)' },
+        a4:        { width: 640, height: 905, label: 'A4 Worksheet (Portrait)' },
+        slide:     { width: 960, height: 540, label: '16:9 Classroom Slide' },
+        poster:    { width: 720, height: 720, label: 'Square Poster (1:1)' }
+      };
+
+      // Theme list resolves from the shared KlassKit 10-theme registry.
+      function getThemeList() {
+        if (window.KlassKitTheme && Array.isArray(KlassKitTheme.THEMES) && KlassKitTheme.THEMES.length) {
+          return KlassKitTheme.THEMES.map((t) => ({
+            id: t.id,
+            name: t.label,
+            swatch: (t.swatches && t.swatches[0]) || '#26468F'
+          }));
+        }
+        return [
+          { id: 'nusantara', name: 'Nusantara', swatch: '#26468F' },
+          { id: 'rainbow', name: 'Rainbow', swatch: '#ff4785' },
+          { id: 'sunset-coral', name: 'Sunset Coral', swatch: '#d43f35' },
+          { id: 'berry-pop', name: 'Berry Pop', swatch: '#c0267d' },
+          { id: 'solaris-gold', name: 'Solaris Gold', swatch: '#facc15' },
+          { id: 'cobalt-lime', name: 'Cobalt & Lime', swatch: '#a3e635' },
+          { id: 'paper', name: 'B&W Paper', swatch: '#111111' },
+          { id: 'earthy', name: 'Earthy', swatch: '#4D6B45' },
+          { id: 'sky', name: 'Sky', swatch: '#1DA1F2' },
+          { id: 'forest', name: 'Forest', swatch: '#183B2B' }
+        ];
+      }
+
+      const STICKERS = [
+        { emoji: '🍎', label: 'Apple' },
+        { emoji: '⭐', label: 'Star' },
+        { emoji: '🏆', label: 'Trophy' },
+        { emoji: '💡', label: 'Idea' },
+        { emoji: '💬', label: 'Speech' },
+        { emoji: '✏️', label: 'Pencil' },
+        { emoji: '📚', label: 'Books' },
+        { emoji: '⏰', label: 'Clock' },
+        { emoji: '🎯', label: 'Target' },
+        { emoji: '🧩', label: 'Puzzle' },
+        { emoji: '🌈', label: 'Rainbow' },
+        { emoji: '👏', label: 'Clap' }
+      ];
+
+      const state = {
+        preset: 'flashcard',
+        zoom: 1,
+        theme: 'rainbow',
+        darkMode: false,
+        sfxEnabled: true,
+        history: [],
+        historyIndex: -1,
+        isRestoring: false,
+        brushColor: '#18181b',
+        brushSize: 6
+      };
+
+      /* -----------------------------------------------------------------------
+         WEB AUDIO API SUBTLE CLICK SFX
+         ----------------------------------------------------------------------- */
+      let audioCtx = null;
+      function playClickSfx(freq = 520, duration = 0.035) {
+        if (!state.sfxEnabled) return;
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.6, audioCtx.currentTime + duration);
+          gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (e) {
+          // Audio blocked or unsupported
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         TOAST HELPER
+         ----------------------------------------------------------------------- */
+      let toastTimer = null;
+      function showToast(message) {
+        const box = document.getElementById('toast-box');
+        const msg = document.getElementById('toast-msg');
+        msg.textContent = message;
+        box.classList.remove('translate-y-20', 'opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          box.classList.add('translate-y-20', 'opacity-0');
+        }, 2300);
+      }
+
+      /* -----------------------------------------------------------------------
+         THEME TOKEN RESOLVER
+         ----------------------------------------------------------------------- */
+      function getCssToken(varName) {
+        return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+      }
+
+      function getPaletteColors() {
+        return [
+          getCssToken('--pink') || '#ff6b9d',
+          getCssToken('--orange') || '#ff9f43',
+          getCssToken('--green') || '#1dd1a1',
+          getCssToken('--blue') || '#54a0ff',
+          '#18181b',
+          '#ffffff',
+          '#fffdf5',
+          '#facc15',
+          '#a855f7',
+          'transparent'
+        ];
+      }
+
+      /* -----------------------------------------------------------------------
+         INITIALIZE FABRIC.JS CANVAS & SMART CENTER GUIDES
+         ----------------------------------------------------------------------- */
+      const canvas = new fabric.Canvas('studio-canvas', {
+        width: PRESETS.flashcard.width,
+        height: PRESETS.flashcard.height,
+        backgroundColor: '#ffffff',
+        preserveObjectStacking: true,
+        selectionColor: 'rgba(84, 160, 255, 0.18)',
+        selectionBorderColor: '#18181b',
+        selectionLineWidth: 2
+      });
+
+      // Custom Brutalist Selection Handles
+      fabric.Object.prototype.set({
+        transparentCorners: false,
+        cornerColor: '#ff9f43',
+        cornerStrokeColor: '#18181b',
+        borderColor: '#18181b',
+        cornerSize: 11,
+        cornerStyle: 'circle',
+        borderScaleFactor: 2.2,
+        padding: 4
+      });
+
+      // Smart Center Alignment Snap Lines
+      let snapV = null;
+      let snapH = null;
+
+      canvas.on('object:moving', (e) => {
+        const obj = e.target;
+        const center = obj.getCenterPoint();
+        const cw = canvas.getWidth() / 2;
+        const ch = canvas.getHeight() / 2;
+        const threshold = 8;
+
+        let snappedX = false;
+        let snappedY = false;
+
+        if (Math.abs(center.x - cw) < threshold) {
+          obj.setPositionByOrigin(new fabric.Point(cw, center.y), 'center', 'center');
+          snappedX = true;
+        }
+        if (Math.abs(center.y - ch) < threshold) {
+          const updatedCenter = obj.getCenterPoint();
+          obj.setPositionByOrigin(new fabric.Point(updatedCenter.x, ch), 'center', 'center');
+          snappedY = true;
+        }
+
+        // Draw visual guide lines
+        if (snappedX && !snapV) {
+          snapV = new fabric.Line([cw, 0, cw, canvas.getHeight()], {
+            stroke: '#ff6b9d',
+            strokeWidth: 1.5,
+            strokeDashArray: [6, 4],
+            selectable: false,
+            evented: false,
+            excludeFromExport: true,
+            isGuide: true
+          });
+          canvas.add(snapV);
+        } else if (!snappedX && snapV) {
+          canvas.remove(snapV);
+          snapV = null;
+        }
+
+        if (snappedY && !snapH) {
+          snapH = new fabric.Line([0, ch, canvas.getWidth(), ch], {
+            stroke: '#ff6b9d',
+            strokeWidth: 1.5,
+            strokeDashArray: [6, 4],
+            selectable: false,
+            evented: false,
+            excludeFromExport: true,
+            isGuide: true
+          });
+          canvas.add(snapH);
+        } else if (!snappedY && snapH) {
+          canvas.remove(snapH);
+          snapH = null;
+        }
+      });
+
+      function clearSnapGuides() {
+        if (snapV) { canvas.remove(snapV); snapV = null; }
+        if (snapH) { canvas.remove(snapH); snapH = null; }
+      }
+
+      canvas.on('mouse:up', clearSnapGuides);
+
+      /* -----------------------------------------------------------------------
+         HISTORY STACK (UNDO / REDO) & LOCALSTORAGE AUTOSAVE
+         ----------------------------------------------------------------------- */
+      function serializeCanvas() {
+        return JSON.stringify({
+          preset: state.preset,
+          fabric: canvas.toJSON(['name', 'lockMovementX', 'lockMovementY', 'lockRotation', 'lockScalingX', 'lockScalingY', 'hasControls'])
+        });
+      }
+
+      function saveHistorySnapshot() {
+        if (state.isRestoring) return;
+        clearSnapGuides();
+        const snapshot = serializeCanvas();
+        if (state.history[state.historyIndex] === snapshot) return;
+
+        state.history = state.history.slice(0, state.historyIndex + 1);
+        state.history.push(snapshot);
+        if (state.history.length > 40) state.history.shift();
+        state.historyIndex = state.history.length - 1;
+
+        updateHistoryButtons();
+        refreshLayersPanel();
+
+        try {
+          localStorage.setItem(STORAGE_KEY, snapshot);
+        } catch (err) {
+          // Storage quota fallback
+        }
+      }
+
+      function restoreSnapshot(snapshotStr) {
+        state.isRestoring = true;
+        const parsed = JSON.parse(snapshotStr);
+        if (parsed.preset && PRESETS[parsed.preset]) {
+          state.preset = parsed.preset;
+          document.getElementById('preset-select').value = state.preset;
+          applyArtboardDimensions(state.preset, false);
+        }
+        canvas.loadFromJSON(parsed.fabric, () => {
+          canvas.renderAll();
+          state.isRestoring = false;
+          updateHistoryButtons();
+          updateInspector();
+          refreshLayersPanel();
+        });
+      }
+
+      function undo() {
+        if (state.historyIndex > 0) {
+          playClickSfx(420);
+          state.historyIndex--;
+          restoreSnapshot(state.history[state.historyIndex]);
+        }
+      }
+
+      function redo() {
+        if (state.historyIndex < state.history.length - 1) {
+          playClickSfx(600);
+          state.historyIndex++;
+          restoreSnapshot(state.history[state.historyIndex]);
+        }
+      }
+
+      function updateHistoryButtons() {
+        document.getElementById('btn-undo').disabled = state.historyIndex <= 0;
+        document.getElementById('btn-redo').disabled = state.historyIndex >= state.history.length - 1;
+      }
+
+      canvas.on('object:added', (e) => {
+        if (!e.target.isGuide) saveHistorySnapshot();
+      });
+      canvas.on('object:modified', saveHistorySnapshot);
+      canvas.on('object:removed', (e) => {
+        if (!e.target.isGuide) saveHistorySnapshot();
+      });
+
+      /* -----------------------------------------------------------------------
+         ARTBOARD RESIZING & VIEWPORT FIT ZOOM
+         ----------------------------------------------------------------------- */
+      function applyArtboardDimensions(presetKey, autoFit = true) {
+        const p = PRESETS[presetKey] || PRESETS.flashcard;
+        state.preset = presetKey;
+        canvas.setWidth(p.width);
+        canvas.setHeight(p.height);
+        canvas.renderAll();
+        document.getElementById('artboard-dims').textContent = `${p.width} × ${p.height}`;
+        if (autoFit) fitZoomToViewport();
+      }
+
+      function setZoom(newZoom) {
+        state.zoom = Math.max(0.35, Math.min(1.6, Number(newZoom.toFixed(2))));
+        const wrapper = document.getElementById('canvas-scale-wrapper');
+        wrapper.style.transform = `scale(${state.zoom})`;
+        document.getElementById('zoom-readout').textContent = `${Math.round(state.zoom * 100)}%`;
+      }
+
+      function fitZoomToViewport() {
+        const stage = document.getElementById('artboard-stage');
+        const availW = stage.clientWidth - 80;
+        const availH = stage.clientHeight - 130;
+        const p = PRESETS[state.preset];
+        const scale = Math.min(availW / p.width, availH / p.height, 1);
+        setZoom(Math.max(0.4, scale));
+      }
+
+      window.addEventListener('resize', fitZoomToViewport);
+
+      /* -----------------------------------------------------------------------
+         PRELOADED ELT CLASSROOM TEMPLATES
+         ----------------------------------------------------------------------- */
+      function loadTemplate(templateKey) {
+        playClickSfx(580);
+        state.isRestoring = true;
+        canvas.clear();
+        canvas.setBackgroundColor('#ffffff', () => {});
+
+        const pink = getCssToken('--pink') || '#ff6b9d';
+        const orange = getCssToken('--orange') || '#ff9f43';
+        const green = getCssToken('--green') || '#1dd1a1';
+        const blue = getCssToken('--blue') || '#54a0ff';
+
+        if (templateKey === 'flashcard') {
+          applyArtboardDimensions('flashcard', true);
+          document.getElementById('preset-select').value = 'flashcard';
+
+          // Outer decorative border frame
+          const outerFrame = new fabric.Rect({
+            left: 24, top: 24, width: 752, height: 552,
+            fill: '#fffdf5', stroke: '#18181b', strokeWidth: 4, rx: 24, ry: 24,
+            name: 'Card Frame'
+          });
+
+          // Top Unit Pill
+          const unitBadge = new fabric.Rect({
+            left: 48, top: 46, width: 210, height: 42,
+            fill: pink, stroke: '#18181b', strokeWidth: 3, rx: 21, ry: 21,
+            name: 'Unit Pill'
+          });
+          const unitText = new fabric.IText('UNIT 3 • ANIMALS', {
+            left: 72, top: 56, fontFamily: 'Fredoka', fontSize: 18, fontWeight: 'bold',
+            fill: '#18181b', name: 'Unit Label'
+          });
+
+          // Illustration Frame
+          const illusBox = new fabric.Rect({
+            left: 48, top: 112, width: 320, height: 340,
+            fill: '#ffffff', stroke: '#18181b', strokeWidth: 3, rx: 20, ry: 20,
+            name: 'Illustration Box'
+          });
+          const emojiArt = new fabric.IText('🦒', {
+            left: 138, top: 195, fontSize: 140, name: 'Illustration Emoji'
+          });
+
+          // Target Vocabulary Word
+          const wordText = new fabric.IText('GIRAFFE', {
+            left: 400, top: 120, fontFamily: 'Fredoka', fontSize: 64, fontWeight: 'bold',
+            fill: '#18181b', name: 'Target Word'
+          });
+
+          // Phonetic IPA Badge
+          const ipaBox = new fabric.Rect({
+            left: 400, top: 205, width: 190, height: 42,
+            fill: orange, stroke: '#18181b', strokeWidth: 3, rx: 12, ry: 12,
+            name: 'IPA Box'
+          });
+          const ipaText = new fabric.IText('/dʒɪˈrɑːf/', {
+            left: 424, top: 213, fontFamily: 'JetBrains Mono', fontSize: 20, fontWeight: 'bold',
+            fill: '#18181b', name: 'IPA Transcription'
+          });
+
+          // Definition & Example Sentence Card
+          const defBox = new fabric.Rect({
+            left: 400, top: 270, width: 350, height: 182,
+            fill: green, stroke: '#18181b', strokeWidth: 3, rx: 18, ry: 18,
+            name: 'Sentence Box'
+          });
+          const defText = new fabric.Textbox('A very tall African animal with a long neck and dark spots.\n\n"The giraffe eats leaves from the top of the tree."', {
+            left: 420, top: 290, width: 310, fontFamily: 'Nunito', fontSize: 19, fontWeight: '700',
+            fill: '#18181b', lineHeight: 1.35, name: 'Definition & Example'
+          });
+
+          // Footer Prompt
+          const footerText = new fabric.IText('Can you spell it without looking? ✏️', {
+            left: 225, top: 495, fontFamily: 'Nunito', fontSize: 20, fontWeight: '800',
+            fill: '#52525b', name: 'Teacher Prompt'
+          });
+
+          canvas.add(outerFrame, unitBadge, unitText, illusBox, emojiArt, wordText, ipaBox, ipaText, defBox, defText, footerText);
+        }
+
+        else if (templateKey === 'worksheet') {
+          applyArtboardDimensions('a4', true);
+          document.getElementById('preset-select').value = 'a4';
+
+          const headerBanner = new fabric.Rect({
+            left: 32, top: 32, width: 576, height: 95,
+            fill: green, stroke: '#18181b', strokeWidth: 3, rx: 18, ry: 18,
+            name: 'Header Banner'
+          });
+          const title = new fabric.IText('READ, MATCH & DRAW!', {
+            left: 52, top: 48, fontFamily: 'Fredoka', fontSize: 32, fontWeight: 'bold',
+            fill: '#18181b', name: 'Worksheet Title'
+          });
+          const nameLine = new fabric.IText('Name: ______________________   Date: __________', {
+            left: 52, top: 92, fontFamily: 'JetBrains Mono', fontSize: 14, fontWeight: 'bold',
+            fill: '#18181b', name: 'Name & Date'
+          });
+
+          const instr = new fabric.Textbox('Instructions: Read each sentence carefully and draw a picture in the box.', {
+            left: 36, top: 145, width: 568, fontFamily: 'Nunito', fontSize: 17, fontWeight: '700',
+            fill: '#18181b', name: 'Instructions'
+          });
+
+          canvas.add(headerBanner, title, nameLine, instr);
+
+          const prompts = [
+            { num: '1', text: 'A happy red apple on a book.', color: pink, x: 32, y: 205 },
+            { num: '2', text: 'Three yellow stars in the sky.', color: orange, x: 332, y: 205 },
+            { num: '3', text: 'A blue rocket flying to the moon.', color: blue, x: 32, y: 540 },
+            { num: '4', text: 'My favorite classroom object!', color: green, x: 332, y: 540 }
+          ];
+
+          prompts.forEach((item) => {
+            const box = new fabric.Rect({
+              left: item.x, top: item.y, width: 276, height: 310,
+              fill: '#ffffff', stroke: '#18181b', strokeWidth: 3, rx: 16, ry: 16,
+              name: `Prompt Box ${item.num}`
+            });
+            const badge = new fabric.Circle({
+              left: item.x + 14, top: item.y + 14, radius: 18,
+              fill: item.color, stroke: '#18181b', strokeWidth: 2.5,
+              name: `Badge ${item.num}`
+            });
+            const numTxt = new fabric.IText(item.num, {
+              left: item.x + 26, top: item.y + 20, fontFamily: 'Fredoka', fontSize: 20, fontWeight: 'bold',
+              fill: '#18181b', name: `Number ${item.num}`
+            });
+            const pTxt = new fabric.Textbox(item.text, {
+              left: item.x + 60, top: item.y + 16, width: 200, fontFamily: 'Nunito', fontSize: 15, fontWeight: '800',
+              fill: '#18181b', name: `Prompt Text ${item.num}`
+            });
+            canvas.add(box, badge, numTxt, pTxt);
+          });
+        }
+
+        else if (templateKey === 'rules') {
+          applyArtboardDimensions('poster', true);
+          document.getElementById('preset-select').value = 'poster';
+          canvas.setBackgroundColor('#fffdf5', () => {});
+
+          const header = new fabric.Rect({
+            left: 40, top: 36, width: 640, height: 96,
+            fill: blue, stroke: '#18181b', strokeWidth: 4, rx: 22, ry: 22,
+            name: 'Poster Header'
+          });
+          const heading = new fabric.IText('OUR CLASSROOM PROMISES', {
+            left: 88, top: 62, fontFamily: 'Fredoka', fontSize: 38, fontWeight: 'bold',
+            fill: '#18181b', name: 'Poster Heading'
+          });
+          canvas.add(header, heading);
+
+          const rules = [
+            { icon: '👂', title: '1. Listen with Kind Ears', color: pink, y: 160 },
+            { icon: '✋', title: '2. Raise Your Hand to Share', color: orange, y: 290 },
+            { icon: '🤝', title: '3. Help & Encourage Classmates', color: green, y: 420 },
+            { icon: '🚀', title: '4. Try Your Best in English!', color: blue, y: 550 }
+          ];
+
+          rules.forEach((r, idx) => {
+            const card = new fabric.Rect({
+              left: 40, top: r.y, width: 640, height: 105,
+              fill: r.color, stroke: '#18181b', strokeWidth: 3.5, rx: 20, ry: 20,
+              name: `Rule Card ${idx + 1}`
+            });
+            const emo = new fabric.IText(r.icon, {
+              left: 68, top: r.y + 24, fontSize: 46, name: `Rule Icon ${idx + 1}`
+            });
+            const txt = new fabric.IText(r.title, {
+              left: 145, top: r.y + 34, fontFamily: 'Fredoka', fontSize: 30, fontWeight: 'bold',
+              fill: '#18181b', name: `Rule Text ${idx + 1}`
+            });
+            canvas.add(card, emo, txt);
+          });
+        }
+
+        else if (templateKey === 'slide') {
+          applyArtboardDimensions('slide', true);
+          document.getElementById('preset-select').value = 'slide';
+          canvas.setBackgroundColor('#fffdf5', () => {});
+
+          const pill = new fabric.Rect({
+            left: 48, top: 42, width: 260, height: 48,
+            fill: orange, stroke: '#18181b', strokeWidth: 3, rx: 24, ry: 24,
+            name: 'Warm-Up Pill'
+          });
+          const pillTxt = new fabric.IText('🔥 5-MIN WARM UP', {
+            left: 74, top: 53, fontFamily: 'Fredoka', fontSize: 22, fontWeight: 'bold',
+            fill: '#18181b', name: 'Warm-Up Label'
+          });
+
+          const qBox = new fabric.Rect({
+            left: 48, top: 115, width: 864, height: 190,
+            fill: '#ffffff', stroke: '#18181b', strokeWidth: 4, rx: 24, ry: 24,
+            name: 'Question Card'
+          });
+          const qTxt = new fabric.Textbox('If you could travel anywhere in the world tomorrow, where would you go and why?', {
+            left: 80, top: 148, width: 800, fontFamily: 'Fredoka', fontSize: 38, fontWeight: 'bold',
+            fill: '#18181b', lineHeight: 1.25, name: 'Discussion Question'
+          });
+
+          const starterCard = new fabric.Rect({
+            left: 48, top: 332, width: 864, height: 160,
+            fill: green, stroke: '#18181b', strokeWidth: 3.5, rx: 20, ry: 20,
+            name: 'Sentence Starters Box'
+          });
+          const starterTxt = new fabric.Textbox('💬 Useful Sentence Starters:\n• "I would love to visit _______ because..."\n• "First, I would see _______, and then..."', {
+            left: 78, top: 350, width: 804, fontFamily: 'Nunito', fontSize: 23, fontWeight: '800',
+            fill: '#18181b', lineHeight: 1.35, name: 'Sentence Starters'
+          });
+
+          canvas.add(pill, pillTxt, qBox, qTxt, starterCard, starterTxt);
+        }
+
+        canvas.renderAll();
+        state.isRestoring = false;
+        saveHistorySnapshot();
+        showToast(`Loaded "${templateKey.toUpperCase()}" template`);
+      }
+
+      /* -----------------------------------------------------------------------
+         ADD ELEMENTS (TEXT, SHAPES, STICKERS, IMAGES)
+         ----------------------------------------------------------------------- */
+      function centerAndSelect(obj) {
+        canvas.add(obj);
+        canvas.centerObject(obj);
+        obj.setCoords();
+        canvas.setActiveObject(obj);
+        canvas.renderAll();
+        playClickSfx(640);
+      }
+
+      document.getElementById('add-heading').addEventListener('click', () => {
+        centerAndSelect(new fabric.IText('DOUBLE-CLICK TO EDIT', {
+          fontFamily: 'Fredoka', fontSize: 42, fontWeight: 'bold', fill: '#18181b', name: 'Heading'
+        }));
+      });
+
+      document.getElementById('add-subheading').addEventListener('click', () => {
+        centerAndSelect(new fabric.IText('Section Subheading', {
+          fontFamily: 'Nunito', fontSize: 26, fontWeight: '800', fill: '#18181b', name: 'Subheading'
+        }));
+      });
+
+      document.getElementById('add-body').addEventListener('click', () => {
+        centerAndSelect(new fabric.Textbox('Write your classroom instructions, vocabulary definition, or prompt here.', {
+          width: 340, fontFamily: 'Nunito', fontSize: 18, fontWeight: '600', fill: '#18181b', name: 'Body Text'
+        }));
+      });
+
+      document.getElementById('add-mono').addEventListener('click', () => {
+        centerAndSelect(new fabric.IText('[ apple • banana • cherry ]', {
+          fontFamily: 'JetBrains Mono', fontSize: 18, fontWeight: 'bold', fill: '#18181b', name: 'Word Bank'
+        }));
+      });
+
+      // Callout Presets
+      document.getElementById('add-preset-badge').addEventListener('click', () => {
+        const rect = new fabric.Rect({
+          width: 280, height: 48, fill: getCssToken('--pink'), stroke: '#18181b', strokeWidth: 3, rx: 24, ry: 24
+        });
+        const text = new fabric.IText('★ UNIT 1: VOCABULARY', {
+          fontFamily: 'Fredoka', fontSize: 19, fontWeight: 'bold', fill: '#18181b', left: 26, top: 12
+        });
+        const group = new fabric.Group([rect, text], { name: 'Unit Badge' });
+        centerAndSelect(group);
+      });
+
+      document.getElementById('add-preset-speech').addEventListener('click', () => {
+        const rect = new fabric.Rect({
+          width: 310, height: 64, fill: getCssToken('--blue'), stroke: '#18181b', strokeWidth: 3, rx: 16, ry: 16
+        });
+        const text = new fabric.IText('💬 "How do you spell that?"', {
+          fontFamily: 'Nunito', fontSize: 18, fontWeight: '800', fill: '#18181b', left: 22, top: 20
+        });
+        const group = new fabric.Group([rect, text], { name: 'Speech Card' });
+        centerAndSelect(group);
+      });
+
+      document.getElementById('add-preset-tracing').addEventListener('click', () => {
+        const rect = new fabric.Rect({
+          width: 340, height: 54, fill: '#ffffff', stroke: '#18181b', strokeWidth: 2.5, strokeDashArray: [8, 5], rx: 12, ry: 12
+        });
+        const text = new fabric.IText('Name: _______________________', {
+          fontFamily: 'JetBrains Mono', fontSize: 16, fontWeight: 'bold', fill: '#52525b', left: 18, top: 17
+        });
+        const group = new fabric.Group([rect, text], { name: 'Name Box' });
+        centerAndSelect(group);
+      });
+
+      // Shapes
+      document.querySelectorAll('.shape-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.shape;
+          if (type === 'rect') {
+            centerAndSelect(new fabric.Rect({
+              width: 220, height: 140, fill: getCssToken('--orange'), stroke: '#18181b', strokeWidth: 3, rx: 16, ry: 16, name: 'Card'
+            }));
+          } else if (type === 'circle') {
+            centerAndSelect(new fabric.Circle({
+              radius: 65, fill: getCssToken('--green'), stroke: '#18181b', strokeWidth: 3, name: 'Circle'
+            }));
+          } else if (type === 'pill') {
+            centerAndSelect(new fabric.Rect({
+              width: 200, height: 54, fill: getCssToken('--pink'), stroke: '#18181b', strokeWidth: 3, rx: 27, ry: 27, name: 'Badge Pill'
+            }));
+          } else if (type === 'star') {
+            const starPoints = [
+              { x: 50, y: 0 }, { x: 63, y: 35 }, { x: 100, y: 38 }, { x: 72, y: 62 },
+              { x: 80, y: 98 }, { x: 50, y: 78 }, { x: 20, y: 98 }, { x: 28, y: 62 },
+              { x: 0, y: 38 }, { x: 37, y: 35 }
+            ];
+            centerAndSelect(new fabric.Polygon(starPoints, {
+              fill: '#facc15', stroke: '#18181b', strokeWidth: 3, scaleX: 1.2, scaleY: 1.2, name: 'Star'
+            }));
+          } else if (type === 'arrow') {
+            const arrow = new fabric.Path('M 0 18 L 90 18 L 90 0 L 130 28 L 90 56 L 90 38 L 0 38 Z', {
+              fill: getCssToken('--blue'), stroke: '#18181b', strokeWidth: 3, name: 'Arrow'
+            });
+            centerAndSelect(arrow);
+          } else if (type === 'line') {
+            centerAndSelect(new fabric.Rect({
+              width: 280, height: 5, fill: '#18181b', strokeWidth: 0, rx: 2, ry: 2, name: 'Divider Line'
+            }));
+          }
+        });
+      });
+
+      // Populate Stickers
+      const stickerGrid = document.getElementById('sticker-grid');
+      STICKERS.forEach((s) => {
+        const b = document.createElement('button');
+        b.className = 'btn-chunky p-2 bg-[var(--card)] text-2xl flex items-center justify-center';
+        b.title = s.label;
+        b.textContent = s.emoji;
+        b.addEventListener('click', () => {
+          centerAndSelect(new fabric.IText(s.emoji, {
+            fontSize: 72, name: `${s.label} Sticker`
+          }));
+        });
+        stickerGrid.appendChild(b);
+      });
+
+      // Clipart Buttons
+      document.querySelectorAll('.clipart-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const map = { apple: '🍎', globe: '🌍', rocket: '🚀', medal: '🏅' };
+          const key = btn.dataset.clipart;
+          centerAndSelect(new fabric.IText(map[key] || '⭐', {
+            fontSize: 110, name: `Clipart (${key})`
+          }));
+        });
+      });
+
+      // Image Upload (File Picker & Drag/Drop)
+      function handleImageFile(file) {
+        if (!file || !file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          fabric.Image.fromURL(ev.target.result, (img) => {
+            const maxDim = 320;
+            if (img.width > maxDim || img.height > maxDim) {
+              img.scaleToWidth(maxDim);
+            }
+            img.set({ name: file.name.slice(0, 20) });
+            centerAndSelect(img);
+            showToast('Image added to canvas');
+          });
+        };
+        reader.readAsDataURL(file);
+      }
+
+      document.getElementById('image-upload-input').addEventListener('change', (e) => {
+        handleImageFile(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      const dropZone = document.getElementById('drop-zone');
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('bg-[var(--surface-muted)]');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('bg-[var(--surface-muted)]');
+      });
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('bg-[var(--surface-muted)]');
+        handleImageFile(e.dataTransfer.files[0]);
+      });
+
+      /* -----------------------------------------------------------------------
+         FREEHAND DRAWING BRUSH MODE
+         ----------------------------------------------------------------------- */
+      function setDrawingMode(enabled) {
+        canvas.isDrawingMode = enabled;
+        const btn = document.getElementById('btn-toggle-draw');
+        const label = document.getElementById('draw-mode-label');
+
+        if (enabled) {
+          canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
+          canvas.freeDrawingBrush.color = state.brushColor;
+          canvas.freeDrawingBrush.width = state.brushSize;
+          btn.style.backgroundColor = getCssToken('--pink');
+          btn.style.color = getCssToken('--on-pink');
+          label.textContent = 'Drawing Active (Click to Exit)';
+          showToast('Marker Brush enabled');
+        } else {
+          btn.style.backgroundColor = '';
+          btn.style.color = '';
+          label.textContent = 'Enable Freehand Marker';
+        }
+      }
+
+      document.getElementById('btn-toggle-draw').addEventListener('click', () => {
+        playClickSfx(520);
+        setDrawingMode(!canvas.isDrawingMode);
+      });
+
+      document.getElementById('brush-size').addEventListener('input', (e) => {
+        state.brushSize = parseInt(e.target.value, 10);
+        document.getElementById('brush-size-val').textContent = `${state.brushSize}px`;
+        if (canvas.freeDrawingBrush) canvas.freeDrawingBrush.width = state.brushSize;
+      });
+
+      canvas.on('path:created', (e) => {
+        e.path.set({ name: 'Marker Stroke' });
+        saveHistorySnapshot();
+      });
+
+      /* -----------------------------------------------------------------------
+         LEFT TOOL RAIL TAB SWITCHING
+         ----------------------------------------------------------------------- */
+      document.querySelectorAll('.tool-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          playClickSfx(500);
+          const target = tab.dataset.tab;
+          if (target !== 'draw' && canvas.isDrawingMode) {
+            setDrawingMode(false);
+          }
+
+          document.querySelectorAll('.tool-tab').forEach((t) => {
+            t.classList.remove('active', 'bg-[var(--orange)]', 'text-[var(--on-orange)]', 'border-[var(--line)]', 'shadow-[2px_2px_0_var(--line)]');
+            t.classList.add('border-transparent', 'text-[var(--ink-muted)]');
+          });
+          tab.classList.add('active', 'bg-[var(--orange)]', 'text-[var(--on-orange)]', 'border-[var(--line)]', 'shadow-[2px_2px_0_var(--line)]');
+          tab.classList.remove('border-transparent', 'text-[var(--ink-muted)]');
+
+          document.querySelectorAll('.tool-panel').forEach((p) => p.classList.add('hidden'));
+          document.getElementById(`panel-${target}`).classList.remove('hidden');
+        });
+      });
+
+      // Template click handlers
+      document.querySelectorAll('.template-card').forEach((card) => {
+        card.addEventListener('click', () => loadTemplate(card.dataset.template));
+      });
+
+      /* -----------------------------------------------------------------------
+         ARTBOARD PAGE BACKGROUND CONTROLS
+         ----------------------------------------------------------------------- */
+      function setArtboardBackground(bgType) {
+        playClickSfx(480);
+        if (bgType === 'grid') {
+          const gridCanvas = document.createElement('canvas');
+          gridCanvas.width = 32;
+          gridCanvas.height = 32;
+          const ctx = gridCanvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, 32, 32);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(0, 0, 32, 32);
+          canvas.setBackgroundColor({ source: gridCanvas, repeat: 'repeat' }, () => {
+            canvas.renderAll();
+            saveHistorySnapshot();
+          });
+        } else if (bgType === 'lined') {
+          const lineCanvas = document.createElement('canvas');
+          lineCanvas.width = 40;
+          lineCanvas.height = 42;
+          const ctx = lineCanvas.getContext('2d');
+          ctx.fillStyle = '#fffdf5';
+          ctx.fillRect(0, 0, 40, 42);
+          ctx.strokeStyle = '#93c5fd';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, 41);
+          ctx.lineTo(40, 41);
+          ctx.stroke();
+          canvas.setBackgroundColor({ source: lineCanvas, repeat: 'repeat' }, () => {
+            canvas.renderAll();
+            saveHistorySnapshot();
+          });
+        } else if (bgType.startsWith('theme-')) {
+          const token = `--${bgType.replace('theme-', '')}`;
+          canvas.setBackgroundColor(getCssToken(token), () => {
+            canvas.renderAll();
+            saveHistorySnapshot();
+          });
+        } else {
+          canvas.setBackgroundColor(bgType, () => {
+            canvas.renderAll();
+            saveHistorySnapshot();
+          });
+        }
+      }
+
+      document.querySelectorAll('.page-bg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setArtboardBackground(btn.dataset.bg));
+      });
+
+      /* -----------------------------------------------------------------------
+         RIGHT INSPECTOR & LAYERS PANEL
+         ----------------------------------------------------------------------- */
+      function renderColorSwatches() {
+        const colors = getPaletteColors();
+        const fillWrap = document.getElementById('prop-fill-swatches');
+        const strokeWrap = document.getElementById('prop-stroke-swatches');
+        const brushWrap = document.getElementById('brush-swatches');
+
+        fillWrap.innerHTML = '';
+        strokeWrap.innerHTML = '';
+        brushWrap.innerHTML = '';
+
+        colors.forEach((c) => {
+          // Fill Swatch
+          const fb = document.createElement('button');
+          fb.className = 'w-6 h-6 rounded-lg border-2 border-[var(--line)] hover:scale-110 transition';
+          fb.style.backgroundColor = c === 'transparent' ? '#ffffff' : c;
+          if (c === 'transparent') fb.textContent = '∅';
+          fb.title = c;
+          fb.addEventListener('click', () => {
+            const obj = canvas.getActiveObject();
+            if (!obj) return;
+            obj.set('fill', c === 'transparent' ? 'rgba(0,0,0,0)' : c);
+            canvas.renderAll();
+            saveHistorySnapshot();
+          });
+          fillWrap.appendChild(fb);
+
+          // Stroke Swatch
+          if (c !== 'transparent') {
+            const sb = document.createElement('button');
+            sb.className = 'w-6 h-6 rounded-lg border-2 border-[var(--line)] hover:scale-110 transition';
+            sb.style.backgroundColor = c;
+            sb.addEventListener('click', () => {
+              const obj = canvas.getActiveObject();
+              if (!obj) return;
+              obj.set('stroke', c);
+              if (!obj.strokeWidth) obj.set('strokeWidth', 3);
+              canvas.renderAll();
+              saveHistorySnapshot();
+            });
+            strokeWrap.appendChild(sb);
+
+            // Brush Swatch
+            const bb = document.createElement('button');
+            bb.className = 'w-7 h-7 rounded-xl border-2 border-[var(--line)] hover:scale-110 transition';
+            bb.style.backgroundColor = c;
+            bb.addEventListener('click', () => {
+              state.brushColor = c;
+              if (canvas.freeDrawingBrush) canvas.freeDrawingBrush.color = c;
+              playClickSfx(550);
+            });
+            brushWrap.appendChild(bb);
+          }
+        });
+      }
+
+      function updateInspector() {
+        const obj = canvas.getActiveObject();
+        const emptyEl = document.getElementById('inspector-empty');
+        const controlsEl = document.getElementById('inspector-controls');
+        const badgeEl = document.getElementById('selection-badge');
+
+        if (!obj) {
+          emptyEl.classList.remove('hidden');
+          controlsEl.classList.add('hidden');
+          badgeEl.textContent = 'No Selection';
+          refreshLayersPanel();
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        controlsEl.classList.remove('hidden');
+        badgeEl.textContent = obj.name || obj.type;
+
+        // Lock icon state
+        const isLocked = !!obj.lockMovementX;
+        const lockIcon = document.getElementById('icon-prop-lock');
+        lockIcon.setAttribute('data-lucide', isLocked ? 'lock' : 'unlock');
+
+        // Text Controls Visibility
+        const isText = obj.type === 'i-text' || obj.type === 'textbox' || obj.type === 'text';
+        const textSec = document.getElementById('prop-text-section');
+        if (isText) {
+          textSec.classList.remove('hidden');
+          document.getElementById('prop-font-family').value = obj.fontFamily || 'Fredoka';
+          document.getElementById('prop-font-size').value = obj.fontSize || 24;
+        } else {
+          textSec.classList.add('hidden');
+        }
+
+        // Radius Controls Visibility (Rectangles)
+        const radiusSec = document.getElementById('prop-radius-section');
+        if (obj.type === 'rect') {
+          radiusSec.classList.remove('hidden');
+          const r = obj.rx || 0;
+          document.getElementById('prop-radius').value = r;
+          document.getElementById('prop-radius-val').textContent = `${r}px`;
+        } else {
+          radiusSec.classList.add('hidden');
+        }
+
+        // Stroke & Opacity
+        const sw = obj.strokeWidth || 0;
+        document.getElementById('prop-stroke-width').value = sw;
+        document.getElementById('prop-stroke-val').textContent = `${sw}px`;
+
+        const op = Math.round((obj.opacity ?? 1) * 100);
+        document.getElementById('prop-opacity').value = op;
+        document.getElementById('prop-opacity-val').textContent = `${op}%`;
+
+        if (window.lucide) lucide.createIcons();
+        refreshLayersPanel();
+      }
+
+      canvas.on('selection:created', updateInspector);
+      canvas.on('selection:updated', updateInspector);
+      canvas.on('selection:cleared', updateInspector);
+
+      // Inspector Control Listeners
+      document.getElementById('prop-fill-custom').addEventListener('input', (e) => {
+        const obj = canvas.getActiveObject();
+        if (!obj) return;
+        obj.set('fill', e.target.value);
+        canvas.renderAll();
+      });
+      document.getElementById('prop-fill-custom').addEventListener('change', saveHistorySnapshot);
+
+      document.getElementById('prop-stroke-width').addEventListener('input', (e) => {
+        const obj = canvas.getActiveObject();
+        if (!obj) return;
+        const val = parseInt(e.target.value, 10);
+        document.getElementById('prop-stroke-val').textContent = `${val}px`;
+        if (val > 0 && !obj.stroke) obj.set('stroke', '#18181b');
+        obj.set('strokeWidth', val);
+        canvas.renderAll();
+      });
+      document.getElementById('prop-stroke-width').addEventListener('change', saveHistorySnapshot);
+
+      document.getElementById('prop-radius').addEventListener('input', (e) => {
+        const obj = canvas.getActiveObject();
+        if (!obj || obj.type !== 'rect') return;
+        const val = parseInt(e.target.value, 10);
+        document.getElementById('prop-radius-val').textContent = `${val}px`;
+        obj.set({ rx: val, ry: val });
+        canvas.renderAll();
+      });
+      document.getElementById('prop-radius').addEventListener('change', saveHistorySnapshot);
+
+      document.getElementById('prop-opacity').addEventListener('input', (e) => {
+        const obj = canvas.getActiveObject();
+        if (!obj) return;
+        const val = parseInt(e.target.value, 10);
+        document.getElementById('prop-opacity-val').textContent = `${val}%`;
+        obj.set('opacity', val / 100);
+        canvas.renderAll();
+      });
+      document.getElementById('prop-opacity').addEventListener('change', saveHistorySnapshot);
+
+      // Typography Listeners
+      document.getElementById('prop-font-family').addEventListener('change', (e) => {
+        const obj = canvas.getActiveObject();
+        if (!obj) return;
+        obj.set('fontFamily', e.target.value);
+        canvas.renderAll();
+        saveHistorySnapshot();
+      });
+
+      document.getElementById('prop-font-size').addEventListener('input', (e) => {
+        const obj = canvas.getActiveObject();
+        if (!obj) return;
+        const size = Math.max(8, Math.min(200, parseInt(e.target.value, 10) || 24));
+        obj.set('fontSize', size);
+        canvas.renderAll();
+      });
+      document.getElementById('prop-font-size').addEventListener('change', saveHistorySnapshot);
+
+      document.getElementById('prop-bold').addEventListener('click', () => {
+        const obj = canvas.getActiveObject();
+        if (!obj) return;
+        obj.set('fontWeight', obj.fontWeight === 'bold' ? 'normal' : 'bold');
+        canvas.renderAll();
+        saveHistorySnapshot();
+      });
+
+      document.getElementById('prop-italic').addEventListener('click', () => {
+        const obj = canvas.getActiveObject();
+        if (!obj) return;
+        obj.set('fontStyle', obj.fontStyle === 'italic' ? 'normal' : 'italic');
+        canvas.renderAll();
+        saveHistorySnapshot();
+      });
+
+      document.getElementById('prop-underline').addEventListener('click', () => {
+        const obj = canvas.getActiveObject();
+        if (!obj) return;
+        obj.set('underline', !obj.underline);
+        canvas.renderAll();
+        saveHistorySnapshot();
+      });
+
+      document.querySelectorAll('.prop-align-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const obj = canvas.getActiveObject();
+          if (!obj) return;
+          obj.set('textAlign', btn.dataset.align);
+          canvas.renderAll();
+          saveHistorySnapshot();
+        });
+      });
+
+      // Quick Arrange Actions
+      function duplicateSelected() {
+        const active = canvas.getActiveObject();
+        if (!active) return;
+        active.clone((cloned) => {
+          canvas.discardActiveObject();
+          cloned.set({
+            left: active.left + 24,
+            top: active.top + 24,
+            evented: true,
+            name: `${active.name || active.type} Copy`
+          });
+          if (cloned.type === 'activeSelection') {
+            cloned.canvas = canvas;
+            cloned.forEachObject((o) => canvas.add(o));
+            cloned.setCoords();
+          } else {
+            canvas.add(cloned);
+          }
+          canvas.setActiveObject(cloned);
+          canvas.requestRenderAll();
+          playClickSfx(620);
+        });
+      }
+
+      function deleteSelected() {
+        const active = canvas.getActiveObjects();
+        if (!active.length) return;
+        canvas.discardActiveObject();
+        active.forEach((obj) => canvas.remove(obj));
+        canvas.renderAll();
+        playClickSfx(320);
+      }
+
+      document.getElementById('prop-duplicate').addEventListener('click', duplicateSelected);
+      document.getElementById('prop-delete').addEventListener('click', deleteSelected);
+
+      document.getElementById('prop-lock').addEventListener('click', () => {
+        const obj = canvas.getActiveObject();
+        if (!obj) return;
+        const lock = !obj.lockMovementX;
+        obj.set({
+          lockMovementX: lock,
+          lockMovementY: lock,
+          lockRotation: lock,
+          lockScalingX: lock,
+          lockScalingY: lock,
+          hasControls: !lock
+        });
+        canvas.renderAll();
+        updateInspector();
+        saveHistorySnapshot();
+        showToast(lock ? 'Element locked' : 'Element unlocked');
+      });
+
+      document.getElementById('prop-align-h').addEventListener('click', () => {
+        const obj = canvas.getActiveObject();
+        if (!obj) return;
+        canvas.centerObjectH(obj);
+        obj.setCoords();
+        canvas.renderAll();
+        saveHistorySnapshot();
+      });
+
+      document.getElementById('layer-front').addEventListener('click', () => {
+        const obj = canvas.getActiveObject();
+        if (obj) { canvas.bringToFront(obj); canvas.renderAll(); saveHistorySnapshot(); }
+      });
+      document.getElementById('layer-forward').addEventListener('click', () => {
+        const obj = canvas.getActiveObject();
+        if (obj) { canvas.bringForward(obj); canvas.renderAll(); saveHistorySnapshot(); }
+      });
+      document.getElementById('layer-backward').addEventListener('click', () => {
+        const obj = canvas.getActiveObject();
+        if (obj) { canvas.sendBackwards(obj); canvas.renderAll(); saveHistorySnapshot(); }
+      });
+      document.getElementById('layer-back').addEventListener('click', () => {
+        const obj = canvas.getActiveObject();
+        if (obj) { canvas.sendToBack(obj); canvas.renderAll(); saveHistorySnapshot(); }
+      });
+
+      /* -----------------------------------------------------------------------
+         INTERACTIVE LAYERS LIST
+         ----------------------------------------------------------------------- */
+      function refreshLayersPanel() {
+        const listEl = document.getElementById('layers-list');
+        const objects = canvas.getObjects().filter((o) => !o.isGuide);
+        document.getElementById('layer-count').textContent = `${objects.length} item${objects.length === 1 ? '' : 's'}`;
+
+        const activeObj = canvas.getActiveObject();
+        listEl.innerHTML = '';
+
+        // Render top-to-bottom (reverse array)
+        [...objects].reverse().forEach((obj) => {
+          const isSelected = activeObj === obj;
+          const row = document.createElement('div');
+          row.className = `px-2.5 py-1.5 rounded-xl border-2 flex items-center justify-between gap-2 cursor-pointer text-xs font-bold transition ${
+            isSelected
+              ? 'bg-[var(--orange)] text-[var(--on-orange)] border-[var(--line)] shadow-[2px_2px_0_var(--line)]'
+              : 'bg-[var(--card)] text-[var(--ink)] border-transparent hover:border-[var(--line)]'
+          }`;
+
+          const iconName =
+            obj.type === 'i-text' || obj.type === 'textbox' ? 'type' :
+            obj.type === 'image' ? 'image' :
+            obj.type === 'path' ? 'pen-tool' : 'square';
+
+          row.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <i data-lucide="${iconName}" class="w-3.5 h-3.5 shrink-0"></i>
+              <span class="truncate">${obj.name || obj.type}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${obj.lockMovementX ? '<i data-lucide="lock" class="w-3 h-3"></i>' : ''}
+            </div>
+          `;
+
+          row.addEventListener('click', () => {
+            canvas.setActiveObject(obj);
+            canvas.renderAll();
+          });
+
+          listEl.appendChild(row);
+        });
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      /* -----------------------------------------------------------------------
+         TOP BAR ACTIONS (PRESETS, ZOOM, EXPORT PNG, PRINT PDF, JSON, THEMES)
+         ----------------------------------------------------------------------- */
+      document.getElementById('preset-select').addEventListener('change', (e) => {
+        playClickSfx(540);
+        applyArtboardDimensions(e.target.value, true);
+        saveHistorySnapshot();
+      });
+
+      document.getElementById('btn-undo').addEventListener('click', undo);
+      document.getElementById('btn-redo').addEventListener('click', redo);
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => setZoom(state.zoom + 0.1));
+      document.getElementById('btn-zoom-out').addEventListener('click', () => setZoom(state.zoom - 0.1));
+      document.getElementById('btn-zoom-fit').addEventListener('click', fitZoomToViewport);
+
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        loadTemplate('flashcard');
+      });
+
+      // High-Res 2x PNG Download
+      document.getElementById('btn-export-png').addEventListener('click', () => {
+        playClickSfx(680);
+        canvas.discardActiveObject();
+        canvas.renderAll();
+        const dataUrl = canvas.toDataURL({ format: 'png', multiplier: 2 });
+        const link = document.createElement('a');
+        link.download = `klasskit-studio-${state.preset}-${Date.now()}.png`;
+        link.href = dataUrl;
+        link.click();
+        showToast('Exported 2x High-Res PNG!');
+      });
+
+      // Print / Save PDF
+      document.getElementById('btn-print').addEventListener('click', () => {
+        playClickSfx(600);
+        canvas.discardActiveObject();
+        canvas.renderAll();
+        const dataUrl = canvas.toDataURL({ format: 'png', multiplier: 2 });
+        const printImg = document.getElementById('print-export-img');
+        const printArea = document.getElementById('print-export-area');
+        printImg.src = dataUrl;
+        printArea.classList.remove('hidden');
+        setTimeout(() => {
+          window.print();
+          printArea.classList.add('hidden');
+        }, 120);
+      });
+
+      // Export JSON
+      document.getElementById('btn-save-json').addEventListener('click', () => {
+        playClickSfx(560);
+        const blob = new Blob([serializeCanvas()], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `klasskit-project-${Date.now()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded project .JSON');
+      });
+
+      // Load JSON
+      document.getElementById('input-load-json').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            restoreSnapshot(ev.target.result);
+            saveHistorySnapshot();
+            showToast('Project loaded successfully!');
+          } catch (err) {
+            showToast('Invalid KlassKit JSON file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      /* -----------------------------------------------------------------------
+         10-THEME SWITCHER & BLACKBOARD DARK MODE
+         ----------------------------------------------------------------------- */
+      function currentColorTheme() {
+        if (window.KlassKitTheme && typeof KlassKitTheme.getColorTheme === 'function') {
+          return KlassKitTheme.getColorTheme();
+        }
+        return document.documentElement.getAttribute('data-theme') || 'nusantara';
+      }
+
+      function applyTheme(themeId) {
+        state.theme = themeId;
+        if (window.KlassKitTheme && typeof KlassKitTheme.setColorTheme === 'function') {
+          KlassKitTheme.setColorTheme(themeId);
+        } else if (themeId === 'nusantara') {
+          document.documentElement.removeAttribute('data-theme');
+        } else {
+          document.documentElement.setAttribute('data-theme', themeId);
+        }
+        const found = getThemeList().find((t) => t.id === themeId);
+        if (found) document.getElementById('current-theme-label').textContent = found.name;
+        renderColorSwatches();
+      }
+
+      const themeListEl = document.getElementById('theme-options-list');
+      getThemeList().forEach((t) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full px-2.5 py-1.5 rounded-xl hover:bg-[var(--surface-muted)] flex items-center gap-2 text-xs font-bold text-left';
+        btn.innerHTML = `
+          <span class="w-3.5 h-3.5 rounded-full border border-[var(--line)] shrink-0" style="background:${t.swatch}"></span>
+          <span>${t.name}</span>
+        `;
+        btn.addEventListener('click', () => {
+          playClickSfx(580);
+          applyTheme(t.id);
+          document.getElementById('theme-dropdown').classList.add('hidden');
+        });
+        themeListEl.appendChild(btn);
+      });
+
+      document.getElementById('btn-theme-menu').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('theme-dropdown').classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', () => {
+        document.getElementById('theme-dropdown').classList.add('hidden');
+      });
+
+      // Dark Mode Toggle
+      document.getElementById('btn-dark-mode').addEventListener('click', () => {
+        playClickSfx(490);
+        const nextDark = !document.documentElement.classList.contains('dark');
+        state.darkMode = nextDark;
+        if (window.KlassKitTheme && typeof KlassKitTheme.applyMode === 'function') {
+          KlassKitTheme.applyMode(nextDark);
+        } else {
+          document.documentElement.classList.toggle('dark', nextDark);
+        }
+        try { localStorage.setItem('theme_classroom-studio', nextDark ? 'dark' : 'light'); } catch (_) {}
+        const icon = document.getElementById('icon-dark-mode');
+        icon.setAttribute('data-lucide', nextDark ? 'sun' : 'moon');
+        if (window.lucide) lucide.createIcons();
+      });
+
+      // SFX Toggle
+      document.getElementById('btn-sfx').addEventListener('click', () => {
+        state.sfxEnabled = !state.sfxEnabled;
+        if (state.sfxEnabled) playClickSfx(660);
+        const icon = document.getElementById('icon-sfx');
+        icon.setAttribute('data-lucide', state.sfxEnabled ? 'volume-2' : 'volume-x');
+        if (window.lucide) lucide.createIcons();
+        showToast(state.sfxEnabled ? 'Sound effects ON' : 'Sound effects OFF');
+      });
+
+      /* -----------------------------------------------------------------------
+         KEYBOARD SHORTCUTS (UNDO, REDO, DUPLICATE, DELETE, NUDGE)
+         ----------------------------------------------------------------------- */
+      window.addEventListener('keydown', (e) => {
+        const activeObj = canvas.getActiveObject();
+        const isEditingText = activeObj && activeObj.isEditing;
+        const isInputFocused = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+
+        if (isEditingText || isInputFocused) return;
+
+        // Undo / Redo
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redo(); else undo();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          redo();
+          return;
+        }
+
+        // Duplicate
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+          e.preventDefault();
+          duplicateSelected();
+          return;
+        }
+
+        // Delete
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          deleteSelected();
+          return;
+        }
+
+        // Arrow Nudging
+        if (activeObj && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault();
+          const step = e.shiftKey ? 10 : 1;
+          if (e.key === 'ArrowUp') activeObj.top -= step;
+          if (e.key === 'ArrowDown') activeObj.top += step;
+          if (e.key === 'ArrowLeft') activeObj.left -= step;
+          if (e.key === 'ArrowRight') activeObj.left += step;
+          activeObj.setCoords();
+          canvas.renderAll();
+          saveHistorySnapshot();
+        }
+      });
+
+      /* -----------------------------------------------------------------------
+         BOOT SEQUENCE
+         ----------------------------------------------------------------------- */
+      window.addEventListener('DOMContentLoaded', async () => {
+        if (typeof requireAuth === 'function') {
+          await requireAuth();
+        }
+
+        // Seed the theme controls from the shared palette.
+        const activeTheme = currentColorTheme();
+        state.theme = activeTheme;
+        const themeMeta = getThemeList().find((t) => t.id === activeTheme);
+        if (themeMeta) document.getElementById('current-theme-label').textContent = themeMeta.name;
+
+        const isDark = document.documentElement.classList.contains('dark');
+        state.darkMode = isDark;
+        document.getElementById('icon-dark-mode').setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+
+        renderColorSwatches();
+        if (window.lucide) lucide.createIcons();
+
+        // Restore saved session or boot with live Vocabulary Flashcard template
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          try {
+            restoreSnapshot(saved);
+            state.history = [saved];
+            state.historyIndex = 0;
+            updateHistoryButtons();
+            fitZoomToViewport();
+            return;
+          } catch (e) {
+            // Fall through to default template
+          }
+        }
+        loadTemplate('flashcard');
+      });
+    })();
+  </script>
+</body>
+</html>

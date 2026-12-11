@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instant List — ESL &amp; Classroom List Generator | KlassKit</title>
+  <meta name="description" content="Generate a projector-ready classroom list in seconds: ESL vocabulary banks, numbers, letters, phonics, or your own custom items. Great for random picks, spelling drills, and checklists." />
+  <link rel="canonical" href="https://klasskit.fun/apps/tools/instant-list/index.html" />
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+  <!-- Pre-paint dark mode, 10-theme palette, and iframe sync -->
+  <script src="../../../js/theme-init.js" data-theme-key="theme_instant-list"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=4" />
+  <link rel="stylesheet" href="../../../css/base.css?v=4" />
+  <link rel="stylesheet" href="../../../css/components.css?v=4" />
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="/js/analytics.js"></script>
+
+  <style>
+    /* Map this design's local token names onto KlassKit semantic tokens.
+       Every value below resolves through the shared 10-theme palette. */
+    :root {
+      --canvas: var(--bg-canvas);
+      --card: var(--surface-card);
+      --surface-muted: var(--bg-tertiary);
+      --glass: var(--surface-overlay);
+      --ink: var(--text-primary);
+      --line: var(--border-primary);
+      --line-muted: var(--border-secondary);
+      --pink: var(--color-pink);
+      --orange: var(--color-orange);
+      --green: var(--color-green);
+      --blue: var(--color-blue);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Nunito', sans-serif;
+      background-color: var(--canvas);
+      color: var(--ink);
+      background-image:
+        linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+      background-size: 32px 32px;
+      min-height: 100vh;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+      letter-spacing: 0.02em;
+    }
+
+    .font-mono-kk {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Soft Brutalism Surfaces */
+    .kk-card {
+      background: var(--card);
+      border: 3px solid var(--line);
+      border-radius: 20px;
+      box-shadow: 4px 4px 0 var(--line);
+    }
+
+    .kk-card-sm {
+      background: var(--card);
+      border: 2.5px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 3px 3px 0 var(--line);
+    }
+
+    .kk-muted {
+      background: var(--surface-muted);
+      border: 2px solid var(--line);
+      border-radius: 14px;
+    }
+
+    /* Chunky Press Physics */
+    .btn-chunky {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      border: 2.5px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 4px 0 var(--line);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-chunky:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 var(--line);
+    }
+
+    .btn-chunky:active {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 var(--line);
+    }
+
+    .btn-chunky.is-active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--line);
+    }
+
+    /* Inputs */
+    .kk-input, .kk-select, .kk-textarea {
+      background: var(--card);
+      color: var(--ink);
+      border: 2.5px solid var(--line);
+      border-radius: 12px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 700;
+      outline: none;
+      transition: box-shadow 0.15s ease;
+    }
+
+    .kk-input:focus, .kk-select:focus, .kk-textarea:focus {
+      box-shadow: 3px 3px 0 var(--blue);
+    }
+
+    /* List Item Cards */
+    .list-item {
+      background: var(--card);
+      border: 2.5px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 3px 3px 0 var(--line);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .list-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 4px 5px 0 var(--line);
+    }
+
+    .list-item.is-checked {
+      background: var(--surface-muted);
+      opacity: 0.65;
+    }
+
+    .list-item.is-checked .item-text {
+      text-decoration: line-through;
+      text-decoration-thickness: 3px;
+    }
+
+    .list-item.is-spotlight {
+      background: var(--orange);
+      color: var(--on-orange);
+      transform: scale(1.02);
+      box-shadow: 5px 5px 0 var(--line);
+      z-index: 5;
+    }
+
+    .list-item.is-hidden-item {
+      background: var(--blue);
+      color: var(--on-blue);
+    }
+
+    .list-item .remove-btn {
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .list-item:hover .remove-btn {
+      opacity: 1;
+    }
+
+    /* Size presets for classroom projection */
+    .size-sm .item-text { font-size: 1.05rem; line-height: 1.35; }
+    .size-md .item-text { font-size: 1.35rem; line-height: 1.3; }
+    .size-lg .item-text { font-size: 1.85rem; line-height: 1.25; }
+    .size-xl .item-text { font-size: 2.45rem; line-height: 1.18; }
+
+    /* Focus / Projector Mode */
+    body.focus-mode #sidebar-panel {
+      display: none;
+    }
+
+    body.focus-mode #main-layout {
+      grid-template-columns: 1fr;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      transform: translateY(120%);
+      opacity: 0;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    #toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: var(--line-muted);
+      border-radius: 999px;
+    }
+
+    /* =========================================================
+       PRINTABLE A4 WORKSHEET MODE
+       ========================================================= */
+    .print-only { display: none; }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 14mm;
+      }
+      body {
+        background: #FFFFFF !important;
+        color: #111111 !important;
+        background-image: none !important;
+      }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      #main-layout {
+        display: block !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+      #stage-card {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        background: transparent !important;
+      }
+      .list-item {
+        box-shadow: none !important;
+        border: 1.5px solid #111111 !important;
+        border-radius: 10px !important;
+        break-inside: avoid;
+        background: #FFFFFF !important;
+        color: #111111 !important;
+      }
+      .list-item.is-hidden-item .item-text {
+        color: #111111 !important;
+      }
+      .remove-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body class="p-3 md:p-4 lg:p-5">
+
+  <!-- PRINT HEADER (A4 Worksheet) -->
+  <div class="print-only mb-5 pb-3 border-b-2 border-black">
+    <div class="flex items-end justify-between">
+      <div>
+        <div class="text-xs font-bold uppercase tracking-widest">Classroom List Worksheet</div>
+        <h1 id="print-title" class="text-2xl font-bold uppercase mt-0.5">Instant List</h1>
+      </div>
+      <div class="text-right text-sm font-bold space-y-1">
+        <div>Name: ___________________________</div>
+        <div>Date: ___________________________</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP HEADER -->
+  <header class="no-print max-w-[1440px] mx-auto mb-4 kk-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl border-[2.5px] border-[var(--line)] flex items-center justify-center shadow-[3px_3px_0_var(--line)]" style="background: var(--orange); color: var(--on-orange);">
+        <i data-lucide="list-checks" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-mono-kk font-bold uppercase px-2 py-0.5 rounded-full border-2 border-[var(--line)]" style="background: var(--green); color: var(--on-green);">KLASSKIT // TOOL</span>
+          <span class="text-xs font-bold text-[var(--ink-muted)] hidden sm:inline">ESL & Classroom Generator</span>
+        </div>
+        <h1 class="text-xl md:text-2xl font-bold uppercase leading-tight">Instant List</h1>
+      </div>
+    </div>
+
+    <!-- Header Controls -->
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Theme Switcher Pill -->
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl border-2 border-[var(--line)] bg-[var(--surface-muted)]">
+        <i data-lucide="palette" class="w-4 h-4 text-[var(--ink-muted)]"></i>
+        <select id="theme-select" aria-label="Theme Palette" class="bg-transparent text-xs font-bold outline-none cursor-pointer pr-1">
+          <option value="nusantara">Nusantara</option>
+          <option value="rainbow">Rainbow</option>
+          <option value="sunset-coral">Sunset Coral</option>
+          <option value="berry-pop">Berry Pop</option>
+          <option value="solaris-gold">Solaris Gold</option>
+          <option value="cobalt-lime">Cobalt &amp; Lime</option>
+          <option value="paper">Paper</option>
+          <option value="earthy">Earthy</option>
+          <option value="sky">Sky</option>
+          <option value="forest">Forest</option>
+        </select>
+        <button id="mode-toggle" title="Toggle Light / Dark Mode" class="w-7 h-7 rounded-xl border-2 border-[var(--line)] bg-[var(--card)] flex items-center justify-center cursor-pointer hover:opacity-85">
+          <i id="mode-icon" data-lucide="moon" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <!-- Sound Toggle -->
+      <button id="sound-toggle" class="btn-chunky px-3 py-2 text-xs bg-[var(--card)]" title="Toggle Sound Effects">
+        <i id="sound-icon" data-lucide="volume-2" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">SFX</span>
+      </button>
+
+      <!-- Focus / Projector Toggle -->
+      <button id="focus-toggle" class="btn-chunky px-3 py-2 text-xs" style="background: var(--blue); color: var(--on-blue);" title="Toggle Projector Focus Mode">
+        <i id="focus-icon" data-lucide="maximize-2" class="w-4 h-4"></i>
+        <span id="focus-label" class="hidden sm:inline">Projector</span>
+      </button>
+
+      <!-- Print Worksheet -->
+      <button id="print-btn" class="btn-chunky px-3 py-2 text-xs bg-[var(--card)]" title="Print A4 Worksheet">
+        <i data-lucide="printer" class="w-4 h-4"></i>
+        <span class="hidden md:inline">Print</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main id="main-layout" class="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-4 items-start">
+
+    <!-- LEFT SIDEBAR: GENERATOR CONTROLS -->
+    <aside id="sidebar-panel" class="no-print kk-card p-4 space-y-4">
+      <!-- Mode Selector Tabs -->
+      <div class="grid grid-cols-4 gap-1.5">
+        <button data-mode-tab="esl" class="mode-tab btn-chunky py-2 px-1 text-xs flex-col gap-1">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>ESL</span>
+        </button>
+        <button data-mode-tab="numbers" class="mode-tab btn-chunky py-2 px-1 text-xs flex-col gap-1">
+          <i data-lucide="hash" class="w-4 h-4"></i>
+          <span>Numbers</span>
+        </button>
+        <button data-mode-tab="letters" class="mode-tab btn-chunky py-2 px-1 text-xs flex-col gap-1">
+          <i data-lucide="type" class="w-4 h-4"></i>
+          <span>Letters</span>
+        </button>
+        <button data-mode-tab="custom" class="mode-tab btn-chunky py-2 px-1 text-xs flex-col gap-1">
+          <i data-lucide="edit-3" class="w-4 h-4"></i>
+          <span>Custom</span>
+        </button>
+      </div>
+
+      <!-- MODE 1: ESL BANKS -->
+      <div id="panel-esl" class="mode-panel space-y-3">
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-1">ESL Category</label>
+          <select id="esl-category" class="kk-select w-full px-3 py-2 text-sm">
+            <option value="everyday">Everyday Vocabulary (Mixed)</option>
+            <option value="animals">Animals</option>
+            <option value="food">Food & Drink</option>
+            <option value="classroom">Classroom Objects</option>
+            <option value="verbs">Action Verbs</option>
+            <option value="adjectives">Adjectives (Opposites & Traits)</option>
+            <option value="jobs">Jobs & Occupations</option>
+            <option value="places">Places in Town</option>
+            <option value="cvc">Phonics: CVC & Short Vowels</option>
+            <option value="irregular">Irregular Verbs (V1 → V2 → V3)</option>
+            <option value="phrasal">Phrasal Verbs</option>
+            <option value="speaking">Speaking & Warm-up Prompts</option>
+            <option value="connectors">Writing Connectors & Starters</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-1">CEFR / Age Level</label>
+          <div class="grid grid-cols-4 gap-1.5" id="level-pills">
+            <button data-level="all" class="level-btn btn-chunky py-1.5 text-xs">All</button>
+            <button data-level="a1" class="level-btn btn-chunky py-1.5 text-xs">Kids/A1</button>
+            <button data-level="a2" class="level-btn btn-chunky py-1.5 text-xs">A2–B1</button>
+            <button data-level="b2" class="level-btn btn-chunky py-1.5 text-xs">B2+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODE 2: NUMBERS -->
+      <div id="panel-numbers" class="mode-panel hidden space-y-3">
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-1">Number Type</label>
+          <select id="num-type" class="kk-select w-full px-3 py-2 text-sm">
+            <option value="sequence">Sequential (Count / Skip Count)</option>
+            <option value="random">Random Numbers</option>
+            <option value="ordinals">Ordinal Numbers (1st, 2nd, 3rd...)</option>
+            <option value="time">Telling Time (Clock Drills)</option>
+            <option value="years">Years (History / Pronunciation)</option>
+          </select>
+        </div>
+
+        <div id="num-range-wrap" class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-[var(--ink-muted)] mb-1">Start / Min</label>
+            <input id="num-start" type="number" value="1" class="kk-input w-full px-2.5 py-1.5 text-sm font-mono-kk" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-[var(--ink-muted)] mb-1">End / Max</label>
+            <input id="num-end" type="number" value="20" class="kk-input w-full px-2.5 py-1.5 text-sm font-mono-kk" />
+          </div>
+          <div id="num-step-wrap">
+            <label class="block text-[11px] font-extrabold uppercase text-[var(--ink-muted)] mb-1">Step</label>
+            <input id="num-step" type="number" value="1" min="1" class="kk-input w-full px-2.5 py-1.5 text-sm font-mono-kk" />
+          </div>
+        </div>
+
+        <label id="num-unique-wrap" class="hidden flex items-center gap-2 text-xs font-bold cursor-pointer">
+          <input id="num-unique" type="checkbox" checked class="w-4 h-4 accent-[var(--blue)]" />
+          <span>No duplicate numbers (Unique)</span>
+        </label>
+      </div>
+
+      <!-- MODE 3: LETTERS & PHONICS -->
+      <div id="panel-letters" class="mode-panel hidden space-y-3">
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-1">Letter Set</label>
+          <select id="letter-type" class="kk-select w-full px-3 py-2 text-sm">
+            <option value="az-upper">Alphabet A – Z (Uppercase)</option>
+            <option value="az-lower">Alphabet a – z (Lowercase)</option>
+            <option value="az-both">Alphabet Aa – Zz (Pairs)</option>
+            <option value="random-letters">Random Letters (Categories / Boggle)</option>
+            <option value="vowels">Vowels Only (A, E, I, O, U)</option>
+            <option value="consonants">Consonants Only</option>
+            <option value="digraphs">Common Digraphs & Blends (sh, ch, th...)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- MODE 4: CUSTOM LIST -->
+      <div id="panel-custom" class="mode-panel hidden space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">Paste Items (1 per line)</label>
+          <div class="flex gap-1">
+            <button id="load-names-btn" class="text-[11px] font-bold underline text-[var(--blue)] cursor-pointer">Students</button>
+            <span class="text-[var(--ink-muted)]">·</span>
+            <button id="load-spelling-btn" class="text-[11px] font-bold underline text-[var(--pink)] cursor-pointer">Spelling</button>
+          </div>
+        </div>
+        <textarea id="custom-input" rows="5" class="kk-textarea w-full p-2.5 text-sm" placeholder="Apple&#10;Banana&#10;Cherry&#10;..."></textarea>
+      </div>
+
+      <!-- SHARED COUNT & FORMAT CONTROLS -->
+      <div class="kk-muted p-3 space-y-3">
+        <div id="count-control-wrap">
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">List Length</label>
+            <span id="count-badge" class="font-mono-kk text-xs font-bold px-2 py-0.5 rounded-lg border-2 border-[var(--line)] bg-[var(--card)]">10 items</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="item-count" type="range" min="1" max="30" value="10" class="w-full accent-[var(--pink)] cursor-pointer" />
+          </div>
+          <div class="flex gap-1.5 mt-1.5">
+            <button data-quick-count="5" class="quick-count-btn flex-1 text-xs font-mono-kk font-bold py-1 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] cursor-pointer hover:opacity-85">5</button>
+            <button data-quick-count="10" class="quick-count-btn flex-1 text-xs font-mono-kk font-bold py-1 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] cursor-pointer hover:opacity-85">10</button>
+            <button data-quick-count="12" class="quick-count-btn flex-1 text-xs font-mono-kk font-bold py-1 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] cursor-pointer hover:opacity-85">12</button>
+            <button data-quick-count="20" class="quick-count-btn flex-1 text-xs font-mono-kk font-bold py-1 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] cursor-pointer hover:opacity-85">20</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-[var(--ink-muted)] mb-1">Prefix Style</label>
+            <select id="prefix-style" class="kk-select w-full px-2 py-1.5 text-xs">
+              <option value="number">1. Numbered</option>
+              <option value="alpha">A. Lettered</option>
+              <option value="bullet">• Bullets</option>
+              <option value="checkbox">☐ Checkboxes</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-[var(--ink-muted)] mb-1">Columns</label>
+            <select id="col-layout" class="kk-select w-full px-2 py-1.5 text-xs">
+              <option value="1">1 Column</option>
+              <option value="2" selected>2 Columns</option>
+              <option value="3">3 Columns</option>
+              <option value="4">4 Grid Cards</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-[var(--ink-muted)] mb-1">Board Text Size</label>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button data-size="sm" class="size-btn btn-chunky py-1 text-xs">S</button>
+            <button data-size="md" class="size-btn btn-chunky py-1 text-xs">M</button>
+            <button data-size="lg" class="size-btn btn-chunky py-1 text-xs">L</button>
+            <button data-size="xl" class="size-btn btn-chunky py-1 text-xs">XL</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRIMARY GENERATE CTA -->
+      <button id="generate-btn" class="btn-chunky w-full py-3 text-base uppercase tracking-wide" style="background: var(--pink); color: var(--on-pink);">
+        <i data-lucide="sparkles" class="w-5 h-5"></i>
+        <span>Generate Instant List</span>
+      </button>
+    </aside>
+
+    <!-- RIGHT STAGE: CLASSROOM LIST BOARD -->
+    <section id="stage-card" class="kk-card p-4 md:p-5 min-h-[540px] flex flex-col">
+      <!-- Stage Toolbar -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b-2 border-dashed border-[var(--line-muted)]">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="list-heading" class="text-lg md:text-xl font-bold uppercase">Everyday Vocabulary</h2>
+          <span id="progress-pill" class="font-mono-kk text-xs font-bold px-2.5 py-1 rounded-full border-2 border-[var(--line)] bg-[var(--surface-muted)]">0 / 10 done</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="spotlight-btn" class="btn-chunky px-3 py-1.5 text-xs" style="background: var(--orange); color: var(--on-orange);" title="Pick a random item from this list">
+            <i data-lucide="dices" class="w-4 h-4"></i>
+            <span>Pick Random</span>
+          </button>
+
+          <button id="hide-toggle-btn" class="btn-chunky px-3 py-1.5 text-xs bg-[var(--card)]" title="Hide all items for memory/quiz reveal">
+            <i id="hide-icon" data-lucide="eye-off" class="w-4 h-4"></i>
+            <span id="hide-label">Hide All</span>
+          </button>
+
+          <button id="shuffle-btn" class="btn-chunky px-2.5 py-1.5 text-xs bg-[var(--card)]" title="Shuffle current list">
+            <i data-lucide="shuffle" class="w-4 h-4"></i>
+          </button>
+
+          <button id="sort-btn" class="btn-chunky px-2.5 py-1.5 text-xs bg-[var(--card)]" title="Sort A–Z / 1–9">
+            <i data-lucide="arrow-down-a-z" class="w-4 h-4"></i>
+          </button>
+
+          <button id="reset-checks-btn" class="btn-chunky px-2.5 py-1.5 text-xs bg-[var(--card)]" title="Clear all checkmarks">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+
+          <button id="copy-btn" class="btn-chunky px-3 py-1.5 text-xs" style="background: var(--green); color: var(--on-green);" title="Copy list to clipboard">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>Copy</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- List Grid Output -->
+      <div id="list-container" class="grid gap-3 flex-1 content-start size-md"></div>
+
+      <!-- Quick Add Inline Bar -->
+      <form id="quick-add-form" class="no-print mt-5 pt-3 border-t-2 border-dashed border-[var(--line-muted)] flex gap-2">
+        <input id="quick-add-input" type="text" placeholder="Quick-add an extra word, number, or student name..." class="kk-input flex-1 px-3 py-2 text-sm" />
+        <button type="submit" class="btn-chunky px-4 py-2 text-xs" style="background: var(--blue); color: var(--on-blue);">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Add</span>
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <!-- PRINT FOOTER -->
+  <footer class="print-only mt-8 pt-2 border-t border-black text-center text-xs font-bold">
+    Made with KlassKit
+  </footer>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="no-print kk-card-sm px-4 py-2.5 text-sm font-bold flex items-center gap-2" style="background: var(--ink); color: var(--canvas);">
+    <i data-lucide="check-circle-2" class="w-4 h-4" style="color: var(--green);"></i>
+    <span id="toast-msg">Copied!</span>
+  </div>
+
+  <script>
+    // =========================================================
+    // KlassKit tool: Instant List
+    // Auth guard runs from the deferred /supabase.js bundle; theme
+    // tokens come from js/theme-init.js + tailwind.generated.css.
+    // =========================================================
+
+    const STORAGE_KEY = 'klasskit_instant-list_v1';
+
+    // =========================================================
+    // BUILT-IN ESL & CLASSROOM DATA BANKS
+    // =========================================================
+    const ESL_BANKS = {
+      animals: {
+        title: 'Animals',
+        a1: ['Cat', 'Dog', 'Elephant', 'Lion', 'Monkey', 'Rabbit', 'Fish', 'Bird', 'Tiger', 'Cow', 'Duck', 'Frog', 'Bear', 'Horse', 'Zebra', 'Panda', 'Giraffe', 'Penguin'],
+        a2: ['Dolphin', 'Kangaroo', 'Octopus', 'Squirrel', 'Crocodile', 'Flamingo', 'Hedgehog', 'Cheetah', 'Peacock', 'Turtle', 'Owl', 'Shark', 'Camel', 'Eagle'],
+        b2: ['Chameleon', 'Platypus', 'Porcupine', 'Salamander', 'Albatross', 'Wolverine', 'Piranha', 'Armadillo', 'Pangolin', 'Narwhal']
+      },
+      food: {
+        title: 'Food & Drink',
+        a1: ['Apple', 'Banana', 'Bread', 'Cheese', 'Rice', 'Chicken', 'Milk', 'Water', 'Cake', 'Egg', 'Pizza', 'Soup', 'Juice', 'Noodles', 'Ice Cream', 'Carrot'],
+        a2: ['Avocado', 'Broccoli', 'Pancake', 'Sandwich', 'Yogurt', 'Strawberry', 'Mushroom', 'Omelette', 'Smoothie', 'Cucumber', 'Pineapple', 'Dumpling', 'Cinnamon'],
+        b2: ['Artichoke', 'Sourdough', 'Guacamole', 'Espresso', 'Fermented', 'Seasoning', 'Appetizer', 'Gastronomy', 'Delicacy', 'Nutrition']
+      },
+      classroom: {
+        title: 'Classroom Objects',
+        a1: ['Pencil', 'Eraser', 'Ruler', 'Notebook', 'Chair', 'Desk', 'Board', 'Bag', 'Book', 'Scissors', 'Glue', 'Crayon', 'Marker', 'Clock', 'Window', 'Door'],
+        a2: ['Dictionary', 'Highlighter', 'Calculator', 'Whiteboard', 'Projector', 'Folder', 'Stapler', 'Calendar', 'Backpack', 'Worksheet', 'Globe', 'Bookshelf'],
+        b2: ['Curriculum', 'Assignment', 'Syllabus', 'Auditorium', 'Laboratory', 'Stationery', 'Podium', 'Transcript', 'Reference', 'Portfolio']
+      },
+      verbs: {
+        title: 'Action Verbs',
+        a1: ['Run', 'Jump', 'Eat', 'Sleep', 'Read', 'Write', 'Draw', 'Sing', 'Dance', 'Swim', 'Walk', 'Play', 'Open', 'Close', 'Clap', 'Smile', 'Listen', 'Look'],
+        a2: ['Climb', 'Explore', 'Build', 'Borrow', 'Explain', 'Celebrate', 'Whisper', 'Stretch', 'Organize', 'Discover', 'Collect', 'Practice', 'Compare', 'Decide'],
+        b2: ['Negotiate', 'Analyze', 'Persuade', 'Evaluate', 'Collaborate', 'Implement', 'Synthesize', 'Illustrate', 'Advocate', 'Speculate', 'Justify', 'Transform']
+      },
+      adjectives: {
+        title: 'Adjectives',
+        a1: ['Big', 'Small', 'Happy', 'Sad', 'Fast', 'Slow', 'Hot', 'Cold', 'Tall', 'Short', 'Clean', 'Dirty', 'Loud', 'Quiet', 'New', 'Old', 'Funny', 'Kind'],
+        a2: ['Brave', 'Curious', 'Polite', 'Ancient', 'Crowded', 'Generous', 'Nervous', 'Peaceful', 'Creative', 'Honest', 'Patient', 'Delicious', 'Dangerous', 'Comfortable'],
+        b2: ['Resilient', 'Ambitious', 'Meticulous', 'Eloquent', 'Pragmatic', 'Skeptical', 'Spontaneous', 'Versatile', 'Tenacious', 'Inevitable', 'Nuanced', 'Ubiquitous']
+      },
+      jobs: {
+        title: 'Jobs & Occupations',
+        a1: ['Teacher', 'Doctor', 'Nurse', 'Chef', 'Pilot', 'Farmer', 'Driver', 'Artist', 'Singer', 'Dentist', 'Baker', 'Police Officer', 'Firefighter'],
+        a2: ['Architect', 'Engineer', 'Journalist', 'Librarian', 'Mechanic', 'Photographer', 'Scientist', 'Veterinarian', 'Designer', 'Electrician', 'Accountant'],
+        b2: ['Entrepreneur', 'Diplomat', 'Surgeon', 'Archaeologist', 'Economist', 'Psychologist', 'Translator', 'Biochemist', 'Consultant', 'Choreographer']
+      },
+      places: {
+        title: 'Places in Town',
+        a1: ['School', 'Park', 'Zoo', 'Library', 'Hospital', 'Shop', 'Beach', 'Farm', 'Market', 'Home', 'Bakery', 'Cinema', 'Station'],
+        a2: ['Museum', 'Pharmacy', 'Stadium', 'Airport', 'Aquarium', 'Post Office', 'Bookstore', 'Cafeteria', 'Playground', 'Harbor', 'University', 'Bridge'],
+        b2: ['Observatory', 'Conservatory', 'Metropolis', 'Sanctuary', 'Embassy', 'Amphitheater', 'Cathedral', 'Suburb', 'Promenade', 'Headquarters']
+      },
+      cvc: {
+        title: 'Phonics: CVC & Short Vowels',
+        a1: ['cat', 'hat', 'bat', 'mat', 'sun', 'run', 'bug', 'cup', 'dog', 'log', 'box', 'fox', 'pig', 'wig', 'sit', 'pin', 'bed', 'red', 'pen', 'hen', 'jam', 'van', 'web', 'net'],
+        a2: ['clap', 'frog', 'ship', 'chat', 'thin', 'shop', 'drum', 'swim', 'stop', 'plan', 'trip', 'grin', 'flip', 'snap', 'shed', 'chip', 'brush', 'clock'],
+        b2: ['splash', 'sprint', 'shrink', 'thrill', 'branch', 'sketch', 'crunch', 'prompt', 'strict', 'strand', 'glimpse', 'sphinx']
+      },
+      irregular: {
+        title: 'Irregular Verbs',
+        a1: ['go → went → gone', 'eat → ate → eaten', 'see → saw → seen', 'come → came → come', 'make → made → made', 'take → took → taken', 'give → gave → given', 'run → ran → run', 'drink → drank → drunk', 'sleep → slept → slept', 'write → wrote → written', 'read → read → read'],
+        a2: ['begin → began → begun', 'break → broke → broken', 'choose → chose → chosen', 'drive → drove → driven', 'fly → flew → flown', 'forget → forgot → forgotten', 'grow → grew → grown', 'know → knew → known', 'speak → spoke → spoken', 'wear → wore → worn', 'teach → taught → taught', 'catch → caught → caught'],
+        b2: ['arise → arose → arisen', 'bear → bore → borne', 'forbid → forbade → forbidden', 'shrink → shrank → shrunk', 'strive → strove → striven', 'swear → swore → sworn', 'undergo → underwent → undergone', 'withdraw → withdrew → withdrawn', 'wring → wrung → wrung', 'cling → clung → clung']
+      },
+      phrasal: {
+        title: 'Phrasal Verbs',
+        a1: ['wake up', 'sit down', 'stand up', 'turn on', 'turn off', 'put on', 'take off', 'clean up', 'look at', 'pick up', 'come in', 'go out'],
+        a2: ['give up', 'look for', 'find out', 'get along', 'run out of', 'look forward to', 'carry on', 'break down', 'figure out', 'hang out', 'set up', 'take care of', 'show up', 'turn down'],
+        b2: ['come across', 'put up with', 'cut down on', 'bring about', 'fall through', 'live up to', 'narrow down', 'rule out', 'step down', 'work around', 'boil down to', 'phase out']
+      },
+      speaking: {
+        title: 'Speaking & Warm-up Prompts',
+        a1: ['What is your favorite animal and why?', 'What did you eat for breakfast today?', 'Describe your favorite toy or game.', 'What do you like to do on weekends?', 'Name 3 things in your school bag.', 'What is your favorite color and food?', 'Do you like sunny or rainy days?', 'Who is your best friend?'],
+        a2: ['If you could visit any country, where would you go?', 'Would you rather have a pet dragon or a robot?', 'Describe a movie you watched recently.', 'What is a skill you want to learn this year?', 'What makes a great teacher or friend?', 'If you had a superpower for one day, what would it be?', 'What is the best meal you have ever had?', 'Describe your ideal weekend from morning to night.'],
+        b2: ['Should homework be optional for high school students?', 'Is AI helping or hurting creativity in education?', 'Would you rather live in a smart city or off the grid?', 'What is one invention humanity could live without?', 'Does social media connect us or isolate us more?', 'Should zoos still exist in the modern world?', 'What defines success more: luck or discipline?', 'If you could redesign school, what would you change first?']
+      },
+      connectors: {
+        title: 'Writing Connectors & Starters',
+        a1: ['First,', 'Next,', 'Then,', 'After that,', 'Finally,', 'Also,', 'Because...', 'For example,', 'I think...', 'In my opinion,'],
+        a2: ['However,', 'On the other hand,', 'As a result,', 'In addition,', 'Although...', 'For instance,', 'Therefore,', 'Meanwhile,', 'In conclusion,', 'Compared to...'],
+        b2: ['Nevertheless,', 'Furthermore,', 'Consequently,', 'Conversely,', 'Notwithstanding,', 'To illustrate this point,', 'From this perspective,', 'Ultimately,', 'In light of this,', 'Granted that...']
+      }
+    };
+
+    const DIGRAPHS = ['sh', 'ch', 'th', 'wh', 'ph', 'ck', 'ng', 'qu', 'bl', 'br', 'cl', 'cr', 'dr', 'fl', 'fr', 'gl', 'gr', 'pl', 'pr', 'sk', 'sl', 'sm', 'sn', 'sp', 'st', 'sw', 'tr'];
+
+    const SAMPLE_STUDENTS = ['Aisha', 'Budi', 'Chloe', 'Daniel', 'Elena', 'Farhan', 'Grace', 'Hana', 'Ivan', 'Juna', 'Kayla', 'Leo'];
+    const SAMPLE_SPELLING = ['because', 'different', 'beautiful', 'tomorrow', 'favorite', 'knowledge', 'necessary', 'separate', 'calendar', 'rhythm'];
+
+    // =========================================================
+    // STATE MANAGEMENT
+    // =========================================================
+    const defaultState = {
+      soundOn: true,
+      focusMode: false,
+      activeTab: 'esl',
+      eslCategory: 'everyday',
+      eslLevel: 'all',
+      numType: 'sequence',
+      numStart: 1,
+      numEnd: 20,
+      numStep: 1,
+      numUnique: true,
+      letterType: 'az-upper',
+      customText: SAMPLE_STUDENTS.join('\n'),
+      count: 10,
+      prefixStyle: 'number',
+      columns: 2,
+      textSize: 'md',
+      hideAll: false,
+      listTitle: 'Everyday Vocabulary',
+      items: [] // { id, text, checked, revealed }
+    };
+
+    let state = loadState();
+    let spotlightIndex = -1;
+    let toastTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return { ...defaultState, ...JSON.parse(raw) };
+        }
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+      }
+      return { ...defaultState };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save state:', e);
+      }
+    }
+
+    // =========================================================
+    // WEB AUDIO API SOUND EFFECTS
+    // =========================================================
+    let audioCtx = null;
+
+    function playTone(freq, duration = 0.08, type = 'triangle', gainVal = 0.08) {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    const sfx = {
+      click: () => playTone(520, 0.06, 'triangle', 0.07),
+      pop: () => { playTone(440, 0.06, 'sine', 0.08); setTimeout(() => playTone(660, 0.09, 'sine', 0.08), 55); },
+      check: () => playTone(740, 0.08, 'sine', 0.07),
+      win: () => {
+        playTone(523, 0.08, 'triangle', 0.09);
+        setTimeout(() => playTone(659, 0.08, 'triangle', 0.09), 70);
+        setTimeout(() => playTone(784, 0.14, 'triangle', 0.1), 140);
+      }
+    };
+
+    // =========================================================
+    // HELPERS
+    // =========================================================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function toOrdinal(n) {
+      const s = ['th', 'st', 'nd', 'rd'];
+      const v = n % 100;
+      return n + (s[(v - 20) % 10] || s[v] || s[0]);
+    }
+
+    function makeItem(text) {
+      return {
+        id: 'it_' + Math.random().toString(36).slice(2, 9),
+        text: String(text),
+        checked: false,
+        revealed: !state.hideAll
+      };
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    // =========================================================
+    // LIST GENERATORS
+    // =========================================================
+    function generateList() {
+      spotlightIndex = -1;
+      let generated = [];
+      let title = 'Instant List';
+      const count = Math.max(1, Math.min(50, Number(state.count) || 10));
+
+      if (state.activeTab === 'esl') {
+        const cat = state.eslCategory;
+        const lvl = state.eslLevel;
+        let pool = [];
+
+        if (cat === 'everyday') {
+          title = 'Everyday Vocabulary';
+          const everydayKeys = ['animals', 'food', 'classroom', 'verbs', 'adjectives', 'jobs', 'places'];
+          everydayKeys.forEach(k => {
+            const bank = ESL_BANKS[k];
+            if (lvl === 'all') pool.push(...bank.a1, ...bank.a2, ...bank.b2);
+            else pool.push(...(bank[lvl] || []));
+          });
+        } else {
+          const bank = ESL_BANKS[cat];
+          title = bank.title;
+          if (lvl === 'all') pool = [...bank.a1, ...bank.a2, ...bank.b2];
+          else pool = [...(bank[lvl] || [])];
+        }
+
+        if (lvl !== 'all') {
+          const lvlLabel = lvl === 'a1' ? 'Kids / A1' : lvl === 'a2' ? 'A2–B1' : 'B2+';
+          title += ` (${lvlLabel})`;
+        }
+
+        generated = shuffleArray(pool).slice(0, count);
+      }
+
+      else if (state.activeTab === 'numbers') {
+        const start = Number(state.numStart) || 1;
+        const end = Number(state.numEnd) || 20;
+        const step = Math.max(1, Number(state.numStep) || 1);
+
+        if (state.numType === 'sequence') {
+          title = `Numbers (${start} to ${end}${step > 1 ? ', by ' + step + 's' : ''})`;
+          if (start <= end) {
+            for (let n = start; n <= end && generated.length < 50; n += step) generated.push(String(n));
+          } else {
+            for (let n = start; n >= end && generated.length < 50; n -= step) generated.push(String(n));
+          }
+        } else if (state.numType === 'random') {
+          const min = Math.min(start, end);
+          const max = Math.max(start, end);
+          title = `Random Numbers (${min}–${max})`;
+          if (state.numUnique) {
+            const range = [];
+            for (let n = min; n <= max && range.length < 500; n++) range.push(n);
+            generated = shuffleArray(range).slice(0, count).map(String);
+          } else {
+            for (let i = 0; i < count; i++) {
+              generated.push(String(Math.floor(Math.random() * (max - min + 1)) + min));
+            }
+          }
+        } else if (state.numType === 'ordinals') {
+          title = 'Ordinal Numbers';
+          const s = Math.max(1, start);
+          for (let i = 0; i < count; i++) generated.push(toOrdinal(s + i));
+        } else if (state.numType === 'time') {
+          title = 'Telling Time Drills';
+          const mins = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
+          const used = new Set();
+          while (generated.length < count && used.size < 144) {
+            const h = Math.floor(Math.random() * 12) + 1;
+            const m = mins[Math.floor(Math.random() * mins.length)];
+            const t = `${h}:${m}`;
+            if (!used.has(t)) {
+              used.add(t);
+              generated.push(t);
+            }
+          }
+        } else if (state.numType === 'years') {
+          title = 'Years Pronunciation';
+          const used = new Set();
+          while (generated.length < count) {
+            const y = Math.floor(Math.random() * (2030 - 1850 + 1)) + 1850;
+            if (!used.has(y)) {
+              used.add(y);
+              generated.push(String(y));
+            }
+          }
+        }
+      }
+
+      else if (state.activeTab === 'letters') {
+        const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+        if (state.letterType === 'az-upper') {
+          title = 'Alphabet (A – Z)';
+          generated = alphabet;
+        } else if (state.letterType === 'az-lower') {
+          title = 'Alphabet (a – z)';
+          generated = alphabet.map(l => l.toLowerCase());
+        } else if (state.letterType === 'az-both') {
+          title = 'Alphabet Pairs (Aa – Zz)';
+          generated = alphabet.map(l => `${l}${l.toLowerCase()}`);
+        } else if (state.letterType === 'random-letters') {
+          title = 'Random Letters';
+          generated = shuffleArray(alphabet).slice(0, Math.min(count, 26));
+        } else if (state.letterType === 'vowels') {
+          title = 'Vowels';
+          generated = ['A', 'E', 'I', 'O', 'U'];
+        } else if (state.letterType === 'consonants') {
+          title = 'Consonants';
+          generated = alphabet.filter(l => !'AEIOU'.includes(l));
+        } else if (state.letterType === 'digraphs') {
+          title = 'Digraphs & Blends';
+          generated = shuffleArray(DIGRAPHS).slice(0, Math.min(count, DIGRAPHS.length));
+        }
+      }
+
+      else if (state.activeTab === 'custom') {
+        title = 'Custom Classroom List';
+        const rawLines = (state.customText || '')
+          .split(/[\n,]+/)
+          .map(s => s.trim())
+          .filter(Boolean);
+        generated = rawLines.length ? rawLines : ['Add items in the box on the left'];
+      }
+
+      state.listTitle = title;
+      state.items = generated.map(makeItem);
+      saveState();
+      renderList();
+      sfx.pop();
+    }
+
+    // =========================================================
+    // RENDERING
+    // =========================================================
+    function currentColorTheme() {
+      if (window.KlassKitTheme && typeof KlassKitTheme.getColorTheme === 'function') {
+        return KlassKitTheme.getColorTheme();
+      }
+      return document.documentElement.getAttribute('data-theme') || 'nusantara';
+    }
+
+    function applyThemeAndMode() {
+      const themeSelect = document.getElementById('theme-select');
+      const themeId = currentColorTheme();
+      themeSelect.value = themeId;
+      if (themeSelect.value !== themeId) themeSelect.value = 'nusantara';
+
+      const modeIcon = document.getElementById('mode-icon');
+      modeIcon.setAttribute('data-lucide', document.documentElement.classList.contains('dark') ? 'sun' : 'moon');
+
+      const soundIcon = document.getElementById('sound-icon');
+      soundIcon.setAttribute('data-lucide', state.soundOn ? 'volume-2' : 'volume-x');
+
+      document.body.classList.toggle('focus-mode', state.focusMode);
+      document.getElementById('focus-icon').setAttribute('data-lucide', state.focusMode ? 'minimize-2' : 'maximize-2');
+      document.getElementById('focus-label').textContent = state.focusMode ? 'Exit Focus' : 'Projector';
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function syncControlsUI() {
+      // Tabs
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        const active = btn.dataset.modeTab === state.activeTab;
+        btn.style.background = active ? 'var(--orange)' : 'var(--card)';
+        btn.style.color = active ? 'var(--on-orange)' : 'var(--ink)';
+        btn.classList.toggle('is-active', active);
+      });
+
+      document.querySelectorAll('.mode-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`panel-${state.activeTab}`).classList.remove('hidden');
+
+      // ESL
+      document.getElementById('esl-category').value = state.eslCategory;
+      document.querySelectorAll('.level-btn').forEach(btn => {
+        const active = btn.dataset.level === state.eslLevel;
+        btn.style.background = active ? 'var(--green)' : 'var(--card)';
+        btn.style.color = active ? 'var(--on-green)' : 'var(--ink)';
+      });
+
+      // Numbers
+      document.getElementById('num-type').value = state.numType;
+      document.getElementById('num-start').value = state.numStart;
+      document.getElementById('num-end').value = state.numEnd;
+      document.getElementById('num-step').value = state.numStep;
+      document.getElementById('num-unique').checked = state.numUnique;
+
+      const showRange = state.numType === 'sequence' || state.numType === 'random' || state.numType === 'ordinals';
+      document.getElementById('num-range-wrap').classList.toggle('hidden', !showRange);
+      document.getElementById('num-step-wrap').classList.toggle('hidden', state.numType !== 'sequence');
+      document.getElementById('num-unique-wrap').classList.toggle('hidden', state.numType !== 'random');
+
+      // Letters & Custom
+      document.getElementById('letter-type').value = state.letterType;
+      document.getElementById('custom-input').value = state.customText;
+
+      // Count slider visibility
+      const hideCount =
+        state.activeTab === 'custom' ||
+        (state.activeTab === 'numbers' && state.numType === 'sequence') ||
+        (state.activeTab === 'letters' && !['random-letters', 'digraphs'].includes(state.letterType));
+      document.getElementById('count-control-wrap').classList.toggle('hidden', hideCount);
+
+      document.getElementById('item-count').value = state.count;
+      document.getElementById('count-badge').textContent = `${state.count} items`;
+
+      // Prefix, Columns, Size
+      document.getElementById('prefix-style').value = state.prefixStyle;
+      document.getElementById('col-layout').value = String(state.columns);
+
+      document.querySelectorAll('.size-btn').forEach(btn => {
+        const active = btn.dataset.size === state.textSize;
+        btn.style.background = active ? 'var(--blue)' : 'var(--card)';
+        btn.style.color = active ? 'var(--on-blue)' : 'var(--ink)';
+      });
+
+      // Hide All button state
+      document.getElementById('hide-icon').setAttribute('data-lucide', state.hideAll ? 'eye' : 'eye-off');
+      document.getElementById('hide-label').textContent = state.hideAll ? 'Reveal All' : 'Hide All';
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function getPrefix(index) {
+      if (state.prefixStyle === 'number') return `${index + 1}.`;
+      if (state.prefixStyle === 'alpha') {
+        const code = index % 26;
+        const repeat = Math.floor(index / 26);
+        return `${String.fromCharCode(65 + code)}${repeat ? repeat + 1 : ''}.`;
+      }
+      if (state.prefixStyle === 'bullet') return '•';
+      if (state.prefixStyle === 'checkbox') return '';
+      return '';
+    }
+
+    function renderList() {
+      const container = document.getElementById('list-container');
+      document.getElementById('list-heading').textContent = state.listTitle;
+      document.getElementById('print-title').textContent = state.listTitle;
+
+      const total = state.items.length;
+      const done = state.items.filter(i => i.checked).length;
+      document.getElementById('progress-pill').textContent = `${done} / ${total} done`;
+
+      // Grid columns & size class
+      const colMap = {
+        1: 'grid-cols-1',
+        2: 'grid-cols-1 sm:grid-cols-2',
+        3: 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3',
+        4: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
+      };
+      container.className = `grid gap-3 flex-1 content-start ${colMap[state.columns] || 'grid-cols-1 sm:grid-cols-2'} size-${state.textSize}`;
+
+      if (!total) {
+        container.innerHTML = `
+          <div class="col-span-full py-12 text-center text-[var(--ink-muted)] font-bold">
+            No items yet. Click "Generate Instant List" to start!
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.items.map((item, idx) => {
+        const isHidden = !item.revealed;
+        const isSpotlight = idx === spotlightIndex;
+        const prefix = getPrefix(idx);
+
+        const prefixHtml = state.prefixStyle === 'checkbox'
+          ? `<span class="w-6 h-6 rounded-lg border-2 border-[var(--line)] flex items-center justify-center shrink-0 bg-[var(--card)] text-[var(--ink)]">
+               ${item.checked ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}
+             </span>`
+          : prefix
+            ? `<span class="font-mono-kk font-bold text-sm px-2 py-0.5 rounded-lg border-2 border-[var(--line)] shrink-0" style="background: var(--surface-muted); color: var(--ink);">${prefix}</span>`
+            : '';
+
+        return `
+          <div
+            data-index="${idx}"
+            class="list-item px-3.5 py-3 flex items-center justify-between gap-2.5 ${item.checked ? 'is-checked' : ''} ${isHidden ? 'is-hidden-item' : ''} ${isSpotlight ? 'is-spotlight' : ''}"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              ${prefixHtml}
+              <span class="item-text font-extrabold break-words">
+                ${isHidden ? '??? <span class="text-xs font-mono-kk opacity-80 ml-1">(click to reveal)</span>' : escapeHtml(item.text)}
+              </span>
+            </div>
+            <button
+              type="button"
+              data-remove="${idx}"
+              title="Remove item"
+              class="remove-btn no-print w-7 h-7 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] text-[var(--ink)] flex items-center justify-center shrink-0 cursor-pointer hover:bg-[var(--pink)] hover:text-[var(--on-pink)]"
+            >
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================
+    // CLASSROOM INTERACTIONS
+    // =========================================================
+    function pickRandomSpotlight() {
+      if (!state.items.length) return;
+      const uncheckedIndices = state.items
+        .map((it, idx) => (!it.checked ? idx : -1))
+        .filter(idx => idx !== -1);
+      const pool = uncheckedIndices.length ? uncheckedIndices : state.items.map((_, idx) => idx);
+
+      let ticks = 0;
+      const maxTicks = Math.min(12, Math.max(6, pool.length * 2));
+      const interval = setInterval(() => {
+        spotlightIndex = pool[Math.floor(Math.random() * pool.length)];
+        renderList();
+        sfx.click();
+        ticks++;
+        if (ticks >= maxTicks) {
+          clearInterval(interval);
+          state.items[spotlightIndex].revealed = true;
+          renderList();
+          sfx.win();
+          showToast(`Picked: ${state.items[spotlightIndex].text}`);
+        }
+      }, 65);
+    }
+
+    async function copyListToClipboard() {
+      if (!state.items.length) return;
+      const lines = state.items.map((item, idx) => {
+        if (state.prefixStyle === 'checkbox') return `[${item.checked ? 'x' : ' '}] ${item.text}`;
+        const p = getPrefix(idx);
+        return p ? `${p} ${item.text}` : item.text;
+      });
+      const text = `${state.listTitle}\n${lines.join('\n')}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        sfx.check();
+        showToast('List copied to clipboard!');
+      } catch {
+        showToast('Copy failed — select and copy manually.');
+      }
+    }
+
+    // =========================================================
+    // EVENT BINDINGS
+    // =========================================================
+    function bindEvents() {
+      // Theme & Dark Mode
+      document.getElementById('theme-select').addEventListener('change', e => {
+        if (window.KlassKitTheme && typeof KlassKitTheme.setColorTheme === 'function') {
+          KlassKitTheme.setColorTheme(e.target.value);
+        } else {
+          document.documentElement.setAttribute('data-theme', e.target.value);
+        }
+        applyThemeAndMode();
+        sfx.click();
+      });
+
+      document.getElementById('mode-toggle').addEventListener('click', () => {
+        const nextDark = !document.documentElement.classList.contains('dark');
+        if (window.KlassKitTheme && typeof KlassKitTheme.applyMode === 'function') {
+          KlassKitTheme.applyMode(nextDark);
+        } else {
+          document.documentElement.classList.toggle('dark', nextDark);
+        }
+        try { localStorage.setItem('theme_instant-list', nextDark ? 'dark' : 'light'); } catch (_) {}
+        applyThemeAndMode();
+        sfx.click();
+      });
+
+      document.getElementById('sound-toggle').addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        saveState();
+        applyThemeAndMode();
+        if (state.soundOn) sfx.click();
+      });
+
+      document.getElementById('focus-toggle').addEventListener('click', () => {
+        state.focusMode = !state.focusMode;
+        saveState();
+        applyThemeAndMode();
+        sfx.click();
+      });
+
+      document.getElementById('print-btn').addEventListener('click', () => {
+        sfx.click();
+        window.print();
+      });
+
+      // Mode Tabs
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.modeTab;
+          syncControlsUI();
+          generateList();
+        });
+      });
+
+      // ESL controls
+      document.getElementById('esl-category').addEventListener('change', e => {
+        state.eslCategory = e.target.value;
+        generateList();
+      });
+
+      document.querySelectorAll('.level-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.eslLevel = btn.dataset.level;
+          syncControlsUI();
+          generateList();
+        });
+      });
+
+      // Number controls
+      document.getElementById('num-type').addEventListener('change', e => {
+        state.numType = e.target.value;
+        syncControlsUI();
+        generateList();
+      });
+
+      ['num-start', 'num-end', 'num-step'].forEach(id => {
+        document.getElementById(id).addEventListener('change', e => {
+          const key = id === 'num-start' ? 'numStart' : id === 'num-end' ? 'numEnd' : 'numStep';
+          state[key] = Number(e.target.value);
+          generateList();
+        });
+      });
+
+      document.getElementById('num-unique').addEventListener('change', e => {
+        state.numUnique = e.target.checked;
+        generateList();
+      });
+
+      // Letter controls
+      document.getElementById('letter-type').addEventListener('change', e => {
+        state.letterType = e.target.value;
+        syncControlsUI();
+        generateList();
+      });
+
+      // Custom controls
+      document.getElementById('custom-input').addEventListener('input', e => {
+        state.customText = e.target.value;
+        saveState();
+      });
+
+      document.getElementById('load-names-btn').addEventListener('click', () => {
+        state.customText = SAMPLE_STUDENTS.join('\n');
+        document.getElementById('custom-input').value = state.customText;
+        generateList();
+      });
+
+      document.getElementById('load-spelling-btn').addEventListener('click', () => {
+        state.customText = SAMPLE_SPELLING.join('\n');
+        document.getElementById('custom-input').value = state.customText;
+        generateList();
+      });
+
+      // Count slider & quick count pills
+      document.getElementById('item-count').addEventListener('input', e => {
+        state.count = Number(e.target.value);
+        document.getElementById('count-badge').textContent = `${state.count} items`;
+      });
+
+      document.getElementById('item-count').addEventListener('change', () => {
+        generateList();
+      });
+
+      document.querySelectorAll('.quick-count-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.count = Number(btn.dataset.quickCount);
+          syncControlsUI();
+          generateList();
+        });
+      });
+
+      // Format & layout
+      document.getElementById('prefix-style').addEventListener('change', e => {
+        state.prefixStyle = e.target.value;
+        saveState();
+        renderList();
+        sfx.click();
+      });
+
+      document.getElementById('col-layout').addEventListener('change', e => {
+        state.columns = Number(e.target.value);
+        saveState();
+        renderList();
+        sfx.click();
+      });
+
+      document.querySelectorAll('.size-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.textSize = btn.dataset.size;
+          saveState();
+          syncControlsUI();
+          renderList();
+          sfx.click();
+        });
+      });
+
+      // Generate CTA
+      document.getElementById('generate-btn').addEventListener('click', generateList);
+
+      // Stage toolbar actions
+      document.getElementById('spotlight-btn').addEventListener('click', pickRandomSpotlight);
+
+      document.getElementById('hide-toggle-btn').addEventListener('click', () => {
+        state.hideAll = !state.hideAll;
+        state.items.forEach(it => { it.revealed = !state.hideAll; });
+        saveState();
+        syncControlsUI();
+        renderList();
+        sfx.click();
+      });
+
+      document.getElementById('shuffle-btn').addEventListener('click', () => {
+        spotlightIndex = -1;
+        state.items = shuffleArray(state.items);
+        saveState();
+        renderList();
+        sfx.pop();
+      });
+
+      document.getElementById('sort-btn').addEventListener('click', () => {
+        spotlightIndex = -1;
+        state.items.sort((a, b) => a.text.localeCompare(b.text, undefined, { numeric: true, sensitivity: 'base' }));
+        saveState();
+        renderList();
+        sfx.click();
+      });
+
+      document.getElementById('reset-checks-btn').addEventListener('click', () => {
+        spotlightIndex = -1;
+        state.items.forEach(it => { it.checked = false; });
+        saveState();
+        renderList();
+        sfx.click();
+      });
+
+      document.getElementById('copy-btn').addEventListener('click', copyListToClipboard);
+
+      // List item click (reveal, check, or remove)
+      document.getElementById('list-container').addEventListener('click', e => {
+        const removeBtn = e.target.closest('[data-remove]');
+        if (removeBtn) {
+          const idx = Number(removeBtn.dataset.remove);
+          state.items.splice(idx, 1);
+          if (spotlightIndex === idx) spotlightIndex = -1;
+          saveState();
+          renderList();
+          sfx.click();
+          return;
+        }
+
+        const itemEl = e.target.closest('.list-item');
+        if (!itemEl) return;
+        const idx = Number(itemEl.dataset.index);
+        const item = state.items[idx];
+        if (!item) return;
+
+        if (!item.revealed) {
+          item.revealed = true;
+          sfx.pop();
+        } else {
+          item.checked = !item.checked;
+          sfx.check();
+        }
+        saveState();
+        renderList();
+      });
+
+      // Quick-add form
+      document.getElementById('quick-add-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const input = document.getElementById('quick-add-input');
+        const val = input.value.trim();
+        if (!val) return;
+        state.items.push(makeItem(val));
+        input.value = '';
+        saveState();
+        renderList();
+        sfx.pop();
+      });
+    }
+
+    // =========================================================
+    // INIT
+    // =========================================================
+    function init() {
+      applyThemeAndMode();
+      syncControlsUI();
+      bindEvents();
+
+      if (!state.items || state.items.length === 0) {
+        generateList();
+      } else {
+        renderList();
+      }
+    }
+
+    async function boot() {
+      if (typeof requireAuth === 'function') {
+        await requireAuth();
+      }
+      init();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
+  </script>
+</body>
+</html>
