@@ -18,6 +18,11 @@ Object.assign(app, {
                 placeholder: 'Start typing your lesson plan, class notes, or [[ to link another page...',
                 modules: {
                     table: true,
+                    history: {
+                        delay: 1000,
+                        maxStack: 200,
+                        userOnly: true
+                    },
                     toolbar: [
                         [{ header: [1, 2, false] }],
                         ['bold', 'italic', 'underline', 'strike'],

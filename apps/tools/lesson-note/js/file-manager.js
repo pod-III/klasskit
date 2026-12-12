@@ -82,6 +82,9 @@ Object.assign(app, {
         setFmLayout(layout) {
             this.fmState.layout = (layout === 'list') ? 'list' : 'grid';
             this.safeLocalSet(FM_LAYOUT_KEY, this.fmState.layout);
+            if (typeof this.scheduleCloudSettingsSync === 'function') {
+                this.scheduleCloudSettingsSync();
+            }
             const filtered = this.renderFileManagerFiles();
             this.renderFileManagerBulkBar(filtered);
         },
@@ -90,6 +93,9 @@ Object.assign(app, {
             const allowed = ['date-desc', 'date-asc', 'title-asc', 'title-desc'];
             this.fmState.sort = allowed.includes(sortVal) ? sortVal : 'date-desc';
             this.fmState.lastClickedIndex = null;
+            if (typeof this.scheduleCloudSettingsSync === 'function') {
+                this.scheduleCloudSettingsSync();
+            }
             const filtered = this.renderFileManagerFiles();
             this.renderFileManagerBulkBar(filtered);
         },

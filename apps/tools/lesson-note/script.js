@@ -11,6 +11,7 @@ Object.assign(app, {
             this._debouncedSave = debounce(() => this.saveCurrentEditorState(), 800);
             this._debouncedOutline = debounce(() => this.updateOutline(), 1200);
             this._debouncedListRender = debounce(() => this.renderNotesList(), 350);
+            this._debouncedCloudSettingsSync = debounce(() => this.syncSettingsToCloud(), 1200);
 
             this.syncThemeState();
             this.initQuill();
@@ -78,6 +79,7 @@ Object.assign(app, {
                     const cloudUser = await getCloudUser();
                     if (cloudUser && !cloudUser.is_sandbox) {
                         await this.syncCloudMetadataInBackground({ force: true, isBoot: true });
+                        await this.loadCloudSettings();
                         syncedAtBoot = true;
                     }
                 }
@@ -86,6 +88,7 @@ Object.assign(app, {
             }
 
             const savedUi = this.readUiState();
+            const resolvedLastActiveId = (savedUi && savedUi.lastActiveId) || lastActiveId;
             if (savedUi && savedUi.mode === 'buffer' && this.bufferNotes.length > 0) {
                 this.mode = 'buffer';
                 const bufTarget = this.bufferNotes.find((b) => b.id === savedUi.activeBufferId) || this.bufferNotes[0];
@@ -93,7 +96,7 @@ Object.assign(app, {
             } else {
                 this.mode = 'notes';
                 const targetNote =
-                    this.noteIndex.find((n) => n.id === lastActiveId && !n.deleted) ||
+                    this.noteIndex.find((n) => n.id === resolvedLastActiveId && !n.deleted) ||
                     this.noteIndex.find((n) => !n.deleted);
 
                 if (targetNote) {
@@ -105,11 +108,16 @@ Object.assign(app, {
 
             this.renderNotesList();
 
-            if (savedUi && savedUi.isWideMode) {
-                this.toggleWideMode(true);
-            }
-            if (savedUi && savedUi.editorMode === 'md') {
-                this.setEditorMode('md');
+            this._hydratingCloudSettings = true;
+            try {
+                if (savedUi && savedUi.isWideMode) {
+                    this.toggleWideMode(true);
+                }
+                if (savedUi && savedUi.editorMode === 'md') {
+                    this.setEditorMode('md');
+                }
+            } finally {
+                this._hydratingCloudSettings = false;
             }
 
             // Phase 3: Deferred background maintenance & metadata-only cloud sync if skipped at boot
@@ -172,6 +180,100 @@ Object.assign(app, {
                 editorMode: this.editorMode,
                 isWideMode: this.isWideMode
             }));
+            if (!this._hydratingCloudSettings) {
+                this.scheduleCloudSettingsSync();
+            }
+        },
+
+        scheduleCloudSettingsSync() {
+            if (this._hydratingCloudSettings || !this._debouncedCloudSettingsSync) return;
+            this._debouncedCloudSettingsSync();
+        },
+
+        async syncSettingsToCloud() {
+            if (this._hydratingCloudSettings || typeof saveProgress !== 'function') return;
+            try {
+                if (typeof getCloudUser === 'function') {
+                    const cloudUser = await getCloudUser();
+                    if (!cloudUser || cloudUser.is_sandbox) return;
+                }
+                const pinnedIds = this.noteIndex.filter((n) => n.pinned).map((n) => n.id);
+                await saveProgress('lesson-note-settings', {
+                    sortMode: this.sortMode,
+                    foldersMinimized: Boolean(this.foldersMinimized),
+                    foldersPosition: this.foldersPosition === 'bottom' ? 'bottom' : 'top',
+                    editorMode: this.editorMode === 'md' ? 'md' : 'rich',
+                    isWideMode: Boolean(this.isWideMode),
+                    fmLayout: this.fmState?.layout === 'list' ? 'list' : 'grid',
+                    fmSort: this.fmState?.sort || 'date-desc',
+                    lastActiveId: this.currentNoteId || null,
+                    pinnedIds,
+                    updatedAt: Date.now()
+                });
+            } catch (e) {
+                console.warn('Cloud settings sync skipped:', e);
+            }
+        },
+
+        async loadCloudSettings() {
+            if (typeof loadProgress !== 'function') return;
+            try {
+                const cloud = await loadProgress('lesson-note-settings');
+                if (!cloud || typeof cloud !== 'object') return;
+                this._hydratingCloudSettings = true;
+
+                const allowedSorts = ['date-desc', 'date-asc', 'title-asc', 'title-desc', 'manual'];
+                if (allowedSorts.includes(cloud.sortMode)) {
+                    this.sortMode = cloud.sortMode;
+                    await LessonDB.putSetting(SETTINGS_KEYS.SORT_MODE, cloud.sortMode);
+                    this.updateSortDropdownUI();
+                }
+                if (typeof cloud.foldersMinimized === 'boolean') {
+                    this.foldersMinimized = cloud.foldersMinimized;
+                }
+                if (cloud.foldersPosition === 'top' || cloud.foldersPosition === 'bottom') {
+                    this.foldersPosition = cloud.foldersPosition;
+                }
+                if (typeof cloud.isWideMode === 'boolean') {
+                    this.isWideMode = cloud.isWideMode;
+                }
+                if (cloud.editorMode === 'md' || cloud.editorMode === 'rich') {
+                    this.editorMode = cloud.editorMode;
+                }
+                if (cloud.fmLayout === 'list' || cloud.fmLayout === 'grid') {
+                    if (this.fmState) this.fmState.layout = cloud.fmLayout;
+                    this.safeLocalSet(FM_LAYOUT_KEY, cloud.fmLayout);
+                }
+                if (['date-desc', 'date-asc', 'title-asc', 'title-desc'].includes(cloud.fmSort) && this.fmState) {
+                    this.fmState.sort = cloud.fmSort;
+                }
+                if (Array.isArray(cloud.pinnedIds)) {
+                    this.applyPinnedIdsToIndex(cloud.pinnedIds);
+                    this.safeLocalSet(PINNED_MIRROR_KEY, JSON.stringify(cloud.pinnedIds));
+                    await LessonDB.putSetting(SETTINGS_KEYS.PINNED_IDS, cloud.pinnedIds);
+                    this.saveIndexMirror();
+                }
+                if (cloud.lastActiveId && this.noteIndex.some((n) => n.id === cloud.lastActiveId && !n.deleted)) {
+                    await LessonDB.putSetting(SETTINGS_KEYS.LAST_ACTIVE_NOTE, cloud.lastActiveId);
+                }
+
+                const existingUi = this.readUiState() || {};
+                this.safeLocalSet(UI_STATE_KEY, JSON.stringify({
+                    ...existingUi,
+                    sortMode: this.sortMode,
+                    lastActiveId: (cloud.lastActiveId && this.noteIndex.some((n) => n.id === cloud.lastActiveId && !n.deleted))
+                        ? cloud.lastActiveId
+                        : existingUi.lastActiveId,
+                    foldersMinimized: this.foldersMinimized,
+                    foldersPosition: this.foldersPosition,
+                    editorMode: this.editorMode,
+                    isWideMode: this.isWideMode
+                }));
+            } catch (e) {
+                console.warn('Cloud settings load skipped:', e);
+            } finally {
+                this._hydratingCloudSettings = false;
+            }
         },
 
         safeLocalSet(key, val) {

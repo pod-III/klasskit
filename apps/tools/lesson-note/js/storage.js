@@ -118,6 +118,10 @@ Object.assign(app, {
             if (this.quill) {
                 this.isProgrammaticLoad = true;
                 this.quill.root.innerHTML = '';
+                if (typeof this.quill.update === 'function') this.quill.update('silent');
+                if (this.quill.history && typeof this.quill.history.clear === 'function') {
+                    this.quill.history.clear();
+                }
                 this.quill.disable();
                 this.isProgrammaticLoad = false;
             }
@@ -284,6 +288,9 @@ Object.assign(app, {
                 await LessonDB.putSetting(SETTINGS_KEYS.PINNED_IDS, pinnedIds);
             } catch (e) {
                 console.warn('Could not persist pinned IDs:', e);
+            }
+            if (typeof this.scheduleCloudSettingsSync === 'function') {
+                this.scheduleCloudSettingsSync();
             }
         },
 

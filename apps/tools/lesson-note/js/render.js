@@ -34,6 +34,10 @@ Object.assign(app, {
             if (this.quill) {
                 this.isProgrammaticLoad = true;
                 this.quill.root.innerHTML = deferredHtml;
+                if (typeof this.quill.update === 'function') this.quill.update('silent');
+                if (this.quill.history && typeof this.quill.history.clear === 'function') {
+                    this.quill.history.clear();
+                }
                 if (readOnly) this.quill.disable();
                 else this.quill.enable();
                 this.isProgrammaticLoad = false;
@@ -872,6 +876,7 @@ Object.assign(app, {
                         this.quill.clipboard.dangerouslyPasteHTML(convertedHtml, 'silent');
                     } else {
                         this.quill.root.innerHTML = convertedHtml;
+                        if (typeof this.quill.update === 'function') this.quill.update('silent');
                     }
                     if (this.mode === 'trash') this.quill.disable();
                     else this.quill.enable();
