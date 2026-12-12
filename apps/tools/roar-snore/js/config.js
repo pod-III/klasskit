@@ -74,6 +74,7 @@
   };
 
   const DEFAULT_PREFS = {
+    mode: 'quiet',
     character: 'dragon',
     micGain: 1.2,
     quietThreshold: 60,
@@ -114,18 +115,14 @@
     return Math.max(min, Math.min(max, n));
   }
 
-  function loadPrefs() {
+  function sanitizePrefs(raw) {
     const merged = { ...DEFAULT_PREFS };
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          Object.assign(merged, parsed);
-        }
-      }
-    } catch (e) {
-      // Ignore storage read/parse errors and return sanitized defaults.
+    if (raw && typeof raw === 'object') {
+      Object.assign(merged, raw);
+    }
+
+    if (!['quiet', 'loud', 'gauge', 'bouncy'].includes(merged.mode)) {
+      merged.mode = DEFAULT_PREFS.mode;
     }
 
     if (!BEAST_META[merged.character]) {
@@ -202,9 +199,21 @@
     return merged;
   }
 
-  function savePrefs(state) {
-    if (!state || typeof state !== 'object') return false;
-    const payload = {
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        return sanitizePrefs(JSON.parse(raw));
+      }
+    } catch (e) {
+      // Ignore storage read/parse errors and return sanitized defaults.
+    }
+    return sanitizePrefs(null);
+  }
+
+  function buildPayload(state) {
+    return {
+      mode: ['quiet', 'loud', 'gauge', 'bouncy'].includes(state.mode) ? state.mode : DEFAULT_PREFS.mode,
       character: state.character,
       micGain: state.micGain,
       quietThreshold: state.quietThreshold,
@@ -238,6 +247,11 @@
       bellVfxEnabled: Boolean(state.bellVfxEnabled),
       bellVfxStyle: state.bellVfxStyle
     };
+  }
+
+  function savePrefs(state) {
+    if (!state || typeof state !== 'object') return false;
+    const payload = buildPayload(state);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       return true;
@@ -258,6 +272,8 @@
     STAR_INTERVAL_PRESETS,
     STAR_BREAK_MODES,
     DEFAULT_PREFS,
+    sanitizePrefs,
+    buildPayload,
     loadPrefs,
     savePrefs
   };

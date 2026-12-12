@@ -20,7 +20,7 @@
 
   const state = {
     ...prefs,
-    mode: 'quiet', // 'quiet' | 'loud' | 'bouncy'
+    mode: prefs.mode || 'quiet', // 'quiet' | 'loud' | 'gauge' | 'bouncy'
     micActive: false,
     micDeviceId: '',
     rawVol: 0,
@@ -85,8 +85,17 @@
     return document.getElementById(id);
   }
 
+  let cloudSaveTimer = null;
+
   function persist() {
     Config.savePrefs(state);
+    if (typeof global.saveProgress === 'function') {
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(() => {
+        const payload = Config.buildPayload(state);
+        global.saveProgress('roar-snore', payload).catch(() => {});
+      }, 800);
+    }
   }
 
   function renderIcons(rootEl) {
@@ -838,10 +847,11 @@
     setBanner(`SPEECH COMPLETE — ${formatTime(state.targetSpeechSec)}`, 'var(--status-safe)', 'var(--status-safe-ink)');
   }
 
-  function setMode(mode) {
+  function setMode(mode, shouldSave = true) {
     if (!['quiet', 'loud', 'gauge', 'bouncy'].includes(mode)) mode = 'quiet';
     clearAutoNextBossTimer();
     state.mode = mode;
+    if (shouldSave) persist();
     FxMod.clearParticles();
 
     ['quiet', 'loud', 'gauge', 'bouncy'].forEach((m) => {
@@ -2149,22 +2159,7 @@
     global.addEventListener('resize', () => FxMod.resize(el('stageFrame')));
   }
 
-  /* =========================================================================
-     INITIALIZATION
-     ========================================================================= */
-  async function init() {
-    if (typeof global.requireAuth === 'function') {
-      await global.requireAuth();
-    }
-    syncWebsiteTheme();
-    document.body.classList.remove('opacity-0');
-
-    FxMod.init(el('fxCanvas'), el('stageFrame'));
-    initBossLevels();
-    renderIcons();
-    bindEvents();
-
-    // Hydrate controls from persisted prefs
+  function hydrateControlsFromState() {
     if (el('chkBellSound')) el('chkBellSound').checked = state.bellSoundEnabled;
     if (el('selectBellTone')) el('selectBellTone').value = state.bellTone;
     if (el('sliderBellVol')) el('sliderBellVol').value = String(Math.round(state.bellVolume * 100));
@@ -2199,12 +2194,51 @@
     const alertLabels = { shhh: 'Alert: Shhh!', beep: 'Alert: Beep', off: 'Alert: Off' };
     if (el('btnBouncyAlert')) el('btnBouncyAlert').textContent = alertLabels[state.bouncyAlert] || 'Alert: Shhh!';
 
+    state.threshold = state.mode === 'loud' || (state.mode === 'gauge' && state.gaugeSubMode === 'projection')
+      ? state.speechThreshold
+      : state.quietThreshold;
     setThreshold(state.threshold, false);
     updateStarUI();
     renderStageStarProgress(false, false);
     updateTimerUI();
     updateMicButtonUI();
-    setMode('quiet');
+    setMode(state.mode, false);
+  }
+
+  /* =========================================================================
+     INITIALIZATION
+     ========================================================================= */
+  async function init() {
+    if (typeof global.requireAuth === 'function') {
+      await global.requireAuth();
+    }
+    syncWebsiteTheme();
+    document.body.classList.remove('opacity-0');
+
+    FxMod.init(el('fxCanvas'), el('stageFrame'));
+    initBossLevels();
+    renderIcons();
+    bindEvents();
+
+    hydrateControlsFromState();
+
+    // Hydrate cloud-synced settings if authenticated (non-sandbox)
+    if (typeof global.loadProgress === 'function' && typeof global.isSandbox === 'function' && !global.isSandbox()) {
+      try {
+        const cloudRaw = await global.loadProgress('roar-snore');
+        if (cloudRaw && typeof cloudRaw === 'object') {
+          const cloudPrefs = Config.sanitizePrefs(cloudRaw);
+          Object.assign(state, cloudPrefs);
+          if (!state.timerRunning) {
+            state.timerSec = state.timerMode === 'countdown' ? state.timerInitialSec : 0;
+          }
+          Config.savePrefs(state);
+          hydrateControlsFromState();
+        }
+      } catch (e) {
+        console.warn('Cloud settings load skipped:', e);
+      }
+    }
 
     lastTime = performance.now();
     if (!rafId) rafId = global.requestAnimationFrame(mainLoop);
