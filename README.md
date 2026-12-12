@@ -18,7 +18,7 @@ KlassKit is a curated, **no-build ecosystem of 90 active interactive tools, prin
 - [🛡️ Operating Modes: Sandbox vs. Cloud & Storage Isolation](#️-operating-modes-sandbox-vs-cloud--storage-isolation)
 - [🎨 Design System: Soft Brutalism & 10-Theme Engine](#-design-system-soft-brutalism--10-theme-engine)
 - [🏗️ System Architecture & Core Subsystems](#️-system-architecture--core-subsystems)
-- [🧩 The KlassKit Library (90 Active Modules)](#-the-klasskit-library)
+- [🧩 The KlassKit Library (92 Active Modules)](#-the-klasskit-library)
 - [🛡️ Admin Panel](#️-admin-panel)
 - [📁 Repository Structure](#-repository-structure)
 - [🤖 Developer Reference](./docs/DEVELOPMENT.md)
@@ -200,7 +200,7 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **90 active modules** into five core zones, plus **0 Work in Progress** modules:
+The catalog in `games.json` organizes **92 active modules** into five core zones, plus **0 Work in Progress** modules:
 
 <!-- BEGIN GENERATED LIBRARY: npm run docs:build -->
 
@@ -235,7 +235,7 @@ The catalog in `games.json` organizes **90 active modules** into five core zones
 | **Word Snake** `?player` | `word-snake` · [`apps/printables/word-snake/`](./apps/printables/word-snake/index.html) | Printable Word Snake Puzzle Maker |
 | **Worksheet Maker** | `worksheet-maker` · [`apps/printables/worksheet-maker/`](./apps/printables/worksheet-maker/index.html) | Universal Worksheet Generator |
 
-### 🧰 Teaching Tools (25)
+### 🧰 Teaching Tools (26)
 
 *Essential utilities for real-time classroom management, sound monitoring, and live instruction.*
 
@@ -266,6 +266,7 @@ The catalog in `games.json` organizes **90 active modules** into five core zones
 | **Classroom Studio** | `classroom-studio` · [`apps/tools/classroom-studio/`](./apps/tools/classroom-studio/index.html) | Design Worksheets, Flashcards & Posters |
 | **Happy House** | `happy-house` · [`apps/tools/happy-house/`](./apps/tools/happy-house/index.html) | Positive Classroom Community World |
 | **Instant List** | `instant-list` · [`apps/tools/instant-list/`](./apps/tools/instant-list/index.html) | Projector-Ready Classroom List Generator |
+| **Media Deck** | `media-deck` · [`apps/tools/media-deck/`](./apps/tools/media-deck/index.html) | Instant Multi-Media Classroom Slide Switcher |
 
 ### 🎮 Classroom Games (34)
 
@@ -308,7 +309,7 @@ The catalog in `games.json` organizes **90 active modules** into five core zones
 | **Word Rush** `?player` | `word-rush` · [`apps/games/word-rush/`](./apps/games/word-rush/index.html) | The Final Countdown Race |
 | **Word Sort** `?player` | `word-sort` · [`apps/games/word-sort/`](./apps/games/word-sort/index.html) | Strategic Categorization Battle |
 
-### 🛠️ Classroom Workshop (4)
+### 🛠️ Classroom Workshop (5)
 
 *Utilities for prepping texts, visuals, PDFs, and lesson materials.*
 
@@ -318,6 +319,7 @@ The catalog in `games.json` organizes **90 active modules** into five core zones
 | **Lesson Extractor** `PRO` | `lesson-parser` · [`apps/workshop/lesson-parser/`](./apps/workshop/lesson-parser/index.html) | Smart Lesson Content Parser |
 | **PDF Studio** | `pdf-studio` · [`apps/workshop/pdf-studio/`](./apps/workshop/pdf-studio/index.html) | Merge, Organize, Split & Sign PDFs Locally |
 | **Text Workshop** | `text-workshop` · [`apps/workshop/text-workshop/`](./apps/workshop/text-workshop/index.html) | Pro Text Processing Suite |
+| **CSV Studio** | `csv-studio` · [`apps/workshop/csv-studio/`](./apps/workshop/csv-studio/index.html) | Read, Edit, Clean & Print Lesson Plans or Word Lists |
 
 ### 🏡 My Space (5 — Pro / Admin)
 
@@ -386,7 +388,7 @@ klasskit/
 │   ├── analytics.js              # Cookieless Cloudflare Web Analytics loader
 │   └── hub/                      # Hub modules (core, ui, views, workspace, timer, app)
 │
-├── apps/                         # Self-contained activity modules (90 active)
+├── apps/                         # Self-contained activity modules (92 active)
 │   ├── printables/               # A4 printable generators & word puzzle makers (22)
 │   ├── tools/                    # Live teaching tools & classroom utilities (25)
 │   ├── games/                    # Interactive classroom games (34)

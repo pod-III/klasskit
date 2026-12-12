@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="en" class="kk-app">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSV Studio — Free Teacher Prep Utility | KlassKit</title>
+  <meta name="description" content="A fast, offline-friendly CSV spreadsheet editor, lesson plan card reader, and A4 sheet printer built for teachers — Free ESL lesson prep utility running…">
+  <link rel="canonical" href="https://klasskit.fun/apps/workshop/csv-studio/index.html">
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+  <!-- Pre-paint dark mode, 10-theme palette, and iframe sync -->
+  <script src="../../../js/theme-init.js" data-theme-key="theme_csv-studio"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Precompiled Tailwind & Shared Styles -->
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+  <link rel="stylesheet" href="../../../css/base.css" />
+  <link rel="stylesheet" href="../../../css/components.css" />
+
+  <!-- Auth, Icons & Analytics -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="/js/analytics.js"></script>
+
+  <style>
+    /* Map local design tokens onto KlassKit's shared 10-theme semantic tokens */
+    :root {
+      --canvas: var(--bg-canvas);
+      --card: var(--surface-card);
+      --surface-muted: var(--bg-tertiary);
+      --glass: var(--surface-overlay);
+      --ink: var(--text-primary);
+      --ink-muted: var(--text-secondary);
+      --line: var(--border-primary);
+      --line-muted: var(--border-secondary);
+      --pink: var(--color-pink);
+      --orange: var(--color-orange);
+      --green: var(--color-green);
+      --blue: var(--color-blue);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Nunito', sans-serif;
+      background-color: var(--canvas);
+      color: var(--ink);
+      background-image:
+        linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+      background-size: 32px 32px;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+      letter-spacing: 0.01em;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .brutal-card {
+      background: var(--card);
+      border: 3px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 4px 4px 0 var(--line);
+    }
+
+    .brutal-pill {
+      border: 2.5px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 2px 2px 0 var(--line);
+    }
+
+    .btn-chunky {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      border: 2.5px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 var(--line);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .btn-chunky:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 3px 5px 0 var(--line);
+    }
+
+    .btn-chunky:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 0 0 var(--line);
+    }
+
+    .btn-chunky:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Spreadsheet Table Styling */
+    .csv-grid-wrap {
+      overflow: auto;
+      max-height: calc(100vh - 255px);
+      border-radius: 14px;
+      border: 2.5px solid var(--line);
+      background: var(--card);
+    }
+
+    .csv-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.9rem;
+    }
+
+    .csv-table th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--surface-muted);
+      color: var(--ink);
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      border-bottom: 2.5px solid var(--line);
+      border-right: 2px solid var(--line-muted);
+      padding: 0.5rem 0.65rem;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .csv-table th.row-num-col,
+    .csv-table td.row-num-col {
+      position: sticky;
+      left: 0;
+      z-index: 11;
+      background: var(--surface-muted);
+      border-right: 2.5px solid var(--line);
+      text-align: center;
+      width: 54px;
+      min-width: 54px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .csv-table th.row-num-col {
+      z-index: 15;
+    }
+
+    .csv-table td {
+      border-bottom: 1.5px solid var(--line-muted);
+      border-right: 1.5px solid var(--line-muted);
+      padding: 0;
+      vertical-align: top;
+      min-width: 150px;
+      max-width: 360px;
+      background: var(--card);
+    }
+
+    .csv-table tr.is-header-row td {
+      background: color-mix(in srgb, var(--blue) 18%, var(--card));
+      font-weight: 700;
+    }
+
+    .csv-table tr.is-match-highlight td {
+      background: color-mix(in srgb, var(--orange) 24%, var(--card));
+    }
+
+    .cell-editor {
+      width: 100%;
+      min-height: 40px;
+      padding: 0.5rem 0.65rem;
+      border: 2px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      resize: none;
+      overflow: hidden;
+      display: block;
+      outline: none;
+    }
+
+    .cell-editor:focus {
+      border-color: var(--blue);
+      background: color-mix(in srgb, var(--blue) 8%, var(--card));
+      border-radius: 6px;
+    }
+
+    /* Drag-over overlay */
+    .drop-active {
+      outline: 4px dashed var(--pink);
+      outline-offset: -8px;
+    }
+
+    /* Print Styles (A4 Lesson / Sheet Output) */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        background-image: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .brutal-card, .csv-grid-wrap {
+        box-shadow: none !important;
+        border: 1.5px solid #000000 !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      .csv-table th, .csv-table td {
+        border: 1px solid #333333 !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        position: static !important;
+      }
+      .cell-editor {
+        color: #000000 !important;
+        white-space: pre-wrap !important;
+      }
+    }
+  </style>
+</head>
+<body class="p-3 md:p-5">
+
+  <!-- Print Header -->
+  <div class="print-only hidden mb-4 pb-2 border-b-2 border-black">
+    <div class="flex justify-between items-end">
+      <div>
+        <h1 class="text-xl font-bold uppercase" id="printTitle">KlassKit CSV Export</h1>
+        <p class="text-xs text-gray-600">Teacher: ________________________ &nbsp;&nbsp; Date: ________________________</p>
+      </div>
+      <span class="text-xs font-mono-code font-bold">Made with KlassKit</span>
+    </div>
+  </div>
+
+  <!-- TOP NAVIGATION & THEME BAR -->
+  <header class="brutal-card px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3 no-print">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-xl flex items-center justify-center border-2.5 border-line shadow-[2px_2px_0_var(--line)]"
+           style="background: var(--green); color: var(--on-green);">
+        <i data-lucide="table-2" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl md:text-2xl font-bold uppercase leading-none">CSV Studio</h1>
+          <span class="px-2 py-0.5 text-xs font-bold uppercase rounded-md border-2 border-line"
+                style="background: var(--orange); color: var(--on-orange);">KlassKit</span>
+        </div>
+        <p class="text-xs font-semibold opacity-75 mt-0.5">Read, edit, clean &amp; print lesson plans or word lists</p>
+      </div>
+    </div>
+
+    <!-- Theme & Dark Mode Switcher -->
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 bg-surface-muted brutal-pill">
+        <i data-lucide="palette" class="w-4 h-4 opacity-80"></i>
+        <select id="themeSelect" aria-label="Theme Palette"
+                class="bg-transparent text-xs font-bold uppercase outline-none cursor-pointer">
+        </select>
+      </div>
+
+      <button id="modeToggleBtn" type="button" class="btn-chunky px-3 py-1.5 text-xs uppercase bg-surface-muted" title="Toggle Light / Blackboard Dark Mode">
+        <i data-lucide="moon" id="modeIcon" class="w-4 h-4"></i>
+        <span id="modeLabel">Blackboard</span>
+      </button>
+
+      <button id="soundToggleBtn" type="button" class="btn-chunky px-2.5 py-1.5 text-xs bg-surface-muted" title="Toggle UI Sound Effects">
+        <i data-lucide="volume-2" id="soundIcon" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ACTION & VIEW TOOLBAR -->
+  <section class="brutal-card p-3 mb-4 flex flex-wrap items-center justify-between gap-3 no-print">
+    <!-- Left: Import / File Controls -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="openPasteModalBtn" type="button" class="btn-chunky px-3.5 py-2 text-sm"
+              style="background: var(--pink); color: var(--on-pink);">
+        <i data-lucide="clipboard-paste" class="w-4 h-4"></i>
+        <span>Paste CSV</span>
+      </button>
+
+      <label class="btn-chunky px-3.5 py-2 text-sm bg-card cursor-pointer">
+        <i data-lucide="upload" class="w-4 h-4"></i>
+        <span>Open .CSV</span>
+        <input type="file" id="fileInput" accept=".csv,.tsv,.txt,text/csv" class="hidden" />
+      </label>
+
+      <button id="loadSampleBtn" type="button" class="btn-chunky px-3 py-2 text-sm bg-surface-muted" title="Reload Preloaded FR6 Unit 4 Lesson Plan">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Sample Lesson</span>
+      </button>
+
+      <button id="newBlankBtn" type="button" class="btn-chunky px-3 py-2 text-sm bg-surface-muted" title="Start a clean blank sheet">
+        <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Blank</span>
+      </button>
+    </div>
+
+    <!-- Center: View Mode Tabs -->
+    <div class="flex items-center p-1 bg-surface-muted brutal-pill gap-1">
+      <button data-view="grid" type="button" class="view-tab btn-chunky px-3 py-1.5 text-xs uppercase"
+              style="background: var(--blue); color: var(--on-blue);">
+        <i data-lucide="grid" class="w-3.5 h-3.5"></i>
+        <span>Grid Editor</span>
+      </button>
+      <button data-view="lesson" type="button" class="view-tab btn-chunky px-3 py-1.5 text-xs uppercase bg-transparent border-transparent shadow-none">
+        <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+        <span>Lesson Reader</span>
+      </button>
+      <button data-view="raw" type="button" class="view-tab btn-chunky px-3 py-1.5 text-xs uppercase bg-transparent border-transparent shadow-none">
+        <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+        <span>Raw CSV</span>
+      </button>
+    </div>
+
+    <!-- Right: Export Controls -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="copyCsvBtn" type="button" class="btn-chunky px-3 py-2 text-sm bg-card">
+        <i data-lucide="copy" class="w-4 h-4"></i>
+        <span>Copy CSV</span>
+      </button>
+
+      <button id="downloadCsvBtn" type="button" class="btn-chunky px-3.5 py-2 text-sm"
+              style="background: var(--green); color: var(--on-green);">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>Export .CSV</span>
+      </button>
+
+      <button id="printBtn" type="button" class="btn-chunky px-3 py-2 text-sm bg-card" title="Print A4 Sheet">
+        <i data-lucide="printer" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </section>
+
+  <!-- SUB-TOOLBAR (GRID TOOLS, SEARCH & STATS) -->
+  <section id="gridSubToolbar" class="brutal-card px-3.5 py-2.5 mb-4 flex flex-wrap items-center justify-between gap-3 no-print">
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Editable File Name -->
+      <div class="flex items-center gap-1.5 bg-surface-muted px-2.5 py-1 rounded-lg border-2 border-line">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4 opacity-75"></i>
+        <input type="text" id="fileNameInput" value="FR6_Unit4_Meeting4_Plan"
+               class="bg-transparent font-mono-code text-xs font-bold outline-none w-44 sm:w-56"
+               placeholder="filename" />
+        <span class="text-xs font-mono-code opacity-60">.csv</span>
+      </div>
+
+      <!-- Undo / Redo -->
+      <button id="undoBtn" type="button" class="btn-chunky px-2.5 py-1 text-xs bg-card" title="Undo (Ctrl+Z)" disabled>
+        <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+      </button>
+      <button id="redoBtn" type="button" class="btn-chunky px-2.5 py-1 text-xs bg-card" title="Redo (Ctrl+Y)" disabled>
+        <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
+      </button>
+
+      <div class="h-5 w-[2px] bg-line-muted mx-1"></div>
+
+      <!-- Row / Column Quick Actions -->
+      <button id="addRowBtn" type="button" class="btn-chunky px-2.5 py-1 text-xs bg-card">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Row
+      </button>
+      <button id="addColBtn" type="button" class="btn-chunky px-2.5 py-1 text-xs bg-card">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Col
+      </button>
+      <button id="trimEmptyColsBtn" type="button" class="btn-chunky px-2.5 py-1 text-xs bg-surface-muted" title="Remove completely blank trailing columns">
+        <i data-lucide="scissors" class="w-3.5 h-3.5"></i> Trim Empty Cols
+      </button>
+    </div>
+
+    <!-- Search & Dimensions -->
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-1.5 bg-surface-muted px-2.5 py-1 rounded-lg border-2 border-line">
+        <i data-lucide="search" class="w-3.5 h-3.5 opacity-70"></i>
+        <input type="text" id="searchInput" placeholder="Filter or highlight..."
+               class="bg-transparent text-xs font-semibold outline-none w-32 sm:w-44" />
+        <button id="clearSearchBtn" type="button" class="hidden text-xs font-bold opacity-60 hover:opacity-100">×</button>
+      </div>
+
+      <span id="gridStats" class="font-mono-code text-xs font-bold px-2.5 py-1 rounded-lg bg-surface-muted border-2 border-line">
+        0 rows × 0 cols
+      </span>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE AREA -->
+  <main id="dropZone" class="relative">
+    <!-- VIEW 1: SPREADSHEET GRID EDITOR -->
+    <div id="viewGrid" class="view-panel">
+      <div class="csv-grid-wrap" id="gridScrollContainer">
+        <table class="csv-table" id="csvTable">
+          <thead id="csvThead"></thead>
+          <tbody id="csvTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW 2: LESSON PLAN CARD READER -->
+    <div id="viewLesson" class="view-panel hidden space-y-4">
+      <div id="lessonReaderContent"></div>
+    </div>
+
+    <!-- VIEW 3: RAW CSV EDITOR -->
+    <div id="viewRaw" class="view-panel hidden">
+      <div class="brutal-card p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="font-display font-bold text-base uppercase">Raw CSV Source</span>
+            <span class="text-xs px-2 py-0.5 rounded bg-surface-muted font-mono-code">RFC 4180 Compliant</span>
+          </div>
+          <button id="applyRawBtn" type="button" class="btn-chunky px-3.5 py-1.5 text-xs uppercase"
+                  style="background: var(--green); color: var(--on-green);">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+            <span>Apply Raw Edits to Grid</span>
+          </button>
+        </div>
+        <textarea id="rawCsvTextarea"
+                  class="w-full h-[62vh] p-3.5 font-mono-code text-xs leading-relaxed bg-surface-muted text-ink border-2.5 border-line rounded-xl outline-none focus:border-blue"
+                  spellcheck="false"></textarea>
+      </div>
+    </div>
+  </main>
+
+  <!-- FOOTER (Print Attribution) -->
+  <footer class="mt-4 text-center text-xs font-semibold opacity-70 no-print">
+    Made with KlassKit &bull; Tip: Drag &amp; drop any <code class="font-mono-code">.csv</code> file anywhere onto this page to open it instantly.
+  </footer>
+
+  <!-- PASTE CSV MODAL -->
+  <div id="pasteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm no-print">
+    <div class="brutal-card w-full max-w-2xl p-5">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center border-2 border-line"
+               style="background: var(--pink); color: var(--on-pink);">
+            <i data-lucide="clipboard-paste" class="w-4 h-4"></i>
+          </div>
+          <h2 class="text-lg font-bold uppercase">Paste CSV Text</h2>
+        </div>
+        <button id="closePasteModalBtn" type="button" class="btn-chunky px-2.5 py-1 text-xs bg-surface-muted">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs font-semibold opacity-80 mb-2">
+        Paste any CSV block (comma, semicolon, or tab-separated). Multi-line quoted cells are automatically preserved.
+      </p>
+
+      <textarea id="pasteInputArea" rows="11"
+                placeholder="Time,Stage Objectives,Interaction,Procedure / Activity,Notes&#10;00 - 07 (7'),Warmer,S-S,&quot;- Greet students&#10;- Spin KlassKit wheel&quot;,KlassKit Spinner"
+                class="w-full p-3 font-mono-code text-xs bg-surface-muted text-ink border-2.5 border-line rounded-xl outline-none focus:border-blue mb-3"></textarea>
+
+      <div class="flex items-center justify-between gap-2">
+        <button id="pasteSampleFillBtn" type="button" class="btn-chunky px-3 py-1.5 text-xs bg-surface-muted">
+          Fill Vocab List Example
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="cancelPasteBtn" type="button" class="btn-chunky px-3.5 py-1.5 text-xs bg-card">Cancel</button>
+          <button id="confirmPasteBtn" type="button" class="btn-chunky px-4 py-1.5 text-xs uppercase"
+                  style="background: var(--green); color: var(--on-green);">
+            <i data-lucide="check" class="w-4 h-4"></i> Load into Editor
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 brutal-card text-sm font-bold no-print"
+       style="background: var(--green); color: var(--on-green);">
+    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+    <span id="toastMsg">Saved!</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'klasskit_csv-studio_v1';
+
+    // Preloaded realistic ELT Lesson Plan CSV (FR6 Unit 4, Meeting 4)
+    const SAMPLE_LESSON_CSV = `Teacher:,Mr. Fahrul,,,Date:,12/12/2026,,,
+Class:,FR6,,,Unit / Lesson:,U4/M4 (Review, Writing Test & Speaking Assessment),,,
+,,,,,,,,
+Aims: ,speaking,listening,reading,writing,grammar,vocabulary,pronunciation,assessment 
+"Main Lesson Aims: (Can-do statement) By the end of the lesson, students will be able to… ",,,,,,,,
+"By the end of the lesson, students will be able to write a clear, structured event health and safety guide using imperatives, should/shouldn't, and adverbs of certainty (assessed via Writing Test), and perform a humorous doctor-patient consultation diagnosing ailments and prescribing treatments (assessed via Speaking Rubric 2).",,,,,,,,
+,,,,,,,,
+"Content: Vocab, structure, etc. needed to achieve main aim",,,,,,,,
+"Vocabulary: Symptoms (backache, cough, fever, headache, rash, runny nose, sore throat, stomach ache, swollen ankle); Illnesses/Injuries (allergy, burn, broken leg, cold, cut, flu, infection, sprained ankle); Treatments (bandage, cast, cough syrup, cream, ice, injection, medicine, plaster, rest, stitches, tablets, x-ray).
+Grammar: Imperatives (Do / Don't), should/shouldn't for advice, adverbs of certainty (definitely, probably, perhaps, maybe) in correct sentence positions, Present Perfect / Present Perfect Continuous for symptom duration.",,,,,,,,
+,,,,,,,,
+Anticipated Problems & Solutions,,,,,,,,
+"1. Misplacing adverbs of certainty in writing or speaking (e.g., 'You maybe have a cold'). -> Solution: Display clear sentence-position anchors on the board during the Writing Review and drill corrections via KlassKit Fix-Em.",,,,,,,,
+"2. Writing test running overtime and reducing Speaking Assessment time. -> Solution: Use a visible KlassKit Countdown Timer with a 5-minute warning chime and cap brainstorming at 7 minutes.",,,,,,,,
+"3. Repetitive or overly brief dialogues during the role-play. -> Solution: Provide Funny Patient Prompt Cards with exaggerated ailments and require both partners to swap Doctor/Patient roles.",,,,,,,,
+Materials:,"IWB, Unit 4 Presentations 3/9/12, SB pp. 84/93/95, Writing Assessment Handout, Speaking Rubric 2, Funny Patient Prompt Cards, KlassKit (Spinner Wheel, Fix-Em, Timer, Random Name Picker)",,,,,,No. of students:,12
+Time,Stage Objectives ,,Interaction,,Procedure / Activity,,"Notes: board , seating etc.",
+00 - 07 (7'),Warmer,,S-S / GW,,"- Greet ss, establish expectations, and divide into 2-3 teams.
+- Rapid Clinic Chain: Spin the KlassKit Spinner Wheel loaded with unit symptoms/injuries (e.g., swollen ankle, burn, rash).
+- Team A acts out or describes the symptom; Team B immediately responds with a diagnosis using an adverb of certainty ('Maybe you have an allergy!') and a treatment ('You should put cream on it!').",,"KlassKit: Spinner Wheel + Scoreboard. Seating: Teams facing IWB.",
+07 - 17 (10'),Writing Test Review,,T-C / PW,,"- Explain that the Writing Assessment is next and review the 3 key grammar structures needed:
+  1. Imperatives: Do bring water. / Don't run on wet grass.
+  2. Should/Shouldn't: You should stretch before running.
+  3. Adverbs of Certainty: Perhaps you will get sunburned. / You will probably need a plaster.
+- Run a fast 5-minute KlassKit Fix-Em game where pairs correct 6 faulty sentences (adverb placement, 'to' after should, missing 'Don't').",,"Board Anchors: [Maybe/Perhaps] + S + V; S + [probably/definitely] + V; Do/Don't + V1. KlassKit: Fix-Em.",
+17 - 24 (7'),Writing Pre-Task (Brainstorming),,GW,,"- Display the Writing Assessment prompt on the IWB: Writing an advice & safety guide for students joining a School Sports Day (what to bring, what not to do, what to do if someone gets hurt/sick).
+- In pairs/trios, ss brainstorm 2-3 bullet ideas per category on scrap paper. Elicit 2 quick examples onto the board without writing full paragraphs.",,"KlassKit: Timer (7:00). ICQs: Are we writing full paragraphs yet? (No, quick notes.) How many categories? (3.)",
+24 - 39 (15'),Writing Assessment,,Ind.,,"- Distribute the Writing Assessment Handout.
+- Ss work individually for 15 minutes to write their Sports Day advice guide using bullet points, headings, Do/Don't, should/shouldn't, and adverbs of certainty.
+- Give a 5-minute warning; remind ss to self-check adverb placement and punctuation.
+- Collect assessment papers at 39:00.",,"KlassKit: Countdown Timer (15:00) on IWB. Seating: Exam spacing, quiet individual work.",
+39 - 44 (5'),Lead-in & Model (Speaking Assessment),,T-C,,"- Shift energy to comedy. Open UP 12 Slide 1 and SB p. 93 flow chart (1. Ask symptoms -> 2. Ask duration/details -> 3. Give funny diagnosis & treatment).
+- Model a 45-second exaggerated consultation with a volunteer (T = dramatic Doctor; S = patient who ate 40 spicy noodles and has a smoke-breathing sore throat).",,"Board Flow Chart: 1. What's the matter? 2. How long have you been...? 3. You definitely/probably have... You should/Don't...",
+44 - 54 (10'),Role-Play Rehearsal,,PW,,"- Pair ss up (Student A = Doctor, Student B = Patient; swap roles halfway).
+- Distribute Funny Patient Prompt Cards (or let pairs invent 1 wild ailment + 1 realistic unit symptom, e.g., swollen ankle from breakdancing, allergy to Mondays + red rash).
+- Pairs rehearse both rounds, checking off: 2+ symptoms, 1 Present Perfect/Continuous question, 1 adverb of certainty, and 2 treatments/imperatives.",,"Materials: Funny Patient Prompt Cards + SB p. 93. Monitor shy pairs to ensure clear funny hooks.",
+54 - 75 (21'),Speaking Assessment: Funny Doctor & Patient Role-Play,,PW / T-C,,"- Pairs perform their Funny Doctor & Patient Role-Play (~2.5-3 mins per pair, swapping Doctor/Patient roles mid-scene).
+- Use KlassKit Random Name Picker to call pairs in suspenseful order.
+- Audience peers listen to vote on 'Funniest Diagnosis' and 'Best Treatment' while T grades each student individually using Speaking Rubric 2.",,"KlassKit: Random Name Picker + Timer. Assessment: Complete Speaking Rubric 2 live.",
+75 - 80 (5'),Consolidation & Closing,,T-C,,"- Announce class awards (Funniest Doctor, Most Dramatic Patient, Best Grammar Use).
+- Highlight 2-3 strong sentences heard during the role-plays and do 1 anonymous error correction on the board.
+- Preview Meeting 5 (Hospital Emergency Triage + Unit 4 Progress Test) and assign light unit review homework.",,"Board: Praise + 1-2 anonymous grammar fixes.",`;
+
+    const SAMPLE_VOCAB_CSV = `Term,Part of Speech,Category,Definition / Clue,Example Sentence
+backache,noun,Symptom,A continuous pain in your lower or upper back,"I have had a terrible backache since I lifted that heavy box."
+swollen ankle,noun phrase,Symptom,An ankle that has become larger than normal after an injury,"She couldn't walk after she got a swollen ankle during football."
+allergy,noun,Illness,A medical condition that makes you react badly to certain foods or things,"Maybe you have an allergy to strawberries because you have a red rash."
+sprained ankle,noun phrase,Injury,An injury caused by twisting your ankle suddenly,"You definitely have a sprained ankle; you should put ice on it."
+cough syrup,noun phrase,Treatment,Sweet liquid medicine you drink when you have a cough,"Take two spoons of cough syrup before you go to bed."
+stitches,plural noun,Treatment,Short pieces of thread used by a doctor to close a deep cut,"The cut on his knee was deep, so he needed five stitches."`;
+
+    // Application State
+    let state = {
+      rows: [],
+      fileName: 'FR6_Unit4_Meeting4_Plan',
+      view: 'grid', // 'grid' | 'lesson' | 'raw'
+      search: '',
+      sound: true,
+      history: [],
+      future: []
+    };
+
+    // ============================================================================
+    // WEB AUDIO SFX (Subtle Tactile Clicks)
+    // ============================================================================
+    let audioCtx = null;
+    function playTone(freq = 520, duration = 0.045, type = 'triangle') {
+      if (!state.sound) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) { /* ignore autoplay restrictions */ }
+    }
+
+    // ============================================================================
+    // RFC 4180 CSV PARSER & SERIALIZER
+    // ============================================================================
+    function detectDelimiter(text) {
+      const firstLine = text.split(/\r?\n/)[0] || '';
+      const commas = (firstLine.match(/,/g) || []).length;
+      const semis = (firstLine.match(/;/g) || []).length;
+      const tabs = (firstLine.match(/\t/g) || []).length;
+      if (tabs > commas && tabs > semis) return '\t';
+      if (semis > commas) return ';';
+      return ',';
+    }
+
+    function parseCSV(text) {
+      const clean = text.replace(/^\uFEFF/, ''); // strip BOM if present
+      if (!clean.trim()) return [['', '', ''], ['', '', '']];
+      const delimiter = detectDelimiter(clean);
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        const next = clean[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cell += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cell += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === delimiter) {
+            row.push(cell);
+            cell = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(cell);
+            rows.push(row);
+            row = [];
+            cell = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(cell);
+            rows.push(row);
+            row = [];
+            cell = '';
+          } else {
+            cell += ch;
+          }
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell);
+        rows.push(row);
+      }
+
+      // Normalize rectangular grid width
+      const maxCols = Math.max(...rows.map(r => r.length), 1);
+      return rows.map(r => {
+        const copy = [...r];
+        while (copy.length < maxCols) copy.push('');
+        return copy;
+      });
+    }
+
+    function serializeCSV(rows) {
+      return rows.map(row =>
+        row.map(val => {
+          const str = String(val ?? '');
+          if (str.includes('"') || str.includes(',') || str.includes('\n') || str.includes('\r')) {
+            return `"${str.replace(/"/g, '""')}"`;
+          }
+          return str;
+        }).join(',')
+      ).join('\n');
+    }
+
+    // ============================================================================
+    // HISTORY & PERSISTENCE
+    // ============================================================================
+    function cloneRows(rows) {
+      return rows.map(r => [...r]);
+    }
+
+    function pushHistory() {
+      state.history.push(cloneRows(state.rows));
+      if (state.history.length > 35) state.history.shift();
+      state.future = [];
+      updateUndoRedoButtons();
+    }
+
+    function undo() {
+      if (!state.history.length) return;
+      state.future.push(cloneRows(state.rows));
+      state.rows = state.history.pop();
+      saveState();
+      renderAll();
+      playTone(400);
+    }
+
+    function redo() {
+      if (!state.future.length) return;
+      state.history.push(cloneRows(state.rows));
+      state.rows = state.future.pop();
+      saveState();
+      renderAll();
+      playTone(620);
+    }
+
+    function updateUndoRedoButtons() {
+      document.getElementById('undoBtn').disabled = state.history.length === 0;
+      document.getElementById('redoBtn').disabled = state.future.length === 0;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          rows: state.rows,
+          fileName: state.fileName,
+          sound: state.sound
+        }));
+      } catch (e) { /* storage quota guard */ }
+    }
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.rows) && parsed.rows.length) {
+            state.rows = parsed.rows;
+            state.fileName = parsed.fileName || state.fileName;
+            state.sound = parsed.sound !== undefined ? parsed.sound : true;
+            return;
+          }
+        }
+      } catch (e) { /* fallback to sample */ }
+      state.rows = parseCSV(SAMPLE_LESSON_CSV);
+    }
+
+    // ============================================================================
+    // COLUMN LETTER HELPER (0 -> A, 25 -> Z, 26 -> AA)
+    // ============================================================================
+    function colIndexToLetter(idx) {
+      let s = '';
+      let n = idx;
+      while (n >= 0) {
+        s = String.fromCharCode((n % 26) + 65) + s;
+        n = Math.floor(n / 26) - 1;
+      }
+      return s;
+    }
+
+    // ============================================================================
+    // RENDER: GRID VIEW
+    // ============================================================================
+    function autoResizeTextarea(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.max(40, el.scrollHeight) + 'px';
+    }
+
+    function renderGrid() {
+      const thead = document.getElementById('csvThead');
+      const tbody = document.getElementById('csvTbody');
+      const numRows = state.rows.length;
+      const numCols = numRows ? state.rows[0].length : 0;
+      const query = state.search.trim().toLowerCase();
+
+      // Header Row (Column Letters + Delete Column trigger)
+      let headHtml = `<tr><th class="row-num-col">#</th>`;
+      for (let c = 0; c < numCols; c++) {
+        headHtml += `
+          <th>
+            <div class="flex items-center justify-between gap-2">
+              <span>${colIndexToLetter(c)}</span>
+              <div class="flex items-center gap-1 opacity-60 hover:opacity-100">
+                <button type="button" onclick="insertColAt(${c})" title="Insert column left" class="hover:text-blue text-xs px-1">+</button>
+                <button type="button" onclick="deleteColAt(${c})" title="Delete column" class="hover:text-pink text-xs px-1">×</button>
+              </div>
+            </div>
+          </th>`;
+      }
+      headHtml += `</tr>`;
+      thead.innerHTML = headHtml;
+
+      // Body Rows
+      let bodyHtml = '';
+      for (let r = 0; r < numRows; r++) {
+        const row = state.rows[r];
+        const rowJoined = row.join(' ').toLowerCase();
+        const isMatch = query && rowJoined.includes(query);
+        const isStageHeader = row[0] && row[0].trim().toLowerCase() === 'time' && row.some(x => x.toLowerCase().includes('procedure'));
+
+        bodyHtml += `<tr class="${isStageHeader ? 'is-header-row' : ''} ${isMatch ? 'is-match-highlight' : ''}">`;
+        bodyHtml += `
+          <td class="row-num-col group">
+            <div class="flex flex-col items-center justify-center py-1.5 gap-1">
+              <span>${r + 1}</span>
+              <div class="flex items-center gap-1 opacity-40 group-hover:opacity-100">
+                <button type="button" onclick="insertRowAt(${r})" title="Insert row above" class="hover:text-blue">+</button>
+                <button type="button" onclick="deleteRowAt(${r})" title="Delete row" class="hover:text-pink">×</button>
+              </div>
+            </div>
+          </td>`;
+
+        for (let c = 0; c < numCols; c++) {
+          const val = row[c] ?? '';
+          const escaped = val
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+          bodyHtml += `
+            <td>
+              <textarea class="cell-editor"
+                        data-r="${r}"
+                        data-c="${c}"
+                        rows="1"
+                        oninput="handleCellInput(this)"
+                        onfocus="handleCellFocus(this)">${escaped}</textarea>
+            </td>`;
+        }
+        bodyHtml += `</tr>`;
+      }
+      tbody.innerHTML = bodyHtml;
+
+      // Auto-size all textareas after DOM insertion
+      requestAnimationFrame(() => {
+        document.querySelectorAll('.cell-editor').forEach(autoResizeTextarea);
+      });
+
+      document.getElementById('gridStats').textContent = `${numRows} rows × ${numCols} cols`;
+    }
+
+    let cellEditSnapshotTaken = false;
+    function handleCellFocus() {
+      cellEditSnapshotTaken = false;
+    }
+
+    function handleCellInput(el) {
+      if (!cellEditSnapshotTaken) {
+        pushHistory();
+        cellEditSnapshotTaken = true;
+      }
+      const r = parseInt(el.dataset.r, 10);
+      const c = parseInt(el.dataset.c, 10);
+      state.rows[r][c] = el.value;
+      autoResizeTextarea(el);
+      saveState();
+    }
+
+    // ============================================================================
+    // RENDER: LESSON PLAN CARD READER VIEW
+    // ============================================================================
+    function renderLessonReader() {
+      const container = document.getElementById('lessonReaderContent');
+      const rows = state.rows;
+
+      // Detect if CSV has a stage header row ("Time", "Stage Objectives", etc.)
+      const stageHeaderIdx = rows.findIndex(r =>
+        r.some(cell => cell.trim().toLowerCase() === 'time') &&
+        r.some(cell => cell.trim().toLowerCase().includes('procedure') || cell.trim().toLowerCase().includes('stage'))
+      );
+
+      if (stageHeaderIdx === -1) {
+        // Generic clean card view for non-lesson CSVs (e.g. vocab lists, crossword sets)
+        const headers = rows[0] || [];
+        const dataRows = rows.slice(1);
+        let cardsHtml = `
+          <div class="brutal-card p-4 mb-4 flex items-center justify-between" style="background: var(--surface-muted);">
+            <div>
+              <h2 class="text-lg font-bold uppercase">Structured Card View</h2>
+              <p class="text-xs font-semibold opacity-75">Showing ${dataRows.length} entries formatted for projector or tablet reading.</p>
+            </div>
+            <span class="px-3 py-1 rounded-lg border-2 border-line text-xs font-bold" style="background: var(--blue); color: var(--on-blue);">
+              ${headers.filter(Boolean).length} Columns
+            </span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">`;
+
+        dataRows.forEach((r, idx) => {
+          if (r.every(cell => !cell.trim())) return;
+          cardsHtml += `<div class="brutal-card p-4 flex flex-col gap-2">
+            <div class="flex items-center justify-between border-b-2 border-line-muted pb-1.5">
+              <span class="font-mono-code text-xs font-bold opacity-60">#${idx + 1}</span>
+              <span class="font-display font-bold text-base">${escapeHtml(r[0] || 'Entry')}</span>
+            </div>`;
+          for (let c = 1; c < headers.length; c++) {
+            if (!r[c] && !headers[c]) continue;
+            cardsHtml += `
+              <div>
+                <div class="text-[11px] font-bold uppercase opacity-65">${escapeHtml(headers[c] || `Col ${c + 1}`)}</div>
+                <div class="text-sm font-semibold whitespace-pre-line">${escapeHtml(r[c] || '—')}</div>
+              </div>`;
+          }
+          cardsHtml += `</div>`;
+        });
+        cardsHtml += `</div>`;
+        container.innerHTML = cardsHtml;
+        return;
+      }
+
+      // Parse Lesson Metadata (rows before stageHeaderIdx) & Stage Rows (after stageHeaderIdx)
+      const metaRows = rows.slice(0, stageHeaderIdx);
+      const headerRow = rows[stageHeaderIdx];
+      const stageRows = rows.slice(stageHeaderIdx + 1).filter(r => r.some(c => c.trim()));
+
+      // Find column indices dynamically
+      const colTime = headerRow.findIndex(h => h.toLowerCase().includes('time'));
+      const colStage = headerRow.findIndex(h => h.toLowerCase().includes('stage'));
+      const colInter = headerRow.findIndex(h => h.toLowerCase().includes('interaction'));
+      const colProc = headerRow.findIndex(h => h.toLowerCase().includes('procedure'));
+      const colNotes = headerRow.findIndex(h => h.toLowerCase().includes('notes'));
+
+      // Extract non-empty metadata blocks
+      const metaBlocks = metaRows
+        .map(r => r.map(c => c.trim()).filter(Boolean))
+        .filter(parts => parts.length > 0);
+
+      let html = `
+        <div class="brutal-card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-2.5 border-line">
+            <div class="flex items-center gap-2.5">
+              <span class="px-3 py-1 rounded-lg border-2 border-line font-display font-bold text-xs uppercase"
+                    style="background: var(--pink); color: var(--on-pink);">Lesson Plan Reader</span>
+              <h2 class="text-xl font-bold uppercase">${escapeHtml(state.fileName.replace(/_/g, ' '))}</h2>
+            </div>
+            <span class="font-mono-code text-xs font-bold px-3 py-1 rounded-lg bg-surface-muted border-2 border-line">
+              ${stageRows.length} Stages
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${metaBlocks.map(parts => `
+              <div class="p-3 rounded-xl bg-surface-muted border-2 border-line-muted">
+                <div class="text-xs font-bold uppercase opacity-75 mb-0.5">${escapeHtml(parts[0])}</div>
+                <div class="text-sm font-semibold whitespace-pre-line">${escapeHtml(parts.slice(1).join(' • ') || '—')}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="space-y-3">
+      `;
+
+      const badgeColors = [
+        { bg: 'var(--pink)', fg: 'var(--on-pink)' },
+        { bg: 'var(--orange)', fg: 'var(--on-orange)' },
+        { bg: 'var(--green)', fg: 'var(--on-green)' },
+        { bg: 'var(--blue)', fg: 'var(--on-blue)' }
+      ];
+
+      stageRows.forEach((r, idx) => {
+        const badge = badgeColors[idx % badgeColors.length];
+        const timeVal = r[colTime] || `Stage ${idx + 1}`;
+        const stageVal = r[colStage] || 'Activity';
+        const interVal = r[colInter] || '';
+        const procVal = r[colProc] || '';
+        const notesVal = r[colNotes] || '';
+
+        html += `
+          <div class="brutal-card p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 pb-2 border-b-2 border-line-muted">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono-code text-xs font-bold px-2.5 py-1 rounded-lg border-2 border-line"
+                      style="background: ${badge.bg}; color: ${badge.fg};">
+                  ${escapeHtml(timeVal)}
+                </span>
+                <h3 class="text-lg font-bold">${escapeHtml(stageVal)}</h3>
+              </div>
+              ${interVal ? `
+                <span class="font-mono-code text-xs font-bold px-2.5 py-1 rounded-lg bg-surface-muted border-2 border-line">
+                  ${escapeHtml(interVal)}
+                </span>` : ''}
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div class="lg:col-span-2">
+                <div class="text-[11px] font-bold uppercase opacity-60 mb-1">Procedure / Activity</div>
+                <div class="text-sm leading-relaxed whitespace-pre-line font-semibold">${escapeHtml(procVal)}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-surface-muted border-2 border-line-muted">
+                <div class="text-[11px] font-bold uppercase opacity-60 mb-1">Board, Seating &amp; KlassKit Notes</div>
+                <div class="text-xs leading-relaxed whitespace-pre-line font-semibold">${escapeHtml(notesVal || 'No extra notes')}</div>
+              </div>
+            </div>
+          </div>`;
+      });
+
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // ============================================================================
+    // RENDER: RAW CSV VIEW
+    // ============================================================================
+    function renderRaw() {
+      document.getElementById('rawCsvTextarea').value = serializeCSV(state.rows);
+    }
+
+    function renderAll() {
+      document.getElementById('fileNameInput').value = state.fileName;
+      document.getElementById('printTitle').textContent = state.fileName;
+      renderGrid();
+      if (state.view === 'lesson') renderLessonReader();
+      if (state.view === 'raw') renderRaw();
+      updateUndoRedoButtons();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ============================================================================
+    // ROW & COLUMN MUTATIONS
+    // ============================================================================
+    function insertRowAt(idx) {
+      pushHistory();
+      const cols = state.rows[0]?.length || 1;
+      state.rows.splice(idx, 0, Array(cols).fill(''));
+      saveState();
+      renderAll();
+      playTone(540);
+    }
+
+    function deleteRowAt(idx) {
+      if (state.rows.length <= 1) return showToast('At least 1 row is required.');
+      pushHistory();
+      state.rows.splice(idx, 1);
+      saveState();
+      renderAll();
+      playTone(360);
+    }
+
+    function insertColAt(idx) {
+      pushHistory();
+      state.rows.forEach(r => r.splice(idx, 0, ''));
+      saveState();
+      renderAll();
+      playTone(540);
+    }
+
+    function deleteColAt(idx) {
+      if ((state.rows[0]?.length || 0) <= 1) return showToast('At least 1 column is required.');
+      pushHistory();
+      state.rows.forEach(r => r.splice(idx, 1));
+      saveState();
+      renderAll();
+      playTone(360);
+    }
+
+    function trimEmptyColumns() {
+      if (!state.rows.length) return;
+      const numCols = state.rows[0].length;
+      const keepIndices = [];
+      for (let c = 0; c < numCols; c++) {
+        const hasContent = state.rows.some(r => (r[c] || '').trim() !== '');
+        if (hasContent) keepIndices.push(c);
+      }
+      if (!keepIndices.length) return showToast('Sheet is completely empty.');
+      if (keepIndices.length === numCols) return showToast('No empty columns to trim!');
+      pushHistory();
+      state.rows = state.rows.map(r => keepIndices.map(c => r[c]));
+      saveState();
+      renderAll();
+      showToast(`Trimmed ${numCols - keepIndices.length} empty column(s)!`);
+      playTone(640);
+    }
+
+    // ============================================================================
+    // TOAST HELPER
+    // ============================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2400);
+    }
+
+    // ============================================================================
+    // KLASSKIT THEME & VIEW SWITCHING
+    // ============================================================================
+    function populateThemeSelect() {
+      const select = document.getElementById('themeSelect');
+      if (!select) return;
+      const themes = window.KlassKitTheme?.THEMES || [];
+      select.innerHTML = themes.map(t => `<option value="${t.id}">${t.label}</option>`).join('');
+    }
+
+    function syncThemeControls() {
+      const select = document.getElementById('themeSelect');
+      const activeTheme = window.KlassKitTheme?.getColorTheme ? window.KlassKitTheme.getColorTheme() : 'nusantara';
+      if (select && select.value !== activeTheme) {
+        select.value = activeTheme;
+      }
+
+      const isDark = document.documentElement.classList.contains('dark');
+      document.getElementById('modeLabel').textContent = isDark ? 'Daylight' : 'Blackboard';
+      document.getElementById('modeIcon').setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      document.getElementById('soundIcon').setAttribute('data-lucide', state.sound ? 'volume-2' : 'volume-x');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function switchView(viewName) {
+      state.view = viewName;
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.add('hidden'));
+      document.querySelectorAll('.view-tab').forEach(btn => {
+        const active = btn.dataset.view === viewName;
+        if (active) {
+          btn.style.background = 'var(--blue)';
+          btn.style.color = 'var(--on-blue)';
+          btn.classList.remove('bg-transparent', 'border-transparent', 'shadow-none');
+        } else {
+          btn.style.background = '';
+          btn.style.color = '';
+          btn.classList.add('bg-transparent', 'border-transparent', 'shadow-none');
+        }
+      });
+
+      document.getElementById('gridSubToolbar').style.display = viewName === 'grid' ? 'flex' : 'none';
+
+      if (viewName === 'grid') {
+        document.getElementById('viewGrid').classList.remove('hidden');
+        renderGrid();
+      } else if (viewName === 'lesson') {
+        document.getElementById('viewLesson').classList.remove('hidden');
+        renderLessonReader();
+      } else if (viewName === 'raw') {
+        document.getElementById('viewRaw').classList.remove('hidden');
+        renderRaw();
+      }
+      playTone(480);
+    }
+
+    // ============================================================================
+    // EVENT LISTENERS & AUTH BOOT
+    // ============================================================================
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (typeof requireAuth === 'function') {
+        await requireAuth();
+      }
+
+      loadSavedState();
+      populateThemeSelect();
+      syncThemeControls();
+      renderAll();
+
+      // Theme & Mode
+      document.getElementById('themeSelect').addEventListener('change', e => {
+        if (window.KlassKitTheme?.setColorTheme) {
+          window.KlassKitTheme.setColorTheme(e.target.value);
+        }
+        syncThemeControls();
+        playTone(580);
+      });
+
+      document.getElementById('modeToggleBtn').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.contains('dark');
+        if (window.KlassKitTheme?.setDark) {
+          window.KlassKitTheme.setDark(!isDark);
+        }
+        syncThemeControls();
+        playTone(460);
+      });
+
+      window.addEventListener('klasskit:themechange', syncThemeControls);
+
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        state.sound = !state.sound;
+        syncThemeControls();
+        saveState();
+        if (state.sound) playTone(660);
+      });
+
+      // View Tabs
+      document.querySelectorAll('.view-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      // File Name Input
+      document.getElementById('fileNameInput').addEventListener('input', e => {
+        state.fileName = e.target.value.trim() || 'klasskit_export';
+        document.getElementById('printTitle').textContent = state.fileName;
+        saveState();
+      });
+
+      // Undo / Redo & Grid Actions
+      document.getElementById('undoBtn').addEventListener('click', undo);
+      document.getElementById('redoBtn').addEventListener('click', redo);
+      document.getElementById('addRowBtn').addEventListener('click', () => insertRowAt(state.rows.length));
+      document.getElementById('addColBtn').addEventListener('click', () => insertColAt(state.rows[0]?.length || 0));
+      document.getElementById('trimEmptyColsBtn').addEventListener('click', trimEmptyColumns);
+
+      // Search
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      searchInput.addEventListener('input', e => {
+        state.search = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', !state.search);
+        renderGrid();
+      });
+      clearSearchBtn.addEventListener('click', () => {
+        state.search = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        renderGrid();
+      });
+
+      // Raw CSV Apply
+      document.getElementById('applyRawBtn').addEventListener('click', () => {
+        pushHistory();
+        state.rows = parseCSV(document.getElementById('rawCsvTextarea').value);
+        saveState();
+        switchView('grid');
+        showToast('Raw CSV applied to grid!');
+        playTone(680);
+      });
+
+      // Sample & Blank Buttons
+      document.getElementById('loadSampleBtn').addEventListener('click', () => {
+        pushHistory();
+        state.rows = parseCSV(SAMPLE_LESSON_CSV);
+        state.fileName = 'FR6_Unit4_Meeting4_Plan';
+        saveState();
+        renderAll();
+        showToast('Loaded FR6 Unit 4 Lesson Plan!');
+        playTone(620);
+      });
+
+      document.getElementById('newBlankBtn').addEventListener('click', () => {
+        pushHistory();
+        state.rows = [
+          ['Column 1', 'Column 2', 'Column 3', 'Column 4'],
+          ['', '', '', ''],
+          ['', '', '', ''],
+          ['', '', '', '']
+        ];
+        state.fileName = 'Untitled_Sheet';
+        saveState();
+        renderAll();
+        showToast('Created blank 4×4 sheet');
+        playTone(500);
+      });
+
+      // Copy & Export .CSV (with UTF-8 BOM for clean Excel opening)
+      document.getElementById('copyCsvBtn').addEventListener('click', async () => {
+        const csvStr = serializeCSV(state.rows);
+        try {
+          await navigator.clipboard.writeText(csvStr);
+          showToast('CSV copied to clipboard!');
+          playTone(700);
+        } catch (err) {
+          showToast('Could not access clipboard — switch to Raw CSV to copy.');
+        }
+      });
+
+      document.getElementById('downloadCsvBtn').addEventListener('click', () => {
+        const csvStr = '\uFEFF' + serializeCSV(state.rows);
+        const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${state.fileName || 'klasskit_export'}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded ${a.download}`);
+        playTone(720);
+      });
+
+      document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+      // File Upload
+      document.getElementById('fileInput').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          pushHistory();
+          state.rows = parseCSV(ev.target.result);
+          state.fileName = file.name.replace(/\.[^/.]+$/, '');
+          saveState();
+          renderAll();
+          showToast(`Opened ${file.name}`);
+          playTone(660);
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Drag & Drop File Support
+      const dropZone = document.body;
+      ['dragenter', 'dragover'].forEach(evtName => {
+        dropZone.addEventListener(evtName, e => {
+          e.preventDefault();
+          dropZone.classList.add('drop-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evtName => {
+        dropZone.addEventListener(evtName, e => {
+          e.preventDefault();
+          dropZone.classList.remove('drop-active');
+        });
+      });
+      dropZone.addEventListener('drop', e => {
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          pushHistory();
+          state.rows = parseCSV(ev.target.result);
+          state.fileName = file.name.replace(/\.[^/.]+$/, '');
+          saveState();
+          renderAll();
+          showToast(`Loaded ${file.name}`);
+          playTone(660);
+        };
+        reader.readAsText(file);
+      });
+
+      // Paste Modal Controls
+      const pasteModal = document.getElementById('pasteModal');
+      const pasteArea = document.getElementById('pasteInputArea');
+
+      document.getElementById('openPasteModalBtn').addEventListener('click', () => {
+        pasteArea.value = '';
+        pasteModal.classList.remove('hidden');
+        pasteModal.classList.add('flex');
+        pasteArea.focus();
+      });
+
+      const closePaste = () => {
+        pasteModal.classList.add('hidden');
+        pasteModal.classList.remove('flex');
+      };
+      document.getElementById('closePasteModalBtn').addEventListener('click', closePaste);
+      document.getElementById('cancelPasteBtn').addEventListener('click', closePaste);
+
+      document.getElementById('pasteSampleFillBtn').addEventListener('click', () => {
+        pasteArea.value = SAMPLE_VOCAB_CSV;
+      });
+
+      document.getElementById('confirmPasteBtn').addEventListener('click', () => {
+        const raw = pasteArea.value;
+        if (!raw.trim()) return showToast('Paste some CSV text first!');
+        pushHistory();
+        state.rows = parseCSV(raw);
+        saveState();
+        closePaste();
+        renderAll();
+        showToast('CSV imported into grid!');
+        playTone(680);
+      });
+
+      // Keyboard Shortcuts (Ctrl+Z / Ctrl+Y)
+      document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+          if (document.activeElement?.tagName !== 'TEXTAREA') {
+            e.preventDefault();
+            undo();
+          }
+        } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+          if (document.activeElement?.tagName !== 'TEXTAREA') {
+            e.preventDefault();
+            redo();
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>

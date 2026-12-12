@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="en" class="kk-app">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Media Deck — Free English Teaching Tool | KlassKit</title>
+  <meta name="description" content="Present videos, images, ESL audio drills with A-B looping, PDFs, YouTube embeds, and prompt cards in one unified classroom deck — Free English teaching tool…">
+  <link rel="canonical" href="https://klasskit.fun/apps/tools/media-deck/index.html">
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+  <!-- Pre-paint dark mode, 10-theme palette, and iframe sync -->
+  <script src="../../../js/theme-init.js" data-theme-key="theme_media-deck"></script>
+
+  <!-- Google Fonts: Fredoka, Nunito, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Precompiled Tailwind & Shared Styles -->
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+  <link rel="stylesheet" href="../../../css/base.css" />
+  <link rel="stylesheet" href="../../../css/components.css" />
+
+  <!-- Auth, Icons, PDF.js & Analytics -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script defer src="/js/analytics.js"></script>
+
+  <style>
+    /* Map local design tokens onto KlassKit's shared 10-theme semantic tokens */
+    :root {
+      --font-display: 'Fredoka', sans-serif;
+      --font-body: 'Nunito', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      --canvas: var(--bg-canvas);
+      --card: var(--surface-card);
+      --surface-muted: var(--bg-tertiary);
+      --glass: var(--surface-overlay);
+      --ink: var(--text-primary);
+      --ink-muted: var(--text-secondary);
+      --line: var(--border-primary);
+      --line-muted: var(--border-secondary);
+
+      --pink: var(--color-pink);
+      --orange: var(--color-orange);
+      --green: var(--color-green);
+      --blue: var(--color-blue);
+
+      --shadow-sm: 2px 2px 0 var(--line);
+      --shadow-md: 4px 4px 0 var(--line);
+      --shadow-lg: 6px 6px 0 var(--line);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background-color: var(--canvas);
+      color: var(--ink);
+      background-image:
+        linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+      background-size: 32px 32px;
+      margin: 0;
+      user-select: none;
+    }
+
+    .font-display { font-family: var(--font-display); }
+    .font-mono { font-family: var(--font-mono); }
+
+    /* Soft Brutalist Borders & Shadows */
+    .brutal-card {
+      background-color: var(--card);
+      border: 3px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .brutal-panel {
+      background-color: var(--card);
+      border: 2.5px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-chunky {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      border: 2.5px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      font-family: var(--font-display);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .btn-chunky:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 var(--line);
+    }
+
+    .btn-chunky:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 0 0 0 var(--line);
+    }
+
+    .btn-chunky:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: var(--line-muted);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: var(--ink-muted); }
+
+    /* Slide Strip Item Active & Dragging */
+    .slide-item {
+      border: 2.5px solid var(--line);
+      border-radius: 14px;
+      background: var(--card);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+    .slide-item.active {
+      background: var(--surface-muted);
+      box-shadow: var(--shadow-md);
+      transform: translate(-2px, -2px);
+    }
+    .slide-item.drag-over {
+      border-style: dashed;
+      border-color: var(--blue);
+      transform: scale(1.02);
+    }
+
+    /* Fullscreen Projector Mode */
+    body.projector-mode #app-header,
+    body.projector-mode #deck-sidebar,
+    body.projector-mode #stage-footer-bar {
+      display: none !important;
+    }
+    body.projector-mode #stage-wrapper {
+      padding: 0 !important;
+    }
+    body.projector-mode #stage-card {
+      border-radius: 0 !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    body.projector-mode #projector-floating-controls {
+      display: flex !important;
+    }
+
+    /* Dropzone Overlay */
+    #global-dropzone {
+      backdrop-filter: blur(6px);
+    }
+
+    /* Range Input Styling */
+    input[type="range"] {
+      accent-color: var(--pink);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- Hidden Multi-File Input -->
+  <input id="file-picker" type="file" multiple accept="video/*,image/*,audio/*,application/pdf" class="hidden" />
+
+  <!-- ========================================================================
+       HEADER BAR (1366x768 Optimized)
+       ======================================================================== -->
+  <header id="app-header" class="h-16 px-4 border-b-[3px] border-line bg-card flex items-center justify-between gap-3 shrink-0 z-20">
+    <!-- Brand & Tool Title -->
+    <div class="flex items-center gap-3 min-w-0">
+      <button id="toggle-sidebar-btn" type="button" title="Toggle Slide Strip" class="btn-chunky px-2.5 py-2 bg-surface-muted text-ink">
+        <i data-lucide="panel-left" class="w-5 h-5"></i>
+      </button>
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl border-[2.5px] border-line bg-pink text-on-pink flex items-center justify-center shadow-[2px_2px_0_var(--line)] shrink-0">
+          <i data-lucide="presentation" class="w-5 h-5"></i>
+        </div>
+        <div class="leading-tight">
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-xl font-bold uppercase tracking-wide">Media Deck</h1>
+            <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md border-2 border-line bg-green text-on-green">KLASSKIT</span>
+          </div>
+          <p class="text-xs font-semibold text-ink-muted hidden sm:block">Instant Multi-Media Classroom Slide Switcher</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Quick Add Controls -->
+    <div class="flex items-center gap-2">
+      <button id="btn-add-files" type="button" class="btn-chunky px-3.5 py-2 bg-blue text-on-blue text-sm">
+        <i data-lucide="folder-plus" class="w-4 h-4"></i>
+        <span>Add Media</span>
+      </button>
+      <button id="btn-open-link-modal" type="button" class="btn-chunky px-3.5 py-2 bg-orange text-on-orange text-sm">
+        <i data-lucide="link" class="w-4 h-4"></i>
+        <span class="hidden md:inline">Link / Note Slide</span>
+        <span class="md:hidden">Link</span>
+      </button>
+      <button id="btn-load-demo" type="button" title="Reload Sample ELT Deck" class="btn-chunky px-3 py-2 bg-surface-muted text-ink text-sm hidden lg:inline-flex">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span>Sample Deck</span>
+      </button>
+    </div>
+
+    <!-- Right Controls: SFX, Theme Switcher, Curtain, Fullscreen -->
+    <div class="flex items-center gap-2">
+      <!-- Theme & Mode Switcher Pill -->
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border-[2.5px] border-line bg-surface-muted shadow-[2px_2px_0_var(--line)]">
+        <i data-lucide="palette" class="w-4 h-4 text-ink-muted shrink-0"></i>
+        <select id="theme-select" aria-label="Color Palette" class="bg-transparent font-display text-xs font-bold uppercase focus:outline-none cursor-pointer pr-1">
+        </select>
+        <div class="w-[2px] h-4 bg-line-muted"></div>
+        <button id="btn-toggle-mode" type="button" title="Toggle Light / Dark Mode" class="p-1 rounded-lg hover:bg-card transition cursor-pointer">
+          <i id="mode-icon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- UI SFX Toggle -->
+      <button id="btn-toggle-sfx" type="button" title="Toggle UI Sound Effects" class="btn-chunky p-2 bg-surface-muted text-ink">
+        <i id="sfx-icon" data-lucide="volume-2" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Blackout / Curtain Button (B) -->
+      <button id="btn-curtain" type="button" title="Blackout Curtain (Shortcut: B)" class="btn-chunky px-3 py-2 bg-surface-muted text-ink text-sm">
+        <i data-lucide="eye-off" class="w-4 h-4"></i>
+        <span class="hidden xl:inline">Curtain (B)</span>
+      </button>
+
+      <!-- Projector Fullscreen Button (F) -->
+      <button id="btn-fullscreen" type="button" title="Projector Stage Mode (Shortcut: F)" class="btn-chunky px-3 py-2 bg-pink text-on-pink text-sm">
+        <i data-lucide="maximize-2" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Present (F)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MAIN WORKSPACE: SIDEBAR FILMSTRIP + PRESENTATION STAGE
+       ======================================================================== -->
+  <div class="flex-1 flex min-h-0 overflow-hidden relative">
+
+    <!-- LEFT SIDEBAR: SLIDE DECK STRIP -->
+    <aside id="deck-sidebar" class="w-72 lg:w-80 border-r-[3px] border-line bg-card flex flex-col shrink-0 transition-all duration-200 z-10">
+      <!-- Sidebar Top Summary -->
+      <div class="p-3 border-b-2 border-line-muted flex items-center justify-between bg-surface-muted">
+        <div class="flex items-center gap-2">
+          <span class="font-display font-bold uppercase text-sm tracking-wide">Slide Deck</span>
+          <span id="slide-count-badge" class="font-mono text-xs font-bold px-2 py-0.5 rounded-full border-2 border-line bg-card">0</span>
+        </div>
+        <button id="btn-clear-deck" type="button" title="Clear All Slides" class="text-xs font-bold text-ink-muted hover:text-red-500 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-card transition cursor-pointer">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>Clear</span>
+        </button>
+      </div>
+
+      <!-- Scrollable Slide List -->
+      <div id="slide-list" class="flex-1 overflow-y-auto p-3 space-y-2.5">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Drop Hint Footer -->
+      <div class="p-3 border-t-2 border-line-muted bg-surface-muted">
+        <div id="sidebar-drop-prompt" class="border-2 border-dashed border-line rounded-xl p-2.5 text-center bg-card hover:bg-surface-muted transition cursor-pointer">
+          <p class="font-display text-xs font-bold uppercase">Drop Videos, Images, Audio or PDFs</p>
+          <p class="text-[11px] text-ink-muted mt-0.5">Drag slides above to reorder &bull; Click title to rename</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE AREA -->
+    <main id="stage-wrapper" class="flex-1 flex flex-col min-w-0 min-h-0 p-3 lg:p-4 gap-3 relative">
+
+      <!-- Main Stage Card -->
+      <div id="stage-card" class="brutal-card flex-1 flex flex-col min-h-0 overflow-hidden relative bg-card">
+        <!-- Slide Top Metadata Header -->
+        <div id="stage-top-bar" class="px-4 py-2.5 border-b-2 border-line-muted bg-surface-muted flex items-center justify-between gap-3 shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <span id="stage-slide-num" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg border-2 border-line bg-card shrink-0">1 / 4</span>
+            <span id="stage-type-badge" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg border-2 border-line uppercase shrink-0">VIDEO</span>
+            <input id="stage-title-input" type="text" value="" placeholder="Untitled Slide..." class="font-display text-lg font-bold bg-transparent border-b-2 border-transparent focus:border-line focus:outline-none truncate flex-1 min-w-0 px-1" />
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-toggle-notes" type="button" class="btn-chunky px-2.5 py-1.5 bg-card text-ink text-xs">
+              <i data-lucide="sticky-note" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Teacher Note</span>
+            </button>
+            <button id="btn-duplicate-current" type="button" title="Duplicate Slide" class="btn-chunky p-1.5 bg-card text-ink">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Teacher Note Drawer -->
+        <div id="teacher-note-drawer" class="hidden px-4 py-2 bg-orange/25 border-b-2 border-line-muted flex items-center gap-2 shrink-0">
+          <i data-lucide="message-square-text" class="w-4 h-4 shrink-0 text-ink"></i>
+          <input id="stage-note-input" type="text" placeholder="Add a quick classroom prompt, question, or listening instruction for this slide..." class="w-full bg-transparent text-sm font-semibold focus:outline-none" />
+        </div>
+
+        <!-- Media Viewport Container -->
+        <div id="media-viewport" class="flex-1 min-h-0 w-full relative flex items-center justify-center overflow-hidden bg-canvas/50">
+          <!-- Dynamic Media Content Injected Here -->
+        </div>
+
+        <!-- Floating Projector Controls (Visible only in Fullscreen Projector Mode) -->
+        <div id="projector-floating-controls" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 items-center gap-3 px-4 py-2.5 rounded-2xl border-[3px] border-line bg-glass backdrop-blur-md shadow-[4px_4px_0_var(--line)]">
+          <button id="proj-prev-btn" type="button" class="btn-chunky px-3 py-1.5 bg-card text-sm">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i> Prev
+          </button>
+          <span id="proj-counter" class="font-mono text-sm font-bold px-2">1 / 4</span>
+          <button id="proj-next-btn" type="button" class="btn-chunky px-3 py-1.5 bg-green text-on-green text-sm">
+            Next <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+          <div class="w-[2px] h-5 bg-line-muted"></div>
+          <button id="proj-curtain-btn" type="button" title="Blackout Curtain (B)" class="btn-chunky p-1.5 bg-card">
+            <i data-lucide="eye-off" class="w-4 h-4"></i>
+          </button>
+          <button id="proj-exit-btn" type="button" title="Exit Projector Mode (F / Esc)" class="btn-chunky px-3 py-1.5 bg-pink text-on-pink text-sm">
+            <i data-lucide="minimize-2" class="w-4 h-4"></i> Exit
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Slide Navigation & Quick Shortcuts Footer -->
+      <div id="stage-footer-bar" class="brutal-panel px-4 py-2.5 flex items-center justify-between gap-4 shrink-0 bg-card">
+        <button id="btn-prev-slide" type="button" class="btn-chunky px-5 py-2.5 bg-surface-muted text-ink text-base">
+          <i data-lucide="arrow-left" class="w-5 h-5"></i>
+          <span>Previous</span>
+        </button>
+
+        <!-- Keyboard Shortcut Legend & Quick Dots -->
+        <div class="flex flex-col items-center gap-1 min-w-0">
+          <div id="slide-dots" class="flex items-center gap-1.5 overflow-x-auto max-w-md py-0.5">
+            <!-- Dots rendered dynamically -->
+          </div>
+          <div class="hidden md:flex items-center gap-3 text-[11px] font-mono text-ink-muted">
+            <span><kbd class="px-1.5 py-0.5 rounded border border-line bg-surface-muted">&larr;</kbd> <kbd class="px-1.5 py-0.5 rounded border border-line bg-surface-muted">&rarr;</kbd> Navigate</span>
+            <span><kbd class="px-1.5 py-0.5 rounded border border-line bg-surface-muted">Space</kbd> Play/Pause</span>
+            <span><kbd class="px-1.5 py-0.5 rounded border border-line bg-surface-muted">B</kbd> Curtain</span>
+            <span><kbd class="px-1.5 py-0.5 rounded border border-line bg-surface-muted">F</kbd> Projector</span>
+          </div>
+        </div>
+
+        <button id="btn-next-slide" type="button" class="btn-chunky px-6 py-2.5 bg-green text-on-green text-base">
+          <span>Next Slide</span>
+          <i data-lucide="arrow-right" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       BLACKOUT CURTAIN OVERLAY (Shortcut: B)
+       ======================================================================== -->
+  <div id="curtain-overlay" class="hidden fixed inset-0 z-[60] bg-[#0B0C0E] text-white flex flex-col items-center justify-center p-6 text-center cursor-pointer">
+    <div class="w-16 h-16 rounded-2xl border-2 border-white/30 flex items-center justify-center mb-4 animate-pulse">
+      <i data-lucide="eye-off" class="w-8 h-8 text-white/80"></i>
+    </div>
+    <h2 class="font-display text-3xl font-bold tracking-wide uppercase">Screen Curtain Active</h2>
+    <p class="text-white/70 mt-2 max-w-md text-sm">Classroom attention paused. Press <kbd class="px-2 py-0.5 rounded bg-white/15 font-mono text-xs">B</kbd> or click anywhere to resume slide presentation.</p>
+  </div>
+
+  <!-- ========================================================================
+       GLOBAL DRAG & DROP OVERLAY
+       ======================================================================== -->
+  <div id="global-dropzone" class="hidden fixed inset-0 z-50 bg-canvas/85 p-8 flex items-center justify-center pointer-events-none">
+    <div class="brutal-card p-10 max-w-lg w-full text-center bg-card border-dashed border-4">
+      <div class="w-16 h-16 rounded-2xl border-[3px] border-line bg-blue text-on-blue mx-auto flex items-center justify-center mb-4 shadow-[4px_4px_0_var(--line)]">
+        <i data-lucide="upload-cloud" class="w-8 h-8"></i>
+      </div>
+      <h3 class="font-display text-2xl font-bold uppercase">Drop Media Into Deck</h3>
+      <p class="text-sm font-semibold text-ink-muted mt-2">
+        Supports Videos (MP4, WebM, MOV), Pictures (PNG, JPG, WebP, GIF, SVG), Audio (MP3, WAV, OGG), and PDF Documents.
+      </p>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       ADD LINK / NOTE SLIDE MODAL
+       ======================================================================== -->
+  <div id="link-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="brutal-card w-full max-w-lg p-6 bg-card space-y-4">
+      <div class="flex items-center justify-between border-b-2 border-line-muted pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg border-2 border-line bg-orange text-on-orange flex items-center justify-center">
+            <i data-lucide="plus-square" class="w-4 h-4"></i>
+          </div>
+          <h3 class="font-display text-xl font-bold uppercase">Add Link or Prompt Slide</h3>
+        </div>
+        <button id="btn-close-link-modal" type="button" class="p-1.5 rounded-lg hover:bg-surface-muted cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Mode Tabs -->
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-xl border-2 border-line bg-surface-muted">
+        <button type="button" id="tab-mode-link" class="py-1.5 rounded-lg font-display text-sm font-bold uppercase bg-card border-2 border-line shadow-[2px_2px_0_var(--line)] cursor-pointer">
+          YouTube / Media URL
+        </button>
+        <button type="button" id="tab-mode-note" class="py-1.5 rounded-lg font-display text-sm font-bold uppercase text-ink-muted cursor-pointer">
+          Prompt / Title Card
+        </button>
+      </div>
+
+      <form id="link-slide-form" class="space-y-3">
+        <div>
+          <label class="block font-display text-xs font-bold uppercase mb-1">Slide Title</label>
+          <input id="modal-slide-title" type="text" required placeholder="e.g., Warm-Up Discussion or Listening Part 2" class="w-full px-3 py-2 rounded-xl border-2 border-line bg-canvas font-semibold focus:outline-none" />
+        </div>
+
+        <div id="modal-url-group">
+          <label class="block font-display text-xs font-bold uppercase mb-1">YouTube or Direct Media URL</label>
+          <input id="modal-slide-url" type="url" placeholder="https://www.youtube.com/watch?v=... or direct .mp4/.png/.mp3/.pdf URL" class="w-full px-3 py-2 rounded-xl border-2 border-line bg-canvas font-mono text-xs focus:outline-none" />
+          <p class="text-[11px] text-ink-muted mt-1">Automatically detects YouTube embeds, direct images, videos, audio, or web pages.</p>
+        </div>
+
+        <div id="modal-prompt-group" class="hidden">
+          <label class="block font-display text-xs font-bold uppercase mb-1">Big Screen Prompt / Instructions</label>
+          <textarea id="modal-slide-prompt" rows="4" placeholder="Write a big discussion question, vocabulary list, or classroom task..." class="w-full px-3 py-2 rounded-xl border-2 border-line bg-canvas font-semibold focus:outline-none"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" id="btn-cancel-link-modal" class="btn-chunky px-4 py-2 bg-surface-muted text-sm">Cancel</button>
+          <button type="submit" class="btn-chunky px-5 py-2 bg-green text-on-green text-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add to Deck
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Pill -->
+  <div id="toast-pill" class="hidden fixed bottom-20 right-6 z-50 px-4 py-2.5 rounded-xl border-[2.5px] border-line bg-card shadow-[4px_4px_0_var(--line)] font-display text-sm font-bold flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-green"></i>
+    <span id="toast-message">Action complete</span>
+  </div>
+
+  <!-- ========================================================================
+       APPLICATION SCRIPT
+       ======================================================================== -->
+  <script>
+    // Configure PDF.js Worker
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const STORAGE_KEY = 'klasskit_media-deck_v1';
+
+    // In-memory runtime store for Blob URLs / File objects / Generated PDF bytes (not serializable to localStorage)
+    const runtimeMediaCache = new Map();
+
+    // Application State
+    const state = {
+      slides: [],
+      currentIndex: 0,
+      sfxEnabled: true,
+      sidebarOpen: true,
+      curtainActive: false,
+      noteOpen: false,
+      // Audio ESL drill state
+      audioState: {
+        loopA: null,
+        loopB: null,
+        playbackRate: 1.0,
+        animFrameId: null
+      },
+      // PDF viewer state per slide
+      pdfState: {
+        pdfDoc: null,
+        pageNum: 1,
+        numPages: 1,
+        scale: 1.25,
+        renderTask: null
+      },
+      // Procedural canvas animation handle
+      demoCanvasAnimId: null
+    };
+
+    // ========================================================================
+    // WEB AUDIO API SOUND EFFECTS & SYNTHESIZED SAMPLE AUDIO
+    // ========================================================================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playClickSfx(freq = 520, duration = 0.045, type = 'triangle') {
+      if (!state.sfxEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.25, ctx.currentTime + duration);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) { /* Ignore audio policy errors before gesture */ }
+    }
+
+    // Generate a real, playable WAV Blob URL with melodic ESL listening chimes & rhythmic cadence
+    function generateDemoListeningWavUrl() {
+      const sampleRate = 22050;
+      const durationSec = 10;
+      const numSamples = sampleRate * durationSec;
+      const buffer = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+
+      const notes = [
+        { start: 0.2, dur: 0.45, freq: 523.25 },
+        { start: 0.7, dur: 0.45, freq: 659.25 },
+        { start: 1.2, dur: 0.75, freq: 783.99 },
+        { start: 2.3, dur: 0.45, freq: 392.00 },
+        { start: 2.8, dur: 0.45, freq: 440.00 },
+        { start: 3.3, dur: 0.85, freq: 523.25 },
+        { start: 4.6, dur: 0.35, freq: 587.33 },
+        { start: 5.0, dur: 0.35, freq: 659.25 },
+        { start: 5.4, dur: 0.50, freq: 698.46 },
+        { start: 6.0, dur: 0.80, freq: 783.99 },
+        { start: 7.2, dur: 0.50, freq: 659.25 },
+        { start: 7.8, dur: 0.50, freq: 587.33 },
+        { start: 8.4, dur: 1.20, freq: 523.25 }
+      ];
+
+      for (let i = 0; i < numSamples; i++) {
+        const t = i / sampleRate;
+        let sample = 0;
+        for (const n of notes) {
+          if (t >= n.start && t <= n.start + n.dur) {
+            const localT = t - n.start;
+            const env = Math.sin((localT / n.dur) * Math.PI);
+            sample += Math.sin(2 * Math.PI * n.freq * t) * 0.45 * env;
+            sample += Math.sin(2 * Math.PI * (n.freq * 2) * t) * 0.12 * env;
+          }
+        }
+        const clamped = Math.max(-1, Math.min(1, sample));
+        view.setInt16(44 + i * 2, clamped * 0x7FFF, true);
+      }
+
+      const blob = new Blob([buffer], { type: 'audio/wav' });
+      return URL.createObjectURL(blob);
+    }
+
+    // Generate a valid multi-page binary PDF on-the-fly
+    function generateDemoPdfBlobUrl() {
+      const pagesContent = [
+        {
+          title: 'UNIT 4: CITY DIRECTIONS & LANDMARKS',
+          sub: 'Page 1 of 3 — Key Vocabulary & Prepositions',
+          lines: [
+            '1. Across from  -  The library is across from the train station.',
+            '2. Next to      -  The bakery is next to the post office.',
+            '3. Behind       -  There is a quiet park behind the museum.',
+            '4. On the corner-  Turn left on the corner of Oak Street.',
+            '5. Straight ahead- Walk straight ahead for two blocks.'
+          ]
+        },
+        {
+          title: 'PAIR WORK DIALOGUE: ASKING FOR HELP',
+          sub: 'Page 2 of 3 — Read Aloud with Your Partner',
+          lines: [
+            'Visitor: Excuse me! Could you tell me how to get to the Science Museum?',
+            'Local:   Sure! Go straight down Main Street and turn right at the lights.',
+            'Visitor: Is it far from here?',
+            'Local:   Not at all. It takes about five minutes on foot. It is across from the park.',
+            'Visitor: Thank you so much for your help!'
+          ]
+        },
+        {
+          title: 'QUICK CHECK & EXIT TICKET',
+          sub: 'Page 3 of 3 — Classroom Comprehension Challenge',
+          lines: [
+            'Task A: Name three places near our school using "next to" or "across from".',
+            'Task B: Give your partner directions from the classroom door to the library.',
+            'Bonus : Spell the words "MUSEUM", "STATION", and "CORNER" without looking!'
+          ]
+        }
+      ];
+
+      const escPdf = (s) => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+      let objects = [];
+      objects.push('1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj');
+      const pageRefs = pagesContent.map((_, idx) => `${5 + idx * 2} 0 R`).join(' ');
+      objects.push(`2 0 obj << /Type /Pages /Kids [${pageRefs}] /Count ${pagesContent.length} >> endobj`);
+      objects.push('3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj');
+      objects.push('4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj');
+
+      pagesContent.forEach((p, idx) => {
+        const pageObjNum = 5 + idx * 2;
+        const contentObjNum = 6 + idx * 2;
+        let stream = 'BT\n';
+        stream += `/F1 20 Tf 50 710 Td (${escPdf(p.title)}) Tj\n`;
+        stream += `/F2 12 Tf 0 -26 Td (${escPdf(p.sub)}) Tj\n`;
+        stream += `/F2 13 Tf 0 -45 Td\n`;
+        p.lines.forEach((line, lIdx) => {
+          if (lIdx > 0) stream += '0 -34 Td\n';
+          stream += `(${escPdf(line)}) Tj\n`;
+        });
+        stream += 'ET';
+
+        objects.push(`${pageObjNum} 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentObjNum} 0 R >> endobj`);
+        objects.push(`${contentObjNum} 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj`);
+      });
+
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      for (const obj of objects) {
+        offsets.push(pdf.length);
+        pdf += obj + '\n';
+      }
+      const xrefPos = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n`;
+      pdf += '0000000000 65535 f \n';
+      for (let i = 1; i < offsets.length; i++) {
+        pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+      }
+      pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+      const blob = new Blob([pdf], { type: 'application/pdf' });
+      return URL.createObjectURL(blob);
+    }
+
+    // Generate crisp SVG Picture Data URL for sample classroom visual slide
+    function generateDemoPictureDataUrl() {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+          <defs>
+            <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+              <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#18181B" stroke-opacity="0.08" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="960" height="540" fill="#FFFDF7"/>
+          <rect width="960" height="540" fill="url(#grid)"/>
+          <rect x="40" y="32" width="330" height="44" rx="12" fill="#FF9F43" stroke="#18181B" stroke-width="3"/>
+          <text x="60" y="61" font-family="sans-serif" font-weight="800" font-size="18" fill="#18181B">PICTURE PROMPT: DESCRIBE THE SCENE</text>
+
+          <circle cx="820" cy="110" r="46" fill="#FDE047" stroke="#18181B" stroke-width="4"/>
+          <rect x="520" y="85" width="130" height="44" rx="22" fill="#FFFFFF" stroke="#18181B" stroke-width="3"/>
+          <rect x="140" y="110" width="110" height="38" rx="19" fill="#FFFFFF" stroke="#18181B" stroke-width="3"/>
+
+          <rect x="40" y="400" width="880" height="100" rx="20" fill="#2ED573" stroke="#18181B" stroke-width="4"/>
+          <rect x="40" y="435" width="880" height="42" fill="#3F3F46" stroke="#18181B" stroke-width="3"/>
+          <line x1="70" y1="456" x2="890" y2="456" stroke="#FDE047" stroke-width="4" stroke-dasharray="24 18"/>
+
+          <rect x="110" y="210" width="230" height="190" rx="14" fill="#38BDF8" stroke="#18181B" stroke-width="4"/>
+          <polygon points="95,210 225,145 355,210" fill="#FF6B9D" stroke="#18181B" stroke-width="4"/>
+          <rect x="165" y="225" width="120" height="34" rx="8" fill="#FFFFFF" stroke="#18181B" stroke-width="3"/>
+          <text x="184" y="248" font-family="sans-serif" font-weight="800" font-size="18" fill="#18181B">LIBRARY</text>
+          <rect x="195" y="315" width="60" height="85" rx="8" fill="#FDE047" stroke="#18181B" stroke-width="3"/>
+
+          <rect x="410" y="240" width="210" height="160" rx="14" fill="#FF9F43" stroke="#18181B" stroke-width="4"/>
+          <rect x="455" y="258" width="120" height="34" rx="8" fill="#FFFFFF" stroke="#18181B" stroke-width="3"/>
+          <text x="475" y="281" font-family="sans-serif" font-weight="800" font-size="18" fill="#18181B">BAKERY</text>
+          <rect x="440" y="315" width="75" height="55" rx="8" fill="#E0F2FE" stroke="#18181B" stroke-width="3"/>
+          <rect x="535" y="315" width="55" height="85" rx="8" fill="#FFFFFF" stroke="#18181B" stroke-width="3"/>
+
+          <rect x="745" y="320" width="26" height="80" fill="#92400E" stroke="#18181B" stroke-width="3"/>
+          <circle cx="758" cy="285" r="58" fill="#4ADE80" stroke="#18181B" stroke-width="4"/>
+          <circle cx="722" cy="305" r="40" fill="#22C55E" stroke="#18181B" stroke-width="4"/>
+          <circle cx="792" cy="305" r="40" fill="#22C55E" stroke="#18181B" stroke-width="4"/>
+        </svg>
+      `;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    // ========================================================================
+    // SAMPLE ELT DECK INITIALIZATION
+    // ========================================================================
+    function buildSampleEltDeck() {
+      const demoAudioUrl = generateDemoListeningWavUrl();
+      const demoPdfUrl = generateDemoPdfBlobUrl();
+      const demoPicUrl = generateDemoPictureDataUrl();
+
+      const slides = [
+        {
+          id: 'sample-video-1',
+          type: 'video',
+          isProceduralDemo: true,
+          title: 'Warm-Up Motion Scene: Around Town',
+          note: 'Ask students: What vehicles and colors do you see moving? Pause with Spacebar to elicit sentences!',
+          url: '',
+          createdAt: Date.now()
+        },
+        {
+          id: 'sample-image-2',
+          type: 'image',
+          title: 'Visual Prompt: Library & Bakery Street',
+          note: 'Where is the bakery? Use "next to" and "across from" to describe the street.',
+          url: demoPicUrl,
+          createdAt: Date.now() + 1
+        },
+        {
+          id: 'sample-audio-3',
+          type: 'audio',
+          title: 'ESL Listening Drill: Dialogue Chimes',
+          note: 'Play at 0.75x first for dictation, then set A-B Loop around seconds 2.0s to 4.5s for choral repetition!',
+          url: demoAudioUrl,
+          createdAt: Date.now() + 2
+        },
+        {
+          id: 'sample-pdf-4',
+          type: 'pdf',
+          title: 'Unit 4 Worksheet & Dialogue Handout (PDF)',
+          note: 'Use the page buttons or zoom controls to project Page 2 for pair reading.',
+          url: demoPdfUrl,
+          createdAt: Date.now() + 3
+        }
+      ];
+
+      runtimeMediaCache.set('sample-audio-3', demoAudioUrl);
+      runtimeMediaCache.set('sample-pdf-4', demoPdfUrl);
+      return slides;
+    }
+
+    // ========================================================================
+    // PERSISTENCE (localStorage)
+    // ========================================================================
+    function saveDeckToStorage() {
+      try {
+        const serializable = state.slides.map(s => ({
+          id: s.id,
+          type: s.type,
+          title: s.title,
+          note: s.note || '',
+          promptText: s.promptText || '',
+          isProceduralDemo: !!s.isProceduralDemo,
+          url: (s.url && !s.url.startsWith('blob:')) ? s.url : '',
+          wasLocalFile: !!(s.url && s.url.startsWith('blob:') && !s.id.startsWith('sample-'))
+        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          currentIndex: state.currentIndex,
+          sfxEnabled: state.sfxEnabled,
+          slides: serializable
+        }));
+      } catch (e) {
+        console.warn('Storage quota warning:', e);
+      }
+    }
+
+    function loadInitialState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.sfxEnabled === 'boolean') state.sfxEnabled = parsed.sfxEnabled;
+
+          if (Array.isArray(parsed.slides) && parsed.slides.length > 0) {
+            const sampleAudioUrl = generateDemoListeningWavUrl();
+            const samplePdfUrl = generateDemoPdfBlobUrl();
+
+            state.slides = parsed.slides.map(s => {
+              if (s.id === 'sample-audio-3') {
+                runtimeMediaCache.set(s.id, sampleAudioUrl);
+                return { ...s, url: sampleAudioUrl };
+              }
+              if (s.id === 'sample-pdf-4') {
+                runtimeMediaCache.set(s.id, samplePdfUrl);
+                return { ...s, url: samplePdfUrl };
+              }
+              return s;
+            });
+            state.currentIndex = Math.min(parsed.currentIndex || 0, state.slides.length - 1);
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Failed reading localStorage, falling back to Sample ELT Deck.');
+      }
+
+      state.slides = buildSampleEltDeck();
+      state.currentIndex = 0;
+      saveDeckToStorage();
+    }
+
+    // ========================================================================
+    // MEDIA TYPE DETECTION & HELPERS
+    // ========================================================================
+    function detectFileMediaType(file) {
+      const mime = (file.type || '').toLowerCase();
+      const name = (file.name || '').toLowerCase();
+      if (mime.startsWith('video/') || /\.(mp4|webm|mov|m4v|ogv)$/.test(name)) return 'video';
+      if (mime.startsWith('image/') || /\.(png|jpe?g|webp|gif|svg|bmp)$/.test(name)) return 'image';
+      if (mime.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|aac|flac)$/.test(name)) return 'audio';
+      if (mime === 'application/pdf' || /\.pdf$/.test(name)) return 'pdf';
+      return 'image';
+    }
+
+    function parseYouTubeEmbed(url) {
+      try {
+        const u = new URL(url);
+        if (u.hostname.includes('youtube.com')) {
+          const v = u.searchParams.get('v');
+          if (v) return `https://www.youtube.com/embed/${v}?rel=0`;
+          if (u.pathname.startsWith('/embed/')) return url;
+          if (u.pathname.startsWith('/shorts/')) {
+            const id = u.pathname.split('/')[2];
+            if (id) return `https://www.youtube.com/embed/${id}?rel=0`;
+          }
+        }
+        if (u.hostname === 'youtu.be') {
+          const id = u.pathname.slice(1);
+          if (id) return `https://www.youtube.com/embed/${id}?rel=0`;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function detectUrlMediaType(url) {
+      if (parseYouTubeEmbed(url)) return 'youtube';
+      const clean = url.split('?')[0].toLowerCase();
+      if (/\.(mp4|webm|mov|m4v)$/.test(clean)) return 'video';
+      if (/\.(png|jpe?g|webp|gif|svg)$/.test(clean)) return 'image';
+      if (/\.(mp3|wav|ogg|m4a)$/.test(clean)) return 'audio';
+      if (/\.pdf$/.test(clean)) return 'pdf';
+      return 'link';
+    }
+
+    function getBadgeStyle(type) {
+      switch (type) {
+        case 'video':
+        case 'youtube':
+          return { bg: 'var(--pink)', fg: 'var(--on-pink)', icon: 'video', label: type === 'youtube' ? 'YOUTUBE' : 'VIDEO' };
+        case 'image':
+          return { bg: 'var(--orange)', fg: 'var(--on-orange)', icon: 'image', label: 'IMAGE' };
+        case 'audio':
+          return { bg: 'var(--blue)', fg: 'var(--on-blue)', icon: 'headphones', label: 'AUDIO' };
+        case 'pdf':
+          return { bg: 'var(--green)', fg: 'var(--on-green)', icon: 'file-text', label: 'PDF' };
+        case 'note':
+          return { bg: 'var(--surface-muted)', fg: 'var(--ink)', icon: 'message-square', label: 'PROMPT' };
+        default:
+          return { bg: 'var(--surface-muted)', fg: 'var(--ink)', icon: 'globe', label: 'LINK' };
+      }
+    }
+
+    function showToast(msg) {
+      const pill = document.getElementById('toast-pill');
+      const txt = document.getElementById('toast-message');
+      txt.textContent = msg;
+      pill.classList.remove('hidden');
+      clearTimeout(pill._timer);
+      pill._timer = setTimeout(() => pill.classList.add('hidden'), 2600);
+    }
+
+    // ========================================================================
+    // ADD / REMOVE / REORDER SLIDES
+    // ========================================================================
+    function handleFilesAdded(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+
+      const startIdx = state.slides.length;
+      files.forEach((file, idx) => {
+        const type = detectFileMediaType(file);
+        const blobUrl = URL.createObjectURL(file);
+        const id = 'slide-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 6);
+        const cleanTitle = file.name.replace(/\.[^/.]+$/, '');
+
+        runtimeMediaCache.set(id, blobUrl);
+        state.slides.push({
+          id,
+          type,
+          title: cleanTitle,
+          note: '',
+          url: blobUrl,
+          createdAt: Date.now() + idx
+        });
+      });
+
+      state.currentIndex = startIdx;
+      playClickSfx(660, 0.08, 'sine');
+      saveDeckToStorage();
+      renderAll();
+      showToast(`Added ${files.length} media slide${files.length > 1 ? 's' : ''}`);
+    }
+
+    function selectSlide(index) {
+      if (index < 0 || index >= state.slides.length) return;
+      cleanupActiveMediaLoops();
+      state.currentIndex = index;
+      playClickSfx(480, 0.04);
+      saveDeckToStorage();
+      renderAll();
+    }
+
+    function deleteSlide(index) {
+      if (state.slides.length <= 1) {
+        showToast('At least 1 slide must remain in the deck');
+        return;
+      }
+      cleanupActiveMediaLoops();
+      const removed = state.slides.splice(index, 1)[0];
+      if (removed && runtimeMediaCache.has(removed.id) && !removed.id.startsWith('sample-')) {
+        URL.revokeObjectURL(runtimeMediaCache.get(removed.id));
+        runtimeMediaCache.delete(removed.id);
+      }
+      if (state.currentIndex >= state.slides.length) {
+        state.currentIndex = state.slides.length - 1;
+      }
+      playClickSfx(320, 0.06);
+      saveDeckToStorage();
+      renderAll();
+      showToast('Slide removed');
+    }
+
+    function duplicateSlide(index) {
+      const src = state.slides[index];
+      if (!src) return;
+      const copy = {
+        ...src,
+        id: 'slide-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        title: src.title + ' (Copy)'
+      };
+      if (runtimeMediaCache.has(src.id)) {
+        runtimeMediaCache.set(copy.id, runtimeMediaCache.get(src.id));
+      }
+      state.slides.splice(index + 1, 0, copy);
+      state.currentIndex = index + 1;
+      playClickSfx(600, 0.06);
+      saveDeckToStorage();
+      renderAll();
+      showToast('Slide duplicated');
+    }
+
+    // ========================================================================
+    // CLEANUP MEDIA ANIMATION LOOPS ON SLIDE CHANGE
+    // ========================================================================
+    function cleanupActiveMediaLoops() {
+      if (state.demoCanvasAnimId) {
+        cancelAnimationFrame(state.demoCanvasAnimId);
+        state.demoCanvasAnimId = null;
+      }
+      if (state.audioState.animFrameId) {
+        cancelAnimationFrame(state.audioState.animFrameId);
+        state.audioState.animFrameId = null;
+      }
+      state.audioState.loopA = null;
+      state.audioState.loopB = null;
+      state.audioState.playbackRate = 1.0;
+      state.pdfState.pdfDoc = null;
+      state.pdfState.pageNum = 1;
+      state.pdfState.scale = 1.25;
+    }
+
+    // ========================================================================
+    // RENDER SLIDE DECK SIDEBAR & DOTS
+    // ========================================================================
+    let draggedSlideIdx = null;
+
+    function renderSidebar() {
+      const listEl = document.getElementById('slide-list');
+      const countBadge = document.getElementById('slide-count-badge');
+      countBadge.textContent = state.slides.length;
+
+      listEl.innerHTML = '';
+
+      state.slides.forEach((slide, idx) => {
+        const isActive = idx === state.currentIndex;
+        const badge = getBadgeStyle(slide.type);
+
+        const item = document.createElement('div');
+        item.className = `slide-item p-2.5 cursor-pointer flex items-center gap-2.5 group ${isActive ? 'active' : ''}`;
+        item.draggable = true;
+        item.dataset.index = idx;
+
+        item.addEventListener('dragstart', (e) => {
+          draggedSlideIdx = idx;
+          e.dataTransfer.effectAllowed = 'move';
+          item.style.opacity = '0.5';
+        });
+        item.addEventListener('dragend', () => {
+          draggedSlideIdx = null;
+          item.style.opacity = '1';
+          document.querySelectorAll('.slide-item').forEach(el => el.classList.remove('drag-over'));
+        });
+        item.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (draggedSlideIdx !== null && draggedSlideIdx !== idx) {
+            item.classList.add('drag-over');
+          }
+        });
+        item.addEventListener('dragleave', () => {
+          item.classList.remove('drag-over');
+        });
+        item.addEventListener('drop', (e) => {
+          e.preventDefault();
+          item.classList.remove('drag-over');
+          if (draggedSlideIdx === null || draggedSlideIdx === idx) return;
+          const activeSlideId = state.slides[state.currentIndex]?.id;
+          const [moved] = state.slides.splice(draggedSlideIdx, 1);
+          state.slides.splice(idx, 0, moved);
+          state.currentIndex = state.slides.findIndex(s => s.id === activeSlideId);
+          playClickSfx(550, 0.05);
+          saveDeckToStorage();
+          renderAll();
+        });
+
+        item.addEventListener('click', (e) => {
+          if (e.target.closest('button') || e.target.closest('input')) return;
+          selectSlide(idx);
+        });
+
+        let thumbHtml = '';
+        if (slide.type === 'image' && slide.url) {
+          thumbHtml = `<img src="${slide.url}" alt="" class="w-12 h-10 object-cover rounded-lg border-2 border-line shrink-0 bg-canvas" onerror="this.style.display='none'" />`;
+        } else {
+          thumbHtml = `
+            <div class="w-12 h-10 rounded-lg border-2 border-line flex items-center justify-center shrink-0" style="background:${badge.bg}; color:${badge.fg}">
+              <i data-lucide="${badge.icon}" class="w-5 h-5"></i>
+            </div>
+          `;
+        }
+
+        item.innerHTML = `
+          <div class="flex flex-col items-center justify-center shrink-0 text-ink-muted">
+            <span class="font-mono text-xs font-bold">${String(idx + 1).padStart(2, '0')}</span>
+            <i data-lucide="grip-vertical" class="w-3.5 h-3.5 opacity-50"></i>
+          </div>
+          ${thumbHtml}
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 mb-0.5">
+              <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded border border-line" style="background:${badge.bg}; color:${badge.fg}">${badge.label}</span>
+              ${slide.wasLocalFile && !slide.url ? '<span class="text-[10px] font-bold text-amber-600" title="Local file session expired — re-drop file">Re-link</span>' : ''}
+            </div>
+            <p class="font-display text-sm font-semibold truncate text-ink" title="${escapeHtml(slide.title)}">${escapeHtml(slide.title)}</p>
+          </div>
+          <div class="flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+            <button type="button" data-action="dup" title="Duplicate" class="p-1 rounded hover:bg-surface-muted text-ink cursor-pointer">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" data-action="del" title="Delete" class="p-1 rounded hover:bg-red-500/20 text-red-600 cursor-pointer">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+
+        item.querySelector('[data-action="dup"]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          duplicateSlide(idx);
+        });
+        item.querySelector('[data-action="del"]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteSlide(idx);
+        });
+
+        listEl.appendChild(item);
+      });
+
+      const dotsEl = document.getElementById('slide-dots');
+      dotsEl.innerHTML = '';
+      state.slides.forEach((s, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        const active = idx === state.currentIndex;
+        dot.title = `${idx + 1}. ${s.title}`;
+        dot.className = `h-2.5 rounded-full border border-line transition-all cursor-pointer ${active ? 'w-7 bg-pink' : 'w-2.5 bg-surface-muted hover:bg-ink-muted'}`;
+        dot.addEventListener('click', () => selectSlide(idx));
+        dotsEl.appendChild(dot);
+      });
+    }
+
+    // ========================================================================
+    // RENDER MAIN STAGE VIEWPORT BY MEDIA TYPE
+    // ========================================================================
+    function renderStage() {
+      const slide = state.slides[state.currentIndex];
+      if (!slide) return;
+
+      const badge = getBadgeStyle(slide.type);
+      document.getElementById('stage-slide-num').textContent = `${state.currentIndex + 1} / ${state.slides.length}`;
+      document.getElementById('proj-counter').textContent = `${state.currentIndex + 1} / ${state.slides.length}`;
+
+      const badgeEl = document.getElementById('stage-type-badge');
+      badgeEl.textContent = badge.label;
+      badgeEl.style.backgroundColor = badge.bg;
+      badgeEl.style.color = badge.fg;
+
+      document.getElementById('stage-title-input').value = slide.title || '';
+      document.getElementById('stage-note-input').value = slide.note || '';
+
+      const noteDrawer = document.getElementById('teacher-note-drawer');
+      if (slide.note && slide.note.trim().length > 0) {
+        noteDrawer.classList.remove('hidden');
+        state.noteOpen = true;
+      } else if (!state.noteOpen) {
+        noteDrawer.classList.add('hidden');
+      }
+
+      document.getElementById('btn-prev-slide').disabled = state.currentIndex === 0;
+      document.getElementById('btn-next-slide').disabled = state.currentIndex === state.slides.length - 1;
+      document.getElementById('proj-prev-btn').disabled = state.currentIndex === 0;
+      document.getElementById('proj-next-btn').disabled = state.currentIndex === state.slides.length - 1;
+
+      const viewport = document.getElementById('media-viewport');
+      viewport.innerHTML = '';
+
+      const mediaUrl = runtimeMediaCache.get(slide.id) || slide.url;
+
+      if (!mediaUrl && !slide.isProceduralDemo && slide.type !== 'note') {
+        viewport.innerHTML = `
+          <div class="brutal-panel p-8 max-w-md text-center bg-card space-y-3">
+            <div class="w-12 h-12 rounded-xl border-2 border-line bg-orange text-on-orange mx-auto flex items-center justify-center">
+              <i data-lucide="file-warning" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-display text-lg font-bold uppercase">Local File Needs Re-Selection</h3>
+            <p class="text-xs text-ink-muted">Browser security clears local file blobs after a page refresh. Drop the file onto this slide to restore it instantly.</p>
+            <button type="button" onclick="document.getElementById('file-picker').click()" class="btn-chunky px-4 py-2 bg-blue text-on-blue text-xs">
+              Choose File
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (slide.type === 'video' && slide.isProceduralDemo) {
+        renderProceduralDemoVideo(viewport);
+        return;
+      }
+
+      if (slide.type === 'video') {
+        viewport.innerHTML = `
+          <div class="w-full h-full flex items-center justify-center bg-black p-2">
+            <video id="active-media-player" src="${mediaUrl}" controls playsinline class="max-h-full max-w-full rounded-xl shadow-lg outline-none"></video>
+          </div>
+        `;
+        return;
+      }
+
+      if (slide.type === 'youtube') {
+        const embedUrl = parseYouTubeEmbed(mediaUrl) || mediaUrl;
+        viewport.innerHTML = `
+          <div class="w-full h-full p-3 flex items-center justify-center bg-black/90">
+            <iframe src="${embedUrl}" class="w-full h-full max-w-5xl rounded-xl border-2 border-line" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+          </div>
+        `;
+        return;
+      }
+
+      if (slide.type === 'image') {
+        renderImageViewer(viewport, mediaUrl, slide.title);
+        return;
+      }
+
+      if (slide.type === 'audio') {
+        renderAudioDrillStage(viewport, mediaUrl, slide.title);
+        return;
+      }
+
+      if (slide.type === 'pdf') {
+        renderPdfViewer(viewport, mediaUrl);
+        return;
+      }
+
+      if (slide.type === 'note') {
+        viewport.innerHTML = `
+          <div class="w-full h-full p-6 flex items-center justify-center">
+            <div class="brutal-card max-w-3xl w-full p-8 md:p-12 bg-card text-center space-y-4">
+              <span class="font-mono text-xs font-bold px-3 py-1 rounded-full border-2 border-line bg-orange text-on-orange">CLASSROOM PROMPT</span>
+              <h2 class="font-display text-3xl md:text-5xl font-bold leading-tight">${escapeHtml(slide.title)}</h2>
+              ${slide.promptText ? `<p class="text-lg md:text-2xl font-semibold text-ink-muted leading-relaxed whitespace-pre-line pt-2">${escapeHtml(slide.promptText)}</p>` : ''}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      viewport.innerHTML = `
+        <div class="w-full h-full flex flex-col">
+          <div class="px-4 py-1.5 bg-surface-muted border-b border-line-muted flex items-center justify-between text-xs">
+            <span class="font-mono truncate text-ink-muted">${escapeHtml(mediaUrl)}</span>
+            <a href="${mediaUrl}" target="_blank" rel="noopener noreferrer" class="btn-chunky px-2.5 py-1 bg-card text-xs shrink-0">
+              Open in New Tab <i data-lucide="external-link" class="w-3 h-3"></i>
+            </a>
+          </div>
+          <iframe src="${mediaUrl}" class="flex-1 w-full bg-white"></iframe>
+        </div>
+      `;
+    }
+
+    // ========================================================================
+    // 1. PROCEDURAL ANIMATED VIDEO STAGE (SAMPLE DEMO SLIDE 1)
+    // ========================================================================
+    function renderProceduralDemoVideo(viewport) {
+      viewport.innerHTML = `
+        <div class="w-full h-full flex flex-col items-center justify-center p-4 gap-3">
+          <div class="relative w-full max-w-4xl flex-1 min-h-0 rounded-2xl border-[3px] border-line overflow-hidden shadow-[4px_4px_0_var(--line)] bg-[#E0F2FE]">
+            <canvas id="demo-video-canvas" class="w-full h-full block"></canvas>
+            <div class="absolute top-3 left-3 px-3 py-1 rounded-lg border-2 border-line bg-pink text-on-pink font-mono text-xs font-bold">
+              DEMO MOTION CLIP &bull; PRESS SPACE TO PAUSE
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <button id="demo-video-toggle" type="button" class="btn-chunky px-4 py-1.5 bg-green text-on-green text-sm">
+              <i data-lucide="pause" class="w-4 h-4"></i> <span>Pause Motion</span>
+            </button>
+            <span class="font-mono text-xs text-ink-muted">Drop any MP4, WebM, or MOV file to play real classroom videos</span>
+          </div>
+        </div>
+      `;
+
+      const canvas = document.getElementById('demo-video-canvas');
+      const ctx = canvas.getContext('2d');
+      let playing = true;
+      let t = 0;
+
+      const toggleBtn = document.getElementById('demo-video-toggle');
+      const togglePlay = () => {
+        playing = !playing;
+        toggleBtn.innerHTML = playing
+          ? '<i data-lucide="pause" class="w-4 h-4"></i> <span>Pause Motion</span>'
+          : '<i data-lucide="play" class="w-4 h-4"></i> <span>Play Motion</span>';
+        if (window.lucide) lucide.createIcons();
+      };
+      toggleBtn.addEventListener('click', togglePlay);
+      canvas.addEventListener('click', togglePlay);
+      canvas._togglePlay = togglePlay;
+
+      function drawFrame() {
+        if (!document.getElementById('demo-video-canvas')) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (canvas.width !== Math.floor(rect.width) || canvas.height !== Math.floor(rect.height)) {
+          canvas.width = Math.max(320, Math.floor(rect.width));
+          canvas.height = Math.max(200, Math.floor(rect.height));
+        }
+        const W = canvas.width;
+        const H = canvas.height;
+
+        if (playing) t += 0.025;
+
+        ctx.fillStyle = '#BAE6FD';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#18181B';
+        ctx.lineWidth = 3;
+        const cloudX1 = ((t * 35) % (W + 180)) - 140;
+        const cloudX2 = (((t * 22) + W * 0.5) % (W + 180)) - 140;
+        [ [cloudX1, H * 0.16, 110], [cloudX2, H * 0.25, 90] ].forEach(([cx, cy, cw]) => {
+          ctx.beginPath();
+          ctx.roundRect(cx, cy, cw, 34, 17);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = '#86EFAC';
+        ctx.beginPath();
+        ctx.arc(W * 0.25, H * 0.78, W * 0.28, Math.PI, 0);
+        ctx.arc(W * 0.75, H * 0.78, W * 0.32, Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+
+        const roadY = H * 0.74;
+        ctx.fillStyle = '#3F3F46';
+        ctx.fillRect(0, roadY, W, H - roadY);
+        ctx.beginPath();
+        ctx.moveTo(0, roadY);
+        ctx.lineTo(W, roadY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#FDE047';
+        ctx.lineWidth = 5;
+        ctx.setLineDash([28, 22]);
+        ctx.lineDashOffset = -t * 140;
+        ctx.beginPath();
+        ctx.moveTo(0, roadY + (H - roadY) * 0.5);
+        ctx.lineTo(W, roadY + (H - roadY) * 0.5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const busX = ((t * 160) % (W + 260)) - 220;
+        const busY = roadY - 56 + Math.sin(t * 12) * 2;
+        ctx.fillStyle = '#FACC15';
+        ctx.strokeStyle = '#18181B';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.roundRect(busX, busY, 170, 66, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#E0F2FE';
+        for (let i = 0; i < 4; i++) {
+          ctx.fillRect(busX + 16 + i * 36, busY + 12, 26, 22);
+          ctx.strokeRect(busX + 16 + i * 36, busY + 12, 26, 22);
+        }
+
+        [busX + 36, busX + 134].forEach(wx => {
+          ctx.fillStyle = '#18181B';
+          ctx.beginPath();
+          ctx.arc(wx, busY + 66, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#E4E4E7';
+          ctx.beginPath();
+          ctx.arc(wx, busY + 66, 6, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.fillStyle = '#18181B';
+        ctx.font = 'bold 13px Fredoka, sans-serif';
+        ctx.fillText('SCHOOL BUS #4', busX + 38, busY + 50);
+
+        state.demoCanvasAnimId = requestAnimationFrame(drawFrame);
+      }
+      drawFrame();
+    }
+
+    // ========================================================================
+    // 2. PICTURE / IMAGE VIEWER WITH ZOOM CONTROLS
+    // ========================================================================
+    function renderImageViewer(viewport, url, title) {
+      let zoom = 1;
+      viewport.innerHTML = `
+        <div class="w-full h-full flex flex-col relative">
+          <div class="flex-1 min-h-0 w-full overflow-auto flex items-center justify-center p-4">
+            <img id="stage-image-el" src="${url}" alt="${escapeHtml(title)}" class="max-h-full max-w-full object-contain rounded-xl border-2 border-line shadow-[4px_4px_0_var(--line)] transition-transform duration-150 bg-white" />
+          </div>
+          <div class="absolute bottom-3 right-3 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border-2 border-line bg-glass backdrop-blur-sm shadow-[2px_2px_0_var(--line)]">
+            <button id="img-zoom-out" type="button" title="Zoom Out" class="p-1 rounded hover:bg-surface-muted cursor-pointer"><i data-lucide="zoom-out" class="w-4 h-4"></i></button>
+            <span id="img-zoom-label" class="font-mono text-xs font-bold px-1.5">100%</span>
+            <button id="img-zoom-in" type="button" title="Zoom In" class="p-1 rounded hover:bg-surface-muted cursor-pointer"><i data-lucide="zoom-in" class="w-4 h-4"></i></button>
+            <button id="img-zoom-reset" type="button" title="Reset Fit" class="p-1 rounded hover:bg-surface-muted cursor-pointer"><i data-lucide="maximize" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+      `;
+
+      const imgEl = document.getElementById('stage-image-el');
+      const label = document.getElementById('img-zoom-label');
+      const applyZoom = () => {
+        imgEl.style.transform = `scale(${zoom})`;
+        label.textContent = `${Math.round(zoom * 100)}%`;
+      };
+      document.getElementById('img-zoom-in').addEventListener('click', () => { zoom = Math.min(3, zoom + 0.25); applyZoom(); });
+      document.getElementById('img-zoom-out').addEventListener('click', () => { zoom = Math.max(0.5, zoom - 0.25); applyZoom(); });
+      document.getElementById('img-zoom-reset').addEventListener('click', () => { zoom = 1; applyZoom(); });
+    }
+
+    // ========================================================================
+    // 3. AUDIO ESL LISTENING STAGE (WAVEFORM, SPEED, -5s/+5s, A-B LOOP)
+    // ========================================================================
+    function renderAudioDrillStage(viewport, url, title) {
+      viewport.innerHTML = `
+        <div class="w-full h-full p-4 md:p-6 flex items-center justify-center overflow-y-auto">
+          <div class="brutal-card w-full max-w-3xl p-5 md:p-7 bg-card space-y-5">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-12 h-12 rounded-2xl border-[2.5px] border-line bg-blue text-on-blue flex items-center justify-center shrink-0 shadow-[2px_2px_0_var(--line)]">
+                  <i data-lucide="headphones" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                  <span class="font-mono text-[11px] font-bold uppercase text-ink-muted">ESL Listening &amp; Pronunciation Drill</span>
+                  <h3 class="font-display text-xl font-bold truncate">${escapeHtml(title)}</h3>
+                </div>
+              </div>
+              <div class="font-mono text-sm font-bold px-3 py-1.5 rounded-xl border-2 border-line bg-surface-muted shrink-0">
+                <span id="audio-time-current">00:00</span> / <span id="audio-time-total">00:00</span>
+              </div>
+            </div>
+
+            <div class="relative h-32 rounded-2xl border-[2.5px] border-line bg-surface-muted overflow-hidden p-2">
+              <canvas id="audio-eq-canvas" class="w-full h-full block"></canvas>
+              <div id="ab-loop-badge" class="hidden absolute top-2 right-2 px-2.5 py-1 rounded-lg border-2 border-line bg-orange text-on-orange font-mono text-xs font-bold">
+                A-B LOOP ACTIVE
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <input id="audio-scrubber" type="range" min="0" max="100" step="0.1" value="0" class="w-full h-2.5 rounded-lg bg-surface-muted" />
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div class="flex items-center gap-2">
+                <button id="audio-back-5" type="button" class="btn-chunky px-3 py-2 bg-surface-muted text-sm" title="Rewind 5 seconds">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i> -5s
+                </button>
+                <button id="audio-play-btn" type="button" class="btn-chunky px-5 py-2.5 bg-green text-on-green text-base">
+                  <i data-lucide="play" class="w-5 h-5"></i> <span>Play</span>
+                </button>
+                <button id="audio-fwd-5" type="button" class="btn-chunky px-3 py-2 bg-surface-muted text-sm" title="Forward 5 seconds">
+                  +5s <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <div class="flex items-center gap-1 p-1 rounded-xl border-2 border-line bg-surface-muted">
+                <span class="font-mono text-[11px] font-bold px-2 text-ink-muted">SPEED</span>
+                ${[0.75, 1.0, 1.25].map(spd => `
+                  <button type="button" data-speed="${spd}" class="audio-speed-btn px-2.5 py-1 rounded-lg font-mono text-xs font-bold cursor-pointer ${spd === 1.0 ? 'bg-card border-2 border-line shadow-[1px_1px_0_var(--line)]' : ''}">
+                    ${spd}x
+                  </button>
+                `).join('')}
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button id="audio-set-a" type="button" class="btn-chunky px-2.5 py-1.5 bg-surface-muted font-mono text-xs">Set A</button>
+                <button id="audio-set-b" type="button" class="btn-chunky px-2.5 py-1.5 bg-surface-muted font-mono text-xs">Set B</button>
+                <button id="audio-clear-ab" type="button" class="btn-chunky px-2.5 py-1.5 bg-card font-mono text-xs" title="Clear A-B Loop">Clear</button>
+              </div>
+            </div>
+
+            <audio id="active-media-player" src="${url}" preload="metadata" class="hidden"></audio>
+          </div>
+        </div>
+      `;
+
+      const audio = document.getElementById('active-media-player');
+      const playBtn = document.getElementById('audio-play-btn');
+      const scrubber = document.getElementById('audio-scrubber');
+      const curTimeEl = document.getElementById('audio-time-current');
+      const totTimeEl = document.getElementById('audio-time-total');
+      const abBadge = document.getElementById('ab-loop-badge');
+      const eqCanvas = document.getElementById('audio-eq-canvas');
+      const eqCtx = eqCanvas.getContext('2d');
+
+      const fmtTime = (sec) => {
+        if (!isFinite(sec)) return '00:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      };
+
+      audio.addEventListener('loadedmetadata', () => {
+        totTimeEl.textContent = fmtTime(audio.duration);
+        scrubber.max = audio.duration || 100;
+      });
+
+      const syncPlayButton = () => {
+        playBtn.innerHTML = audio.paused
+          ? '<i data-lucide="play" class="w-5 h-5"></i> <span>Play</span>'
+          : '<i data-lucide="pause" class="w-5 h-5"></i> <span>Pause</span>';
+        if (window.lucide) lucide.createIcons();
+      };
+
+      playBtn.addEventListener('click', () => {
+        if (audio.paused) audio.play();
+        else audio.pause();
+        syncPlayButton();
+      });
+
+      audio.addEventListener('play', syncPlayButton);
+      audio.addEventListener('pause', syncPlayButton);
+      audio.addEventListener('ended', syncPlayButton);
+
+      audio.addEventListener('timeupdate', () => {
+        curTimeEl.textContent = fmtTime(audio.currentTime);
+        scrubber.value = audio.currentTime;
+
+        if (state.audioState.loopA !== null && state.audioState.loopB !== null) {
+          if (audio.currentTime >= state.audioState.loopB || audio.currentTime < state.audioState.loopA) {
+            audio.currentTime = state.audioState.loopA;
+          }
+        }
+      });
+
+      scrubber.addEventListener('input', () => {
+        audio.currentTime = parseFloat(scrubber.value);
+      });
+
+      document.getElementById('audio-back-5').addEventListener('click', () => {
+        audio.currentTime = Math.max(0, audio.currentTime - 5);
+        playClickSfx(440, 0.04);
+      });
+      document.getElementById('audio-fwd-5').addEventListener('click', () => {
+        audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 5);
+        playClickSfx(540, 0.04);
+      });
+
+      document.querySelectorAll('.audio-speed-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const spd = parseFloat(btn.dataset.speed);
+          audio.playbackRate = spd;
+          state.audioState.playbackRate = spd;
+          document.querySelectorAll('.audio-speed-btn').forEach(b => {
+            b.className = 'audio-speed-btn px-2.5 py-1 rounded-lg font-mono text-xs font-bold cursor-pointer';
+          });
+          btn.className = 'audio-speed-btn px-2.5 py-1 rounded-lg font-mono text-xs font-bold cursor-pointer bg-card border-2 border-line shadow-[1px_1px_0_var(--line)]';
+          playClickSfx(580, 0.04);
+        });
+      });
+
+      const updateAbUi = () => {
+        const { loopA, loopB } = state.audioState;
+        document.getElementById('audio-set-a').textContent = loopA !== null ? `A: ${loopA.toFixed(1)}s` : 'Set A';
+        document.getElementById('audio-set-b').textContent = loopB !== null ? `B: ${loopB.toFixed(1)}s` : 'Set B';
+        if (loopA !== null && loopB !== null) {
+          abBadge.classList.remove('hidden');
+          abBadge.textContent = `LOOP ${loopA.toFixed(1)}s → ${loopB.toFixed(1)}s`;
+        } else {
+          abBadge.classList.add('hidden');
+        }
+      };
+
+      document.getElementById('audio-set-a').addEventListener('click', () => {
+        state.audioState.loopA = audio.currentTime;
+        if (state.audioState.loopB !== null && state.audioState.loopB <= state.audioState.loopA) {
+          state.audioState.loopB = null;
+        }
+        updateAbUi();
+        playClickSfx(620, 0.05);
+      });
+
+      document.getElementById('audio-set-b').addEventListener('click', () => {
+        if (state.audioState.loopA === null) state.audioState.loopA = 0;
+        if (audio.currentTime > state.audioState.loopA + 0.3) {
+          state.audioState.loopB = audio.currentTime;
+          audio.currentTime = state.audioState.loopA;
+          if (audio.paused) audio.play();
+          updateAbUi();
+          playClickSfx(720, 0.06);
+        } else {
+          showToast('Point B must be after Point A');
+        }
+      });
+
+      document.getElementById('audio-clear-ab').addEventListener('click', () => {
+        state.audioState.loopA = null;
+        state.audioState.loopB = null;
+        updateAbUi();
+        playClickSfx(380, 0.04);
+      });
+
+      let phase = 0;
+      function drawEqualizer() {
+        if (!document.getElementById('audio-eq-canvas')) return;
+        const rect = eqCanvas.parentElement.getBoundingClientRect();
+        if (eqCanvas.width !== Math.floor(rect.width) || eqCanvas.height !== Math.floor(rect.height)) {
+          eqCanvas.width = Math.max(240, Math.floor(rect.width));
+          eqCanvas.height = Math.max(80, Math.floor(rect.height));
+        }
+        const W = eqCanvas.width;
+        const H = eqCanvas.height;
+        eqCtx.clearRect(0, 0, W, H);
+
+        const bars = 36;
+        const gap = 6;
+        const barW = Math.max(4, (W - gap * (bars + 1)) / bars);
+        const progress = audio.duration ? (audio.currentTime / audio.duration) : 0;
+
+        if (!audio.paused) phase += 0.14 * audio.playbackRate;
+
+        const computedStyle = getComputedStyle(document.documentElement);
+        const pink = computedStyle.getPropertyValue('--color-pink').trim() || '#FF6B9D';
+        const blue = computedStyle.getPropertyValue('--color-blue').trim() || '#38BDF8';
+        const line = computedStyle.getPropertyValue('--border-primary').trim() || '#18181B';
+
+        for (let i = 0; i < bars; i++) {
+          const norm = i / bars;
+          const wave = audio.paused
+            ? 0.18 + 0.12 * Math.sin(i * 0.6)
+            : 0.25 + 0.65 * Math.abs(Math.sin(phase + i * 0.45) * Math.cos(phase * 0.6 - i * 0.2));
+          const bh = Math.max(10, wave * (H - 16));
+          const bx = gap + i * (barW + gap);
+          const by = (H - bh) / 2;
+
+          eqCtx.fillStyle = norm <= progress ? pink : blue;
+          eqCtx.strokeStyle = line;
+          eqCtx.lineWidth = 2;
+          eqCtx.beginPath();
+          eqCtx.roundRect(bx, by, barW, bh, 4);
+          eqCtx.fill();
+          eqCtx.stroke();
+        }
+
+        state.audioState.animFrameId = requestAnimationFrame(drawEqualizer);
+      }
+      drawEqualizer();
+    }
+
+    // ========================================================================
+    // 4. PDF DOCUMENT VIEWER (PDF.js with Page Nav & Zoom)
+    // ========================================================================
+    async function renderPdfViewer(viewport, url) {
+      viewport.innerHTML = `
+        <div class="w-full h-full flex flex-col">
+          <div class="px-4 py-2 bg-surface-muted border-b-2 border-line-muted flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2">
+              <button id="pdf-prev-page" type="button" class="btn-chunky px-2.5 py-1 bg-card text-xs">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i> Page
+              </button>
+              <span id="pdf-page-indicator" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg border-2 border-line bg-card">
+                Loading PDF...
+              </span>
+              <button id="pdf-next-page" type="button" class="btn-chunky px-2.5 py-1 bg-card text-xs">
+                Page <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button id="pdf-zoom-out" type="button" class="btn-chunky p-1.5 bg-card" title="Zoom Out">
+                <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+              </button>
+              <span id="pdf-zoom-label" class="font-mono text-xs font-bold px-2">125%</span>
+              <button id="pdf-zoom-in" type="button" class="btn-chunky p-1.5 bg-card" title="Zoom In">
+                <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="pdf-scroll-container" class="flex-1 min-h-0 overflow-auto p-4 flex items-start justify-center bg-canvas/70">
+            <canvas id="pdf-render-canvas" class="rounded-xl border-[2.5px] border-line shadow-[4px_4px_0_var(--line)] bg-white"></canvas>
+          </div>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+
+      if (!window.pdfjsLib) {
+        document.getElementById('pdf-page-indicator').textContent = 'PDF.js unavailable offline';
+        return;
+      }
+
+      try {
+        const loadingTask = pdfjsLib.getDocument(url);
+        const pdfDoc = await loadingTask.promise;
+        state.pdfState.pdfDoc = pdfDoc;
+        state.pdfState.numPages = pdfDoc.numPages;
+        state.pdfState.pageNum = 1;
+
+        const renderPage = async (num) => {
+          if (!state.pdfState.pdfDoc) return;
+          const page = await state.pdfState.pdfDoc.getPage(num);
+          const canvas = document.getElementById('pdf-render-canvas');
+          if (!canvas) return;
+          const ctx = canvas.getContext('2d');
+
+          const vp = page.getViewport({ scale: state.pdfState.scale });
+          canvas.height = vp.height;
+          canvas.width = vp.width;
+
+          document.getElementById('pdf-page-indicator').textContent = `Page ${num} of ${state.pdfState.numPages}`;
+          document.getElementById('pdf-zoom-label').textContent = `${Math.round(state.pdfState.scale * 100)}%`;
+          document.getElementById('pdf-prev-page').disabled = num <= 1;
+          document.getElementById('pdf-next-page').disabled = num >= state.pdfState.numPages;
+
+          if (state.pdfState.renderTask) {
+            try { state.pdfState.renderTask.cancel(); } catch (e) {}
+          }
+          state.pdfState.renderTask = page.render({ canvasContext: ctx, viewport: vp });
+          await state.pdfState.renderTask.promise;
+        };
+
+        document.getElementById('pdf-prev-page').addEventListener('click', () => {
+          if (state.pdfState.pageNum > 1) {
+            state.pdfState.pageNum--;
+            renderPage(state.pdfState.pageNum);
+            playClickSfx(460, 0.04);
+          }
+        });
+        document.getElementById('pdf-next-page').addEventListener('click', () => {
+          if (state.pdfState.pageNum < state.pdfState.numPages) {
+            state.pdfState.pageNum++;
+            renderPage(state.pdfState.pageNum);
+            playClickSfx(540, 0.04);
+          }
+        });
+        document.getElementById('pdf-zoom-in').addEventListener('click', () => {
+          state.pdfState.scale = Math.min(2.75, state.pdfState.scale + 0.25);
+          renderPage(state.pdfState.pageNum);
+        });
+        document.getElementById('pdf-zoom-out').addEventListener('click', () => {
+          state.pdfState.scale = Math.max(0.5, state.pdfState.scale - 0.25);
+          renderPage(state.pdfState.pageNum);
+        });
+
+        await renderPage(1);
+      } catch (err) {
+        console.error('PDF render error:', err);
+        const ind = document.getElementById('pdf-page-indicator');
+        if (ind) ind.textContent = 'Error loading PDF';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderAll() {
+      renderSidebar();
+      renderStage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ========================================================================
+    // KLASSKIT THEME, MODE & UI EVENT LISTENERS
+    // ========================================================================
+    function populateThemeSelect() {
+      const select = document.getElementById('theme-select');
+      if (!select) return;
+      const themes = window.KlassKitTheme?.THEMES || [];
+      select.innerHTML = themes.map(t => `<option value="${t.id}">${t.label}</option>`).join('');
+    }
+
+    function syncThemeControls() {
+      const select = document.getElementById('theme-select');
+      const activeTheme = window.KlassKitTheme?.getColorTheme ? window.KlassKitTheme.getColorTheme() : 'nusantara';
+      if (select && select.value !== activeTheme) {
+        select.value = activeTheme;
+      }
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const modeIcon = document.getElementById('mode-icon');
+      if (modeIcon) modeIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+
+      const sfxIcon = document.getElementById('sfx-icon');
+      if (sfxIcon) sfxIcon.setAttribute('data-lucide', state.sfxEnabled ? 'volume-2' : 'volume-x');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleCurtain(forceVal) {
+      state.curtainActive = typeof forceVal === 'boolean' ? forceVal : !state.curtainActive;
+      const overlay = document.getElementById('curtain-overlay');
+      if (state.curtainActive) {
+        overlay.classList.remove('hidden');
+        const player = document.getElementById('active-media-player');
+        if (player && !player.paused) player.pause();
+      } else {
+        overlay.classList.add('hidden');
+      }
+      playClickSfx(360, 0.05);
+    }
+
+    function toggleProjectorMode() {
+      const isProj = document.body.classList.toggle('projector-mode');
+      if (isProj) {
+        if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } else {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+      playClickSfx(620, 0.06);
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && document.body.classList.contains('projector-mode')) {
+        document.body.classList.remove('projector-mode');
+      }
+    });
+
+    function bindEvents() {
+      const filePicker = document.getElementById('file-picker');
+      document.getElementById('btn-add-files').addEventListener('click', () => filePicker.click());
+      document.getElementById('sidebar-drop-prompt').addEventListener('click', () => filePicker.click());
+      filePicker.addEventListener('change', (e) => {
+        handleFilesAdded(e.target.files);
+        filePicker.value = '';
+      });
+
+      let dragDepth = 0;
+      const dropzone = document.getElementById('global-dropzone');
+      window.addEventListener('dragenter', (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+          dragDepth++;
+          dropzone.classList.remove('hidden');
+        }
+      });
+      window.addEventListener('dragleave', (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+          dragDepth = Math.max(0, dragDepth - 1);
+          if (dragDepth === 0) dropzone.classList.add('hidden');
+        }
+      });
+      window.addEventListener('dragover', (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+          e.preventDefault();
+        }
+      });
+      window.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          e.preventDefault();
+          dragDepth = 0;
+          dropzone.classList.add('hidden');
+          handleFilesAdded(e.dataTransfer.files);
+        }
+      });
+
+      document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
+        state.sidebarOpen = !state.sidebarOpen;
+        document.getElementById('deck-sidebar').classList.toggle('hidden', !state.sidebarOpen);
+        playClickSfx(450, 0.04);
+      });
+
+      document.getElementById('btn-prev-slide').addEventListener('click', () => selectSlide(state.currentIndex - 1));
+      document.getElementById('btn-next-slide').addEventListener('click', () => selectSlide(state.currentIndex + 1));
+      document.getElementById('proj-prev-btn').addEventListener('click', () => selectSlide(state.currentIndex - 1));
+      document.getElementById('proj-next-btn').addEventListener('click', () => selectSlide(state.currentIndex + 1));
+
+      document.getElementById('stage-title-input').addEventListener('input', (e) => {
+        const slide = state.slides[state.currentIndex];
+        if (slide) {
+          slide.title = e.target.value;
+          saveDeckToStorage();
+          renderSidebar();
+        }
+      });
+
+      document.getElementById('stage-note-input').addEventListener('input', (e) => {
+        const slide = state.slides[state.currentIndex];
+        if (slide) {
+          slide.note = e.target.value;
+          saveDeckToStorage();
+        }
+      });
+
+      document.getElementById('btn-toggle-notes').addEventListener('click', () => {
+        state.noteOpen = !state.noteOpen;
+        const drawer = document.getElementById('teacher-note-drawer');
+        drawer.classList.toggle('hidden', !state.noteOpen);
+        if (state.noteOpen) document.getElementById('stage-note-input').focus();
+        playClickSfx(500, 0.04);
+      });
+
+      document.getElementById('btn-duplicate-current').addEventListener('click', () => {
+        duplicateSlide(state.currentIndex);
+      });
+
+      document.getElementById('btn-load-demo').addEventListener('click', () => {
+        cleanupActiveMediaLoops();
+        state.slides = buildSampleEltDeck();
+        state.currentIndex = 0;
+        saveDeckToStorage();
+        renderAll();
+        playClickSfx(640, 0.07);
+        showToast('Sample ELT Deck loaded');
+      });
+
+      document.getElementById('btn-clear-deck').addEventListener('click', () => {
+        cleanupActiveMediaLoops();
+        state.slides = [{
+          id: 'blank-' + Date.now(),
+          type: 'note',
+          title: 'Empty Classroom Stage',
+          promptText: 'Drag & drop any Video, Image, Audio, or PDF file onto this screen, or click "+ Add Media" above.',
+          note: ''
+        }];
+        state.currentIndex = 0;
+        saveDeckToStorage();
+        renderAll();
+        showToast('Deck cleared');
+      });
+
+      document.getElementById('theme-select').addEventListener('change', (e) => {
+        if (window.KlassKitTheme?.setColorTheme) {
+          window.KlassKitTheme.setColorTheme(e.target.value);
+        }
+        syncThemeControls();
+        playClickSfx(560, 0.04);
+      });
+
+      document.getElementById('btn-toggle-mode').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.contains('dark');
+        if (window.KlassKitTheme?.setDark) {
+          window.KlassKitTheme.setDark(!isDark);
+        }
+        syncThemeControls();
+        playClickSfx(500, 0.04);
+      });
+
+      window.addEventListener('klasskit:themechange', syncThemeControls);
+
+      document.getElementById('btn-toggle-sfx').addEventListener('click', () => {
+        state.sfxEnabled = !state.sfxEnabled;
+        syncThemeControls();
+        saveDeckToStorage();
+        if (state.sfxEnabled) playClickSfx(660, 0.05);
+      });
+
+      document.getElementById('btn-curtain').addEventListener('click', () => toggleCurtain());
+      document.getElementById('proj-curtain-btn').addEventListener('click', () => toggleCurtain());
+      document.getElementById('curtain-overlay').addEventListener('click', () => toggleCurtain(false));
+
+      document.getElementById('btn-fullscreen').addEventListener('click', toggleProjectorMode);
+      document.getElementById('proj-exit-btn').addEventListener('click', toggleProjectorMode);
+
+      const linkModal = document.getElementById('link-modal');
+      let modalMode = 'link';
+
+      const setModalTab = (mode) => {
+        modalMode = mode;
+        const tabLink = document.getElementById('tab-mode-link');
+        const tabNote = document.getElementById('tab-mode-note');
+        const urlGroup = document.getElementById('modal-url-group');
+        const promptGroup = document.getElementById('modal-prompt-group');
+        const urlInput = document.getElementById('modal-slide-url');
+
+        if (mode === 'link') {
+          tabLink.className = 'py-1.5 rounded-lg font-display text-sm font-bold uppercase bg-card border-2 border-line shadow-[2px_2px_0_var(--line)] cursor-pointer';
+          tabNote.className = 'py-1.5 rounded-lg font-display text-sm font-bold uppercase text-ink-muted cursor-pointer';
+          urlGroup.classList.remove('hidden');
+          promptGroup.classList.add('hidden');
+          urlInput.required = true;
+        } else {
+          tabNote.className = 'py-1.5 rounded-lg font-display text-sm font-bold uppercase bg-card border-2 border-line shadow-[2px_2px_0_var(--line)] cursor-pointer';
+          tabLink.className = 'py-1.5 rounded-lg font-display text-sm font-bold uppercase text-ink-muted cursor-pointer';
+          promptGroup.classList.remove('hidden');
+          urlGroup.classList.add('hidden');
+          urlInput.required = false;
+        }
+      };
+
+      document.getElementById('tab-mode-link').addEventListener('click', () => setModalTab('link'));
+      document.getElementById('tab-mode-note').addEventListener('click', () => setModalTab('note'));
+
+      document.getElementById('btn-open-link-modal').addEventListener('click', () => {
+        document.getElementById('link-slide-form').reset();
+        setModalTab('link');
+        linkModal.classList.remove('hidden');
+        document.getElementById('modal-slide-title').focus();
+      });
+
+      const closeLinkModal = () => linkModal.classList.add('hidden');
+      document.getElementById('btn-close-link-modal').addEventListener('click', closeLinkModal);
+      document.getElementById('btn-cancel-link-modal').addEventListener('click', closeLinkModal);
+
+      document.getElementById('link-slide-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('modal-slide-title').value.trim();
+        if (!title) return;
+
+        if (modalMode === 'link') {
+          const url = document.getElementById('modal-slide-url').value.trim();
+          if (!url) return;
+          const detectedType = detectUrlMediaType(url);
+          state.slides.push({
+            id: 'link-' + Date.now(),
+            type: detectedType,
+            title,
+            url,
+            note: ''
+          });
+        } else {
+          const promptText = document.getElementById('modal-slide-prompt').value.trim();
+          state.slides.push({
+            id: 'note-' + Date.now(),
+            type: 'note',
+            title,
+            promptText,
+            note: ''
+          });
+        }
+
+        state.currentIndex = state.slides.length - 1;
+        saveDeckToStorage();
+        renderAll();
+        closeLinkModal();
+        playClickSfx(660, 0.06);
+        showToast('Slide added to deck');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) {
+          return;
+        }
+
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          selectSlide(state.currentIndex + 1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          selectSlide(state.currentIndex - 1);
+        } else if (e.key === ' ') {
+          const player = document.getElementById('active-media-player');
+          const demoCanvas = document.getElementById('demo-video-canvas');
+          if (player) {
+            e.preventDefault();
+            if (player.paused) player.play();
+            else player.pause();
+          } else if (demoCanvas && demoCanvas._togglePlay) {
+            e.preventDefault();
+            demoCanvas._togglePlay();
+          }
+        } else if (e.key === 'b' || e.key === 'B') {
+          e.preventDefault();
+          toggleCurtain();
+        } else if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault();
+          toggleProjectorMode();
+        } else if (e.key === 'Escape') {
+          if (state.curtainActive) toggleCurtain(false);
+          if (!linkModal.classList.contains('hidden')) closeLinkModal();
+        }
+      });
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (typeof requireAuth === 'function') {
+        await requireAuth();
+      }
+      loadInitialState();
+      populateThemeSelect();
+      syncThemeControls();
+      bindEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>

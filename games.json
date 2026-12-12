@@ -2,7 +2,7 @@
   "version": "1.9.21",
   "lastUpdated": "2026-12-12",
   "metadata": {
-    "totalGames": 90,
+    "totalGames": 92,
     "categories": [
       "printable",
       "tool",
@@ -2470,6 +2470,64 @@
           "Pick a canvas preset and load a starter template: vocabulary flashcard, match-and-draw worksheet, rules poster, or warm-up slide.",
           "Add and style typography, shapes, stickers, clipart, uploaded images, and freehand marker strokes from the left tool rail.",
           "Use the inspector to tune fill, outline, radius, opacity, and layer order, then export a 2x PNG or Print/PDF."
+        ]
+      }
+    },
+    {
+      "id": "csv-studio",
+      "title": "CSV Studio",
+      "category": "workshop",
+      "path": "./apps/workshop/csv-studio/index.html",
+      "icon": "table-2",
+      "color": "text-pink",
+      "description": "Read, Edit, Clean & Print Lesson Plans or Word Lists",
+      "tags": [
+        "workshop",
+        "teacher",
+        "materials",
+        "printable",
+        "tool"
+      ],
+      "difficulty": "easy",
+      "ageRange": "Teacher",
+      "featured": false,
+      "active": true,
+      "new": true,
+      "guide": {
+        "short": "A fast, offline-friendly CSV spreadsheet editor, lesson plan card reader, and A4 sheet printer built for teachers.",
+        "steps": [
+          "Open or drag-and-drop any .csv file, paste raw CSV text, or explore the preloaded lesson plan.",
+          "Edit cells inline in the Grid Editor, trim empty trailing columns, filter rows, or switch to Lesson Reader for projector-friendly cards.",
+          "Export clean RFC 4180 .CSV files with UTF-8 BOM or print directly to A4."
+        ]
+      }
+    },
+    {
+      "id": "media-deck",
+      "title": "Media Deck",
+      "category": "tool",
+      "path": "./apps/tools/media-deck/index.html",
+      "icon": "presentation",
+      "color": "text-blue",
+      "description": "Instant Multi-Media Classroom Slide Switcher",
+      "tags": [
+        "presentation",
+        "listening",
+        "visual",
+        "teacher",
+        "tool"
+      ],
+      "difficulty": "easy",
+      "ageRange": "Teacher",
+      "featured": false,
+      "active": true,
+      "new": true,
+      "guide": {
+        "short": "Present videos, images, ESL audio drills with A-B looping, PDFs, YouTube embeds, and prompt cards in one unified classroom deck.",
+        "steps": [
+          "Drag and drop local videos, images, audio files, or PDFs anywhere onto the deck, or add YouTube/media links and prompt cards.",
+          "Drag slides in the left strip to reorder, edit titles and teacher notes inline, and use 0.75x-1.25x speed or A-B loop on audio drills.",
+          "Press F for Projector Fullscreen Mode, B for the Blackout Curtain, Space to play/pause, and arrow keys to switch slides."
         ]
       }
     }
