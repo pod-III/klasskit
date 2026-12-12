@@ -451,31 +451,29 @@
 
         let filtered = getFilteredLibrary();
 
-        if (!activePlaylistId || activePlaylistId === '__favorites__' || currentSort !== 'date-desc') {
-            filtered.sort((a, b) => {
-                switch (currentSort) {
-                    case 'date-desc':
-                        return new Date(b.added) - new Date(a.added);
-                    case 'date-asc':
-                        return new Date(a.added) - new Date(b.added);
-                    case 'title-asc':
-                        return a.title.localeCompare(b.title);
-                    case 'title-desc':
-                        return b.title.localeCompare(a.title);
-                    case 'category': {
-                        const catA = categories.find(c => c.id === a.category)?.name || 'Uncategorized';
-                        const catB = categories.find(c => c.id === b.category)?.name || 'Uncategorized';
-                        return catA.localeCompare(catB);
-                    }
-                    case 'most-played':
-                        return (b.playCount || 0) - (a.playCount || 0);
-                    case 'recently-watched':
-                        return new Date(b.lastPlayed || 0) - new Date(a.lastPlayed || 0);
-                    default:
-                        return 0;
+        filtered.sort((a, b) => {
+            switch (currentSort) {
+                case 'date-desc':
+                    return (new Date(b.added).getTime() || 0) - (new Date(a.added).getTime() || 0);
+                case 'date-asc':
+                    return (new Date(a.added).getTime() || 0) - (new Date(b.added).getTime() || 0);
+                case 'title-asc':
+                    return a.title.localeCompare(b.title);
+                case 'title-desc':
+                    return b.title.localeCompare(a.title);
+                case 'category': {
+                    const catA = categories.find(c => c.id === a.category)?.name || 'Uncategorized';
+                    const catB = categories.find(c => c.id === b.category)?.name || 'Uncategorized';
+                    return catA.localeCompare(catB);
                 }
-            });
-        }
+                case 'most-played':
+                    return (b.playCount || 0) - (a.playCount || 0);
+                case 'recently-watched':
+                    return (new Date(b.lastPlayed || 0).getTime() || 0) - (new Date(a.lastPlayed || 0).getTime() || 0);
+                default:
+                    return 0;
+            }
+        });
 
         updateLibraryStats();
 
