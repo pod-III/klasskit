@@ -1047,10 +1047,10 @@ async function handleBulkImageImport(input) {
     let inserted = 0;
     for (let p = 0; p < state.pages.length && inserted < newCards.length; p++) {
         const page = state.pages[p];
-        while (page.length < cardsPerPage) {
-            page.push({ text: '', img: '', label: '' });
-        }
         for (let c = 0; c < cardsPerPage && inserted < newCards.length; c++) {
+            if (c >= page.length) {
+                page.push({ text: '', img: '', label: '' });
+            }
             if (!page[c].img) {
                 page[c].img = newCards[inserted].img;
                 inserted++;

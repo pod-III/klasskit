@@ -66,7 +66,10 @@
     }
 
     function restoreChrome() {
-        rescued.forEach(function (r) {
+        // Reverse order: if two rescued buttons were adjacent siblings, the
+        // later one's recorded nextSibling must be back in place before the
+        // earlier one is reinserted before it.
+        rescued.slice().reverse().forEach(function (r) {
             if (r.next && r.next.parentNode === r.parent) r.parent.insertBefore(r.el, r.next);
             else if (r.parent) r.parent.appendChild(r.el);
         });
@@ -86,14 +89,27 @@
         sheet.setAttribute('data-orient', document.documentElement.getAttribute('data-orient') || 'portrait');
     }
 
+    function viewportPadding() {
+        // #sheet-viewport has CSS padding that keeps the sheet clear of the
+        // floating chrome; clientWidth/clientHeight include it, so subtract.
+        var padX = 24, padY = 84;
+        try {
+            var cs = window.getComputedStyle(viewport);
+            padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) || padX;
+            padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) || padY;
+        } catch (e) { /* ignore */ }
+        return { x: padX, y: padY };
+    }
+
     function fitSheet() {
         if (printing || currentMode() !== 'worksheet') return;
         if (printArea.parentElement !== host) host.appendChild(printArea);
         var w = printArea.offsetWidth || 794;
         var h = printArea.offsetHeight || 1123;
+        var pad = viewportPadding();
         var s = Math.min(
-            (viewport.clientWidth - PAD) / w,
-            (viewport.clientHeight - PAD) / h,
+            (viewport.clientWidth - pad.x - PAD) / w,
+            (viewport.clientHeight - pad.y - PAD) / h,
             MAX_SCALE
         );
         if (!isFinite(s) || s <= 0) s = MIN_SCALE;
