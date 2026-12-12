@@ -77,7 +77,15 @@ body.is-stage-fullscreen #gameBoard {
 
 .main-wrapper.reach-active {
   justify-content: flex-end;
-  padding-bottom: 1.75rem;
+  padding-bottom: 0.5rem;
+}
+
+.main-wrapper.reach-active #gameBoard {
+  padding-bottom: 1rem;
+}
+
+.main-wrapper.reach-active #keyboardHintLine {
+  display: none;
 }
 
 /* --- Word Progress Dots --- */
