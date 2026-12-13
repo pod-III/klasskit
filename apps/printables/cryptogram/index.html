@@ -542,7 +542,7 @@
     </style>
 </head>
 
-<body class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden text-dark dark:text-white">
+<body class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden text-ink">
 
     <!-- Toast Container -->
     <div id="toast-container" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-[400] flex flex-col gap-2 pointer-events-none"></div>
@@ -552,18 +552,18 @@
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-1/2 lg:w-1/2 glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+            class="w-full md:w-1/2 lg:w-1/2 glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
 
             <!-- Header -->
-            <div class="p-4 border-b-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center transition-colors">
+            <div class="p-4 border-b-[1px] border-line bg-surface-muted flex justify-between items-center transition-colors">
                 <div>
-                    <h1 class="text-2xl font-heading text-dark dark:text-slate-100 tracking-wide leading-none transition-colors">
+                    <h1 class="text-2xl font-heading text-ink tracking-wide leading-none transition-colors">
                         Cryptogram
                     </h1>
-                    <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1">KlassKit · Number Decoder</p>
+                    <p class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-1">KlassKit · Number Decoder</p>
                 </div>
                 <button id="mobile-close-panel" type="button" onclick="toggleControlPanel(true)" aria-label="Hide setup panel"
-                    class="md:hidden p-2 bg-pink/20 text-pink border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
+                    class="md:hidden p-2 bg-pink/20 text-pink-ink border-2 border-line rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -584,7 +584,7 @@
             </div>
 
             <!-- 2-Tab Studio Switcher -->
-            <div class="px-4 pb-2 border-b-[1px] border-slate-300 dark:border-slate-500/40 grid grid-cols-2 gap-1.5 shrink-0" role="tablist" aria-label="Cryptogram Studio Sections">
+            <div class="px-4 pb-2 border-b-[1px] border-line-muted grid grid-cols-2 gap-1.5 shrink-0" role="tablist" aria-label="Cryptogram Studio Sections">
                 <button type="button" data-cg-tab="content" role="tab" aria-selected="true" class="cg-tab active">
                     <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i>
                     <span>Content &amp; Presets</span>
@@ -603,8 +603,8 @@
                     <!-- Puzzle Mode -->
                     <div class="space-y-2">
                         <div class="flex justify-between items-center">
-                            <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Puzzle Mode</label>
-                            <span id="mode-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-blue">8 Words</span>
+                            <label class="text-xs font-bold text-ink-muted uppercase tracking-widest">Puzzle Mode</label>
+                            <span id="mode-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-blue-ink">8 Words</span>
                         </div>
                         <div class="grid grid-cols-2 gap-1.5">
                             <label class="seg" title="One numbered word or short phrase per row (with optional picture clues)">
@@ -619,16 +619,16 @@
                     </div>
 
                     <!-- Words / Secret Message Input -->
-                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40 flex flex-col">
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted flex flex-col">
                         <div class="flex flex-wrap items-center justify-between gap-1.5">
-                            <label for="content-input" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Content</label>
+                            <label for="content-input" class="text-xs font-bold text-ink-muted uppercase tracking-widest">Content</label>
                             <div class="flex items-center gap-1.5 shrink-0">
                                 <button type="button" id="tidy-btn" title="Normalize whitespace and uppercase lines"
-                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors flex items-center gap-1">
+                                    class="text-[10px] bg-card hover:bg-surface-muted text-ink-muted hover:text-ink px-2 py-0.5 rounded border border-line-muted font-bold transition-colors flex items-center gap-1">
                                     <i data-lucide="sparkles" class="w-3 h-3"></i> Tidy
                                 </button>
                                 <button type="button" id="clear-words-btn"
-                                    class="text-[10px] bg-white dark:bg-slate-800 hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors">
+                                    class="text-[10px] bg-card hover:bg-pink/10 text-pink-ink px-2 py-0.5 rounded border border-line-muted font-bold transition-colors">
                                     Clear
                                 </button>
                                 <button type="button" id="bulk-import-btn"
@@ -639,7 +639,7 @@
                             </div>
                         </div>
                         <textarea id="content-input" spellcheck="false"
-                            class="w-full h-36 p-3 bg-white/60 dark:bg-slate-900/60 text-dark dark:text-slate-200 font-mono text-xs border-[1px] border-slate-300 dark:border-slate-500/50 rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
+                            class="w-full h-36 p-3 bg-card text-ink font-mono text-xs border-[1px] border-line-muted rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
                             placeholder="APPLE, BANANA, CHERRY, MANGO, ORANGE, GRAPES">APPLE
 BANANA
 CHERRY
@@ -650,17 +650,17 @@ GRAPES
 WATERMELON</textarea>
 
                         <!-- Optional Picture Clues Panel (Word List mode, KlassKitMediaInput) -->
-                        <div id="cg-images-wrap" class="border border-slate-300 dark:border-slate-600/60 rounded-xl bg-white/50 dark:bg-slate-900/40 overflow-hidden">
+                        <div id="cg-images-wrap" class="border border-line-muted rounded-xl bg-surface-muted overflow-hidden">
                             <button type="button" id="toggle-cg-images-btn"
-                                class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors">
+                                class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-ink-muted hover:text-ink hover:bg-card transition-colors">
                                 <span class="flex items-center gap-1.5">
                                     <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
                                     <span>Picture Clues</span>
-                                    <span id="cg-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue text-[10px] font-extrabold">0</span>
+                                    <span id="cg-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue-ink text-[10px] font-extrabold">0</span>
                                 </span>
                                 <i data-lucide="chevron-down" id="cg-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
                             </button>
-                            <div id="cg-images-panel" class="hidden border-t border-slate-200 dark:border-slate-700/60 p-2 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
+                            <div id="cg-images-panel" class="hidden border-t border-line-muted p-2 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
                                 <div id="cg-images-list" class="space-y-1.5"></div>
                             </div>
                         </div>
@@ -668,26 +668,26 @@ WATERMELON</textarea>
 
                     <!-- Inline message -->
                     <p id="status" role="status" aria-live="polite"
-                        class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40"></p>
+                        class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink-ink border border-pink/40"></p>
 
                     <!-- Starter Presets (Quick + CEFR) -->
-                    <details class="pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40" open>
-                        <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest select-none">
+                    <details class="pt-3 border-t-2 border-dashed border-line-muted" open>
+                        <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-bold text-ink-muted uppercase tracking-widest select-none">
                             <span>Starter Presets</span>
                             <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
                         </summary>
                         <div class="mt-2.5 space-y-2.5">
                             <div class="flex gap-1.5 flex-wrap">
                                 <button type="button" data-preset="fruits"
-                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Fruits (Words)</button>
+                                    class="preset-btn px-2.5 py-1 bg-card border border-line-muted rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Fruits (Words)</button>
                                 <button type="button" data-preset="animals"
-                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Animals (Words)</button>
+                                    class="preset-btn px-2.5 py-1 bg-card border border-line-muted rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Animals (Words)</button>
                                 <button type="button" data-preset="riddle"
-                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Secret Riddle</button>
+                                    class="preset-btn px-2.5 py-1 bg-card border border-line-muted rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Secret Riddle</button>
                                 <button type="button" data-preset="quote"
-                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Class Rule</button>
+                                    class="preset-btn px-2.5 py-1 bg-card border border-line-muted rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Class Rule</button>
                                 <button type="button" data-preset="hard"
-                                    class="preset-btn px-2.5 py-1 bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-500/60 rounded-full text-[11px] font-bold text-dark dark:text-slate-200 shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">No-Key Challenge</button>
+                                    class="preset-btn px-2.5 py-1 bg-card border border-line-muted rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">No-Key Challenge</button>
                             </div>
                             <div id="cg-presets-slot"></div>
                         </div>
@@ -699,9 +699,9 @@ WATERMELON</textarea>
                     <!-- Cipher & Difficulty Options -->
                     <div class="space-y-2.5">
                         <div class="flex justify-between items-center">
-                            <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Hints &amp; Cipher Key</label>
+                            <label class="text-xs font-bold text-ink-muted uppercase tracking-widest">Hints &amp; Cipher Key</label>
                             <button type="button" id="shuffle-cipher-btn" title="Generate new A-Z number code"
-                                class="text-[10px] bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-blue px-2 py-0.5 rounded border border-slate-300 dark:border-slate-500 font-bold transition-colors flex items-center gap-1">
+                                class="text-[10px] bg-card hover:bg-surface-muted text-blue-ink px-2 py-0.5 rounded border border-line-muted font-bold transition-colors flex items-center gap-1">
                                 <i data-lucide="shuffle" class="w-3 h-3"></i> New Code
                             </button>
                         </div>
@@ -747,13 +747,13 @@ WATERMELON</textarea>
                     </div>
 
                     <!-- Handout Header -->
-                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-500/40">
-                        <label for="custom-title" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Handout Header</label>
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
+                        <label for="custom-title" class="text-xs font-bold text-ink-muted uppercase tracking-widest block">Handout Header</label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <input id="custom-title" type="text" value="Secret Code — Fruit Vocabulary" placeholder="Worksheet Title"
-                                class="w-full px-3 py-2 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-bold text-xs focus:outline-none focus:border-blue" />
+                                class="w-full px-3 py-2 bg-card border border-line-muted rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
                             <input id="custom-subtitle" type="text" value="Use the Number Cipher Key at the top to decode every hidden word!" placeholder="Student instructions..."
-                                class="w-full px-3 py-2 bg-white/60 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-500/50 rounded-lg text-dark dark:text-slate-200 font-semibold text-xs focus:outline-none focus:border-blue" />
+                                class="w-full px-3 py-2 bg-card border border-line-muted rounded-lg text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
                         </div>
                     </div>
                 </section>
@@ -761,18 +761,18 @@ WATERMELON</textarea>
             </div>
 
             <!-- Footer Actions -->
-            <div class="p-3 border-t-[1px] border-slate-300 dark:border-slate-500/40 bg-slate-50/50 dark:bg-slate-800/50 space-y-2 transition-colors">
+            <div class="p-3 border-t-[1px] border-line bg-surface-muted space-y-2 transition-colors">
                 <div class="grid grid-cols-2 gap-1.5">
                     <label class="seg"><input type="radio" name="page-orient" value="portrait" checked><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
                     <label class="seg"><input type="radio" name="page-orient" value="landscape"><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
                 </div>
                 <div class="flex gap-2">
                     <button id="print-btn" type="button" disabled
-                        class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-slate-200 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1.5 hover:brightness-95" title="Print A4 Student Handout">
+                        class="flex-1 btn-chunky bg-card text-ink py-2 rounded-lg text-xs border-[1px] border-line flex items-center justify-center gap-1.5 hover:brightness-95" title="Print A4 Student Handout">
                         <i data-lucide="printer" class="w-4 h-4"></i> PRINT HANDOUT
                     </button>
                     <button id="print-key-btn" type="button" disabled
-                        class="btn-chunky bg-orange/25 dark:bg-orange/25 text-dark dark:text-orange px-3 py-2 rounded-lg text-xs border-[1px] border-slate-300 dark:border-slate-500 flex items-center justify-center gap-1 hover:brightness-95 shrink-0" title="Print Teacher Answer Key">
+                        class="btn-chunky bg-orange/25 text-orange-ink px-3 py-2 rounded-lg text-xs border-[1px] border-line flex items-center justify-center gap-1 hover:brightness-95 shrink-0" title="Print Teacher Answer Key">
                         <i data-lucide="key-round" class="w-4 h-4"></i> KEY
                     </button>
                 </div>
@@ -780,42 +780,42 @@ WATERMELON</textarea>
         </aside>
 
         <!-- MAIN DISPLAY AREA -->
-        <main class="flex-1 relative h-[50%] md:h-full bg-slate-50/40 dark:bg-slate-900/40 flex flex-col lg:flex-row overflow-hidden group transition-colors">
+        <main class="flex-1 relative h-[50%] md:h-full bg-canvas flex flex-col lg:flex-row overflow-hidden group transition-colors">
 
             <!-- Floating Controls (Settings, Theme, Sound, Reveal, Clear, Help) -->
             <div class="absolute top-3 left-3 z-20 no-print flex gap-2">
                 <button id="toggle-sidebar-btn" type="button" onclick="toggleControlPanel(false)"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink-muted hover:text-ink"
                     title="Toggle Setup Panel" aria-label="Toggle setup panel">
                     <i data-lucide="settings" class="w-5 h-5"></i>
                 </button>
                 <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white">
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink-muted hover:text-ink">
                     <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
                     <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
                 </button>
                 <button id="sound-toggle" type="button" aria-pressed="true" aria-label="Toggle Sound" title="Toggle Sound"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-slate-700 dark:text-slate-200 hover:text-dark dark:hover:text-white">
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink-muted hover:text-ink">
                     <i data-lucide="volume-2" class="w-5 h-5" id="sound-icon-on"></i>
                     <i data-lucide="volume-x" class="w-5 h-5 hidden" id="sound-icon-off"></i>
                 </button>
                 <button id="answer-toggle-btn" type="button" aria-pressed="false"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-orange hover:text-dark dark:hover:text-white"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-orange hover:text-ink"
                     title="Reveal Decoded Solution" aria-label="Reveal Decoded Solution">
                     <i data-lucide="eye" class="w-5 h-5"></i>
                 </button>
                 <button id="reset-board-btn" type="button"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-dark dark:hover:text-white"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-ink"
                     title="Clear Guessed Letters on Board" aria-label="Clear Guessed Letters">
                     <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
                 </button>
                 <button id="help-btn" type="button"
-                    class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-blue hover:text-dark dark:hover:text-white"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-blue hover:text-ink"
                     title="How to Use Number Cryptogram" aria-label="How to Use">
                     <i data-lucide="help-circle" class="w-5 h-5"></i>
                 </button>
                 <button id="toggle-right-btn" type="button" onclick="toggleRightPanel(false)" aria-label="Toggle Decoder Panel" title="Toggle Decoder Panel"
-                    class="hidden lg:flex p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-dark dark:hover:text-white">
+                    class="hidden lg:flex p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-ink">
                     <i data-lucide="list" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -824,7 +824,7 @@ WATERMELON</textarea>
             <div class="flex-1 h-full relative flex items-center justify-center p-4 pt-14 md:pt-6 overflow-hidden">
                 <!-- Empty state -->
                 <div id="empty-state"
-                    class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 opacity-50 pointer-events-none text-center p-6">
+                    class="hidden absolute inset-0 flex flex-col items-center justify-center text-ink-muted opacity-50 pointer-events-none text-center p-6">
                     <i data-lucide="key-round" class="w-16 h-16 mb-3"></i>
                     <p class="font-heading text-xl">Build a cryptogram to start</p>
                     <p class="text-xs font-mono mt-1">Press BUILD CRYPTOGRAM on the left.</p>
@@ -836,11 +836,11 @@ WATERMELON</textarea>
                 <!-- Zoom Controls -->
                 <div class="absolute bottom-3 right-3 z-20 flex gap-2 no-print">
                     <button id="zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out"
-                        class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-1 active:shadow-none text-slate-700 dark:text-slate-200 transition-all">
+                        class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:bg-surface-muted active:translate-y-1 active:shadow-none text-ink transition-all">
                         <i data-lucide="minus" class="w-4 h-4"></i>
                     </button>
                     <button id="zoom-in" type="button" title="Zoom In" aria-label="Zoom In"
-                        class="p-2 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-1 active:shadow-none text-slate-700 dark:text-slate-200 transition-all">
+                        class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:bg-surface-muted active:translate-y-1 active:shadow-none text-ink transition-all">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -848,21 +848,21 @@ WATERMELON</textarea>
 
             <!-- CIPHER DECODER PANEL (Right Side) -->
             <div id="play-controls"
-                class="right-panel-hidden w-full lg:w-96 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-slate-300 dark:border-slate-500/40 flex flex-col z-40 shadow-xl shrink-0 transition-all">
-                <div class="p-3 bg-pink/90 dark:bg-pink/80 border-b-[1px] border-slate-300 dark:border-slate-500/40 text-on-pink font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
+                class="right-panel-hidden w-full lg:w-96 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-line flex flex-col z-40 shadow-xl shrink-0 transition-all">
+                <div class="p-3 bg-pink border-b-[1px] border-line text-on-pink font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
                     <div class="flex items-center gap-2">
                         <i data-lucide="hash" class="w-5 h-5"></i> DECODER KEY
                     </div>
-                    <div class="flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-full text-xs font-bold">
+                    <div class="flex items-center gap-1 bg-card/20 px-2 py-0.5 rounded-full text-xs font-bold">
                         <span id="solved-letters-count">0</span>/<span id="total-letters-count">0</span>
                     </div>
                 </div>
 
                 <!-- Interactive Letter Keyboard Bar (when a code slot is selected) -->
-                <div id="decoder-keyboard-wrap" class="p-2.5 bg-slate-50/80 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 space-y-1.5 shrink-0">
-                    <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                <div id="decoder-keyboard-wrap" class="p-2.5 bg-surface-muted border-b border-line-muted space-y-1.5 shrink-0">
+                    <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-ink-muted">
                         <span id="selected-code-label">Tap any box to decode</span>
-                        <button type="button" id="clear-selected-btn" class="hidden text-pink hover:underline">Erase</button>
+                        <button type="button" id="clear-selected-btn" class="hidden text-pink-ink hover:underline">Erase</button>
                     </div>
                     <div id="letter-pad" class="grid grid-cols-7 gap-1"></div>
                 </div>
@@ -888,37 +888,37 @@ WATERMELON</textarea>
     </div>
 
     <!-- HOW TO USE / HELP MODAL -->
-    <div id="helpModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] items-center justify-center p-4 no-print">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-orange/15 flex items-center justify-between gap-3">
+    <div id="helpModal" class="hidden fixed inset-0 bg-ink/60 backdrop-blur-md z-[500] items-center justify-center p-4 no-print">
+        <div class="bg-card w-full max-w-lg rounded-[2rem] border-4 border-line shadow-hard-lg animate-pop-in overflow-hidden">
+            <div class="p-5 border-b-4 border-line bg-orange/15 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
-                        <i data-lucide="lightbulb" class="w-6 h-6 text-dark"></i>
+                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-line shadow-hard-sm shrink-0">
+                        <i data-lucide="lightbulb" class="w-6 h-6 text-on-orange"></i>
                     </div>
                     <div>
-                        <h3 class="text-xl font-heading font-bold text-dark dark:text-white uppercase leading-tight">How to Use Cryptogram</h3>
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Number Cipher Worksheets &amp; Smartboard Decoder</p>
+                        <h3 class="text-xl font-heading font-bold text-ink uppercase leading-tight">How to Use Cryptogram</h3>
+                        <p class="text-xs font-semibold text-ink-muted">Number Cipher Worksheets &amp; Smartboard Decoder</p>
                     </div>
                 </div>
-                <button id="help-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center">
+                <button id="help-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-surface-muted text-ink flex items-center justify-center">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <div class="p-6 space-y-4 text-sm font-semibold text-slate-600 dark:text-slate-300 max-h-[70vh] overflow-y-auto custom-scrollbar">
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+            <div class="p-6 space-y-4 text-sm font-semibold text-ink-muted max-h-[70vh] overflow-y-auto custom-scrollbar">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
                         <i data-lucide="list-ordered" class="w-4 h-4 text-blue"></i> 1. Word List vs. Secret Message
                     </h4>
                     <p class="text-xs leading-relaxed">In <b>Word List</b> mode, each line becomes a numbered row with optional <b>Picture Clues</b>—perfect for A0–A1 spelling &amp; vocabulary. In <b>Secret Message</b> mode, students decode a full riddle, joke, or classroom rule wrapped across the page.</p>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
                         <i data-lucide="key-round" class="w-4 h-4 text-orange"></i> 2. Full Key · Hidden Key · No Key
                     </h4>
                     <p class="text-xs leading-relaxed"><b>Full Key</b> shows all 26 letter-number pairs so younger students can match numbers to letters. <b>Hidden Key</b> hides letters until they are cracked (the grid is sorted by code number, so position never gives the answer away) and doubles as a progress tracker. <b>No Key</b> is the hard mode: the key is removed entirely, and printed handouts include a blank <b>Code Breaker</b> grid for students to write letters as they deduce them.</p>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
                         <i data-lucide="monitor-play" class="w-4 h-4 text-green"></i> 3. Smartboard Play &amp; Teacher Key
                     </h4>
                     <p class="text-xs leading-relaxed">Click any box on the puzzle to highlight every matching number, then type or tap a letter in the right-hand <b>Decoder Key</b>. Click <b>PRINT HANDOUT</b> for students or <b>KEY</b> for a completed Teacher Answer Key.</p>
@@ -958,10 +958,10 @@ WATERMELON</textarea>
 
     <!-- Student Toolbar -->
     <div id="player-toolbar"
-        class="no-print hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-white/95 dark:bg-slate-800/95 border-2 border-dark dark:border-slate-500 rounded-2xl shadow-hard backdrop-blur-sm">
-        <span class="font-bold text-xs uppercase tracking-widest text-slate-400">Student View</span>
-        <div class="w-px h-5 bg-slate-300 dark:bg-slate-600"></div>
-        <span id="student-progress-display" class="font-mono text-sm font-bold text-dark dark:text-white">0 / 0 letters</span>
+        class="no-print hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-card/95 border-2 border-line rounded-2xl shadow-hard backdrop-blur-sm">
+        <span class="font-bold text-xs uppercase tracking-widest text-ink-muted">Student View</span>
+        <div class="w-px h-5 bg-line-muted"></div>
+        <span id="student-progress-display" class="font-mono text-sm font-bold text-ink">0 / 0 letters</span>
     </div>
 
     <script>
@@ -1506,7 +1506,7 @@ WATERMELON</textarea>
                     info: 'bg-ink text-card',
                     warning: 'bg-orange text-on-orange',
                 };
-                toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl border-2 border-dark dark:border-slate-500 shadow-hard font-heading text-xs uppercase tracking-wide flex items-center gap-2 pointer-events-auto animate-pop-in`;
+                toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl border-2 border-line shadow-hard font-heading text-xs uppercase tracking-wide flex items-center gap-2 pointer-events-auto animate-pop-in`;
                 toast.textContent = message;
                 container.appendChild(toast);
                 setTimeout(() => {
@@ -1684,7 +1684,7 @@ WATERMELON</textarea>
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.textContent = formatChar(ch, state.letterCase);
-                    btn.className = 'py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-blue hover:text-on-blue font-heading text-xs font-bold text-dark dark:text-slate-200 transition-colors';
+                    btn.className = 'py-1 rounded-lg border border-line-muted bg-card hover:bg-blue hover:text-on-blue font-heading text-xs font-bold text-ink transition-colors';
                     btn.addEventListener('click', () => applyGuessToActiveCode(ch));
                     return btn;
                 }));
@@ -2364,6 +2364,7 @@ RAINBOW`,
 
             // ===== STARTUP ======================================================
             (async function init() {
+                if (typeof requireAuth === 'function') await requireAuth();
                 updateSoundToggleUI();
                 el.themeBtn?.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
 
@@ -2381,8 +2382,8 @@ RAINBOW`,
                     if (window.lucide) window.lucide.createIcons();
 
                     const loadingEl = document.createElement('div');
-                    loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-white/95 dark:bg-slate-800/95 border-2 border-dark dark:border-slate-500 rounded-full shadow-hard-sm backdrop-blur-sm';
-                    loadingEl.innerHTML = `<svg class="w-4 h-4 animate-spin text-blue" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-bold text-xs text-slate-600 dark:text-slate-200 uppercase tracking-widest">Connecting...</span>`;
+                    loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-card/95 border-2 border-line rounded-full shadow-hard-sm backdrop-blur-sm';
+                    loadingEl.innerHTML = `<svg class="w-4 h-4 animate-spin text-blue" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg><span class="font-bold text-xs text-ink-muted uppercase tracking-widest">Connecting...</span>`;
                     document.body.appendChild(loadingEl);
                     window._playerLoadingEl = loadingEl;
                     const ping = () => bc?.postMessage({ type: 'player-ready' });

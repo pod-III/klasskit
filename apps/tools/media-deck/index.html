@@ -772,7 +772,7 @@
           note: s.note || '',
           promptText: s.promptText || '',
           isProceduralDemo: !!s.isProceduralDemo,
-          url: (s.url && !s.url.startsWith('blob:')) ? s.url : '',
+          url: (s.url && !s.url.startsWith('blob:') && !s.url.startsWith('data:')) ? s.url : '',
           wasLocalFile: !!(s.url && s.url.startsWith('blob:') && !s.id.startsWith('sample-'))
         }));
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -793,10 +793,14 @@
           if (typeof parsed.sfxEnabled === 'boolean') state.sfxEnabled = parsed.sfxEnabled;
 
           if (Array.isArray(parsed.slides) && parsed.slides.length > 0) {
+            const samplePicUrl = generateDemoPictureDataUrl();
             const sampleAudioUrl = generateDemoListeningWavUrl();
             const samplePdfUrl = generateDemoPdfBlobUrl();
 
             state.slides = parsed.slides.map(s => {
+              if (s.id === 'sample-pic-2' && !s.url) {
+                return { ...s, url: samplePicUrl };
+              }
               if (s.id === 'sample-audio-3') {
                 runtimeMediaCache.set(s.id, sampleAudioUrl);
                 return { ...s, url: sampleAudioUrl };

@@ -56,9 +56,12 @@ const TONE_STUB_BODY = `
 (function () {
   function makeSynth() {
     return {
-      volume: { value: 0 },
+      volume: { value: 0, rampTo() {}, setValueAtTime() {} },
+      frequency: { value: 440, rampTo() {}, exponentialRampTo() {}, linearRampTo() {}, setValueAtTime() {} },
       toDestination() { return this; },
       connect() { return this; },
+      start() { return this; },
+      stop() { return this; },
       triggerAttackRelease() { return this; },
       triggerAttack() { return this; },
       triggerRelease() { return this; },
@@ -66,7 +69,7 @@ const TONE_STUB_BODY = `
     };
   }
   class SynthBase { constructor() { return makeSynth(); } }
-  window.Tone = {
+  window.Tone = new Proxy({
     context: { state: 'running' },
     Destination: {},
     start: async () => {},
@@ -75,11 +78,20 @@ const TONE_STUB_BODY = `
     PolySynth: SynthBase,
     MembraneSynth: SynthBase,
     NoiseSynth: SynthBase,
+    Noise: SynthBase,
+    Filter: SynthBase,
+    AutoFilter: SynthBase,
+    Gain: SynthBase,
     AMSynth: SynthBase,
     FMSynth: SynthBase,
     MetalSynth: SynthBase,
     PluckSynth: SynthBase,
-  };
+  }, {
+    get(target, prop) {
+      if (prop in target) return target[prop];
+      return SynthBase;
+    }
+  });
 })();
 `;
 

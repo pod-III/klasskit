@@ -149,7 +149,7 @@
 
         .seg input:checked + span {
             background: var(--accent-blue);
-            color: #ffffff;
+            color: var(--on-blue);
             border-color: var(--accent-blue);
             box-shadow: 1px 1px 0 var(--shadow-color);
             transform: translateY(1px);
@@ -2541,6 +2541,7 @@ speak | spoke | spoken`,
 
             // ===== STARTUP ======================================================
             (async function init() {
+                if (typeof requireAuth === 'function') await requireAuth();
                 updateSoundToggleUI();
                 el.themeBtn?.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
 

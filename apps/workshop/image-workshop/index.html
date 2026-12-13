@@ -2982,16 +2982,19 @@
             const empty = document.getElementById('convImgEmptyState');
             const convertBtn = document.getElementById('convertImgBtn');
 
-            grid.innerHTML = '';
             if (imageQueue.length === 0) {
-                empty.classList.remove('hidden');
-                grid.appendChild(empty);
-                convertBtn.disabled = true;
+                grid.innerHTML = '';
+                if (empty) {
+                    empty.classList.remove('hidden');
+                    grid.appendChild(empty);
+                }
+                if (convertBtn) convertBtn.disabled = true;
                 return;
             }
 
-            empty.classList.add('hidden');
-            convertBtn.disabled = false;
+            if (empty) empty.classList.add('hidden');
+            grid.querySelectorAll(':scope > :not(#convImgEmptyState)').forEach((el) => el.remove());
+            if (convertBtn) convertBtn.disabled = false;
 
             imageQueue.forEach((item, idx) => {
                 const url = URL.createObjectURL(item.blob);
