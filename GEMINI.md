@@ -1,49 +1,36 @@
 # KlassKit
 
-Interactive ELT (English Language Teaching) Activity Hub and classroom tool suite.
+Interactive ELT Activity Hub and classroom tool suite (no-build static HTML5/CSS3/JS + Tailwind CSS v3 + Supabase + Playwright).
 
 ## Commands
 ```bash
 npx serve . -p 3000              # local dev
 npm run css:build                # rebuild precompiled Tailwind
 npm run docs:build               # regenerate README library from games.json
+npm run app:find -- <query>      # query games.json without reading 85 KB
 npm run test:smoke               # catalog smoke test (Chromium)
+npm run test:agent               # fail-fast Chromium run (--reporter=line -x)
 npm run test:chromium            # full suite, Chromium only
-python3 scratch/check_guards.py  # verify auth guards on apps/*.html
+node --check <file.js>           # fast JS syntax check before Playwright
+python3 scratch/check_guards.py  # verify auth guards on apps/**/*.html
 node bump.js patch --dry-run     # preview version/count sync
 ```
 
-## Tech Stack
-- **Frontend:** Vanilla HTML5, CSS3, JavaScript (no bundler)
-- **Styling:** Tailwind CSS v3 (`tailwindcss` ^3.4.19) — build with `npm run css:build`
-- **Backend / Auth:** Supabase (`supabase.js`; local SQL in `supabase/sql/`)
-- **PWA / Serving:** Service Worker (`sw.js`), `manifest.json`, static server (`npx serve . -p 4173`)
-- **Testing:** Playwright (`@playwright/test` ^1.58.2), 29 specs in `tests/`
-
 ## Folder Map
-- `apps/printables/` — A4 printables and puzzle makers (22)
-- `apps/tools/` — live teaching tools (22)
-- `apps/games/` — classroom games (34)
-- `apps/workshop/` — text/image/PDF utilities (4)
-- `apps/my-space/` — Pro teacher workspace (5)
+- `apps/printables/`, `apps/tools/`, `apps/games/`, `apps/workshop/`, `apps/my-space/` — standalone activities
 - `components/` — shared UI (`sets-library`, `bulk-import-modal`, `media-input`, `media-manager`, `input-modal`, `worksheet-view`, `app-bootstrap`)
-- `js/` — theme/analytics scripts; Hub entry: `js/hub/app.js`
+- `js/` — theme/analytics; Hub entry: `js/hub/app.js`
 - `css/` — `tailwind.input.css`, generated `tailwind.generated.css`, `base.css`, `components.css`
-- `admin/` — admin dashboard (`index.html`, `js/*.js`)
-- `api/` — static auth/error HTML pages (confirmation, reset-password, 500, unauthorized)
-- `supabase/sql/` — local SQL migrations (gitignored; no Edge Functions)
-- `tests/` — Playwright specs (`playwright.config.js`)
-- `scripts/` — repo tooling (`build-seo.mjs`, `build-readme-library.mjs`)
-- `docs/` — developer reference (`DEVELOPMENT.md`)
-- `ref/` — on-demand architecture/pattern docs
-- `media/` — icons, SVG mark, WebP previews
-- Root: `games.json` (87-entry catalog), `index.html`, `hub.html`, `login.html`, `sw.js`, `supabase.js`, `robots.txt`, `sitemap.xml`
+- `admin/`, `api/`, `tests/`, `scripts/`, `media/`, `supabase/sql/` (gitignored)
+- `docs/DEVELOPMENT.md`, `ref/`, `README.md` — on-demand references (do not preload)
+- Root: `games.json` (catalog source of truth), `index.html`, `hub.html`, `login.html`, `sw.js`, `supabase.js`
 
-## Core Conventions
-- Keep apps static-friendly (no bundler/framework); never manually edit `css/tailwind.generated.css`.
-- Use semantic theme tokens, not hardcoded slate/palette colors, so all 10 themes and dark mode work.
-- Every `apps/**/*.html` needs an auth guard.
-- Check `ref/` only on demand when implementing or matching existing patterns.
+## Non-Negotiables
+- Never edit `css/tailwind.generated.css`; run `npm run css:build` after Tailwind class changes.
+- Use semantic theme tokens (10 themes + light/dark), never hardcoded slate/palette colors.
+- Every `apps/**/*.html` needs an auth guard (`requireAuth` / `requirePro` / `requireAdmin`).
 
-## Session State Rule
-Read `STATE.md` at the start of a session. Update it only when asked to checkpoint, keeping it under 40 lines.
+## Token-Efficiency Rules
+- Do not read `css/tailwind.generated.css`, `README.md`, or `docs/REMEDIATION-PLAN.md` for code/catalog discovery; use `grep`/`npm run app:find`.
+- Read `docs/COMPONENT-APIS.md` before `components/*.js`, and read `ref/` or `docs/DEVELOPMENT.md` only on demand.
+- Read `STATE.md` at session start; update it only when asked to checkpoint (keep under 40 lines).

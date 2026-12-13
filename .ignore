@@ -1,0 +1,6 @@
+css/tailwind.generated.css
+README.md
+docs/REMEDIATION-PLAN.md
+playwright-report/
+test-results/
+supabase/sql/
