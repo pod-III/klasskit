@@ -30,6 +30,10 @@ Split the attached prototype into:
   - Use Lucide icons (`<i data-lucide="..."></i>` + `lucide.createIcons()`).
   - Keep structured state in `localStorage` and binary/image data in `IndexedDB` or `uploadMedia()` (never `data:` URLs or >10 KB strings in `saveProgress()`).
   - Reuse `KlassKitSets`, `KlassKitBulkImport`, `KlassKitMediaInput`, `showInputModal`/`showConfirmModal`, and `worksheet-view.js` where applicable.
+  - **Quick / Custom Mode (when the app has rich setup/options):**
+    - Default to `Quick` mode (`localStorage` key `kk_<slug>_mode`), with a top-center `Quick` | `Custom` pill styled with semantic 10-theme tokens (`bg-card`, `border-line`, `text-ink`, `--on-*`).
+    - In `Quick` mode, hide sidebars/advanced panels and show a compact, `1366×768` desktop/projector/TV-friendly layout: one forgiving input, ≤2 core controls, and one primary CTA.
+    - **State handoff:** Sync entered items/values when switching `Quick` → `Custom` so users never re-enter data.
 
 ## 3. Register & Sync
 1. Add the module entry to `games.json` (schema in `docs/DEVELOPMENT.md` Section 3; set `"pro": true` if `requirePro()`).
