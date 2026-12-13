@@ -422,6 +422,7 @@
         const unitLabel = config.unitLabel || 'set';
         const unitPlural = config.unitLabelPlural || `${unitLabel}s`;
         const capUnit = unitLabel.charAt(0).toUpperCase() + unitLabel.slice(1);
+        const capPlural = unitPlural.charAt(0).toUpperCase() + unitPlural.slice(1);
         const untitledLabel = config.untitledLabel || `Untitled ${capUnit}`;
         const unsavedSessionLabel = config.unsavedSessionLabel || 'Unsaved Session';
         const drawerTitle = config.title || 'My Library';
@@ -455,6 +456,8 @@
 
         let saveModalTargetId = null;
         let confirmResolve = null;
+        let isSelectionMode = false;
+        const selectedIds = new Set();
 
         function notify(msg, type = 'success') {
             if (typeof config.onToast === 'function') {
@@ -855,6 +858,31 @@
                             <option value="alpha">A–Z</option>
                             <option value="popular">Popular</option>
                         </select>
+                        <button type="button" data-role="toggle-select" title="Select multiple ${escapeHtml(unitPlural)}" aria-label="Select multiple ${escapeHtml(unitPlural)}" aria-pressed="false"
+                            class="px-2.5 py-1.5 rounded-xl bg-card border-2 border-line-muted hover:border-blue text-[11px] font-extrabold text-ink flex items-center gap-1 shrink-0 cursor-pointer transition-colors">
+                            <i data-lucide="check-square" class="w-3.5 h-3.5 text-blue"></i>
+                            <span>Select</span>
+                        </button>
+                    </div>
+                    <div data-role="bulk-bar" class="hidden items-center justify-between gap-2 pt-1">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <button type="button" data-role="select-all"
+                                class="px-2.5 py-1 rounded-lg bg-card border-2 border-line-muted hover:border-blue text-[11px] font-extrabold text-ink cursor-pointer transition-colors">
+                                Select All
+                            </button>
+                            <span data-role="selected-count" class="text-[11px] font-extrabold text-ink-muted truncate">0 selected</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" data-role="bulk-delete" disabled
+                                class="kk-sets-btn bg-pink text-white py-1 px-2.5 rounded-lg text-[11px] flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none">
+                                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                <span>Delete</span>
+                            </button>
+                            <button type="button" data-role="bulk-cancel"
+                                class="px-2.5 py-1 rounded-lg bg-canvas border-2 border-line-muted hover:border-line text-[11px] font-extrabold text-ink cursor-pointer transition-colors">
+                                Cancel
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -949,6 +977,12 @@
         }
         const searchInput = drawerOverlay.querySelector('[data-role="search"]');
         const sortSelect = drawerOverlay.querySelector('[data-role="sort"]');
+        const toggleSelectBtn = drawerOverlay.querySelector('[data-role="toggle-select"]');
+        const bulkBarEl = drawerOverlay.querySelector('[data-role="bulk-bar"]');
+        const selectAllBtn = drawerOverlay.querySelector('[data-role="select-all"]');
+        const selectedCountEl = drawerOverlay.querySelector('[data-role="selected-count"]');
+        const bulkDeleteBtn = drawerOverlay.querySelector('[data-role="bulk-delete"]');
+        const bulkCancelBtn = drawerOverlay.querySelector('[data-role="bulk-cancel"]');
         const listEl = drawerOverlay.querySelector('[data-role="list"]');
         const saveModalTitleEl = saveModalOverlay.querySelector('[data-role="save-modal-title"]');
         const nameInput = saveModalOverlay.querySelector('[data-role="name-input"]');
@@ -1155,7 +1189,47 @@
             refreshIcons();
         }
 
-        function renderLibrary() {
+        function updateSelectionToolbar(visibleList = []) {
+            const validIds = new Set(sets.map((s) => String(s.id)));
+            for (const id of Array.from(selectedIds)) {
+                if (!validIds.has(id)) selectedIds.delete(id);
+            }
+            if (sets.length === 0 && isSelectionMode) {
+                isSelectionMode = false;
+                selectedIds.clear();
+            }
+
+            if (toggleSelectBtn) {
+                toggleSelectBtn.classList.toggle('hidden', sets.length === 0);
+                toggleSelectBtn.setAttribute('aria-pressed', isSelectionMode ? 'true' : 'false');
+                toggleSelectBtn.className = isSelectionMode
+                    ? 'px-2.5 py-1.5 rounded-xl bg-blue/15 border-2 border-blue text-[11px] font-extrabold text-blue flex items-center gap-1 shrink-0 cursor-pointer transition-colors'
+                    : 'px-2.5 py-1.5 rounded-xl bg-card border-2 border-line-muted hover:border-blue text-[11px] font-extrabold text-ink flex items-center gap-1 shrink-0 cursor-pointer transition-colors';
+            }
+            if (bulkBarEl) {
+                bulkBarEl.classList.toggle('hidden', !isSelectionMode);
+                bulkBarEl.classList.toggle('flex', isSelectionMode);
+            }
+            if (!isSelectionMode) return;
+
+            const visibleIds = visibleList.map((s) => String(s.id));
+            const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id));
+            if (selectAllBtn) {
+                selectAllBtn.textContent = allVisibleSelected ? 'Deselect All' : 'Select All';
+                selectAllBtn.disabled = visibleIds.length === 0;
+            }
+            const selCount = selectedIds.size;
+            if (selectedCountEl) {
+                selectedCountEl.textContent = `${selCount} selected`;
+            }
+            if (bulkDeleteBtn) {
+                bulkDeleteBtn.disabled = selCount === 0;
+                const labelEl = bulkDeleteBtn.querySelector('span');
+                if (labelEl) labelEl.textContent = selCount > 0 ? `Delete (${selCount})` : 'Delete';
+            }
+        }
+
+        function getFilteredSortedSets() {
             const query = (searchInput?.value || '').trim().toLowerCase();
             let list = [...sets];
             if (query) {
@@ -1168,6 +1242,12 @@
             } else {
                 list.sort((a, b) => (b.updated || 0) - (a.updated || 0));
             }
+            return { list, query };
+        }
+
+        function renderLibrary() {
+            const { list, query } = getFilteredSortedSets();
+            updateSelectionToolbar(list);
 
             if (!list.length) {
                 listEl.innerHTML = `
@@ -1182,15 +1262,24 @@
             }
 
             listEl.innerHTML = list.map((s) => {
-                const isActive = currentId !== null && String(s.id) === String(currentId);
+                const sid = String(s.id);
+                const isActive = currentId !== null && sid === String(currentId);
+                const isSelected = isSelectionMode && selectedIds.has(sid);
                 const title = s.title || s.name || untitledLabel;
                 const dateLabel = new Date(s.updated || Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
                 const customMeta = typeof config.getSetMeta === 'function' ? String(config.getSetMeta(s) || '').trim() : '';
                 const metaParts = [customMeta, `Updated ${dateLabel}`].filter(Boolean).join(' · ');
+                const cardTone = isSelected
+                    ? 'bg-pink/10 border-pink shadow-hard-sm'
+                    : (isActive ? accent.cardActive : 'bg-canvas border-line-muted hover:border-blue');
 
                 return `
-                    <div data-set-id="${escapeHtml(String(s.id))}"
-                        class="group p-3 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-2 ${isActive ? accent.cardActive : 'bg-canvas border-line-muted hover:border-blue'}">
+                    <div data-set-id="${escapeHtml(sid)}" ${isSelectionMode ? `role="checkbox" aria-checked="${isSelected ? 'true' : 'false'}"` : ''}
+                        class="group p-3 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-2 ${cardTone}">
+                        ${isSelectionMode ? `
+                        <span class="w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors ${isSelected ? 'bg-pink border-pink text-white' : 'bg-card border-line-muted'}">
+                            ${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                        </span>` : ''}
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-1.5">
                                 ${isActive ? `<span class="w-2 h-2 rounded-full ${accent.bg} shrink-0"></span>` : ''}
@@ -1198,6 +1287,7 @@
                             </div>
                             <p class="text-[10px] font-bold text-ink-muted mt-0.5 truncate">${escapeHtml(metaParts)}</p>
                         </div>
+                        ${isSelectionMode ? '' : `
                         <div class="flex items-center gap-0.5 shrink-0">
                             <button type="button" data-set-action="rename" title="Rename" aria-label="Rename"
                                 class="w-7 h-7 rounded-lg flex items-center justify-center text-ink-muted hover:text-blue hover:bg-blue/10 transition-colors cursor-pointer">
@@ -1211,7 +1301,7 @@
                                 class="w-7 h-7 rounded-lg flex items-center justify-center text-ink-muted hover:text-pink hover:bg-pink/10 transition-colors cursor-pointer">
                                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                             </button>
-                        </div>
+                        </div>`}
                     </div>
                 `;
             }).join('');
@@ -1262,6 +1352,8 @@
                 renderLibrary();
                 setTimeout(() => searchInput?.focus(), 140);
             } else {
+                isSelectionMode = false;
+                selectedIds.clear();
                 drawerOverlay.setAttribute('aria-hidden', 'true');
             }
         }
@@ -1631,41 +1723,79 @@
             return clone;
         }
 
-        async function deleteSet(id) {
-            const rec = sets.find((s) => String(s.id) === String(id));
-            if (!rec) return false;
+        async function deleteSets(ids) {
+            const targetIdSet = new Set(
+                (Array.isArray(ids) || ids instanceof Set ? Array.from(ids) : [ids])
+                    .map((v) => (v === undefined || v === null ? '' : String(v)))
+                    .filter(Boolean)
+            );
+            if (!targetIdSet.size) return false;
 
-            const title = rec.title || rec.name || untitledLabel;
-            const ok = await showConfirm(`Delete Saved ${capUnit}?`, `Permanently delete "${title}" from your Library?`, 'Delete', 'trash-2', 'pink');
+            const targets = sets.filter((s) => targetIdSet.has(String(s.id)));
+            if (!targets.length) return false;
+
+            const count = targets.length;
+            const singleTitle = count === 1 ? (targets[0].title || targets[0].name || untitledLabel) : '';
+            const confirmTitle = count === 1 ? `Delete Saved ${capUnit}?` : `Delete ${count} Saved ${capPlural}?`;
+            const confirmDesc = count === 1
+                ? `Permanently delete "${singleTitle}" from your Library?`
+                : `Permanently delete ${count} selected ${unitPlural} from your Library?`;
+            const confirmBtn = count === 1 ? 'Delete' : `Delete ${count}`;
+
+            const ok = await showConfirm(confirmTitle, confirmDesc, confirmBtn, 'trash-2', 'pink');
             if (!ok) return false;
 
             const now = Date.now();
-            deletedIds[String(id)] = now;
-            sets = sets.filter((s) => String(s.id) !== String(id));
+            const removedIds = targets.map((r) => String(r.id));
+            const removedIdSet = new Set(removedIds);
+            for (const rid of removedIds) {
+                deletedIds[rid] = now;
+                selectedIds.delete(rid);
+            }
+            sets = sets.filter((s) => !removedIdSet.has(String(s.id)));
 
-            if (String(currentId) === String(id)) {
+            if (currentId !== null && removedIdSet.has(String(currentId))) {
                 currentId = null;
                 hasUnsavedChanges = true;
             }
 
-            if (config.cloudAdapter && typeof config.cloudAdapter.deleteSet === 'function') {
-                try {
-                    await config.cloudAdapter.deleteSet(id, rec);
-                } catch (err) {
-                    console.warn(`[KlassKitSets:${appId}] Delete sync failed:`, err);
+            if (config.cloudAdapter) {
+                if (typeof config.cloudAdapter.deleteSets === 'function') {
+                    try {
+                        await config.cloudAdapter.deleteSets(removedIds, targets);
+                    } catch (err) {
+                        console.warn(`[KlassKitSets:${appId}] Bulk delete sync failed:`, err);
+                    }
+                } else if (typeof config.cloudAdapter.deleteSet === 'function') {
+                    for (const rec of targets) {
+                        try {
+                            await config.cloudAdapter.deleteSet(rec.id, rec);
+                        } catch (err) {
+                            console.warn(`[KlassKitSets:${appId}] Delete sync failed:`, err);
+                        }
+                    }
                 }
             }
 
             if (toolSetsTableAvailable) {
-                await deleteToolSetRows([String(id)]);
+                await deleteToolSetRows(removedIds);
+            }
+
+            if (isSelectionMode && (count > 1 || sets.length === 0)) {
+                isSelectionMode = false;
+                selectedIds.clear();
             }
 
             persistLibraryLocal();
             persistWorkspaceLocal();
             renderLibrary();
-            notify(`Deleted "${title}"`, 'warning');
+            notify(count === 1 ? `Deleted "${singleTitle}"` : `Deleted ${count} ${unitPlural}`, 'warning');
             await syncToCloud({ immediate: true });
             return true;
+        }
+
+        async function deleteSet(id) {
+            return deleteSets([id]);
         }
 
         async function createNew() {
@@ -2249,11 +2379,44 @@
             sortMode = sortSelect.value || 'recent';
             renderLibrary();
         });
+        toggleSelectBtn?.addEventListener('click', () => {
+            isSelectionMode = !isSelectionMode;
+            if (!isSelectionMode) selectedIds.clear();
+            renderLibrary();
+        });
+        selectAllBtn?.addEventListener('click', () => {
+            const { list } = getFilteredSortedSets();
+            const visibleIds = list.map((s) => String(s.id));
+            if (!visibleIds.length) return;
+            const allVisibleSelected = visibleIds.every((id) => selectedIds.has(id));
+            if (allVisibleSelected) {
+                for (const id of visibleIds) selectedIds.delete(id);
+            } else {
+                for (const id of visibleIds) selectedIds.add(id);
+            }
+            renderLibrary();
+        });
+        bulkDeleteBtn?.addEventListener('click', () => {
+            if (!selectedIds.size) return;
+            deleteSets(Array.from(selectedIds));
+        });
+        bulkCancelBtn?.addEventListener('click', () => {
+            isSelectionMode = false;
+            selectedIds.clear();
+            renderLibrary();
+        });
 
         listEl.addEventListener('click', (e) => {
             const card = e.target.closest('[data-set-id]');
             if (!card) return;
             const id = card.getAttribute('data-set-id');
+            if (isSelectionMode) {
+                const sid = String(id);
+                if (selectedIds.has(sid)) selectedIds.delete(sid);
+                else selectedIds.add(sid);
+                renderLibrary();
+                return;
+            }
             const actionEl = e.target.closest('[data-set-action]');
             if (actionEl) {
                 e.stopPropagation();
@@ -2347,6 +2510,7 @@
             loadSet,
             duplicateSet,
             deleteSet,
+            deleteSets,
             createNew,
             detachActiveSet,
             setActive,

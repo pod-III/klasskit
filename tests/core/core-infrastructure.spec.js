@@ -180,6 +180,68 @@ test.describe('KlassKitSets Unit Behavior (sets-library.js)', () => {
     );
     expect(mixedVsCloud.sets.map((s) => s.id)).toEqual(['seed_1', 'user_1', 'user_local']);
   });
+
+  test('drawer multi-delete removes selected sets, records tombstones, and detaches deleted active set', async ({ page }) => {
+    await page.route('**/__test__/sets-multi-delete.html', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: '<!doctype html><html><head><link rel="stylesheet" href="/css/tailwind.generated.css"></head><body><div id="bar"></div><script src="/components/sets-library.js"></script></body></html>',
+      });
+    });
+
+    await page.goto('/__test__/sets-multi-delete.html', { waitUntil: 'domcontentloaded' });
+
+    const setupResult = await page.evaluate(async () => {
+      localStorage.clear();
+      let workspace = { items: ['alpha'] };
+      const controller = window.KlassKitSets.create({
+        appId: 'multi-del-test',
+        mountBar: '#bar',
+        getWorkspace: () => workspace,
+        applyWorkspace: (data) => { workspace = data; },
+      });
+      window.__kkTest = controller;
+      await controller.initLocal();
+      await controller.saveSetWithTitle('Set One', { saveAsCopy: true });
+      await controller.saveSetWithTitle('Set Two', { saveAsCopy: true });
+      await controller.saveSetWithTitle('Set Three', { saveAsCopy: true });
+      controller.openLibrary();
+      return {
+        count: controller.getSets().length,
+        activeTitle: controller.getActiveTitle(),
+      };
+    });
+
+    expect(setupResult.count).toBe(3);
+    expect(setupResult.activeTitle).toBe('Set Three');
+
+    const drawer = page.locator('.kk-sets-drawer-overlay.open');
+    await expect(drawer).toBeVisible();
+
+    await drawer.locator('[data-role="toggle-select"]').click();
+    await expect(drawer.locator('[data-role="bulk-bar"]')).toBeVisible();
+
+    await drawer.locator('[data-set-id]', { hasText: 'Set One' }).click();
+    await drawer.locator('[data-set-id]', { hasText: 'Set Three' }).click();
+    await expect(drawer.locator('[data-role="selected-count"]')).toHaveText('2 selected');
+
+    await drawer.locator('[data-role="bulk-delete"]').click();
+    const confirmModal = page.locator('.kk-sets-confirm-overlay.open');
+    await expect(confirmModal).toBeVisible();
+    await confirmModal.locator('[data-role="confirm-ok"]').click();
+
+    await expect(drawer.locator('[data-set-id]')).toHaveCount(1);
+    await expect(drawer.locator('[data-set-id]').first()).toContainText('Set Two');
+    await expect(drawer.locator('[data-role="bulk-bar"]')).toBeHidden();
+
+    const afterState = await page.evaluate(() => window.__kkTest.getState());
+    expect(afterState.sets).toHaveLength(1);
+    expect(afterState.sets[0].title).toBe('Set Two');
+    expect(afterState.currentId).toBeNull();
+    expect(afterState.hasUnsavedChanges).toBe(true);
+    expect(Object.keys(afterState.deletedIds)).toHaveLength(2);
+  });
 });
 
 test.describe('Supabase Auth Guards & Storage Isolation (supabase.js)', () => {

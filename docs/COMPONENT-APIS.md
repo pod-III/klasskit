@@ -5,7 +5,7 @@ Compact reference for `components/*.js` so you do not need to read full componen
 ## `components/sets-library.js` (`window.KlassKitSets`)
 - `KlassKitSets.create(config)` — creates a library/persistence controller.
   - Key config: `appId`, `cloudToolKey`, `useToolSetsTable`, `accentColor` (`'blue'|'pink'|'orange'|'green'`), `unitLabel`, `unitLabelPlural`, `title`, `storageKey`, `libraryKey`, `metaKey`, `themeClass`, `onToast(msg, type)`.
-  - Returned methods: `initLocal()`, `runLegacyImport()`, `syncFromCloud()`, `syncNow()`, `markDirty()`, `flush()`, `manualSave()`, `openSaveModal()`, `closeSaveModal()`, `saveSetWithTitle()`, `openLibrary()`, `closeLibrary()`, `toggleLibrary()`, `renderLibrary()`, `renderBar()`, `loadSet(id)`, `duplicateSet(id)`, `deleteSet(id)`, `createNew()`, `detachActiveSet()`, `setActive(id)`, `exportJSON()`, `triggerImportJSON()`, `confirm(...)`, `getSets()`, `getActiveId()`, `getActiveTitle()`, `isDirty()`, `getState()`.
+  - Returned methods: `initLocal()`, `runLegacyImport()`, `syncFromCloud()`, `syncNow()`, `markDirty()`, `flush()`, `manualSave()`, `openSaveModal()`, `closeSaveModal()`, `saveSetWithTitle()`, `openLibrary()`, `closeLibrary()`, `toggleLibrary()`, `renderLibrary()`, `renderBar()`, `loadSet(id)`, `duplicateSet(id)`, `deleteSet(id)`, `deleteSets(ids)`, `createNew()`, `detachActiveSet()`, `setActive(id)`, `exportJSON()`, `triggerImportJSON()`, `confirm(...)`, `getSets()`, `getActiveId()`, `getActiveTitle()`, `isDirty()`, `getState()`.
 - Static helpers: `VERSION`, `mergeSets`, `normalizeSetRecord`.
 
 ## `components/bulk-import-modal.js` (`window.KlassKitBulkImport`)
