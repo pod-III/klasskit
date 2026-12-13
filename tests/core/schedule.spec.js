@@ -15,4 +15,26 @@ test.describe('My Schedule (my-space/schedule)', () => {
 
     errors.assertClean(expect);
   });
+
+  test('renders unified shell header, persists theme, and fits 1366x768 without overflow', async ({ page }) => {
+    const errors = trackErrors(page);
+    await setupTestEnv(page);
+    await page.setViewportSize({ width: 1366, height: 768 });
+
+    await page.goto('/apps/my-space/schedule/index.html', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.locator('#ms-shell-header')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('#day-columns')).toBeVisible();
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflow).toBe(false);
+
+    const wasDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+    await page.locator('#ms-theme-toggle').click();
+    await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(!wasDark);
+    const savedTheme = await page.evaluate(() => localStorage.getItem('theme_schedule'));
+    expect(savedTheme).toBe(!wasDark ? 'dark' : 'light');
+
+    errors.assertClean(expect, { console: true });
+  });
 });

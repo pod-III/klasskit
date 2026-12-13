@@ -67,7 +67,15 @@
       "ageRange": "Teacher",
       "featured": true,
       "active": true,
-      "pro": true
+      "pro": true,
+      "guide": {
+        "short": "A unified teacher command center connecting your Timetable, Lesson & Unit Prep, Class Rosters, and Priority Task List.",
+        "steps": [
+          "Review Today's Schedule, Lesson Prep readiness, My Classes, and urgent My Tasks from the live Dashboard.",
+          "Switch seamlessly between Dashboard, Schedule, Admin, Class, and Tasks via the unified top bar in any theme or viewport.",
+          "Manage your timetable in Schedule first so Admin Tracker and My Class automatically reflect all recurring sessions."
+        ]
+      }
     },
     {
       "id": "tracer-whiteboard",

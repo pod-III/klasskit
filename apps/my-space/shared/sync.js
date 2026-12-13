@@ -31,18 +31,19 @@
 
   // ── Sync badge state ─────────────────────────────────────────────
   const BADGE_STATES = {
-    synced: { icon: 'cloud', text: 'Synced', cls: 'bg-green/10 text-green  border-green/30' },
-    syncing: { icon: 'loader', text: 'Syncing…', cls: 'bg-orange/10 text-orange border-orange/30 animate-pulse' },
-    local: { icon: 'hard-drive', text: 'Local', cls: 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-[var(--border-primary)]' },
-    error: { icon: 'alert-triangle', text: 'Sync Error', cls: 'bg-pink/10 text-pink border-pink/30' },
+    synced: { icon: 'cloud', text: 'Synced', cls: 'bg-green/15 text-green-ink border-green/40' },
+    syncing: { icon: 'loader', text: 'Syncing…', cls: 'bg-orange/15 text-orange-ink border-orange/40 animate-pulse' },
+    saving: { icon: 'loader', text: 'Syncing…', cls: 'bg-orange/15 text-orange-ink border-orange/40 animate-pulse' },
+    local: { icon: 'hard-drive', text: 'Local', cls: 'bg-surface-muted text-ink-muted border-line' },
+    error: { icon: 'alert-triangle', text: 'Sync Error', cls: 'bg-pink/15 text-pink-ink border-pink/40' },
   };
 
   function setSyncBadge(state) {
     const badge = document.getElementById('sync-badge');
     if (!badge) return;
     const s = BADGE_STATES[state] || BADGE_STATES.local;
-    badge.className = `flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-[2px] text-xs font-extrabold uppercase tracking-widest ${s.cls}`;
-    badge.innerHTML = `<i data-lucide="${s.icon}" class="w-3 h-3"></i> ${s.text}`;
+    badge.className = `flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border-2 text-[10px] font-extrabold uppercase tracking-widest ${s.cls}`;
+    badge.innerHTML = `<i data-lucide="${s.icon}" class="w-3.5 h-3.5"></i> <span>${s.text}</span>`;
     if (window.lucide) lucide.createIcons({ root: badge });
   }
 
@@ -572,9 +573,21 @@
 
   // ── Recurrence Logic ─────────────────────────────────────────────
 
+  function parseDateLocal(dateInput) {
+    if (!dateInput) return new Date(NaN);
+    if (dateInput instanceof Date) return new Date(dateInput.getTime());
+    const str = String(dateInput).trim();
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+    if (match) {
+      return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    }
+    return new Date(str);
+  }
+
   function getDayString(date) {
     if (!date) return '';
-    const d = new Date(date);
+    const d = parseDateLocal(date);
+    if (Number.isNaN(d.getTime())) return '';
     const year = d.getFullYear();
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
@@ -585,7 +598,9 @@
     if (!event.recurrence || event.recurrence === 'none') return [];
     
     const occurrences = [];
-    const originalDate = new Date(event.date);
+    const originalDate = parseDateLocal(event.date);
+    if (Number.isNaN(originalDate.getTime())) return [];
+    originalDate.setHours(0, 0, 0, 0);
     
     // Cap repetition at 6 months from the original date
     const maxEndDate = new Date(originalDate);
@@ -851,95 +866,82 @@
     localStorage.setItem(migrationKey, 'true');
   }
 
-  // ── Toast helper (works in both tools) ───────────────────────────
+  // ── Toast helper (works across all My Space tools) ───────────────
+  function escapeTextHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
-  // ── Global Toast Helper ──────────────────────────────────────────
-  console.log('[Sync] Defining window.showToast');
   window.showToast = function (message, type = 'info') {
-    console.log(`[Toast] Calling toast: "${message}" (${type})`);
     try {
       let container = document.getElementById('toastContainer');
       if (!container) {
-        console.log('[Toast] Creating container');
         container = document.createElement('div');
         container.id = 'toastContainer';
-        container.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[200] flex flex-col gap-3 items-center pointer-events-none';
+        container.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[200] flex flex-col gap-2.5 items-center pointer-events-none px-4 max-w-md w-full';
         document.body.appendChild(container);
       }
 
       const types = {
-        info: { icon: 'info', color: 'bg-blue text-white' },
-        success: { icon: 'check-circle', color: 'bg-green text-white' },
-        warning: { icon: 'alert-triangle', color: 'bg-orange text-white' },
-        error: { icon: 'x-circle', color: 'bg-pink text-white' }
+        info: { icon: 'info', color: 'bg-blue text-on-blue' },
+        success: { icon: 'check-circle', color: 'bg-green text-on-green' },
+        warning: { icon: 'alert-triangle', color: 'bg-orange text-on-orange' },
+        error: { icon: 'x-circle', color: 'bg-pink text-on-pink' }
       };
       const config = types[type] || types.info;
-
-      // Enhanced prominent styling for warnings/errors
       const isCritical = type === 'error' || type === 'warning';
-      const shadowStyle = isCritical
-        ? 'shadow-[0_20px_50px_rgba(0,0,0,0.3)] border-dark'
-        : 'shadow-[4px_4px_0px_0px_rgba(0,0,0,0.1)]';
-      const sizeClasses = isCritical ? 'px-6 py-4 text-base scale-110' : 'px-4 py-3 text-sm';
 
       const toast = document.createElement('div');
-      toast.className = `${sizeClasses} rounded-[var(--radius-2xl)] font-bold flex items-center gap-4 transform transition-all duration-500 translate-y-10 opacity-0 ${config.color} border-[3px] ${shadowStyle} pointer-events-auto cursor-pointer`;
+      toast.setAttribute('role', isCritical ? 'alert' : 'status');
+      toast.className = `px-4 py-3 text-sm rounded-2xl border-3 border-line shadow-hard-md font-heading font-bold flex items-center gap-3 transform transition-all duration-300 translate-y-6 opacity-0 ${config.color} pointer-events-auto cursor-pointer max-w-full`;
 
-      // If critical, we might want to put it in its own centered container or just make it fixed
-      if (isCritical) {
-        toast.style.position = 'fixed';
-        toast.style.top = '50%';
-        toast.style.left = '50%';
-        toast.style.transform = 'translate(-50%, -50%) scale(0.5)';
-        toast.style.zIndex = '1000';
-      }
+      const iconEl = document.createElement('i');
+      iconEl.setAttribute('data-lucide', config.icon);
+      iconEl.className = 'w-5 h-5 flex-shrink-0';
 
-      toast.innerHTML = `
-        <i data-lucide="${config.icon}" class="${isCritical ? 'w-6 h-6' : 'w-5 h-5'}"></i>
-        <div class="flex flex-col">
-          <span>${message}</span>
-          ${isCritical ? '<span class="text-[10px] opacity-70 uppercase tracking-widest mt-1">Click to dismiss</span>' : ''}
-        </div>
-      `;
+      const msgWrap = document.createElement('div');
+      msgWrap.className = 'flex flex-col min-w-0';
+
+      const msgText = document.createElement('span');
+      msgText.className = 'leading-snug break-words';
+      msgText.textContent = String(message ?? '');
+      msgWrap.appendChild(msgText);
 
       if (isCritical) {
-        document.body.appendChild(toast);
-        toast.onclick = () => { toast.remove(); };
-      } else {
-        container.appendChild(toast);
+        const hint = document.createElement('span');
+        hint.className = 'text-[10px] opacity-80 uppercase tracking-widest mt-0.5 font-body font-extrabold';
+        hint.textContent = 'Click to dismiss';
+        msgWrap.appendChild(hint);
       }
+
+      toast.appendChild(iconEl);
+      toast.appendChild(msgWrap);
+      toast.onclick = () => toast.remove();
+
+      container.appendChild(toast);
       if (window.lucide) {
         lucide.createIcons({ root: toast });
-      } else {
-        console.warn('[Toast] Lucide not found, icons skipped');
       }
 
       setTimeout(() => {
-        if (isCritical) {
-          toast.style.transform = 'translate(-50%, -50%) scale(1)';
-          toast.style.opacity = '1';
-        } else {
-          toast.classList.remove('translate-y-10', 'opacity-0');
-          toast.classList.add('translate-y-0', 'opacity-100');
-        }
+        toast.classList.remove('translate-y-6', 'opacity-0');
+        toast.classList.add('translate-y-0', 'opacity-100');
       }, 10);
 
-      const duration = isCritical ? 6000 : 4000;
+      const duration = isCritical ? 6000 : 3800;
       setTimeout(() => {
         if (toast.parentElement) {
-          if (isCritical) {
-            toast.style.transform = 'translate(-50%, -50%) scale(0.5)';
-            toast.style.opacity = '0';
-          } else {
-            toast.classList.remove('translate-y-0', 'opacity-100');
-            toast.classList.add('translate-y-10', 'opacity-0');
-          }
-          setTimeout(() => toast.remove(), 500);
+          toast.classList.remove('translate-y-0', 'opacity-100');
+          toast.classList.add('translate-y-6', 'opacity-0');
+          setTimeout(() => toast.remove(), 350);
         }
       }, duration);
     } catch (err) {
       console.error('[Toast] Failed to show toast:', err);
-      // Fallback to alert if it's a critical warning/error
       if (type === 'error' || type === 'warning') {
         alert(`${type.toUpperCase()}: ${message}`);
       }
@@ -947,32 +949,43 @@
   };
 
   // ── Global Confirm Helper ──────────────────────────────────────────
-  window.showConfirm = function (message) {
+  window.showConfirm = function (message, options = {}) {
+    if (typeof window.showConfirmModal === 'function') {
+      return window.showConfirmModal(message, {
+        title: options.title || 'Confirm',
+        confirmText: options.confirmText || 'Confirm',
+        cancelText: options.cancelText || 'Cancel',
+        icon: options.icon || 'check-circle',
+        iconColor: options.iconColor || 'blue',
+      });
+    }
+
     return new Promise((resolve) => {
       const modalId = 'global-confirm-modal';
-      let modal = document.getElementById(modalId);
-      if (modal) modal.remove();
+      const existing = document.getElementById(modalId);
+      if (existing) existing.remove();
 
-      modal = document.createElement('div');
+      const modal = document.createElement('div');
       modal.id = modalId;
       modal.className = 'fixed inset-0 z-[1000] flex items-center justify-center p-4 animate-fade-in';
       modal.innerHTML = `
-        <div class="absolute inset-0 bg-dark/40 backdrop-blur-md"></div>
-        <div class="relative bg-white dark:bg-slate-900 border-[3px] border-dark dark:border-slate-700 rounded-[2rem] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] p-8 max-w-sm w-full animate-pop-in">
+        <div class="absolute inset-0 bg-oled/55 backdrop-blur-sm"></div>
+        <div class="relative bg-card text-ink border-3 border-line rounded-[2rem] shadow-hard-lg p-7 max-w-sm w-full animate-pop-in">
           <div class="mb-6">
             <div class="flex items-center gap-3 mb-2">
-              <i data-lucide="check-circle" class="w-6 h-6 text-blue"></i>
-              <h3 class="font-heading text-2xl font-bold text-dark dark:text-white uppercase tracking-tight">Confirm</h3>
+              <i data-lucide="check-circle" class="w-6 h-6 text-blue-ink"></i>
+              <h3 class="font-heading text-2xl font-bold text-ink uppercase tracking-tight">Confirm</h3>
             </div>
-            <p class="font-body font-semibold text-slate-600 dark:text-slate-400 leading-relaxed">${message}</p>
+            <p id="kk-confirm-msg" class="font-body font-semibold text-ink-muted leading-relaxed"></p>
           </div>
           <div class="flex gap-3">
-            <button id="confirm-cancel" class="btn-chunky flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-300 dark:border-slate-600">Cancel</button>
-            <button id="confirm-ok" class="btn-chunky flex-1 py-3 rounded-xl bg-blue text-white border-dark">Confirm</button>
+            <button id="confirm-cancel" type="button" class="btn-chunky flex-1 py-3 rounded-xl bg-surface-muted text-ink border-line">Cancel</button>
+            <button id="confirm-ok" type="button" class="btn-chunky flex-1 py-3 rounded-xl bg-blue text-on-blue border-line">Confirm</button>
           </div>
         </div>
       `;
 
+      modal.querySelector('#kk-confirm-msg').textContent = String(message ?? '');
       document.body.appendChild(modal);
       if (window.lucide) lucide.createIcons({ root: modal });
 
@@ -989,32 +1002,37 @@
 
   // ── Global Prompt Helper ──────────────────────────────────────────
   window.showPrompt = function (message, defaultValue = '') {
+    if (typeof window.quickPrompt === 'function') {
+      return window.quickPrompt(message, defaultValue);
+    }
+
     return new Promise((resolve) => {
       const modalId = 'global-prompt-modal';
-      let modal = document.getElementById(modalId);
-      if (modal) modal.remove();
+      const existing = document.getElementById(modalId);
+      if (existing) existing.remove();
 
-      modal = document.createElement('div');
+      const modal = document.createElement('div');
       modal.id = modalId;
       modal.className = 'fixed inset-0 z-[1000] flex items-center justify-center p-4 animate-fade-in';
       modal.innerHTML = `
-        <div class="absolute inset-0 bg-dark/40 backdrop-blur-md"></div>
-        <div class="relative bg-white dark:bg-slate-900 border-[3px] border-dark dark:border-slate-700 rounded-[2rem] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] p-8 max-w-sm w-full animate-pop-in">
+        <div class="absolute inset-0 bg-oled/55 backdrop-blur-sm"></div>
+        <div class="relative bg-card text-ink border-3 border-line rounded-[2rem] shadow-hard-lg p-7 max-w-sm w-full animate-pop-in">
           <div class="mb-6">
             <div class="flex items-center gap-3 mb-2">
-              <i data-lucide="help-circle" class="w-6 h-6 text-orange"></i>
-              <h3 class="font-heading text-2xl font-bold text-dark dark:text-white uppercase tracking-tight">Input Needed</h3>
+              <i data-lucide="help-circle" class="w-6 h-6 text-orange-ink"></i>
+              <h3 class="font-heading text-2xl font-bold text-ink uppercase tracking-tight">Input Needed</h3>
             </div>
-            <p class="font-body font-semibold text-slate-600 dark:text-slate-400 mb-4">${message}</p>
-            <input type="text" id="prompt-input" value="${defaultValue}" class="w-full px-4 py-3 rounded-xl border-[3px] border-dark dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white font-bold focus:outline-none focus:border-blue transition-colors" autofocus>
+            <p id="kk-prompt-msg" class="font-body font-semibold text-ink-muted mb-4"></p>
+            <input type="text" id="prompt-input" value="${escapeTextHtml(defaultValue)}" class="w-full px-4 py-3 rounded-xl border-3 border-line bg-surface-muted text-ink font-bold focus:outline-none focus:border-blue transition-colors">
           </div>
           <div class="flex gap-3">
-            <button id="prompt-cancel" class="btn-chunky flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-300 dark:border-slate-600">Cancel</button>
-            <button id="prompt-ok" class="btn-chunky flex-1 py-3 rounded-xl bg-blue text-white border-dark">Done</button>
+            <button id="prompt-cancel" type="button" class="btn-chunky flex-1 py-3 rounded-xl bg-surface-muted text-ink border-line">Cancel</button>
+            <button id="prompt-ok" type="button" class="btn-chunky flex-1 py-3 rounded-xl bg-blue text-on-blue border-line">Done</button>
           </div>
         </div>
       `;
 
+      modal.querySelector('#kk-prompt-msg').textContent = String(message ?? '');
       document.body.appendChild(modal);
       if (window.lucide) lucide.createIcons({ root: modal });
 

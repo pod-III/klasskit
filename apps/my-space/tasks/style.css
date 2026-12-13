@@ -1,56 +1,66 @@
 /* ============================================
-   TASKS STYLES — Unified with KlassKit Design
+   TASKS STYLES — Semantic 10-Theme Soft Brutalism
    ============================================ */
-
-* {
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
 
 /* ---------- Panels / Cards ---------- */
 .task-panel {
   background: var(--surface-card);
-  border: var(--border-width-thick) solid var(--border-primary);
-  border-radius: var(--radius-2xl);
+  border: var(--border-width-thick, 3px) solid var(--border-primary);
+  border-radius: var(--radius-xl, 1.5rem);
   box-shadow: var(--shadow-md);
-  padding: 1.5rem;
+  padding: 1.25rem 1.35rem;
 }
 
 /* ---------- Category Tabs ---------- */
 .category-tab {
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--transition-fast, 0.15s), background-color var(--transition-fast, 0.15s), box-shadow var(--transition-fast, 0.15s);
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.625rem 1.25rem;
-  border-radius: var(--radius-lg);
+  gap: 0.45rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md, 0.75rem);
   font-family: 'Fredoka', sans-serif;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   background: var(--surface-card);
-  border: var(--border-width-medium) solid var(--border-primary);
+  border: var(--border-width-medium, 2px) solid var(--border-primary);
   color: var(--text-secondary);
   box-shadow: var(--shadow-sm);
 }
 
 .category-tab:hover:not(.active) {
   background: var(--bg-tertiary);
+  color: var(--text-primary);
 }
 
 .category-tab.active {
   background: var(--color-blue);
-  color: white;
+  color: var(--on-blue);
   border-color: var(--border-primary);
   transform: translateY(-2px);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
 }
 
-.dark .category-tab.active {
-  box-shadow: 2px 2px 0px #94a3b8;
+.category-tab-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  line-height: 1;
+  opacity: 0.75;
+  transition: opacity 0.15s, background-color 0.15s;
+}
+
+.category-tab-delete:hover {
+  opacity: 1;
+  background: rgb(var(--ink-rgb) / 0.16);
 }
 
 /* ---------- Priority Buttons ---------- */
@@ -58,27 +68,28 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.625rem;
-  border-radius: var(--radius-lg);
+  padding: 0.55rem 0.5rem;
+  border-radius: var(--radius-md, 0.75rem);
   font-family: 'Fredoka', sans-serif;
-  font-weight: 800;
-  font-size: 0.625rem;
+  font-weight: 700;
+  font-size: 0.6875rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   cursor: pointer;
   transition: all 0.15s;
   background: var(--surface-card);
-  border: var(--border-width-medium) solid var(--border-primary);
+  border: var(--border-width-medium, 2px) solid var(--border-primary);
   color: var(--text-secondary);
 }
 
-.prio-btn:hover:not(.active) {
+.prio-btn:hover:not(.active-low):not(.active-medium):not(.active-high) {
   background: var(--bg-tertiary);
+  color: var(--text-primary);
 }
 
 .prio-btn.active-low {
   background: var(--color-blue);
-  color: white;
+  color: var(--on-blue);
   border-color: var(--border-primary);
   transform: translateY(-2px);
   box-shadow: var(--shadow-sm);
@@ -86,7 +97,7 @@
 
 .prio-btn.active-medium {
   background: var(--color-orange);
-  color: white;
+  color: var(--on-orange);
   border-color: var(--border-primary);
   transform: translateY(-2px);
   box-shadow: var(--shadow-sm);
@@ -94,114 +105,67 @@
 
 .prio-btn.active-high {
   background: var(--color-pink);
-  color: white;
+  color: var(--on-pink);
   border-color: var(--border-primary);
   transform: translateY(-2px);
   box-shadow: var(--shadow-sm);
 }
 
-.dark .prio-btn.active-low,
-.dark .prio-btn.active-medium,
-.dark .prio-btn.active-high {
-  border-color: #94a3b8;
-  box-shadow: 2px 2px 0px #94a3b8;
-}
-
 /* ---------- Time Filter Buttons ---------- */
 .time-filter-btn {
-  padding: 0.5rem 1rem;
-  border-radius: var(--radius-lg);
+  padding: 0.45rem 0.875rem;
+  border-radius: var(--radius-md, 0.75rem);
   font-family: 'Fredoka', sans-serif;
-  font-weight: 800;
-  font-size: 0.625rem;
+  font-weight: 700;
+  font-size: 0.6875rem;
   text-transform: uppercase;
+  letter-spacing: 0.04em;
   cursor: pointer;
   transition: all 0.15s;
   background: transparent;
   color: var(--text-secondary);
-  border: none;
+  border: 2px solid transparent;
 }
 
-.time-filter-btn:hover:not(.active) {
-  background: var(--bg-tertiary);
+.time-filter-btn:hover:not(.is-active) {
+  background: var(--surface-card);
+  color: var(--text-primary);
+}
+
+.time-filter-btn.is-active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-color: var(--border-primary);
+  box-shadow: var(--shadow-sm);
 }
 
 /* ---------- Todo Cards ---------- */
 .todo-card {
   position: relative;
-  z-index: 1;
   background: var(--surface-card);
-  border: var(--border-width-thick) solid var(--border-primary);
-  border-radius: var(--radius-xl);
+  border: var(--border-width-thick, 3px) solid var(--border-primary);
+  border-radius: var(--radius-xl, 1.5rem);
   box-shadow: var(--shadow-sm);
-  transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--transition-fast, 0.15s), box-shadow var(--transition-fast, 0.15s);
 }
 
 .todo-card:hover {
-  z-index: 2;
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   box-shadow: var(--shadow-md);
-}
-
-html {
-  scroll-padding-top: 5rem;
-}
-
-/* ---------- Inputs ---------- */
-.input-chunky,
-.task-input {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  border: var(--border-width-medium) solid var(--border-primary);
-  border-radius: var(--radius-lg);
-  background: var(--surface-card);
-  color: var(--text-primary);
-  font-family: 'Nunito', sans-serif;
-  font-weight: 700;
-  font-size: 0.875rem;
-  transition: all 0.2s;
-}
-
-.input-chunky:focus,
-.task-input:focus {
-  outline: none;
-  border-color: var(--color-blue);
-  box-shadow: 0 0 0 3px rgba(30, 167, 253, 0.1);
-}
-
-.input-chunky::placeholder,
-.task-input::placeholder {
-  color: var(--text-tertiary);
 }
 
 /* ---------- Modal ---------- */
 .task-modal {
   background: var(--surface-card);
-  border: var(--border-width-thick) solid var(--border-primary);
-  border-radius: var(--radius-2xl);
+  border: var(--border-width-thick, 3px) solid var(--border-primary);
+  border-radius: var(--radius-xl, 1.5rem);
   box-shadow: var(--shadow-lg);
-}
-
-/* ---------- Empty State ---------- */
-.empty-state {
-  background: var(--surface-card);
-  border: var(--border-width-thick) dashed var(--border-secondary);
-  border-radius: var(--radius-2xl);
 }
 
 /* ---------- Deadline Badge ---------- */
 .deadline-badge {
+  font-family: 'JetBrains Mono', monospace;
   font-variant-numeric: tabular-nums;
-}
-
-/* ---------- Scrollbar Hide ---------- */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
 }
 
 /* ---------- Animations ---------- */
@@ -210,7 +174,6 @@ html {
     opacity: 0;
     transform: scale(0.95);
   }
-
   100% {
     opacity: 1;
     transform: scale(1);
@@ -218,5 +181,5 @@ html {
 }
 
 .animate-pop-in {
-  animation: pop-in 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  animation: pop-in 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }

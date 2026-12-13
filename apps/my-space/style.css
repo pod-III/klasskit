@@ -1,178 +1,136 @@
 /* ============================================
    DASHBOARD STYLES — My Space Landing Page
+   Pure Semantic Tokens + Soft Brutalism
    ============================================ */
-
-:root {
-  --widget-bg: var(--surface-card);
-  --widget-border: var(--border-primary);
-  --widget-radius: 2rem;
-  --widget-shadow: 6px 6px 0px 0px var(--shadow-color);
-}
-
-.dark {
-  --widget-bg: var(--surface-card);
-  --widget-border: var(--border-primary);
-  --widget-shadow: 4px 4px 0px 0px var(--shadow-color);
-}
-
-/* ---------- Dashboard Layout ---------- */
-body {
-  background-image: 
-    radial-gradient(circle at 2px 2px, rgba(0, 0, 0, 0.05) 1px, transparent 0);
-  background-size: 24px 24px;
-}
-
-.dark body {
-  background-image: 
-    radial-gradient(circle at 2px 2px, rgba(255, 255, 255, 0.03) 1px, transparent 0);
-}
 
 /* ---------- Widgets ---------- */
 .dashboard-widget {
-  background: var(--widget-bg);
-  border: 4px solid var(--widget-border);
-  border-radius: var(--widget-radius);
-  box-shadow: var(--widget-shadow);
-  padding: 1.5rem;
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.dashboard-widget:hover {
-  transform: translateY(-4px);
+  background: var(--surface-card);
+  border: var(--border-width-thick, 3px) solid var(--border-primary);
+  border-radius: var(--radius-xl, 1.5rem);
+  box-shadow: var(--shadow-md);
+  padding: 1.25rem 1.5rem;
+  transition: transform var(--transition-fast, 0.15s), box-shadow var(--transition-fast, 0.15s);
 }
 
 .widget-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1.5rem;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
 }
 
 .widget-title {
   font-family: 'Fredoka', sans-serif;
   font-weight: 700;
-  font-size: 1.25rem;
-  letter-spacing: -0.02em;
-}
-
-.widget-badge {
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  padding: 4px 10px;
-  border-radius: 12px;
-  border: 2px solid transparent;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
 }
 
 .widget-footer {
-  margin-top: 1.5rem;
-  padding-top: 1rem;
-  border-top: 2px dashed rgba(0, 0, 0, 0.05);
-}
-
-.dark .widget-footer {
-  border-top-color: rgba(255, 255, 255, 0.05);
+  margin-top: 1.25rem;
+  padding-top: 0.875rem;
+  border-top: 2px dashed var(--border-secondary);
 }
 
 /* ---------- Shortcut Cards ---------- */
 .dashboard-shortcut-card {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  padding: 1.5rem;
-  background: white;
-  border: 3px solid var(--widget-border);
-  border-radius: 1.5rem;
-  box-shadow: 4px 4px 0px 0px var(--widget-border);
-  transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.dark .dashboard-shortcut-card {
-  background: #1e293b;
-  border-color: #334155;
-  box-shadow: 4px 4px 0px 0px #334155;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.875rem;
+  padding: 1rem 1.125rem;
+  background: var(--surface-card);
+  border: var(--border-width-thick, 3px) solid var(--border-primary);
+  border-radius: var(--radius-xl, 1.5rem);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transition: transform var(--transition-fast, 0.15s), box-shadow var(--transition-fast, 0.15s);
 }
 
 .dashboard-shortcut-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 8px 8px 0px 0px var(--widget-border);
-}
-
-.dark .dashboard-shortcut-card:hover {
-  box-shadow: 6px 6px 0px 0px #334155;
+  transform: translate(-2px, -3px);
+  box-shadow: var(--shadow-lg);
 }
 
 .dashboard-shortcut-card:active {
-  transform: translateY(2px);
-  box-shadow: 2px 2px 0px 0px var(--widget-border);
+  transform: translate(2px, 2px);
+  box-shadow: var(--shadow-sm);
 }
 
 .shortcut-icon {
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 1.25rem;
-  border: 3px solid var(--widget-border);
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.875rem;
+  border: var(--border-width-medium, 2px) solid var(--border-primary);
+  box-shadow: var(--shadow-sm);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-/* ---------- Content Items ---------- */
+/* ---------- Schedule Items ---------- */
 .schedule-item {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 1rem;
-  border-radius: 1.25rem;
-  border: 2px solid transparent;
-  background: rgba(0, 0, 0, 0.02);
-  transition: all 0.2s;
-  margin-bottom: 0.75rem;
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-lg, 1rem);
+  border: var(--border-width-medium, 2px) solid var(--border-secondary);
+  background: var(--bg-tertiary);
+  transition: transform var(--transition-fast, 0.15s), border-color var(--transition-fast, 0.15s), background-color var(--transition-fast, 0.15s), box-shadow var(--transition-fast, 0.15s);
+  margin-bottom: 0.625rem;
 }
 
-.dark .schedule-item {
-  background: rgba(255, 255, 255, 0.02);
+.schedule-item:last-child {
+  margin-bottom: 0;
 }
 
 .schedule-item:hover {
-  background: white;
-  border-color: rgba(0, 0, 0, 0.1);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  background: var(--surface-card);
+  border-color: var(--border-primary);
+  box-shadow: var(--shadow-sm);
 }
 
-.dark .schedule-item:hover {
-  background: #1e293b;
-  border-color: #334155;
+.schedule-item.is-now {
+  background: var(--surface-card);
+  border-color: var(--color-blue);
+  box-shadow: var(--shadow-sm);
 }
 
 .time-slot {
-  font-family: 'Nunito', sans-serif;
-  font-weight: 800;
-  font-size: 0.75rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 0.72rem;
   text-align: right;
-  min-width: 70px;
-  color: #64748b;
+  min-width: 72px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
 }
 
 .class-info {
   flex: 1;
+  min-width: 0;
 }
 
 .class-name {
-  font-weight: 800;
-  font-size: 0.9375rem;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--text-primary);
 }
 
 .class-meta {
-  font-size: 11px;
+  font-size: 0.7rem;
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--text-secondary);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.4rem;
+  margin-top: 0.125rem;
 }
 
 /* ---------- Tasks ---------- */
@@ -180,54 +138,51 @@ body {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.875rem 1rem;
-  border-radius: 1rem;
-  background: white;
-  border: 2px solid #f1f5f9;
-  transition: all 0.2s;
-}
-
-.dark .dashboard-task-item {
-  background: #0f172a;
-  border-color: #1e293b;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--radius-lg, 1rem);
+  background: var(--surface-card);
+  border: var(--border-width-medium, 2px) solid var(--border-secondary);
+  transition: transform var(--transition-fast, 0.15s), border-color var(--transition-fast, 0.15s), box-shadow var(--transition-fast, 0.15s);
 }
 
 .dashboard-task-item:hover {
-  border-color: #ff4785;
-  transform: translateX(4px);
+  border-color: var(--border-primary);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
 }
 
-.task-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+.dash-task-check {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.5rem;
+  border: var(--border-width-medium, 2px) solid var(--border-primary);
+  background: var(--bg-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color var(--transition-fast, 0.15s), transform var(--transition-fast, 0.15s);
 }
 
-.task-text {
-  flex: 1;
-  font-size: 0.875rem;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.task-prio {
-  font-size: 9px;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 2px 6px;
-  border-radius: 6px;
+.dash-task-check:hover {
+  background: var(--color-green);
+  color: var(--on-green);
+  transform: scale(1.06);
 }
 
 /* ---------- Animations ---------- */
 @keyframes pop-in {
-  0% { opacity: 0; transform: scale(0.95) translateY(10px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
+  0% {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 .animate-pop-in {
-  animation: pop-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+  animation: pop-in 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
 }

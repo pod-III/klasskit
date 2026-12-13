@@ -2,11 +2,7 @@
    DASHBOARD SCRIPT — My Space Landing Page
    ============================================ */
 
-/**
- * Global application state representing data loaded from localStorage.
- */
 const State = {
-  isPro: false,
   schedule: [],
   tasks: [],
   admin: {},
@@ -14,16 +10,7 @@ const State = {
   redDays: []
 };
 
-/**
- * Utility for safe local storage operations.
- */
 const StorageUtil = {
-  /**
-   * Safely loads and parses JSON from local storage.
-   * @param {string} key - The local storage key.
-   * @param {*} fallback - Fallback value if the key is missing or parsing fails.
-   * @returns {*} The parsed data or fallback.
-   */
   load(key, fallback = null) {
     try {
       const data = localStorage.getItem(key);
@@ -35,272 +22,366 @@ const StorageUtil = {
   }
 };
 
-/**
- * Initializes the dashboard, loads data, and triggers initial rendering.
- */
-async function init() {
-  await requireAuth();
-  checkPro();
-  loadData();
-  renderAll();
-  updateProVisibility();
-  lucide.createIcons();
-  
-  // Update the current date display in the widget header
+function updateDateLabel() {
   const dateEl = document.getElementById('widget-date');
   if (dateEl) {
     const now = new Date();
-    dateEl.textContent = now.toLocaleDateString('en-US', { 
-      month: 'long', day: 'numeric', year: 'numeric' 
+    dateEl.textContent = now.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
     });
   }
 }
 
-/**
- * Validates whether the current user has Pro or Admin privileges.
- */
-function checkPro() {
-  // Check for pro status from the parent window if nested in an iframe
-  if (window.parent && window.parent.State) {
-    State.isPro = window.parent.State.isPro();
-  } else {
-    // Fallback/Sandbox check based on local storage profile
-    const user = StorageUtil.load('kk_user_profile', {});
-    State.isPro = user.role === 'pro' || user.role === 'admin';
+async function init() {
+  MySpaceShell.init({
+    appId: 'myspace-home',
+    title: 'My Space Dashboard',
+    subtitle: 'Your Personal Teaching Hub',
+    icon: 'layout-dashboard',
+    accent: 'blue',
+    themeKey: 'theme_myspace-home'
+  });
+
+  updateDateLabel();
+  await requirePro();
+
+  loadData();
+  renderAll();
+
+  window._syncRerender = () => {
+    loadData();
+    renderAll();
+  };
+
+  if (window.Sync && Sync.isCloudMode()) {
+    try {
+      const user = await getUser();
+      if (user && !user.is_sandbox) {
+        await Sync.handleFirstCloudLogin(user.id);
+      } else {
+        Sync.setSyncBadge('local');
+      }
+    } catch (err) {
+      console.error('[MySpace] Cloud init failed:', err);
+      Sync.setSyncBadge('error');
+    }
+  } else if (window.Sync) {
+    Sync.setSyncBadge('local');
   }
 }
 
-/**
- * Hides pro-only dashboard elements for non-pro users.
- */
-function updateProVisibility() {
-  const classBtn = document.getElementById('class-shortcut-btn');
-  if (classBtn) classBtn.style.display = State.isPro ? '' : 'none';
-
-  const classWidget = document.getElementById('class-widget');
-  if (classWidget) classWidget.style.display = State.isPro ? '' : 'none';
-}
-
-/**
- * Loads all required widget data from local storage into the State object.
- */
 function loadData() {
-  // 1. Load the raw schedule events
   const masters = StorageUtil.load('schedule_events', []);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const promoted = StorageUtil.load('schedule_promoted_instances', []);
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const todayEnd = new Date(todayStart);
+  todayEnd.setHours(23, 59, 59, 999);
+  const todayStr = MySpaceShell.getDayStr(todayStart);
 
-  // 2. Compute the full schedule including generated recurrences
-  let allEvents = [...masters];
-  masters.forEach(m => {
-    if (m.recurrence && m.recurrence !== 'none') {
-      allEvents.push(...generateBasicRecurrences(m, today));
+  const eventMap = new Map();
+
+  // Add masters scheduled for today
+  masters.forEach((m) => {
+    if (m.date === todayStr) {
+      eventMap.set(m.id, m);
+    }
+    if (m.recurrence && m.recurrence !== 'none' && window.Sync) {
+      const clones = Sync.generateRecurrences(m, todayStart, todayEnd);
+      clones.forEach((c) => eventMap.set(c.id, c));
     }
   });
-  State.schedule = allEvents;
 
-  // 3. Load other dependencies
+  // Overlay promoted instances targeting today (e.g., rescheduled to today or edited)
+  promoted.forEach((p) => {
+    if (p.date === todayStr) {
+      eventMap.set(p.id, p);
+    } else if (eventMap.has(p.id)) {
+      // Promoted instance moved off today
+      eventMap.delete(p.id);
+    }
+  });
+
+  State.schedule = Array.from(eventMap.values());
   State.redDays = StorageUtil.load('schedule_red_days', []);
   State.tasks = StorageUtil.load('klasskit_tasks', []);
   State.admin = StorageUtil.load('schedule_class_admin', {});
   State.classData = StorageUtil.load('prog_my-class', {});
 }
 
-/**
- * Generates recurrence events for a given master event, constrained to 'today'.
- * @param {Object} m - The master event object.
- * @param {Date} today - Today's date reference.
- * @returns {Array} An array of generated recurrence events.
- */
-function generateBasicRecurrences(m, today) {
-  const mDate = new Date(m.date + 'T00:00:00');
-  
-  // Ignore masters that originate in the future
-  if (mDate > today) return [];
-
-  const todayStr = getDayStr(today);
-  
-  // Ignore recurrences if the master itself is scheduled for today
-  if (m.date === todayStr) return [];
-
-  const isWeeklyMatch = m.recurrence === 'weekly' && mDate.getDay() === today.getDay();
-  const isDailyMatch = m.recurrence === 'daily';
-  
-  // Custom days check
-  let isCustomMatch = false;
-  if (m.recurrence === 'custom-days' && m.recurrenceDays) {
-    const day = today.getDay();
-    const dayIndex = day === 0 ? 6 : day - 1; // Align to Mon=0, Sun=6
-    isCustomMatch = m.recurrenceDays.includes(dayIndex);
-  }
-  
-  // Return a cloned event marked as a recurrence if any rule matches
-  if (isWeeklyMatch || isDailyMatch || isCustomMatch) {
-    return [{ ...m, date: todayStr, isRecurrence: true }];
-  }
-
-  return [];
-}
-
-/**
- * Helper to get a 'YYYY-MM-DD' formatted date string.
- */
-function getDayStr(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-/**
- * Triggers re-rendering of all dashboard widgets.
- */
 function renderAll() {
   renderSchedule();
   renderTasks();
   renderAdmin();
   renderClass();
+  updateShortcutCounts();
 }
 
-/**
- * Renders the daily schedule widget.
- */
+function getCurrentMinutes() {
+  const now = new Date();
+  return now.getHours() * 60 + now.getMinutes();
+}
+
+function toMinutes(timeStr) {
+  if (!timeStr || !timeStr.includes(':')) return -1;
+  const [h, m] = timeStr.split(':').map(Number);
+  return h * 60 + m;
+}
+
 function renderSchedule() {
   const container = document.getElementById('schedule-widget-content');
+  const noteEl = document.getElementById('schedule-summary-note');
   if (!container) return;
 
-  const todayStr = getDayStr(new Date());
+  const todayStr = MySpaceShell.getDayStr(new Date());
   const isRedDay = State.redDays.includes(todayStr);
 
-  // Filter events to today and ignore recurrences on red (holiday) days
   const todayEvents = State.schedule
-    .filter(e => e.date === todayStr)
-    .filter(e => !(isRedDay && e.isRecurrence))
-    .sort((a, b) => a.startTime.localeCompare(b.startTime));
+    .filter((e) => e.date === todayStr)
+    .filter((e) => !(isRedDay && e.isRecurrence))
+    .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+
+  const nowMins = getCurrentMinutes();
+  let nextFound = false;
+
+  if (noteEl) {
+    if (isRedDay) {
+      noteEl.textContent = 'Marked as Day Off / Holiday';
+    } else if (todayEvents.length === 0) {
+      noteEl.textContent = 'No sessions scheduled today';
+    } else {
+      noteEl.textContent = `${todayEvents.length} session${todayEvents.length !== 1 ? 's' : ''} today`;
+    }
+  }
 
   if (todayEvents.length === 0) {
     container.innerHTML = `
-      <div class="flex flex-col items-center justify-center h-full py-12 text-slate-400">
-        <i data-lucide="calendar-x" class="w-12 h-12 mb-4 opacity-20"></i>
-        <p class="font-bold text-sm uppercase tracking-widest">${isRedDay ? 'Holiday / Off Day' : 'No classes scheduled'}</p>
-        <p class="text-[10px] font-bold mt-1">Enjoy your free time!</p>
+      <div class="ms-empty-state flex flex-col items-center justify-center py-10 px-6 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-orange/15 border-2 border-orange/35 text-orange-ink flex items-center justify-center mb-3">
+          <i data-lucide="${isRedDay ? 'palmtree' : 'calendar-x'}" class="w-6 h-6"></i>
+        </div>
+        <p class="font-heading font-bold text-sm uppercase tracking-wider text-ink">
+          ${isRedDay ? 'Holiday / Off Day' : 'No classes scheduled today'}
+        </p>
+        <p class="text-xs font-semibold text-ink-muted mt-1">
+          ${isRedDay ? 'Recurring sessions are paused for this date.' : 'Add sessions in My Schedule to see your daily timeline.'}
+        </p>
       </div>
     `;
   } else {
-    container.innerHTML = todayEvents.map(evt => `
-      <div class="schedule-item group">
-        <div class="time-slot">
-          <div class="text-[11px]">${formatTime(evt.startTime)}</div>
-          <div class="opacity-40 text-[9px] uppercase">${formatTime(evt.endTime)}</div>
-        </div>
-        <div class="w-1 self-stretch rounded-full" style="background-color: ${evt.color}"></div>
-        <div class="class-info">
-          <div class="class-name" style="color: ${evt.color}">${evt.name}</div>
-          <div class="class-meta">
-            <span class="flex items-center gap-1"><i data-lucide="map-pin" class="w-2.5 h-2.5"></i> ${evt.room || 'No Room'}</span>
-            <span class="opacity-50">•</span>
-            <span class="flex items-center gap-1 uppercase">${evt.typeId || 'class'}</span>
+    container.innerHTML = todayEvents.map((evt) => {
+      const startM = toMinutes(evt.startTime);
+      const endM = toMinutes(evt.endTime);
+      const isNow = startM !== -1 && endM !== -1 && nowMins >= startM && nowMins < endM;
+      const isNext = !isNow && !nextFound && startM > nowMins;
+      if (isNext) nextFound = true;
+
+      const color = /^#[0-9a-fA-F]{3,8}$/.test(evt.color || '') ? evt.color : 'var(--color-blue)';
+      const safeName = MySpaceShell.escapeHtml(evt.name || 'Untitled');
+      const safeRoom = MySpaceShell.escapeHtml(evt.room || 'No Room');
+      const safeType = MySpaceShell.escapeHtml(evt.typeId || 'class');
+      const safeCovered = evt.coveredBy ? MySpaceShell.escapeHtml(evt.coveredBy) : '';
+
+      let statusPill = '';
+      if (safeCovered) {
+        statusPill = `<span class="px-2 py-0.5 rounded-md bg-orange/15 text-orange-ink border border-orange/35 text-[10px] font-extrabold uppercase">Covered: ${safeCovered}</span>`;
+      } else if (isNow) {
+        statusPill = '<span class="px-2 py-0.5 rounded-md bg-blue text-on-blue text-[10px] font-extrabold uppercase">Now</span>';
+      } else if (isNext) {
+        statusPill = '<span class="px-2 py-0.5 rounded-md bg-green/15 text-green-ink border border-green/35 text-[10px] font-extrabold uppercase">Next Up</span>';
+      }
+
+      return `
+        <div class="schedule-item group ${isNow ? 'is-now' : ''} ${safeCovered ? 'opacity-70' : ''}">
+          <div class="time-slot">
+            <div>${MySpaceShell.escapeHtml(formatTime(evt.startTime))}</div>
+            <div class="text-[10px] text-ink-muted font-semibold">${MySpaceShell.escapeHtml(formatTime(evt.endTime))}</div>
           </div>
+          <div class="w-1.5 self-stretch rounded-full flex-shrink-0" style="background-color: ${color}"></div>
+          <div class="class-info">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="class-name truncate">${safeName}</span>
+              ${statusPill}
+            </div>
+            <div class="class-meta">
+              <span class="inline-flex items-center gap-1">
+                <i data-lucide="map-pin" class="w-3 h-3"></i>
+                ${safeRoom}
+              </span>
+              <span aria-hidden="true">•</span>
+              <span class="uppercase tracking-wider">${safeType}</span>
+            </div>
+          </div>
+          <button type="button" onclick="MySpaceShell.navigate('schedule')"
+            class="ms-icon-btn w-8 h-8 opacity-75 group-hover:opacity-100"
+            title="View in Schedule" aria-label="View in Schedule">
+            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+          </button>
         </div>
-        <button onclick="window.parent.MySpace.loadApp('schedule')" class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 opacity-0 group-hover:opacity-100 transition-opacity">
-          <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-400"></i>
-        </button>
-      </div>
-    `).join('');
+      `;
+    }).join('');
   }
-  
-  lucide.createIcons({ root: container });
+
+  if (window.lucide) lucide.createIcons({ root: container });
 }
 
-/**
- * Renders the top priority tasks widget.
- */
+function toggleDashboardTask(taskId) {
+  let updated = false;
+  State.tasks = State.tasks.map((t) => {
+    if (String(t.id) === String(taskId)) {
+      updated = true;
+      return { ...t, completed: !t.completed };
+    }
+    return t;
+  });
+
+  if (!updated) return;
+  localStorage.setItem('klasskit_tasks', JSON.stringify(State.tasks));
+
+  if (window.Sync && Sync.isCloudMode()) {
+    Sync.fireCloudSave(async (userId) => {
+      await Sync.cloudSaveTasks(userId, State.tasks);
+    });
+  }
+
+  renderTasks();
+  updateShortcutCounts();
+}
+
 function renderTasks() {
   const container = document.getElementById('tasks-widget-content');
   if (!container) return;
 
   const prioOrder = { high: 0, medium: 1, low: 2 };
-  
-  // Get top 5 uncompleted tasks, sorted by priority (high > medium > low)
   const incompleteTasks = State.tasks
-    .filter(t => !t.completed)
+    .filter((t) => !t.completed)
     .sort((a, b) => (prioOrder[a.priority] ?? 2) - (prioOrder[b.priority] ?? 2))
     .slice(0, 5);
 
   if (incompleteTasks.length === 0) {
     container.innerHTML = `
-      <div class="flex flex-col items-center justify-center py-8 text-slate-400 border-2 border-dashed border-slate-100 dark:border-slate-800 rounded-2xl">
-        <i data-lucide="check-circle-2" class="w-8 h-8 mb-2 text-green opacity-40"></i>
-        <p class="font-bold text-[10px] uppercase tracking-widest">All caught up!</p>
+      <div class="ms-empty-state flex flex-col items-center justify-center py-8 px-4 text-center">
+        <div class="w-10 h-10 rounded-xl bg-green/15 border-2 border-green/35 text-green-ink flex items-center justify-center mb-2">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+        </div>
+        <p class="font-heading font-bold text-xs uppercase tracking-widest text-ink">All caught up!</p>
+        <p class="text-[11px] font-semibold text-ink-muted mt-1">No active personal tasks remaining.</p>
       </div>
     `;
   } else {
-    container.innerHTML = incompleteTasks.map(t => {
-      const colors = { high: 'bg-pink', medium: 'bg-orange', low: 'bg-blue' };
-      const textColors = { high: 'text-pink', medium: 'text-orange', low: 'text-blue' };
-      
-      const dotColor = colors[t.priority] || 'bg-slate-400';
-      const textColor = textColors[t.priority] || 'text-slate-400';
-      
+    const badgeStyles = {
+      high: 'bg-pink/15 text-pink-ink border-pink/35',
+      medium: 'bg-orange/15 text-orange-ink border-orange/35',
+      low: 'bg-blue/15 text-blue-ink border-blue/35'
+    };
+
+    container.innerHTML = incompleteTasks.map((t) => {
+      const prio = ['high', 'medium', 'low'].includes(t.priority) ? t.priority : 'low';
+      const safeText = MySpaceShell.escapeHtml(t.text || '');
+      const safeId = MySpaceShell.escapeAttr(t.id);
+
       return `
-        <div class="dashboard-task-item group cursor-pointer" onclick="window.parent.MySpace.loadApp('tasks')">
-          <div class="task-dot ${dotColor}"></div>
-          <div class="task-text text-dark dark:text-slate-200">${t.text}</div>
-          <div class="task-prio ${textColor} bg-opacity-10 ${dotColor.replace('bg-', 'bg-')} bg-clip-padding" style="background-color: transparent; border: 1px solid currentColor;">
-            ${t.priority}
-          </div>
+        <div class="dashboard-task-item">
+          <button type="button"
+            class="dash-task-check text-ink-muted"
+            data-dash-task-toggle="${safeId}"
+            title="Mark task complete"
+            aria-label="Mark task complete">
+            <i data-lucide="check" class="w-3.5 h-3.5 opacity-0 hover:opacity-100"></i>
+          </button>
+          <button type="button"
+            onclick="MySpaceShell.navigate('tasks')"
+            class="flex-1 min-w-0 text-left font-bold text-sm text-ink truncate hover:underline">
+            ${safeText}
+          </button>
+          <span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold uppercase tracking-wider flex-shrink-0 ${badgeStyles[prio]}">
+            ${MySpaceShell.escapeHtml(prio)}
+          </span>
         </div>
       `;
     }).join('');
+
+    container.querySelectorAll('[data-dash-task-toggle]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleDashboardTask(btn.getAttribute('data-dash-task-toggle'));
+      });
+    });
   }
+
+  if (window.lucide) lucide.createIcons({ root: container });
 }
 
-/**
- * Renders the admin tracker alert widget.
- */
 function renderAdmin() {
   const container = document.getElementById('admin-widget-content');
+  const badge = document.getElementById('admin-alert-badge');
   if (!container) return;
 
-  // Aggregate pending tasks per class
+  const todayStr = MySpaceShell.getDayStr(new Date());
   const alerts = Object.entries(State.admin)
     .map(([className, tasks]) => {
-      const pending = tasks.filter(t => !t.done).length;
-      return { name: className, pending };
+      const list = Array.isArray(tasks) ? tasks : [];
+      const pending = list.filter((t) => !t.done).length;
+      const overdue = list.filter((t) => !t.done && t.deadline && t.deadline < todayStr).length;
+      return { name: className, pending, overdue };
     })
-    .filter(a => a.pending > 0);
+    .filter((a) => a.pending > 0)
+    .sort((a, b) => b.overdue - a.overdue || b.pending - a.pending);
+
+  const totalPending = alerts.reduce((sum, a) => sum + a.pending, 0);
+  const totalOverdue = alerts.reduce((sum, a) => sum + a.overdue, 0);
+
+  if (badge) {
+    if (totalOverdue > 0) {
+      badge.className = 'ms-badge bg-pink text-on-pink';
+      badge.textContent = `${totalOverdue} Overdue`;
+    } else if (totalPending > 0) {
+      badge.className = 'ms-badge bg-orange/15 text-orange-ink border-orange/35';
+      badge.textContent = `${totalPending} Pending`;
+    } else {
+      badge.className = 'ms-badge bg-green/15 text-green-ink border-green/35';
+      badge.textContent = 'All Clear';
+    }
+  }
 
   if (alerts.length === 0) {
     container.innerHTML = `
-      <div class="flex items-center gap-4 p-4 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-800 text-slate-400">
-        <i data-lucide="check-circle-2" class="w-6 h-6 text-green"></i>
-        <p class="text-sm font-bold">All class planning is up to date!</p>
+      <div class="ms-empty-state flex items-center gap-3 p-4">
+        <div class="w-9 h-9 rounded-xl bg-green/15 border-2 border-green/35 text-green-ink flex items-center justify-center flex-shrink-0">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-sm font-extrabold text-ink">All class planning is up to date!</p>
+          <p class="text-xs font-semibold text-ink-muted">No pending admin checklists across your classes.</p>
+        </div>
       </div>
     `;
   } else {
-    // Show only the top 3 alerts to save space
-    container.innerHTML = alerts.slice(0, 3).map(a => `
-      <div class="flex items-center justify-between p-3 mb-2 rounded-xl bg-blue/5 border-2 border-blue/10 hover:border-blue/30 transition-colors cursor-pointer" onclick="window.parent.MySpace.loadApp('admin-tracker')">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-lg bg-blue text-white flex items-center justify-center">
+    container.innerHTML = alerts.slice(0, 4).map((a) => `
+      <button type="button" onclick="MySpaceShell.navigate('admin-tracker')"
+        class="w-full flex items-center justify-between p-3 rounded-xl bg-surface-muted border-2 border-line-muted hover:border-line transition-colors text-left">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl ${a.overdue > 0 ? 'bg-pink text-on-pink' : 'bg-blue text-on-blue'} border-2 border-line flex items-center justify-center flex-shrink-0 shadow-hard-xs">
             <i data-lucide="clipboard-list" class="w-4 h-4"></i>
           </div>
-          <div>
-            <div class="text-sm font-black text-slate-700 dark:text-slate-200">${a.name}</div>
-            <div class="text-[10px] font-bold text-blue uppercase tracking-tight">${a.pending} items pending</div>
+          <div class="min-w-0">
+            <div class="text-sm font-extrabold text-ink truncate">${MySpaceShell.escapeHtml(a.name)}</div>
+            <div class="text-[11px] font-bold ${a.overdue > 0 ? 'text-pink-ink' : 'text-blue-ink'} uppercase tracking-wider">
+              ${a.pending} pending${a.overdue > 0 ? ` • ${a.overdue} overdue` : ''}
+            </div>
           </div>
         </div>
-        <i data-lucide="chevron-right" class="w-4 h-4 text-blue"></i>
-      </div>
+        <i data-lucide="chevron-right" class="w-4 h-4 text-ink-muted flex-shrink-0"></i>
+      </button>
     `).join('');
-    
-    lucide.createIcons({ root: container });
   }
+
+  if (window.lucide) lucide.createIcons({ root: container });
 }
 
-/**
- * Renders the class insights widget.
- */
 function renderClass() {
   const container = document.getElementById('class-widget-content');
   if (!container) return;
@@ -308,33 +389,37 @@ function renderClass() {
   const classes = State.classData.classes || {};
   const classList = Object.keys(classes);
 
-  // Empty state if no classes are defined
   if (classList.length === 0) {
-     container.innerHTML = `
-      <div class="p-8 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border-2 border-dashed border-slate-200 dark:border-slate-700 text-center flex flex-col items-center gap-3">
-        <i data-lucide="users" class="w-8 h-8 text-slate-300"></i>
-        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-relaxed">No students tracked yet.<br>Start managing your classes!</p>
-        <button onclick="window.parent.MySpace.loadApp('my-class')" class="btn-chunky bg-green text-white text-[9px] px-4 py-1.5 rounded-lg mt-2 uppercase font-black">Open My Class</button>
+    container.innerHTML = `
+      <div class="ms-empty-state p-6 text-center flex flex-col items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-green/15 border-2 border-green/35 text-green-ink flex items-center justify-center">
+          <i data-lucide="users" class="w-5 h-5"></i>
+        </div>
+        <p class="text-xs font-extrabold text-ink-muted uppercase tracking-wider leading-relaxed">
+          No students tracked yet.<br>Open My Class to build your rosters.
+        </p>
+        <button type="button" onclick="MySpaceShell.navigate('my-class')"
+          class="btn-chunky bg-green text-on-green text-xs px-4 py-2 rounded-xl">
+          Open My Class
+        </button>
       </div>
-     `;
-     lucide.createIcons({ root: container });
-     return;
+    `;
+    if (window.lucide) lucide.createIcons({ root: container });
+    return;
   }
 
-  // Aggregate metrics across all classes
   let totalStudents = 0;
   let totalReflections = 0;
   let maxStars = -1;
   let topStudent = null;
 
-  classList.forEach(c => {
+  classList.forEach((c) => {
     const data = classes[c];
     const students = data.students || [];
-    
     totalStudents += students.length;
     totalReflections += data.reflections?.length || 0;
-    
-    students.forEach(s => {
+
+    students.forEach((s) => {
       const stars = s.stars || 0;
       if (stars > maxStars) {
         maxStars = stars;
@@ -343,100 +428,105 @@ function renderClass() {
     });
   });
 
-  // Construct UI with aggregated stats
+  const topLabel = topStudent ? MySpaceShell.escapeHtml(topStudent.nick || topStudent.name || '?') : '';
+  const topClass = topStudent ? MySpaceShell.escapeHtml(topStudent.className || '') : '';
+
   container.innerHTML = `
-    <div class="space-y-4">
+    <div class="space-y-3">
       <div class="grid grid-cols-2 gap-3">
-        <div class="p-4 rounded-2xl bg-blue/5 border-2 border-blue/10">
-          <div class="text-xl font-black text-blue">${totalStudents}</div>
-          <div class="text-[9px] font-bold text-slate-400 uppercase tracking-tight">Total Students</div>
+        <div class="p-3.5 rounded-2xl bg-blue/10 border-2 border-blue/30">
+          <div class="font-mono text-2xl font-bold text-blue-ink">${totalStudents}</div>
+          <div class="text-[10px] font-extrabold text-ink-muted uppercase tracking-wider mt-0.5">Total Students</div>
         </div>
-        <div class="p-4 rounded-2xl bg-pink/5 border-2 border-pink/10">
-          <div class="text-xl font-black text-pink">${totalReflections}</div>
-          <div class="text-[9px] font-bold text-slate-400 uppercase tracking-tight">Reflections</div>
+        <div class="p-3.5 rounded-2xl bg-pink/10 border-2 border-pink/30">
+          <div class="font-mono text-2xl font-bold text-pink-ink">${totalReflections}</div>
+          <div class="text-[10px] font-extrabold text-ink-muted uppercase tracking-wider mt-0.5">Reflections</div>
         </div>
       </div>
-      
+
       ${topStudent ? `
-        <div class="p-4 rounded-2xl bg-orange/5 border-2 border-orange/10 flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-orange text-white flex items-center justify-center font-black">
-              ${(topStudent.nick || topStudent.name).charAt(0)}
+        <div class="p-3.5 rounded-2xl bg-orange/10 border-2 border-orange/30 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-orange text-on-orange border-2 border-line flex items-center justify-center font-heading font-bold flex-shrink-0">
+              ${MySpaceShell.escapeHtml((topStudent.nick || topStudent.name || '?').charAt(0).toUpperCase())}
             </div>
-            <div>
-              <div class="text-xs font-black text-slate-700 dark:text-slate-200">${topStudent.nick || topStudent.name}</div>
-              <div class="text-[9px] font-bold text-orange uppercase tracking-tight">${topStudent.className}</div>
+            <div class="min-w-0">
+              <div class="text-sm font-extrabold text-ink truncate">${topLabel}</div>
+              <div class="text-[10px] font-bold text-orange-ink uppercase tracking-wider truncate">${topClass}</div>
             </div>
           </div>
-          <div class="text-right">
-            <div class="text-xs font-black text-orange flex items-center gap-1">
-              ${topStudent.stars || 0} <i data-lucide="star" class="w-3 h-3 fill-orange"></i>
+          <div class="text-right flex-shrink-0">
+            <div class="font-mono text-sm font-bold text-orange-ink flex items-center justify-end gap-1">
+              <span>${topStudent.stars || 0}</span>
+              <i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i>
             </div>
-            <div class="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Top Student</div>
+            <div class="text-[9px] font-extrabold text-ink-muted uppercase tracking-widest">Top Stars</div>
           </div>
         </div>
       ` : ''}
 
-      <div class="p-4 rounded-2xl bg-green/5 border-2 border-green/20 hover:border-green/40 transition-colors cursor-pointer group" onclick="window.parent.MySpace.loadApp('my-class')">
-        <div class="flex justify-between items-center mb-3">
-          <span class="text-xs font-black text-green uppercase tracking-widest">Recent Classes</span>
-          <i data-lucide="arrow-right" class="w-3 h-3 text-green group-hover:translate-x-1 transition-transform"></i>
+      <button type="button" onclick="MySpaceShell.navigate('my-class')"
+        class="w-full p-3.5 rounded-2xl bg-green/10 border-2 border-green/35 hover:border-line transition-colors text-left group">
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-xs font-extrabold text-green-ink uppercase tracking-wider">Active Classes</span>
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-green-ink group-hover:translate-x-1 transition-transform"></i>
         </div>
-        <div class="space-y-2">
-          ${classList.slice(0, 2).map(c => `
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-slate-600 dark:text-slate-400">${c}</span>
-              <span class="text-[10px] font-bold text-slate-400">${classes[c].students?.length || 0} Students</span>
+        <div class="space-y-1.5">
+          ${classList.slice(0, 3).map((c) => `
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-ink truncate pr-2">${MySpaceShell.escapeHtml(c)}</span>
+              <span class="font-mono text-[11px] font-bold text-ink-muted flex-shrink-0">${classes[c].students?.length || 0} students</span>
             </div>
           `).join('')}
         </div>
-      </div>
+      </button>
     </div>
   `;
-  
-  lucide.createIcons({ root: container });
+
+  if (window.lucide) lucide.createIcons({ root: container });
 }
 
-/**
- * Utility to format a 24-hour time string into AM/PM format.
- * @param {string} timeStr - "HH:MM" format.
- * @returns {string} Formatted time string, e.g. "2:30 PM".
- */
+function updateShortcutCounts() {
+  const todayStr = MySpaceShell.getDayStr(new Date());
+  const isRedDay = State.redDays.includes(todayStr);
+  const todayCount = State.schedule
+    .filter((e) => e.date === todayStr && !(isRedDay && e.isRecurrence))
+    .length;
+
+  const adminPending = Object.values(State.admin).reduce((sum, list) => {
+    return sum + (Array.isArray(list) ? list.filter((t) => !t.done).length : 0);
+  }, 0);
+
+  const classCount = Object.keys(State.classData.classes || {}).length;
+  const activeTasks = State.tasks.filter((t) => !t.completed).length;
+
+  const schedBadge = document.getElementById('shortcut-schedule-count');
+  const adminBadge = document.getElementById('shortcut-admin-count');
+  const classBadge = document.getElementById('shortcut-class-count');
+  const tasksBadge = document.getElementById('shortcut-tasks-count');
+
+  if (schedBadge) schedBadge.textContent = `${todayCount} today`;
+  if (adminBadge) adminBadge.textContent = `${adminPending} pending`;
+  if (classBadge) classBadge.textContent = `${classCount} class${classCount !== 1 ? 'es' : ''}`;
+  if (tasksBadge) tasksBadge.textContent = `${activeTasks} active`;
+}
+
 function formatTime(timeStr) {
   if (!timeStr) return '';
   const [h, m] = timeStr.split(':');
-  let hours = parseInt(h);
+  let hours = parseInt(h, 10);
   const ampm = hours >= 12 ? 'PM' : 'AM';
-  hours = hours % 12 || 12; // Handle 0 as 12
+  hours = hours % 12 || 12;
   return `${hours}:${m} ${ampm}`;
 }
 
-/**
- * Toggles dark mode manually and syncs with the parent iframe.
- */
 function toggleDarkMode() {
-  const isDark = document.documentElement.classList.toggle('dark');
-  localStorage.setItem("theme_myspace-home", isDark ? "dark" : "light");
-  
-  const icon = document.getElementById('darkModeIcon');
-  if (icon) {
-    icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
-    lucide.createIcons({ nodes: [icon] });
-  }
-  
-  // Sync the theme change with the parent hub window
-  if (window.parent && window.parent.Theme) {
-    const parentIsDark = window.parent.document.documentElement.classList.contains('dark');
-    if (isDark !== parentIsDark) window.parent.Theme.toggle();
-  }
+  return MySpaceShell.toggleDarkMode();
 }
 
-// Initial Bootstrap
 window.addEventListener('load', init);
 
-// Listen for storage events (allows widgets to update automatically if edited in another tab)
 window.addEventListener('storage', () => {
   loadData();
   renderAll();
-  updateProVisibility();
 });

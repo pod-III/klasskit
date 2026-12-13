@@ -87,7 +87,7 @@ const COLOR_PALETTE = [
   { id: 'green',  hex: '#00d063', label: 'Green' },
   { id: 'pink',   hex: '#ff4785', label: 'Pink' },
   { id: 'orange', hex: '#ff7e33', label: 'Orange' },
-  { id: 'purple', hex: '#ff4785', label: 'Purple' },
+  { id: 'purple', hex: '#7C4DFF', label: 'Purple' },
   { id: 'teal',   hex: '#14B8A6', label: 'Teal' },
   { id: 'red',    hex: '#EF4444', label: 'Red' },
   { id: 'yellow', hex: '#F59E0B', label: 'Amber' },
@@ -106,11 +106,11 @@ const RECURRENCE_OPTIONS = [
 
 // Used by Admin Tracker (not displayed in Schedule view)
 const LESSON_STATUSES = [
-  { id: 'not_ready', label: 'Not Ready', icon: 'x-circle',    color: '#ff4785' },
-  { id: 'draft',    label: 'Draft',     icon: 'edit-3',       color: '#94a3b8' },
-  { id: 'ready',    label: 'Ready',     icon: 'check-circle', color: '#1ea7fd' },
-  { id: 'taught',   label: 'Taught',    icon: 'users',        color: '#00d063' },
-  { id: 'reviewed', label: 'Reflected', icon: 'star',         color: '#ff7e33' }
+  { id: 'not_ready', label: 'Not Ready', icon: 'x-circle',     color: 'var(--color-pink)',   onColor: 'var(--on-pink)' },
+  { id: 'draft',     label: 'Draft',     icon: 'edit-3',       color: 'var(--bg-tertiary)',  onColor: 'var(--text-secondary)' },
+  { id: 'ready',     label: 'Ready',     icon: 'check-circle', color: 'var(--color-blue)',   onColor: 'var(--on-blue)' },
+  { id: 'taught',    label: 'Taught',    icon: 'users',        color: 'var(--color-green)',  onColor: 'var(--on-green)' },
+  { id: 'reviewed',  label: 'Reflected', icon: 'star',         color: 'var(--color-orange)', onColor: 'var(--on-orange)' }
 ];
 
 const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
