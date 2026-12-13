@@ -2077,10 +2077,10 @@
                 }
                 safeLocalSet(legacyDoneKey, '1');
 
-                const localIsPristine = !hasUnsavedChanges && (
+                const localIsPristine = !hasUnsavedChanges && !lastSavedSnapshot && (
                     typeof config.isWorkspacePristine === 'function'
                         ? Boolean(config.isWorkspacePristine(getWorkspaceSnapshot()))
-                        : !lastSavedSnapshot
+                        : true
                 );
                 if (localIsPristine && res.workspace && typeof res.workspace === 'object') {
                     if (typeof config.applyWorkspace === 'function') {
@@ -2304,10 +2304,10 @@
                 }
 
                 const localWs = getWorkspaceSnapshot();
-                const localPristine = !hasUnsavedChanges && (
+                const localPristine = !hasUnsavedChanges && !lastSavedSnapshot && (
                     typeof config.isWorkspacePristine === 'function'
                         ? Boolean(config.isWorkspacePristine(localWs))
-                        : !lastSavedSnapshot
+                        : true
                 );
                 const localWsTs = lastLocalSavedAt || parseTimestamp(lastSavedSnapshot?.updatedAt, 0);
                 const cloudWsTs = parseTimestamp(cloudWorkspace?.updatedAt || cloudMeta?.updated, 0);
