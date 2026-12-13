@@ -1,40 +1,19 @@
-/* Base Styles & Standard Variables (aligned with Card Maker) */
+/* Base Styles & Standard Variables (semantic 10-theme tokens) */
 :root {
-    --color-pink: #ff4785;
-    --color-orange: #ff7e33;
-    --color-green: #00d063;
-    --color-blue: #1ea7fd;
-    --color-dark: #1e293b;
-    --color-chalk: #f8fafc;
-
-    --border-primary: var(--color-dark);
-    --shadow-hard-sm: 2px 2px 0px 0px var(--border-primary);
-    --shadow-hard-md: 4px 4px 0px 0px var(--border-primary);
-    --shadow-hard-lg: 8px 8px 0px 0px var(--border-primary);
-
     --spine-width: 22mm;
 }
 
 body {
     font-family: "Nunito", sans-serif;
-    background-color: var(--color-chalk);
-    color: var(--color-dark);
-}
-
-.dark body {
-    background-color: #020617;
-    color: white;
-    --border-primary: #64748b;
-    --shadow-hard-sm: 2px 2px 0px 0px #000000;
-    --shadow-hard-md: 4px 4px 0px 0px #000000;
-    --shadow-hard-lg: 8px 8px 0px 0px #000000;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
 }
 
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-    outline: 3px solid #1ea7fd;
+    outline: 3px solid var(--color-blue);
     outline-offset: 2px;
 }
 
@@ -45,25 +24,25 @@ select:focus-visible {
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-    background: rgba(30, 41, 59, 0.05);
+    background: rgb(var(--bg-tertiary-rgb) / 0.5);
     border-radius: 4px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: var(--border-muted);
     border-radius: 4px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
+    background: var(--text-secondary);
 }
 
-/* Workspace Background (Graph Paper - matches Card Maker) */
+/* Workspace Background (Graph Paper) */
 .preview-area {
-    background-color: #f8fafc;
+    background-color: var(--bg-primary);
     background-image:
-        linear-gradient(rgba(30, 41, 59, 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(30, 41, 59, 0.05) 1px, transparent 1px);
+        linear-gradient(rgb(var(--border-primary-rgb, 30 41 59) / 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(var(--border-primary-rgb, 30 41 59) / 0.06) 1px, transparent 1px);
     background-size: 20px 20px;
     flex: 1;
     display: flex;
@@ -75,16 +54,9 @@ select:focus-visible {
     min-width: 0;
 }
 
-.dark .preview-area {
-    background-color: #020617;
-    background-image:
-        linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-}
-
 .sidebar {
     width: 100%;
-    background: rgba(255, 255, 255, 0.85);
+    background: rgb(var(--surface-card-rgb) / 0.9);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border-bottom: 4px solid var(--border-primary);
@@ -110,19 +82,61 @@ select:focus-visible {
     }
 }
 
-.dark .sidebar {
-    background: rgba(30, 41, 59, 0.85);
-}
-
 /* Glass Panel */
 .glass-panel {
-    background: rgba(255, 255, 255, 0.8);
+    background: rgb(var(--surface-card-rgb) / 0.88);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
 }
 
-.dark .glass-panel {
-    background: rgba(30, 41, 59, 0.85);
+/* Quick / Custom Mode Pill */
+#ws-qc-pill {
+    position: fixed;
+    top: 0.75rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 65;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    background: rgb(var(--surface-card-rgb) / 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 2px solid var(--border-primary);
+    border-radius: 1rem;
+    box-shadow: 4px 4px 0 var(--shadow-color);
+}
+
+.ws-qc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.375rem 0.9rem;
+    border-radius: 0.75rem;
+    font-family: "Fredoka", sans-serif;
+    font-weight: 700;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.ws-qc-btn:hover:not(.active) {
+    color: var(--text-primary);
+    background: rgb(var(--bg-tertiary-rgb) / 0.7);
+}
+
+.ws-qc-btn.active {
+    background: var(--color-blue);
+    color: var(--on-blue);
+    border-color: var(--border-primary);
+    box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
 /* Chunky Controls */

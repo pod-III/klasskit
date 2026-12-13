@@ -13,6 +13,7 @@ test.describe('Roll & Read (roll-and-read)', () => {
 
     await hostPage.setViewportSize({ width: 1280, height: 800 });
     await hostPage.goto('/apps/printables/roll-and-read/index.html', { waitUntil: 'domcontentloaded' });
+    await hostPage.click('#btn-qc-custom'); // default is Quick; Custom reveals the sidebar
     await studentPage.goto('/apps/printables/roll-and-read/index.html?player=1', { waitUntil: 'domcontentloaded' });
 
     await hostPage.click('#theme-btn');

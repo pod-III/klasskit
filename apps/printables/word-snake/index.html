@@ -259,14 +259,14 @@
 
         @media (min-width: 768px) {
             .hidden-panel-desktop {
-                margin-left: -50%;
+                margin-left: -380px;
                 border-right-width: 0 !important;
             }
         }
 
         @media (min-width: 1024px) {
             .hidden-panel-desktop {
-                margin-left: -50%;
+                margin-left: -400px;
             }
         }
 
@@ -1042,11 +1042,11 @@
     <div id="toast-container" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-[400] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- MAIN CONSOLE -->
-    <div class="game-console no-print w-full h-full relative flex-col md:flex-row">
+    <div data-qc-app="word-snake" data-qc-input="#word-input" data-qc-build="#generate-btn" data-qc-print="#print-btn" data-qc-print2="#print-2page-btn" data-qc-key="#print-key-btn" data-qc-title="Word Snake" data-qc-hint="Type or paste vocabulary words, then build!" data-qc-label="Vocabulary Words" data-qc-example="APPLE, BANANA, CHERRY, GRAPE, MELON, ORANGE" data-qc-cta="Build Puzzle" class="game-console no-print w-full h-full relative flex-col md:flex-row">
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-1/2 lg:w-1/2 glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+            class="w-full md:w-[380px] lg:w-[400px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
 
             <!-- Header -->
             <div class="p-4 border-b-[1px] border-line bg-surface-muted/50 flex justify-between items-center transition-colors">
@@ -3010,6 +3010,26 @@ CRAYON`,
         })();
     </script>
     <script src="../../../components/worksheet-view.js"></script>
+    <script src="../../../components/quick-custom.js"></script>
+    <script>
+        window.addEventListener('load', () => {
+            document.getElementById('word-bank')?.addEventListener('click', (e) => {
+                if (!window.KlassKitQuickCustom?.isInlineEditing('word-snake')) return;
+                const li = e.target.closest('li[data-word]');
+                if (!li) return;
+                e.stopImmediatePropagation();
+                e.preventDefault();
+                const oldWord = li.dataset.word;
+                const nextWord = window.prompt(`Replace "${oldWord}" on the snake:`, oldWord);
+                if (!nextWord || nextWord.trim() === oldWord) return;
+                const inp = document.getElementById('word-input');
+                if (!inp) return;
+                inp.value = inp.value.split(oldWord).join(nextWord.trim().toUpperCase());
+                inp.dispatchEvent(new Event('input', { bubbles: true }));
+                document.getElementById('generate-btn')?.click();
+            }, true);
+        });
+    </script>
 </body>
 
 </html>

@@ -152,6 +152,7 @@ for (const app of [
     const errors = trackErrors(page);
     await setupTestEnv(page);
     await page.goto(`/apps/printables/${app.name}/index.html`, { waitUntil: 'domcontentloaded' });
+    if (app.name === 'chutes-ladders') await page.click('#btn-qc-custom'); // export lives in the Custom sidebar
     const downloadPromise = page.waitForEvent('download');
     await page.locator(app.button).click();
     const download = await downloadPromise;

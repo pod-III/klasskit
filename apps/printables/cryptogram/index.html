@@ -255,14 +255,14 @@
 
         @media (min-width: 768px) {
             .hidden-panel-desktop {
-                margin-left: -50%;
+                margin-left: -380px;
                 border-right-width: 0 !important;
             }
         }
 
         @media (min-width: 1024px) {
             .hidden-panel-desktop {
-                margin-left: -50%;
+                margin-left: -400px;
             }
             #play-controls {
                 position: absolute;
@@ -548,11 +548,11 @@
     <div id="toast-container" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-[400] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- MAIN CONSOLE -->
-    <div class="game-console no-print w-full h-full relative flex-col md:flex-row">
+    <div data-qc-app="cryptogram" data-qc-input="#content-input" data-qc-build="#generate-btn" data-qc-print="#print-btn" data-qc-key="#print-key-btn" data-qc-title="Cryptogram" data-qc-hint="Paste sentences or words to encode, then build!" data-qc-label="Sentences / Words" data-qc-example="PRACTICE MAKES PROGRESS\nENGLISH IS FUN TO LEARN" data-qc-cta="Build Puzzle" class="game-console no-print w-full h-full relative flex-col md:flex-row">
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-1/2 lg:w-1/2 glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+            class="w-full md:w-[380px] lg:w-[400px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
 
             <!-- Header -->
             <div class="p-4 border-b-[1px] border-line bg-surface-muted flex justify-between items-center transition-colors">
@@ -2430,6 +2430,23 @@ RAINBOW`,
         })();
     </script>
     <script src="../../../components/worksheet-view.js"></script>
+    <script src="../../../components/quick-custom.js"></script>
+    <script>
+        window.addEventListener('load', () => {
+            document.getElementById('svg-wrapper')?.addEventListener('click', (e) => {
+                if (!window.KlassKitQuickCustom?.isInlineEditing('cryptogram')) return;
+                e.stopImmediatePropagation();
+                e.preventDefault();
+                const inp = document.getElementById('content-input');
+                if (!inp) return;
+                const next = window.prompt('Edit Cryptogram text:', inp.value);
+                if (next === null || next === inp.value) return;
+                inp.value = next;
+                inp.dispatchEvent(new Event('input', { bubbles: true }));
+                document.getElementById('generate-btn')?.click();
+            }, true);
+        });
+    </script>
 </body>
 
 </html>

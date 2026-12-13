@@ -8,6 +8,7 @@ test.describe('Labyrinth Quest (labyrinth-quest)', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
     await page.goto('/apps/printables/labyrinth-quest/index.html', { waitUntil: 'domcontentloaded' });
+    await page.click('#btn-qc-custom'); // default is Quick; Custom reveals the sidebar
 
     await page.click('#theme-btn');
     await expect(page.locator('html')).toHaveClass(/dark/);
@@ -20,6 +21,7 @@ test.describe('Labyrinth Quest (labyrinth-quest)', () => {
     await page.locator('.kk-bulk-overlay.open [data-role="confirm"], [id*="bulk-import"].open [data-role="confirm"]').click();
 
     await page.click('#generate-btn');
+    await page.click('#view-switch [data-view="game"]');
     await expect(page.locator('#svg-wrapper svg')).toBeVisible();
     await page.click('#answer-toggle-btn');
 

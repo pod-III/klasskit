@@ -944,11 +944,15 @@ window.addEventListener('beforeprint', () => {
 
 window.addEventListener('afterprint', () => {
     skipNextBeforePrint = false;
-    printingAsKey = false;
+    printingAsKey = CwWorksheetPreview.asKey;
     printingCustomClues = false;
     const printArea = document.getElementById('print-area');
-    if (printArea) printArea.classList.remove('print-custom-clues');
-    preparePrintVersion(false);
+    if (printArea) {
+        printArea.classList.remove('print-custom-clues');
+        printArea.classList.toggle('print-separate-pages', CwWorksheetPreview.layout === 'separate');
+        printArea.classList.toggle('print-grid-only', CwWorksheetPreview.layout === 'grid-only');
+    }
+    preparePrintVersion(CwWorksheetPreview.asKey);
 });
 
 function getActiveGridBounds(sourceGrid) {
@@ -1113,7 +1117,7 @@ function buildPrintCrosswordSVG({ grid: sourceGrid, words: sourceWords, bounds, 
 }
 
 // --- UPDATED: Vector SVG Print Layout ---
-function preparePrintVersion(asKey = false) {
+function preparePrintVersion(asKey = CwWorksheetPreview.asKey) {
     const printContainer = document.getElementById('print-grid-container');
     const printArea = document.getElementById('print-area');
     if (!printContainer || !printArea) return;
@@ -1364,6 +1368,374 @@ function renderCustomPrintClues({ baseTitle, acrossWords, downWords }) {
             if (match) window.KlassKitMediaInput.applyImgSrc(imgEl, match.img);
         });
     }
+    window.__kkWorksheetView?.fit?.();
+}
+
+// ==================== QUICK / CUSTOM DUAL-MODE & WORKSHEET DOCK ====================
+const CW_QC_MODE_KEY = 'kk_cw_qc_mode';
+let cwUiMode = 'quick';
+const CwWorksheetPreview = {
+    layout: 'combined', // 'combined' | 'separate' | 'grid-only'
+    asKey: false
+};
+
+function setCwQuickEditing(isEditing) {
+    const consoleEl = document.getElementById('game-console');
+    if (!consoleEl) return;
+    consoleEl.classList.toggle('kk-quick-editing', Boolean(isEditing));
+    if (!isEditing) {
+        setTimeout(() => {
+            window.__kkWorksheetView?.fit?.();
+            if (words && words.length) autoFitGrid();
+        }, 60);
+    }
+}
+
+function updateCwQuickCount() {
+    const qInput = document.getElementById('ws-quick-input');
+    const qBadge = document.getElementById('ws-quick-count');
+    if (!qInput || !qBadge) return;
+    const count = qInput.value.split('\n').map(l => l.trim()).filter(Boolean).length;
+    qBadge.textContent = `${count} ${count === 1 ? 'word' : 'words'}`;
+}
+
+window.openQuickEditor = function () {
+    const qInput = document.getElementById('ws-quick-input');
+    const wInput = document.getElementById('word-input');
+    if (qInput && wInput) {
+        qInput.value = wInput.value;
+        updateCwQuickCount();
+    }
+    setCwQuickEditing(true);
+    setTimeout(() => qInput?.focus(), 40);
+    Sound.click();
+};
+
+window.setUiMode = function (mode, persist = true) {
+    cwUiMode = mode === 'custom' ? 'custom' : 'quick';
+    const consoleEl = document.getElementById('game-console');
+    if (consoleEl) {
+        consoleEl.classList.toggle('kk-qc-quick', cwUiMode === 'quick');
+        consoleEl.classList.toggle('kk-qc-custom', cwUiMode === 'custom');
+    }
+    document.getElementById('btn-qc-quick')?.classList.toggle('active', cwUiMode === 'quick');
+    document.getElementById('btn-qc-custom')?.classList.toggle('active', cwUiMode === 'custom');
+
+    const qInput = document.getElementById('ws-quick-input');
+    const wInput = document.getElementById('word-input');
+    if (cwUiMode === 'custom') {
+        if (qInput && wInput && qInput.value.trim() && qInput.value !== wInput.value) {
+            wInput.value = qInput.value;
+            updateWordCountBadge();
+            renderClueImagesPanel();
+        }
+        setCwQuickEditing(false);
+    } else {
+        if (qInput && wInput) {
+            qInput.value = wInput.value;
+            updateCwQuickCount();
+        }
+        if (cwQuickTab === 'table') renderCwQuickTable();
+        setCwQuickEditing(true);
+    }
+
+    if (persist) {
+        try { localStorage.setItem(CW_QC_MODE_KEY, cwUiMode); } catch (e) { /* ignore */ }
+    }
+    setTimeout(() => {
+        if (words && words.length) autoFitGrid();
+        window.__kkWorksheetView?.fit?.();
+    }, 60);
+};
+
+window.openCustomSettings = function () {
+    window.setUiMode('custom', true);
+    document.getElementById('controls')?.classList.remove('hidden-panel-mobile', 'hidden-panel-desktop');
+    setTimeout(() => {
+        if (words && words.length) autoFitGrid();
+        window.__kkWorksheetView?.fit?.();
+    }, 80);
+};
+
+window.openQuickSetsLibrary = function () {
+    if (cwSetsLib && typeof cwSetsLib.openLibrary === 'function') {
+        cwSetsLib.openLibrary();
+    } else {
+        document.querySelector('#sets-library-slot [data-kk-bar="library"], #sets-library-slot button')?.click();
+    }
+};
+
+function cwConfirmModal(title, message, confirmText = 'Yes, Replace') {
+    return new Promise((resolve) => {
+        let modal = document.getElementById('kk-qc-confirm-modal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'kk-qc-confirm-modal';
+            modal.className = 'no-print hidden fixed inset-0 bg-oled/65 backdrop-blur-md z-[550] items-center justify-center p-4';
+            modal.innerHTML = `
+                <div class="bg-card w-full max-w-sm rounded-[2rem] border-4 border-line shadow-hard animate-pop-in overflow-hidden">
+                    <div class="p-6 text-center">
+                        <div class="w-16 h-16 rounded-2xl bg-pink/15 flex items-center justify-center border-[3px] border-line mx-auto mb-4">
+                            <i data-lucide="alert-triangle" class="w-8 h-8 text-pink"></i>
+                        </div>
+                        <h3 data-kk-cm="title" class="text-xl font-heading font-bold text-ink mb-2"></h3>
+                        <p data-kk-cm="msg" class="text-sm text-ink-muted mb-6"></p>
+                        <div class="flex gap-3">
+                            <button type="button" data-kk-cm="yes" class="flex-1 btn-chunky bg-pink text-on-pink py-3 rounded-2xl font-bold"></button>
+                            <button type="button" data-kk-cm="no" class="flex-1 btn-chunky bg-surface-muted text-ink py-3 rounded-2xl font-bold">Cancel</button>
+                        </div>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+            if (window.lucide) window.lucide.createIcons({ root: modal });
+        }
+        modal.querySelector('[data-kk-cm="title"]').textContent = title;
+        modal.querySelector('[data-kk-cm="msg"]').textContent = message;
+        const yesBtn = modal.querySelector('[data-kk-cm="yes"]');
+        const noBtn = modal.querySelector('[data-kk-cm="no"]');
+        yesBtn.textContent = confirmText;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        const done = (val) => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            yesBtn.onclick = null;
+            noBtn.onclick = null;
+            modal.onclick = null;
+            resolve(val);
+        };
+        yesBtn.onclick = () => done(true);
+        noBtn.onclick = () => done(false);
+        modal.onclick = (e) => { if (e.target === modal) done(false); };
+    });
+}
+
+window.loadQuickExample = async function () {
+    const qInput = document.getElementById('ws-quick-input');
+    const wInput = document.getElementById('word-input');
+    if (qInput && qInput.value.trim()) {
+        const ok = await cwConfirmModal('Load Example?', 'Loading an example will replace your current words and clues. Continue?', 'Load Example');
+        if (!ok) return;
+    }
+    const exampleText = 'LION : King of the jungle\nTIGER : Big striped cat\nZEBRA : Black and white horse\nMONKEY : Loves bananas\nBEAR : Big furry forest animal';
+    activePrintTitle = 'Animals';
+    if (qInput) qInput.value = exampleText;
+    if (wInput) wInput.value = exampleText;
+    updateCwQuickCount();
+    updateWordCountBadge();
+    renderClueImagesPanel();
+    if (cwQuickTab === 'table') renderCwQuickTable();
+    Sound.click();
+};
+
+let cwQuickTab = 'text';
+function parseCwQuickRows(raw) {
+    const lines = String(raw || '').split('\n');
+    const rows = [];
+    lines.forEach((line) => {
+        const t = line.trim();
+        if (!t) return;
+        const idx = t.indexOf(':');
+        if (idx === -1) rows.push({ word: t, clue: '' });
+        else rows.push({ word: t.slice(0, idx).trim(), clue: t.slice(idx + 1).trim() });
+    });
+    return rows;
+}
+
+function syncCwTableToText() {
+    const rowsEl = document.getElementById('cw-quick-rows');
+    const qInput = document.getElementById('ws-quick-input');
+    const wInput = document.getElementById('word-input');
+    if (!rowsEl || !qInput) return;
+    const lines = [];
+    rowsEl.querySelectorAll('.cw-qrow').forEach((row) => {
+        const w = row.querySelector('[data-cw-col="word"]')?.value.trim() || '';
+        const c = row.querySelector('[data-cw-col="clue"]')?.value.trim() || '';
+        if (!w && !c) return;
+        lines.push(c ? `${w} : ${c}` : w);
+    });
+    const text = lines.join('\n');
+    qInput.value = text;
+    if (wInput) wInput.value = text;
+    updateCwQuickCount();
+    updateWordCountBadge();
+    renderClueImagesPanel();
+}
+
+function renderCwQuickTable() {
+    const rowsEl = document.getElementById('cw-quick-rows');
+    const qInput = document.getElementById('ws-quick-input');
+    if (!rowsEl || !qInput) return;
+    const parsed = parseCwQuickRows(qInput.value);
+    const list = parsed.length ? parsed : [{ word: '', clue: '' }, { word: '', clue: '' }];
+    rowsEl.innerHTML = '';
+    list.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'cw-qrow kk-qp-row';
+        row.innerHTML = `
+            <input type="text" data-cw-col="word" class="kk-qp-cell font-mono uppercase" placeholder="WORD" value="${escapeHTML(item.word)}" style="flex:0.8">
+            <input type="text" data-cw-col="clue" class="kk-qp-cell" placeholder="Clue description" value="${escapeHTML(item.clue)}" style="flex:1.4">
+            <button type="button" class="kk-qp-del" title="Remove row"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+        `;
+        row.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', syncCwTableToText));
+        row.querySelector('.kk-qp-del').addEventListener('click', () => {
+            row.remove();
+            syncCwTableToText();
+        });
+        rowsEl.appendChild(row);
+    });
+    if (window.lucide) lucide.createIcons({ root: rowsEl });
+}
+
+window.setCwQuickTab = function (tab) {
+    cwQuickTab = tab === 'table' ? 'table' : 'text';
+    document.getElementById('cw-qtab-text')?.classList.toggle('active', cwQuickTab === 'text');
+    document.getElementById('cw-qtab-table')?.classList.toggle('active', cwQuickTab === 'table');
+    document.getElementById('ws-quick-input')?.classList.toggle('hidden', cwQuickTab !== 'text');
+    document.getElementById('cw-quick-table-wrap')?.classList.toggle('hidden', cwQuickTab !== 'table');
+    if (cwQuickTab === 'table') renderCwQuickTable();
+    Sound.click();
+};
+
+window.addCwQuickRow = function () {
+    const rowsEl = document.getElementById('cw-quick-rows');
+    if (!rowsEl) return;
+    const row = document.createElement('div');
+    row.className = 'cw-qrow kk-qp-row';
+    row.innerHTML = `
+        <input type="text" data-cw-col="word" class="kk-qp-cell font-mono uppercase" placeholder="WORD" style="flex:0.8">
+        <input type="text" data-cw-col="clue" class="kk-qp-cell" placeholder="Clue description" style="flex:1.4">
+        <button type="button" class="kk-qp-del" title="Remove row"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+    `;
+    row.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', syncCwTableToText));
+    row.querySelector('.kk-qp-del').addEventListener('click', () => {
+        row.remove();
+        syncCwTableToText();
+    });
+    rowsEl.appendChild(row);
+    if (window.lucide) lucide.createIcons({ root: row });
+    row.querySelector('input')?.focus();
+};
+
+let cwInlineEditMode = false;
+window.toggleCwInlineEdit = function () {
+    cwInlineEditMode = !cwInlineEditMode;
+    const btn = document.getElementById('ws-inline-edit-btn');
+    const consoleEl = document.getElementById('game-console');
+    if (btn) {
+        btn.classList.toggle('is-active', cwInlineEditMode);
+        btn.setAttribute('aria-pressed', cwInlineEditMode ? 'true' : 'false');
+    }
+    consoleEl?.classList.toggle('kk-inline-editing', cwInlineEditMode);
+    Sound.click();
+};
+
+window.setWorksheetPreviewLayout = function (layout) {
+    CwWorksheetPreview.layout = ['separate', 'grid-only'].includes(layout) ? layout : 'combined';
+    const printArea = document.getElementById('print-area');
+    if (printArea) {
+        printArea.classList.toggle('print-separate-pages', CwWorksheetPreview.layout === 'separate');
+        printArea.classList.toggle('print-grid-only', CwWorksheetPreview.layout === 'grid-only');
+    }
+    document.getElementById('ws-dock-1page')?.classList.toggle('is-active', CwWorksheetPreview.layout === 'combined');
+    document.getElementById('ws-dock-2page')?.classList.toggle('is-active', CwWorksheetPreview.layout === 'separate');
+    document.getElementById('ws-dock-grid')?.classList.toggle('is-active', CwWorksheetPreview.layout === 'grid-only');
+    preparePrintVersion(CwWorksheetPreview.asKey);
+    window.__kkWorksheetView?.fit?.();
+    Sound.click();
+};
+
+window.toggleWorksheetAnswerKey = function () {
+    CwWorksheetPreview.asKey = !CwWorksheetPreview.asKey;
+    printingAsKey = CwWorksheetPreview.asKey;
+    const keyBtn = document.getElementById('ws-dock-key');
+    if (keyBtn) {
+        keyBtn.classList.toggle('is-active', CwWorksheetPreview.asKey);
+        keyBtn.setAttribute('aria-pressed', CwWorksheetPreview.asKey ? 'true' : 'false');
+    }
+    preparePrintVersion(CwWorksheetPreview.asKey);
+    window.__kkWorksheetView?.fit?.();
+    Sound.click();
+};
+
+window.printCurrentWorksheet = function () {
+    window.setPrintMode(CwWorksheetPreview.layout, CwWorksheetPreview.asKey);
+};
+
+function initCwQuickCustomAndDock() {
+    const qInput = document.getElementById('ws-quick-input');
+    const wInput = document.getElementById('word-input');
+    qInput?.addEventListener('input', () => {
+        if (wInput) {
+            wInput.value = qInput.value;
+            updateWordCountBadge();
+            renderClueImagesPanel();
+        }
+        updateCwQuickCount();
+    });
+    wInput?.addEventListener('input', () => {
+        if (qInput) {
+            qInput.value = wInput.value;
+            updateCwQuickCount();
+        }
+    });
+
+    document.querySelectorAll('.ws-quick-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            const text = chip.dataset.words || '';
+            activePrintTitle = chip.dataset.title || '';
+            if (qInput) qInput.value = text;
+            if (wInput) wInput.value = text;
+            updateCwQuickCount();
+            updateWordCountBadge();
+            renderClueImagesPanel();
+            Sound.click();
+        });
+    });
+
+    document.getElementById('ws-quick-build-btn')?.addEventListener('click', () => {
+        if (qInput && wInput) {
+            wInput.value = qInput.value;
+            updateWordCountBadge();
+        }
+        document.getElementById('generate-btn')?.click();
+    });
+
+    let savedMode = 'quick';
+    try {
+        const raw = localStorage.getItem(CW_QC_MODE_KEY);
+        if (raw === 'custom' || raw === 'quick') savedMode = raw;
+    } catch (e) { /* ignore */ }
+    window.setUiMode(savedMode, false);
+
+    // Inline Edit Mode: clicking a clue in Across/Down edits that word/clue directly and rebuilds
+    ['clues-across', 'clues-down'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('click', async (e) => {
+            if (!cwInlineEditMode) return;
+            const itemEl = e.target.closest('[data-word], .clue-item');
+            if (!itemEl) return;
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            const targetWord = itemEl.dataset.word || '';
+            const wObj = words.find(w => w.word === targetWord);
+            if (!wObj) return;
+            const currentLine = wObj.clue ? `${wObj.word} : ${wObj.clue}` : wObj.word;
+            const nextLine = typeof quickPrompt === 'function'
+                ? await quickPrompt({ title: 'Edit Word & Clue', description: 'Format: WORD : Clue description', defaultValue: currentLine, placeholder: 'WORD : Clue' })
+                : window.prompt('Edit WORD : Clue:', currentLine);
+            if (!nextLine || nextLine.trim() === currentLine) return;
+            const wInput = document.getElementById('word-input');
+            if (wInput) {
+                const lines = wInput.value.split('\n');
+                const idx = lines.findIndex(l => l.trim().toUpperCase().startsWith(targetWord));
+                if (idx !== -1) lines[idx] = nextLine.trim();
+                else lines.push(nextLine.trim());
+                wInput.value = lines.join('\n');
+                updateWordCountBadge();
+                document.getElementById('generate-btn')?.click();
+            }
+        }, true);
+    });
 }
 
 // ==================== BROADCAST CHANNEL (Student View) ====================
@@ -1664,6 +2036,7 @@ async function buildPuzzleFromInput({ autoCloseMobile = true, celebrate = true }
             buildFeedbackTimer = setTimeout(() => showBuildFeedback(''), 3000);
         }
         if (autoCloseMobile && window.innerWidth < 768) toggleControlPanel(true);
+        setCwQuickEditing(false);
         if (celebrate && typeof confetti === 'function') {
             confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 }, colors: ['#1ea7fd', '#ff4785'] });
         }
@@ -1995,6 +2368,8 @@ window.onload = async () => {
     if (IS_PLAYER_WINDOW) {
         document.documentElement.classList.add('player-mode');
         document.title = 'Student View | Crossword';
+        document.getElementById('ws-qc-pill')?.style.setProperty('display', 'none');
+        document.getElementById('ws-quick-panel')?.style.setProperty('display', 'none');
         document.getElementById('controls')?.style.setProperty('display', 'none');
         document.getElementById('btn-open-player')?.style.setProperty('display', 'none');
         document.getElementById('solution-btn')?.style.setProperty('display', 'none');
@@ -2022,6 +2397,7 @@ window.onload = async () => {
     cwSetsLib?.renderBar();
     renderClueImagesPanel();
     updateWordCountBadge();
+    initCwQuickCustomAndDock();
     if (window.innerWidth < 768) toggleControlPanel(true);
 
     if (bc) {

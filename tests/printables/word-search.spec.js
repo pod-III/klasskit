@@ -27,6 +27,9 @@ test.describe('Word Search Clue Image Support', () => {
 
     // Load a quick preset first and ensure toggle button remains single-bound
     await hostPage.locator('.preset-btn').first().click();
+    if (await hostPage.locator('#kk-qc-confirm-modal').isVisible()) {
+      await hostPage.click('#kk-qc-confirm-modal [data-kk-cm="yes"]');
+    }
     await hostPage.click('#toggle-ws-images-btn');
     await expect(hostPage.locator('#ws-images-panel')).toBeVisible();
 

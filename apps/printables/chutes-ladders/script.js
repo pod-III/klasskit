@@ -2527,9 +2527,166 @@
     // ============================
     window.addEventListener('beforeprint', () => preparePrint(printingAsKey));
     window.addEventListener('afterprint', () => {
-        printingAsKey = false;
-        preparePrint(false);
+        printingAsKey = clPreviewAsKey;
+        preparePrint(clPreviewAsKey);
     });
+
+    const CL_QC_MODE_KEY = 'kk_cl_qc_mode';
+    let clUiMode = 'quick';
+    let clPreviewAsKey = false;
+
+    function setClQuickEditing(isEditing) {
+        const consoleEl = document.getElementById('main-console');
+        if (!consoleEl) return;
+        consoleEl.classList.toggle('kk-quick-editing', Boolean(isEditing));
+        if (!isEditing) setTimeout(() => window.__kkWorksheetView?.fit?.(), 60);
+    }
+
+    window.openQuickEditor = function () {
+        const qInput = document.getElementById('ws-quick-input');
+        const pInput = document.getElementById('prompt-input');
+        if (qInput && pInput) qInput.value = pInput.value;
+        setClQuickEditing(true);
+        setTimeout(() => qInput?.focus(), 40);
+    };
+
+    window.setUiMode = function (mode, persist = true) {
+        clUiMode = mode === 'custom' ? 'custom' : 'quick';
+        const consoleEl = document.getElementById('main-console');
+        if (consoleEl) {
+            consoleEl.classList.toggle('kk-qc-quick', clUiMode === 'quick');
+            consoleEl.classList.toggle('kk-qc-custom', clUiMode === 'custom');
+        }
+        document.getElementById('btn-qc-quick')?.classList.toggle('active', clUiMode === 'quick');
+        document.getElementById('btn-qc-custom')?.classList.toggle('active', clUiMode === 'custom');
+
+        const qInput = document.getElementById('ws-quick-input');
+        const pInput = document.getElementById('prompt-input');
+        if (clUiMode === 'custom') {
+            if (qInput && pInput && qInput.value.trim() && qInput.value !== pInput.value) {
+                pInput.value = qInput.value;
+                pInput.dispatchEvent(new Event('input'));
+            }
+            setClQuickEditing(false);
+        } else {
+            if (qInput && pInput) qInput.value = pInput.value;
+            setClQuickEditing(true);
+        }
+        if (persist) {
+            try { localStorage.setItem(CL_QC_MODE_KEY, clUiMode); } catch (e) { /* ignore */ }
+        }
+        setTimeout(() => window.__kkWorksheetView?.fit?.(), 60);
+    };
+
+    window.openCustomSettings = function () {
+        window.setUiMode('custom', true);
+        document.getElementById('sidebar')?.classList.remove('hidden-panel-mobile', 'hidden-panel-desktop');
+        setTimeout(() => window.__kkWorksheetView?.fit?.(), 80);
+    };
+
+    window.openQuickSetsLibrary = function () {
+        if (chutesSetsLib && typeof chutesSetsLib.openLibrary === 'function') {
+            chutesSetsLib.openLibrary();
+        } else {
+            document.querySelector('#sets-library-slot [data-kk-bar="library"], #sets-library-slot button')?.click();
+        }
+    };
+
+    function clConfirmModal(title, message, confirmText = 'Yes, Replace') {
+        return new Promise((resolve) => {
+            let modal = document.getElementById('kk-qc-confirm-modal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'kk-qc-confirm-modal';
+                modal.className = 'no-print hidden fixed inset-0 bg-oled/65 backdrop-blur-md z-[550] items-center justify-center p-4';
+                modal.innerHTML = `
+                    <div class="bg-card w-full max-w-sm rounded-[2rem] border-4 border-line shadow-hard animate-pop-in overflow-hidden">
+                        <div class="p-6 text-center">
+                            <div class="w-16 h-16 rounded-2xl bg-pink/15 flex items-center justify-center border-[3px] border-line mx-auto mb-4">
+                                <i data-lucide="alert-triangle" class="w-8 h-8 text-pink"></i>
+                            </div>
+                            <h3 data-kk-cm="title" class="text-xl font-heading font-bold text-ink mb-2"></h3>
+                            <p data-kk-cm="msg" class="text-sm text-ink-muted mb-6"></p>
+                            <div class="flex gap-3">
+                                <button type="button" data-kk-cm="yes" class="flex-1 btn-chunky bg-pink text-on-pink py-3 rounded-2xl font-bold"></button>
+                                <button type="button" data-kk-cm="no" class="flex-1 btn-chunky bg-surface-muted text-ink py-3 rounded-2xl font-bold">Cancel</button>
+                            </div>
+                        </div>
+                    </div>`;
+                document.body.appendChild(modal);
+                if (window.lucide) window.lucide.createIcons({ root: modal });
+            }
+            modal.querySelector('[data-kk-cm="title"]').textContent = title;
+            modal.querySelector('[data-kk-cm="msg"]').textContent = message;
+            const yesBtn = modal.querySelector('[data-kk-cm="yes"]');
+            const noBtn = modal.querySelector('[data-kk-cm="no"]');
+            yesBtn.textContent = confirmText;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            const done = (val) => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                yesBtn.onclick = null;
+                noBtn.onclick = null;
+                modal.onclick = null;
+                resolve(val);
+            };
+            yesBtn.onclick = () => done(true);
+            noBtn.onclick = () => done(false);
+            modal.onclick = (e) => { if (e.target === modal) done(false); };
+        });
+    }
+
+    window.loadQuickExample = async function () {
+        const qInput = document.getElementById('ws-quick-input');
+        const pInput = document.getElementById('prompt-input');
+        if (qInput && qInput.value.trim()) {
+            const ok = await clConfirmModal('Load Example?', 'Loading an example will replace your current square prompts. Continue?', 'Load Example');
+            if (!ok) return;
+        }
+        loadPreset('speaking');
+        if (qInput && pInput) qInput.value = pInput.value;
+    };
+
+    let clInlineEditMode = false;
+    window.toggleClInlineEdit = function () {
+        clInlineEditMode = !clInlineEditMode;
+        const btn = document.getElementById('ws-inline-edit-btn');
+        const consoleEl = document.getElementById('main-console');
+        if (btn) {
+            btn.classList.toggle('is-active', clInlineEditMode);
+            btn.setAttribute('aria-pressed', clInlineEditMode ? 'true' : 'false');
+        }
+        consoleEl?.classList.toggle('kk-inline-editing', clInlineEditMode);
+    };
+
+    window.setWorksheetOrient = function (orient) {
+        state.orient = orient === 'landscape' ? 'landscape' : 'portrait';
+        const radio = document.querySelector(`input[name="page-orient"][value="${state.orient}"]`);
+        if (radio) radio.checked = true;
+        document.getElementById('ws-dock-portrait')?.classList.toggle('is-active', state.orient === 'portrait');
+        document.getElementById('ws-dock-landscape')?.classList.toggle('is-active', state.orient === 'landscape');
+        applyPage();
+        buildBoard({ keepLinks: true, preserveBonus: true, skipPersist: false });
+        preparePrint(clPreviewAsKey);
+        window.__kkWorksheetView?.fit?.();
+    };
+
+    window.toggleWorksheetAnswerKey = function () {
+        clPreviewAsKey = !clPreviewAsKey;
+        printingAsKey = clPreviewAsKey;
+        const btn = document.getElementById('ws-dock-key');
+        if (btn) {
+            btn.classList.toggle('is-active', clPreviewAsKey);
+            btn.setAttribute('aria-pressed', clPreviewAsKey ? 'true' : 'false');
+        }
+        preparePrint(clPreviewAsKey);
+        window.__kkWorksheetView?.fit?.();
+    };
+
+    window.printCurrentWorksheet = function () {
+        triggerPrint(clPreviewAsKey);
+    };
 
     document.addEventListener('DOMContentLoaded', () => {
         syncThemeButtonAria();
@@ -2555,6 +2712,32 @@
         updateActivePromptCard(1);
         hydrateIcons(document);
         chutesSetsLib?.renderBar();
+
+        const qInput = document.getElementById('ws-quick-input');
+        const pInput = document.getElementById('prompt-input');
+        qInput?.addEventListener('input', () => {
+            if (pInput) {
+                pInput.value = qInput.value;
+                pInput.dispatchEvent(new Event('input'));
+            }
+        });
+        document.getElementById('ws-quick-build-btn')?.addEventListener('click', () => {
+            if (qInput && pInput) {
+                pInput.value = qInput.value;
+                pInput.dispatchEvent(new Event('input'));
+            }
+            buildBoard({ keepLinks: false, preserveBonus: false });
+            preparePrint(clPreviewAsKey);
+            setClQuickEditing(false);
+        });
+        document.getElementById('ws-dock-portrait')?.classList.toggle('is-active', state.orient === 'portrait');
+        document.getElementById('ws-dock-landscape')?.classList.toggle('is-active', state.orient === 'landscape');
+        let savedClMode = 'quick';
+        try {
+            const raw = localStorage.getItem(CL_QC_MODE_KEY);
+            if (raw === 'custom' || raw === 'quick') savedClMode = raw;
+        } catch (e) { /* ignore */ }
+        window.setUiMode(savedClMode, false);
 
         if (chutesSetsLib) {
             chutesSetsLib.syncFromCloud().catch(() => {});
@@ -2725,8 +2908,39 @@
         });
 
         // Presets
+        document.getElementById('svg-wrapper')?.addEventListener('click', async (e) => {
+            if (!clInlineEditMode) return;
+            const tile = e.target.closest('.board-tile[data-tile]');
+            if (!tile) return;
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            const num = parseInt(tile.dataset.tile, 10);
+            const inp = document.getElementById('prompt-input');
+            if (!inp || !Number.isFinite(num)) return;
+            const lines = inp.value.split('\n');
+            const idx = Math.max(0, num - 1);
+            const cur = lines[idx] || '';
+            const next = typeof quickPrompt === 'function'
+                ? await quickPrompt({ title: `Edit Square #${num}`, description: 'Update the prompt for this square:', defaultValue: cur, placeholder: 'Square prompt' })
+                : window.prompt(`Square #${num}:`, cur);
+            if (next === null || next === undefined) return;
+            while (lines.length <= idx) lines.push('');
+            lines[idx] = next.trim();
+            inp.value = lines.join('\n');
+            inp.dispatchEvent(new Event('input'));
+            buildBoard({ keepLinks: true, preserveBonus: true });
+            preparePrint(clPreviewAsKey);
+        }, true);
+
         document.querySelectorAll('.preset-btn').forEach(btn => {
-            btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+            btn.addEventListener('click', async () => {
+                const inp = document.getElementById('prompt-input');
+                if (inp && inp.value.trim()) {
+                    const ok = await clConfirmModal('Load Example?', 'Loading this preset will replace your current prompts. Continue?', 'Load Preset');
+                    if (!ok) return;
+                }
+                loadPreset(btn.dataset.preset);
+            });
         });
 
         // Clean, Tag Chips & Clear Prompts

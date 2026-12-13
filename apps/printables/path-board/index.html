@@ -209,10 +209,10 @@
             .hidden-panel-mobile { display: none !important; }
         }
         @media (min-width: 768px) {
-            .hidden-panel-desktop { margin-left: -50%; border-right-width: 0 !important; }
+            .hidden-panel-desktop { margin-left: -380px; border-right-width: 0 !important; }
         }
         @media (min-width: 1024px) {
-            .hidden-panel-desktop { margin-left: -50%; }
+            .hidden-panel-desktop { margin-left: -400px; }
         }
 
         .canvas-dots {
@@ -593,11 +593,11 @@
     <div id="toast-container" class="print:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[600] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- MAIN CONSOLE -->
-    <div class="game-console print:hidden w-full h-full relative flex flex-col md:flex-row overflow-hidden bg-white dark:bg-slate-900">
+    <div data-qc-app="path-board" data-qc-input="#prompt-input" data-qc-build="#generate-btn" data-qc-print="#print-btn" data-qc-key="#print-key-btn" data-qc-title="Path Board" data-qc-hint="Paste square prompts (one per line), then build your board!" data-qc-label="Square Prompts" data-qc-example="Name 3 fruits.\nSay the past tense of 'go'.\nSpell 'beautiful'.\nAsk your partner a question!" data-qc-cta="Build Board" class="game-console print:hidden w-full h-full relative flex flex-col md:flex-row overflow-hidden bg-white dark:bg-slate-900">
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-1/2 lg:w-1/2 bg-white dark:bg-slate-900 border-b-4 md:border-b-0 md:border-r-4 border-dark dark:border-slate-500 flex flex-col z-30 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
+            class="w-full md:w-[380px] lg:w-[400px] bg-white dark:bg-slate-900 border-b-4 md:border-b-0 md:border-r-4 border-dark dark:border-slate-500 flex flex-col z-30 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
 
             <!-- Header -->
             <div class="p-4 border-b-4 border-dark dark:border-slate-500 bg-blue/10 dark:bg-slate-800/80 flex justify-between items-center gap-2 shrink-0">
@@ -2344,6 +2344,30 @@ Past tense of MAKE | made`,
         })();
     </script>
     <script src="../../../components/worksheet-view.js"></script>
+    <script src="../../../components/quick-custom.js"></script>
+    <script>
+        window.addEventListener('load', () => {
+            document.getElementById('svg-wrapper')?.addEventListener('click', (e) => {
+                if (!window.KlassKitQuickCustom?.isInlineEditing('path-board')) return;
+                const tile = e.target.closest('[data-tile], .pb-tile');
+                if (!tile) return;
+                e.stopImmediatePropagation();
+                e.preventDefault();
+                const idx = Math.max(0, (parseInt(tile.dataset.tile || '1', 10) || 1) - 1);
+                const inp = document.getElementById('prompt-input');
+                if (!inp) return;
+                const lines = inp.value.split('\n');
+                const cur = lines[idx] || '';
+                const next = window.prompt(`Edit Square #${idx + 1}:`, cur);
+                if (next === null) return;
+                while (lines.length <= idx) lines.push('');
+                lines[idx] = next.trim();
+                inp.value = lines.join('\n');
+                inp.dispatchEvent(new Event('input', { bubbles: true }));
+                document.getElementById('generate-btn')?.click();
+            }, true);
+        });
+    </script>
 </body>
 
 </html>

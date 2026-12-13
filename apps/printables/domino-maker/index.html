@@ -30,34 +30,13 @@
 
 <style>
   :root {
-    --color-pink: #ff4785;
-    --color-orange: #ff7e33;
-    --color-green: #00d063;
-    --color-blue: #1ea7fd;
-    --color-dark: #1e293b;
-    --color-chalk: #f8fafc;
-    --border-primary: var(--color-dark);
-    --shadow-hard-sm: 2px 2px 0px 0px var(--border-primary);
-    --shadow-hard-md: 4px 4px 0px 0px var(--border-primary);
-    --shadow-hard-lg: 8px 8px 0px 0px var(--border-primary);
-  }
-
-  .dark {
-    --border-primary: #64748b;
-    --shadow-hard-sm: 2px 2px 0px 0px #000000;
-    --shadow-hard-md: 4px 4px 0px 0px #000000;
-    --shadow-hard-lg: 8px 8px 0px 0px #000000;
+    --border-primary: var(--border-primary, #1e293b);
   }
 
   body {
     font-family: "Nunito", sans-serif;
-    background-color: var(--color-chalk);
-    color: var(--color-dark);
-  }
-
-  .dark body {
-    background-color: #020617;
-    color: white;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
   }
 
   @media screen {
@@ -68,20 +47,20 @@
   input:focus-visible,
   textarea:focus-visible,
   select:focus-visible {
-    outline: 3px solid #1ea7fd;
+    outline: 3px solid var(--color-blue);
     outline-offset: 2px;
   }
 
   /* Custom Scrollbar (matches Card Maker) */
   .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
-  .custom-scrollbar::-webkit-scrollbar-track { background: rgba(30, 41, 59, 0.05); border-radius: 4px; }
-  .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-  .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: rgb(var(--bg-tertiary-rgb) / 0.5); border-radius: 4px; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border-muted); border-radius: 4px; }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
 
   /* Card Maker Sidebar & Preview Area */
   .sidebar {
     width: 100%;
-    background: rgba(255, 255, 255, 0.85);
+    background: rgb(var(--surface-card-rgb) / 0.9);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border-bottom: 4px solid var(--border-primary);
@@ -104,38 +83,74 @@
     .sidebar { width: 380px; }
   }
 
-  .dark .sidebar {
-    background: rgba(30, 41, 59, 0.85);
-  }
-
   .preview-area {
-    background-color: #f8fafc;
+    background-color: var(--bg-primary);
     background-image:
-      linear-gradient(rgba(30, 41, 59, 0.05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(30, 41, 59, 0.05) 1px, transparent 1px);
+      linear-gradient(rgb(var(--border-primary-rgb, 30 41 59) / 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--border-primary-rgb, 30 41 59) / 0.06) 1px, transparent 1px);
     background-size: 20px 20px;
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 40px 28px 80px;
+    padding: 72px 28px 80px;
     overflow-y: auto;
-    gap: 44px;
+    gap: 28px;
     min-width: 0;
   }
 
-  .dark .preview-area {
-    background-color: #020617;
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  /* Quick / Custom Mode Pill */
+  #ws-qc-pill {
+    position: fixed;
+    top: 0.75rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 65;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    background: rgb(var(--surface-card-rgb) / 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 2px solid var(--border-primary);
+    border-radius: 1rem;
+    box-shadow: 4px 4px 0 var(--shadow-color);
+  }
+  .ws-qc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.375rem 0.9rem;
+    border-radius: 0.75rem;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .ws-qc-btn:hover:not(.active) {
+    color: var(--text-primary);
+    background: rgb(var(--bg-tertiary-rgb) / 0.7);
+  }
+  .ws-qc-btn.active {
+    background: var(--color-blue);
+    color: var(--on-blue);
+    border-color: var(--border-primary);
+    box-shadow: 2px 2px 0 var(--shadow-color);
   }
 
   /* Card Maker Chunky Controls */
   .section-label {
     font-size: 11px;
     font-weight: 700;
-    color: #94a3b8;
+    color: var(--text-secondary);
     text-transform: uppercase;
     letter-spacing: 0.1em;
     margin-bottom: 0.5rem;
@@ -393,24 +408,30 @@
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="flex flex-col md:flex-row min-h-screen text-brand-dark dark:text-white transition-colors duration-300">
+<body class="flex flex-col md:flex-row min-h-screen bg-canvas text-ink transition-colors duration-300">
+
+  <!-- TOP-CENTER QUICK / CUSTOM MODE PILL -->
+  <div id="ws-qc-pill" class="no-print" role="group" aria-label="Editor Mode">
+    <button type="button" id="btn-qc-quick" onclick="setUiMode('quick')" class="ws-qc-btn">Quick</button>
+    <button type="button" id="btn-qc-custom" onclick="setUiMode('custom')" class="ws-qc-btn">Custom</button>
+  </div>
 
   <!-- SIDEBAR CONTROLS (matches Card Maker) -->
-  <aside class="sidebar glass-panel no-print flex flex-col p-4 sm:p-5">
+  <aside id="dm-sidebar" class="sidebar glass-panel no-print flex flex-col p-4 sm:p-5">
     <!-- Header -->
-    <div class="mb-4 border-b-2 border-slate-100 dark:border-slate-700 pb-4 flex items-center justify-between">
+    <div class="mb-4 border-b-2 border-line-muted pb-4 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-heading text-brand-dark dark:text-white tracking-tight leading-none">
-          DOMINO<span class="text-brand-blue">MAKER</span>
+        <h1 class="text-3xl font-heading text-ink tracking-tight leading-none">
+          DOMINO<span class="text-blue">MAKER</span>
         </h1>
         <div class="flex items-center gap-2 mt-2">
-          <span class="px-2 py-0.5 rounded bg-brand-dark text-white text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
-          <span class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Edition</span>
+          <span class="px-2 py-0.5 rounded bg-ink text-card text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
+          <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Edition</span>
         </div>
       </div>
 
       <button onclick="toggleTheme()"
-        class="bg-white dark:bg-slate-800 text-brand-dark dark:text-white p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm hover:-translate-y-1 transition-all group focus:outline-none"
+        class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-1 transition-all group focus:outline-none"
         aria-label="Toggle dark mode">
         <i data-lucide="moon" class="w-4 h-4 dark:hidden group-hover:rotate-12 transition-transform"></i>
         <i data-lucide="sun" class="w-4 h-4 hidden dark:block group-hover:rotate-90 transition-transform"></i>
@@ -424,46 +445,46 @@
     <div class="space-y-6 flex-1 overflow-y-auto pr-2 custom-scrollbar">
 
       <!-- Word List -->
-      <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4">
+      <section class="border-t-2 border-line-muted pt-4">
         <div class="flex items-center justify-between gap-2 mb-2">
           <label class="section-label mb-0">Word List</label>
           <button id="openBulkImportBtn" type="button"
-            class="btn-chunky bg-white dark:bg-slate-700 px-2.5 py-1 rounded-lg text-[10px] flex items-center gap-1 dark:text-white">
+            class="btn-chunky bg-card text-ink px-2.5 py-1 rounded-lg text-[10px] flex items-center gap-1">
             <i data-lucide="file-up" class="w-3 h-3"></i> Bulk Import
           </button>
         </div>
         <textarea id="wordList" rows="7"
           placeholder="One word per line, or separate with commas.&#10;I'll automatically link them into a matching chain.&#10;Image URLs (.jpg/.png/.svg) work too."
           class="input-chunky w-full p-3 text-sm resize-none custom-scrollbar"></textarea>
-        <div id="dupWarning" class="hidden mt-2 text-xs font-bold text-brand-orange"></div>
+        <div id="dupWarning" class="hidden mt-2 text-xs font-bold text-orange"></div>
         <div class="flex items-center justify-between mt-2">
-          <span id="itemCount" class="text-[11px] font-bold text-slate-400">0 words entered</span>
+          <span id="itemCount" class="text-[11px] font-bold text-ink-muted">0 words entered</span>
           <div class="flex gap-3">
-            <button id="loadExample" type="button" class="text-[11px] font-bold text-brand-blue hover:underline">Example</button>
-            <button id="clearList" type="button" class="text-[11px] font-bold text-brand-pink hover:underline">Clear</button>
+            <button id="loadExample" type="button" class="text-[11px] font-bold text-blue hover:underline">Example</button>
+            <button id="clearList" type="button" class="text-[11px] font-bold text-pink hover:underline">Clear</button>
           </div>
         </div>
         <div id="cefrPresetsSlot" class="mt-3"></div>
       </section>
 
       <!-- Set Layout -->
-      <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-4">
+      <section class="border-t-2 border-line-muted pt-4 space-y-4">
         <label class="section-label">Set Layout</label>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <span class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Set Size (Tiles)</span>
+            <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Set Size (Tiles)</span>
             <input id="setSize" type="number" min="4" max="120" value="36"
               class="input-chunky py-2 px-3 text-sm" />
           </div>
           <div>
-            <span class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Tiles / Page</span>
+            <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Tiles / Page</span>
             <input id="tilesPerPage" type="number" min="2" max="40" value="18"
               class="input-chunky py-2 px-3 text-sm" />
           </div>
         </div>
 
         <div>
-          <span class="text-xs font-bold text-brand-dark dark:text-white block mb-2">Text Size</span>
+          <span class="text-xs font-bold text-ink block mb-2">Text Size</span>
           <select id="fontSize" class="input-chunky py-2 text-xs">
             <option value="text-sm">Small</option>
             <option value="text-base" selected>Medium</option>
@@ -472,27 +493,27 @@
         </div>
 
         <label class="toggle-container">
-          <span class="text-xs font-bold text-brand-dark dark:text-white">UPPERCASE Text</span>
+          <span class="text-xs font-bold text-ink">UPPERCASE Text</span>
           <input id="uppercase" type="checkbox" checked class="sr-only" />
           <div class="toggle-switch"></div>
         </label>
 
         <button id="shuffleBtn" type="button"
-          class="btn-chunky w-full bg-brand-orange text-brand-dark rounded-xl py-2.5 text-xs flex items-center justify-center gap-2">
+          class="btn-chunky w-full bg-orange text-on-orange rounded-xl py-2.5 text-xs flex items-center justify-center gap-2">
           <i data-lucide="shuffle" class="w-4 h-4"></i> Reshuffle Layout
         </button>
       </section>
     </div>
 
     <!-- Sticky Footer Actions -->
-    <div class="mt-4 space-y-2 pt-4 border-t-2 border-brand-dark dark:border-slate-700">
+    <div class="mt-4 space-y-2 pt-4 border-t-2 border-line">
       <div class="grid grid-cols-2 gap-2">
         <button id="generateBtn" type="button"
-          class="btn-chunky bg-brand-blue text-white py-3 rounded-xl text-sm flex items-center justify-center gap-1.5">
+          class="btn-chunky bg-blue text-on-blue py-3 rounded-xl text-sm flex items-center justify-center gap-1.5">
           <i data-lucide="sparkles" class="w-4 h-4"></i> GENERATE
         </button>
         <button id="printBtn" type="button"
-          class="btn-chunky bg-brand-green py-3 rounded-xl text-sm flex items-center justify-center gap-1.5 text-brand-dark">
+          class="btn-chunky bg-green text-on-green py-3 rounded-xl text-sm flex items-center justify-center gap-1.5">
           <i data-lucide="printer" class="w-4 h-4"></i> PRINT
         </button>
       </div>
@@ -500,23 +521,60 @@
   </aside>
 
   <!-- FLOATING ZOOM BAR (matches Card Maker) -->
-  <div id="zoom-bar" class="no-print fixed bottom-4 right-4 z-[60] flex items-center gap-1 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-[3px] border-brand-dark dark:border-slate-500 rounded-2xl p-1 shadow-neo dark:shadow-[4px_4px_0px_0px_#000000]">
-    <button onclick="setPreviewZoom(0.5)" id="zoom-0.5" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">50%</button>
-    <button onclick="setPreviewZoom(0.75)" id="zoom-0.75" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">75%</button>
-    <button onclick="setPreviewZoom(1)" id="zoom-1" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-brand-blue text-white transition-colors">100%</button>
-    <button onclick="setPreviewZoom('fit')" id="zoom-fit" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Fit page to screen">FIT</button>
+  <div id="zoom-bar" class="no-print fixed bottom-4 right-4 z-[60] flex items-center gap-1 bg-card/90 backdrop-blur-md border-[3px] border-line rounded-2xl p-1 shadow-hard">
+    <button onclick="setPreviewZoom(0.5)" id="zoom-0.5" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">50%</button>
+    <button onclick="setPreviewZoom(0.75)" id="zoom-0.75" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">75%</button>
+    <button onclick="setPreviewZoom(1)" id="zoom-1" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-blue text-on-blue transition-colors">100%</button>
+    <button onclick="setPreviewZoom('fit')" id="zoom-fit" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors" title="Fit page to screen">FIT</button>
   </div>
+
+  <!-- QUICK MODE RECTANGULAR INPUT CARD (side-by-side next to worksheet) -->
+  <aside id="dm-quick-panel" class="no-print hidden w-[calc(100%-2rem)] md:w-[380px] lg:w-[420px] shrink-0 self-start mt-16 md:ml-6 mx-auto md:mx-0 md:sticky md:top-16 z-40 bg-card border-2 border-line rounded-3xl shadow-hard p-6 flex flex-col gap-4">
+    <div class="border-b-2 border-line-muted pb-3 flex items-center justify-between gap-2">
+      <div>
+        <h2 class="font-heading text-xl font-bold text-ink flex items-center gap-2">
+          <i data-lucide="zap" class="w-5 h-5 text-blue"></i> Quick Dominoes
+        </h2>
+        <p class="text-xs font-bold text-ink-muted mt-0.5">Paste words, pick tile count, and generate.</p>
+      </div>
+      <button type="button" onclick="window.print()"
+        class="btn-chunky bg-green text-on-green px-3 py-1.5 rounded-xl text-xs font-heading font-bold flex items-center gap-1.5 shrink-0">
+        <i data-lucide="printer" class="w-4 h-4"></i> Print
+      </button>
+    </div>
+
+    <div>
+      <div class="flex items-center justify-between mb-1.5">
+        <label for="quickWordList" class="text-[11px] font-bold text-ink-muted uppercase tracking-widest">Word List</label>
+        <span id="quickItemCount" class="text-[11px] font-bold text-ink-muted">0 words entered</span>
+      </div>
+      <textarea id="quickWordList" rows="8"
+        placeholder="One word per line, or separate with commas..."
+        class="input-chunky w-full p-3 text-sm resize-none custom-scrollbar"></textarea>
+    </div>
+
+    <div class="space-y-3 pt-2 border-t-2 border-line-muted">
+      <div>
+        <label for="quickSetSize" class="block text-[11px] font-bold text-ink-muted uppercase tracking-widest mb-1">Set Size (Tiles)</label>
+        <input id="quickSetSize" type="number" min="4" max="120" value="36" class="input-chunky py-2 px-3 text-sm" />
+      </div>
+      <button id="quickGenerateBtn" type="button" onclick="quickGenerateDominoes()"
+        class="btn-chunky w-full bg-blue text-on-blue py-2.5 px-4 rounded-xl text-sm font-heading font-bold flex items-center justify-center gap-2">
+        <i data-lucide="sparkles" class="w-4 h-4"></i> GENERATE DOMINOES
+      </button>
+    </div>
+  </aside>
 
   <!-- MAIN WORKSPACE (matches Card Maker .preview-area) -->
   <main id="previewArea" class="preview-area transition-all duration-500 flex-1">
-    <div id="statsLine" class="no-print hidden px-4 py-2 rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-[3px] border-brand-dark dark:border-slate-500 shadow-neo-sm text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-2"></div>
+    <div id="statsLine" class="no-print hidden px-4 py-2 rounded-2xl bg-card/90 backdrop-blur-md border-[3px] border-line shadow-hard-sm text-xs font-bold text-ink-muted flex items-center gap-2"></div>
     <div id="output" class="w-full flex flex-col items-center gap-12">
-      <div id="emptyState" class="bg-white dark:bg-slate-800 border-4 border-brand-dark dark:border-slate-500 rounded-[2rem] shadow-neo p-12 text-center text-slate-400 dark:text-slate-400 max-w-md w-full mt-8">
-        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-brand-green/15 border-[3px] border-brand-dark flex items-center justify-center">
-          <i data-lucide="layout-grid" class="w-8 h-8 text-brand-green"></i>
+      <div id="emptyState" class="bg-card border-4 border-line rounded-[2rem] shadow-hard p-12 text-center text-ink-muted max-w-md w-full mt-4">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-green/15 border-[3px] border-line flex items-center justify-center">
+          <i data-lucide="layout-grid" class="w-8 h-8 text-green"></i>
         </div>
-        <p class="font-heading font-bold text-xl text-brand-dark dark:text-white uppercase">Your domino set will appear here</p>
-        <p class="text-sm mt-2">Paste a word list and hit <span class="font-bold text-brand-blue">GENERATE</span> to create printable A4 tiles.</p>
+        <p class="font-heading font-bold text-xl text-ink uppercase">Your domino set will appear here</p>
+        <p class="text-sm mt-2">Paste a word list and hit <span class="font-bold text-blue">GENERATE</span> to create printable A4 tiles.</p>
       </div>
     </div>
   </main>
@@ -704,7 +762,14 @@ FALL`;
 
   function updateCount() {
     const items = parseList(wordListEl.value);
-    itemCountEl.textContent = `${items.length} word${items.length === 1 ? '' : 's'} entered`;
+    const label = `${items.length} word${items.length === 1 ? '' : 's'} entered`;
+    itemCountEl.textContent = label;
+    const quickWordEl = document.getElementById('quickWordList');
+    if (quickWordEl && quickWordEl.value !== wordListEl.value) quickWordEl.value = wordListEl.value;
+    const quickCountEl = document.getElementById('quickItemCount');
+    if (quickCountEl) quickCountEl.textContent = label;
+    const quickSetSizeEl = document.getElementById('quickSetSize');
+    if (quickSetSizeEl && quickSetSizeEl.value !== setSizeEl.value) quickSetSizeEl.value = setSizeEl.value;
 
     // Duplicate detection
     const seen = new Set();
@@ -937,10 +1002,9 @@ FALL`;
       const btn = document.getElementById(`zoom-${k}`);
       if (!btn) return;
       const active = currentZoomMode === k;
-      btn.classList.toggle('bg-brand-blue', active);
-      btn.classList.toggle('text-white', active);
-      btn.classList.toggle('text-slate-600', !active);
-      btn.classList.toggle('dark:text-slate-300', !active);
+      btn.classList.toggle('bg-blue', active);
+      btn.classList.toggle('text-on-blue', active);
+      btn.classList.toggle('text-ink-muted', !active);
     });
   }
 
@@ -996,6 +1060,47 @@ FALL`;
   });
   wordListEl.addEventListener('input', updateCount);
 
+  let currentUiMode = 'quick';
+
+  function setUiMode(mode, shouldPersist = true) {
+    const nextMode = mode === 'custom' ? 'custom' : 'quick';
+    const prevMode = currentUiMode;
+    currentUiMode = nextMode;
+
+    const quickWordEl = document.getElementById('quickWordList');
+    const quickSetSizeEl = document.getElementById('quickSetSize');
+    if (prevMode === 'quick' && nextMode === 'custom') {
+      if (quickWordEl) wordListEl.value = quickWordEl.value;
+      if (quickSetSizeEl) setSizeEl.value = quickSetSizeEl.value;
+      updateCount();
+    } else {
+      if (quickWordEl) quickWordEl.value = wordListEl.value;
+      if (quickSetSizeEl) quickSetSizeEl.value = setSizeEl.value;
+    }
+
+    document.getElementById('btn-qc-quick')?.classList.toggle('active', nextMode === 'quick');
+    document.getElementById('btn-qc-custom')?.classList.toggle('active', nextMode === 'custom');
+
+    const sidebar = document.getElementById('dm-sidebar');
+    const quickPanel = document.getElementById('dm-quick-panel');
+    if (sidebar) sidebar.classList.toggle('hidden', nextMode !== 'custom');
+    if (quickPanel) quickPanel.classList.toggle('hidden', nextMode !== 'quick');
+
+    if (shouldPersist) {
+      try { localStorage.setItem('kk_qc_mode_domino-maker', nextMode); } catch (e) {}
+    }
+    applyPreviewZoom();
+    lucide.createIcons();
+  }
+
+  function quickGenerateDominoes() {
+    const quickWordEl = document.getElementById('quickWordList');
+    const quickSetSizeEl = document.getElementById('quickSetSize');
+    if (quickWordEl) wordListEl.value = quickWordEl.value;
+    if (quickSetSizeEl) setSizeEl.value = quickSetSizeEl.value;
+    generate();
+  }
+
   // Auto-save triggers
   [wordListEl, setSizeEl, tilesPerPageEl].forEach(el => {
     el.addEventListener('input', () => autoSaveIfActive());
@@ -1007,6 +1112,16 @@ FALL`;
 
   // Local-first startup + background legacy IDB & cloud sync
   (async function init() {
+    document.getElementById('quickWordList')?.addEventListener('input', (e) => {
+      wordListEl.value = e.target.value;
+      updateCount();
+      autoSaveIfActive();
+    });
+    document.getElementById('quickSetSize')?.addEventListener('change', (e) => {
+      setSizeEl.value = e.target.value;
+      autoSaveIfActive();
+    });
+
     dmSetsLib = initDominoSetsLibrary();
     const boot = dmSetsLib ? dmSetsLib.initLocal() : null;
     if (boot && boot.workspace) {
@@ -1016,6 +1131,9 @@ FALL`;
     updateCount();
     shuffleBtn.disabled = currentTiles.length === 0;
     if (parseList(wordListEl.value).length > 0) generate({ skipPersist: true });
+    let savedUiMode = 'quick';
+    try { savedUiMode = localStorage.getItem('kk_qc_mode_domino-maker') || 'quick'; } catch (e) {}
+    setUiMode(savedUiMode === 'custom' ? 'custom' : 'quick', false);
     applyPreviewZoom();
     dmSetsLib?.renderBar();
 

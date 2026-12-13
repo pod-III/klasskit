@@ -12,6 +12,7 @@ test.describe('Word Snake Clue Image Support', () => {
     const studentErrors = trackErrors(studentPage);
 
     await hostPage.goto('/apps/printables/word-snake/index.html', { waitUntil: 'domcontentloaded' });
+    await hostPage.click('#btn-qc-custom'); // default is Quick; Custom reveals the sidebar
     await studentPage.goto('/apps/printables/word-snake/index.html?player=1', { waitUntil: 'domcontentloaded' });
     await hostPage.click('#view-switch [data-view="game"]');
 

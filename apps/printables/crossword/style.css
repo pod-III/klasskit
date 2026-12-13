@@ -264,15 +264,29 @@
 
         @media (min-width: 768px) {
             .hidden-panel-desktop {
-                margin-left: -50%;
+                margin-left: -380px;
                 border-right-width: 0 !important;
             }
         }
 
         @media (min-width: 1024px) {
             .hidden-panel-desktop {
-                margin-left: -50%;
+                margin-left: -400px;
             }
+        }
+
+        .kk-sheet-screen #print-area.print-separate-pages {
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+        .kk-sheet-screen #print-area.print-separate-pages .cw-print-page1,
+        .kk-sheet-screen #print-area.print-separate-pages .cw-print-clues-wrap {
+            background: #ffffff !important;
+            box-shadow: 0 14px 34px rgb(var(--border-primary-rgb) / 0.28);
+            border-radius: 3px;
+        }
+        .kk-sheet-screen #print-area.print-separate-pages .cw-print-page1 {
+            margin-bottom: 18px !important;
         }
 
         /* Pin paper values inside #print-area so the sheet looks identical

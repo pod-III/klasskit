@@ -56,18 +56,24 @@
     </style>
   <script defer src="/js/analytics.js"></script>
 </head>
-<body class="opacity-0 flex flex-col md:flex-row min-h-screen text-brand-dark dark:text-white transition-all duration-300">
+<body class="opacity-0 flex flex-col md:flex-row min-h-screen bg-canvas text-ink transition-all duration-300">
+    <!-- TOP-CENTER QUICK / CUSTOM MODE PILL -->
+    <div id="ws-qc-pill" class="no-print" role="group" aria-label="Editor Mode">
+        <button type="button" id="btn-qc-quick" onclick="setUiMode('quick')" class="ws-qc-btn">Quick</button>
+        <button type="button" id="btn-qc-custom" onclick="setUiMode('custom')" class="ws-qc-btn">Custom</button>
+    </div>
+
     <!-- SIDEBAR CONTROLS (matches Card Maker layout) -->
-    <aside class="sidebar glass-panel no-print flex flex-col p-4 sm:p-5">
+    <aside id="pg-sidebar" class="sidebar glass-panel no-print flex flex-col p-4 sm:p-5">
         <!-- Header -->
-        <div class="mb-4 border-b-2 border-slate-100 dark:border-slate-700 pb-4 flex items-center justify-between gap-2">
+        <div class="mb-4 border-b-2 border-line-muted pb-4 flex items-center justify-between gap-2">
             <div>
-                <h1 class="text-3xl font-heading text-brand-dark dark:text-white tracking-tight leading-none">
-                    PAPER<span class="text-brand-green">GRASS</span>
+                <h1 class="text-3xl font-heading text-ink tracking-tight leading-none">
+                    PAPER<span class="text-green">GRASS</span>
                 </h1>
                 <div class="flex items-center gap-2 mt-2">
-                    <span class="px-2 py-0.5 rounded bg-brand-dark text-white text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
-                    <span class="px-1.5 py-0.5 rounded bg-gradient-to-r from-brand-green to-brand-blue text-white text-[9px] font-black uppercase tracking-wider">NEW</span>
+                    <span class="px-2 py-0.5 rounded bg-ink text-card text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
+                    <span class="px-1.5 py-0.5 rounded bg-green text-on-green text-[9px] font-black uppercase tracking-wider">NEW</span>
                 </div>
             </div>
 
@@ -76,7 +82,7 @@
                     type="button"
                     onclick="openHelpModal()"
                     title="How to use Paper Grass"
-                    class="bg-white dark:bg-slate-800 text-brand-dark dark:text-white p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm hover:-translate-y-0.5 transition-all focus:outline-none"
+                    class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-0.5 transition-all focus:outline-none"
                 >
                     <i data-lucide="help-circle" class="w-4 h-4"></i>
                 </button>
@@ -84,10 +90,10 @@
                     type="button"
                     onclick="toggleTheme()"
                     title="Toggle dark/light mode"
-                    class="bg-white dark:bg-slate-800 text-brand-dark dark:text-white p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm hover:-translate-y-0.5 transition-all group focus:outline-none"
+                    class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-0.5 transition-all group focus:outline-none"
                 >
                     <i data-lucide="moon" class="w-4 h-4 dark:hidden group-hover:rotate-12 transition-transform"></i>
-                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block group-hover:rotate-90 transition-transform text-amber-300"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block group-hover:rotate-90 transition-transform text-orange"></i>
                 </button>
             </div>
         </div>
@@ -327,12 +333,58 @@
     </aside>
 
     <!-- FLOATING ZOOM BAR -->
-    <div id="zoom-bar" class="no-print fixed bottom-4 right-4 z-[60] flex items-center gap-1 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-[3px] border-brand-dark dark:border-slate-500 rounded-2xl p-1 shadow-neo dark:shadow-[4px_4px_0px_0px_#000000]">
-        <button id="zoom-0.5" type="button" onclick="setPreviewZoom(0.5)" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">50%</button>
-        <button id="zoom-0.75" type="button" onclick="setPreviewZoom(0.75)" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">75%</button>
-        <button id="zoom-1" type="button" onclick="setPreviewZoom(1)" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-brand-blue text-white transition-colors">100%</button>
-        <button id="zoom-fit" type="button" onclick="setPreviewZoom('fit')" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Fit page to screen">FIT</button>
+    <div id="zoom-bar" class="no-print fixed bottom-4 right-4 z-[60] flex items-center gap-1 bg-card/90 backdrop-blur-md border-[3px] border-line rounded-2xl p-1 shadow-hard">
+        <button id="zoom-0.5" type="button" onclick="setPreviewZoom(0.5)" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">50%</button>
+        <button id="zoom-0.75" type="button" onclick="setPreviewZoom(0.75)" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">75%</button>
+        <button id="zoom-1" type="button" onclick="setPreviewZoom(1)" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-blue text-on-blue transition-colors">100%</button>
+        <button id="zoom-fit" type="button" onclick="setPreviewZoom('fit')" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors" title="Fit page to screen">FIT</button>
     </div>
+
+    <!-- QUICK MODE RECTANGULAR INPUT CARD (side-by-side next to worksheet) -->
+    <aside id="pg-quick-panel" class="no-print hidden w-[calc(100%-2rem)] md:w-[380px] lg:w-[420px] shrink-0 self-start mt-16 md:ml-6 mx-auto md:mx-0 md:sticky md:top-16 z-40 bg-card border-2 border-line rounded-3xl shadow-hard p-6 flex flex-col gap-4">
+        <div class="border-b-2 border-line-muted pb-3 flex items-center justify-between gap-2">
+            <div>
+                <h2 class="font-heading text-xl font-bold text-ink flex items-center gap-2">
+                    <i data-lucide="zap" class="w-5 h-5 text-blue"></i> Quick Paper Grass
+                </h2>
+                <p class="text-xs font-bold text-ink-muted mt-0.5">One sentence per line, pick a puzzle, and build.</p>
+            </div>
+            <button type="button" onclick="window.print()"
+                class="btn-chunky bg-green text-on-green px-3 py-1.5 rounded-xl text-xs font-heading font-bold flex items-center gap-1.5 shrink-0">
+                <i data-lucide="printer" class="w-4 h-4"></i> Print
+            </button>
+        </div>
+
+        <div>
+            <div class="flex items-center justify-between mb-1.5">
+                <label for="quickSentencesInput" class="text-[11px] font-bold text-ink-muted uppercase tracking-widest">Sentences (1 / Row)</label>
+                <span id="quickSentenceCountPill" class="px-2 py-0.5 rounded-full bg-green/15 text-ink border border-green/40 text-[10px] font-extrabold">8 strips · 1p</span>
+            </div>
+            <textarea id="quickSentencesInput" rows="8"
+                placeholder="One sentence per line...&#10;I wake up at seven o'clock.&#10;She walks to school with her friend."
+                class="input-chunky w-full text-xs leading-relaxed resize-none custom-scrollbar"></textarea>
+        </div>
+
+        <div class="space-y-3 pt-2 border-t-2 border-line-muted">
+            <div>
+                <label for="quickPuzzleMode" class="block text-[11px] font-bold text-ink-muted uppercase tracking-widest mb-1">Puzzle Type</label>
+                <select id="quickPuzzleMode" class="input-chunky py-2 text-xs">
+                    <option value="scramble">Scramble</option>
+                    <option value="caesar">Caesar Cipher</option>
+                    <option value="fix">Fix Error (Right | Wrong)</option>
+                    <option value="vowels">No Vowels</option>
+                    <option value="anagram">Jumble</option>
+                    <option value="nospaces">Word Glue</option>
+                    <option value="raw">Plain Text</option>
+                    <option value="mixed">Mixed Variety</option>
+                </select>
+            </div>
+            <button id="quickBuildBtn" type="button" onclick="quickBuildPaperGrass()"
+                class="btn-chunky w-full bg-blue text-on-blue py-2.5 px-4 rounded-xl text-sm font-heading font-bold flex items-center justify-center gap-2">
+                <i data-lucide="wand-2" class="w-4 h-4"></i> BUILD STRIPS
+            </button>
+        </div>
+    </aside>
 
     <!-- MAIN WORKSPACE -->
     <main id="pagesContainer" class="preview-area transition-all duration-500 flex-1"></main>

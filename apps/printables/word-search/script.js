@@ -1555,7 +1555,11 @@ window.onload = async () => {
     });
 
     document.querySelectorAll('.preset-btn').forEach(btn => {
-        btn.onclick = () => {
+        btn.onclick = async () => {
+            if (els.input && els.input.value.trim()) {
+                const ok = await wsConfirmModal('Load Example?', 'Loading this preset will replace your current word list. Continue?', 'Load Preset');
+                if (!ok) return;
+            }
             wsSetsLib?.detachActiveSet();
             activePrintTitle = btn.dataset.title || '';
             if (els.input) els.input.value = btn.dataset.words || '';
@@ -2306,7 +2310,7 @@ window.setUiMode = function (mode, persist = true) {
             updateQuickWordCount();
         }
         syncQuickControlsUI();
-        setQuickEditing(!State.grid || State.grid.length === 0);
+        setQuickEditing(true);
     }
 
     if (persist) {
@@ -2316,6 +2320,105 @@ window.setUiMode = function (mode, persist = true) {
         fitGridToDisplay();
         window.__kkWorksheetView?.fit?.();
     }, 60);
+};
+
+window.openCustomSettings = function () {
+    window.setUiMode('custom', true);
+    els.controls?.classList.remove('hidden-panel-mobile', 'hidden-panel-desktop');
+    setTimeout(() => {
+        fitGridToDisplay();
+        window.__kkWorksheetView?.fit?.();
+    }, 80);
+};
+
+window.openQuickSetsLibrary = function () {
+    if (wsSetsLib && typeof wsSetsLib.openLibrary === 'function') {
+        wsSetsLib.openLibrary();
+    } else {
+        document.querySelector('#sets-library-slot [data-kk-bar="library"], #sets-library-slot button')?.click();
+    }
+};
+
+// Standardized Confirmation Modal (ref/modal_toast_pattern.md)
+function wsConfirmModal(title, message, confirmText = 'Yes, Replace') {
+    return new Promise((resolve) => {
+        let modal = document.getElementById('kk-qc-confirm-modal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'kk-qc-confirm-modal';
+            modal.className = 'no-print hidden fixed inset-0 bg-oled/65 backdrop-blur-md z-[550] items-center justify-center p-4';
+            modal.innerHTML = `
+                <div class="bg-card w-full max-w-sm rounded-[2rem] border-4 border-line shadow-hard animate-pop-in overflow-hidden">
+                    <div class="p-6 text-center">
+                        <div class="w-16 h-16 rounded-2xl bg-pink/15 flex items-center justify-center border-[3px] border-line mx-auto mb-4">
+                            <i data-lucide="alert-triangle" class="w-8 h-8 text-pink"></i>
+                        </div>
+                        <h3 data-kk-cm="title" class="text-xl font-heading font-bold text-ink mb-2"></h3>
+                        <p data-kk-cm="msg" class="text-sm text-ink-muted mb-6"></p>
+                        <div class="flex gap-3">
+                            <button type="button" data-kk-cm="yes" class="flex-1 btn-chunky bg-pink text-on-pink py-3 rounded-2xl font-bold"></button>
+                            <button type="button" data-kk-cm="no" class="flex-1 btn-chunky bg-surface-muted text-ink py-3 rounded-2xl font-bold">Cancel</button>
+                        </div>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+            if (window.lucide) window.lucide.createIcons({ root: modal });
+        }
+        modal.querySelector('[data-kk-cm="title"]').textContent = title;
+        modal.querySelector('[data-kk-cm="msg"]').textContent = message;
+        const yesBtn = modal.querySelector('[data-kk-cm="yes"]');
+        const noBtn = modal.querySelector('[data-kk-cm="no"]');
+        yesBtn.textContent = confirmText;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        const done = (val) => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            yesBtn.onclick = null;
+            noBtn.onclick = null;
+            modal.onclick = null;
+            resolve(val);
+        };
+        yesBtn.onclick = () => done(true);
+        noBtn.onclick = () => done(false);
+        modal.onclick = (e) => { if (e.target === modal) done(false); };
+    });
+}
+
+window.loadQuickExample = async function () {
+    const qInput = document.getElementById('ws-quick-input');
+    if (qInput && qInput.value.trim()) {
+        const ok = await wsConfirmModal('Load Example?', 'Loading an example will replace your current word list. Continue?', 'Load Example');
+        if (!ok) return;
+    }
+    const exampleWords = 'RED, BLUE, GREEN, PINK, ORANGE, BLACK, WHITE';
+    activePrintTitle = 'Colors';
+    if (qInput) qInput.value = exampleWords;
+    if (els.input) els.input.value = exampleWords;
+    wordImages = {};
+    updateQuickWordCount();
+    updateWordCountBadge();
+    renderWordImagesPanel();
+    markWsDirty();
+    Sound.click();
+};
+
+let wsInlineEditMode = false;
+window.toggleWsInlineEdit = function () {
+    wsInlineEditMode = !wsInlineEditMode;
+    const btn = document.getElementById('ws-inline-edit-btn');
+    const consoleEl = document.getElementById('game-console');
+    if (btn) {
+        btn.classList.toggle('is-active', wsInlineEditMode);
+        btn.setAttribute('aria-pressed', wsInlineEditMode ? 'true' : 'false');
+    }
+    consoleEl?.classList.toggle('kk-inline-editing', wsInlineEditMode);
+    if (els.statusBar) {
+        els.statusBar.textContent = wsInlineEditMode
+            ? 'Edit Mode: Tap any word below to rename it on the board'
+            : 'Tap First & Last Letter · Tap Tag to Hint';
+    }
+    Sound.click();
 };
 
 window.setWorksheetPreviewLayout = function (layout) {
@@ -2419,6 +2522,33 @@ function initQuickCustomAndWorksheetDock() {
             new MutationObserver(syncWsClass).observe(mainEl, { attributes: true, attributeFilter: ['class'] });
         }
     }
+
+    // Inline Edit Mode: clicking a word in #word-bank edits it directly and rebuilds
+    els.bank?.addEventListener('click', async (e) => {
+        if (!wsInlineEditMode) return;
+        const li = e.target.closest('li[data-word]');
+        if (!li) return;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        const oldWord = li.dataset.word;
+        const nextWord = typeof quickPrompt === 'function'
+            ? await quickPrompt({ title: 'Edit Word', description: `Replace "${oldWord}" on the puzzle board:`, defaultValue: oldWord, placeholder: 'WORD' })
+            : window.prompt(`Replace "${oldWord}":`, oldWord);
+        if (!nextWord) return;
+        const clean = nextWord.trim().toUpperCase().replace(/[^A-Z]/g, '');
+        if (!clean || clean === oldWord) return;
+        if (els.input) {
+            const list = els.input.value.split(/[,\n]+/).map(s => s.trim().toUpperCase().replace(/[^A-Z]/g, '')).filter(Boolean);
+            const idx = list.indexOf(oldWord);
+            if (idx !== -1) list[idx] = clean;
+            else list.push(clean);
+            els.input.value = list.join(', ');
+            updateWordCountBadge();
+            renderWordImagesPanel();
+            markWsDirty();
+            els.generateBtn?.click();
+        }
+    }, true);
 
     let savedMode = 'quick';
     try {

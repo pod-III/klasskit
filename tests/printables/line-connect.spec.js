@@ -13,6 +13,7 @@ test.describe('Line Connect (line-connect)', () => {
 
     await hostPage.setViewportSize({ width: 1280, height: 800 });
     await hostPage.goto('/apps/printables/line-connect/index.html', { waitUntil: 'domcontentloaded' });
+    await hostPage.click('#btn-qc-custom'); // default is Quick; Custom reveals the sidebar
     await studentPage.goto('/apps/printables/line-connect/index.html?player=1', { waitUntil: 'domcontentloaded' });
 
     await hostPage.click('#bulk-import-btn');

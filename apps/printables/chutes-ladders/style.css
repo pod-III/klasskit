@@ -260,14 +260,14 @@ input[type="text"] {
 
 @media (min-width: 768px) {
     .hidden-panel-desktop {
-        margin-left: -50%;
+        margin-left: -380px;
         border-right-width: 0px !important;
     }
 }
 
 @media (min-width: 1024px) {
     .hidden-panel-desktop {
-        margin-left: -50%;
+        margin-left: -400px;
     }
 }
 

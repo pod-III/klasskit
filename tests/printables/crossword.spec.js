@@ -13,6 +13,16 @@ test.describe('Crossword Clue Image Support', () => {
 
     await hostPage.goto('/apps/printables/crossword/index.html', { waitUntil: 'domcontentloaded' });
     await studentPage.goto('/apps/printables/crossword/index.html?player=1', { waitUntil: 'domcontentloaded' });
+
+    // Defaults to Quick mode; verify Quick -> Custom handoff
+    await expect(hostPage.locator('#btn-qc-quick')).toHaveClass(/active/);
+    await expect(hostPage.locator('#controls')).toBeHidden();
+    await hostPage.fill('#ws-quick-input', 'APPLE : Red fruit\nPEAR : Green fruit');
+    await hostPage.click('#btn-qc-custom');
+    await expect(hostPage.locator('#btn-qc-custom')).toHaveClass(/active/);
+    await expect(hostPage.locator('#controls')).toBeVisible();
+    await expect(hostPage.locator('#word-input')).toHaveValue('APPLE : Red fruit\nPEAR : Green fruit');
+
     await hostPage.click('#view-switch [data-view="game"]');
 
     // Build first with text clues, then attach image AFTER building -> must update immediately

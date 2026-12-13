@@ -81,6 +81,48 @@
             animation: fade-in 0.3s ease-out forwards;
         }
 
+        /* Quick / Custom Mode Pill */
+        #ws-qc-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.25rem;
+            background: rgb(var(--surface-card-rgb) / 0.94);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2px solid var(--border-primary);
+            border-radius: 1rem;
+            box-shadow: 4px 4px 0 var(--shadow-color);
+        }
+        .ws-qc-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.375rem 0.9rem;
+            border-radius: 0.75rem;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            background: transparent;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+        .ws-qc-btn:hover:not(.active) {
+            color: var(--text-primary);
+            background: rgb(var(--bg-tertiary-rgb) / 0.7);
+        }
+        .ws-qc-btn.active {
+            background: var(--color-blue);
+            color: var(--on-blue);
+            border-color: var(--border-primary);
+            box-shadow: 2px 2px 0 var(--shadow-color);
+        }
+
         /* Print Styling for A4 Landscape / A5 Cards */
         @media print {
             @page {
@@ -172,9 +214,61 @@
     <!-- Main Content -->
     <main class="flex-grow p-3 md:p-5 max-w-6xl mx-auto w-full">
 
+        <!-- TOP-CENTER QUICK / CUSTOM MODE PILL -->
+        <div class="flex justify-center mb-3 no-print">
+            <div id="ws-qc-pill" role="group" aria-label="Editor Mode">
+                <button type="button" id="btn-qc-quick" onclick="setUiMode('quick')" class="ws-qc-btn">Quick</button>
+                <button type="button" id="btn-qc-custom" onclick="setUiMode('custom')" class="ws-qc-btn">Custom</button>
+            </div>
+        </div>
+
         <!-- SETUP VIEW -->
-        <section id="view-setup" class="view-section animate-fade-in block lg:h-[calc(100vh-116px)] lg:min-h-[520px]">
-            <div class="grid lg:grid-cols-3 gap-5 h-full">
+        <section id="view-setup" class="view-section animate-fade-in block lg:h-[calc(100vh-164px)] lg:min-h-[480px]">
+            <!-- QUICK MODE PANEL -->
+            <div id="bingo-quick-panel" class="hidden max-w-4xl mx-auto h-full">
+                <div class="grid md:grid-cols-2 gap-5 items-center h-full">
+                    <div class="hub-card bg-card p-5 flex flex-col gap-3">
+                        <div>
+                            <h2 class="font-heading text-2xl font-bold text-ink flex items-center gap-2">
+                                <i data-lucide="zap" class="w-5 h-5 text-blue"></i> Quick Bingo
+                            </h2>
+                            <p class="text-xs font-bold text-ink-muted mt-0.5">Type or paste words, pick a grid size, and print.</p>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="quickWordInput" class="text-xs font-bold text-ink-muted uppercase tracking-widest">Word List</label>
+                                <span id="quickWordCount" class="text-xs font-bold text-pink">24 words</span>
+                            </div>
+                            <textarea id="quickWordInput" rows="7"
+                                class="input-chunky w-full px-3 py-2.5 font-body font-bold resize-none custom-scrollbar text-ink text-sm"
+                                placeholder="Apple, Banana, Cat, Dog..."></textarea>
+                        </div>
+
+                        <div class="flex items-end gap-3">
+                            <div class="w-36 shrink-0">
+                                <label for="quickGridSize" class="block text-xs font-bold text-ink-muted uppercase tracking-widest mb-1">Grid Size</label>
+                                <select id="quickGridSize" class="input-chunky w-full px-3 py-2.5 font-heading text-ink bg-surface-muted text-sm">
+                                    <option value="3">3 x 3 (9)</option>
+                                    <option value="4">4 x 4 (16)</option>
+                                    <option value="5" selected>5 x 5 (25)</option>
+                                </select>
+                            </div>
+                            <button type="button" onclick="quickBuildAndPrint()"
+                                class="btn-chunky flex-1 bg-blue text-on-blue py-2.5 px-4 rounded-xl text-sm font-heading font-bold flex items-center justify-center gap-2">
+                                <i data-lucide="printer" class="w-4 h-4"></i> Generate &amp; Print
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col items-center justify-center">
+                        <div class="mb-2 font-heading font-bold text-sm text-ink-muted uppercase tracking-wider">Live Preview</div>
+                        <div id="quickPreviewCard" class="w-full max-w-sm transition-all duration-300"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="bingo-custom-grid" class="grid lg:grid-cols-3 gap-5 h-full">
 
                 <!-- Col 1: Content -->
                 <div class="hub-card bg-card  p-5 relative flex flex-col h-full">
@@ -352,7 +446,7 @@
                         <p class="text-ink-muted font-bold text-sm">Generate cards for the whole class.</p>
                     </div>
                     <div class="flex gap-2 w-full md:w-auto">
-                        <button onclick="resetPrintSettings()"
+                        <button id="btnResetPrint" onclick="resetPrintSettings()"
                             class="btn-chunky flex-none bg-surface-muted text-ink-muted hover:text-ink px-4 py-3 rounded-xl text-sm gap-2 flex justify-center items-center transition-colors" title="Revert to default settings">
                             <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset
                         </button>
@@ -367,7 +461,7 @@
                     </div>
                 </div>
 
-                <div
+                <div id="printAdvancedOptions"
                     class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-surface-muted p-4 rounded-xl border-2 border-line-muted">
                     <div>
                         <label class="block text-xs font-bold text-ink-muted uppercase tracking-widest mb-2">Paper
@@ -375,8 +469,8 @@
                         <select id="printPaperSize"
                             class="input-chunky w-full px-3 py-2 text-ink  text-sm"
                             onchange="updatePrintPreviewLayout()">
-                            <option value="A4 portrait">A4 Portrait</option>
-                            <option value="A4 landscape" selected>A4 Landscape</option>
+                            <option value="A4 portrait" selected>A4 Portrait</option>
+                            <option value="A4 landscape">A4 Landscape</option>
                             <option value="Letter portrait">Letter Portrait</option>
                             <option value="Letter landscape">Letter Landscape</option>
                         </select>
@@ -388,8 +482,8 @@
                             class="input-chunky w-full px-3 py-2 text-ink  text-sm"
                             onchange="updatePrintPreviewLayout()">
                             <option value="1">1 Card</option>
-                            <option value="2" selected>2 Cards</option>
-                            <option value="4">4 Cards</option>
+                            <option value="2">2 Cards</option>
+                            <option value="4" selected>4 Cards</option>
                             <option value="6">6 Cards</option>
                         </select>
                     </div>
@@ -474,9 +568,9 @@
                             <i data-lucide="volume-x" id="speakIcon" class="w-7 h-7 text-ink-muted"></i>
                         </button>
                         <button onclick="resetCaller()"
-                            class="btn-chunky w-20 bg-orange rounded-2xl h-full flex items-center justify-center p-0"
+                            class="btn-chunky w-20 bg-orange text-on-orange rounded-2xl h-full flex items-center justify-center p-0"
                             title="Reset Game">
-                            <i data-lucide="rotate-ccw" class="w-7 h-7 text-white"></i>
+                            <i data-lucide="rotate-ccw" class="w-7 h-7"></i>
                         </button>
                     </div>
                 </div>
@@ -935,6 +1029,20 @@ Tomato`,
             document.getElementById('bingoTitle').addEventListener('input', () => updateStateFromInputs(true));
             document.getElementById('gridSize').addEventListener('change', () => updateStateFromInputs(true));
             document.getElementById('freeSpace').addEventListener('change', () => updateStateFromInputs(true));
+            document.getElementById('quickWordInput')?.addEventListener('input', (e) => {
+                document.getElementById('wordInput').value = e.target.value;
+                updateStateFromInputs(true);
+            });
+            document.getElementById('quickGridSize')?.addEventListener('change', (e) => {
+                document.getElementById('gridSize').value = e.target.value;
+                updateStateFromInputs(true);
+            });
+
+            let savedUiMode = 'quick';
+            try {
+                savedUiMode = localStorage.getItem('kk_qc_mode_bingo') || 'quick';
+            } catch (e) {}
+            setUiMode(savedUiMode === 'custom' ? 'custom' : 'quick', false);
             document.getElementById('fontSizeSlider')?.addEventListener('input', (e) => {
                 state.fontSize = clampFontSize(e.target.value);
                 syncFontSizeUI();
@@ -1053,6 +1161,17 @@ Tomato`,
             countEl.textContent = `${state.words.length} words (Need ${minWords})`;
             countEl.className = state.words.length >= minWords ? 'text-green font-bold' : 'text-pink font-bold';
 
+            // Keep Quick inputs & count in sync
+            const quickWordEl = document.getElementById('quickWordInput');
+            if (quickWordEl && quickWordEl.value !== rawText) quickWordEl.value = rawText;
+            const quickGridEl = document.getElementById('quickGridSize');
+            if (quickGridEl && quickGridEl.value !== String(state.gridSize)) quickGridEl.value = String(state.gridSize);
+            const quickCountEl = document.getElementById('quickWordCount');
+            if (quickCountEl) {
+                quickCountEl.textContent = `${state.words.length} words (Need ${minWords})`;
+                quickCountEl.className = state.words.length >= minWords ? 'text-xs font-bold text-green' : 'text-xs font-bold text-pink';
+            }
+
             syncFontSizeUI();
             updateThemeSwatchUI();
             updatePreview();
@@ -1149,17 +1268,80 @@ Tomato`,
             showToast("Print settings reverted to defaults", "info");
         }
 
+        const themeOnColors = {
+            pink: 'text-on-pink',
+            orange: 'text-on-orange',
+            green: 'text-on-green',
+            blue: 'text-on-blue'
+        };
+
         function updateActiveTabStyle() {
             document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.classList.remove('bg-pink', 'bg-orange', 'bg-green', 'bg-blue', 'text-ink', 'text-white', 'border-ink', 'shadow-neo');
+                btn.classList.remove('bg-pink', 'bg-orange', 'bg-green', 'bg-blue', 'text-ink', 'text-on-pink', 'text-on-orange', 'text-on-green', 'text-on-blue', 'border-ink', 'shadow-neo');
                 btn.classList.add('border-transparent');
             });
 
             const activeBtn = document.getElementById(`tab-${currentActiveTab}`);
             if (activeBtn) {
                 activeBtn.classList.remove('border-transparent');
-                activeBtn.classList.add(themeColors[state.theme], 'text-white', 'border-ink', 'shadow-neo');
+                activeBtn.classList.add(themeColors[state.theme], themeOnColors[state.theme] || 'text-ink', 'border-ink', 'shadow-neo');
             }
+        }
+
+        let currentUiMode = 'quick';
+
+        function setUiMode(mode, shouldPersist = true) {
+            const nextMode = mode === 'custom' ? 'custom' : 'quick';
+            const prevMode = currentUiMode;
+            currentUiMode = nextMode;
+
+            // State handoff between Quick and Custom
+            const wordEl = document.getElementById('wordInput');
+            const gridEl = document.getElementById('gridSize');
+            const quickWordEl = document.getElementById('quickWordInput');
+            const quickGridEl = document.getElementById('quickGridSize');
+
+            if (prevMode === 'quick' && nextMode === 'custom') {
+                if (quickWordEl && wordEl) wordEl.value = quickWordEl.value;
+                if (quickGridEl && gridEl) gridEl.value = quickGridEl.value;
+                updateStateFromInputs(false);
+            } else {
+                if (wordEl && quickWordEl) quickWordEl.value = wordEl.value;
+                if (gridEl && quickGridEl) quickGridEl.value = gridEl.value;
+            }
+
+            document.getElementById('btn-qc-quick')?.classList.toggle('active', nextMode === 'quick');
+            document.getElementById('btn-qc-custom')?.classList.toggle('active', nextMode === 'custom');
+
+            const quickPanel = document.getElementById('bingo-quick-panel');
+            const customGrid = document.getElementById('bingo-custom-grid');
+            const printAdv = document.getElementById('printAdvancedOptions');
+            const btnResetPrint = document.getElementById('btnResetPrint');
+
+            if (quickPanel) quickPanel.classList.toggle('hidden', nextMode !== 'quick');
+            if (customGrid) customGrid.classList.toggle('hidden', nextMode !== 'custom');
+            if (printAdv) printAdv.classList.toggle('hidden', nextMode !== 'custom');
+            if (btnResetPrint) btnResetPrint.classList.toggle('hidden', nextMode !== 'custom');
+
+            if (shouldPersist) {
+                try { localStorage.setItem('kk_qc_mode_bingo', nextMode); } catch (e) {}
+            }
+            updatePreview();
+            lucide.createIcons();
+        }
+
+        function quickBuildAndPrint() {
+            const quickWordEl = document.getElementById('quickWordInput');
+            const quickGridEl = document.getElementById('quickGridSize');
+            if (quickWordEl) document.getElementById('wordInput').value = quickWordEl.value;
+            if (quickGridEl) document.getElementById('gridSize').value = quickGridEl.value;
+            const paperEl = document.getElementById('printPaperSize');
+            const perPageEl = document.getElementById('printCardsPerPage');
+            if (paperEl) paperEl.value = 'A4 portrait';
+            if (perPageEl) perPageEl.value = '4';
+            updateStateFromInputs(true);
+            switchTab('print');
+            generatePrintCards();
         }
 
         function switchTab(tabId) {
@@ -1242,7 +1424,11 @@ Tomato`,
         }
 
         function updatePreview() {
-            document.getElementById('previewCard').innerHTML = generateCardHTML();
+            const html = generateCardHTML();
+            const previewEl = document.getElementById('previewCard');
+            if (previewEl) previewEl.innerHTML = html;
+            const quickPreviewEl = document.getElementById('quickPreviewCard');
+            if (quickPreviewEl) quickPreviewEl.innerHTML = html;
         }
 
         function updatePrintPreviewLayout() {
@@ -1391,7 +1577,7 @@ Tomato`,
                 btn.classList.remove('bg-card', 'text-ink');
                 btn.classList.add('bg-blue', 'text-on-blue');
                 icon.setAttribute('data-lucide', 'volume-2');
-                icon.className = 'w-7 h-7 text-white';
+                icon.className = 'w-7 h-7';
                 showToast('Voice readout ON', 'success');
             } else {
                 window.speechSynthesis.cancel();

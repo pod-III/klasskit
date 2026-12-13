@@ -8,6 +8,7 @@ test.describe('Path Board (path-board)', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
     await page.goto('/apps/printables/path-board/index.html', { waitUntil: 'domcontentloaded' });
+    await page.click('#btn-qc-custom'); // default is Quick; Custom reveals the sidebar
 
     await page.click('#theme-btn');
     await expect(page.locator('html')).toHaveClass(/dark/);

@@ -177,10 +177,10 @@
             .hidden-panel-mobile { display: none !important; }
         }
         @media (min-width: 768px) {
-            .hidden-panel-desktop { margin-left: -20rem; border-right-width: 0 !important; }
+            .hidden-panel-desktop { margin-left: -380px; border-right-width: 0 !important; }
         }
         @media (min-width: 1024px) {
-            .hidden-panel-desktop { margin-left: -24rem; }
+            .hidden-panel-desktop { margin-left: -400px; }
         }
 
         /* SVG Labyrinth Canvas */
@@ -436,6 +436,182 @@
                 font-size: 8pt;
             }
         }
+
+        /* ===== KK-SHEET-SCREEN: on-screen A4 worksheet preview ===== */
+        .kk-sheet-screen #print-area {
+            display: flex !important;
+            flex-direction: column !important;
+            width: 210mm !important;
+            height: 297mm !important;
+            padding: 11mm 13mm !important;
+            margin: 0 auto !important;
+            box-sizing: border-box !important;
+            overflow: hidden !important;
+            background: #ffffff !important;
+            color: #1e293b !important;
+        }
+        .kk-sheet-screen[data-orient="landscape"] #print-area {
+            width: 297mm !important;
+            height: 210mm !important;
+            padding: 9mm 12mm !important;
+        }
+        .kk-sheet-screen .print-header {
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            border-bottom: 4px solid #1e293b;
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+            gap: 12px;
+        }
+        .kk-sheet-screen .print-title h1 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.95rem;
+            text-transform: uppercase;
+            line-height: 1;
+            margin: 0;
+        }
+        .kk-sheet-screen .print-title p {
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: #475569;
+            margin: 4px 0 0;
+        }
+        .kk-sheet-screen .print-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 205px;
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 800;
+        }
+        .kk-sheet-screen .meta-line { display: flex; justify-content: space-between; align-items: flex-end; }
+        .kk-sheet-screen .meta-line span:last-child { flex-grow: 1; margin-left: 8px; border-bottom: 2px solid #1e293b; }
+        .kk-sheet-screen .print-score-box {
+            border: 2.5px solid #1e293b;
+            border-radius: 8px;
+            padding: 2px 8px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.85rem;
+            text-align: center;
+            background: #f8fafc;
+        }
+        .kk-sheet-screen .print-body {
+            flex: 1 1 0%;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6mm;
+            overflow: hidden;
+        }
+        .kk-sheet-screen[data-orient="landscape"] .print-body {
+            flex-direction: row;
+            gap: 7mm;
+        }
+        .kk-sheet-screen #print-svg-container {
+            flex: 1.25 1 0% !important;
+            min-height: 0 !important;
+            min-width: 0 !important;
+            display: flex !important;
+            justify-content: center !important;
+            align-items: center !important;
+            overflow: hidden !important;
+        }
+        .kk-sheet-screen #print-svg-container svg {
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 100% !important;
+            max-height: 100% !important;
+            display: block !important;
+            filter: none !important;
+        }
+        .kk-sheet-screen #print-prompts-panel {
+            flex: 0.9 1 auto;
+            min-height: 0;
+            min-width: 0;
+            border-top: 2.5px dashed #cbd5e1;
+            padding-top: 3.5mm;
+            overflow: hidden;
+        }
+        .kk-sheet-screen[data-orient="landscape"] #print-prompts-panel {
+            flex: 0.88 1 0%;
+            border-top: none;
+            border-left: 2.5px dashed #cbd5e1;
+            padding-top: 0;
+            padding-left: 5mm;
+        }
+        .kk-sheet-screen .print-prompts-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin: 0 0 2.5mm 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .kk-sheet-screen .print-prompts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 2.4mm 4mm;
+        }
+        .kk-sheet-screen[data-orient="landscape"] .print-prompts-grid {
+            grid-template-columns: 1fr;
+            gap: 2.2mm;
+        }
+        .kk-sheet-screen .print-prompt-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            border: 2px solid #1e293b;
+            border-radius: 8px;
+            padding: 4px 7px;
+            background: #ffffff;
+            font-family: 'Nunito', sans-serif;
+            font-size: 8.8pt;
+            line-height: 1.25;
+        }
+        .kk-sheet-screen .print-check {
+            width: 13px;
+            height: 13px;
+            border: 2px solid #1e293b;
+            border-radius: 3px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .kk-sheet-screen .print-badge-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border-radius: 999px;
+            border: 2px solid #1e293b;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 8.5pt;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .kk-sheet-screen .print-pts {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 8pt;
+            font-weight: 700;
+            padding: 0px 5px;
+            border-radius: 999px;
+            border: 1.5px solid #1e293b;
+            white-space: nowrap;
+            margin-left: 4px;
+        }
+        .kk-sheet-screen .print-key-ans {
+            display: block;
+            margin-top: 2px;
+            font-weight: 800;
+            color: #ff4785;
+            font-size: 8pt;
+        }
     </style>
     <style id="page-style"></style>
   <script defer src="/js/analytics.js"></script>
@@ -447,11 +623,16 @@
     <div id="toast-container" class="print:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[600] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- MAIN CONSOLE -->
-    <div class="game-console print:hidden w-full h-full relative flex flex-col md:flex-row overflow-hidden bg-white dark:bg-slate-900">
+    <div data-qc-app="labyrinth-quest" data-qc-input="#prompts-input" data-qc-live-key="true" data-qc-build="#generate-btn"
+        data-qc-title="Labyrinth Quest" data-qc-hint="Paste quest prompts (one per line), then build your labyrinth!"
+        data-qc-label="Quest Prompts" data-qc-placeholder="Describe your favorite animal! | 20\nName 3 things in your bag. | 30"
+        data-qc-example="Describe your favorite animal! | 20\nName 3 things in your bag. | 30\nSay 3 past-tense verbs. | 40\nAct out a job for your partner! | 50"
+        data-qc-cta="Build Labyrinth" data-qc-print="#print-btn" data-qc-key="#print-key-btn"
+        class="game-console print:hidden w-full h-full relative flex flex-col md:flex-row overflow-hidden bg-white dark:bg-slate-900">
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-80 lg:w-96 bg-white dark:bg-slate-900 border-b-4 md:border-b-0 md:border-r-4 border-dark dark:border-slate-500 flex flex-col z-50 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
+            class="w-full md:w-[380px] lg:w-[400px] bg-white dark:bg-slate-900 border-b-4 md:border-b-0 md:border-r-4 border-dark dark:border-slate-500 flex flex-col z-50 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
 
             <!-- Header -->
             <div class="p-4 border-b-4 border-dark dark:border-slate-500 bg-blue/10 dark:bg-slate-800/80 flex justify-between items-center gap-2 shrink-0">
@@ -654,6 +835,12 @@ Act out a job and let your partner guess it! | 50</textarea>
                         title="Toggle Setup Panel">
                         <i data-lucide="panel-left" class="w-5 h-5"></i>
                     </button>
+                    <button type="button" id="ws-quick-edit-btn"
+                        class="hidden px-3 py-2 bg-card border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm hover:-translate-y-0.5 text-ink text-xs font-heading font-bold uppercase tracking-wider items-center gap-1.5"
+                        title="Edit Quick Prompts" aria-label="Edit Quick Prompts">
+                        <i data-lucide="pencil" class="w-4 h-4 text-blue"></i>
+                        <span>Edit</span>
+                    </button>
                     <button id="reroll-btn" type="button"
                         class="p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-blue"
                         title="New Labyrinth Layout (Same Prompts)">
@@ -737,6 +924,17 @@ Act out a job and let your partner guess it! | 50</textarea>
                         Claim Exit
                     </button>
                 </div>
+            </div>
+
+            <!-- WORKSHEET / GAME VIEW SWITCH -->
+            <div id="view-switch" data-app="labyrinth-quest" role="group" aria-label="Worksheet or Game view">
+                <button type="button" data-view="worksheet" class="vs-btn" aria-pressed="true"><i data-lucide="file-text"></i> Worksheet</button>
+                <button type="button" data-view="game" class="vs-btn" aria-pressed="false"><i data-lucide="gamepad-2"></i> Game</button>
+            </div>
+
+            <!-- A4 WORKSHEET PREVIEW (live print layout) -->
+            <div id="worksheet-view" class="kk-sheet-screen">
+                <div id="sheet-viewport"><div id="sheet-scaled"></div></div>
             </div>
         </main>
     </div>
@@ -1483,6 +1681,8 @@ Act out a job and let your partner guess it! | 50</textarea>
 
                 renderPromptCards();
                 renderPrintPrompts(false);
+                preparePrint(false);
+                window.__kkWorksheetView?.fit?.();
                 if (!skipPersist) persistState();
             }
 
@@ -1575,6 +1775,7 @@ Act out a job and let your partner guess it! | 50</textarea>
 
             // ===== PRINT =====
             let printingAsKey = false;
+            let previewAsKey = false;
             function preparePrint(asKey) {
                 applyPage();
                 const baseTitle = el.customTitle.value.trim() || 'Labyrinth Quest';
@@ -1592,10 +1793,15 @@ Act out a job and let your partner guess it! | 50</textarea>
                 preparePrint(asKey);
                 setTimeout(() => window.print(), 60);
             }
+            window.__kkToggleWorksheetKey = (asKey) => {
+                previewAsKey = Boolean(asKey);
+                preparePrint(previewAsKey);
+            };
+            window.__kkPrintWorksheet = (asKey) => printHandout(Boolean(asKey));
             window.addEventListener('beforeprint', () => preparePrint(printingAsKey));
             window.addEventListener('afterprint', () => {
-                printingAsKey = false;
-                preparePrint(false);
+                printingAsKey = previewAsKey;
+                preparePrint(previewAsKey);
             });
 
             // ===== EVENTS =====
@@ -1955,6 +2161,30 @@ Tell a 3-sentence past story using "suddenly" | 50`,
                 }
             })();
         })();
+    </script>
+    <script src="../../../components/worksheet-view.js"></script>
+    <script src="../../../components/quick-custom.js"></script>
+    <script>
+        window.addEventListener('load', () => {
+            document.getElementById('prompts-list')?.addEventListener('click', (e) => {
+                if (!window.KlassKitQuickCustom?.isInlineEditing('labyrinth-quest')) return;
+                const card = e.target.closest('[data-node-id], .prompt-card');
+                if (!card) return;
+                e.stopImmediatePropagation();
+                e.preventDefault();
+                const idx = Math.max(0, (parseInt(card.dataset.nodeId || '1', 10) || 1) - 1);
+                const inp = document.getElementById('prompts-input');
+                if (!inp) return;
+                const lines = inp.value.split('\n');
+                const cur = lines[idx] || '';
+                const next = window.prompt(`Edit Quest #${idx + 1}:`, cur);
+                if (next === null) return;
+                lines[idx] = next.trim();
+                inp.value = lines.join('\n');
+                inp.dispatchEvent(new Event('input', { bubbles: true }));
+                document.getElementById('generate-btn')?.click();
+            }, true);
+        });
     </script>
 </body>
 

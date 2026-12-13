@@ -287,14 +287,14 @@ textarea {
 
 @media (min-width: 768px) {
     .hidden-panel-desktop {
-        margin-left: -50%;
+        margin-left: -380px;
         border-right-width: 0 !important;
     }
 }
 
 @media (min-width: 1024px) {
     .hidden-panel-desktop {
-        margin-left: -50%;
+        margin-left: -400px;
     }
 }
 
@@ -1498,6 +1498,9 @@ textarea {
 }
 
 /* Quick mode: hide advanced sidebar & show Quick Setup Card when editing */
+.game-console.ws-qc-custom #ws-game-settings-btn {
+    display: none !important;
+}
 .game-console.ws-qc-quick #controls {
     display: none !important;
 }
@@ -1541,23 +1544,7 @@ textarea {
     }
 }
 
-/* Worksheet mode: give A4 sheet preview ~70%+ width on desktop */
-@media (min-width: 768px) {
-    .game-console.ws-in-worksheet #controls {
-        width: 380px;
-    }
-    .game-console.ws-in-worksheet #controls.hidden-panel-desktop {
-        margin-left: -380px;
-    }
-}
-@media (min-width: 1024px) {
-    .game-console.ws-in-worksheet #controls {
-        width: 400px;
-    }
-    .game-console.ws-in-worksheet #controls.hidden-panel-desktop {
-        margin-left: -400px;
-    }
-}
+/* Sidebar is a fixed 380/400px in both Worksheet and Game views (see #controls classes). */
 
 /* Keep A4 sheet clear of top chrome AND bottom #ws-sheet-dock */
 #worksheet-view #sheet-viewport {

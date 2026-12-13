@@ -56,7 +56,7 @@
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="controls"
-            class="w-full md:w-1/2 lg:w-1/2 glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+            class="w-full md:w-[380px] lg:w-[400px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
 
             <!-- Header -->
             <div class="p-4 border-b-[1px] border-line bg-surface-muted flex justify-between items-center transition-colors">
@@ -287,6 +287,18 @@
                     <i data-lucide="pencil" class="w-4 h-4 text-blue"></i>
                     <span>Edit</span>
                 </button>
+                <button type="button" id="ws-game-settings-btn" onclick="openCustomSettings()"
+                    class="px-2.5 py-2 bg-card border-2 border-ink rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
+                    title="Open Custom Settings &amp; Control Panel" aria-label="Open Custom Settings">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue"></i>
+                    <span class="hidden sm:inline">Settings</span>
+                </button>
+                <button type="button" id="ws-inline-edit-btn" onclick="toggleWsInlineEdit()" aria-pressed="false"
+                    class="px-2.5 py-2 bg-card border-2 border-ink rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
+                    title="Edit Words Directly on Board" aria-label="Edit Board">
+                    <i data-lucide="pen-line" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Edit Board</span>
+                </button>
                 <button type="button" id="theme-toggle"
                     class="p-2 bg-card border-2 border-ink rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink"
                     title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
@@ -405,13 +417,15 @@
                             Vocabulary Words
                             <span id="ws-quick-count" class="px-2 py-0.5 rounded-full bg-blue/15 text-blue text-[11px] font-extrabold normal-case tracking-normal">0 words</span>
                         </label>
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <button type="button" class="ws-quick-chip px-2.5 py-1 bg-surface-muted hover:bg-blue/15 border border-line rounded-full text-[11px] font-bold text-ink transition-colors"
-                                data-title="Colors" data-words="RED, BLUE, GREEN, PINK, ORANGE, BLACK, WHITE">Colors</button>
-                            <button type="button" class="ws-quick-chip px-2.5 py-1 bg-surface-muted hover:bg-blue/15 border border-line rounded-full text-[11px] font-bold text-ink transition-colors"
-                                data-title="Animals" data-words="LION, TIGER, BEAR, WOLF, ZEBRA, MONKEY">Animals</button>
-                            <button type="button" class="ws-quick-chip px-2.5 py-1 bg-surface-muted hover:bg-blue/15 border border-line rounded-full text-[11px] font-bold text-ink transition-colors"
-                                data-title="Action Verbs" data-words="RUN, JUMP, SWIM, READ, WRITE, SPEAK">Verbs</button>
+                        <div class="kk-qp-actions">
+                            <button type="button" id="ws-quick-library-btn" onclick="openQuickSetsLibrary()" class="kk-qp-action-btn" title="Open Saved Sets Library">
+                                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue"></i>
+                                <span>Sets Library</span>
+                            </button>
+                            <button type="button" id="ws-quick-example-btn" onclick="loadQuickExample()" class="kk-qp-action-btn" title="Load an example word list">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange"></i>
+                                <span>Example</span>
+                            </button>
                         </div>
                     </div>
 
@@ -465,6 +479,10 @@
                 <button type="button" id="ws-dock-edit-quick" onclick="openQuickEditor()" class="ws-dock-btn hidden" title="Edit Quick Word List">
                     <i data-lucide="pencil" class="w-3.5 h-3.5 text-blue"></i>
                     <span>Edit</span>
+                </button>
+                <button type="button" id="ws-dock-custom" onclick="openCustomSettings()" class="ws-dock-btn" title="Open Custom settings &amp; control panel">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                    <span>Settings</span>
                 </button>
                 <div class="ws-dock-group" role="group" aria-label="Page layout">
                     <button type="button" id="ws-dock-1page" onclick="setWorksheetPreviewLayout('combined')" class="ws-dock-btn is-active" title="Preview Grid and Word Bank on 1 Page">1-Page</button>

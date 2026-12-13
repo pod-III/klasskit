@@ -243,14 +243,14 @@
 
         @media (min-width: 768px) {
             .hidden-panel-desktop {
-                margin-left: -50%;
+                margin-left: -380px;
                 border-right-width: 0 !important;
             }
         }
 
         @media (min-width: 1024px) {
             .hidden-panel-desktop {
-                margin-left: -50%;
+                margin-left: -400px;
             }
             #play-controls {
                 position: absolute;
@@ -537,11 +537,11 @@
     <div id="toast-container" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-[400] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- MAIN CONSOLE -->
-    <div class="game-console no-print w-full h-full relative flex-col md:flex-row">
+    <div data-qc-app="line-connect" data-qc-input="#chains-input" data-qc-build="#generate-btn" data-qc-print="#print-btn" data-qc-key="#print-key-btn" data-qc-title="Line Connect" data-qc-hint="Enter matching pairs or chains (comma-separated: a, b, c), then build!" data-qc-label="Chains (comma or | separated)" data-qc-placeholder="eat, ate, eaten\ngo, went, gone\nsee, saw, seen" data-qc-example="eat, ate, eaten\ngo, went, gone\nsee, saw, seen\ntake, took, taken" data-qc-example-title="Irregular Verbs" data-qc-cta="Build Handout" class="game-console no-print w-full h-full relative flex-col md:flex-row">
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-1/2 lg:w-1/2 glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+            class="w-full md:w-[380px] lg:w-[400px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
 
             <!-- Header -->
             <div class="p-4 border-b-[1px] border-line bg-surface-muted flex justify-between items-center transition-colors">
@@ -1133,7 +1133,8 @@ buy | bought | bought | membeli</textarea>
                 for (const line of lines) {
                     const trimmed = line.trim();
                     if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('#')) continue;
-                    const parts = trimmed.split('|').map((s) => s.trim()).filter(Boolean);
+                    const sep = trimmed.includes('|') ? '|' : ',';
+                    const parts = trimmed.split(sep).map((s) => s.trim()).filter(Boolean);
                     if (parts.length < 2) continue;
                     const row = [];
                     for (let c = 0; c < targetCols; c++) {
@@ -2425,7 +2426,8 @@ speak | spoke | spoken`,
                         const noBullet = t
                             .replace(/^[-*•]\s+/, '')
                             .replace(/^(?:\d+|[A-Za-z])[.)\]]\s+/, '');
-                        const parts = noBullet.split('|').map((s) => s.trim()).filter(Boolean);
+                        const sep = noBullet.includes('|') ? '|' : ',';
+                        const parts = noBullet.split(sep).map((s) => s.trim()).filter(Boolean);
                         if (parts.length < 2) continue;
                         maxCols = Math.min(6, Math.max(maxCols, parts.length));
                         items.push(parts.slice(0, 6));
@@ -2608,6 +2610,126 @@ speak | spoke | spoken`,
         })();
     </script>
     <script src="../../../components/worksheet-view.js"></script>
+    <script src="../../../components/quick-custom.js"></script>
+    <script>
+        window.addEventListener('load', () => {
+            const tabsSlot = document.getElementById('ws-quick-tabs-slot');
+            const extraSlot = document.getElementById('ws-quick-extra');
+            const qInput = document.getElementById('ws-quick-input');
+            const cInput = document.getElementById('chains-input');
+            if (!tabsSlot || !extraSlot || !qInput || !cInput) return;
+
+            let tabMode = 'text';
+            tabsSlot.innerHTML = `
+                <div class="kk-qp-tabs" role="tablist" aria-label="Chain input mode">
+                    <button type="button" id="lc-qtab-text" class="kk-qp-tab active">Text</button>
+                    <button type="button" id="lc-qtab-cols" class="kk-qp-tab">Columns</button>
+                </div>
+            `;
+            extraSlot.innerHTML = `
+                <div id="lc-qcols-wrap" class="hidden space-y-2 mt-2">
+                    <div id="lc-qcols-rows" class="kk-qp-table-wrap custom-scrollbar"></div>
+                    <button type="button" id="lc-qcols-add" class="w-full py-2 rounded-xl border-2 border-dashed border-line hover:border-blue text-xs font-heading font-bold uppercase tracking-wider text-ink-muted hover:text-blue flex items-center justify-center gap-1.5 transition-colors">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Row
+                    </button>
+                </div>
+            `;
+            const rowsEl = document.getElementById('lc-qcols-rows');
+            const colsWrap = document.getElementById('lc-qcols-wrap');
+
+            function parseRows(raw) {
+                return String(raw || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+                    const sep = l.includes('|') ? '|' : ',';
+                    return l.split(sep).map(s => s.trim());
+                });
+            }
+
+            function syncColsToText() {
+                const lines = [];
+                rowsEl.querySelectorAll('.kk-qp-row').forEach(r => {
+                    const vals = [...r.querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean);
+                    if (vals.length) lines.push(vals.join(', '));
+                });
+                const next = lines.join('\n');
+                qInput.value = next;
+                cInput.value = next;
+                cInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+
+            function addRow(vals) {
+                const colCount = Math.max(2, vals ? vals.length : 2);
+                const row = document.createElement('div');
+                row.className = 'kk-qp-row';
+                for (let i = 0; i < colCount; i++) {
+                    const inp = document.createElement('input');
+                    inp.type = 'text';
+                    inp.className = 'kk-qp-cell';
+                    inp.placeholder = 'Col ' + String.fromCharCode(65 + i);
+                    inp.value = (vals && vals[i]) || '';
+                    inp.addEventListener('input', syncColsToText);
+                    row.appendChild(inp);
+                }
+                const del = document.createElement('button');
+                del.type = 'button';
+                del.className = 'kk-qp-del';
+                del.title = 'Remove row';
+                del.innerHTML = '<i data-lucide="x" class="w-3.5 h-3.5"></i>';
+                del.addEventListener('click', () => { row.remove(); syncColsToText(); });
+                row.appendChild(del);
+                rowsEl.appendChild(row);
+                if (window.lucide) window.lucide.createIcons({ root: row });
+                return row;
+            }
+
+            function renderCols() {
+                rowsEl.innerHTML = '';
+                const parsed = parseRows(qInput.value);
+                const maxC = Math.max(2, parsed.reduce((m, r) => Math.max(m, r.length), 2));
+                const list = parsed.length ? parsed : [Array(maxC).fill(''), Array(maxC).fill('')];
+                list.forEach(r => {
+                    while (r.length < maxC) r.push('');
+                    addRow(r);
+                });
+            }
+
+            function setTab(t) {
+                tabMode = t === 'cols' ? 'cols' : 'text';
+                document.getElementById('lc-qtab-text')?.classList.toggle('active', tabMode === 'text');
+                document.getElementById('lc-qtab-cols')?.classList.toggle('active', tabMode === 'cols');
+                qInput.classList.toggle('hidden', tabMode !== 'text');
+                colsWrap.classList.toggle('hidden', tabMode !== 'cols');
+                if (tabMode === 'cols') renderCols();
+            }
+
+            document.getElementById('lc-qtab-text')?.addEventListener('click', () => setTab('text'));
+            document.getElementById('lc-qtab-cols')?.addEventListener('click', () => setTab('cols'));
+            document.getElementById('lc-qcols-add')?.addEventListener('click', () => {
+                const firstRowInputs = rowsEl.querySelector('.kk-qp-row')?.querySelectorAll('input').length || 2;
+                const row = addRow(Array(firstRowInputs).fill(''));
+                row.querySelector('input')?.focus();
+            });
+            document.querySelector('.game-console')?.addEventListener('kk-example-loaded', () => {
+                if (tabMode === 'cols') renderCols();
+            });
+            if (window.lucide) window.lucide.createIcons({ root: extraSlot });
+
+            // Inline Edit Mode: click any card on the board to edit its text directly
+            document.getElementById('board-cards-layer')?.addEventListener('click', async (e) => {
+                if (!window.KlassKitQuickCustom?.isInlineEditing('line-connect')) return;
+                const card = e.target.closest('[data-text], .lc-card');
+                if (!card) return;
+                e.stopImmediatePropagation();
+                e.preventDefault();
+                const oldText = (card.dataset.text || card.textContent || '').trim();
+                if (!oldText) return;
+                const nextText = window.prompt(`Edit "${oldText}":`, oldText);
+                if (!nextText || nextText.trim() === oldText) return;
+                cInput.value = cInput.value.split(oldText).join(nextText.trim());
+                cInput.dispatchEvent(new Event('input', { bubbles: true }));
+                document.getElementById('generate-btn')?.click();
+            }, true);
+        });
+    </script>
 </body>
 
 </html>

@@ -249,11 +249,21 @@ function parseSentenceLines(raw) {
 }
 
 function updateSentenceCountPill() {
-    const pill = document.getElementById("sentenceCountPill");
-    if (!pill) return;
     const totalStrips = state.pages.reduce((sum, page) => sum + page.length, 0);
     const totalPages = Math.max(1, state.pages.length);
-    pill.textContent = `${totalStrips} ${totalStrips === 1 ? "strip" : "strips"} · ${totalPages}p`;
+    const text = `${totalStrips} ${totalStrips === 1 ? "strip" : "strips"} · ${totalPages}p`;
+    const pill = document.getElementById("sentenceCountPill");
+    if (pill) pill.textContent = text;
+    const quickPill = document.getElementById("quickSentenceCountPill");
+    if (quickPill) quickPill.textContent = text;
+    const quickInput = document.getElementById("quickSentencesInput");
+    if (quickInput && sentencesInput && quickInput.value !== sentencesInput.value) {
+        quickInput.value = sentencesInput.value;
+    }
+    const quickMode = document.getElementById("quickPuzzleMode");
+    if (quickMode && quickMode.value !== state.puzzleMode) {
+        quickMode.value = state.puzzleMode;
+    }
 }
 
 function generateFromSentences(shouldSave = true) {
@@ -723,6 +733,8 @@ function syncControlsToState() {
 
 function setPuzzleMode(mode, regenerate = true, shouldSave = true) {
     state.puzzleMode = mode;
+    const quickMode = document.getElementById("quickPuzzleMode");
+    if (quickMode && quickMode.value !== mode) quickMode.value = mode;
     ["scramble", "caesar", "fix", "vowels", "anagram", "nospaces", "raw", "mixed"].forEach((m) => {
         const btn = document.getElementById(`mode-${m}`);
         if (btn) btn.classList.toggle("active", m === mode);
@@ -1403,11 +1415,58 @@ function applyPreviewZoom() {
         const btn = document.getElementById(`zoom-${k}`);
         if (!btn) return;
         const active = currentZoomMode === k;
-        btn.classList.toggle("bg-brand-blue", active);
-        btn.classList.toggle("text-white", active);
-        btn.classList.toggle("text-slate-600", !active);
-        btn.classList.toggle("dark:text-slate-300", !active);
+        btn.classList.toggle("bg-blue", active);
+        btn.classList.toggle("text-on-blue", active);
+        btn.classList.toggle("text-ink-muted", !active);
     });
+}
+
+let currentUiMode = "quick";
+
+function setUiMode(mode, shouldPersist = true) {
+    const nextMode = mode === "custom" ? "custom" : "quick";
+    const prevMode = currentUiMode;
+    currentUiMode = nextMode;
+
+    const quickInput = document.getElementById("quickSentencesInput");
+    const quickMode = document.getElementById("quickPuzzleMode");
+    if (prevMode === "quick" && nextMode === "custom") {
+        if (quickInput && sentencesInput) sentencesInput.value = quickInput.value;
+        if (quickMode && quickMode.value !== state.puzzleMode) {
+            setPuzzleMode(quickMode.value, true, false);
+        } else {
+            generateFromSentences(false);
+        }
+    } else {
+        if (sentencesInput && quickInput) quickInput.value = sentencesInput.value;
+        if (quickMode) quickMode.value = state.puzzleMode;
+    }
+
+    document.getElementById("btn-qc-quick")?.classList.toggle("active", nextMode === "quick");
+    document.getElementById("btn-qc-custom")?.classList.toggle("active", nextMode === "custom");
+
+    const sidebar = document.getElementById("pg-sidebar");
+    const quickPanel = document.getElementById("pg-quick-panel");
+    if (sidebar) sidebar.classList.toggle("hidden", nextMode !== "custom");
+    if (quickPanel) quickPanel.classList.toggle("hidden", nextMode !== "quick");
+
+    if (shouldPersist) {
+        try { localStorage.setItem("kk_qc_mode_paper-grass", nextMode); } catch (e) {}
+    }
+    updateSentenceCountPill();
+    applyPreviewZoom();
+    if (window.lucide) lucide.createIcons();
+}
+
+function quickBuildPaperGrass() {
+    const quickInput = document.getElementById("quickSentencesInput");
+    const quickMode = document.getElementById("quickPuzzleMode");
+    if (quickInput && sentencesInput) sentencesInput.value = quickInput.value;
+    if (quickMode && quickMode.value !== state.puzzleMode) {
+        setPuzzleMode(quickMode.value, true, true);
+    } else {
+        generateFromSentences(true);
+    }
 }
 
 // --- Help Modal ---
@@ -1441,6 +1500,18 @@ window.onload = async () => {
         clearTimeout(inputTimer);
         inputTimer = setTimeout(() => generateFromSentences(true), 280);
     });
+    document.getElementById("quickSentencesInput")?.addEventListener("input", (e) => {
+        if (sentencesInput) sentencesInput.value = e.target.value;
+        clearTimeout(inputTimer);
+        inputTimer = setTimeout(() => generateFromSentences(true), 280);
+    });
+    document.getElementById("quickPuzzleMode")?.addEventListener("change", (e) => {
+        setPuzzleMode(e.target.value, true, true);
+    });
+
+    let savedUiMode = "quick";
+    try { savedUiMode = localStorage.getItem("kk_qc_mode_paper-grass") || "quick"; } catch (e) {}
+    setUiMode(savedUiMode === "custom" ? "custom" : "quick", false);
 
     document.getElementById("caesarShiftSelect")?.addEventListener("change", (e) => {
         state.caesarShift = parseInt(e.target.value, 10) || 0;

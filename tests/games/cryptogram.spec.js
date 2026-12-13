@@ -25,6 +25,7 @@ test.describe('Cryptogram', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/apps/printables/cryptogram/index.html', { waitUntil: 'domcontentloaded' });
+    await page.click('#btn-qc-custom'); // default is Quick; Custom reveals the sidebar
 
     // Full key: A–Z letters, shuffled code numbers.
     await expect(page.locator('#svg-wrapper .cg-key-cell')).toHaveCount(26);
