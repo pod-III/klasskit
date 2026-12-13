@@ -33,6 +33,7 @@
     <script defer src="../../../components/sets-library.js"></script>
     <script defer src="../../../components/bulk-import-modal.js"></script>
     <script defer src="../../../components/media-input.js"></script>
+    <script defer src="../../../components/picture-bank.js"></script>
     <script defer src="./script.js?v=4"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
@@ -269,6 +270,7 @@
                         <input type="file" id="input-file" multiple accept="image/*" class="is-hidden" onchange="Game.handleFiles(this.files)" />
 
                         <div id="image-preview" class="flex flex-wrap gap-2.5 empty:hidden"></div>
+                        <div id="card-memory-picture-bank" class="pt-2 border-t border-line-muted"></div>
                     </div>
 
                     <!-- Mode & Settings Grid -->

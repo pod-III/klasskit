@@ -1686,7 +1686,13 @@ const app = {
             try {
                 let imgSource;
                 if (canUpload) {
-                    imgSource = await uploadMedia(file, 'presentation_simple');
+                    if (typeof uploadMediaWithMeta === 'function') {
+                        const meta = await uploadMediaWithMeta(file, 'presentation_simple');
+                        if (meta.deduplicated) showToast('Reused existing image from your library (0 B used)', 'info');
+                        imgSource = meta.ref || meta.url;
+                    } else {
+                        imgSource = await uploadMedia(file, 'presentation_simple');
+                    }
                 } else {
                     const compressed = (typeof compressImage === 'function')
                         ? await compressImage(file)
@@ -1719,6 +1725,29 @@ const app = {
             if (imgModal && !imgModal.classList.contains('hidden')) {
                 this.renderImageManagerList();
             }
+        }
+    },
+
+    async pickImagesFromLibrary() {
+        if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.pickFromLibrary !== 'function') return;
+        try {
+            const picked = await window.KlassKitMediaInput.pickFromLibrary({
+                title: 'Add Slide Images from Library',
+                multiple: true
+            });
+            const refs = Array.isArray(picked) ? picked : (picked ? [picked] : []);
+            if (refs.length === 0) return;
+            refs.forEach((ref) => this.images.push(ref));
+            markSsDirty();
+            this.updateImageUI();
+            this.updateCount();
+            const imgModal = document.getElementById('image-manager-modal');
+            if (imgModal && !imgModal.classList.contains('hidden')) {
+                this.renderImageManagerList();
+            }
+            showToast(`Added ${refs.length} image${refs.length > 1 ? 's' : ''} from Media Library`, 'success');
+        } catch (err) {
+            showToast(err?.message || 'Could not open Media Library', 'error');
         }
     },
 

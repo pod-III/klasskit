@@ -92,4 +92,60 @@ test.describe('Reveal Pic (reveal-picture-game) Modernization', () => {
     hostErrors.assertClean(expect);
     playerErrors.assertClean(expect);
   });
+
+  test('new set stays blank across reload and persists custom pictures & reveal progress', async ({ context }) => {
+    await setupTestEnv(context);
+    const page = await context.newPage();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const hostErrors = trackErrors(page);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/apps/games/reveal-picture-game/index.html', { waitUntil: 'domcontentloaded' });
+
+    // Enter Tile Reveal (first boot loads 6 Animals)
+    await page.click('[data-mode-card="tiles"]');
+    await expect(page.locator('#round-display')).toHaveText('1 / 6');
+
+    // Open Setup -> Pictures & Sets -> New Set (confirm discarding unsaved starter pack)
+    await page.click('#setup-btn');
+    await page.click('[data-setup-tab="images"]');
+    await page.locator('#sets-library-slot [data-kk-bar="new-set"]').click();
+    await page.locator('.kk-sets-confirm-overlay.open [data-role="confirm-ok"]').click();
+    await page.click('#setup-modal button:has-text("Play Now")');
+
+    // New set is blank (0 / 0) and stays blank after reload (does not revert to Animals)
+    await expect(page.locator('#round-display')).toHaveText('0 / 0');
+    await expect(page.locator('#empty-state')).toBeVisible();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.click('[data-mode-card="tiles"]');
+    await expect(page.locator('#round-display')).toHaveText('0 / 0');
+    await expect(page.locator('#empty-state')).toBeVisible();
+
+    // Add 2 custom SVG data-URL pictures via Picture Bank / app, advance to picture #2, reveal 2 tiles
+    await page.evaluate(() => {
+      const svg1 = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f00"/></svg>');
+      const svg2 = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#00f"/></svg>');
+      Game.images = [
+        { src: svg1, label: 'Red', hint: '' },
+        { src: svg2, label: 'Blue', hint: '' }
+      ];
+      Game.currentIndex = 0;
+      Game.loadLevel();
+      app.syncWorkspace();
+    });
+    await expect(page.locator('#round-display')).toHaveText('1 / 2');
+    await page.click('#next-round-btn');
+    await expect(page.locator('#round-display')).toHaveText('2 / 2');
+    await page.locator('#tile-grid .tile').nth(0).click();
+    await page.locator('#tile-grid .tile').nth(3).click();
+    await expect(page.locator('#tile-grid .tile.revealed')).toHaveCount(2);
+
+    // Reload -> custom 2-picture set, picture 2/2, and 2 revealed tiles all persist
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.click('[data-mode-card="tiles"]');
+    await expect(page.locator('#round-display')).toHaveText('2 / 2');
+    await expect(page.locator('#tile-grid .tile.revealed')).toHaveCount(2);
+
+    hostErrors.assertClean(expect);
+  });
 });

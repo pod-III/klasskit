@@ -177,6 +177,13 @@ async function storeImageFile(file) {
     const user = await getCloudUser();
     if (user) {
         try {
+            if (typeof uploadMediaWithMeta === 'function') {
+                const meta = await uploadMediaWithMeta(file, 'card_maker', state.id);
+                if (meta.deduplicated) {
+                    showToast('Reused existing image from your library (0 B used)', 'info');
+                }
+                return meta.ref || meta.url;
+            }
             return await uploadMedia(file, 'card_maker', state.id);
         } catch (err) {
             console.warn('Cloud upload failed, storing in IndexedDB:', err);
@@ -1687,7 +1694,7 @@ function renderSinglePage(pageIndex, pageData) {
         // 2. Remove Image Button
         const delBtn = document.createElement("button");
         delBtn.id = `del-${uid}`;
-        delBtn.className = `no-print absolute top-2 right-2 bg-red-500 text-white rounded-md p-1 border-2 border-ink shadow-sm z-50 hover:scale-110 transition-transform ${savedCard.img ? "" : "hidden"}`;
+        delBtn.className = `no-print absolute top-2 right-2 bg-pink text-on-pink rounded-md p-1 border-2 border-line shadow-sm z-50 hover:scale-110 transition-transform ${savedCard.img ? "" : "hidden"}`;
         delBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
         delBtn.onclick = (e) => {
             e.stopPropagation();
@@ -1780,7 +1787,7 @@ function renderSinglePage(pageIndex, pageData) {
             e.stopPropagation();
             card.classList.remove("drag-over");
             card.style.opacity = "1";
-            const traySrc = e.dataTransfer.getData("text/cardmaker-img");
+            const traySrc = e.dataTransfer.getData("text/klasskit-img") || e.dataTransfer.getData("text/cardmaker-img");
             if (traySrc) {
                 await setCardImageDirect(pageIndex, i, traySrc);
                 return;
@@ -2061,7 +2068,7 @@ function applyPreviewZoom() {
         if (!btn) return;
         const active = currentZoomMode === k;
         btn.classList.toggle("bg-blue", active);
-        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("text-on-blue", active);
         btn.classList.toggle("text-ink-muted", !active);
     });
 }
@@ -2093,6 +2100,8 @@ function syncImagePoolFromPages() {
     });
 }
 
+let cardPictureBank = null;
+
 async function ensureInImageTray(src, name = '') {
     if (!src) return;
     if (!Array.isArray(state.imagePool)) state.imagePool = [];
@@ -2105,109 +2114,10 @@ async function ensureInImageTray(src, name = '') {
     });
 }
 
-async function handleTrayImageUpload(input) {
-    const files = Array.from(input?.files || []);
-    if (files.length === 0) return;
-    await addImagesToTray(files);
-    input.value = '';
-}
-
-async function pickTrayImageFromLibrary() {
-    if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.pickFromLibrary !== 'function') return;
-    try {
-        const picked = await window.KlassKitMediaInput.pickFromLibrary({ title: 'Add Picture from Library' });
-        if (!picked) return;
-        await ensureInImageTray(picked, 'Library Image');
-        saveState();
-        await renderImageTray();
-        showToast('Added picture from Media Library', 'success');
-    } catch (err) {
-        showToast(err?.message || 'Could not open Media Library.', 'error');
-    }
-}
-
-async function addImagesToTray(fileList) {
-    const files = Array.from(fileList || []).filter(f => f && f.type && f.type.startsWith('image/'));
-    if (files.length === 0) return;
-
-    showToast(`Saving ${files.length} picture${files.length > 1 ? 's' : ''}...`, 'info');
-    let added = 0;
-    for (const file of files) {
-        try {
-            const src = await storeImageFile(file);
-            await ensureInImageTray(src, file.name || '');
-            added++;
-        } catch (err) {
-            console.error('Failed to store picture:', err);
-        }
-    }
-    if (added > 0) {
-        saveState();
-        await renderImageTray();
-        showToast(`Saved ${added} picture${added > 1 ? 's' : ''} to Picture Bank`, 'success');
-    }
-    const failed = files.length - added;
-    if (failed) showToast(`${failed} picture${failed === 1 ? '' : 's'} could not be saved.`, 'error');
-}
-
 async function renderImageTray() {
-    const list = document.getElementById('image-tray-list');
-    const countEl = document.getElementById('image-tray-count');
-    const clearBtn = document.getElementById('tray-clear-btn');
-    if (!list) return;
-
-    const pool = Array.isArray(state.imagePool) ? state.imagePool : [];
-    if (countEl) countEl.textContent = String(pool.length);
-    if (clearBtn) clearBtn.classList.toggle('hidden', pool.length === 0);
-
-    if (pool.length === 0) {
-        list.innerHTML = '<p class="col-span-3 text-ink-muted text-[10px] italic py-2 text-center">No pictures stored yet.</p>';
-        return;
+    if (cardPictureBank) {
+        await cardPictureBank.render();
     }
-
-    const resolved = await Promise.all(pool.map(item => resolveCardImage(item.src)));
-    list.innerHTML = '';
-
-    pool.forEach((item, idx) => {
-        const displayUrl = resolved[idx] || item.src;
-        const tile = document.createElement('div');
-        tile.className = 'relative aspect-square rounded-xl border-2 border-ink bg-card overflow-hidden group cursor-pointer shadow-neo-sm hover:-translate-y-0.5 transition-all';
-        tile.draggable = true;
-        tile.title = 'Click to place on card (or drag onto any card)';
-
-        tile.addEventListener('dragstart', (e) => {
-            e.dataTransfer.setData('text/cardmaker-img', item.src);
-            e.dataTransfer.effectAllowed = 'copy';
-        });
-
-        tile.addEventListener('click', (e) => {
-            if (e.target.closest('button')) return;
-            assignTrayImageToCard(item.src);
-        });
-
-        const imgEl = document.createElement('img');
-        imgEl.src = displayUrl;
-        imgEl.alt = item.name || `Picture ${idx + 1}`;
-        imgEl.className = 'w-full h-full object-contain p-1 pointer-events-none';
-
-        const badge = document.createElement('span');
-        badge.className = 'absolute top-1 left-1 px-1.5 py-0.5 rounded bg-ink/80 text-card text-[9px] font-heading font-bold leading-none pointer-events-none';
-        badge.textContent = `#${idx + 1}`;
-
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'absolute top-1 right-1 p-1 rounded-md bg-pink text-on-pink border border-ink opacity-0 group-hover:opacity-100 transition-opacity hover:scale-105';
-        delBtn.title = 'Delete from Picture Bank & cards';
-        delBtn.innerHTML = '<i data-lucide="trash-2" class="w-3 h-3"></i>';
-        delBtn.onclick = (e) => {
-            e.stopPropagation();
-            deleteTrayImage(item.id);
-        };
-
-        tile.append(imgEl, badge, delBtn);
-        list.appendChild(tile);
-    });
-    lucide.createIcons();
 }
 
 async function assignTrayImageToCard(imgSource) {
@@ -2280,51 +2190,6 @@ async function applyTrayImagesToCards() {
     showToast(`Applied ${pool.length} picture${pool.length > 1 ? 's' : ''} to cards`, 'success');
 }
 
-async function deleteTrayImage(id) {
-    if (!Array.isArray(state.imagePool)) return;
-    const idx = state.imagePool.findIndex(item => item.id === id);
-    if (idx === -1) return;
-    const confirmed = await showConfirm(
-        'Remove Picture',
-        'Remove this picture from the Picture Bank and all cards in this workspace? Saved sets are not changed.'
-    );
-    if (!confirmed) return;
-    saveState();
-    const [removed] = state.imagePool.splice(idx, 1);
-
-    // Clear this image from any cards in the current set
-    if (removed?.src) {
-        state.pages = state.pages.map(page =>
-            page.map(card => (card?.img === removed.src ? { ...card, img: '' } : card))
-        );
-    }
-
-    renderAllPages();
-    await renderImageTray();
-}
-
-async function clearImageTray() {
-    const pool = Array.isArray(state.imagePool) ? state.imagePool : [];
-    const hasCardImgs = state.pages.some(page => page.some(c => Boolean(c?.img)));
-    if (pool.length === 0 && !hasCardImgs) return;
-
-    const confirmed = await showConfirm(
-        'Delete All Pictures',
-        'Remove all pictures from the Picture Bank and cards in this workspace? Saved sets are not changed.'
-    );
-    if (!confirmed) return;
-
-    saveState();
-    state.imagePool = [];
-    state.pages = state.pages.map(page =>
-        page.map(card => (card?.img ? { ...card, img: '' } : card))
-    );
-
-    renderAllPages();
-    await renderImageTray();
-    showToast('All pictures deleted from this set', 'info');
-}
-
 function applyRightPanelUI() {
     const panel = document.getElementById('right-panel');
     const toggleBtn = document.getElementById('right-toggle-btn');
@@ -2356,38 +2221,42 @@ function toggleRightPanel() {
 }
 
 function initImageTrayEvents() {
-    const dropzone = document.getElementById('image-tray-dropzone');
-    if (dropzone) {
-        dropzone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            dropzone.classList.add('drag-over');
-        });
-        dropzone.addEventListener('dragleave', () => {
-            dropzone.classList.remove('drag-over');
-        });
-        dropzone.addEventListener('drop', async (e) => {
-            e.preventDefault();
-            dropzone.classList.remove('drag-over');
-            if (e.dataTransfer.files?.length) {
-                await addImagesToTray(e.dataTransfer.files);
-            }
-        });
-    }
+    const slot = document.getElementById('picture-bank-slot');
+    if (!slot || !window.KlassKitPictureBank) return;
 
-    window.addEventListener('paste', async (e) => {
-        const active = document.activeElement;
-        if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) {
-            return;
-        }
-        const items = Array.from(e.clipboardData?.items || []);
-        const imageFiles = items
-            .filter(it => it.type && it.type.startsWith('image/'))
-            .map(it => it.getAsFile())
-            .filter(Boolean);
-        if (imageFiles.length > 0) {
-            e.preventDefault();
-            await addImagesToTray(imageFiles);
-        }
+    cardPictureBank = window.KlassKitPictureBank.mount(slot, {
+        toolId: 'card_maker',
+        title: 'Picture Bank',
+        hint: 'Click a thumb to place on card (or drag onto any card)',
+        countId: 'image-tray-count',
+        listId: 'image-tray-list',
+        confirm: (t, m) => showConfirm(t, m),
+        getSetId: () => state.id,
+        getPool: () => state.imagePool,
+        setPool: (next) => {
+            state.imagePool = next;
+        },
+        storeFile: (file) => storeImageFile(file),
+        resolveSrc: (src) => resolveCardImage(src),
+        onAssign: (src) => assignTrayImageToCard(src),
+        onAutoFill: () => applyTrayImagesToCards(),
+        onRemoveSrc: (removedSrc) => {
+            saveState();
+            state.pages = state.pages.map(page =>
+                page.map(card => (card?.img === removedSrc ? { ...card, img: '' } : card))
+            );
+            renderAllPages();
+        },
+        onClearAll: () => {
+            saveState();
+            state.pages = state.pages.map(page =>
+                page.map(card => (card?.img ? { ...card, img: '' } : card))
+            );
+            renderAllPages();
+        },
+        onChange: () => saveState(),
+        onToast: (msg, type) => showToast(msg, type),
+        dragMimeTypes: ['text/klasskit-img', 'text/cardmaker-img']
     });
 }
 

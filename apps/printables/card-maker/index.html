@@ -20,6 +20,7 @@
     <script src="../../../components/bulk-import-modal.js"></script>
     <script src="../../../components/sets-library.js"></script>
     <script src="../../../components/media-input.js"></script>
+    <script src="../../../components/picture-bank.js"></script>
     <!-- html2canvas for saving as image -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
@@ -396,53 +397,8 @@
 
         <!-- TAB 1: IMAGES & SAVES -->
         <div id="rtab-media" class="flex-1 overflow-y-auto pr-1 custom-scrollbar space-y-5">
-            <!-- Separate Image Container -->
-            <section class="space-y-2.5">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-1.5">
-                        <label class="section-label mb-0">Picture Bank</label>
-                        <span id="image-tray-count" class="px-1.5 py-0.5 rounded-md bg-blue/15 text-blue text-[10px] font-black">0</span>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="applyTrayImagesToCards()" id="tray-autofill-btn"
-                            class="px-2 py-1 rounded-lg bg-green/20 hover:bg-green/35 text-ink border-2 border-ink text-[10px] font-heading font-bold uppercase transition-colors"
-                            title="Fill cards with images from Picture Bank">
-                            Auto-Fill
-                        </button>
-                        <button type="button" onclick="clearImageTray()" id="tray-clear-btn"
-                            class="px-2 py-1 rounded-lg bg-pink/15 hover:bg-pink hover:text-on-pink text-pink border-2 border-ink text-[10px] font-heading font-bold uppercase flex items-center gap-1 transition-colors hidden"
-                            title="Delete all pictures from this set">
-                            <i data-lucide="trash-2" class="w-3 h-3"></i> Delete All
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Upload / Drop / Paste Zone -->
-                <div id="image-tray-dropzone"
-                    class="image-tray-dropzone p-2.5 border-2 border-dashed border-line rounded-xl bg-surface-muted/80 flex items-center justify-between gap-2 transition-colors">
-                    <div class="min-w-0">
-                        <p class="text-[11px] font-bold text-ink leading-tight">Drop, Paste, or Add</p>
-                        <p class="text-[10px] text-ink-muted truncate">Click a thumb to place on card</p>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="pickTrayImageFromLibrary()"
-                            class="btn-chunky bg-card text-ink px-2.5 py-1.5 rounded-xl text-[10px] flex items-center gap-1"
-                            title="Choose from Media Library">
-                            <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Library
-                        </button>
-                        <button type="button" onclick="document.getElementById('trayImageInput').click()"
-                            class="btn-chunky bg-blue text-on-blue px-2.5 py-1.5 rounded-xl text-[10px] flex items-center gap-1">
-                            <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> Add
-                        </button>
-                    </div>
-                    <input type="file" id="trayImageInput" multiple accept="image/*" class="hidden" onchange="handleTrayImageUpload(this)" />
-                </div>
-
-                <!-- Image Thumbnails Grid -->
-                <div id="image-tray-list" class="grid grid-cols-3 gap-2 max-h-56 overflow-y-auto custom-scrollbar pr-0.5">
-                    <p class="col-span-3 text-ink-muted text-[10px] italic py-2 text-center">No pictures stored yet.</p>
-                </div>
-            </section>
+            <!-- Shared Picture Bank -->
+            <section id="picture-bank-slot"></section>
 
             <!-- My Library Bar -->
             <div id="sets-library-slot" class="border-t-2 border-line-muted pt-4"></div>

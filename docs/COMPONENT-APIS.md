@@ -18,7 +18,12 @@ Compact reference for `components/*.js` so you do not need to read full componen
 
 ## `components/media-manager.js` (`window.MediaManager`)
 - Self-contained flat per-user media library modal (auto-injects `#media-manager-modal` on demand if not in DOM).
-- `open({ picker, title, onSelect })`, `pick({ title, onSelect })` (returns `Promise<string|null>` with `kkmedia://<id>` or data URL), `close()`, `loadData()`.
+- `open({ picker, multiple, title, onSelect })`, `pick({ title, multiple, onSelect })` (returns `Promise<string|string[]|null>` with `kkmedia://<id>` or data URL), `close()`, `loadData()`.
+
+## `components/picture-bank.js` (`window.KlassKitPictureBank`)
+- `KlassKitPictureBank.mount(containerEl, config)` — standardized per-set Picture Bank tray (upload, drop, Ctrl+V paste, multi-select Library picker, numbered tiles, drag-to-slot `text/klasskit-img`, click-to-place, Auto-Fill).
+  - Key config: `toolId`, `title`, `hint`, `getSetId()`, `getPool()`, `setPool(next)`, `storeFile`, `resolveSrc`, `onAssign(src)`, `onAutoFill(pool)`, `onRemoveSrc(src)`, `onClearAll(srcs)`, `onChange()`, `onToast(msg, type)`.
+  - Returned controller: `{ render(), addFiles(files), addFromLibrary(), ensure(src, name), getPool(), clear(), destroy() }`.
 
 ## `components/input-modal.js` (globals on `window`)
 - `showInputModal({ title, description, placeholder, confirmText, cancelText, icon, iconColor, defaultValue, validation, onConfirm, onCancel })`

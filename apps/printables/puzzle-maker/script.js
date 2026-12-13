@@ -58,7 +58,9 @@ async function saveImageToDB(id, dataUrl, setId = null) {
           const response = await fetch(dataUrl);
           const blob = await response.blob();
           const file = new File([blob], `puzzle_${id}.webp`, { type: 'image/webp' });
-          const cloudUrl = await uploadMedia(file, 'puzzle_maker', setId);
+          const cloudUrl = (typeof uploadMediaWithMeta === 'function')
+            ? (await uploadMediaWithMeta(file, 'puzzle_maker', setId)).ref
+            : await uploadMedia(file, 'puzzle_maker', setId);
           return { localId: id, cloudUrl };
         }
       } catch (err) {
@@ -549,10 +551,10 @@ function showToast(message, type = 'info') {
   if (!container) return;
   const toast = document.createElement('div');
   const colors = {
-    success: 'bg-green text-dark border-dark',
-    error: 'bg-pink text-white border-dark',
-    info: 'bg-blue text-white border-dark',
-    warning: 'bg-orange text-dark border-dark'
+    success: 'bg-green text-on-green border-line',
+    error: 'bg-pink text-on-pink border-line',
+    info: 'bg-blue text-on-blue border-line',
+    warning: 'bg-orange text-on-orange border-line'
   };
   toast.className = `${colors[type] || colors.info} px-5 py-3 rounded-2xl border-[3px] shadow-hard font-bold text-xs uppercase tracking-wider flex items-center gap-2 pointer-events-auto animate-pop-in`;
   toast.textContent = message;
@@ -586,21 +588,30 @@ if (mediaLibraryBtn) {
   mediaLibraryBtn.addEventListener('click', async () => {
     if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.pickFromLibrary !== 'function') return;
     try {
-      const picked = await window.KlassKitMediaInput.pickFromLibrary({ title: 'Pick Puzzle Image' });
-      if (!picked) return;
-      const resolvedUrl = await window.KlassKitMediaInput.resolveUrl(picked);
-      const im = new Image();
-      im.crossOrigin = 'anonymous';
-      im.onload = async () => {
-        await appendLoadedImage(im, 'Library Image', null);
-        const lastPage = pages[pages.length - 1];
-        if (lastPage) {
-          lastPage.cloudUrl = picked;
-          saveState();
-        }
-      };
-      im.onerror = () => showToast('Could not load selected image.', 'error');
-      im.src = resolvedUrl;
+      const picked = await window.KlassKitMediaInput.pickFromLibrary({ title: 'Pick Puzzle Images', multiple: true });
+      const refs = Array.isArray(picked) ? picked : (picked ? [picked] : []);
+      if (refs.length === 0) return;
+      for (const ref of refs) {
+        const resolvedUrl = await window.KlassKitMediaInput.resolveUrl(ref);
+        await new Promise((resolve) => {
+          const im = new Image();
+          im.crossOrigin = 'anonymous';
+          im.onload = async () => {
+            await appendLoadedImage(im, 'Library Image', null);
+            const lastPage = pages[pages.length - 1];
+            if (lastPage) {
+              lastPage.cloudUrl = ref;
+              saveState();
+            }
+            resolve();
+          };
+          im.onerror = () => {
+            showToast('Could not load selected image.', 'error');
+            resolve();
+          };
+          im.src = resolvedUrl;
+        });
+      }
     } catch (err) {
       showToast(err?.message || 'Could not open Media Library.', 'error');
     }

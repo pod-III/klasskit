@@ -1361,7 +1361,18 @@
               Calculating usage...</p>
           </div>
         </div>
-        <div class="flex gap-2 items-center">
+        <div class="flex gap-2 items-center flex-wrap">
+          <input type="file" id="media-manager-upload-input" accept="image/*" multiple class="hidden" />
+          <button type="button" id="media-manager-upload-btn"
+            class="btn-chunky bg-blue text-white border-2 border-line px-3.5 py-2 rounded-xl text-xs font-heading font-bold uppercase flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Upload</span>
+          </button>
+          <button type="button" id="media-manager-pick-confirm-btn"
+            class="hidden btn-chunky bg-green text-slate-900 border-2 border-line px-3.5 py-2 rounded-xl text-xs font-heading font-bold uppercase items-center gap-1.5 cursor-pointer">
+            <i data-lucide="check-circle-2" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-pick-label>Add Selected (0)</span>
+          </button>
           <button id="media-manager-refresh-btn" aria-label="Refresh Media"
             class="stick-btn hub-modal-close !shadow-none" title="Refresh">
             <i data-lucide="rotate-cw" class="w-6 h-6" aria-hidden="true"></i>

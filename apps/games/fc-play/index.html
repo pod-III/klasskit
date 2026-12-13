@@ -1352,14 +1352,16 @@ async function addImages(input) {
   if (!isSandbox() && user) {
     for (const { file, cardId } of fileCardPairs) {
       try {
-        const cloudUrl = await uploadMedia(file, 'fc-play');
+        const meta = (typeof uploadMediaWithMeta === 'function')
+          ? await uploadMediaWithMeta(file, 'fc-play')
+          : { url: await uploadMedia(file, 'fc-play'), ref: null, deduplicated: false };
         const card = cards.find(c => c.id === cardId);
         if (card) {
-          card.src = cloudUrl;
+          card.src = meta.ref || meta.url;
           saveState();
           // Update visible image if rendered
           const img = document.querySelector(`[data-id="${cardId}"] img`);
-          if (img) img.src = cloudUrl;
+          if (img && meta.url) img.src = meta.url;
         }
       } catch (err) {
         console.error('[Cloud] Upload failed for', file.name, err);
@@ -1372,13 +1374,13 @@ async function addImages(input) {
 async function pickFromMediaLibrary() {
   if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.pickFromLibrary !== 'function') return;
   try {
-    const picked = await window.KlassKitMediaInput.pickFromLibrary({ title: 'Pick Flashcard Image' });
-    if (!picked) return;
-    const card = makeCard('img', 'Library Image', picked);
-    cards.push(card);
+    const picked = await window.KlassKitMediaInput.pickFromLibrary({ title: 'Pick Flashcard Images', multiple: true });
+    const refs = Array.isArray(picked) ? picked : (picked ? [picked] : []);
+    if (refs.length === 0) return;
+    refs.forEach((ref) => cards.push(makeCard('img', 'Library Image', ref)));
     saveState();
     render();
-    showToast('Added image from Media Library', 'success');
+    showToast(`Added ${refs.length} image${refs.length > 1 ? 's' : ''} from Media Library`, 'success');
   } catch (err) {
     showToast(err?.message || 'Could not open Media Library', 'error');
   }

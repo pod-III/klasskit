@@ -839,6 +839,28 @@ const App = {
         input.value = '';
     },
 
+    async pickFromCloudLibrary() {
+        if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.pickFromLibrary !== 'function') return;
+        try {
+            const picked = await window.KlassKitMediaInput.pickFromLibrary({ title: 'Pick Poster Image' });
+            if (!picked) return;
+            if (Store.current) {
+                Store.current.images = Store.current.images || [];
+                if (!Store.current.images.includes(picked)) {
+                    Store.current.images.push(picked);
+                    Store.save(true);
+                }
+            }
+            if (App.currentImageModId) {
+                App.selectImage(picked);
+            } else {
+                App.refreshImageLibrary();
+            }
+        } catch (err) {
+            if (typeof showToast === 'function') showToast(err?.message || 'Could not open Media Library', 'error');
+        }
+    },
+
     async refreshImageLibrary() {
         const grid = document.getElementById('image-grid');
         if (!grid) return;

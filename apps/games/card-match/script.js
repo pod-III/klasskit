@@ -1356,6 +1356,7 @@ const app = {
         this.setupDropZone('mixed-drop', 'mixed-file', (url) => { this.pendingMixedUrl = url; });
         this.setupDropZone('img1-drop', 'img1-file', (url) => { this.pendingDualUrls[1] = url; });
         this.setupDropZone('img2-drop', 'img2-file', (url) => { this.pendingDualUrls[2] = url; });
+        this.initPictureBank();
 
         const mixedInput = document.getElementById('mixed-text');
         if (mixedInput) {
@@ -1479,12 +1480,71 @@ const app = {
         });
         drop.addEventListener('drop', (e) => {
             e.preventDefault();
+            const bankSrc = e.dataTransfer?.getData('text/klasskit-img');
+            if (bankSrc) {
+                if (onFileSelect) onFileSelect(bankSrc);
+                file.value = '';
+                this.markDropZoneUrl(dropId, 'Image ready');
+                return;
+            }
             if (e.dataTransfer && e.dataTransfer.files.length > 0) {
                 const dt = new DataTransfer();
                 dt.items.add(e.dataTransfer.files[0]);
                 file.files = dt.files;
                 file.dispatchEvent(new Event('change'));
             }
+        });
+    },
+
+    initPictureBank: function () {
+        const slot = document.getElementById('card-match-picture-bank');
+        if (!slot || !window.KlassKitPictureBank) return;
+        this.imagePool = Array.isArray(this.imagePool) ? this.imagePool : [];
+        this.pictureBank = window.KlassKitPictureBank.mount(slot, {
+            toolId: 'card_match',
+            title: 'Picture Bank',
+            hint: 'Click to assign (or drag onto Card 1 / 2)',
+            enableGlobalPaste: false,
+            getSetId: () => this.activePresetId,
+            getPool: () => this.imagePool,
+            setPool: (next) => { this.imagePool = next; },
+            onAssign: (src) => {
+                const isMixed = !document.getElementById('tab-mixed')?.classList.contains('hidden');
+                if (isMixed) {
+                    this.pendingMixedUrl = src;
+                    const f = document.getElementById('mixed-file');
+                    if (f) f.value = '';
+                    this.markDropZoneUrl('mixed-drop', 'Image ready');
+                    this.toast('Assigned image to Mixed Pair slot', 'success');
+                } else {
+                    const targetSlot = !this.pendingDualUrls?.[1] ? 1 : (!this.pendingDualUrls?.[2] ? 2 : 1);
+                    this.pendingDualUrls[targetSlot] = src;
+                    const f = document.getElementById(`img${targetSlot}-file`);
+                    if (f) f.value = '';
+                    this.markDropZoneUrl(`img${targetSlot}-drop`, 'Image ready');
+                    this.toast(`Assigned image to Card ${targetSlot}`, 'success');
+                }
+            },
+            onAutoFill: (pool) => {
+                if (!pool.length) return this.toast('Picture Bank is empty', 'warning');
+                let added = 0;
+                for (const item of pool) {
+                    if (this.pairs.length >= MAX_DECK_PAIRS) break;
+                    this.pairs.push({
+                        item1: { type: 'image', content: item.src },
+                        item2: { type: 'image', content: item.src }
+                    });
+                    added++;
+                }
+                if (added > 0) {
+                    this.starterLabel = '';
+                    this.saveAndRender();
+                    this.toast(`Added ${added} matching image pair${added > 1 ? 's' : ''}`, 'success');
+                } else {
+                    this.toast(`Max ${MAX_DECK_PAIRS} pairs reached`, 'warning');
+                }
+            },
+            onToast: (msg, type) => this.toast(msg, type)
         });
     },
 

@@ -1047,6 +1047,30 @@
                 });
             }
 
+            const previewBox = card.querySelector(`#preview-${key}`);
+            if (previewBox) {
+                previewBox.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    previewBox.classList.add('border-blue');
+                });
+                previewBox.addEventListener('dragleave', () => {
+                    previewBox.classList.remove('border-blue');
+                });
+                previewBox.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    previewBox.classList.remove('border-blue');
+                    const bankSrc = e.dataTransfer?.getData('text/klasskit-img');
+                    if (bankSrc) {
+                        if (!draftData) draftData = normalizeWorkspace({ gridSize, customData }).customData;
+                        if (!draftData[gridSize][key]) draftData[gridSize][key] = {};
+                        draftData[gridSize][key].img = bankSrc;
+                        delete draftFiles[key];
+                        renderSetupInputs();
+                        syncToCloud();
+                    }
+                });
+            }
+
             if (data.img) {
                 const pImg = card.querySelector('img');
                 resolveAndCache(data.img).then((url) => { if (pImg && url) pImg.src = url; });
@@ -1335,6 +1359,41 @@
         els.setupModal.addEventListener('click', (e) => {
             if (e.target === els.setupModal) hideSetup();
         });
+        const pbSlot = document.getElementById('memory-block-picture-bank');
+        if (pbSlot && window.KlassKitPictureBank) {
+            window.__mbImagePool = window.__mbImagePool || [];
+            window.KlassKitPictureBank.mount(pbSlot, {
+                toolId: 'memory_block',
+                title: 'Picture Bank',
+                hint: 'Click a thumb to fill next pad (or drag onto a pad)',
+                getSetId: () => setsLib ? (setsLib.getActiveId() || 'workspace') : 'workspace',
+                getPool: () => window.__mbImagePool,
+                setPool: (next) => { window.__mbImagePool = next; },
+                onAssign: (src) => {
+                    if (!draftData) draftData = normalizeWorkspace({ gridSize, customData }).customData;
+                    const targetKey = currentColors.find(k => !draftData[gridSize]?.[k]?.img) || currentColors[0];
+                    if (!targetKey) return;
+                    if (!draftData[gridSize][targetKey]) draftData[gridSize][targetKey] = {};
+                    draftData[gridSize][targetKey].img = src;
+                    delete draftFiles[targetKey];
+                    renderSetupInputs();
+                    syncToCloud();
+                },
+                onAutoFill: (pool) => {
+                    if (!pool.length) return;
+                    if (!draftData) draftData = normalizeWorkspace({ gridSize, customData }).customData;
+                    currentColors.forEach((k, idx) => {
+                        if (pool[idx]?.src) {
+                            if (!draftData[gridSize][k]) draftData[gridSize][k] = {};
+                            draftData[gridSize][k].img = pool[idx].src;
+                            delete draftFiles[k];
+                        }
+                    });
+                    renderSetupInputs();
+                    syncToCloud();
+                }
+            });
+        }
         els.resultModal.addEventListener('click', (e) => {
             if (e.target === els.resultModal) closeResultModal();
         });

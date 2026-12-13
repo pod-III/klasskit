@@ -1108,6 +1108,11 @@
                         title="Paste image URL">
                         <i data-lucide="link" class="w-3.5 h-3.5"></i>
                     </button>
+                    <button type="button" data-card-img-lib="${idx}"
+                        class="p-1.5 rounded-lg border-2 border-dark dark:border-slate-600 bg-white dark:bg-slate-900 hover:bg-slate-100"
+                        title="Pick from Media Library">
+                        <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+                    </button>
                     <button type="button" data-card-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''}
                         class="p-1.5 rounded-lg border-2 border-dark dark:border-slate-600 bg-white dark:bg-slate-900 hover:bg-slate-100 disabled:opacity-30"
                         title="Move up">
@@ -2523,6 +2528,24 @@ Describe your favorite weekend activity.`;
                     updateTileCountsSummary();
                     saveDraftToLocal();
                     if (result) showToast('Image saved!', 'bg-green text-dark');
+                }
+                return;
+            }
+            const libBtn = e.target.closest('[data-card-img-lib]');
+            if (libBtn) {
+                const idx = Number(libBtn.dataset.cardImgLib);
+                const result = await window.KlassKitMediaInput.pickFromLibrary({
+                    title: 'Pick Question Image'
+                });
+                if (!result) return;
+                const next = getSetupQuestions();
+                if (next[idx]) {
+                    next[idx].img = result;
+                    setSetupQuestions(next);
+                    renderVisualCards();
+                    updateTileCountsSummary();
+                    saveDraftToLocal();
+                    showToast('Image attached!', 'bg-green text-dark');
                 }
                 return;
             }

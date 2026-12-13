@@ -574,7 +574,7 @@
             _waIsHydrating = false;
         }
 
-        const needsAsync = norm.images.some((u) => u.startsWith(WA_IDB_PREFIX) || u.includes('klasskit-media'));
+        const needsAsync = norm.images.some((u) => u.startsWith(WA_IDB_PREFIX) || u.includes('klasskit-media') || u.startsWith('kkmedia://'));
         if (needsAsync) {
             hydrateWaImages(norm.images)
                 .then((idbHydrated) => resolvePresetImages(idbHydrated))
@@ -953,6 +953,25 @@
         saveWords();
     };
 
+    window.pickImagesFromLibrary = async function () {
+        if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.pickFromLibrary !== 'function') return;
+        try {
+            const picked = await window.KlassKitMediaInput.pickFromLibrary({
+                title: 'Add Bouncing Images',
+                multiple: true
+            });
+            const refs = Array.isArray(picked) ? picked : (picked ? [picked] : []);
+            if (refs.length === 0) return;
+            const resolved = await resolvePresetImages(refs);
+            uploadedImages.push(...resolved);
+            renderImageThumbs();
+            saveWords();
+            showToast(`Added ${refs.length} image${refs.length > 1 ? 's' : ''} from Media Library!`, 'success', 1500);
+        } catch (e) {
+            showToast(e?.message || 'Could not open Media Library', 'error');
+        }
+    };
+
     window.addImageByUrl = async function () {
         if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.promptImageUrl !== 'function') {
             const url = window.prompt('Paste an image URL (https://...):');
@@ -1010,7 +1029,11 @@
             const card = document.createElement('div');
             card.className = 'img-thumb-card';
             const img = document.createElement('img');
-            img.src = url;
+            if (window.KlassKitMediaInput && typeof window.KlassKitMediaInput.applyImgSrc === 'function') {
+                window.KlassKitMediaInput.applyImgSrc(img, url);
+            } else {
+                img.src = url;
+            }
             img.alt = `Uploaded image ${idx + 1}`;
             const rm = document.createElement('button');
             rm.type = 'button';

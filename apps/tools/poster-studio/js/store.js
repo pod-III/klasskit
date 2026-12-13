@@ -477,7 +477,12 @@ const Store = {
             if (typeof getCloudUser === 'function' && typeof uploadMedia === 'function') {
                 const user = await getCloudUser();
                 if (user && Store.current) {
-                    imgId = await uploadMedia(file, 'poster_studio', Store.current.id);
+                    if (typeof uploadMediaWithMeta === 'function') {
+                        const meta = await uploadMediaWithMeta(file, 'poster_studio', Store.current.id);
+                        imgId = meta.ref || meta.url;
+                    } else {
+                        imgId = await uploadMedia(file, 'poster_studio', Store.current.id);
+                    }
                 }
             }
         } catch (err) {

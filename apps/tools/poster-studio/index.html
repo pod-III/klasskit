@@ -422,6 +422,11 @@
                     <i data-lucide="upload-cloud" class="w-4 h-4 text-blue"></i>
                     <span>Upload New Image</span>
                 </label>
+                <button type="button" onclick="App.pickFromCloudLibrary()"
+                    class="btn-chunky bg-blue text-white py-2.5 px-4 rounded-xl text-xs gap-2 flex items-center">
+                    <i data-lucide="folder-open" class="w-4 h-4"></i>
+                    <span>Media Library</span>
+                </button>
                 <div class="text-[11px] font-heading font-bold text-slate-400 uppercase tracking-wider">Stored locally in IndexedDB + Cloud</div>
             </div>
             <div id="image-grid"

@@ -144,8 +144,10 @@ async function setupMediaHarness(page, { role = 'user', storageUsage = 0, storag
       })
     };
   </script>
+  <link rel="stylesheet" href="/css/tailwind.generated.css" />
   <script src="/supabase.js"></script>
   <script src="/components/media-input.js"></script>
+  <script src="/components/picture-bank.js"></script>
 </head>
 <body></body>
 </html>`
@@ -283,6 +285,85 @@ test.describe('Media Storage Quotas, Dedup & Flat ID Library', () => {
     });
 
     expect(resolved).toContain('00000000-0000-4000-8000-000000000001/33333333-3333-4333-8333-333333333333.webp');
+    errors.assertClean(expect);
+  });
+
+  test('supports multi-select MediaManager.pick({ multiple: true }) and KlassKitPictureBank', async ({ page }) => {
+    const errors = await setupMediaHarness(page, { role: 'user', storageUsage: 1024, storageLimit: 2621440 });
+
+    await page.evaluate(() => {
+      const id1 = '44444444-4444-4444-8444-444444444441';
+      const id2 = '44444444-4444-4444-8444-444444444442';
+      window.__mediaMock.userMedia.push(
+        {
+          id: id1,
+          user_id: '00000000-0000-4000-8000-000000000001',
+          content_hash: 'hash_one',
+          storage_path: '00000000-0000-4000-8000-000000000001/' + id1 + '.webp',
+          original_name: 'apple.webp',
+          size_bytes: 512
+        },
+        {
+          id: id2,
+          user_id: '00000000-0000-4000-8000-000000000001',
+          content_hash: 'hash_two',
+          storage_path: '00000000-0000-4000-8000-000000000001/' + id2 + '.webp',
+          original_name: 'banana.webp',
+          size_bytes: 512
+        }
+      );
+
+      const host = document.createElement('div');
+      host.id = 'pb-host';
+      document.body.appendChild(host);
+      window.__pbState = { pool: [], assigned: [], autoFilled: 0 };
+      window.__pb = window.KlassKitPictureBank.mount(host, {
+        toolId: 'card_maker',
+        getPool: () => window.__pbState.pool,
+        setPool: (next) => { window.__pbState.pool = next; },
+        onAssign: (src) => window.__pbState.assigned.push(src),
+        onAutoFill: (pool) => { window.__pbState.autoFilled = pool.length; }
+      });
+    });
+
+    // Click Library button on Picture Bank (called from an app)
+    await page.locator('[data-pb-library]').click();
+    await expect(page.locator('#media-manager-modal')).toBeVisible();
+    await expect(page.locator('#media-manager-pick-confirm-btn')).toBeVisible();
+    const isRightOfUpload = await page.evaluate(() => {
+      const pickBtn = document.getElementById('media-manager-pick-confirm-btn');
+      return pickBtn?.previousElementSibling?.id === 'media-manager-upload-btn';
+    });
+    expect(isRightOfUpload).toBe(true);
+    await expect(page.locator('.media-card')).toHaveCount(2);
+
+    // Select both cards in multi-pick mode
+    await page.locator('.media-card').nth(0).click();
+    await page.locator('.media-card').nth(1).click();
+    await expect(page.locator('#media-manager-pick-confirm-btn')).toContainText('Add Selected (2)');
+    await page.locator('#media-manager-pick-confirm-btn').click();
+
+    await expect(page.locator('#media-manager-modal')).toBeHidden();
+    await expect(page.locator('[data-pb-count]')).toHaveText('2');
+    await expect(page.locator('[data-pb-list] img')).toHaveCount(2);
+
+    // Click first tile -> assigns kkmedia:// ref; click Auto-Fill -> passes pool length
+    await page.locator('[data-pb-list] > div').first().click();
+    await page.locator('[data-pb-autofill]').click();
+
+    // Opening MediaManager directly (not called from an app) hides "Add Selected"
+    await page.evaluate(() => window.MediaManager.open());
+    await expect(page.locator('#media-manager-modal')).toBeVisible();
+    await expect(page.locator('#media-manager-pick-confirm-btn')).toBeHidden();
+    await page.evaluate(() => window.MediaManager.close());
+
+    const pbState = await page.evaluate(() => window.__pbState);
+    expect(pbState.pool.map(p => p.src).sort()).toEqual([
+      'kkmedia://44444444-4444-4444-8444-444444444441',
+      'kkmedia://44444444-4444-4444-8444-444444444442'
+    ]);
+    expect(pbState.assigned).toEqual([pbState.pool[0].src]);
+    expect(pbState.autoFilled).toBe(2);
     errors.assertClean(expect);
   });
 });

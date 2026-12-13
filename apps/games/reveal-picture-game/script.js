@@ -49,13 +49,18 @@ const DB = {
     },
 
     putLocalImage(id, dataUrl) {
-        this.init().then((db) => {
+        const write = (db) => {
             if (!db || !db.objectStoreNames.contains('LocalImages')) return;
             try {
                 const tx = db.transaction(['LocalImages'], 'readwrite');
                 tx.objectStore('LocalImages').put({ id, dataUrl, updatedAt: Date.now() });
             } catch (_) {}
-        }).catch(() => {});
+        };
+        if (this.dataBase) {
+            write(this.dataBase);
+            return;
+        }
+        this.init().then(write).catch(() => {});
     },
 
     async getLocalImage(id) {
@@ -117,6 +122,8 @@ let _rvSetsLib = null;
 let _rvIsHydrating = false;
 let _rvHydrateSeq = 0;
 let _rvPendingHydration = false;
+let _rvHasAppliedWorkspace = false;
+let _rvCloudOrLegacyAdopted = false;
 
 function normalizeItem(entry) {
     if (!entry) return null;
@@ -133,6 +140,9 @@ function normalizeItem(entry) {
 
 function externalizeRvImg(val) {
     if (typeof val !== 'string' || !val) return '';
+    if (val.startsWith('data:image/svg+xml') && val.length < 8192) {
+        return val;
+    }
     if (val.startsWith('data:')) {
         const existing = _rvDataToRef.get(val);
         if (existing) return existing;
@@ -259,6 +269,7 @@ const StarterPacks = {
         Game.loadLevel();
         if (!silent) {
             app.syncWorkspace();
+            PageState.save();
             UI.showToast(`Loaded ${packKey.toUpperCase()} starter pack (${built.length} pictures)!`, 'success');
         }
     }
@@ -407,24 +418,43 @@ function normalizeRvWorkspace(raw) {
     };
 }
 
-function applyRevealBoardState(hydratedImages, norm) {
+function applyRevealBoardState(hydratedImages, norm, options = {}) {
+    const source = options.source || 'local';
     _rvIsHydrating = true;
     try {
-        Game.gridSize = norm.gridSize || 4;
-        const gridSlider = document.getElementById('grid-slider');
-        const gridVal = document.getElementById('grid-val');
-        if (gridSlider) gridSlider.value = Game.gridSize;
-        if (gridVal) gridVal.textContent = `${Game.gridSize} x ${Game.gridSize}`;
+        if (source !== 'local' || !PageState.load()?.gridSize) {
+            Game.gridSize = norm.gridSize || 4;
+            const gridSlider = document.getElementById('grid-slider');
+            const gridVal = document.getElementById('grid-val');
+            if (gridSlider) gridSlider.value = Game.gridSize;
+            if (gridVal) gridVal.textContent = `${Game.gridSize} x ${Game.gridSize}`;
+        }
 
         Game.images = Array.isArray(hydratedImages) ? hydratedImages.map(normalizeItem).filter(Boolean) : [];
         Game.currentIndex = Math.max(0, norm.currentIndex || 0);
-        Game.revealedIndices = Array.isArray(norm.revealedIndices) ? norm.revealedIndices : [];
+        Game.revealedIndices = Array.isArray(norm.revealedIndices) ? norm.revealedIndices.slice() : [];
+
+        if (source !== 'local') {
+            Game.answerRevealed = false;
+            Game.hintShown = false;
+            Game.zoomCurrent = Game.zoomStart;
+            Game.zoomPosition = { x: 50, y: 50 };
+            Game.blurLevel = Game.blurStart;
+            Game.pixelLevel = Game.pixelStart;
+            Game.spotlightPos = { x: 50, y: 50 };
+            Game.silhouetteRevealed = false;
+            Game.silhouetteFlash = false;
+        }
 
         if (Game.images.length > 0) {
             if (Game.currentIndex >= Game.images.length) Game.currentIndex = 0;
-            Game.loadLevel();
+            Game.loadLevel({ preserveProgress: true });
         } else {
             Game.showEmptyState();
+        }
+
+        if (source !== 'local' && !options.pendingIdb) {
+            PageState.save();
         }
 
         const mgrModal = document.getElementById('image-manager-modal');
@@ -436,7 +466,13 @@ function applyRevealBoardState(hydratedImages, norm) {
     }
 }
 
-function applyRvWorkspace(wsData) {
+function applyRvWorkspace(wsData, ctx = {}) {
+    const source = ctx?.source || 'local';
+    _rvHasAppliedWorkspace = true;
+    if (source === 'cloud' || source === 'legacy') {
+        _rvCloudOrLegacyAdopted = true;
+    }
+
     const norm = normalizeRvWorkspace(wsData);
     const mySeq = ++_rvHydrateSeq;
     const activeId = _rvSetsLib ? (_rvSetsLib.getActiveId() || 'workspace') : 'workspace';
@@ -454,20 +490,22 @@ function applyRvWorkspace(wsData) {
         })
         .filter(Boolean);
 
-    applyRevealBoardState(syncImgs, norm);
-
     const hasIdb = norm.images.some((entry) => {
         const item = normalizeItem(entry);
         return item && item.src.startsWith(RV_IDB_PREFIX);
     });
+
+    applyRevealBoardState(syncImgs, norm, { source, pendingIdb: hasIdb });
+
     _rvPendingHydration = hasIdb;
     if (hasIdb) {
-        hydrateRvImages(norm.images).then((hydrated) => {
+        return hydrateRvImages(norm.images).then((hydrated) => {
             if (mySeq !== _rvHydrateSeq) return;
             _rvPendingHydration = false;
-            applyRevealBoardState(hydrated, norm);
+            applyRevealBoardState(hydrated, norm, { source, pendingIdb: false });
         });
     }
+    return Promise.resolve();
 }
 
 function createRevealSetsLibrary() {
@@ -514,7 +552,7 @@ function createRevealSetsLibrary() {
         }),
         applyWorkspace: (ws, ctx) => applyRvWorkspace(ws, ctx),
         createBlankWorkspace: () => {
-            applyRvWorkspace({ images: [], currentIndex: 0, gridSize: 4, revealedIndices: [] }, { source: 'blank' });
+            return applyRvWorkspace({ images: [], currentIndex: 0, gridSize: Game.gridSize || 4, revealedIndices: [] }, { source: 'blank' });
         },
         isWorkspacePristine: (ws) => !Array.isArray(ws?.images) || ws.images.length === 0,
         serializeSet: (payload, title) => {
@@ -985,7 +1023,8 @@ const Game = {
     hintShown: false,
 
     selectMode(newMode, { playNow = false } = {}) {
-        this.setMode(newMode);
+        const preserveProgress = newMode === this.mode;
+        this.setMode(newMode, { preserveProgress });
         if (playNow) this.playCurrentMode();
     },
 
@@ -1020,19 +1059,24 @@ const Game = {
 
     updateHeaderMeta() {
         const meta = MODE_META[this.mode] || MODE_META.tiles;
+        const onBoard = !document.getElementById('game-board')?.classList.contains('is-hidden');
         const pill = document.getElementById('header-mode-pill');
-        if (pill) {
+        if (pill && onBoard) {
             pill.textContent = meta.label;
             pill.className = `hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-heading font-bold uppercase tracking-wider border ${meta.pillClass}`;
         }
         const sub = document.getElementById('header-deck-subtitle');
         if (sub) {
-            const countText = this.images.length ? `Picture ${this.currentIndex + 1} of ${this.images.length}` : 'No pictures loaded';
-            sub.textContent = `${countText} · ${meta.label}`;
+            if (onBoard) {
+                const countText = this.images.length ? `Picture ${this.currentIndex + 1} of ${this.images.length}` : 'No pictures loaded';
+                sub.textContent = `${countText} · ${meta.label}`;
+            } else {
+                sub.textContent = `${this.images.length} picture${this.images.length === 1 ? '' : 's'} ready · Choose a mode`;
+            }
         }
     },
 
-    setMode(newMode) {
+    setMode(newMode, { preserveProgress = false } = {}) {
         const valid = ['tiles', 'zoom', 'blur', 'pixel', 'spotlight', 'silhouette'];
         if (!valid.includes(newMode)) newMode = 'tiles';
         AutoController.stop();
@@ -1078,28 +1122,49 @@ const Game = {
         if (!document.getElementById('game-board')?.classList.contains('is-hidden')) {
             this.updateHeaderMeta();
         }
-        this.resetEffect();
+        if (preserveProgress) {
+            this.applyModeVisuals();
+            const item = this.images[this.currentIndex];
+            this.renderBanners(item?.label, item?.hint);
+        } else {
+            this.resetEffect();
+        }
         PageState.save();
     },
 
     showEmptyState() {
+        AutoController.stop();
+        this.answerRevealed = false;
+        this.hintShown = false;
+        this.revealedIndices = [];
+        this.tilesRemaining = 0;
         const empty = document.getElementById('empty-state');
         const img = document.getElementById('target-image');
         const tileGrid = document.getElementById('tile-grid');
+        const pixelCanvas = document.getElementById('pixel-canvas');
+        const spotlightOverlay = document.getElementById('spotlight-overlay');
         const roundDisplay = document.getElementById('round-display');
         const nextBtn = document.getElementById('next-round-btn');
         const prevBtn = document.getElementById('prev-round-btn');
         if (empty) empty.classList.remove('hidden');
         if (img) img.removeAttribute('src');
-        if (tileGrid) tileGrid.innerHTML = '';
+        if (tileGrid) {
+            tileGrid.innerHTML = '';
+            tileGrid.classList.add('hidden');
+        }
+        if (pixelCanvas) pixelCanvas.classList.add('hidden');
+        if (spotlightOverlay) spotlightOverlay.classList.add('hidden');
         if (roundDisplay) roundDisplay.textContent = '0 / 0';
         if (nextBtn) nextBtn.disabled = true;
         if (prevBtn) prevBtn.disabled = true;
+        this.renderBanners('', '');
         this.updateHud('Empty', 0, '0');
+        this.updateHeaderMeta();
+        this.updateMgrCount();
         broadcastFullState();
     },
 
-    async loadLevel() {
+    async loadLevel({ preserveProgress = false } = {}) {
         AutoController.stop();
         const item = this.images[this.currentIndex];
         if (!item) {
@@ -1127,20 +1192,27 @@ const Game = {
             img.src = resolvedSrc || item.src;
         }
 
-        this.answerRevealed = false;
-        this.hintShown = false;
-        this.revealedIndices = [];
-        this.zoomCurrent = this.zoomStart;
-        this.blurLevel = this.blurStart;
-        this.pixelLevel = this.pixelStart;
-        this.silhouetteRevealed = false;
-        this.silhouetteFlash = false;
-        this.spotlightPos = { x: 50, y: 50 };
+        if (!preserveProgress) {
+            this.answerRevealed = false;
+            this.hintShown = false;
+            this.revealedIndices = [];
+            this.zoomCurrent = this.zoomStart;
+            this.blurLevel = this.blurStart;
+            this.pixelLevel = this.pixelStart;
+            this.silhouetteRevealed = false;
+            this.silhouetteFlash = false;
+            this.spotlightPos = { x: 50, y: 50 };
+        } else {
+            const totalTiles = this.gridSize * this.gridSize;
+            this.revealedIndices = (Array.isArray(this.revealedIndices) ? this.revealedIndices : [])
+                .filter((i) => Number.isInteger(i) && i >= 0 && i < totalTiles);
+        }
 
         this.updateNav();
         this.applyModeVisuals();
         this.renderBanners(item.label, item.hint);
         this.updateMgrCount();
+        if (!_rvIsHydrating) PageState.save();
         broadcastFullState();
     },
 
@@ -1156,6 +1228,7 @@ const Game = {
         this.applyModeVisuals();
         const item = this.images[this.currentIndex];
         this.renderBanners(item?.label, item?.hint);
+        if (!_rvIsHydrating) PageState.save();
         broadcastState({ immediate: true });
     },
 
@@ -1255,6 +1328,7 @@ const Game = {
         if (this.tilesRemaining === 0) {
             this.onFullyRevealed();
         } else {
+            PageState.save();
             broadcastState();
         }
     },
@@ -1342,23 +1416,24 @@ const Game = {
             AudioFX.step();
             this.zoomCurrent = Math.max(1, this.zoomCurrent - 0.6);
             if (this.zoomCurrent <= 1.05) this.revealAll();
-            else { this.applyModeVisuals(); broadcastState(); }
+            else { this.applyModeVisuals(); PageState.save(); broadcastState(); }
         } else if (this.mode === 'blur') {
             AudioFX.step();
             this.blurLevel = Math.max(0, this.blurLevel - 0.8);
             if (this.blurLevel <= 0.1) this.revealAll();
-            else { this.applyModeVisuals(); broadcastState(); }
+            else { this.applyModeVisuals(); PageState.save(); broadcastState(); }
         } else if (this.mode === 'pixel') {
             AudioFX.step();
             this.pixelLevel = Math.max(0, this.pixelLevel - 0.8);
             if (this.pixelLevel <= 0.1) this.revealAll();
-            else { this.applyModeVisuals(); broadcastState(); }
+            else { this.applyModeVisuals(); PageState.save(); broadcastState(); }
         } else if (this.mode === 'spotlight') {
             AudioFX.step();
             this.spotlightSize = Math.min(45, this.spotlightSize + 4);
             const slider = document.getElementById('spotlight-size-slider');
             if (slider) slider.value = Math.min(32, this.spotlightSize);
             this.applyModeVisuals();
+            PageState.save();
             broadcastState();
         } else if (this.mode === 'silhouette') {
             this.flashSilhouette();
@@ -1403,6 +1478,7 @@ const Game = {
                 this.speakAnswer();
             }
         }
+        PageState.save();
         broadcastState({ immediate: true });
     },
 
@@ -1446,6 +1522,7 @@ const Game = {
         this.hintShown = !this.hintShown;
         const item = this.images[this.currentIndex];
         this.renderBanners(item?.label, item?.hint);
+        PageState.save();
         broadcastState({ immediate: true });
     },
 
@@ -1489,6 +1566,7 @@ const Game = {
             y: 20 + Math.round(Math.random() * 60)
         };
         this.applyModeVisuals();
+        PageState.save();
         broadcastState({ immediate: true });
         UI.showToast(`Zoom focal spot: ${this.zoomPosition.x}%, ${this.zoomPosition.y}%`, 'info');
     },
@@ -1518,9 +1596,7 @@ const Game = {
         }
         if (prevBtn) prevBtn.disabled = this.currentIndex <= 0;
         if (nextBtn) nextBtn.disabled = this.currentIndex >= this.images.length - 1;
-        if (!document.getElementById('game-board')?.classList.contains('is-hidden')) {
-            this.updateHeaderMeta();
-        }
+        this.updateHeaderMeta();
     },
 
     updateHud(label, pct, value) {
@@ -1535,6 +1611,7 @@ const Game = {
     updateMgrCount() {
         const el = document.getElementById('mgr-btn-count');
         if (el) el.textContent = String(this.images.length);
+        window.__rvPictureBank?.render();
     }
 };
 
@@ -1559,7 +1636,15 @@ const app = {
             const added = [];
             for (const file of validFiles) {
                 let src = '';
-                if (window.KlassKitMediaInput && typeof window.KlassKitMediaInput.uploadFile === 'function') {
+                let user = null;
+                if (typeof getCloudUser === 'function') {
+                    try { user = await getCloudUser(); } catch (_) { user = null; }
+                }
+                if (user && !user.is_sandbox && typeof uploadMediaWithMeta === 'function') {
+                    const meta = await uploadMediaWithMeta(file, 'reveal-picture', _rvSetsLib?.getActiveId() || null);
+                    if (meta.deduplicated) UI.showToast('Reused existing image from your library (0 B used)', 'info');
+                    src = meta.ref || meta.url;
+                } else if (window.KlassKitMediaInput && typeof window.KlassKitMediaInput.uploadFile === 'function') {
                     src = await window.KlassKitMediaInput.uploadFile(file, { toolId: 'reveal-picture' });
                 } else {
                     src = await new Promise((resolve, reject) => {
@@ -1589,6 +1674,26 @@ const app = {
         }
     },
 
+    async pickFromMediaLibrary() {
+        if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.pickFromLibrary !== 'function') return;
+        try {
+            const picked = await window.KlassKitMediaInput.pickFromLibrary({
+                title: 'Add Reveal Pictures',
+                multiple: true
+            });
+            const refs = Array.isArray(picked) ? picked : (picked ? [picked] : []);
+            if (refs.length === 0) return;
+            const wasEmpty = Game.images.length === 0;
+            refs.forEach((src) => Game.images.push({ src, label: 'Library Picture', hint: '' }));
+            if (wasEmpty) Game.currentIndex = 0;
+            Game.loadLevel();
+            this.syncWorkspace();
+            UI.showToast(`Added ${refs.length} picture${refs.length > 1 ? 's' : ''} from Media Library!`, 'success');
+        } catch (err) {
+            UI.showToast(err?.message || 'Could not open Media Library', 'error');
+        }
+    },
+
     async promptAddImageUrl() {
         let url = '';
         if (window.KlassKitInputModal && typeof window.KlassKitInputModal.prompt === 'function') {
@@ -1606,6 +1711,7 @@ const app = {
         if (Game.images.length === 1) Game.currentIndex = 0;
         Game.loadLevel();
         this.syncWorkspace();
+        window.__rvPictureBank?.render();
         if (!document.getElementById('image-manager-modal')?.classList.contains('hidden')) {
             this.renderImageManagerList();
         }
@@ -1650,7 +1756,7 @@ const app = {
             const thumbSrc = resolvedList[idx] || item.src;
             return `
                 <div class="bg-surface-muted border-2 ${isCurrent ? 'border-pink' : 'border-line'} rounded-xl p-2.5 flex flex-col gap-2">
-                    <div class="relative aspect-video bg-card rounded-lg overflow-hidden border border-line-muted cursor-pointer" onclick="Game.currentIndex=${idx};Game.loadLevel();app.closeImageManager();">
+                    <div class="relative aspect-video bg-card rounded-lg overflow-hidden border border-line-muted cursor-pointer" onclick="Game.currentIndex=${idx};Game.loadLevel();app.syncWorkspace();app.closeImageManager();">
                         <img src="${thumbSrc}" class="w-full h-full object-contain" alt="" />
                         <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-ink text-card font-mono text-[10px] font-bold">#${idx + 1}</span>
                         <button type="button" onclick="event.stopPropagation(); app.removeImage(${idx})" title="Delete"
@@ -1674,6 +1780,7 @@ const app = {
             Game.renderBanners(Game.images[idx].label, Game.images[idx].hint);
             broadcastState({ immediate: true });
         }
+        window.__rvPictureBank?.render();
         this.syncWorkspace();
     },
 
@@ -1691,11 +1798,85 @@ const app = {
         Game.images = [];
         Game.currentIndex = 0;
         Game.showEmptyState();
+        Game.updateMgrCount();
         this.renderImageManagerList();
         this.syncWorkspace();
         UI.showToast('Cleared all pictures', 'info');
     }
 };
+
+function initRevealPictureBank() {
+    const slot = document.getElementById('rv-picture-bank-slot');
+    if (!slot || window.__rvPictureBank || !window.KlassKitPictureBank) return;
+    window.__rvPictureBank = window.KlassKitPictureBank.mount(slot, {
+        toolId: 'reveal-picture',
+        title: 'Picture Bank',
+        hint: 'Click a picture to preview it on stage',
+        columns: 4,
+        enableGlobalPaste: false,
+        getSetId: () => _rvSetsLib ? (_rvSetsLib.getActiveId() || null) : null,
+        getPool: () => Game.images.map((item, idx) => ({
+            id: `rv_${idx}`,
+            src: item.src,
+            name: item.label || `Picture ${idx + 1}`
+        })),
+        setPool: (next) => {
+            const prevMap = new Map();
+            Game.images.forEach((img) => {
+                if (img?.src && !prevMap.has(img.src)) prevMap.set(img.src, img);
+            });
+            const wasEmpty = Game.images.length === 0;
+            Game.images = next.map((entry) => {
+                const existing = prevMap.get(entry.src);
+                if (existing) return existing;
+                const cleanName = (entry.name && entry.name !== 'Library Image')
+                    ? entry.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim()
+                    : '';
+                return { src: entry.src, label: cleanName, hint: '' };
+            });
+            if (Game.images.length === 0) {
+                Game.currentIndex = 0;
+                Game.showEmptyState();
+                Game.updateMgrCount();
+            } else {
+                if (wasEmpty || Game.currentIndex >= Game.images.length) Game.currentIndex = 0;
+                Game.loadLevel();
+            }
+            app.syncWorkspace();
+        },
+        onAssign: (_src, _item, idx) => {
+            if (!Game.images[idx]) return;
+            Game.currentIndex = idx;
+            Game.loadLevel();
+            app.syncWorkspace();
+            UI.showToast(`Loaded picture #${idx + 1}`, 'info');
+        },
+        onRemoveSrc: () => {
+            if (Game.images.length === 0) {
+                Game.currentIndex = 0;
+                Game.showEmptyState();
+                Game.updateMgrCount();
+            } else {
+                if (Game.currentIndex >= Game.images.length) Game.currentIndex = Game.images.length - 1;
+                Game.loadLevel();
+            }
+            app.syncWorkspace();
+        },
+        onClearAll: () => {
+            Game.images = [];
+            Game.currentIndex = 0;
+            Game.showEmptyState();
+            Game.updateMgrCount();
+            app.syncWorkspace();
+        },
+        onToast: (msg, type) => UI.showToast(msg, type)
+    });
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initRevealPictureBank);
+} else {
+    initRevealPictureBank();
+}
 
 // ==================== 10. PAGE STATE PERSISTENCE ====================
 const RV_UI_STATE_KEY = 'kk_reveal_picture_ui_state_v1';
@@ -1726,7 +1907,17 @@ const PageState = {
                 autoTts: ttsEl ? Boolean(ttsEl.checked) : true,
                 teamCount: Teams.count,
                 activeTeam: Teams.activeIndex,
-                teamScores: Teams.list.map((t) => t.score)
+                teamScores: Teams.list.map((t) => t.score),
+                currentIndex: Game.currentIndex,
+                revealedIndices: Array.isArray(Game.revealedIndices) ? Game.revealedIndices.slice() : [],
+                zoomCurrent: Game.zoomCurrent,
+                zoomPosition: Game.zoomPosition,
+                blurLevel: Game.blurLevel,
+                pixelLevel: Game.pixelLevel,
+                spotlightPos: Game.spotlightPos,
+                silhouetteRevealed: Game.silhouetteRevealed,
+                answerRevealed: Game.answerRevealed,
+                hintShown: Game.hintShown
             }));
         } catch (_) {}
     },
@@ -1812,6 +2003,55 @@ const PageState = {
             Teams.activeIndex = Math.max(0, Math.min(3, saved.activeTeam));
         }
         Teams.render();
+    },
+    async applyProgress(saved) {
+        if (!saved || typeof saved !== 'object' || Game.images.length === 0) return;
+        let indexChanged = false;
+        if (typeof saved.currentIndex === 'number' && Number.isFinite(saved.currentIndex)) {
+            const clamped = Math.max(0, Math.min(Game.images.length - 1, Math.floor(saved.currentIndex)));
+            if (clamped !== Game.currentIndex) {
+                Game.currentIndex = clamped;
+                indexChanged = true;
+            }
+        }
+        const totalTiles = Game.gridSize * Game.gridSize;
+        if (Array.isArray(saved.revealedIndices)) {
+            Game.revealedIndices = saved.revealedIndices.filter((i) => Number.isInteger(i) && i >= 0 && i < totalTiles);
+        }
+        if (typeof saved.zoomCurrent === 'number' && Number.isFinite(saved.zoomCurrent)) {
+            Game.zoomCurrent = Math.max(1, Math.min(10, saved.zoomCurrent));
+        }
+        if (saved.zoomPosition && typeof saved.zoomPosition.x === 'number' && typeof saved.zoomPosition.y === 'number') {
+            Game.zoomPosition = {
+                x: Math.max(0, Math.min(100, saved.zoomPosition.x)),
+                y: Math.max(0, Math.min(100, saved.zoomPosition.y))
+            };
+        }
+        if (typeof saved.blurLevel === 'number' && Number.isFinite(saved.blurLevel)) {
+            Game.blurLevel = Math.max(0, Math.min(5, saved.blurLevel));
+        }
+        if (typeof saved.pixelLevel === 'number' && Number.isFinite(saved.pixelLevel)) {
+            Game.pixelLevel = Math.max(0, Math.min(5, saved.pixelLevel));
+        }
+        if (saved.spotlightPos && typeof saved.spotlightPos.x === 'number' && typeof saved.spotlightPos.y === 'number') {
+            Game.spotlightPos = {
+                x: Math.max(5, Math.min(95, saved.spotlightPos.x)),
+                y: Math.max(5, Math.min(95, saved.spotlightPos.y))
+            };
+        }
+        if (typeof saved.silhouetteRevealed === 'boolean') Game.silhouetteRevealed = saved.silhouetteRevealed;
+        if (typeof saved.answerRevealed === 'boolean') Game.answerRevealed = saved.answerRevealed;
+        if (typeof saved.hintShown === 'boolean') Game.hintShown = saved.hintShown;
+
+        if (indexChanged) {
+            await Game.loadLevel({ preserveProgress: true });
+        } else {
+            Game.updateNav();
+            Game.applyModeVisuals();
+            const item = Game.images[Game.currentIndex];
+            Game.renderBanners(item?.label, item?.hint);
+            broadcastFullState();
+        }
     }
 };
 
@@ -2024,9 +2264,19 @@ function bindEvents() {
                     y: Math.round(((e.clientY - rect.top) / rect.height) * 100)
                 };
                 Game.applyModeVisuals();
+                PageState.save();
                 broadcastState({ immediate: true });
             }
         });
+    }
+
+    if (!IS_PLAYER_WINDOW) {
+        const flushProgress = () => {
+            PageState.save();
+            _rvSetsLib?.flush();
+        };
+        window.addEventListener('beforeunload', flushProgress);
+        window.addEventListener('pagehide', flushProgress);
     }
 
     // Fullscreen change listener
@@ -2119,20 +2369,35 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
 
     _rvSetsLib = createRevealSetsLibrary();
+    let hadSavedWorkspace = false;
     if (_rvSetsLib) {
-        _rvSetsLib.initLocal();
+        const boot = _rvSetsLib.initLocal();
+        if (boot && boot.workspace) {
+            hadSavedWorkspace = true;
+            await applyRvWorkspace(boot.workspace, { source: 'local' });
+        } else if (boot && boot.activeSet) {
+            hadSavedWorkspace = true;
+            await applyRvWorkspace(boot.activeSet, { source: 'local' });
+        }
         await _rvSetsLib.runLegacyImport?.();
         await _rvSetsLib.syncFromCloud?.();
     }
 
+    if (savedUi && !_rvCloudOrLegacyAdopted && Game.images.length > 0) {
+        await PageState.applyProgress(savedUi);
+    }
+
+    // Only load Animals starter pack on true first boot (never overwrite a saved or new blank workspace)
+    if (!hadSavedWorkspace && !_rvHasAppliedWorkspace && !Game.images.length && !_rvPendingHydration) {
+        await StarterPacks.load('animals', true);
+        if (savedUi) await PageState.applyProgress(savedUi);
+    }
+
     // URL ?mode= override (from legacy pages/tiles.html, zoom.html, blur.html redirects)
     const urlMode = new URLSearchParams(location.search).get('mode');
-    Game.setMode(urlMode || savedUi?.mode || 'tiles');
-
-    // If still empty on first boot (and not awaiting IndexedDB hydration), load Animals starter pack
-    if (!Game.images.length && !_rvPendingHydration) {
-        await StarterPacks.load('animals', true);
-    }
+    const targetMode = urlMode || savedUi?.mode || 'tiles';
+    const preserveOnBoot = !urlMode || urlMode === savedUi?.mode;
+    Game.setMode(targetMode, { preserveProgress: preserveOnBoot });
 
     if (urlMode) {
         Game.playCurrentMode();

@@ -33,6 +33,7 @@
     <script defer src="../../../components/input-modal.js"></script>
     <script defer src="../../../components/sets-library.js"></script>
     <script defer src="../../../components/media-input.js"></script>
+    <script defer src="../../../components/picture-bank.js"></script>
     <script defer src="./script.js?v=6"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
@@ -504,21 +505,14 @@
 
                 <div id="sets-library-slot" class="relative z-20"></div>
 
-                <div class="space-y-2">
-                    <label class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
-                        <i data-lucide="image-plus" class="w-3.5 h-3.5 text-blue"></i> Add Pictures
-                    </label>
-                    <div class="relative w-full h-20 border-3 border-dashed border-line-muted rounded-2xl hover:border-blue hover:bg-blue/5 transition-all cursor-pointer group flex flex-col items-center justify-center gap-1">
-                        <input type="file" id="file-input" accept="image/*" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-                        <i data-lucide="upload-cloud" class="w-5 h-5 text-ink-muted group-hover:text-blue"></i>
-                        <span class="text-[11px] font-bold text-ink-muted group-hover:text-blue uppercase tracking-wide">Upload, Drop, or Ctrl+V Paste</span>
-                    </div>
+                <div class="space-y-3">
+                    <div id="rv-picture-bank-slot" class="p-3 rounded-2xl border-2 border-line bg-surface-muted/40"></div>
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button" onclick="app.promptAddImageUrl()" class="btn-chunky bg-surface-muted text-ink py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
                             <i data-lucide="link" class="w-3.5 h-3.5 text-blue"></i> Image URL
                         </button>
                         <button type="button" onclick="app.openImageManager()" class="btn-chunky bg-surface-muted text-ink py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
-                            <i data-lucide="images" class="w-3.5 h-3.5 text-pink"></i> Manage (<span id="mgr-btn-count">0</span>)
+                            <i data-lucide="tags" class="w-3.5 h-3.5 text-pink"></i> Labels &amp; Hints (<span id="mgr-btn-count">0</span>)
                         </button>
                     </div>
                 </div>

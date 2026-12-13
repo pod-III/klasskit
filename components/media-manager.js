@@ -24,11 +24,13 @@ const MediaManager = {
     selectedItems: new Map(),
 
     pickerMode: false,
+    pickerMultiple: false,
     _pickerResolve: null,
     _pickerOnSelect: null,
     _initialized: false,
     uploadBtn: null,
     uploadInput: null,
+    pickConfirmBtn: null,
 
     selectBtn: null,
     selectAllBtn: null,
@@ -91,10 +93,14 @@ const MediaManager = {
         </div>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
-        <input type="file" id="media-manager-upload-input" accept="image/*" class="hidden" />
-        <button type="button" id="media-manager-upload-btn" class="px-3.5 py-2 rounded-xl bg-green text-slate-900 border-3 border-line shadow-hard-sm font-heading font-bold text-xs uppercase flex items-center gap-1.5 hover:brightness-105 transition-all cursor-pointer">
+        <input type="file" id="media-manager-upload-input" accept="image/*" multiple class="hidden" />
+        <button type="button" id="media-manager-upload-btn" class="px-3.5 py-2 rounded-xl bg-blue text-white border-3 border-line shadow-hard-sm font-heading font-bold text-xs uppercase flex items-center gap-1.5 hover:brightness-105 transition-all cursor-pointer">
           <i data-lucide="upload" class="w-4 h-4"></i>
           <span>Upload</span>
+        </button>
+        <button type="button" id="media-manager-pick-confirm-btn" class="hidden px-3.5 py-2 rounded-xl bg-green text-slate-900 border-3 border-line shadow-hard-sm font-heading font-bold text-xs uppercase items-center gap-1.5 hover:brightness-105 transition-all cursor-pointer">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          <span data-pick-label>Add Selected (0)</span>
         </button>
         <button type="button" id="media-manager-refresh-btn" aria-label="Refresh Media" title="Refresh & Reconcile"
           class="w-10 h-10 rounded-xl bg-surface-muted border-3 border-line shadow-hard-sm flex items-center justify-center hover:bg-card transition-all cursor-pointer">
@@ -187,12 +193,24 @@ const MediaManager = {
         if (this.uploadBtn && this.uploadInput) {
             this.uploadBtn.addEventListener('click', () => this.uploadInput.click());
             this.uploadInput.addEventListener('change', async (e) => {
-                const file = e.target?.files?.[0];
+                const files = Array.from(e.target?.files || []);
                 e.target.value = '';
-                if (!file) return;
-                await this.handleDirectUpload(file);
+                if (files.length === 0) return;
+                await this.handleDirectUpload(files);
             });
         }
+
+        this.modal.addEventListener('click', (e) => {
+            if (e.target === this.modal) this.close();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && this.modal && !this.modal.classList.contains('hidden')) {
+                const confirmOpen = document.getElementById('universalInputModal');
+                if (confirmOpen && !confirmOpen.classList.contains('hidden')) return;
+                this.close();
+            }
+        });
 
         this.refreshBtn.addEventListener('click', async () => {
             if (isSandbox()) {
@@ -245,17 +263,44 @@ const MediaManager = {
         if (this.cancelSelectBtn) {
             this.cancelSelectBtn.addEventListener('click', () => this.toggleSelectionMode(false));
         }
+
+        this.pickConfirmBtn = document.getElementById('media-manager-pick-confirm-btn');
+        if (!this.pickConfirmBtn && this.uploadBtn) {
+            this.pickConfirmBtn = document.createElement('button');
+            this.pickConfirmBtn.type = 'button';
+            this.pickConfirmBtn.id = 'media-manager-pick-confirm-btn';
+            this.pickConfirmBtn.className = 'hidden px-3.5 py-2 rounded-xl bg-green text-slate-900 border-3 border-line shadow-hard-sm font-heading font-bold text-xs uppercase items-center gap-1.5 hover:brightness-105 transition-all cursor-pointer';
+            this.pickConfirmBtn.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4"></i><span data-pick-label>Add Selected (0)</span>';
+            this.uploadBtn.insertAdjacentElement('afterend', this.pickConfirmBtn);
+            if (window.lucide) lucide.createIcons({ root: this.pickConfirmBtn });
+        }
+        if (this.pickConfirmBtn) {
+            this.pickConfirmBtn.addEventListener('click', () => this.confirmMultiPick());
+        }
+    },
+
+    confirmMultiPick() {
+        if (!this.pickerMode || !this._pickerOnSelect) return;
+        const picked = [];
+        this.selectedItems.forEach((entry) => {
+            if (entry.pickRef) picked.push(entry.pickRef);
+        });
+        if (picked.length === 0) return;
+        this._pickerOnSelect(this.pickerMultiple ? picked : picked[0]);
     },
 
     open(options = {}) {
         this.init();
         if (!this.modal) return;
         this.pickerMode = Boolean(options.picker);
+        this.pickerMultiple = Boolean(options.picker && options.multiple);
         this._pickerOnSelect = typeof options.onSelect === 'function' ? options.onSelect : null;
 
         const titleEl = document.getElementById('media-manager-title');
         if (titleEl) {
-            titleEl.textContent = options.title || (this.pickerMode ? 'Choose Image from Library' : 'Media Manager');
+            titleEl.textContent = options.title || (this.pickerMode
+                ? (this.pickerMultiple ? 'Select Images from Library' : 'Choose Image from Library')
+                : 'Media Manager');
         }
 
         if (typeof UI !== 'undefined' && UI.rememberFocus) UI.rememberFocus('media-manager-modal');
@@ -267,7 +312,7 @@ const MediaManager = {
         if (this.sortSelect) this.sortSelect.value = 'date-desc';
         this.cachedGroups = null;
         this.cachedMode = null;
-        this.toggleSelectionMode(false);
+        this.toggleSelectionMode(this.pickerMode && this.pickerMultiple);
         this.loadData();
         requestAnimationFrame(() => {
             const target = this.filterInput || this.modal.querySelector('[data-action="closeMediaManager"]');
@@ -275,7 +320,8 @@ const MediaManager = {
         });
     },
 
-    pick({ title = 'Choose Image from Library', onSelect = null } = {}) {
+    pick({ title = '', multiple = false, onSelect = null } = {}) {
+        const resolvedTitle = title || (multiple ? 'Select Images from Library' : 'Choose Image from Library');
         return new Promise((resolve) => {
             if (this._pickerResolve) {
                 const prev = this._pickerResolve;
@@ -285,7 +331,8 @@ const MediaManager = {
             this._pickerResolve = resolve;
             this.open({
                 picker: true,
-                title,
+                multiple,
+                title: resolvedTitle,
                 onSelect: (val) => {
                     if (typeof onSelect === 'function') onSelect(val);
                     if (this._pickerResolve) {
@@ -299,29 +346,69 @@ const MediaManager = {
         });
     },
 
-    async handleDirectUpload(file) {
-        if (!file) return;
+    async handleDirectUpload(filesInput) {
+        const files = (Array.isArray(filesInput) ? filesInput : [filesInput]).filter(f => f && f.type && f.type.startsWith('image/'));
+        if (files.length === 0) return;
         if (isSandbox()) {
             this.showToast('Sign in to upload to your cloud media library.', 'warning');
             return;
         }
         try {
             if (this.uploadBtn) this.uploadBtn.disabled = true;
-            const meta = (typeof uploadMediaWithMeta === 'function')
-                ? await uploadMediaWithMeta(file, 'library')
-                : { url: await uploadMedia(file, 'library'), deduplicated: false };
+            const uploadedEntries = [];
+            let dedupCount = 0;
 
-            if (meta.deduplicated) {
-                this.showToast('Reused existing image from your library (0 B used)', 'info');
-            } else {
-                this.showToast('Image uploaded to your library', 'success');
+            for (const file of files) {
+                const meta = (typeof uploadMediaWithMeta === 'function')
+                    ? await uploadMediaWithMeta(file, 'library')
+                    : { url: await uploadMedia(file, 'library'), deduplicated: false };
+                if (meta.deduplicated) dedupCount++;
+                uploadedEntries.push({
+                    ref: meta.ref || meta.url,
+                    path: meta.path || null
+                });
             }
 
-            if (this.pickerMode && this._pickerOnSelect) {
-                this._pickerOnSelect(meta.ref || meta.url);
+            if (uploadedEntries.length === 1) {
+                this.showToast(
+                    dedupCount === 1
+                        ? 'Reused existing image from your library (0 B used)'
+                        : 'Image uploaded to your library',
+                    dedupCount === 1 ? 'info' : 'success'
+                );
+            } else {
+                const newCount = uploadedEntries.length - dedupCount;
+                this.showToast(
+                    dedupCount > 0
+                        ? `Uploaded ${newCount}, reused ${dedupCount} existing (0 B)`
+                        : `Uploaded ${uploadedEntries.length} images to your library`,
+                    'success'
+                );
+            }
+
+            if (this.pickerMode && !this.pickerMultiple && this._pickerOnSelect) {
+                this._pickerOnSelect(uploadedEntries[0].ref);
                 return;
             }
+
             await this.loadData();
+
+            if (this.pickerMode && this.pickerMultiple) {
+                if (!this.selectionMode) this.toggleSelectionMode(true);
+                for (const item of uploadedEntries) {
+                    const card = item.path
+                        ? this.modal.querySelector(`.media-card[data-path="${CSS.escape(item.path)}"]`)
+                        : Array.from(this.modal.querySelectorAll('.media-card')).find(c => c.dataset.pickRef === item.ref);
+                    const key = card?.dataset?.path || item.path || item.ref;
+                    this.selectedItems.set(key, {
+                        type: 'cloud',
+                        data: { fullPath: key },
+                        pickRef: card?.dataset?.pickRef || item.ref
+                    });
+                    if (card) this.syncCardSelectionVisual(card, key);
+                }
+                this.updateSelectionUI();
+            }
         } catch (err) {
             this.showToast(err?.message || 'Upload failed', 'error');
         } finally {
@@ -334,6 +421,7 @@ const MediaManager = {
         this.modal.classList.add('hidden');
         this.modal.setAttribute('aria-hidden', 'true');
         this.pickerMode = false;
+        this.pickerMultiple = false;
         this._pickerOnSelect = null;
         if (this._pickerResolve) {
             const res = this._pickerResolve;
@@ -613,6 +701,7 @@ const MediaManager = {
         const card = document.createElement('div');
         card.className = "media-card bg-card rounded-2xl border-[3px] border-line p-3 flex flex-col gap-2 relative group shadow-hard hover:-translate-y-1 hover:shadow-hard-lg transition-all duration-200 cursor-pointer";
         card.dataset.path = file.fullPath;
+        card.dataset.pickRef = file.mediaId ? `kkmedia://${file.mediaId}` : (signedUrl || file.fullPath);
 
         const safeName = this.escapeHtml(file.name);
         card.innerHTML = `
@@ -840,6 +929,7 @@ const MediaManager = {
         card.className = "media-card bg-card rounded-2xl border-[3px] border-line p-3 flex flex-col gap-2 relative group shadow-hard hover:-translate-y-1 hover:shadow-hard-lg transition-all duration-200 cursor-pointer";
         const uid = `${dbInfo.name}::${item.key}`;
         card.dataset.uid = uid;
+        card.dataset.pickRef = srcUrl;
 
         const safeKey = this.escapeHtml(item.key);
         card.innerHTML = `
@@ -967,29 +1057,50 @@ const MediaManager = {
     },
 
     selectAllVisible() {
-        const cards = document.querySelectorAll('.media-card');
-        cards.forEach(card => {
-            const path = card.dataset.path;
-            const uid = card.dataset.uid;
-            if (path) {
-                this.selectedItems.set(path, { type: 'cloud', data: { fullPath: path } });
-            } else if (uid) {
-                const sepIndex = uid.indexOf('::');
-                const dbName = uid.slice(0, sepIndex);
-                const key = uid.slice(sepIndex + 2);
-                this.selectedItems.set(uid, { type: 'sandbox', data: { dbName, key, uid } });
-            }
+        const cards = Array.from(document.querySelectorAll('#media-manager-modal .media-card'));
+        if (cards.length === 0) return;
+
+        const allAlreadySelected = cards.every(card => {
+            const key = card.dataset.path || card.dataset.uid;
+            return key && this.selectedItems.has(key);
         });
-        cards.forEach(card => this.syncCardSelectionVisual(card, card.dataset.path || card.dataset.uid));
+
+        if (allAlreadySelected) {
+            cards.forEach(card => {
+                const key = card.dataset.path || card.dataset.uid;
+                if (key) this.selectedItems.delete(key);
+                this.syncCardSelectionVisual(card, key);
+            });
+        } else {
+            cards.forEach(card => {
+                const path = card.dataset.path;
+                const uid = card.dataset.uid;
+                const pickRef = card.dataset.pickRef || '';
+                if (path) {
+                    this.selectedItems.set(path, { type: 'cloud', data: { fullPath: path }, pickRef });
+                } else if (uid) {
+                    const sepIndex = uid.indexOf('::');
+                    const dbName = uid.slice(0, sepIndex);
+                    const key = uid.slice(sepIndex + 2);
+                    this.selectedItems.set(uid, { type: 'sandbox', data: { dbName, key, uid }, pickRef });
+                }
+                this.syncCardSelectionVisual(card, path || uid);
+            });
+        }
+
+        document.querySelectorAll('#media-manager-modal .media-section').forEach(section => {
+            this.syncSectionCheckboxState(section);
+        });
         this.updateSelectionUI();
     },
 
     toggleSelectCard(card, type, data) {
         const id = type === 'cloud' ? data.fullPath : data.uid;
+        const pickRef = card.dataset.pickRef || (data.mediaId ? `kkmedia://${data.mediaId}` : data.fullPath) || '';
         if (this.selectedItems.has(id)) {
             this.selectedItems.delete(id);
         } else {
-            this.selectedItems.set(id, { type, data });
+            this.selectedItems.set(id, { type, data, pickRef });
         }
         this.syncCardSelectionVisual(card, id);
 
@@ -1081,12 +1192,36 @@ const MediaManager = {
     },
 
     updateSelectionUI() {
+        const isAppPicker = Boolean(this.pickerMode);
+        const isMultiPick = Boolean(this.pickerMode && this.pickerMultiple);
+        const count = this.selectedItems.size;
+
         if (this.selectionCount) {
-            this.selectionCount.textContent = `${this.selectedItems.size} selected`;
+            this.selectionCount.textContent = `${count} selected`;
+        }
+        if (this.selectAllBtn) {
+            const cards = Array.from(document.querySelectorAll('#media-manager-modal .media-card'));
+            const allSelected = cards.length > 0 && cards.every(c => this.selectedItems.has(c.dataset.path || c.dataset.uid));
+            const span = this.selectAllBtn.querySelector('span');
+            if (span) span.textContent = allSelected ? 'None' : 'All';
+            else this.selectAllBtn.textContent = allSelected ? 'Deselect All' : 'Select All';
         }
         if (this.deleteSelectedBtn) {
-            this.deleteSelectedBtn.disabled = this.selectedItems.size === 0;
-            this.deleteSelectedBtn.style.opacity = this.selectedItems.size === 0 ? '0.5' : '1';
+            this.deleteSelectedBtn.disabled = count === 0;
+            this.deleteSelectedBtn.style.opacity = count === 0 ? '0.5' : '1';
+        }
+        if (this.cancelSelectBtn) {
+            this.cancelSelectBtn.classList.toggle('hidden', isMultiPick);
+        }
+        if (this.pickConfirmBtn) {
+            this.pickConfirmBtn.classList.toggle('hidden', !isAppPicker);
+            this.pickConfirmBtn.classList.toggle('flex', isAppPicker);
+            const labelEl = this.pickConfirmBtn.querySelector('[data-pick-label]');
+            const text = `Add Selected (${count})`;
+            if (labelEl) labelEl.textContent = text;
+            else this.pickConfirmBtn.textContent = text;
+            this.pickConfirmBtn.disabled = count === 0;
+            this.pickConfirmBtn.style.opacity = count === 0 ? '0.5' : '1';
         }
     },
 

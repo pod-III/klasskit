@@ -23,6 +23,7 @@
     <script src="../../../components/sets-library.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
     <script src="../../../components/media-input.js"></script>
+    <script src="../../../components/picture-bank.js"></script>
 
 
     <style>
@@ -486,8 +487,9 @@
                         </button>
                     </div>
 
-                    <div class="mt-6 mb-2">
+                    <div class="mt-6 mb-2 space-y-4">
                         <div id="sets-library-slot" class="h-80 flex flex-col"></div>
+                        <div id="tot-picture-bank" class="p-3 rounded-2xl border-3 border-kkdark dark:border-slate-500 bg-white dark:bg-slate-800 shadow-hard-sm"></div>
                     </div>
                 </div>
 
@@ -1009,7 +1011,7 @@
                     }));
                     const stripToHttp = (slidesList) => (slidesList || []).map((slide) => ({
                         ...slide,
-                        images: (slide.images || []).map((img) => (typeof img === "string" && img.startsWith("http") ? img : ""))
+                        images: (slide.images || []).map((img) => (typeof img === "string" && (img.startsWith("http") || img.startsWith("kkmedia://")) ? img : ""))
                     }));
                     return {
                         questions: stripToHttp(extWs),
@@ -1416,7 +1418,12 @@
                 const user = await getCloudUser();
                 let imgSource;
                 if (user) {
-                    imgSource = await uploadMedia(file, 'this_or_that', currentPresetId);
+                    if (typeof uploadMediaWithMeta === 'function') {
+                        const meta = await uploadMediaWithMeta(file, 'this_or_that', currentPresetId);
+                        imgSource = meta.ref || meta.url;
+                    } else {
+                        imgSource = await uploadMedia(file, 'this_or_that', currentPresetId);
+                    }
                 } else {
                     imgSource = await new Promise((resolve, reject) => {
                         const reader = new FileReader();
@@ -1461,11 +1468,69 @@
         async function handleImageDrop(event, sIdx, oIdx) {
             event.preventDefault();
             event.currentTarget.classList.remove("img-drop-active");
+            const bankSrc = event.dataTransfer?.getData("text/klasskit-img");
+            if (bankSrc) {
+                if (!editorData[sIdx].images) editorData[sIdx].images = [];
+                editorData[sIdx].images[oIdx] = bankSrc;
+                renderBuilder(true);
+                markTotDirty();
+                return;
+            }
             const file = event.dataTransfer?.files?.[0];
             if (file) {
                 await processImageFile(file, sIdx, oIdx);
             }
         }
+
+        window.__totImagePool = window.__totImagePool || [];
+        function initTotPictureBank() {
+            const slot = document.getElementById("tot-picture-bank");
+            if (!slot || slot.dataset.mounted || !window.KlassKitPictureBank) return;
+            slot.dataset.mounted = "1";
+            window.KlassKitPictureBank.mount(slot, {
+                toolId: "this_or_that",
+                title: "Picture Bank",
+                hint: "Click to place in next empty option (or drag onto a slot)",
+                enableGlobalPaste: false,
+                getSetId: () => currentPresetId,
+                getPool: () => window.__totImagePool,
+                setPool: (next) => { window.__totImagePool = next; },
+                onAssign: (src) => {
+                    for (let s = 0; s < editorData.length; s++) {
+                        const slide = editorData[s];
+                        const count = Array.isArray(slide.options) ? slide.options.length : 2;
+                        if (!slide.images) slide.images = [];
+                        for (let o = 0; o < count; o++) {
+                            if (!slide.images[o]) {
+                                slide.images[o] = src;
+                                renderBuilder(true);
+                                markTotDirty();
+                                return;
+                            }
+                        }
+                    }
+                    showToast("All slide option image slots are already filled");
+                },
+                onAutoFill: (pool) => {
+                    if (!pool.length) return;
+                    let idx = 0;
+                    for (let s = 0; s < editorData.length && idx < pool.length; s++) {
+                        const slide = editorData[s];
+                        const count = Array.isArray(slide.options) ? slide.options.length : 2;
+                        if (!slide.images) slide.images = [];
+                        for (let o = 0; o < count && idx < pool.length; o++) {
+                            if (!slide.images[o]) {
+                                slide.images[o] = pool[idx++].src;
+                            }
+                        }
+                    }
+                    renderBuilder(true);
+                    markTotDirty();
+                },
+                onToast: (msg) => showToast(msg)
+            });
+        }
+        document.addEventListener("DOMContentLoaded", initTotPictureBank);
 
         function escapeHTML(str) {
             return String(str ?? '')

@@ -193,9 +193,13 @@ C,A,T</textarea>
                             <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload
                             <input type="file" id="img-upload" accept="image/*" multiple class="hidden" onchange="handleImageUpload(this.files)" />
                         </label>
+                        <button type="button" onclick="pickImagesFromLibrary()"
+                            class="flex-1 btn-chunky bg-card text-blue-ink rounded-xl py-2 px-2 text-xs flex items-center justify-center gap-1.5">
+                            <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Library
+                        </button>
                         <button type="button" onclick="addImageByUrl()"
                             class="flex-1 btn-chunky bg-card text-blue-ink rounded-xl py-2 px-2 text-xs flex items-center justify-center gap-1.5">
-                            <i data-lucide="link" class="w-3.5 h-3.5"></i> Image URL
+                            <i data-lucide="link" class="w-3.5 h-3.5"></i> URL
                         </button>
                         <button type="button" onclick="clearImages()" id="clear-img-btn"
                             class="hidden btn-chunky bg-surface-muted text-ink-muted rounded-xl px-2.5 py-2 text-xs" title="Clear all images">

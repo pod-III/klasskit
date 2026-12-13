@@ -374,6 +374,7 @@
                 thumb.appendChild(delBtn);
                 els.preview.appendChild(thumb);
             });
+            window.__cmPictureBank?.render();
         }
 
         async function handleFiles(files) {
@@ -1327,6 +1328,35 @@
             }
 
             refreshIcons();
+
+            const cmPbSlot = document.getElementById('card-memory-picture-bank');
+            if (cmPbSlot && window.KlassKitPictureBank) {
+                window.__cmPictureBank = window.KlassKitPictureBank.mount(cmPbSlot, {
+                    toolId: 'card-memory',
+                    title: 'Picture Bank',
+                    hint: 'Add from Media Library, drop, or paste images into this deck',
+                    columns: 4,
+                    getSetId: () => setsLib ? (setsLib.getActiveId() || 'workspace') : 'workspace',
+                    getPool: () => state.pendingImages.map((src, i) => ({ id: `cm_${i}`, src })),
+                    setPool: (next) => {
+                        state.pendingImages = next.map(item => item.src);
+                        updatePreview();
+                        updateSetupCount();
+                        if (!isHydrating && setsLib) setsLib.markDirty();
+                    },
+                    onRemoveSrc: () => {
+                        updatePreview();
+                        updateSetupCount();
+                        if (!isHydrating && setsLib) setsLib.markDirty();
+                    },
+                    onClearAll: () => {
+                        state.pendingImages = [];
+                        updatePreview();
+                        updateSetupCount();
+                        if (!isHydrating && setsLib) setsLib.markDirty();
+                    }
+                });
+            }
         }
 
         return {
