@@ -8,6 +8,7 @@ npx serve . -p 3000              # local dev
 npm run css:build                # rebuild precompiled Tailwind
 npm run docs:build               # regenerate README library from games.json
 npm run app:find -- <query>      # query games.json without reading 85 KB
+npm run check                    # fast syntax + catalog + auth-guard check
 npm run test:smoke               # catalog smoke test (Chromium)
 npm run test:agent               # fail-fast Chromium run (--reporter=line -x)
 npm run test:chromium            # full suite, Chromium only

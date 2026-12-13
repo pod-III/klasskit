@@ -13,7 +13,9 @@ const CROSS_BROWSER_SPECS = [
   '**/hub.spec.js',
   '**/quiz-block.spec.js',
   '**/print-handouts.spec.js',
-  '**/printables-images.spec.js',
+  '**/crossword.spec.js',
+  '**/word-snake.spec.js',
+  '**/word-search.spec.js',
   '**/card-maker.spec.js',
 ];
 

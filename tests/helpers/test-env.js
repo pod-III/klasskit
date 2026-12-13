@@ -6,7 +6,8 @@ const TINY_PNG_BUFFER = Buffer.from(
   'base64'
 );
 
-const SUPABASE_STUB_BODY = `
+function makeSupabaseStub(session = null) {
+  return `
 window.supabase = {
   createClient: () => {
     const queryChain = () => {
@@ -30,8 +31,8 @@ window.supabase = {
     };
     return {
       auth: {
-        getSession: async () => ({ data: { session: null } }),
-        getUser: async () => ({ data: { user: null } }),
+        getSession: async () => ({ data: { session: ${JSON.stringify(session)} } }),
+        getUser: async () => ({ data: { user: ${JSON.stringify(session ? session.user || null : null)} } }),
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
         signOut: async () => ({ error: null }),
       },
@@ -49,6 +50,7 @@ window.supabase = {
   }
 };
 `;
+}
 
 const TONE_STUB_BODY = `
 (function () {
@@ -77,6 +79,75 @@ const TONE_STUB_BODY = `
     FMSynth: SynthBase,
     MetalSynth: SynthBase,
     PluckSynth: SynthBase,
+  };
+})();
+`;
+
+const FABRIC_STUB_BODY = `
+(function () {
+  class FabricObj {
+    constructor(opts) { Object.assign(this, opts || {}); }
+    set(k, v) {
+      if (typeof k === 'object' && k) Object.assign(this, k);
+      else if (k) this[k] = v;
+      return this;
+    }
+    getCenterPoint() { return { x: this.left || 0, y: this.top || 0 }; }
+    setPositionByOrigin() { return this; }
+    setCoords() { return this; }
+  }
+  class FabricCanvas {
+    constructor(id, opts) {
+      const el = typeof id === 'string' ? document.getElementById(id) : id;
+      this.width = (opts && opts.width) || 600;
+      this.height = (opts && opts.height) || 400;
+      this._objects = [];
+      this.backgroundColor = (opts && opts.backgroundColor) || '#ffffff';
+      if (el && el.parentNode) {
+        const wrap = document.createElement('div');
+        wrap.className = 'canvas-container';
+        el.parentNode.insertBefore(wrap, el);
+        wrap.appendChild(el);
+      }
+    }
+    on() { return this; }
+    off() { return this; }
+    add() { this._objects.push(...arguments); return this; }
+    remove(o) { this._objects = this._objects.filter((x) => x !== o); return this; }
+    clear() { this._objects = []; return this; }
+    getObjects() { return this._objects; }
+    getActiveObject() { return null; }
+    getActiveObjects() { return []; }
+    discardActiveObject() { return this; }
+    setActiveObject() { return this; }
+    setWidth(w) { this.width = w; return this; }
+    setHeight(h) { this.height = h; return this; }
+    setDimensions(d) { if (d && d.width) this.width = d.width; if (d && d.height) this.height = d.height; return this; }
+    getWidth() { return this.width; }
+    getHeight() { return this.height; }
+    setZoom() { return this; }
+    getZoom() { return 1; }
+    setBackgroundColor(c, cb) { this.backgroundColor = c; if (cb) cb(); return this; }
+    renderAll() { return this; }
+    requestRenderAll() { return this; }
+    toJSON() { return { objects: [] }; }
+    loadFromJSON(j, cb) { if (cb) cb(); return this; }
+    toDataURL() { return 'data:image/png;base64,'; }
+    calcOffset() { return this; }
+  }
+  window.fabric = {
+    Canvas: FabricCanvas,
+    Object: FabricObj,
+    Rect: FabricObj,
+    Circle: FabricObj,
+    Triangle: FabricObj,
+    Line: FabricObj,
+    IText: FabricObj,
+    Textbox: FabricObj,
+    Text: FabricObj,
+    Group: FabricObj,
+    Image: Object.assign(FabricObj, { fromURL: (u, cb) => cb && cb(new FabricObj()) }),
+    Point: class Point { constructor(x, y) { this.x = x; this.y = y; } },
   };
 })();
 `;
@@ -146,6 +217,7 @@ async function setupTestEnv(target, options = {}) {
     storage = null,
     clearStorage = false,
     stubExternal = true,
+    supabaseSession = null,
     customRoute = null,
   } = options;
 
@@ -205,7 +277,7 @@ async function setupTestEnv(target, options = {}) {
         return route.fulfill({
           status: 200,
           contentType: 'application/javascript',
-          body: SUPABASE_STUB_BODY,
+          body: makeSupabaseStub(supabaseSession),
         });
       }
 
@@ -254,6 +326,14 @@ async function setupTestEnv(target, options = {}) {
           status: 200,
           contentType: 'application/javascript',
           body: 'window.Chart = class Chart { constructor() {} destroy() {} update() {} resize() {} };',
+        });
+      }
+
+      if (url.includes('fabric')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: FABRIC_STUB_BODY,
         });
       }
 
