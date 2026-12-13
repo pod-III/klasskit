@@ -102,12 +102,12 @@
         ? starterPresets
         : starterPresets.filter(p => p.level === starterPresetFilter);
       const levelPillTones = {
-        A1: 'bg-[#1ea7fd]/15 text-[#0369a1] dark:text-[#5cc0ff] border-[#1ea7fd]/40',
-        A2: 'bg-[#00d063]/15 text-[#047857] dark:text-[#34e585] border-[#00d063]/40',
-        B1: 'bg-[#ff7e33]/15 text-[#c2410c] dark:text-[#ff9c60] border-[#ff7e33]/40',
-        B2: 'bg-[#ff4785]/15 text-[#be185d] dark:text-[#ff70a0] border-[#ff4785]/40',
-        C1: 'bg-[#ff4785]/15 text-[#be185d] dark:text-[#ff70a0] border-[#ff4785]/40',
-        C2: 'bg-[#ff4785]/15 text-[#be185d] dark:text-[#ff70a0] border-[#ff4785]/40'
+        A1: 'bg-blue/15 text-blue-ink border-blue/40',
+        A2: 'bg-green/15 text-green-ink border-green/40',
+        B1: 'bg-orange/15 text-orange-ink border-orange/40',
+        B2: 'bg-pink/15 text-pink-ink border-pink/40',
+        C1: 'bg-pink/15 text-pink-ink border-pink/40',
+        C2: 'bg-pink/15 text-pink-ink border-pink/40'
       };
 
       const pillsHtml = levels.length > 1 ? `

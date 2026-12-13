@@ -1067,7 +1067,7 @@
                 <div id="sets-library-slot" class="shrink-0"></div>
                 <div class="grid grid-cols-2 gap-2">
                     <button id="btn-open-player" type="button" title="Open Student View"
-                        class="btn-chunky bg-blue text-white py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        class="btn-chunky bg-blue text-on-blue py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
                         <i data-lucide="monitor" class="w-4 h-4"></i> STUDENT VIEW
                     </button>
                     <button id="generate-btn" type="button"
@@ -1234,7 +1234,7 @@
                                 <label class="seg"><input type="radio" name="letter-case" value="lower"><span>abc</span></label>
                             </div>
                             <select id="bank-mode" aria-label="Word bank mode"
-                                class="w-full px-2 py-1.5 bg-white/75  border border-line rounded-xl text-ink font-bold text-[11px] focus:outline-none focus:border-blue cursor-pointer">
+                                class="w-full px-2 py-1.5 bg-surface-muted border border-line rounded-xl text-ink font-bold text-[11px] focus:outline-none focus:border-blue cursor-pointer">
                                 <option value="full">Full Word List</option>
                                 <option value="hints">First-Letter Hints</option>
                                 <option value="pictures">Picture Clues Only</option>
@@ -1350,11 +1350,11 @@
             <!-- VOCABULARY PANEL (Right Side) -->
             <div id="play-controls"
                 class="w-full lg:w-72 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-line flex flex-col z-10 shadow-xl lg:shadow-none shrink-0 transition-all">
-                <div class="p-3 bg-pink/90  border-b-[1px] border-line text-white font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
+                <div class="p-3 bg-pink/90  border-b-[1px] border-line text-on-pink font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
                     <div class="flex items-center gap-2">
                         <i data-lucide="list" class="w-5 h-5"></i> VOCABULARY
                     </div>
-                    <div class="flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-full text-xs font-bold">
+                    <div class="flex items-center gap-1 bg-oled/20 px-2 py-0.5 rounded-full text-xs font-bold">
                         <span id="found-count">0</span>/<span id="total-count">0</span>
                     </div>
                 </div>
@@ -2004,7 +2004,7 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 const toast = document.createElement('div');
                 const colors = {
                     success: 'bg-green text-ink',
-                    error: 'bg-pink text-white',
+                    error: 'bg-pink text-on-pink',
                     info: 'bg-ink text-card',
                     warning: 'bg-orange text-ink',
                 };
@@ -2200,7 +2200,7 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                     if (imgUrl) {
                         const img = document.createElement('img');
                         img.alt = 'Clue visual';
-                        img.className = 'w-6 h-6 rounded object-cover border border-line bg-white shrink-0';
+                        img.className = 'w-6 h-6 rounded object-cover border border-line bg-card shrink-0';
                         if (window.KlassKitMediaInput) {
                             window.KlassKitMediaInput.applyImgSrc(img, imgUrl);
                         } else {
@@ -2482,8 +2482,8 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 el.wrapper.classList.toggle('show-answers', showAnswers);
                 el.answerToggle.setAttribute('aria-pressed', String(showAnswers));
                 el.answerToggle.classList.toggle('bg-pink', showAnswers);
-                el.answerToggle.classList.toggle('text-white', showAnswers);
-                el.answerToggle.classList.toggle('text-orange', !showAnswers);
+                el.answerToggle.classList.toggle('text-on-pink', showAnswers);
+                el.answerToggle.classList.toggle('text-orange-ink', !showAnswers);
                 el.answerToggle.title = showAnswers ? 'Hide Solution' : 'Reveal Solution';
                 Sound.click();
                 broadcastState();

@@ -11,54 +11,7 @@
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
     <!-- Apply saved theme & Hub color theme before first paint -->
-    <script>
-        (function () {
-            function readStored(key) {
-                try {
-                    var raw = localStorage.getItem(key);
-                    if (raw == null) return null;
-                    try { return JSON.parse(raw); } catch (e) { return raw; }
-                } catch (e) { return null; }
-            }
-            function syncTheme(changedKey) {
-                var isDark;
-                if (changedKey === 'theme_hub') {
-                    var hubVal = readStored('theme_hub');
-                    isDark = hubVal ? hubVal === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                } else {
-                    var toolTheme = readStored('theme_chutes-ladders') || readStored('klasskit-theme');
-                    var hubTheme = readStored('theme_hub');
-                    isDark = toolTheme
-                        ? toolTheme === 'dark'
-                        : hubTheme
-                            ? hubTheme === 'dark'
-                            : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                }
-                document.documentElement.classList.toggle('dark', isDark);
-
-                var colorTheme = readStored('klasskit_colorTheme');
-                if (colorTheme && colorTheme !== 'classic') {
-                    document.documentElement.setAttribute('data-theme', colorTheme);
-                } else {
-                    document.documentElement.removeAttribute('data-theme');
-                }
-
-                var btn = document.getElementById('theme-btn');
-                if (btn) btn.setAttribute('aria-pressed', String(isDark));
-            }
-            syncTheme();
-            window.addEventListener('storage', function (e) {
-                if (
-                    e.key === 'theme_hub' ||
-                    e.key === 'theme_chutes-ladders' ||
-                    e.key === 'klasskit-theme' ||
-                    e.key === 'klasskit_colorTheme'
-                ) {
-                    syncTheme(e.key);
-                }
-            });
-        })();
-    </script>
+    <script src="../../../js/theme-init.js" data-migrate-theme="theme_chutes-ladders"></script>
 
     <!-- Supabase Auth & Cloud Persistence -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -86,13 +39,13 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="opacity-0 transition-opacity duration-200 h-screen w-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden text-dark dark:text-white">
+<body class="opacity-0 transition-opacity duration-200 h-screen w-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden bg-canvas text-ink">
 
     <!-- Toast Container -->
     <div id="toast-container" class="print:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[600] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- MAIN CONSOLE -->
-    <div id="main-console" class="game-console kk-has-qc kk-has-dock print:hidden w-full h-full relative flex flex-col md:flex-row overflow-hidden bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl">
+    <div id="main-console" class="game-console kk-has-qc kk-has-dock print:hidden w-full h-full relative flex flex-col md:flex-row overflow-hidden bg-card/90 backdrop-blur-xl">
 
         <!-- TOP-CENTER QUICK / CUSTOM MODE PILL -->
         <div id="ws-qc-pill" class="no-print">
@@ -101,40 +54,40 @@
         </div>
 
         <!-- LEFT SIDEBAR: AUTHORING STUDIO -->
-        <aside id="sidebar" class="w-full md:w-[380px] lg:w-[400px] bg-white/95 dark:bg-slate-900/95 border-b-4 md:border-b-0 md:border-r-4 border-dark dark:border-slate-500 flex flex-col z-40 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
+        <aside id="sidebar" class="w-full md:w-[380px] lg:w-[400px] bg-card/95 border-b-4 md:border-b-0 md:border-r-4 border-line flex flex-col z-40 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
 
             <!-- Header -->
-            <div class="p-3.5 sm:p-4 border-b-4 border-dark dark:border-slate-500 bg-blue/15 dark:bg-slate-800/85 flex justify-between items-center gap-2 shrink-0">
+            <div class="p-3.5 sm:p-4 border-b-4 border-line bg-blue/15 flex justify-between items-center gap-2 shrink-0">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-blue text-white border-2 border-dark shadow-hard-sm flex items-center justify-center shrink-0 -rotate-3">
+                    <div class="w-9 h-9 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-3">
                         <i data-lucide="git-branch" class="w-5 h-5"></i>
                     </div>
                     <div class="min-w-0">
-                        <h1 class="text-xl sm:text-2xl font-heading font-bold text-dark dark:text-white tracking-wide leading-none uppercase truncate">
+                        <h1 class="text-xl sm:text-2xl font-heading font-bold text-ink tracking-wide leading-none uppercase truncate">
                             Slides &amp; Ladders
                         </h1>
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1">
+                        <p class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-1">
                             KlassKit Board Studio
                         </p>
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                     <button id="sound-btn" type="button" title="Toggle Sound Effects" aria-pressed="true"
-                        class="p-2 bg-green/20 text-dark dark:text-green border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
+                        class="p-2 bg-green/20 text-green-ink border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
                         <span id="sound-icon-on" class="inline-flex"><i data-lucide="volume-2" class="w-4 h-4"></i></span>
                         <span id="sound-icon-off" class="hidden"><i data-lucide="volume-x" class="w-4 h-4"></i></span>
                     </button>
                     <button id="help-btn" type="button" title="Guide &amp; Shortcuts" aria-label="Help and shortcuts"
-                        class="p-2 bg-orange/20 text-orange border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
+                        class="p-2 bg-orange/20 text-orange-ink border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
                         <i data-lucide="help-circle" class="w-4 h-4"></i>
                     </button>
                     <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode"
-                        class="p-2 bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
+                        class="p-2 bg-card text-ink border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
                         <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
-                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange"></i>
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink"></i>
                     </button>
                     <button id="mobile-close-panel" type="button" aria-label="Close setup panel"
-                        class="md:hidden p-2 bg-pink/20 text-pink border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
+                        class="md:hidden p-2 bg-pink/20 text-pink-ink border-2 border-line rounded-xl shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -144,7 +97,7 @@
             <div id="sets-library-slot" class="mx-3.5 mt-3 shrink-0"></div>
 
             <!-- 2-Tab Studio Switcher -->
-            <div class="px-3.5 pt-3 pb-2 border-b-2 border-dark/15 dark:border-slate-700 grid grid-cols-2 gap-1.5 shrink-0" role="tablist" aria-label="Studio Sections">
+            <div class="px-3.5 pt-3 pb-2 border-b-2 border-line-muted grid grid-cols-2 gap-1.5 shrink-0" role="tablist" aria-label="Studio Sections">
                 <button type="button" data-sidebar-tab="prompts" role="tab" aria-selected="true" class="sidebar-tab active">
                     <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
                     <span>Prompts</span>
@@ -162,87 +115,87 @@
                 <section id="tab-panel-prompts" class="space-y-4">
                     <!-- Quick ELT Presets -->
                     <div>
-                        <label class="text-[11px] font-title font-bold text-slate-400 uppercase tracking-widest mb-2 block">Quick ELT Presets</label>
+                        <label class="text-[11px] font-title font-bold text-ink-muted uppercase tracking-widest mb-2 block">Quick ELT Presets</label>
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                            <button type="button" data-preset="past_simple" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5">
-                                <i data-lucide="history" class="w-3.5 h-3.5 text-pink shrink-0"></i>
+                            <button type="button" data-preset="past_simple" class="preset-btn px-2.5 py-1.5 bg-card border-2 border-line rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5">
+                                <i data-lucide="history" class="w-3.5 h-3.5 text-pink-ink shrink-0"></i>
                                 <span class="truncate">Past Simple</span>
                             </button>
-                            <button type="button" data-preset="speaking" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5">
-                                <i data-lucide="mic" class="w-3.5 h-3.5 text-blue shrink-0"></i>
+                            <button type="button" data-preset="speaking" class="preset-btn px-2.5 py-1.5 bg-card border-2 border-line rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5">
+                                <i data-lucide="mic" class="w-3.5 h-3.5 text-blue-ink shrink-0"></i>
                                 <span class="truncate">Speaking</span>
                             </button>
-                            <button type="button" data-preset="opposites" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5">
-                                <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-orange shrink-0"></i>
+                            <button type="button" data-preset="opposites" class="preset-btn px-2.5 py-1.5 bg-card border-2 border-line rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5">
+                                <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-orange-ink shrink-0"></i>
                                 <span class="truncate">Opposites</span>
                             </button>
-                            <button type="button" data-preset="phonics" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-green shrink-0"></i>
+                            <button type="button" data-preset="phonics" class="preset-btn px-2.5 py-1.5 bg-card border-2 border-line rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-green-ink shrink-0"></i>
                                 <span class="truncate">Phonics</span>
                             </button>
-                            <button type="button" data-preset="grammar_fix" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5">
-                                <i data-lucide="spell-check" class="w-3.5 h-3.5 text-pink shrink-0"></i>
+                            <button type="button" data-preset="grammar_fix" class="preset-btn px-2.5 py-1.5 bg-card border-2 border-line rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5">
+                                <i data-lucide="spell-check" class="w-3.5 h-3.5 text-pink-ink shrink-0"></i>
                                 <span class="truncate">Fix Sentence</span>
                             </button>
-                            <button type="button" data-preset="classic" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5">
-                                <i data-lucide="dices" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                            <button type="button" data-preset="classic" class="preset-btn px-2.5 py-1.5 bg-card border-2 border-line rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5">
+                                <i data-lucide="dices" class="w-3.5 h-3.5 text-ink-muted shrink-0"></i>
                                 <span class="truncate">Classic Blank</span>
                             </button>
                         </div>
                     </div>
 
                     <!-- Square Prompts Input -->
-                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
                         <div class="flex items-center justify-between gap-1.5 flex-wrap">
-                            <label for="prompt-input" class="text-[11px] font-title font-bold text-slate-400 uppercase tracking-widest">Square Prompts</label>
-                            <span id="prompt-count-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border-2 border-dark dark:border-slate-500">0 prompts</span>
+                            <label for="prompt-input" class="text-[11px] font-title font-bold text-ink-muted uppercase tracking-widest">Square Prompts</label>
+                            <span id="prompt-count-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-surface-muted border-2 border-line">0 prompts</span>
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <button type="button" id="clean-prompts-btn" title="Trim spaces &amp; remove duplicate lines"
-                                class="px-2.5 py-1 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-[10px] font-title font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
-                                <i data-lucide="wand-2" class="w-3 h-3 text-pink"></i> Clean
+                                class="px-2.5 py-1 bg-card border-2 border-line rounded-lg text-[10px] font-title font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
+                                <i data-lucide="wand-2" class="w-3 h-3 text-pink-ink"></i> Clean
                             </button>
                             <button type="button" id="bulk-import-btn" title="Paste formatted prompts &amp; answers"
-                                class="px-2.5 py-1 bg-orange text-dark border-2 border-dark dark:border-slate-500 rounded-lg text-[10px] font-title font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
+                                class="px-2.5 py-1 bg-orange text-on-orange border-2 border-line rounded-lg text-[10px] font-title font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
                                 <i data-lucide="file-up" class="w-3 h-3"></i> Import
                             </button>
-                            <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 px-1.5 py-0.5 rounded-lg border border-slate-300 dark:border-slate-600" title="Click to insert a special square tag on the current line">
-                                <span class="text-[9px] font-extrabold uppercase text-slate-400">Tag:</span>
-                                <button type="button" data-insert-tag="[+2]" class="px-1.5 py-0.5 rounded bg-green/20 text-green-700 dark:text-green font-mono text-[10px] font-extrabold hover:bg-green/30">+2</button>
-                                <button type="button" data-insert-tag="[ROLL]" class="px-1.5 py-0.5 rounded bg-orange/20 text-orange font-mono text-[10px] font-extrabold hover:bg-orange/30">ROLL</button>
-                                <button type="button" data-insert-tag="[-2]" class="px-1.5 py-0.5 rounded bg-pink/20 text-pink font-mono text-[10px] font-extrabold hover:bg-pink/30">-2</button>
-                                <button type="button" data-insert-tag="[SKIP]" class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono text-[10px] font-extrabold hover:brightness-95">SKIP</button>
+                            <div class="flex items-center gap-1 bg-surface-muted px-1.5 py-0.5 rounded-lg border border-line-muted" title="Click to insert a special square tag on the current line">
+                                <span class="text-[9px] font-extrabold uppercase text-ink-muted">Tag:</span>
+                                <button type="button" data-insert-tag="[+2]" class="px-1.5 py-0.5 rounded bg-green/20 text-green-ink font-mono text-[10px] font-extrabold hover:bg-green/30">+2</button>
+                                <button type="button" data-insert-tag="[ROLL]" class="px-1.5 py-0.5 rounded bg-orange/20 text-orange-ink font-mono text-[10px] font-extrabold hover:bg-orange/30">ROLL</button>
+                                <button type="button" data-insert-tag="[-2]" class="px-1.5 py-0.5 rounded bg-pink/20 text-pink-ink font-mono text-[10px] font-extrabold hover:bg-pink/30">-2</button>
+                                <button type="button" data-insert-tag="[SKIP]" class="px-1.5 py-0.5 rounded bg-card text-ink font-mono text-[10px] font-extrabold hover:brightness-95">SKIP</button>
                             </div>
                             <button type="button" id="clear-prompts-btn" title="Clear all square prompts"
-                                class="ml-auto px-2 py-1 text-[10px] font-extrabold text-pink hover:bg-pink/10 rounded-lg transition-colors flex items-center gap-1">
+                                class="ml-auto px-2 py-1 text-[10px] font-extrabold text-pink-ink hover:bg-pink/10 rounded-lg transition-colors flex items-center gap-1">
                                 <i data-lucide="eraser" class="w-3 h-3"></i> Clear
                             </button>
                         </div>
-                        <p class="text-[10px] font-bold text-slate-400 leading-snug">
-                            One per line. Add <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded text-blue">| answer</code> for Teacher Key, or click a tag chip above.
+                        <p class="text-[10px] font-bold text-ink-muted leading-snug">
+                            One per line. Add <code class="font-mono bg-surface-muted px-1 rounded text-blue-ink">| answer</code> for Teacher Key, or click a tag chip above.
                         </p>
                         <textarea id="prompt-input" spellcheck="false"
-                            class="w-full h-40 p-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white font-mono text-xs border-2 border-dark dark:border-slate-500 rounded-xl focus:border-blue outline-none resize-none shadow-inner-hard"
+                            class="w-full h-40 p-3 bg-surface-muted text-ink font-mono text-xs border-2 border-line rounded-xl focus:border-blue outline-none resize-none shadow-inner-hard"
                             placeholder="go | went&#10;eat | ate&#10;[+2] Name 3 fruits!"></textarea>
-                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                             <input type="checkbox" id="shuffle-prompts" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
                             <span>Shuffle prompts when building</span>
                         </label>
                     </div>
 
                     <!-- Worksheet Header -->
-                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
-                        <label class="text-[11px] font-title font-bold text-slate-400 uppercase tracking-widest block">Worksheet Header</label>
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
+                        <label class="text-[11px] font-title font-bold text-ink-muted uppercase tracking-widest block">Worksheet Header</label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <input id="custom-title" type="text" value="Slides &amp; Ladders" placeholder="Board Title"
-                                class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-white font-bold text-xs focus:outline-none focus:border-blue">
+                                class="w-full p-2 bg-surface-muted border-2 border-line rounded-xl text-ink font-bold text-xs focus:outline-none focus:border-blue">
                             <input id="custom-subtitle" type="text" value="Roll the die, move your counter, and answer the square! Climb ladders up and slide down slides." placeholder="Student instructions..."
-                                class="w-full p-2 bg-slate-50 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-dark dark:text-white font-semibold text-xs focus:outline-none focus:border-blue">
+                                class="w-full p-2 bg-surface-muted border-2 border-line rounded-xl text-ink font-semibold text-xs focus:outline-none focus:border-blue">
                         </div>
                     </div>
 
                     <!-- Primary Build CTA -->
-                    <button id="build-btn" type="button" class="w-full btn-chunky bg-green text-dark py-2.5 rounded-xl text-base tracking-wide gap-2">
+                    <button id="build-btn" type="button" class="w-full btn-chunky bg-green text-on-green py-2.5 rounded-xl text-base tracking-wide gap-2">
                         <i data-lucide="sparkles" class="w-5 h-5"></i> BUILD &amp; FRESH LINKS
                     </button>
                 </section>
@@ -252,8 +205,8 @@
                     <!-- Grid Size -->
                     <div class="space-y-2">
                         <div class="flex justify-between items-end">
-                            <label class="text-[11px] font-title font-bold text-slate-400 uppercase tracking-widest">Board Size</label>
-                            <span id="tile-count-badge" class="font-heading text-sm font-bold text-blue">30 tiles</span>
+                            <label class="text-[11px] font-title font-bold text-ink-muted uppercase tracking-widest">Board Size</label>
+                            <span id="tile-count-badge" class="font-heading text-sm font-bold text-blue-ink">30 tiles</span>
                         </div>
                         <div class="grid grid-cols-6 gap-1.5">
                             <label class="seg" title="5 columns x 4 rows (20 tiles)"><input type="radio" name="grid-size" value="5x4"><span>20</span></label>
@@ -266,8 +219,8 @@
                     </div>
 
                     <!-- Slide Visual Style -->
-                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
-                        <label class="text-[11px] font-title font-bold text-slate-400 uppercase tracking-widest block">Slides &amp; Snakes Style</label>
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
+                        <label class="text-[11px] font-title font-bold text-ink-muted uppercase tracking-widest block">Slides &amp; Snakes Style</label>
                         <div class="grid grid-cols-3 gap-1.5">
                             <label class="seg" title="Playground chutes &amp; ladders">
                                 <input type="radio" name="slide-style" value="chutes" checked>
@@ -285,8 +238,8 @@
                     </div>
 
                     <!-- Color Theme -->
-                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
-                        <label class="text-[11px] font-title font-bold text-slate-400 uppercase tracking-widest block">Color Theme</label>
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
+                        <label class="text-[11px] font-title font-bold text-ink-muted uppercase tracking-widest block">Color Theme</label>
                         <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
                             <label class="seg" title="Bright KlassKit classroom colors"><input type="radio" name="color-theme" value="vibrant" checked><span>Vibrant</span></label>
                             <label class="seg" title="Soft pastel tones"><input type="radio" name="color-theme" value="pastel"><span>Pastel</span></label>
@@ -297,61 +250,61 @@
                     </div>
 
                     <!-- Ladders & Slides Count -->
-                    <div class="space-y-3 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
+                    <div class="space-y-3 pt-3 border-t-2 border-dashed border-line-muted">
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <div class="flex justify-between text-[11px] font-bold mb-1">
-                                    <span class="text-green flex items-center gap-1"><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> Ladders</span>
-                                    <output id="ladder-count-val" class="font-heading text-dark dark:text-white">4</output>
+                                    <span class="text-green-ink flex items-center gap-1"><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> Ladders</span>
+                                    <output id="ladder-count-val" class="font-heading text-ink">4</output>
                                 </div>
-                                <input type="range" id="ladder-count" min="0" max="8" value="4" class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full appearance-none cursor-pointer accent-green border-2 border-dark dark:border-slate-500">
+                                <input type="range" id="ladder-count" min="0" max="8" value="4" class="w-full h-2.5 bg-surface-muted rounded-full appearance-none cursor-pointer accent-green border-2 border-line">
                             </div>
                             <div>
                                 <div class="flex justify-between text-[11px] font-bold mb-1">
-                                    <span class="text-pink flex items-center gap-1"><i data-lucide="arrow-down-right" class="w-3.5 h-3.5"></i> Slides</span>
-                                    <output id="chute-count-val" class="font-heading text-dark dark:text-white">4</output>
+                                    <span class="text-pink-ink flex items-center gap-1"><i data-lucide="arrow-down-right" class="w-3.5 h-3.5"></i> Slides</span>
+                                    <output id="chute-count-val" class="font-heading text-ink">4</output>
                                 </div>
-                                <input type="range" id="chute-count" min="0" max="8" value="4" class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full appearance-none cursor-pointer accent-pink border-2 border-dark dark:border-slate-500">
+                                <input type="range" id="chute-count" min="0" max="8" value="4" class="w-full h-2.5 bg-surface-muted rounded-full appearance-none cursor-pointer accent-pink border-2 border-line">
                             </div>
                         </div>
 
                         <div class="flex gap-1.5">
-                            <button id="shuffle-links-btn" type="button" class="flex-1 py-1.5 px-2 bg-slate-100 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center justify-center gap-1">
-                                <i data-lucide="shuffle" class="w-3.5 h-3.5 text-blue"></i> New Links
+                            <button id="shuffle-links-btn" type="button" class="flex-1 py-1.5 px-2 bg-surface-muted border-2 border-line rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center justify-center gap-1">
+                                <i data-lucide="shuffle" class="w-3.5 h-3.5 text-blue-ink"></i> New Links
                             </button>
-                            <button id="sidebar-edit-links-btn" type="button" class="flex-1 py-1.5 px-2 bg-orange/15 text-dark dark:text-orange border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center justify-center gap-1">
+                            <button id="sidebar-edit-links-btn" type="button" class="flex-1 py-1.5 px-2 bg-orange/15 text-orange-ink border-2 border-line rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center justify-center gap-1">
                                 <i data-lucide="pencil-ruler" class="w-3.5 h-3.5"></i> Draw
                             </button>
-                            <button id="clear-links-btn" type="button" title="Remove all ladders and slides" class="py-1.5 px-2.5 bg-pink/15 text-pink border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center justify-center">
+                            <button id="clear-links-btn" type="button" title="Remove all ladders and slides" class="py-1.5 px-2.5 bg-pink/15 text-pink-ink border-2 border-line rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center justify-center">
                                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
                     </div>
 
                     <!-- Board Extras -->
-                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
-                        <label class="text-[11px] font-title font-bold text-slate-400 uppercase tracking-widest block">Board Features</label>
+                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-line-muted">
+                        <label class="text-[11px] font-title font-bold text-ink-muted uppercase tracking-widest block">Board Features</label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                                 <input type="checkbox" id="toggle-path-arrows" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
                                 <span>Path Direction Arrows</span>
                             </label>
-                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                                 <input type="checkbox" id="toggle-bonus-tiles" class="w-4 h-4 shrink-0 accent-green cursor-pointer">
                                 <span>Auto Bonus Squares</span>
                             </label>
-                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                                 <input type="checkbox" id="toggle-print-cutouts" checked class="w-4 h-4 shrink-0 accent-orange cursor-pointer">
                                 <span>Cut-Out Counters</span>
                             </label>
-                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                                 <input type="checkbox" id="toggle-full-board-print" checked class="w-4 h-4 shrink-0 accent-pink cursor-pointer">
                                 <span>Full Board on Paper</span>
                             </label>
                         </div>
                         <div class="flex items-center justify-between gap-2 pt-1">
-                            <label for="board-background" class="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400 shrink-0">Full-board background</label>
-                            <select id="board-background" class="w-48 p-1.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-lg text-[11px] font-bold text-dark dark:text-white">
+                            <label for="board-background" class="text-[10px] font-extrabold uppercase tracking-wide text-ink-muted shrink-0">Full-board background</label>
+                            <select id="board-background" class="w-48 p-1.5 bg-card border-2 border-line rounded-lg text-[11px] font-bold text-ink">
                                 <option value="grass" selected>Grass</option>
                                 <option value="road">Road path</option>
                                 <option value="wood">Wooden floor</option>
@@ -363,30 +316,30 @@
             </div>
 
             <!-- Footer Print & Export Actions (Always Pinned) -->
-            <div class="p-3 border-t-4 border-dark dark:border-slate-500 bg-slate-100/95 dark:bg-slate-800/95 space-y-2 shrink-0">
+            <div class="p-3 border-t-4 border-line bg-surface-muted/95 space-y-2 shrink-0">
                 <div class="grid grid-cols-2 gap-2">
                     <label class="seg"><input type="radio" name="page-orient" value="portrait" checked><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
                     <label class="seg"><input type="radio" name="page-orient" value="landscape"><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
                 </div>
                 <div class="flex gap-1.5">
-                    <button id="print-handout-btn" type="button" class="flex-1 btn-chunky bg-blue text-white py-2 rounded-xl text-xs gap-1.5" title="Print Student A4 Handout">
+                    <button id="print-handout-btn" type="button" class="flex-1 btn-chunky bg-blue text-on-blue py-2 rounded-xl text-xs gap-1.5" title="Print Student A4 Handout">
                         <i data-lucide="printer" class="w-4 h-4"></i> HANDOUT
                     </button>
-                    <button id="print-key-btn" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-900 text-dark dark:text-white py-2 rounded-xl text-xs gap-1.5" title="Print Teacher Answer Key">
-                        <i data-lucide="key-round" class="w-4 h-4 text-orange"></i> KEY
+                    <button id="print-key-btn" type="button" class="flex-1 btn-chunky bg-card text-ink py-2 rounded-xl text-xs gap-1.5" title="Print Teacher Answer Key">
+                        <i data-lucide="key-round" class="w-4 h-4 text-orange-ink"></i> KEY
                     </button>
-                    <button id="export-png-btn" type="button" class="btn-chunky bg-green text-dark px-2.5 py-2 rounded-xl text-xs" title="Download Hi-Res PNG Image" aria-label="Download PNG image">
+                    <button id="export-png-btn" type="button" class="btn-chunky bg-green text-on-green px-2.5 py-2 rounded-xl text-xs" title="Download Hi-Res PNG Image" aria-label="Download PNG image">
                         <i data-lucide="image-down" class="w-4 h-4"></i>
                     </button>
-                    <button id="export-svg-btn" type="button" class="btn-chunky bg-white dark:bg-slate-900 text-dark dark:text-white px-2.5 py-2 rounded-xl text-xs" title="Download Vector SVG" aria-label="Download SVG file">
-                        <i data-lucide="file-code" class="w-4 h-4 text-pink"></i>
+                    <button id="export-svg-btn" type="button" class="btn-chunky bg-card text-ink px-2.5 py-2 rounded-xl text-xs" title="Download Vector SVG" aria-label="Download SVG file">
+                        <i data-lucide="file-code" class="w-4 h-4 text-pink-ink"></i>
                     </button>
                 </div>
             </div>
         </aside>
 
         <!-- MAIN WORKSPACE -->
-        <main class="flex-1 relative h-[52%] md:h-full bg-slate-50/75 dark:bg-slate-950/75 flex flex-col lg:flex-row overflow-hidden">
+        <main class="flex-1 relative h-[52%] md:h-full bg-canvas flex flex-col lg:flex-row overflow-hidden">
 
             <!-- Subtle Dotted Grid -->
             <div class="canvas-dots absolute inset-0 opacity-60 dark:opacity-50 pointer-events-none"></div>
@@ -397,56 +350,56 @@
                 <!-- Top-Left Floating Toolbar (Glassmorphism) -->
                 <div class="absolute top-3.5 left-3.5 z-20 flex flex-wrap items-center gap-2">
                     <button id="toggle-sidebar-btn" type="button"
-                        class="p-2 bg-white/85 dark:bg-slate-800/85 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-slate-700 dark:text-slate-200"
+                        class="p-2 bg-card/85 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-ink"
                         title="Show / Hide Setup Panel" aria-label="Toggle setup panel">
                         <i data-lucide="panel-left" class="w-4 h-4"></i>
                     </button>
                     <button type="button" id="ws-quick-edit-btn" onclick="openQuickEditor()"
-                        class="hidden px-3 py-2 bg-card border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-0.5 text-ink text-xs font-heading font-bold uppercase tracking-wider items-center gap-1.5"
+                        class="hidden px-3 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-ink text-xs font-heading font-bold uppercase tracking-wider items-center gap-1.5"
                         title="Edit Quick Prompts" aria-label="Edit Quick Prompts">
-                        <i data-lucide="pencil" class="w-4 h-4 text-blue"></i>
+                        <i data-lucide="pencil" class="w-4 h-4 text-blue-ink"></i>
                         <span>Edit</span>
                     </button>
                     <button type="button" id="ws-game-settings-btn" onclick="openCustomSettings()"
-                        class="px-2.5 py-2 bg-card border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-0.5 text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
+                        class="px-2.5 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
                         title="Open Custom Settings &amp; Control Panel" aria-label="Open Custom Settings">
-                        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue"></i>
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-ink"></i>
                         <span class="hidden sm:inline">Settings</span>
                     </button>
                     <button type="button" id="ws-inline-edit-btn" onclick="toggleClInlineEdit()" aria-pressed="false"
-                        class="px-2.5 py-2 bg-card border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-0.5 text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
+                        class="px-2.5 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
                         title="Edit Square Prompts Directly on Board" aria-label="Edit Board">
-                        <i data-lucide="pen-line" class="w-4 h-4"></i>
+                        <i data-lucide="pen-line" class="w-4 h-4 text-orange-ink"></i>
                         <span class="hidden sm:inline">Edit Board</span>
                     </button>
                     <button id="edit-links-btn" type="button" aria-pressed="false"
-                        class="px-2.5 py-2 bg-white/85 dark:bg-slate-800/85 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-dark dark:text-white text-xs font-extrabold flex items-center gap-1.5"
+                        class="px-2.5 py-2 bg-card/85 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-ink text-xs font-extrabold flex items-center gap-1.5"
                         title="Draw or delete custom Ladders &amp; Slides (E)">
-                        <span id="edit-links-icon" class="inline-flex text-orange"><i data-lucide="pencil-ruler" class="w-4 h-4"></i></span>
+                        <span id="edit-links-icon" class="inline-flex text-orange-ink"><i data-lucide="pencil-ruler" class="w-4 h-4"></i></span>
                         <span class="hidden sm:inline">Edit Links</span>
                     </button>
                     <button id="answer-toggle-btn" type="button" aria-pressed="false"
-                        class="p-2 bg-white/85 dark:bg-slate-800/85 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-orange"
+                        class="p-2 bg-card/85 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-orange-ink"
                         title="Toggle Teacher Answers on Board (A)" aria-label="Toggle answers on board">
                         <i data-lucide="eye" class="w-4 h-4"></i>
                     </button>
                     <button id="fullscreen-stage-btn" type="button" aria-pressed="false"
-                        class="p-2 bg-white/85 dark:bg-slate-800/85 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-blue"
+                        class="p-2 bg-card/85 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-blue-ink"
                         title="Smartboard Focus Mode (F)" aria-label="Toggle smartboard focus mode">
                         <i data-lucide="maximize-2" class="w-4 h-4"></i>
                     </button>
                     <button id="reset-game-btn" type="button"
-                        class="p-2 bg-white/85 dark:bg-slate-800/85 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-pink"
+                        class="p-2 bg-card/85 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-pink-ink"
                         title="Reset Counters &amp; History" aria-label="Reset player counters">
                         <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                     </button>
                 </div>
 
                 <!-- Edit Links Floating Banner -->
-                <div id="edit-links-banner" class="hidden absolute top-14 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-2xl bg-orange text-dark border-[3px] border-dark shadow-hard text-xs font-extrabold items-center gap-2 animate-pop-in max-w-[92%]">
+                <div id="edit-links-banner" class="hidden absolute top-14 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-2xl bg-orange text-on-orange border-[3px] border-line shadow-hard text-xs font-extrabold items-center gap-2 animate-pop-in max-w-[92%]">
                     <i data-lucide="mouse-pointer-click" class="w-4 h-4 shrink-0"></i>
                     <span id="edit-links-hint" class="leading-snug">Click START square, then END square (low to high = Ladder, high to low = Slide). Click any link to delete.</span>
-                    <button id="done-edit-links-btn" type="button" class="ml-1 px-2.5 py-1 bg-dark text-white rounded-lg text-[10px] font-heading uppercase shrink-0">Done</button>
+                    <button id="done-edit-links-btn" type="button" class="ml-1 px-2.5 py-1 bg-card text-ink border border-line rounded-lg text-[10px] font-heading uppercase shrink-0">Done</button>
                 </div>
 
                 <!-- Board SVG Container -->
@@ -455,29 +408,29 @@
                 <!-- Bottom-Right Zoom Controls -->
                 <div class="absolute bottom-3.5 right-3.5 z-20 flex gap-1.5">
                     <button id="zoom-out" type="button" title="Zoom Out" aria-label="Zoom out"
-                        class="p-2 bg-white/85 dark:bg-slate-800/85 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:shadow-none">
+                        class="p-2 bg-card/85 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm hover:bg-surface-muted active:translate-y-0.5 active:shadow-none">
                         <i data-lucide="minus" class="w-4 h-4"></i>
                     </button>
                     <button id="zoom-reset" type="button" title="Reset Zoom"
-                        class="px-2.5 py-2 bg-white/85 dark:bg-slate-800/85 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm text-[11px] font-mono font-bold hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:shadow-none">
+                        class="px-2.5 py-2 bg-card/85 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm text-[11px] font-mono font-bold hover:bg-surface-muted active:translate-y-0.5 active:shadow-none">
                         100%
                     </button>
                     <button id="zoom-in" type="button" title="Zoom In" aria-label="Zoom in"
-                        class="p-2 bg-white/85 dark:bg-slate-800/85 backdrop-blur-md border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm hover:bg-slate-50 dark:hover:bg-slate-700 active:translate-y-0.5 active:shadow-none">
+                        class="p-2 bg-card/85 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm hover:bg-surface-muted active:translate-y-0.5 active:shadow-none">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                     </button>
                 </div>
             </div>
 
             <!-- RIGHT PANEL: SMARTBOARD LIVE PLAY -->
-            <div id="play-controls" class="w-full lg:w-80 h-[44%] lg:h-full bg-white/95 dark:bg-slate-900/95 border-t-4 lg:border-t-0 lg:border-l-4 border-dark dark:border-slate-500 flex flex-col z-10 shrink-0">
+            <div id="play-controls" class="w-full lg:w-80 h-[44%] lg:h-full bg-card/95 border-t-4 lg:border-t-0 lg:border-l-4 border-line flex flex-col z-10 shrink-0">
 
                 <!-- Panel Header -->
-                <div class="p-3 bg-pink border-b-4 border-dark dark:border-slate-500 text-white font-heading font-bold text-base tracking-wide flex items-center justify-between gap-2 shrink-0">
+                <div class="p-3 bg-pink border-b-4 border-line text-on-pink font-heading font-bold text-base tracking-wide flex items-center justify-between gap-2 shrink-0">
                     <div class="flex items-center gap-2 uppercase">
                         <i data-lucide="dices" class="w-5 h-5"></i> Play &amp; Dice
                     </div>
-                    <div class="flex items-center gap-1 bg-dark/25 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold truncate max-w-[55%]">
+                    <div class="flex items-center gap-1 bg-oled/25 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold truncate max-w-[55%]">
                         <span id="turn-badge" class="truncate">Team 1's Turn</span>
                     </div>
                 </div>
@@ -488,33 +441,33 @@
                     <!-- Player Count & Team Roster -->
                     <div class="space-y-2">
                         <div class="flex items-center justify-between gap-1">
-                            <span class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Teams</span>
+                            <span class="text-[10px] font-extrabold text-ink-muted uppercase tracking-widest">Teams</span>
                             <div class="flex gap-1">
-                                <button type="button" data-pcount="2" class="pcount-btn px-2 py-0.5 rounded-md border-2 border-dark text-[10px] font-extrabold bg-blue text-white">2P</button>
-                                <button type="button" data-pcount="3" class="pcount-btn px-2 py-0.5 rounded-md border-2 border-dark text-[10px] font-extrabold bg-white dark:bg-slate-800">3P</button>
-                                <button type="button" data-pcount="4" class="pcount-btn px-2 py-0.5 rounded-md border-2 border-dark text-[10px] font-extrabold bg-white dark:bg-slate-800">4P</button>
-                                <button type="button" data-pcount="5" class="pcount-btn px-2 py-0.5 rounded-md border-2 border-dark text-[10px] font-extrabold bg-white dark:bg-slate-800">5P</button>
-                                <button type="button" data-pcount="6" class="pcount-btn px-2 py-0.5 rounded-md border-2 border-dark text-[10px] font-extrabold bg-white dark:bg-slate-800">6P</button>
+                                <button type="button" data-pcount="2" class="pcount-btn px-2 py-0.5 rounded-md border-2 border-line text-[10px] font-extrabold bg-blue text-on-blue">2P</button>
+                                <button type="button" data-pcount="3" class="pcount-btn px-2 py-0.5 rounded-md border-2 border-line text-[10px] font-extrabold bg-card text-ink">3P</button>
+                                <button type="button" data-pcount="4" class="pcount-btn px-2 py-0.5 rounded-md border-2 border-line text-[10px] font-extrabold bg-card text-ink">4P</button>
+                                <button type="button" data-pcount="5" class="pcount-btn px-2 py-0.5 rounded-md border-2 border-line text-[10px] font-extrabold bg-card text-ink">5P</button>
+                                <button type="button" data-pcount="6" class="pcount-btn px-2 py-0.5 rounded-md border-2 border-line text-[10px] font-extrabold bg-card text-ink">6P</button>
                             </div>
                         </div>
                         <div id="players-list" class="grid grid-cols-2 gap-1.5"></div>
                     </div>
 
                     <!-- Dice Roller Box -->
-                    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border-[3px] border-dark dark:border-slate-500 shadow-hard-sm space-y-2">
+                    <div class="p-3 rounded-2xl bg-surface-muted border-[3px] border-line shadow-hard-sm space-y-2">
                         <div class="flex items-center gap-2.5">
-                            <div id="dice-face" class="w-14 h-14 shrink-0 bg-white border-[3px] border-dark rounded-2xl shadow-hard-sm flex items-center justify-center cursor-pointer hover:-translate-y-0.5 transition-transform" title="Click or press Space to Roll"></div>
+                            <div id="dice-face" class="w-14 h-14 shrink-0 bg-card border-[3px] border-line rounded-2xl shadow-hard-sm flex items-center justify-center cursor-pointer hover:-translate-y-0.5 transition-transform" title="Click or press Space to Roll"></div>
                             <div class="flex-1 min-w-0 flex gap-1.5">
-                                <button id="roll-dice-btn" type="button" class="flex-1 btn-chunky bg-orange text-dark py-2 px-3 rounded-xl text-sm gap-1.5">
+                                <button id="roll-dice-btn" type="button" class="flex-1 btn-chunky bg-orange text-on-orange py-2 px-3 rounded-xl text-sm gap-1.5">
                                     <i data-lucide="dices" class="w-4 h-4"></i> ROLL
                                 </button>
                                 <button id="undo-move-btn" type="button" disabled title="Undo Last Move (Z)" aria-label="Undo last move"
-                                    class="btn-chunky bg-white dark:bg-slate-900 text-dark dark:text-white px-2.5 py-2 rounded-xl text-xs">
+                                    class="btn-chunky bg-card text-ink px-2.5 py-2 rounded-xl text-xs">
                                     <i data-lucide="undo-2" class="w-4 h-4"></i>
                                 </button>
                             </div>
                         </div>
-                        <p id="game-status-msg" class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 leading-tight truncate">
+                        <p id="game-status-msg" class="text-[11px] font-extrabold text-ink-muted leading-tight truncate">
                             Ready! Press Roll or Spacebar.
                         </p>
                     </div>
@@ -523,42 +476,42 @@
                     <div class="grid grid-cols-3 gap-1.5">
                         <button id="rule-challenge-btn" type="button" aria-pressed="false"
                             title="Open Spotlight &amp; judge Correct/Miss after each move"
-                            class="px-2 py-1.5 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-800 text-[10px] font-extrabold flex items-center justify-center gap-1 transition-all shadow-hard-sm">
+                            class="px-2 py-1.5 rounded-xl border-2 border-line bg-card text-ink text-[10px] font-extrabold flex items-center justify-center gap-1 transition-all shadow-hard-sm">
                             <i data-lucide="shield-check" class="w-3 h-3 shrink-0"></i>
                             <span class="truncate">Check Q</span>
                         </button>
                         <button id="rule-roll6-btn" type="button" aria-pressed="true"
                             title="Rolling a 6 grants a bonus turn"
-                            class="px-2 py-1.5 rounded-xl border-2 border-dark dark:border-slate-500 bg-blue text-white text-[10px] font-extrabold flex items-center justify-center gap-1 transition-all shadow-hard-sm">
+                            class="px-2 py-1.5 rounded-xl border-2 border-line bg-blue text-on-blue text-[10px] font-extrabold flex items-center justify-center gap-1 transition-all shadow-hard-sm">
                             <i data-lucide="repeat" class="w-3 h-3 shrink-0"></i>
                             <span class="truncate">6 = +1 Turn</span>
                         </button>
                         <button id="rule-exact-btn" type="button" aria-pressed="false"
                             title="Must roll exact number to land on Finish (overshoot bounces back)"
-                            class="px-2 py-1.5 rounded-xl border-2 border-dark dark:border-slate-500 bg-white dark:bg-slate-800 text-[10px] font-extrabold flex items-center justify-center gap-1 transition-all shadow-hard-sm">
+                            class="px-2 py-1.5 rounded-xl border-2 border-line bg-card text-ink text-[10px] font-extrabold flex items-center justify-center gap-1 transition-all shadow-hard-sm">
                             <i data-lucide="target" class="w-3 h-3 shrink-0"></i>
                             <span class="truncate">Exact End</span>
                         </button>
                     </div>
 
                     <!-- Active Square Prompt Card -->
-                    <div id="active-prompt-card" class="p-3 rounded-2xl bg-blue/10 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 space-y-2">
+                    <div id="active-prompt-card" class="p-3 rounded-2xl bg-blue/10 border-2 border-line space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-1.5 min-w-0">
-                                <span id="card-tile-label" class="text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full bg-dark text-white shrink-0">Square #1</span>
-                                <span id="card-link-badge" class="hidden text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-dark truncate"></span>
+                                <span id="card-tile-label" class="text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full bg-blue text-on-blue shrink-0">Square #1</span>
+                                <span id="card-link-badge" class="hidden text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-line truncate"></span>
                             </div>
                             <button id="card-spotlight-btn" type="button" title="Open Big Spotlight Card" aria-label="Open spotlight modal"
-                                class="p-1 rounded-lg hover:bg-blue/20 text-blue transition-colors shrink-0">
+                                class="p-1 rounded-lg hover:bg-blue/20 text-blue-ink transition-colors shrink-0">
                                 <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
-                        <p id="card-prompt-text" class="font-heading text-base font-bold text-dark dark:text-white leading-snug break-words">
+                        <p id="card-prompt-text" class="font-heading text-base font-bold text-ink leading-snug break-words">
                             Roll the die or click any square on the board to preview or edit its prompt!
                         </p>
-                        <div id="card-answer-row" class="hidden pt-1.5 border-t border-dashed border-slate-300 dark:border-slate-600 items-center justify-between gap-2">
-                            <span id="card-answer-text" class="text-xs font-extrabold text-green hidden break-words"></span>
-                            <button id="card-reveal-btn" type="button" class="text-[11px] font-extrabold text-blue hover:underline flex items-center gap-1">
+                        <div id="card-answer-row" class="hidden pt-1.5 border-t border-dashed border-line-muted items-center justify-between gap-2">
+                            <span id="card-answer-text" class="text-xs font-extrabold text-green-ink hidden break-words"></span>
+                            <button id="card-reveal-btn" type="button" class="text-[11px] font-extrabold text-blue-ink hover:underline flex items-center gap-1">
                                 <i data-lucide="eye" class="w-3.5 h-3.5"></i> Reveal Answer
                             </button>
                         </div>
@@ -566,17 +519,17 @@
 
                     <!-- Board Stats Summary -->
                     <div class="grid grid-cols-3 gap-1.5 text-center">
-                        <div class="p-2 rounded-xl bg-green/10 border-2 border-dark dark:border-slate-600">
-                            <p class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ladders</p>
-                            <p id="stat-ladders" class="font-heading text-base font-bold text-green leading-tight">4</p>
+                        <div class="p-2 rounded-xl bg-green/10 border-2 border-line-muted">
+                            <p class="text-[9px] font-extrabold uppercase tracking-wider text-ink-muted">Ladders</p>
+                            <p id="stat-ladders" class="font-heading text-base font-bold text-green-ink leading-tight">4</p>
                         </div>
-                        <div class="p-2 rounded-xl bg-pink/10 border-2 border-dark dark:border-slate-600">
-                            <p class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Slides</p>
-                            <p id="stat-chutes" class="font-heading text-base font-bold text-pink leading-tight">4</p>
+                        <div class="p-2 rounded-xl bg-pink/10 border-2 border-line-muted">
+                            <p class="text-[9px] font-extrabold uppercase tracking-wider text-ink-muted">Slides</p>
+                            <p id="stat-chutes" class="font-heading text-base font-bold text-pink-ink leading-tight">4</p>
                         </div>
-                        <div class="p-2 rounded-xl bg-orange/10 border-2 border-dark dark:border-slate-600">
-                            <p class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Bonus</p>
-                            <p id="stat-bonus" class="font-heading text-base font-bold text-orange leading-tight">0</p>
+                        <div class="p-2 rounded-xl bg-orange/10 border-2 border-line-muted">
+                            <p class="text-[9px] font-extrabold uppercase tracking-wider text-ink-muted">Bonus</p>
+                            <p id="stat-bonus" class="font-heading text-base font-bold text-orange-ink leading-tight">0</p>
                         </div>
                     </div>
                 </div>
@@ -655,23 +608,23 @@
     </div>
 
     <!-- TILE PROMPT SPOTLIGHT & CHALLENGE MODAL -->
-    <div id="tileModal" class="hidden fixed inset-0 bg-dark/65 backdrop-blur-md z-[500] items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-4 border-b-4 border-dark dark:border-slate-500 bg-blue/15 flex items-center justify-between gap-2">
+    <div id="tileModal" class="hidden fixed inset-0 bg-oled/65 backdrop-blur-md z-[500] items-center justify-center p-4">
+        <div class="bg-card w-full max-w-md rounded-[2rem] border-4 border-line shadow-hard-lg animate-pop-in overflow-hidden">
+            <div class="p-4 border-b-4 border-line bg-blue/15 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <span id="modal-tile-num" class="w-10 h-10 rounded-xl bg-blue text-white font-heading font-bold text-lg flex items-center justify-center border-[3px] border-dark shadow-hard-sm shrink-0">1</span>
+                    <span id="modal-tile-num" class="w-10 h-10 rounded-xl bg-blue text-on-blue font-heading font-bold text-lg flex items-center justify-center border-[3px] border-line shadow-hard-sm shrink-0">1</span>
                     <div class="min-w-0">
-                        <h3 id="modal-tile-title" class="font-heading text-lg font-bold text-dark dark:text-white leading-none truncate">Square Prompt</h3>
-                        <p id="modal-tile-sub" class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-0.5 truncate">Classroom Spotlight</p>
+                        <h3 id="modal-tile-title" class="font-heading text-lg font-bold text-ink leading-none truncate">Square Prompt</h3>
+                        <p id="modal-tile-sub" class="text-[11px] font-bold text-ink-muted mt-0.5 truncate">Classroom Spotlight</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                     <button id="modal-edit-tile-btn" type="button" title="Edit this square's prompt"
-                        class="btn-chunky px-2.5 py-2 rounded-xl bg-white dark:bg-slate-700 text-dark dark:text-white text-[10px] gap-1">
-                        <i data-lucide="pencil" class="w-3.5 h-3.5 text-orange"></i> Edit
+                        class="btn-chunky px-2.5 py-2 rounded-xl bg-surface-muted text-ink text-[10px] gap-1">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5 text-orange-ink"></i> Edit
                     </button>
                     <button id="tile-modal-close" type="button" aria-label="Close spotlight modal"
-                        class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 text-dark dark:text-white">
+                        class="btn-chunky w-9 h-9 rounded-xl bg-surface-muted text-ink">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -679,44 +632,44 @@
 
             <!-- View / Challenge Pane -->
             <div id="modal-view-pane" class="p-5 sm:p-6 text-center space-y-4">
-                <div id="modal-team-pill" class="hidden mx-auto w-fit px-3 py-1 rounded-full border-2 border-dark text-xs font-extrabold uppercase tracking-wider"></div>
-                <div id="modal-link-preview" class="hidden mx-auto w-fit px-3 py-1.5 rounded-xl border-2 border-dark text-xs font-extrabold items-center gap-1.5"></div>
+                <div id="modal-team-pill" class="hidden mx-auto w-fit px-3 py-1 rounded-full border-2 border-line text-xs font-extrabold uppercase tracking-wider"></div>
+                <div id="modal-link-preview" class="hidden mx-auto w-fit px-3 py-1.5 rounded-xl border-2 border-line text-xs font-extrabold items-center gap-1.5"></div>
 
-                <p id="modal-prompt-text" class="font-heading text-2xl sm:text-3xl font-bold text-dark dark:text-white leading-snug break-words"></p>
+                <p id="modal-prompt-text" class="font-heading text-2xl sm:text-3xl font-bold text-ink leading-snug break-words"></p>
 
                 <!-- 15s Classroom Timer -->
-                <div id="modal-timer-row" class="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border-2 border-dark/20 dark:border-slate-600 space-y-1.5">
+                <div id="modal-timer-row" class="p-2.5 rounded-2xl bg-surface-muted border-2 border-line-muted space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
-                        <button id="modal-timer-btn" type="button" class="px-3 py-1 rounded-lg bg-blue text-white border-2 border-dark text-[11px] font-title font-bold uppercase flex items-center gap-1.5 hover:brightness-105">
+                        <button id="modal-timer-btn" type="button" class="px-3 py-1 rounded-lg bg-blue text-on-blue border-2 border-line text-[11px] font-title font-bold uppercase flex items-center gap-1.5 hover:brightness-105">
                             <i data-lucide="timer" class="w-3.5 h-3.5"></i>
                             <span id="modal-timer-label">Start 15s Timer</span>
                         </button>
-                        <span id="modal-timer-display" class="font-mono font-bold text-sm text-dark dark:text-white">15s</span>
+                        <span id="modal-timer-display" class="font-mono font-bold text-sm text-ink">15s</span>
                     </div>
-                    <div class="w-full h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full overflow-hidden">
+                    <div class="w-full h-1.5 bg-card rounded-full overflow-hidden">
                         <div id="modal-timer-bar" class="h-full bg-green transition-all duration-150" style="width: 100%;"></div>
                     </div>
                 </div>
 
-                <div id="modal-answer-box" class="hidden p-3 rounded-2xl bg-green/15 border-2 border-dark">
-                    <p class="text-[10px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-300">Answer</p>
-                    <p id="modal-answer-val" class="font-heading text-xl font-bold text-dark dark:text-white mt-0.5 break-words"></p>
+                <div id="modal-answer-box" class="hidden p-3 rounded-2xl bg-green/15 border-2 border-line">
+                    <p class="text-[10px] font-extrabold uppercase tracking-widest text-ink-muted">Answer</p>
+                    <p id="modal-answer-val" class="font-heading text-xl font-bold text-ink mt-0.5 break-words"></p>
                 </div>
 
                 <!-- Standard Inspect Actions -->
                 <div id="modal-inspect-actions" class="flex gap-2 justify-center pt-1 flex-wrap">
-                    <button id="modal-reveal-btn" type="button" class="hidden btn-chunky px-4 py-2.5 rounded-xl text-xs bg-orange text-dark gap-1.5">
+                    <button id="modal-reveal-btn" type="button" class="hidden btn-chunky px-4 py-2.5 rounded-xl text-xs bg-orange text-on-orange gap-1.5">
                         <i data-lucide="eye" class="w-4 h-4"></i> Show Answer
                     </button>
-                    <button id="tile-modal-ok" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It</button>
+                    <button id="tile-modal-ok" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-on-green">Got It</button>
                 </div>
 
                 <!-- Challenge Judgment Actions -->
                 <div id="modal-challenge-actions" class="hidden gap-2.5 pt-1">
-                    <button id="modal-miss-btn" type="button" class="flex-1 btn-chunky px-3 py-2.5 rounded-xl text-xs bg-pink text-white gap-1.5">
+                    <button id="modal-miss-btn" type="button" class="flex-1 btn-chunky px-3 py-2.5 rounded-xl text-xs bg-pink text-on-pink gap-1.5">
                         <i data-lucide="x-circle" class="w-4 h-4"></i> Miss
                     </button>
-                    <button id="modal-correct-btn" type="button" class="flex-1 btn-chunky px-3 py-2.5 rounded-xl text-xs bg-green text-dark gap-1.5">
+                    <button id="modal-correct-btn" type="button" class="flex-1 btn-chunky px-3 py-2.5 rounded-xl text-xs bg-green text-on-green gap-1.5">
                         <i data-lucide="check-circle-2" class="w-4 h-4"></i> Correct!
                     </button>
                 </div>
@@ -725,95 +678,95 @@
             <!-- Inline Square Edit Pane -->
             <div id="modal-edit-pane" class="hidden p-5 sm:p-6 space-y-3.5">
                 <div>
-                    <label for="modal-edit-prompt" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">Square Prompt</label>
+                    <label for="modal-edit-prompt" class="text-[11px] font-extrabold uppercase tracking-wider text-ink-muted block mb-1">Square Prompt</label>
                     <input id="modal-edit-prompt" type="text" placeholder="e.g. go or [+2] Name 3 animals"
-                        class="input-chunky w-full px-3 py-2 text-sm font-bold bg-slate-50 dark:bg-slate-900 text-dark dark:text-white">
+                        class="input-chunky w-full px-3 py-2 text-sm font-bold bg-surface-muted text-ink">
                 </div>
                 <div>
-                    <label for="modal-edit-answer" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">Optional Answer Key</label>
+                    <label for="modal-edit-answer" class="text-[11px] font-extrabold uppercase tracking-wider text-ink-muted block mb-1">Optional Answer Key</label>
                     <input id="modal-edit-answer" type="text" placeholder="e.g. went"
-                        class="input-chunky w-full px-3 py-2 text-sm font-bold bg-slate-50 dark:bg-slate-900 text-dark dark:text-white">
+                        class="input-chunky w-full px-3 py-2 text-sm font-bold bg-surface-muted text-ink">
                 </div>
                 <div class="flex gap-2.5 pt-1">
-                    <button id="modal-edit-cancel" type="button" class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white py-2.5 rounded-xl text-xs">Cancel</button>
-                    <button id="modal-edit-save" type="button" class="flex-1 btn-chunky bg-green text-dark py-2.5 rounded-xl text-xs">Save Square</button>
+                    <button id="modal-edit-cancel" type="button" class="flex-1 btn-chunky bg-surface-muted text-ink py-2.5 rounded-xl text-xs">Cancel</button>
+                    <button id="modal-edit-save" type="button" class="flex-1 btn-chunky bg-green text-on-green py-2.5 rounded-xl text-xs">Save Square</button>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- VICTORY CELEBRATION MODAL -->
-    <div id="winModal" class="hidden fixed inset-0 bg-dark/70 backdrop-blur-md z-[520] items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden text-center p-6 sm:p-7 space-y-4">
-            <div class="w-16 h-16 rounded-2xl bg-green/20 border-[3px] border-dark mx-auto flex items-center justify-center -rotate-3 shadow-hard-sm">
-                <i data-lucide="trophy" class="w-9 h-9 text-green"></i>
+    <div id="winModal" class="hidden fixed inset-0 bg-oled/70 backdrop-blur-md z-[520] items-center justify-center p-4">
+        <div class="bg-card w-full max-w-md rounded-[2rem] border-4 border-line shadow-hard-lg animate-pop-in overflow-hidden text-center p-6 sm:p-7 space-y-4">
+            <div class="w-16 h-16 rounded-2xl bg-green/20 border-[3px] border-line mx-auto flex items-center justify-center -rotate-3 shadow-hard-sm">
+                <i data-lucide="trophy" class="w-9 h-9 text-green-ink"></i>
             </div>
             <div>
-                <p class="text-[11px] font-title font-bold uppercase tracking-widest text-orange">Winner!</p>
-                <h3 id="win-player-name" class="text-2xl sm:text-3xl font-heading font-bold text-dark dark:text-white uppercase mt-0.5">Team 1 Wins!</h3>
-                <p id="win-stats-text" class="text-xs font-bold text-slate-500 dark:text-slate-300 mt-1">Reached the finish square!</p>
+                <p class="text-[11px] font-title font-bold uppercase tracking-widest text-orange-ink">Winner!</p>
+                <h3 id="win-player-name" class="text-2xl sm:text-3xl font-heading font-bold text-ink uppercase mt-0.5">Team 1 Wins!</h3>
+                <p id="win-stats-text" class="text-xs font-bold text-ink-muted mt-1">Reached the finish square!</p>
             </div>
             <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
-                <button id="win-play-again-btn" type="button" class="flex-1 btn-chunky bg-green text-dark py-2.5 px-4 rounded-xl text-xs gap-1.5">
+                <button id="win-play-again-btn" type="button" class="flex-1 btn-chunky bg-green text-on-green py-2.5 px-4 rounded-xl text-xs gap-1.5">
                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Play Again
                 </button>
-                <button id="win-rematch-shuffle-btn" type="button" class="flex-1 btn-chunky bg-blue text-white py-2.5 px-4 rounded-xl text-xs gap-1.5">
+                <button id="win-rematch-shuffle-btn" type="button" class="flex-1 btn-chunky bg-blue text-on-blue py-2.5 px-4 rounded-xl text-xs gap-1.5">
                     <i data-lucide="shuffle" class="w-4 h-4"></i> New Links &amp; Play
                 </button>
             </div>
-            <button id="win-close-btn" type="button" class="w-full btn-chunky bg-slate-100 dark:bg-slate-700 text-dark dark:text-white py-2 px-4 rounded-xl text-xs">
+            <button id="win-close-btn" type="button" class="w-full btn-chunky bg-surface-muted text-ink py-2 px-4 rounded-xl text-xs">
                 Inspect Board
             </button>
         </div>
     </div>
 
     <!-- HELP & SHORTCUTS MODAL -->
-    <div id="helpModal" class="hidden fixed inset-0 bg-dark/65 backdrop-blur-md z-[500] items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-orange/15 flex items-center justify-between gap-3">
+    <div id="helpModal" class="hidden fixed inset-0 bg-oled/65 backdrop-blur-md z-[500] items-center justify-center p-4">
+        <div class="bg-card w-full max-w-lg rounded-[2rem] border-4 border-line shadow-hard-lg animate-pop-in overflow-hidden">
+            <div class="p-5 border-b-4 border-line bg-orange/15 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-[3px] border-dark shadow-hard-sm shrink-0">
-                        <i data-lucide="lightbulb" class="w-6 h-6 text-dark"></i>
+                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-[3px] border-line shadow-hard-sm shrink-0">
+                        <i data-lucide="lightbulb" class="w-6 h-6 text-on-orange"></i>
                     </div>
                     <div>
-                        <h3 class="text-xl font-heading font-bold text-dark dark:text-white uppercase leading-tight">How to Use Slides &amp; Ladders</h3>
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Printable A4 Boards &amp; Live Smartboard Play</p>
+                        <h3 class="text-xl font-heading font-bold text-ink uppercase leading-tight">How to Use Slides &amp; Ladders</h3>
+                        <p class="text-xs font-semibold text-ink-muted">Printable A4 Boards &amp; Live Smartboard Play</p>
                     </div>
                 </div>
                 <button id="help-close-btn" type="button" aria-label="Close help modal"
-                    class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 text-dark dark:text-white">
+                    class="btn-chunky w-9 h-9 rounded-xl bg-surface-muted text-ink">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <div class="p-5 space-y-3 text-sm font-semibold text-slate-600 dark:text-slate-300 max-h-[70vh] overflow-y-auto custom-scrollbar">
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
-                        <i data-lucide="pencil-ruler" class="w-4 h-4 text-orange"></i> 1. Custom Prompts &amp; Action Tags
+            <div class="p-5 space-y-3 text-sm font-semibold text-ink-muted max-h-[70vh] overflow-y-auto custom-scrollbar">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
+                        <i data-lucide="pencil-ruler" class="w-4 h-4 text-orange-ink"></i> 1. Custom Prompts &amp; Action Tags
                     </h4>
-                    <p class="text-xs leading-relaxed">Write one prompt per line. Add <code class="font-mono text-blue">| answer</code> for Teacher Keys, or prefix lines with <code class="font-mono text-green">[+2]</code>, <code class="font-mono text-pink">[-2]</code>, <code class="font-mono text-orange">[ROLL]</code>, or <code class="font-mono text-blue">[SKIP]</code> to create interactive action squares. Click any tile on the board to inspect or edit it live!</p>
+                    <p class="text-xs leading-relaxed">Write one prompt per line. Add <code class="font-mono text-blue-ink">| answer</code> for Teacher Keys, or prefix lines with <code class="font-mono text-green-ink">[+2]</code>, <code class="font-mono text-pink-ink">[-2]</code>, <code class="font-mono text-orange-ink">[ROLL]</code>, or <code class="font-mono text-blue-ink">[SKIP]</code> to create interactive action squares. Click any tile on the board to inspect or edit it live!</p>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
-                        <i data-lucide="shield-check" class="w-4 h-4 text-green"></i> 2. Live Smartboard &amp; Check Answer Mode
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-green-ink"></i> 2. Live Smartboard &amp; Check Answer Mode
                     </h4>
                     <p class="text-xs leading-relaxed">Play with 2–6 teams. Turn on <b>Check Q</b> to open each landed square with a 15-second timer and <b>Correct / Miss</b> judgment buttons: correct answers climb ladders or dodge slides!</p>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
-                        <i data-lucide="printer" class="w-4 h-4 text-blue"></i> 3. A4 Printouts &amp; Keyboard Shortcuts
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
+                        <i data-lucide="printer" class="w-4 h-4 text-blue-ink"></i> 3. A4 Printouts &amp; Keyboard Shortcuts
                     </h4>
                     <p class="text-xs leading-relaxed mb-2">Switch to <b>B&amp;W Ink-Saver</b> in the Board tab, pick Portrait or Landscape, and print A4 Handouts (with optional cut-out counters) or Teacher Keys, or export PNG/SVG.</p>
-                    <div class="grid grid-cols-2 gap-1.5 text-[11px] pt-2 border-t border-dark/10 dark:border-slate-700">
-                        <div><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-dark/30 font-mono">Space</kbd> Roll Die</div>
-                        <div><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-dark/30 font-mono">Z</kbd> Undo Move</div>
-                        <div><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-dark/30 font-mono">E</kbd> Edit Links</div>
-                        <div><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-dark/30 font-mono">A</kbd> Toggle Answers</div>
-                        <div><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-dark/30 font-mono">F</kbd> Focus Mode</div>
-                        <div><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-dark/30 font-mono">Esc</kbd> Close / Exit</div>
+                    <div class="grid grid-cols-2 gap-1.5 text-[11px] pt-2 border-t border-line-muted">
+                        <div><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">Space</kbd> Roll Die</div>
+                        <div><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">Z</kbd> Undo Move</div>
+                        <div><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">E</kbd> Edit Links</div>
+                        <div><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">A</kbd> Toggle Answers</div>
+                        <div><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">F</kbd> Focus Mode</div>
+                        <div><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">Esc</kbd> Close / Exit</div>
                     </div>
                 </div>
                 <div class="flex justify-end pt-1">
-                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It</button>
+                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-on-green">Got It</button>
                 </div>
             </div>
         </div>

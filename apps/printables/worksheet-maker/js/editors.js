@@ -90,7 +90,7 @@
                   ${optImg ? `
                     <div class="relative shrink-0">
                       <img src="${esc(optImg)}" alt="" class="h-10 w-10 object-contain rounded-lg border-2 border-dark bg-white p-0.5" />
-                      <button type="button" data-action="remove-opt-image" data-qid="${q.id}" data-optid="${opt.id}" title="Remove option image" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center border border-dark">×</button>
+                      <button type="button" data-action="remove-opt-image" data-qid="${q.id}" data-optid="${opt.id}" title="Remove option image" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-pink text-on-pink text-[9px] font-black flex items-center justify-center border border-line">×</button>
                     </div>
                   ` : ''}
                   <input type="text" class="flex-1 min-w-0 bg-surface-muted border-2 border-dark  rounded-xl px-3 py-2 text-sm font-semibold text-ink focus:border-blue outline-none" value="${esc(opt.text)}" data-action="update-mcq-text" data-qid="${q.id}" data-optid="${opt.id}" placeholder="Option ${idx + 1}">
@@ -181,7 +181,7 @@
                     ${leftImg ? `
                       <div class="relative shrink-0">
                         <img src="${esc(leftImg)}" alt="" class="h-9 w-9 object-contain rounded-lg border-2 border-dark bg-white p-0.5" />
-                        <button type="button" data-action="remove-match-image" data-side="left" data-qid="${q.id}" data-pairid="${pair.id}" title="Remove left image" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center border border-dark">×</button>
+                        <button type="button" data-action="remove-match-image" data-side="left" data-qid="${q.id}" data-pairid="${pair.id}" title="Remove left image" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-pink text-on-pink text-[9px] font-black flex items-center justify-center border border-line">×</button>
                       </div>
                     ` : ''}
                     <input class="flex-1 min-w-0 bg-surface-muted border-2 border-dark  rounded-xl px-3 py-2 text-sm font-semibold text-ink focus:border-blue outline-none" value="${esc(pair.left)}" data-action="update-match-left" data-qid="${q.id}" data-pairid="${pair.id}" placeholder="e.g. France" />
@@ -192,7 +192,7 @@
                     ${rightImg ? `
                       <div class="relative shrink-0">
                         <img src="${esc(rightImg)}" alt="" class="h-9 w-9 object-contain rounded-lg border-2 border-dark bg-white p-0.5" />
-                        <button type="button" data-action="remove-match-image" data-side="right" data-qid="${q.id}" data-pairid="${pair.id}" title="Remove right image" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center border border-dark">×</button>
+                        <button type="button" data-action="remove-match-image" data-side="right" data-qid="${q.id}" data-pairid="${pair.id}" title="Remove right image" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-pink text-on-pink text-[9px] font-black flex items-center justify-center border border-line">×</button>
                       </div>
                     ` : ''}
                     <input class="flex-1 min-w-0 bg-surface-muted border-2 border-dark  rounded-xl px-3 py-2 text-sm font-semibold text-ink focus:border-blue outline-none" value="${esc(pair.right)}" data-action="update-match-right" data-qid="${q.id}" data-pairid="${pair.id}" placeholder="e.g. Paris" />

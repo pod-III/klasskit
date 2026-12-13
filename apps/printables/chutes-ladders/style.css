@@ -1,23 +1,13 @@
 /* Slides & Ladders Generator — KlassKit Styles */
 
 :root {
-    --shadow-color: #1e293b;
-    --line: #1e293b;
-    --ink: #1e293b;
-    --surface: #ffffff;
-    --muted: #64748b;
-    --shadow: #1e293b;
-    --dots: #cbd5e1;
-}
-
-.dark {
-    --shadow-color: #000000;
-    --line: #64748b;
-    --ink: #f8fafc;
-    --surface: #0f172a;
-    --muted: #94a3b8;
-    --shadow: #000000;
-    --dots: #334155;
+    --shadow-color: var(--shadow-ink);
+    --line: var(--border-primary);
+    --ink: var(--text-primary);
+    --surface: var(--surface-card);
+    --muted: var(--text-secondary);
+    --shadow: var(--shadow-ink);
+    --dots: rgb(var(--border-primary-rgb, 30 41 59) / 0.16);
 }
 
 body {
@@ -44,21 +34,16 @@ h4,
 
 /* Soft Brutalist Console Shell */
 .game-console {
-    border: 4px solid #1e293b;
+    border: 4px solid var(--border-primary);
     border-radius: 2rem;
-    box-shadow: 10px 10px 0px rgba(30, 41, 59, 0.16);
+    box-shadow: 10px 10px 0px var(--shadow-color);
 }
 
 @media (min-width: 768px) {
     .game-console {
         border-width: 6px;
-        box-shadow: 14px 14px 0px rgba(30, 41, 59, 0.16);
+        box-shadow: 14px 14px 0px var(--shadow-color);
     }
-}
-
-.dark .game-console {
-    border-color: #64748b;
-    box-shadow: 14px 14px 0px rgba(0, 0, 0, 0.45);
 }
 
 /* Chunky Tactile Buttons */
@@ -132,16 +117,12 @@ h4,
     letter-spacing: 0.04em;
     text-transform: uppercase;
     user-select: none;
-    color: #64748b;
+    color: var(--muted);
     background: var(--surface);
     border: 2px solid var(--line);
     border-radius: 0.75rem;
     box-shadow: 2px 2px 0 var(--shadow);
     transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.15s ease, color 0.15s ease;
-}
-
-.dark .seg span {
-    color: #94a3b8;
 }
 
 .seg span.seg-col {

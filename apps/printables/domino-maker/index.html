@@ -29,13 +29,9 @@
 </script>
 
 <style>
-  :root {
-    --border-primary: var(--border-primary, #1e293b);
-  }
-
   body {
     font-family: "Nunito", sans-serif;
-    background-color: var(--bg-primary);
+    background-color: var(--bg-canvas);
     color: var(--text-primary);
   }
 
@@ -722,12 +718,12 @@ FALL`;
     if (!container) return;
     const toast = document.createElement('div');
     const colors = {
-      success: 'bg-brand-green text-brand-dark border-brand-dark',
-      error: 'bg-brand-pink text-white border-brand-dark',
-      info: 'bg-brand-blue text-white border-brand-dark',
-      warning: 'bg-brand-orange text-brand-dark border-brand-dark',
+      success: 'bg-green text-on-green border-line',
+      error: 'bg-pink text-on-pink border-line',
+      info: 'bg-blue text-on-blue border-line',
+      warning: 'bg-orange text-on-orange border-line',
     };
-    toast.className = `${colors[type] || colors.info} px-5 py-3 rounded-2xl shadow-neo border-3 font-extrabold text-xs uppercase tracking-wider pointer-events-auto animate-pop-in`;
+    toast.className = `${colors[type] || colors.info} px-5 py-3 rounded-2xl shadow-hard border-3 font-extrabold text-xs uppercase tracking-wider pointer-events-auto animate-pop-in`;
     toast.textContent = message;
     container.appendChild(toast);
     setTimeout(() => {
@@ -835,10 +831,10 @@ FALL`;
     return `
       <div class="page-wrapper">
         <div class="absolute -top-9 left-0 w-full flex justify-between items-end no-print pb-2">
-          <div class="font-heading font-bold text-slate-400 text-sm uppercase tracking-widest">Page ${pageIndex + 1}</div>
+          <div class="font-heading font-bold text-ink-muted text-sm uppercase tracking-widest">Page ${pageIndex + 1}</div>
           <div class="flex gap-2">
             <button type="button" onclick="reshuffle()"
-              class="bg-brand-orange text-brand-dark border-2 border-brand-dark dark:border-slate-500 px-3 py-1 rounded-lg font-heading font-bold text-[11px] shadow-neo-sm hover:scale-105 active:translate-y-0.5 transition-all flex items-center gap-1">
+              class="bg-orange text-on-orange border-2 border-line px-3 py-1 rounded-lg font-heading font-bold text-[11px] shadow-hard-sm hover:scale-105 active:translate-y-0.5 transition-all flex items-center gap-1">
               <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> SHUFFLE
             </button>
           </div>
@@ -971,7 +967,7 @@ FALL`;
     } else if (items.length > currentTiles.length) {
       note = ` · using first ${currentTiles.length} words`;
     }
-    statsLineEl.innerHTML = `<i data-lucide="info" class="w-3.5 h-3.5 text-brand-blue"></i> ${currentTiles.length} tiles · ${pages.length} page${pages.length === 1 ? '' : 's'} · ${tilesPerPage} per page (${COLS}×${rows} grid)${note}`;
+    statsLineEl.innerHTML = `<i data-lucide="info" class="w-3.5 h-3.5 text-blue-ink"></i> ${currentTiles.length} tiles · ${pages.length} page${pages.length === 1 ? '' : 's'} · ${tilesPerPage} per page (${COLS}×${rows} grid)${note}`;
     statsLineEl.classList.remove('hidden');
     applyPreviewZoom();
     lucide.createIcons();

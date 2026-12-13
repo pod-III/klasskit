@@ -370,20 +370,50 @@
 
         #print-area {
             --line: #1e293b;
-            --ink: #1e293b;
+            --ink: #0f172a;
             --surface: #ffffff;
             --card-bg: #ffffff;
-            --muted: #64748b;
-            color: #1e293b;
+            --bg-tertiary: #f1f5f9;
+            --muted: #475569;
+            --color-blue: #1d4ed8;
+            --color-blue-rgb: 29 78 216;
+            --blue-ink: #1e40af;
+            --color-pink: #be123c;
+            --color-orange: #c2410c;
+            --color-green: #15803d;
+            --color-green-rgb: 21 128 61;
+            color: #0f172a;
         }
 
-        /* The A4 sheet always renders light, so dark-mode fills must not leak in. */
+        /* The A4 sheet always renders light, so dark-mode and theme fills must not leak in. */
         #print-area .cg-row-badge,
-        #print-area .cg-key-top {
+        #print-area .cg-key-top,
+        #print-area .cg-key-bottom-strip {
             fill: #f1f5f9;
         }
+        #print-area .cg-slot-box,
+        #print-area .cg-key-card {
+            fill: #ffffff;
+            stroke: #1e293b;
+        }
+        #print-area .cg-slot.is-hint .cg-slot-box {
+            fill: #eff6ff;
+            stroke: #1d4ed8;
+        }
         #print-area .cg-slot-char.hint-char {
-            fill: #0369a1;
+            fill: #1e40af;
+        }
+        #print-area .cg-slot-char.key-char {
+            fill: #be123c;
+        }
+        #print-area .cg-slot-num {
+            fill: #1e293b;
+        }
+        #print-area .cg-key-num {
+            fill: #334155;
+        }
+        #print-area .cg-row-divider {
+            stroke: #cbd5e1;
         }
 
         @media print {
@@ -1100,7 +1130,7 @@ WATERMELON</textarea>
 
                 const isLandscape = orient === 'landscape';
                 const W = isLandscape ? 1120 : 800;
-                const H = isLandscape ? 700 : 1030;
+                const H = isLandscape ? 626 : 1030;
 
                 const pad = 16;
                 const usableW = W - pad * 2;
@@ -1122,10 +1152,10 @@ WATERMELON</textarea>
                 const showWriteInBar = hideKey && Boolean(options.forPrint);
                 const hasKeyArea = showKeyBar || showWriteInBar;
 
-                // Write-in cards need a taller bottom half to be writable.
+                // Write-in Code Breaker cards give students a generous top box for handwriting.
                 const keyCardH = showWriteInBar
-                    ? (isLandscape ? 54 : 58)
-                    : (isLandscape ? 44 : 48);
+                    ? (isLandscape ? 54 : 60)
+                    : (isLandscape ? 42 : 48);
 
                 // The cards may never be laid out in A–Z order once letters are
                 // hidden: a fixed slot per letter lets students read the answer
@@ -1148,14 +1178,31 @@ WATERMELON</textarea>
                         const c = pos % keyCols;
                         const x = pad + c * (keyCardW + keyGapX);
                         const y = keyTopY + r * (keyCardH + keyGapY);
-                        const halfH = keyCardH / 2;
 
+                        if (showWriteInBar) {
+                            const writeH = isLandscape ? 35 : 39;
+                            const numStripH = keyCardH - writeH;
+                            const rx = 7;
+                            const bottomStripPath = `M ${round1(x + 1)} ${round1(y + writeH)} L ${round1(x + keyCardW - 1)} ${round1(y + writeH)} L ${round1(x + keyCardW - 1)} ${round1(y + keyCardH - rx)} Q ${round1(x + keyCardW - 1)} ${round1(y + keyCardH - 1)} ${round1(x + keyCardW - rx)} ${round1(y + keyCardH - 1)} L ${round1(x + rx)} ${round1(y + keyCardH - 1)} Q ${round1(x + 1)} ${round1(y + keyCardH - 1)} ${round1(x + 1)} ${round1(y + keyCardH - rx)} Z`;
+                            parts.push(
+                                `<g class="cg-key-cell cg-key-writein" data-num="${codeNum}">
+                                    <rect class="cg-key-card" x="${round1(x)}" y="${round1(y)}" width="${round1(keyCardW)}" height="${round1(keyCardH)}" rx="${rx}" stroke-width="1.8"/>
+                                    <path class="cg-key-bottom-strip" d="${bottomStripPath}"/>
+                                    <line x1="${round1(x)}" y1="${round1(y + writeH)}" x2="${round1(x + keyCardW)}" y2="${round1(y + writeH)}" stroke="var(--line)" stroke-width="1.4"/>
+                                    <rect class="cg-key-answer" x="${round1(x + 5)}" y="${round1(y + 5)}" width="${round1(keyCardW - 10)}" height="${round1(writeH - 9)}" rx="4" fill="none" stroke="#94a3b8" stroke-width="1.1" stroke-dasharray="3 2"/>
+                                    <text class="cg-key-num" x="${round1(x + keyCardW / 2)}" y="${round1(y + writeH + numStripH * 0.52)}" dy=".35em" font-size="${isLandscape ? 11.5 : 12.5}" text-anchor="middle">${codeNum}</text>
+                                </g>`
+                            );
+                            return;
+                        }
+
+                        const halfH = keyCardH / 2;
                         const isHint = showKeyBar && hintLetters.has(ch);
                         const isActive = showKeyBar && isInteractive && activeNum === codeNum;
                         const topFill = isActive
                             ? 'var(--color-orange)'
                             : isHint
-                                ? 'rgb(var(--color-blue-rgb) / 0.35)'
+                                ? (options.forPrint ? '#dbeafe' : 'rgb(var(--color-blue-rgb) / 0.35)')
                                 : (options.forPrint ? '#f1f5f9' : '');
                         const topStyle = topFill ? ` style="fill:${topFill};"` : '';
 
@@ -1163,36 +1210,25 @@ WATERMELON</textarea>
                             <path class="cg-key-top" d="M ${round1(x + 1)} ${round1(y + halfH)} L ${round1(x + 1)} ${round1(y + 7)} Q ${round1(x + 1)} ${round1(y + 1)} ${round1(x + 7)} ${round1(y + 1)} L ${round1(x + keyCardW - 7)} ${round1(y + 1)} Q ${round1(x + keyCardW - 1)} ${round1(y + 1)} ${round1(x + keyCardW - 1)} ${round1(y + 7)} L ${round1(x + keyCardW - 1)} ${round1(y + halfH)} Z"${topStyle}/>
                             <line x1="${round1(x)}" y1="${round1(y + halfH)}" x2="${round1(x + keyCardW)}" y2="${round1(y + halfH)}" stroke="var(--line)" stroke-width="1.4"/>`;
 
-                        if (showWriteInBar) {
-                            parts.push(
-                                `<g class="cg-key-cell cg-key-writein" data-num="${codeNum}">
-                                    ${cardShell}
-                                    <text class="cg-key-num" x="${round1(x + keyCardW / 2)}" y="${round1(y + halfH * 0.52)}" dy=".35em" font-size="${isLandscape ? 12 : 13}" text-anchor="middle">${codeNum}</text>
-                                    <rect class="cg-key-answer" x="${round1(x + 8)}" y="${round1(y + halfH + 6)}" width="${round1(keyCardW - 16)}" height="${round1(halfH - 11)}" rx="4" fill="none" stroke="var(--line)" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="3 2"/>
-                                </g>`
-                            );
-                            return;
-                        }
-
                         const showLetterInKey = keyVisibility === 'full' || isHint || revealAll || (isInteractive && userGuesses[codeNum] === ch);
                         const displayChar = showLetterInKey ? formatChar(ch, letterCase) : '?';
 
                         parts.push(
                             `<g class="cg-key-cell" data-num="${codeNum}" style="cursor:${isInteractive ? 'pointer' : 'default'};">
                                 ${cardShell}
-                                <text class="cg-key-letter" x="${round1(x + keyCardW / 2)}" y="${round1(y + halfH * 0.52)}" dy=".35em" font-size="${isLandscape ? 14 : 15}" text-anchor="middle">${escapeHtml(displayChar)}</text>
-                                <text class="cg-key-num" x="${round1(x + keyCardW / 2)}" y="${round1(y + halfH + halfH * 0.52)}" dy=".35em" font-size="${isLandscape ? 12 : 13}" text-anchor="middle">${codeNum}</text>
+                                <text class="cg-key-letter" x="${round1(x + keyCardW / 2)}" y="${round1(y + halfH * 0.52)}" dy=".35em" font-size="${isLandscape ? 13.5 : 15}" text-anchor="middle">${escapeHtml(displayChar)}</text>
+                                <text class="cg-key-num" x="${round1(x + keyCardW / 2)}" y="${round1(y + halfH + halfH * 0.52)}" dy=".35em" font-size="${isLandscape ? 11.5 : 13}" text-anchor="middle">${codeNum}</text>
                             </g>`
                         );
                     });
 
                     const keyBottomY = keyTopY + keyRows * keyCardH + keyGapY;
                     if (showWriteInBar) {
-                        parts.push(`<text x="${pad}" y="${round1(keyBottomY + 15)}" font-family="Nunito, sans-serif" font-size="10" font-weight="800" letter-spacing="1.1" fill="var(--muted)">CODE BREAKER — WRITE EACH LETTER IN ITS BOX AS YOU CRACK IT</text>`);
+                        parts.push(`<text x="${pad}" y="${round1(keyBottomY + 15)}" font-family="Nunito, sans-serif" font-size="10" font-weight="800" letter-spacing="0.9" fill="#475569">CODE BREAKER — WRITE EACH LETTER IN THE TOP BOX AS YOU CRACK IT</text>`);
                     }
-                    const dividerY = keyBottomY + (showWriteInBar ? 36 : 0) + 12;
-                    parts.push(`<line x1="${pad}" y1="${round1(dividerY)}" x2="${W - pad}" y2="${round1(dividerY)}" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 5" opacity="0.5"/>`);
-                    bodyTopY = dividerY + 16;
+                    const dividerY = keyBottomY + (showWriteInBar ? 26 : 0) + 10;
+                    parts.push(`<line x1="${pad}" y1="${round1(dividerY)}" x2="${W - pad}" y2="${round1(dividerY)}" stroke="var(--line)" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.45"/>`);
+                    bodyTopY = dividerY + 14;
                 } else {
                     bodyTopY = pad + 2;
                 }
@@ -1232,135 +1268,318 @@ WATERMELON</textarea>
                         slotStateClass = guessed === upper ? ' is-correct' : ' is-wrong';
                     }
 
-                    const fontSize = Math.max(13, Math.min(24, round1(boxH * 0.62)));
-                    const numFont = Math.max(10, Math.min(14, round1(numH * 0.68)));
+                    const fontSize = Math.max(9.5, Math.min(24, round1(Math.min(boxH * 0.58, boxW * 0.64))));
+                    const numFont = Math.max(8.5, Math.min(13.5, round1(Math.min(numH * 0.68, boxW * 0.52))));
+                    const strokeW = boxW < 22 ? 1.6 : 2;
+                    const rx = Math.max(3.5, Math.min(6, round1(boxW * 0.18)));
 
                     return `<g class="cg-slot${isActive ? ' active-code' : ''}${slotStateClass}" data-num="${codeNum}">
-                        <rect class="cg-slot-box" x="${round1(x)}" y="${round1(y)}" width="${round1(boxW)}" height="${round1(boxH)}" rx="6" stroke-width="2"/>
+                        <rect class="cg-slot-box" x="${round1(x)}" y="${round1(y)}" width="${round1(boxW)}" height="${round1(boxH)}" rx="${rx}" stroke-width="${strokeW}"/>
                         ${shown ? `<text class="${charClass}" x="${round1(x + boxW / 2)}" y="${round1(y + boxH * 0.52)}" dy=".35em" font-size="${fontSize}" text-anchor="middle">${escapeHtml(shown)}</text>` : ''}
                         <text class="cg-slot-num" x="${round1(x + boxW / 2)}" y="${round1(y + boxH + numH * 0.56)}" dy=".35em" font-size="${numFont}" text-anchor="middle">${codeNum}</text>
                     </g>`;
                 };
 
+                const measureTextWidth = (text, boxW, slotGap, punctW) => {
+                    let w = 0;
+                    let hasSlot = false;
+                    for (const ch of text) {
+                        if (/[A-Za-z]/.test(ch)) {
+                            w += (hasSlot ? slotGap : 0) + boxW;
+                            hasSlot = true;
+                        } else if (ch === ' ') {
+                            w += boxW * 0.55;
+                            hasSlot = false;
+                        } else {
+                            w += (hasSlot ? slotGap * 0.5 : 0) + punctW;
+                            hasSlot = false;
+                        }
+                    }
+                    return w;
+                };
+
+                const wrapEntryTokens = (rawEntry, maxW, boxW, slotGap, punctW) => {
+                    const tokens = String(rawEntry || '').trim().split(/\s+/).filter(Boolean);
+                    if (tokens.length <= 1) return [rawEntry];
+                    const lines = [];
+                    let cur = [];
+                    for (const tok of tokens) {
+                        const cand = cur.length ? `${cur.join(' ')} ${tok}` : tok;
+                        if (cur.length && measureTextWidth(cand, boxW, slotGap, punctW) > maxW) {
+                            lines.push(cur.join(' '));
+                            cur = [tok];
+                        } else {
+                            cur.push(tok);
+                        }
+                    }
+                    if (cur.length) lines.push(cur.join(' '));
+                    return lines;
+                };
+
                 // ===== 2A. WORD LIST MODE ============================================
                 if (mode === 'words') {
                     const count = entries.length;
-                    const useTwoCols = isLandscape && count > 5;
-                    const colsCount = useTwoCols ? 2 : 1;
-                    const rowsPerCol = Math.ceil(count / colsCount);
-                    const colGap = 24;
-                    const colW = (usableW - (colsCount - 1) * colGap) / colsCount;
-                    const rowStep = bodyH / Math.max(1, rowsPerCol);
-
-                    const maxWordLen = Math.max(6, ...entries.map((e) => e.length));
                     const hasAnyImg = entries.some((e) => Boolean(getImgSrc(e)));
                     const badgeW = 30;
-                    const imgSize = hasAnyImg ? Math.min(48, Math.max(28, rowStep * 0.66)) : 0;
-                    const leadW = badgeW + (hasAnyImg ? imgSize + 10 : 8);
+                    const colGap = 24;
 
-                    const availLettersW = colW - leadW - 6;
-                    const slotGap = 5;
-                    const boxW = Math.min(38, Math.max(20, (availLettersW - (maxWordLen - 1) * slotGap) / maxWordLen));
-                    const boxH = Math.min(40, Math.max(22, rowStep * 0.52));
-                    const numH = Math.min(18, Math.max(13, rowStep * 0.22));
-                    const totalSlotH = boxH + numH;
+                    const computeWordLayout = (colsCount) => {
+                        const rowsPerCol = Math.ceil(count / colsCount);
+                        const colW = (usableW - (colsCount - 1) * colGap) / colsCount;
+                        const approxRowH = bodyH / Math.max(1, rowsPerCol);
+                        const imgSize = hasAnyImg ? Math.min(48, Math.max(26, approxRowH * 0.62)) : 0;
+                        const leadW = badgeW + (hasAnyImg ? imgSize + 10 : 8);
+                        const availLettersW = colW - leadW - 6;
 
-                    entries.forEach((rawEntry, idx) => {
-                        const colIdx = useTwoCols ? Math.floor(idx / rowsPerCol) : 0;
-                        const rowIdx = useTwoCols ? (idx % rowsPerCol) : idx;
-                        const baseX = pad + colIdx * (colW + colGap);
-                        const rowCenterY = bodyTopY + (rowIdx + 0.5) * rowStep;
-                        const slotTopY = rowCenterY - totalSlotH / 2;
+                        // Try wrapping multi-word entries first if needed to keep boxes comfortable
+                        let slotGap = 4.5;
+                        let punctW = 13;
+                        let targetBoxW = 38;
+                        let entryLines = entries.map((e) => [e]);
 
-                        // Row number badge
-                        parts.push(
-                            `<circle class="cg-row-badge" cx="${round1(baseX + 12)}" cy="${round1(rowCenterY)}" r="12" stroke-width="1.8"/>
-                             <text x="${round1(baseX + 12)}" y="${round1(rowCenterY)}" dy=".35em" font-family="Nunito, sans-serif" font-size="11" font-weight="800" fill="var(--ink)" text-anchor="middle">${idx + 1}</text>`
-                        );
+                        const maxUnwrappedWidthAt = (bW, sGap, pW) =>
+                            Math.max(0, ...entries.map((e) => measureTextWidth(e, bW, sGap, pW)));
 
-                        // Optional picture clue next to row number
-                        const imgSrc = getImgSrc(rawEntry);
-                        if (imgSrc) {
-                            const ix = baseX + badgeW;
-                            const iy = rowCenterY - imgSize / 2;
-                            parts.push(
-                                `<rect x="${round1(ix)}" y="${round1(iy)}" width="${round1(imgSize)}" height="${round1(imgSize)}" rx="7" fill="#ffffff" stroke="var(--line)" stroke-width="1.6"/>
-                                 <image href="${escapeHtml(imgSrc)}" x="${round1(ix + 2)}" y="${round1(iy + 2)}" width="${round1(imgSize - 4)}" height="${round1(imgSize - 4)}" preserveAspectRatio="xMidYMid meet"/>`
-                            );
-                        }
-
-                        // Character slots
-                        let curX = baseX + leadW;
-                        for (const ch of rawEntry) {
-                            if (/[A-Za-z]/.test(ch)) {
-                                parts.push(renderLetterSlot(ch, curX, slotTopY, boxW, boxH, numH));
-                                curX += boxW + slotGap;
-                            } else if (ch === ' ') {
-                                curX += boxW * 0.55;
-                            } else {
-                                parts.push(
-                                    `<text class="cg-punct" x="${round1(curX + 6)}" y="${round1(slotTopY + boxH * 0.55)}" dy=".35em" font-size="20" text-anchor="middle">${escapeHtml(ch)}</text>`
-                                );
-                                curX += 14;
+                        // If unwrapped doesn't fit at comfortable boxW=26, wrap multi-word entries at boxW=26
+                        if (maxUnwrappedWidthAt(26, slotGap, punctW) > availLettersW) {
+                            const wrapped = entries.map((e) => wrapEntryTokens(e, availLettersW, 26, slotGap, punctW));
+                            const colLineCounts = Array.from({ length: colsCount }, () => 0);
+                            wrapped.forEach((lines, idx) => {
+                                const cIdx = colsCount === 2 ? Math.floor(idx / rowsPerCol) : 0;
+                                colLineCounts[cIdx] += lines.length;
+                            });
+                            const maxSubLines = Math.max(...colLineCounts);
+                            if (maxSubLines * 50 <= bodyH) {
+                                entryLines = wrapped;
                             }
                         }
+
+                        // Find largest boxW <= 42 such that every line fits inside availLettersW
+                        let boxW = 42;
+                        const fitBoxW = () => {
+                            for (let b = 42; b >= 12; b -= 0.5) {
+                                const sGap = b < 22 ? 3 : 4.5;
+                                const pW = b < 22 ? 10 : 13;
+                                const widest = Math.max(0, ...entryLines.flat().map((ln) => measureTextWidth(ln, b, sGap, pW)));
+                                if (widest <= availLettersW) {
+                                    return { b, sGap, pW };
+                                }
+                            }
+                            return { b: 12, sGap: 2.5, pW: 9 };
+                        };
+                        const fitted = fitBoxW();
+                        boxW = fitted.b;
+                        slotGap = fitted.sGap;
+                        punctW = fitted.pW;
+
+                        // Count total visual sub-lines per column to compute vertical sizing
+                        const colTotals = Array.from({ length: colsCount }, () => 0);
+                        entryLines.forEach((lines, idx) => {
+                            const cIdx = colsCount === 2 ? Math.floor(idx / rowsPerCol) : 0;
+                            colTotals[cIdx] += lines.length;
+                        });
+                        const maxLinesInCol = Math.max(1, ...colTotals);
+                        const perLineBudget = bodyH / maxLinesInCol;
+
+                        const numH = Math.min(18, Math.max(11, perLineBudget * 0.23));
+                        const boxH = Math.min(42, Math.max(18, Math.min(perLineBudget * 0.56, boxW * 1.18)));
+                        const subLineGap = Math.max(6, Math.min(12, perLineBudget * 0.12));
+                        const entryGap = Math.min(hasAnyImg ? 48 : 44, Math.max(8, (bodyH - maxLinesInCol * (boxH + numH) - (maxLinesInCol - rowsPerCol) * subLineGap) / Math.max(1, rowsPerCol)));
+
+                        return {
+                            colsCount, rowsPerCol, colW, imgSize, leadW, availLettersW,
+                            entryLines, boxW, boxH, numH, slotGap, punctW, subLineGap, entryGap, maxLinesInCol
+                        };
+                    };
+
+                    // Choose 2 columns in Landscape when count > 5, or in Portrait when count >= 7 and boxes stay >= 24px
+                    let layout = null;
+                    if (isLandscape && count > 5) {
+                        const two = computeWordLayout(2);
+                        const one = computeWordLayout(1);
+                        layout = two.boxW >= 20 ? two : one;
+                    } else if (!isLandscape && count >= 7) {
+                        const two = computeWordLayout(2);
+                        const one = computeWordLayout(1);
+                        layout = two.boxW >= 24 ? two : one;
+                    } else {
+                        layout = computeWordLayout(1);
+                    }
+
+                    const {
+                        colsCount, rowsPerCol, colW, imgSize, leadW,
+                        entryLines, boxW, boxH, numH, slotGap, punctW, subLineGap, entryGap
+                    } = layout;
+                    const singleLineH = boxH + numH;
+
+                    // Compute per-column total heights so short lists center gracefully
+                    const colItems = Array.from({ length: colsCount }, () => []);
+                    entries.forEach((rawEntry, idx) => {
+                        const colIdx = colsCount === 2 ? Math.floor(idx / rowsPerCol) : 0;
+                        const lines = entryLines[idx];
+                        const h = lines.length * singleLineH + Math.max(0, lines.length - 1) * subLineGap;
+                        colItems[colIdx].push({ rawEntry, idx, lines, h });
+                    });
+
+                    const maxColH = Math.max(...colItems.map((items) =>
+                        items.reduce((acc, it) => acc + it.h, 0) + Math.max(0, items.length - 1) * entryGap
+                    ));
+                    const startY = bodyTopY + Math.max(0, (bodyH - maxColH) * (rowsPerCol <= 5 ? 0.25 : 0.45));
+
+                    colItems.forEach((items, colIdx) => {
+                        const baseX = pad + colIdx * (colW + colGap);
+                        let curRowY = startY;
+
+                        items.forEach(({ rawEntry, idx, lines, h }, rowIdx) => {
+                            const rowCenterY = curRowY + h / 2;
+
+                            // Subtle row divider between entries on print for visual clarity
+                            if (options.forPrint && rowIdx > 0) {
+                                const sepY = curRowY - entryGap / 2;
+                                parts.push(`<line class="cg-row-divider" x1="${round1(baseX)}" y1="${round1(sepY)}" x2="${round1(baseX + colW)}" y2="${round1(sepY)}" stroke-width="0.9" stroke-dasharray="3 3" opacity="0.55"/>`);
+                            }
+
+                            // Row number badge
+                            parts.push(
+                                `<circle class="cg-row-badge" cx="${round1(baseX + 12)}" cy="${round1(rowCenterY)}" r="12" stroke-width="1.8"/>
+                                 <text x="${round1(baseX + 12)}" y="${round1(rowCenterY)}" dy=".35em" font-family="Nunito, sans-serif" font-size="11" font-weight="800" fill="var(--ink)" text-anchor="middle">${idx + 1}</text>`
+                            );
+
+                            // Optional picture clue next to row number
+                            const imgSrc = getImgSrc(rawEntry);
+                            if (imgSrc) {
+                                const ix = baseX + badgeW;
+                                const iy = rowCenterY - imgSize / 2;
+                                parts.push(
+                                    `<rect x="${round1(ix)}" y="${round1(iy)}" width="${round1(imgSize)}" height="${round1(imgSize)}" rx="7" fill="#ffffff" stroke="var(--line)" stroke-width="1.6"/>
+                                     <image href="${escapeHtml(imgSrc)}" x="${round1(ix + 2)}" y="${round1(iy + 2)}" width="${round1(imgSize - 4)}" height="${round1(imgSize - 4)}" preserveAspectRatio="xMidYMid meet"/>`
+                                );
+                            }
+
+                            lines.forEach((lineStr, subIdx) => {
+                                const slotTopY = curRowY + subIdx * (singleLineH + subLineGap);
+                                let curX = baseX + leadW;
+                                for (const ch of lineStr) {
+                                    if (/[A-Za-z]/.test(ch)) {
+                                        parts.push(renderLetterSlot(ch, curX, slotTopY, boxW, boxH, numH));
+                                        curX += boxW + slotGap;
+                                    } else if (ch === ' ') {
+                                        curX += boxW * 0.55;
+                                    } else {
+                                        parts.push(
+                                            `<text class="cg-punct" x="${round1(curX + punctW * 0.45)}" y="${round1(slotTopY + boxH * 0.55)}" dy=".35em" font-size="${Math.max(12, Math.min(20, round1(boxH * 0.55)))}" text-anchor="middle">${escapeHtml(ch)}</text>`
+                                        );
+                                        curX += punctW;
+                                    }
+                                }
+                            });
+
+                            curRowY += h + entryGap;
+                        });
                     });
                 } else {
-                    // ===== 2B. SECRET MESSAGE MODE (Word-Wrapped Lines) ==========
+                    // ===== 2B. SECRET MESSAGE MODE (Word-Wrapped Lines + Auto-Fit) ====
                     const words = String(messageText || '').trim().split(/\s+/).filter(Boolean);
-                    const boxW = isLandscape ? 36 : 34;
-                    const boxH = isLandscape ? 38 : 38;
-                    const numH = 18;
-                    const slotGap = 4;
-                    const spaceW = 18;
-                    const maxCharsPerLine = Math.max(10, Math.floor((usableW + slotGap) / (boxW + slotGap)));
+                    const baseBoxW = isLandscape ? 36 : 34;
+                    const baseBoxH = 38;
+                    const baseNumH = 17;
 
-                    // Wrap words into lines without breaking any word mid-line
-                    const lines = [];
-                    let curLine = [];
-                    let curLen = 0;
-                    for (const w of words) {
-                        const needed = curLine.length ? (w.length + 1) : w.length;
-                        if (curLine.length && curLen + needed > maxCharsPerLine) {
-                            lines.push(curLine);
-                            curLine = [w];
-                            curLen = w.length;
-                        } else {
-                            curLine.push(w);
-                            curLen += needed;
+                    const layoutMessageAtScale = (s) => {
+                        const boxW = round1(baseBoxW * s);
+                        const boxH = round1(baseBoxH * s);
+                        const numH = Math.max(10.5, round1(baseNumH * s));
+                        const slotGap = Math.max(2, round1(4 * s));
+                        const spaceW = Math.max(7, round1(16 * s));
+                        const punctW = Math.max(8, round1(13 * s));
+                        const rowGap = Math.max(6, round1(16 * s));
+
+                        const wordPixelWidth = (w) => {
+                            let width = 0;
+                            let prevLetter = false;
+                            for (const ch of w) {
+                                if (/[A-Za-z]/.test(ch)) {
+                                    width += (prevLetter ? slotGap : 0) + boxW;
+                                    prevLetter = true;
+                                } else {
+                                    width += (prevLetter ? slotGap * 0.4 : 0) + punctW;
+                                    prevLetter = false;
+                                }
+                            }
+                            return width;
+                        };
+
+                        const lines = [];
+                        let curLine = [];
+                        let curW = 0;
+                        let maxTokenOverflow = false;
+
+                        for (const w of words) {
+                            const wW = wordPixelWidth(w);
+                            if (wW > usableW) maxTokenOverflow = true;
+                            const needed = curLine.length ? (spaceW + wW) : wW;
+                            if (curLine.length && curW + needed > usableW) {
+                                lines.push(curLine);
+                                curLine = [w];
+                                curW = wW;
+                            } else {
+                                curLine.push(w);
+                                curW += needed;
+                            }
+                        }
+                        if (curLine.length) lines.push(curLine);
+
+                        const slotTotalH = boxH + numH;
+                        const totalBlockH = lines.length * slotTotalH + Math.max(0, lines.length - 1) * rowGap;
+                        return {
+                            boxW, boxH, numH, slotGap, spaceW, punctW, rowGap,
+                            lines, wordPixelWidth, slotTotalH, totalBlockH, maxTokenOverflow
+                        };
+                    };
+
+                    let msgLayout = layoutMessageAtScale(1);
+                    for (let s = 1.0; s >= 0.36; s = Math.round((s - 0.04) * 100) / 100) {
+                        const cand = layoutMessageAtScale(s);
+                        msgLayout = cand;
+                        if (!cand.maxTokenOverflow && cand.totalBlockH <= bodyH - 6) {
+                            break;
                         }
                     }
-                    if (curLine.length) lines.push(curLine);
 
-                    const rowStep = Math.min(92, Math.max(62, bodyH / Math.max(1, lines.length)));
-                    const totalBlockH = lines.length * rowStep;
-                    const startBlockY = bodyTopY + Math.max(0, (bodyH - totalBlockH) / 2);
+                    let { boxW, boxH, numH, slotGap, spaceW, punctW, rowGap, lines, wordPixelWidth, slotTotalH, totalBlockH } = msgLayout;
+                    // For short messages (1-4 lines), give comfortable breathing room between rows
+                    if (lines.length > 1 && lines.length <= 4 && totalBlockH < bodyH) {
+                        const extraPerGap = (bodyH - totalBlockH) * 0.25 / (lines.length - 1);
+                        rowGap = Math.min(30, round1(rowGap + extraPerGap));
+                        totalBlockH = lines.length * slotTotalH + (lines.length - 1) * rowGap;
+                    }
+                    const startBlockY = bodyTopY + Math.max(0, (bodyH - totalBlockH) * (lines.length <= 4 ? 0.35 : 0.45));
 
                     lines.forEach((lineWords, li) => {
-                        // Compute exact line pixel width to center nicely
                         let lineW = 0;
                         lineWords.forEach((w, wi) => {
                             if (wi > 0) lineW += spaceW;
-                            for (const ch of w) {
-                                lineW += /[A-Za-z]/.test(ch) ? (boxW + slotGap) : 14;
-                            }
-                            lineW -= slotGap;
+                            lineW += wordPixelWidth(w);
                         });
 
                         let curX = pad + Math.max(0, (usableW - lineW) / 2);
-                        const slotTopY = startBlockY + li * rowStep + (rowStep - (boxH + numH)) / 2;
+                        const slotTopY = startBlockY + li * (slotTotalH + rowGap);
 
                         lineWords.forEach((w, wi) => {
                             if (wi > 0) curX += spaceW;
+                            let prevLetter = false;
                             for (const ch of w) {
                                 if (/[A-Za-z]/.test(ch)) {
+                                    if (prevLetter) curX += slotGap;
                                     parts.push(renderLetterSlot(ch, curX, slotTopY, boxW, boxH, numH));
-                                    curX += boxW + slotGap;
+                                    curX += boxW;
+                                    prevLetter = true;
                                 } else {
+                                    if (prevLetter) curX += slotGap * 0.4;
                                     parts.push(
-                                        `<text class="cg-punct" x="${round1(curX + 6)}" y="${round1(slotTopY + boxH * 0.55)}" dy=".35em" font-size="22" text-anchor="middle">${escapeHtml(ch)}</text>`
+                                        `<text class="cg-punct" x="${round1(curX + punctW * 0.45)}" y="${round1(slotTopY + boxH * 0.55)}" dy=".35em" font-size="${Math.max(12, Math.min(22, round1(boxH * 0.58)))}" text-anchor="middle">${escapeHtml(ch)}</text>`
                                     );
-                                    curX += 14;
+                                    curX += punctW;
+                                    prevLetter = false;
                                 }
                             }
                         });
@@ -1792,7 +2011,11 @@ WATERMELON</textarea>
             function preparePrintVersion(asKey = false) {
                 applyPageOrientation();
                 const baseTitle = el.customTitle.value.trim() || 'Secret Code';
-                const baseSub = el.customSubtitle.value.trim() || 'Use the Number Cipher Key at the top to decode the puzzle!';
+                const rawSub = el.customSubtitle.value.trim();
+                let baseSub = rawSub || 'Use the Number Cipher Key at the top to decode the puzzle!';
+                if (!asKey && state.keyVisibility === 'none' && (!rawSub || /cipher key/i.test(rawSub))) {
+                    baseSub = 'Use the starter clues and letter patterns to crack the code — write letters in the Code Breaker grid!';
+                }
 
                 el.printArea.classList.toggle('print-answer-key', Boolean(asKey));
                 if (el.printHeading) el.printHeading.textContent = baseTitle;
@@ -2135,6 +2358,22 @@ WATERMELON</textarea>
             let printingAsKey = false;
             let skipNextBeforePrint = false;
 
+            async function waitForSvgImages(container, timeoutMs = 4000) {
+                if (!container) return;
+                const svgImgs = Array.from(container.querySelectorAll('svg image'));
+                if (!svgImgs.length) return;
+                await Promise.all(svgImgs.map((imgEl) => new Promise((resolve) => {
+                    const href = imgEl.getAttribute('href') || imgEl.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+                    if (!href || href.startsWith('data:')) return resolve();
+                    const probe = new Image();
+                    const timer = setTimeout(resolve, timeoutMs);
+                    const done = () => { clearTimeout(timer); resolve(); };
+                    probe.onload = done;
+                    probe.onerror = done;
+                    probe.src = href;
+                })));
+            }
+
             async function printHandout(asKey = false) {
                 const hasContent = state.mode === 'words' ? state.entries.length > 0 : Boolean(state.messageText.trim());
                 if (!hasContent) {
@@ -2148,6 +2387,7 @@ WATERMELON</textarea>
                 if (window.KlassKitMediaInput?.waitForImages) {
                     await window.KlassKitMediaInput.waitForImages(el.printArea);
                 }
+                await waitForSvgImages(el.printArea);
                 skipNextBeforePrint = true;
                 window.print();
             }

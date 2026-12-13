@@ -11,33 +11,7 @@
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
     <!-- Apply the saved theme before first paint (syncs with KlassKit Hub) -->
-    <script>
-        (function () {
-            function readTheme(key) {
-                try {
-                    var raw = localStorage.getItem(key);
-                    if (raw == null) return null;
-                    try { return JSON.parse(raw); } catch (e) { return raw; }
-                } catch (e) { return null; }
-            }
-            function syncTheme() {
-                var toolTheme = readTheme('theme_interview-maker') || readTheme('klasskit-theme');
-                var hubTheme = readTheme('theme_hub');
-                var isDark = toolTheme
-                    ? toolTheme === 'dark'
-                    : hubTheme
-                        ? hubTheme === 'dark'
-                        : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                document.documentElement.classList.toggle('dark', isDark);
-            }
-            syncTheme();
-            window.addEventListener('storage', function (e) {
-                if (e.key === 'theme_hub' || e.key === 'theme_interview-maker' || e.key === 'klasskit-theme') {
-                    syncTheme();
-                }
-            });
-        })();
-    </script>
+    <script src="../../../js/theme-init.js" data-migrate-theme="theme_interview-maker"></script>
 
     <!-- Supabase Auth & Cloud Persistence -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -641,7 +615,7 @@
                 max-width: 210mm !important;
                 min-height: 295mm !important;
                 margin: 0 auto !important;
-                padding: 14mm !important;
+                padding: 10mm 12mm !important;
                 box-sizing: border-box !important;
                 border: none !important;
                 border-radius: 0 !important;
@@ -655,6 +629,13 @@
                 max-width: 297mm !important;
                 min-height: 208mm !important;
             }
+
+            table { margin-top: 10px !important; }
+            th, td { padding: 7px 9px !important; font-size: 0.96rem !important; }
+            tbody td { height: calc(var(--row-height, 52px) * 0.78) !important; }
+            .lang-box { padding: 8px 12px !important; }
+            .report-box { margin-top: 12px !important; padding-top: 8px !important; }
+            .ruled-line { height: 28px !important; }
 
             th, td.num-col, tr.example-row td, td.example-first::after, .lang-box, .lang-tag {
                 -webkit-print-color-adjust: exact;
@@ -678,31 +659,31 @@
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="flex flex-col md:flex-row min-h-screen text-brand-dark dark:text-white font-body transition-colors duration-300">
+<body class="flex flex-col md:flex-row min-h-screen bg-canvas text-ink font-body transition-colors duration-300">
 
     <!-- SIDEBAR CONTROLS (matches Card Maker) -->
     <aside id="sidebar" class="sidebar glass-panel no-print flex flex-col p-4 sm:p-5">
 
         <!-- Header -->
-        <div class="mb-4 border-b-2 border-slate-100 dark:border-slate-700 pb-4 flex items-center justify-between gap-2">
+        <div class="mb-4 border-b-2 border-line-muted pb-4 flex items-center justify-between gap-2">
             <div>
-                <h1 class="text-2xl sm:text-3xl font-heading text-brand-dark dark:text-white tracking-tight leading-none">
-                    INTERVIEW<span class="text-brand-blue">MAKER</span>
+                <h1 class="text-2xl sm:text-3xl font-heading text-ink tracking-tight leading-none">
+                    INTERVIEW<span class="text-blue-ink">MAKER</span>
                 </h1>
                 <div class="flex items-center gap-2 mt-2">
-                    <span class="px-2 py-0.5 rounded bg-brand-dark text-white text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
-                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Edition</span>
+                    <span class="px-2 py-0.5 rounded bg-blue text-on-blue text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
+                    <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Edition</span>
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
                 <button id="help-btn" type="button" title="How to Use Interview Maker" aria-label="How to use"
-                    class="bg-white dark:bg-slate-800 text-brand-orange p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm hover:-translate-y-1 transition-all">
+                    class="bg-card text-orange-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-1 transition-all">
                     <i data-lucide="help-circle" class="w-4 h-4"></i>
                 </button>
                 <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode"
-                    class="bg-white dark:bg-slate-800 text-brand-dark dark:text-white p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm hover:-translate-y-1 transition-all group">
+                    class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-1 transition-all group">
                     <i data-lucide="moon" class="w-4 h-4 dark:hidden group-hover:rotate-12 transition-transform"></i>
-                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block group-hover:rotate-90 transition-transform"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink group-hover:rotate-90 transition-transform"></i>
                 </button>
             </div>
         </div>
@@ -717,88 +698,88 @@
             <section>
                 <div class="flex items-center justify-between mb-2">
                     <label class="section-label mb-0">Table &amp; Rows</label>
-                    <span id="table-counter" aria-live="polite" class="text-[10px] font-bold text-brand-blue"></span>
+                    <span id="table-counter" aria-live="polite" class="text-[10px] font-bold text-blue-ink"></span>
                 </div>
                 <div class="grid grid-cols-2 gap-2 mb-3">
                     <button id="add-col-btn" type="button"
-                        class="btn-chunky col-span-2 bg-brand-blue text-white py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                        class="btn-chunky col-span-2 bg-blue text-on-blue py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
                         <i data-lucide="columns-2" class="w-4 h-4"></i> Add Column
                     </button>
                     <button id="add-row-btn" type="button"
-                        class="btn-chunky bg-white dark:bg-slate-700 py-2 rounded-xl text-xs flex items-center justify-center gap-1 dark:text-white">
+                        class="btn-chunky bg-surface-muted py-2 rounded-xl text-xs flex items-center justify-center gap-1 text-ink">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i> +1 Row
                     </button>
                     <button id="add-5-rows-btn" type="button"
-                        class="btn-chunky bg-white dark:bg-slate-700 py-2 rounded-xl text-xs flex items-center justify-center gap-1 dark:text-white">
+                        class="btn-chunky bg-surface-muted py-2 rounded-xl text-xs flex items-center justify-center gap-1 text-ink">
                         <i data-lucide="rows-3" class="w-3.5 h-3.5"></i> +5 Rows
                     </button>
                     <button id="remove-row-btn" type="button"
-                        class="btn-chunky col-span-2 bg-white dark:bg-slate-700 py-2 rounded-xl text-xs flex items-center justify-center gap-1 dark:text-white">
-                        <i data-lucide="minus" class="w-3.5 h-3.5 text-brand-pink"></i> Remove Last Row
+                        class="btn-chunky col-span-2 bg-surface-muted py-2 rounded-xl text-xs flex items-center justify-center gap-1 text-ink">
+                        <i data-lucide="minus" class="w-3.5 h-3.5 text-pink-ink"></i> Remove Last Row
                     </button>
                 </div>
-                <p id="col-hint" class="hidden text-[11px] font-bold text-brand-pink mb-2">8 columns is the maximum that fits on A4.</p>
+                <p id="col-hint" class="hidden text-[11px] font-bold text-pink-ink mb-2">8 columns is the maximum that fits on A4.</p>
 
                 <div class="space-y-2 mb-4">
                     <label class="toggle-row">
-                        <span class="text-xs font-bold text-brand-dark dark:text-white">Row 1 as Example</span>
+                        <span class="text-xs font-bold text-ink">Row 1 as Example</span>
                         <input type="checkbox" id="toggle-example" class="switch">
                     </label>
                     <label class="toggle-row">
-                        <span class="text-xs font-bold text-brand-dark dark:text-white">Auto-number Rows</span>
+                        <span class="text-xs font-bold text-ink">Auto-number Rows</span>
                         <input type="checkbox" id="toggle-number" class="switch">
                     </label>
                 </div>
 
                 <div>
                     <div class="flex justify-between items-center mb-1">
-                        <span class="text-xs font-bold text-brand-dark dark:text-white">Handwriting Space</span>
-                        <output id="spacing-display" for="spacing-slider" class="text-[11px] font-bold text-brand-blue uppercase">Medium</output>
+                        <span class="text-xs font-bold text-ink">Handwriting Space</span>
+                        <output id="spacing-display" for="spacing-slider" class="text-[11px] font-bold text-blue-ink uppercase">Medium</output>
                     </div>
                     <input type="range" id="spacing-slider" class="chunky-range" min="40" max="150" step="10" value="60">
                 </div>
             </section>
 
             <!-- Scaffolding & Sections -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-2">
+            <section class="border-t-2 border-line-muted pt-4 space-y-2">
                 <label class="section-label">Scaffolding</label>
                 <label class="toggle-row">
-                    <span class="text-xs font-bold text-brand-dark dark:text-white">Target Language Box</span>
+                    <span class="text-xs font-bold text-ink">Target Language Box</span>
                     <input type="checkbox" id="toggle-prompts" class="switch">
                 </label>
                 <label class="toggle-row">
-                    <span class="text-xs font-bold text-brand-dark dark:text-white">Report-Back Writing</span>
+                    <span class="text-xs font-bold text-ink">Report-Back Writing</span>
                     <input type="checkbox" id="toggle-report" class="switch">
                 </label>
                 <div id="report-lines-wrap" class="hidden animate-slide-down pt-2">
                     <div class="flex justify-between items-center mb-1">
-                        <span class="text-xs font-bold text-brand-dark dark:text-white">Ruled Lines</span>
-                        <output id="report-lines-display" for="report-lines-slider" class="text-[11px] font-bold text-brand-blue uppercase">4 lines</output>
+                        <span class="text-xs font-bold text-ink">Ruled Lines</span>
+                        <output id="report-lines-display" for="report-lines-slider" class="text-[11px] font-bold text-blue-ink uppercase">4 lines</output>
                     </div>
                     <input type="range" id="report-lines-slider" class="chunky-range" min="2" max="8" step="1" value="4">
                 </div>
             </section>
 
             <!-- Starter Templates -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4">
+            <section class="border-t-2 border-line-muted pt-4">
                 <label class="section-label">Starter Templates</label>
-                <button id="bulk-import-btn" type="button" class="btn-chunky w-full bg-brand-orange text-brand-dark py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 mb-3">
+                <button id="bulk-import-btn" type="button" class="btn-chunky w-full bg-orange text-on-orange py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 mb-3">
                     <i data-lucide="file-up" class="w-4 h-4"></i> Bulk Import Questions / Table
                 </button>
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="button" data-template="fsw" class="tpl-btn"><i data-lucide="search" class="w-3.5 h-3.5 shrink-0 text-pink"></i><span class="truncate">Find Someone Who</span></button>
-                    <button type="button" data-template="survey" class="tpl-btn"><i data-lucide="clipboard-list" class="w-3.5 h-3.5 shrink-0 text-blue"></i><span class="truncate">Class Survey</span></button>
-                    <button type="button" data-template="getknow" class="tpl-btn"><i data-lucide="smile" class="w-3.5 h-3.5 shrink-0 text-green"></i><span class="truncate">Get to Know You</span></button>
-                    <button type="button" data-template="pastweekend" class="tpl-btn"><i data-lucide="history" class="w-3.5 h-3.5 shrink-0 text-orange"></i><span class="truncate">Past Weekend</span></button>
-                    <button type="button" data-template="weekend" class="tpl-btn"><i data-lucide="calendar-days" class="w-3.5 h-3.5 shrink-0 text-blue"></i><span class="truncate">Weekend Plans</span></button>
-                    <button type="button" data-template="landmark" class="tpl-btn"><i data-lucide="landmark" class="w-3.5 h-3.5 shrink-0 text-pink"></i><span class="truncate">Landmark Interview</span></button>
-                    <button type="button" data-template="book" class="tpl-btn"><i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0 text-orange"></i><span class="truncate">Book Review</span></button>
-                    <button type="button" id="new-blank-btn" class="tpl-btn"><i data-lucide="file-plus" class="w-3.5 h-3.5 shrink-0 text-slate-500"></i><span class="truncate">Blank Sheet</span></button>
+                    <button type="button" data-template="fsw" class="tpl-btn"><i data-lucide="search" class="w-3.5 h-3.5 shrink-0 text-pink-ink"></i><span class="truncate">Find Someone Who</span></button>
+                    <button type="button" data-template="survey" class="tpl-btn"><i data-lucide="clipboard-list" class="w-3.5 h-3.5 shrink-0 text-blue-ink"></i><span class="truncate">Class Survey</span></button>
+                    <button type="button" data-template="getknow" class="tpl-btn"><i data-lucide="smile" class="w-3.5 h-3.5 shrink-0 text-green-ink"></i><span class="truncate">Get to Know You</span></button>
+                    <button type="button" data-template="pastweekend" class="tpl-btn"><i data-lucide="history" class="w-3.5 h-3.5 shrink-0 text-orange-ink"></i><span class="truncate">Past Weekend</span></button>
+                    <button type="button" data-template="weekend" class="tpl-btn"><i data-lucide="calendar-days" class="w-3.5 h-3.5 shrink-0 text-blue-ink"></i><span class="truncate">Weekend Plans</span></button>
+                    <button type="button" data-template="landmark" class="tpl-btn"><i data-lucide="landmark" class="w-3.5 h-3.5 shrink-0 text-pink-ink"></i><span class="truncate">Landmark Interview</span></button>
+                    <button type="button" data-template="book" class="tpl-btn"><i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0 text-orange-ink"></i><span class="truncate">Book Review</span></button>
+                    <button type="button" id="new-blank-btn" class="tpl-btn"><i data-lucide="file-plus" class="w-3.5 h-3.5 shrink-0 text-ink-muted"></i><span class="truncate">Blank Sheet</span></button>
                 </div>
             </section>
 
             <!-- Page Setup -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4">
+            <section class="border-t-2 border-line-muted pt-4">
                 <label class="section-label">Page Orientation</label>
                 <div class="flex gap-2">
                     <label class="seg flex-1"><input type="radio" name="page-orient" value="portrait" checked><span>Portrait</span></label>
@@ -806,29 +787,29 @@
                 </div>
             </section>
 
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4">
+            <section class="border-t-2 border-line-muted pt-4">
                 <button id="reset-btn" type="button"
-                    class="btn-chunky w-full bg-white dark:bg-slate-700 py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 dark:text-white">
+                    class="btn-chunky w-full bg-surface-muted py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 text-ink">
                     <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> RESET TO EXAMPLE
                 </button>
             </section>
         </div>
 
         <!-- Sticky Footer -->
-        <div class="mt-4 space-y-2 pt-4 border-t-2 border-brand-dark dark:border-slate-700">
+        <div class="mt-4 space-y-2 pt-4 border-t-2 border-line">
             <button id="print-btn" type="button"
-                class="btn-chunky w-full bg-brand-green py-3 rounded-xl text-sm flex items-center justify-center gap-2 text-brand-dark">
+                class="btn-chunky w-full bg-green py-3 rounded-xl text-sm flex items-center justify-center gap-2 text-on-green">
                 <i data-lucide="printer" class="w-4 h-4"></i> PRINT HANDOUT
             </button>
         </div>
     </aside>
 
     <!-- FLOATING ZOOM BAR (matches Card Maker) -->
-    <div id="zoom-bar" class="no-print fixed bottom-4 right-4 z-[60] flex items-center gap-1 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-[3px] border-brand-dark dark:border-slate-500 rounded-2xl p-1 shadow-neo dark:shadow-[4px_4px_0px_0px_#000000]">
-        <button onclick="setPreviewZoom(0.5)" id="zoom-0.5" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">50%</button>
-        <button onclick="setPreviewZoom(0.75)" id="zoom-0.75" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">75%</button>
-        <button onclick="setPreviewZoom(1)" id="zoom-1" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-brand-blue text-white transition-colors">100%</button>
-        <button onclick="setPreviewZoom('fit')" id="zoom-fit" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Fit page to screen">FIT</button>
+    <div id="zoom-bar" class="no-print fixed bottom-4 right-4 z-[60] flex items-center gap-1 bg-card/90 backdrop-blur-md border-[3px] border-line rounded-2xl p-1 shadow-hard">
+        <button onclick="setPreviewZoom(0.5)" id="zoom-0.5" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">50%</button>
+        <button onclick="setPreviewZoom(0.75)" id="zoom-0.75" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">75%</button>
+        <button onclick="setPreviewZoom(1)" id="zoom-1" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-blue text-on-blue transition-colors">100%</button>
+        <button onclick="setPreviewZoom('fit')" id="zoom-fit" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors" title="Fit page to screen">FIT</button>
     </div>
 
     <!-- MAIN WORKSPACE (matches Card Maker .preview-area) -->
@@ -836,10 +817,10 @@
         <div class="page-wrapper mt-6">
             <!-- Page Header Controls (matches Card Maker) -->
             <div class="absolute -top-9 left-0 w-full flex justify-between items-end no-print pb-2 gap-2">
-                <div class="font-heading font-bold text-slate-400 text-sm uppercase tracking-widest flex items-center gap-2">
+                <div class="font-heading font-bold text-ink-muted text-sm uppercase tracking-widest flex items-center gap-2">
                     <span>Live Editable A4 Sheet</span>
                 </div>
-                <span id="toolbar-counter" class="px-3 py-1 rounded-lg bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 text-[11px] font-heading font-bold text-brand-dark dark:text-white shadow-neo-sm"></span>
+                <span id="toolbar-counter" class="px-3 py-1 rounded-lg bg-card border-2 border-line text-[11px] font-heading font-bold text-ink shadow-hard-sm"></span>
             </div>
 
             <!-- The editable paper -->
@@ -914,26 +895,26 @@
     </main>
 
     <!-- HOW TO USE / HELP MODAL -->
-    <div id="helpModal" class="no-print hidden fixed inset-0 bg-dark/60 glass z-[500] items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="help-title">
-        <div class="bg-white/95 dark:bg-slate-800/95 glass w-full max-w-lg rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-orange/15 flex items-center justify-between gap-3">
+    <div id="helpModal" class="no-print hidden fixed inset-0 bg-oled/65 glass z-[500] items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <div class="bg-card/95 glass w-full max-w-lg rounded-[2rem] border-4 border-line shadow-hard-lg animate-pop-in overflow-hidden">
+            <div class="p-5 border-b-4 border-line bg-orange/15 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0 -rotate-2">
-                        <i data-lucide="lightbulb" class="w-6 h-6 text-dark"></i>
+                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-line shadow-hard-sm shrink-0 -rotate-2">
+                        <i data-lucide="lightbulb" class="w-6 h-6 text-on-orange"></i>
                     </div>
                     <div>
-                        <h3 id="help-title" class="text-xl font-heading font-bold text-dark dark:text-white uppercase leading-tight">How to Use Interview Maker</h3>
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Build a handout, then run a class mingle</p>
+                        <h3 id="help-title" class="text-xl font-heading font-bold text-ink uppercase leading-tight">How to Use Interview Maker</h3>
+                        <p class="text-xs font-semibold text-ink-muted">Build a handout, then run a class mingle</p>
                     </div>
                 </div>
-                <button id="help-close-btn" type="button" aria-label="Close help" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center">
+                <button id="help-close-btn" type="button" aria-label="Close help" class="btn-chunky w-9 h-9 rounded-xl bg-surface-muted text-ink flex items-center justify-center">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <div class="p-6 space-y-4 text-sm font-semibold text-slate-600 dark:text-slate-300 max-h-[70vh] overflow-y-auto custom-scrollbar">
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
-                        <i data-lucide="pen-line" class="w-4 h-4 text-blue"></i> 1. Build the Handout
+            <div class="p-6 space-y-4 text-sm font-semibold text-ink-muted max-h-[70vh] overflow-y-auto custom-scrollbar">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
+                        <i data-lucide="pen-line" class="w-4 h-4 text-blue-ink"></i> 1. Build the Handout
                     </h4>
                     <ul class="text-xs leading-relaxed list-disc pl-4 space-y-1">
                         <li>Start from a <b>Starter Template</b> or a Blank Sheet.</li>
@@ -943,9 +924,9 @@
                         <li>Choose the handwriting space, then <b>Print</b>. All editing controls disappear from the printout.</li>
                     </ul>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
-                        <i data-lucide="users" class="w-4 h-4 text-green"></i> 2. Run the Mingle / Survey
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
+                        <i data-lucide="users" class="w-4 h-4 text-green-ink"></i> 2. Run the Mingle / Survey
                     </h4>
                     <ol class="text-xs leading-relaxed list-decimal pl-4 space-y-1">
                         <li><b>Model:</b> act out the example row with a confident student.</li>
@@ -954,9 +935,9 @@
                         <li><b>Report back:</b> students share findings out loud ("Sarah's favourite food is…") or complete the Report-Back writing.</li>
                     </ol>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
-                        <i data-lucide="sparkles" class="w-4 h-4 text-pink"></i> Tips
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-pink-ink"></i> Tips
                     </h4>
                     <ul class="text-xs leading-relaxed list-disc pl-4 space-y-1">
                         <li><b>Find Someone Who:</b> students may write each classmate's name only once, so they have to keep moving.</li>
@@ -966,7 +947,7 @@
                     </ul>
                 </div>
                 <div class="flex justify-end pt-1">
-                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It!</button>
+                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-on-green">Got It!</button>
                 </div>
             </div>
         </div>
@@ -1167,10 +1148,10 @@
                 if (!container) return;
                 const toast = document.createElement('div');
                 const colors = {
-                    success: 'bg-green text-dark border-dark',
-                    error: 'bg-pink text-white border-dark',
-                    info: 'bg-blue text-white border-dark',
-                    warning: 'bg-orange text-dark border-dark',
+                    success: 'bg-green text-on-green border-line',
+                    error: 'bg-pink text-on-pink border-line',
+                    info: 'bg-blue text-on-blue border-line',
+                    warning: 'bg-orange text-on-orange border-line',
                 };
                 const iconNames = {
                     success: 'check-circle',
@@ -1930,10 +1911,9 @@ Maya (e.g.) | ...plays a musical instrument | Guitar (4 years)
                     const btn = $(`zoom-${k}`);
                     if (!btn) return;
                     const active = currentZoomMode === k;
-                    btn.classList.toggle('bg-brand-blue', active);
-                    btn.classList.toggle('text-white', active);
-                    btn.classList.toggle('text-slate-600', !active);
-                    btn.classList.toggle('dark:text-slate-300', !active);
+                    btn.classList.toggle('bg-blue', active);
+                    btn.classList.toggle('text-on-blue', active);
+                    btn.classList.toggle('text-ink-muted', !active);
                 });
             }
 

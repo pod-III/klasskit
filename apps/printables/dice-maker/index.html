@@ -10,42 +10,8 @@
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <!-- Apply saved theme before first paint (syncs with KlassKit Hub) -->
-    <script>
-        (function () {
-            function readTheme(key) {
-                try {
-                    var raw = localStorage.getItem(key);
-                    if (raw == null) return null;
-                    try { return JSON.parse(raw); } catch (e) { return raw; }
-                } catch (e) { return null; }
-            }
-            function syncTheme(changedKey) {
-                var isDark;
-                if (changedKey === 'theme_hub') {
-                    var hubVal = readTheme('theme_hub');
-                    isDark = hubVal ? hubVal === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                } else {
-                    var toolTheme = readTheme('theme_dice-maker') || readTheme('klasskit-theme');
-                    var hubTheme = readTheme('theme_hub');
-                    isDark = toolTheme
-                        ? toolTheme === 'dark'
-                        : hubTheme
-                            ? hubTheme === 'dark'
-                            : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                }
-                document.documentElement.classList.toggle('dark', isDark);
-                var btn = document.getElementById('theme-btn');
-                if (btn) btn.setAttribute('aria-pressed', String(isDark));
-            }
-            syncTheme();
-            window.addEventListener('storage', function (e) {
-                if (e.key === 'theme_hub' || e.key === 'theme_dice-maker' || e.key === 'klasskit-theme') {
-                    syncTheme(e.key);
-                }
-            });
-        })();
-    </script>
+    <!-- Apply saved theme & Hub color theme before first paint -->
+    <script src="../../../js/theme-init.js" data-migrate-theme="theme_dice-maker"></script>
 
     <!-- Supabase Auth & Cloud Persistence -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -70,56 +36,28 @@
 
     <style>
         :root {
-            --color-pink: #ff4785;
-            --color-orange: #ff7e33;
-            --color-green: #00d063;
-            --color-blue: #1ea7fd;
-            --color-dark: #1e293b;
-            --color-chalk: #f8fafc;
-            --border-primary: #1e293b;
-            --shadow-color: #1e293b;
-            --line: #1e293b;
-            --ink: #1e293b;
-            --surface: #ffffff;
-            --shadow: #1e293b;
-            --shadow-hard-sm: 2px 2px 0px 0px var(--border-primary);
-            --shadow-hard-md: 4px 4px 0px 0px var(--border-primary);
-            --shadow-hard-lg: 8px 8px 0px 0px var(--border-primary);
-        }
-
-        .dark {
-            --border-primary: #64748b;
-            --shadow-color: #000000;
-            --line: #64748b;
-            --ink: #f8fafc;
-            --surface: #1e293b;
-            --shadow: #000000;
-            --shadow-hard-sm: 2px 2px 0px 0px #000000;
-            --shadow-hard-md: 4px 4px 0px 0px #000000;
-            --shadow-hard-lg: 8px 8px 0px 0px #000000;
+            --line: var(--border-primary);
+            --ink: var(--text-primary);
+            --surface: var(--surface-card);
+            --shadow: var(--shadow-ink);
         }
 
         body {
             font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: var(--color-chalk);
-            color: var(--color-dark);
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
             -webkit-tap-highlight-color: transparent;
             user-select: none;
-        }
-
-        .dark body {
-            background-color: #020617;
-            color: #ffffff;
         }
 
         @media screen {
             .hidden { display: none !important; }
         }
 
-        /* Sidebar & Preview Area (matches Card Maker) */
+        /* Sidebar & Preview Area */
         .sidebar {
             width: 100%;
-            background: rgba(255, 255, 255, 0.85);
+            background: rgb(var(--surface-card-rgb) / 0.92);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border-bottom: 4px solid var(--border-primary);
@@ -159,15 +97,11 @@
             .hidden-panel-mobile { display: none !important; }
         }
 
-        .dark .sidebar {
-            background: rgba(30, 41, 59, 0.85);
-        }
-
         .preview-area {
-            background-color: #f8fafc;
+            background-color: var(--bg-canvas);
             background-image:
-                linear-gradient(rgba(30, 41, 59, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(30, 41, 59, 0.05) 1px, transparent 1px);
+                linear-gradient(rgb(var(--border-primary-rgb, 30 41 59) / 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgb(var(--border-primary-rgb, 30 41 59) / 0.06) 1px, transparent 1px);
             background-size: 20px 20px;
             flex: 1;
             min-width: 0;
@@ -181,17 +115,10 @@
             position: relative;
         }
 
-        .dark .preview-area {
-            background-color: #020617;
-            background-image:
-                linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-        }
-
         .section-label {
             font-size: 11px;
             font-weight: 700;
-            color: #94a3b8;
+            color: var(--text-secondary);
             text-transform: uppercase;
             letter-spacing: 0.1em;
             margin-bottom: 0.5rem;
@@ -220,10 +147,7 @@
         }
         .btn-chunky:hover:not(:disabled) {
             transform: translateY(-2px);
-            box-shadow: 6px 6px 0px 0px var(--border-primary);
-        }
-        .dark .btn-chunky:hover:not(:disabled) {
-            box-shadow: 6px 6px 0px 0px #000000;
+            box-shadow: 6px 6px 0px 0px var(--shadow-color);
         }
         .btn-chunky:active:not(:disabled) {
             transform: translate(4px, 4px);
@@ -430,7 +354,7 @@
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="opacity-0 transition-opacity duration-200 flex flex-col md:flex-row min-h-screen md:h-screen md:overflow-hidden text-brand-dark dark:text-white">
+<body class="opacity-0 transition-opacity duration-200 flex flex-col md:flex-row min-h-screen md:h-screen md:overflow-hidden bg-canvas text-ink">
 
     <!-- Toast Container -->
     <div id="toast-container" class="no-print print:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[600] flex flex-col gap-2 pointer-events-none"></div>
@@ -439,29 +363,29 @@
     <aside id="sidebar" class="sidebar glass-panel no-print flex flex-col p-4 sm:p-5">
 
         <!-- Header -->
-        <div class="mb-4 border-b-2 border-slate-100 dark:border-slate-700 pb-4 flex items-center justify-between gap-2 shrink-0">
+        <div class="mb-4 border-b-2 border-line-muted pb-4 flex items-center justify-between gap-2 shrink-0">
             <div>
-                <h1 class="text-3xl font-heading text-brand-dark dark:text-white tracking-tight leading-none">
-                    DICE<span class="text-brand-blue">MAKER</span>
+                <h1 class="text-3xl font-heading text-ink tracking-tight leading-none">
+                    DICE<span class="text-blue-ink">MAKER</span>
                 </h1>
                 <div class="flex items-center gap-2 mt-2">
-                    <span class="px-2 py-0.5 rounded bg-brand-dark text-white text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
-                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Edition</span>
+                    <span class="px-2 py-0.5 rounded bg-blue text-on-blue text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
+                    <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Edition</span>
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-                <button id="sound-btn" type="button" title="Toggle Sound Effects" aria-pressed="true" class="bg-white dark:bg-slate-800 text-brand-dark dark:text-white p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm hover:-translate-y-0.5 transition-all">
+                <button id="sound-btn" type="button" title="Toggle Sound Effects" aria-pressed="true" class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
                     <span id="sound-icon-on" class="inline-flex"><i data-lucide="volume-2" class="w-4 h-4"></i></span>
-                    <span id="sound-icon-off" class="hidden inline-flex"><i data-lucide="volume-x" class="w-4 h-4 text-slate-400"></i></span>
+                    <span id="sound-icon-off" class="hidden inline-flex"><i data-lucide="volume-x" class="w-4 h-4 text-ink-muted"></i></span>
                 </button>
-                <button id="help-btn" type="button" title="How to Cut, Fold &amp; Use" class="bg-brand-orange/20 text-brand-orange p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm hover:-translate-y-0.5 transition-all">
+                <button id="help-btn" type="button" title="How to Cut, Fold &amp; Use" class="bg-orange/20 text-orange-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
                     <i data-lucide="help-circle" class="w-4 h-4"></i>
                 </button>
-                <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode" class="bg-white dark:bg-slate-800 text-brand-dark dark:text-white p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm hover:-translate-y-0.5 transition-all group focus:outline-none">
+                <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode" class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all group focus:outline-none">
                     <i data-lucide="moon" class="w-4 h-4 dark:hidden group-hover:rotate-12 transition-transform"></i>
-                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange group-hover:rotate-90 transition-transform"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink group-hover:rotate-90 transition-transform"></i>
                 </button>
-                <button id="mobile-close-panel" type="button" title="Hide Sidebar" class="md:hidden bg-brand-pink/20 text-brand-pink p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm">
+                <button id="mobile-close-panel" type="button" title="Hide Sidebar" class="md:hidden bg-pink/20 text-pink-ink p-2 rounded-full border-2 border-line shadow-hard-sm">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -477,7 +401,7 @@
             <section class="space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <label class="section-label mb-0">Dice Per Page</label>
-                    <span id="layout-pill" class="px-2 py-0.5 rounded bg-brand-blue/15 text-brand-blue border border-brand-blue/40 text-[10px] font-extrabold uppercase">1 Jumbo</span>
+                    <span id="layout-pill" class="px-2 py-0.5 rounded bg-blue/15 text-blue-ink border border-blue/40 text-[10px] font-extrabold uppercase">1 Jumbo</span>
                 </div>
                 <div class="grid grid-cols-3 gap-1.5">
                     <label class="seg" title="1 Jumbo Die (~58mm cube)"><input type="radio" name="sheet-layout" value="1" checked><span>1 Jumbo</span></label>
@@ -492,81 +416,81 @@
                         <label class="seg"><input type="radio" name="pair-mode" value="ab"><span>Die A + Die B</span></label>
                     </div>
                     <div id="ab-tabs" class="hidden grid grid-cols-2 gap-1.5">
-                        <button type="button" data-edit-die="A" class="ab-tab-btn py-1.5 rounded-lg border-2 border-dark bg-pink text-white text-xs font-heading font-bold shadow-hard-sm">Editing Die A</button>
-                        <button type="button" data-edit-die="B" class="ab-tab-btn py-1.5 rounded-lg border-2 border-dark bg-white dark:bg-slate-800 text-dark dark:text-white text-xs font-heading font-bold">Editing Die B</button>
+                        <button type="button" data-edit-die="A" class="ab-tab-btn py-1.5 rounded-lg border-2 border-line bg-pink text-on-pink text-xs font-heading font-bold shadow-hard-sm">Editing Die A</button>
+                        <button type="button" data-edit-die="B" class="ab-tab-btn py-1.5 rounded-lg border-2 border-line bg-card text-ink text-xs font-heading font-bold">Editing Die B</button>
                     </div>
                 </div>
             </section>
 
             <!-- Quick Presets -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4">
+            <section class="border-t-2 border-line-muted pt-4">
                 <label class="section-label">Quick Presets</label>
                 <div class="flex gap-1.5 flex-wrap">
-                    <button type="button" data-preset="wh" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">❓ WH-Questions</button>
-                    <button type="button" data-preset="story" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">📖 Story Dice</button>
-                    <button type="button" data-preset="grammar_pair" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">🕰️ A+B Grammar</button>
-                    <button type="button" data-preset="actions" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">🏃 Actions</button>
-                    <button type="button" data-preset="classic" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">🎲 1–6 Pips</button>
-                    <button type="button" data-preset="blank" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">✏️ Blank DIY</button>
+                    <button type="button" data-preset="wh" class="preset-btn px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">❓ WH-Questions</button>
+                    <button type="button" data-preset="story" class="preset-btn px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">📖 Story Dice</button>
+                    <button type="button" data-preset="grammar_pair" class="preset-btn px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">🕰️ A+B Grammar</button>
+                    <button type="button" data-preset="actions" class="preset-btn px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">🏃 Actions</button>
+                    <button type="button" data-preset="classic" class="preset-btn px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">🎲 1–6 Pips</button>
+                    <button type="button" data-preset="blank" class="preset-btn px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">✏️ Blank DIY</button>
                 </div>
             </section>
 
             <!-- 6 Faces Editor -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-2.5">
+            <section class="border-t-2 border-line-muted pt-4 space-y-2.5">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                    <label class="section-label mb-0">6 Cube Faces <span id="editing-die-label" class="text-brand-pink"></span></label>
-                    <button id="clear-faces-btn" type="button" class="text-[11px] font-extrabold text-brand-pink hover:underline">Clear</button>
+                    <label class="section-label mb-0">6 Cube Faces <span id="editing-die-label" class="text-pink-ink"></span></label>
+                    <button id="clear-faces-btn" type="button" class="text-[11px] font-extrabold text-pink-ink hover:underline">Clear</button>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                    <button id="bulk-images-btn" type="button" class="btn-chunky bg-white dark:bg-slate-700 py-2 rounded-xl text-xs flex items-center justify-center gap-1 dark:text-white" title="Upload 1–6 images for active die (or 7–12 for Die A + B)">
-                        <i data-lucide="images" class="w-3.5 h-3.5 text-brand-blue"></i> Bulk Images
+                    <button id="bulk-images-btn" type="button" class="btn-chunky bg-surface-muted py-2 rounded-xl text-xs flex items-center justify-center gap-1 text-ink" title="Upload 1–6 images for active die (or 7–12 for Die A + B)">
+                        <i data-lucide="images" class="w-3.5 h-3.5 text-blue-ink"></i> Bulk Images
                     </button>
-                    <button id="bulk-import-btn" type="button" class="btn-chunky bg-white dark:bg-slate-700 py-2 rounded-xl text-xs flex items-center justify-center gap-1 dark:text-white">
-                        <i data-lucide="file-up" class="w-3.5 h-3.5 text-brand-orange"></i> Bulk Text
+                    <button id="bulk-import-btn" type="button" class="btn-chunky bg-surface-muted py-2 rounded-xl text-xs flex items-center justify-center gap-1 text-ink">
+                        <i data-lucide="file-up" class="w-3.5 h-3.5 text-orange-ink"></i> Bulk Text
                     </button>
                 </div>
-                <p class="text-[10px] font-bold text-slate-400">Add an emoji, custom uploaded image (or drop on row), label, and color.</p>
+                <p class="text-[10px] font-bold text-ink-muted">Add an emoji, custom uploaded image (or drop on row), label, and color.</p>
                 <input type="file" id="single-face-image-input" accept="image/*" class="hidden">
                 <input type="file" id="bulk-dice-images-input" accept="image/*" multiple class="hidden">
                 <div id="faces-editor-list" class="space-y-2"></div>
             </section>
 
             <!-- Color Palette & Typography -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-3">
+            <section class="border-t-2 border-line-muted pt-4 space-y-3">
                 <label class="section-label">Style &amp; Layout</label>
                 <div class="grid grid-cols-3 gap-1.5">
-                    <button type="button" data-palette="vibrant" class="palette-btn py-1.5 px-2 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl text-[10px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 transition-transform">🌈 Vibrant</button>
-                    <button type="button" data-palette="pastel" class="palette-btn py-1.5 px-2 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl text-[10px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 transition-transform">🍬 Pastel</button>
-                    <button type="button" data-palette="bw" class="palette-btn py-1.5 px-2 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl text-[10px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 transition-transform">🖨️ B&amp;W</button>
+                    <button type="button" data-palette="vibrant" class="palette-btn py-1.5 px-2 bg-surface-muted border-2 border-line rounded-xl text-[10px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 transition-transform">🌈 Vibrant</button>
+                    <button type="button" data-palette="pastel" class="palette-btn py-1.5 px-2 bg-surface-muted border-2 border-line rounded-xl text-[10px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 transition-transform">🍬 Pastel</button>
+                    <button type="button" data-palette="bw" class="palette-btn py-1.5 px-2 bg-surface-muted border-2 border-line rounded-xl text-[10px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 transition-transform">🖨️ B&amp;W</button>
                 </div>
 
                 <div class="space-y-1">
                     <div class="flex justify-between items-center text-[11px] font-bold">
-                        <span class="text-slate-400 uppercase tracking-wider">Face Text Size</span>
-                        <output id="text-size-val" class="font-heading text-brand-blue">24 px</output>
+                        <span class="text-ink-muted uppercase tracking-wider">Face Text Size</span>
+                        <output id="text-size-val" class="font-heading text-blue-ink">24 px</output>
                     </div>
-                    <input type="range" id="text-size-slider" min="14" max="38" step="1" value="24" class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full appearance-none cursor-pointer accent-blue border-2 border-brand-dark dark:border-slate-500">
+                    <input type="range" id="text-size-slider" min="14" max="38" step="1" value="24" class="w-full h-2.5 bg-surface-muted rounded-full appearance-none cursor-pointer accent-blue border-2 border-line">
                 </div>
 
                 <div class="space-y-1.5 pt-1">
-                    <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                         <input type="checkbox" id="show-glue-labels" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
                         <span>Show "GLUE" labels &amp; cut scissors</span>
                     </label>
-                    <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                         <input type="checkbox" id="show-corner-nums" class="w-4 h-4 shrink-0 accent-orange cursor-pointer">
                         <span>Show corner numbers (1–6) on faces</span>
                     </label>
                 </div>
 
                 <div class="space-y-2 pt-1">
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block">Handout Header</span>
+                    <span class="text-xs font-bold text-ink block">Handout Header</span>
                     <input id="custom-title" type="text" value="WH-Question Cube" placeholder="Handout Title" class="input-chunky py-2 px-3 text-xs">
                     <input id="custom-subtitle" type="text" value="Cut along the solid outer lines, fold on the dashed lines, and glue the tabs!" placeholder="Student instructions..." class="input-chunky py-2 px-3 text-xs">
                 </div>
 
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-2">Orientation</span>
+                    <span class="text-xs font-bold text-ink block mb-2">Orientation</span>
                     <div class="grid grid-cols-2 gap-2">
                         <label class="seg"><input type="radio" name="page-orient" value="portrait" checked><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
                         <label class="seg"><input type="radio" name="page-orient" value="landscape"><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
@@ -575,9 +499,9 @@
             </section>
 
             <!-- Interactive 3D Test Roll (Consolidated from old Right Panel) -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-3">
+            <section class="border-t-2 border-line-muted pt-4 space-y-3">
                 <label class="section-label">3D Test Roll</label>
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border-[3px] border-brand-dark dark:border-slate-500 shadow-hard-sm flex flex-col items-center gap-3">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-[3px] border-line shadow-hard-sm flex flex-col items-center gap-3">
                     <div class="py-2 w-full flex items-center justify-center">
                         <div class="cube-scene">
                             <div id="cube-3d" class="cube-3d" style="transform: rotateX(-22deg) rotateY(-28deg);">
@@ -590,37 +514,37 @@
                             </div>
                         </div>
                     </div>
-                    <button id="roll-3d-btn" type="button" class="w-full btn-chunky bg-brand-orange text-brand-dark py-2 rounded-xl text-xs flex items-center justify-center gap-2">
+                    <button id="roll-3d-btn" type="button" class="w-full btn-chunky bg-orange text-on-orange py-2 rounded-xl text-xs flex items-center justify-center gap-2">
                         <i data-lucide="dices" class="w-4 h-4"></i> ROLL 3D DIE
                     </button>
-                    <div class="w-full p-2.5 rounded-xl bg-brand-blue/10 dark:bg-slate-900/70 border-2 border-brand-dark dark:border-slate-500 text-center">
-                        <p class="text-[9px] font-extrabold uppercase tracking-widest text-brand-blue">Rolled Result</p>
-                        <p id="roll-result-text" class="font-heading text-base font-bold text-brand-dark dark:text-white leading-snug mt-0.5">
+                    <div class="w-full p-2.5 rounded-xl bg-blue/10 border-2 border-line text-center">
+                        <p class="text-[9px] font-extrabold uppercase tracking-widest text-blue-ink">Rolled Result</p>
+                        <p id="roll-result-text" class="font-heading text-base font-bold text-ink leading-snug mt-0.5">
                             Click Roll or Spacebar!
                         </p>
-                        <p id="roll-result-sub" class="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                        <p id="roll-result-sub" class="text-[10px] font-bold text-ink-muted">
                             Test your custom die live
                         </p>
                     </div>
                     <div class="w-full grid grid-cols-6 gap-1">
-                        <button type="button" data-spin-face="0" class="spin-face-btn py-1 rounded-lg border-2 border-brand-dark dark:border-slate-500 bg-white dark:bg-slate-800 font-heading font-bold text-xs hover:bg-brand-blue hover:text-white transition-colors">1</button>
-                        <button type="button" data-spin-face="1" class="spin-face-btn py-1 rounded-lg border-2 border-brand-dark dark:border-slate-500 bg-white dark:bg-slate-800 font-heading font-bold text-xs hover:bg-brand-blue hover:text-white transition-colors">2</button>
-                        <button type="button" data-spin-face="2" class="spin-face-btn py-1 rounded-lg border-2 border-brand-dark dark:border-slate-500 bg-white dark:bg-slate-800 font-heading font-bold text-xs hover:bg-brand-blue hover:text-white transition-colors">3</button>
-                        <button type="button" data-spin-face="3" class="spin-face-btn py-1 rounded-lg border-2 border-brand-dark dark:border-slate-500 bg-white dark:bg-slate-800 font-heading font-bold text-xs hover:bg-brand-blue hover:text-white transition-colors">4</button>
-                        <button type="button" data-spin-face="4" class="spin-face-btn py-1 rounded-lg border-2 border-brand-dark dark:border-slate-500 bg-white dark:bg-slate-800 font-heading font-bold text-xs hover:bg-brand-blue hover:text-white transition-colors">5</button>
-                        <button type="button" data-spin-face="5" class="spin-face-btn py-1 rounded-lg border-2 border-brand-dark dark:border-slate-500 bg-white dark:bg-slate-800 font-heading font-bold text-xs hover:bg-brand-blue hover:text-white transition-colors">6</button>
+                        <button type="button" data-spin-face="0" class="spin-face-btn py-1 rounded-lg border-2 border-line bg-card font-heading font-bold text-xs hover:bg-blue hover:text-on-blue transition-colors">1</button>
+                        <button type="button" data-spin-face="1" class="spin-face-btn py-1 rounded-lg border-2 border-line bg-card font-heading font-bold text-xs hover:bg-blue hover:text-on-blue transition-colors">2</button>
+                        <button type="button" data-spin-face="2" class="spin-face-btn py-1 rounded-lg border-2 border-line bg-card font-heading font-bold text-xs hover:bg-blue hover:text-on-blue transition-colors">3</button>
+                        <button type="button" data-spin-face="3" class="spin-face-btn py-1 rounded-lg border-2 border-line bg-card font-heading font-bold text-xs hover:bg-blue hover:text-on-blue transition-colors">4</button>
+                        <button type="button" data-spin-face="4" class="spin-face-btn py-1 rounded-lg border-2 border-line bg-card font-heading font-bold text-xs hover:bg-blue hover:text-on-blue transition-colors">5</button>
+                        <button type="button" data-spin-face="5" class="spin-face-btn py-1 rounded-lg border-2 border-line bg-card font-heading font-bold text-xs hover:bg-blue hover:text-on-blue transition-colors">6</button>
                     </div>
                 </div>
             </section>
         </div>
 
         <!-- Sticky Footer Print Actions -->
-        <div class="mt-4 pt-4 border-t-2 border-brand-dark dark:border-slate-700 shrink-0">
+        <div class="mt-4 pt-4 border-t-2 border-line shrink-0">
             <div class="grid grid-cols-2 gap-2">
-                <button id="print-btn" type="button" class="btn-chunky bg-brand-green text-brand-dark py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Print Crisp A4 Cut-Out Sheet">
+                <button id="print-btn" type="button" class="btn-chunky bg-green text-on-green py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Print Crisp A4 Cut-Out Sheet">
                     <i data-lucide="printer" class="w-4 h-4"></i> PRINT
                 </button>
-                <button id="download-svg-btn" type="button" class="btn-chunky bg-brand-orange text-brand-dark py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Download Vector SVG">
+                <button id="download-svg-btn" type="button" class="btn-chunky bg-orange text-on-orange py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Download Vector SVG">
                     <i data-lucide="download" class="w-4 h-4"></i> SAVE SVG
                 </button>
             </div>
@@ -628,14 +552,14 @@
     </aside>
 
     <!-- FLOATING ZOOM BAR (matches Card Maker) -->
-    <div id="zoom-bar" class="no-print fixed bottom-4 right-4 z-[60] flex items-center gap-1 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-[3px] border-brand-dark dark:border-slate-500 rounded-2xl p-1 shadow-neo dark:shadow-[4px_4px_0px_0px_#000000]">
-        <button id="zoom-out" type="button" title="Zoom Out" class="px-2 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+    <div id="zoom-bar" class="no-print fixed bottom-4 right-4 z-[60] flex items-center gap-1 bg-card/90 backdrop-blur-md border-[3px] border-line rounded-2xl p-1 shadow-hard">
+        <button id="zoom-out" type="button" title="Zoom Out" class="px-2 py-1.5 rounded-xl text-ink-muted hover:bg-surface-muted transition-colors">
             <i data-lucide="minus" class="w-4 h-4"></i>
         </button>
-        <button id="zoom-reset" type="button" title="Reset Zoom" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-brand-blue text-white transition-colors">
+        <button id="zoom-reset" type="button" title="Reset Zoom" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-blue text-on-blue transition-colors">
             100%
         </button>
-        <button id="zoom-in" type="button" title="Zoom In" class="px-2 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+        <button id="zoom-in" type="button" title="Zoom In" class="px-2 py-1.5 rounded-xl text-ink-muted hover:bg-surface-muted transition-colors">
             <i data-lucide="plus" class="w-4 h-4"></i>
         </button>
     </div>
@@ -644,10 +568,10 @@
     <main id="previewArea" class="preview-area transition-all duration-500 flex-1 no-print">
         <!-- Top-Left Floating Toolbar -->
         <div class="absolute top-4 left-4 z-20 flex items-center gap-2">
-            <button id="toggle-sidebar-btn" type="button" class="p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-2 border-brand-dark dark:border-slate-500 rounded-xl shadow-neo-sm hover:-translate-y-0.5 transition-all text-slate-700 dark:text-slate-200" title="Toggle Setup Sidebar">
+            <button id="toggle-sidebar-btn" type="button" class="p-2 bg-card/90 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-ink" title="Toggle Setup Sidebar">
                 <i data-lucide="panel-left" class="w-4 h-4"></i>
             </button>
-            <span class="hidden sm:inline-flex items-center px-3 py-1.5 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-2 border-brand-dark dark:border-slate-500 rounded-xl shadow-neo-sm text-[11px] font-extrabold text-slate-500 dark:text-slate-300">
+            <span class="hidden sm:inline-flex items-center px-3 py-1.5 bg-card/90 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm text-[11px] font-extrabold text-ink-muted">
                 ✂️ Solid = Cut &nbsp;|&nbsp; ┄ Dashed = Fold
             </span>
         </div>
@@ -661,43 +585,43 @@
     </main>
 
     <!-- HELP MODAL -->
-    <div id="helpModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-orange/15 flex items-center justify-between gap-3">
+    <div id="helpModal" class="hidden fixed inset-0 bg-oled/65 backdrop-blur-md z-[500] flex items-center justify-center p-4">
+        <div class="bg-card w-full max-w-lg rounded-[2rem] border-4 border-line shadow-hard-lg animate-pop-in overflow-hidden">
+            <div class="p-5 border-b-4 border-line bg-orange/15 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
-                        <i data-lucide="scissors" class="w-6 h-6 text-dark"></i>
+                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-line shadow-hard-sm shrink-0">
+                        <i data-lucide="scissors" class="w-6 h-6 text-on-orange"></i>
                     </div>
                     <div>
-                        <h3 class="text-xl font-heading font-bold text-dark dark:text-white uppercase leading-tight">Printable Dice Maker</h3>
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Cut, Fold, Glue &amp; Live 3D Smartboard Roll</p>
+                        <h3 class="text-xl font-heading font-bold text-ink uppercase leading-tight">Printable Dice Maker</h3>
+                        <p class="text-xs font-semibold text-ink-muted">Cut, Fold, Glue &amp; Live 3D Smartboard Roll</p>
                     </div>
                 </div>
-                <button id="help-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 text-dark dark:text-white">
+                <button id="help-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-surface-muted text-ink">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <div class="p-5 space-y-3.5 text-sm font-semibold text-slate-600 dark:text-slate-300 max-h-[68vh] overflow-y-auto custom-scrollbar">
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
-                        <i data-lucide="pencil" class="w-4 h-4 text-blue"></i> 1. Customize All 6 Faces
+            <div class="p-5 space-y-3.5 text-sm font-semibold text-ink-muted max-h-[68vh] overflow-y-auto custom-scrollbar">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
+                        <i data-lucide="pencil" class="w-4 h-4 text-blue-ink"></i> 1. Customize All 6 Faces
                     </h4>
                     <p class="text-xs leading-relaxed">Edit each face's emoji/icon, text label, and background color individually—or switch to <b>2 Medium → Die A + Die B</b> to print a grammar or story-building pair on one A4 page!</p>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
-                        <i data-lucide="scissors" class="w-4 h-4 text-pink"></i> 2. Print &amp; Assemble on Cardstock
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
+                        <i data-lucide="scissors" class="w-4 h-4 text-pink-ink"></i> 2. Print &amp; Assemble on Cardstock
                     </h4>
                     <p class="text-xs leading-relaxed">Print on A4 paper (160–200gsm cardstock works best). Cut along the <b>solid outer outline</b>, crease all <b>dashed fold lines</b>, and apply glue stick to the 7 shaded tabs.</p>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
-                        <i data-lucide="box" class="w-4 h-4 text-green"></i> 3. Live 3D Test Roll
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
+                        <i data-lucide="box" class="w-4 h-4 text-green-ink"></i> 3. Live 3D Test Roll
                     </h4>
                     <p class="text-xs leading-relaxed">Use the <b>3D Test Roll</b> panel on the right to spin and roll your custom cube right on your projector or smartboard before handing out paper copies.</p>
                 </div>
                 <div class="flex justify-end pt-1">
-                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It!</button>
+                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-on-green">Got It!</button>
                 </div>
             </div>
         </div>
@@ -1045,10 +969,10 @@
         function showToast(msg, type = 'info') {
             const container = document.getElementById('toast-container');
             const colors = {
-                info: 'bg-blue text-white',
-                success: 'bg-green text-dark',
-                warning: 'bg-orange text-dark',
-                error: 'bg-pink text-white'
+                info: 'bg-blue text-on-blue',
+                success: 'bg-green text-on-green',
+                warning: 'bg-orange text-on-orange',
+                error: 'bg-pink text-on-pink'
             };
             const icons = {
                 info: 'info',
@@ -1057,7 +981,7 @@
                 error: 'alert-circle'
             };
             const el = document.createElement('div');
-            el.className = `pointer-events-auto px-5 py-3 rounded-2xl border-3 border-dark shadow-hard font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 animate-pop-in ${colors[type] || colors.info}`;
+            el.className = `pointer-events-auto px-5 py-3 rounded-2xl border-3 border-line shadow-hard font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 animate-pop-in ${colors[type] || colors.info}`;
             el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span></span>`;
             el.querySelector('span').textContent = msg;
             container.appendChild(el);
@@ -1489,21 +1413,21 @@
                 const imgSrc = getFaceImageSrc(f);
                 const mediaBtnHtml = imgSrc
                     ? `<div class="relative shrink-0">
-                           <button type="button" data-face-img-pick="${i}" title="Change face image" class="w-8 h-8 rounded-lg border-2 border-dark bg-white overflow-hidden flex items-center justify-center hover:opacity-90 transition-opacity">
+                           <button type="button" data-face-img-pick="${i}" title="Change face image" class="w-8 h-8 rounded-lg border-2 border-line bg-card overflow-hidden flex items-center justify-center hover:opacity-90 transition-opacity">
                                <img src="${escapeXml(imgSrc)}" alt="" class="w-full h-full object-contain" />
                            </button>
-                           <button type="button" data-face-img-clear="${i}" title="Remove image" aria-label="Remove Face ${i + 1} image" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-pink text-white border border-dark flex items-center justify-center text-[9px] font-black shadow-sm hover:scale-110 transition-transform">×</button>
+                           <button type="button" data-face-img-clear="${i}" title="Remove image" aria-label="Remove Face ${i + 1} image" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-pink text-on-pink border border-line flex items-center justify-center text-[9px] font-black shadow-sm hover:scale-110 transition-transform">×</button>
                        </div>`
-                    : `<button type="button" data-face-img-pick="${i}" title="Upload image for Face ${i + 1}" aria-label="Upload image for Face ${i + 1}" class="w-8 h-8 rounded-lg border-2 border-dashed border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-900 text-slate-500 hover:border-blue hover:text-blue flex items-center justify-center shrink-0 transition-colors">
+                    : `<button type="button" data-face-img-pick="${i}" title="Upload image for Face ${i + 1}" aria-label="Upload image for Face ${i + 1}" class="w-8 h-8 rounded-lg border-2 border-dashed border-line-muted bg-card text-ink-muted hover:border-blue hover:text-blue-ink flex items-center justify-center shrink-0 transition-colors">
                            <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
                        </button>`;
                 return `
-                    <div data-face-row="${i}" class="face-editor-row flex items-center gap-1.5 p-1.5 rounded-xl border-2 border-dark dark:border-slate-600 bg-slate-50 dark:bg-slate-800/70 transition-colors">
-                        <span class="w-6 h-6 rounded-lg bg-dark text-white font-heading font-bold text-xs flex items-center justify-center shrink-0">${i + 1}</span>
-                        <input type="text" data-face-emoji="${i}" value="${escapeXml(f.emoji)}" placeholder="😀" maxlength="4" aria-label="Face ${i + 1} emoji" class="w-9 p-1 text-center bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 rounded-lg text-sm focus:outline-none focus:border-blue">
+                    <div data-face-row="${i}" class="face-editor-row flex items-center gap-1.5 p-1.5 rounded-xl border-2 border-line bg-surface-muted transition-colors">
+                        <span class="w-6 h-6 rounded-lg bg-blue text-on-blue font-heading font-bold text-xs flex items-center justify-center shrink-0">${i + 1}</span>
+                        <input type="text" data-face-emoji="${i}" value="${escapeXml(f.emoji)}" placeholder="😀" maxlength="4" aria-label="Face ${i + 1} emoji" class="w-9 p-1 text-center bg-card border-2 border-line-muted rounded-lg text-sm focus:outline-none focus:border-blue">
                         ${mediaBtnHtml}
-                        <input type="text" data-face-text="${i}" value="${escapeXml(f.text)}" placeholder="Face ${i + 1} text..." aria-label="Face ${i + 1} text" class="flex-1 min-w-0 p-1.5 bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 rounded-lg text-xs font-bold text-dark dark:text-white focus:outline-none focus:border-blue">
-                        <input type="color" data-face-color="${i}" value="${f.color || '#ffffff'}" aria-label="Face ${i + 1} color" class="w-7 h-7 rounded-lg border-2 border-dark cursor-pointer bg-transparent p-0 shrink-0">
+                        <input type="text" data-face-text="${i}" value="${escapeXml(f.text)}" placeholder="Face ${i + 1} text..." aria-label="Face ${i + 1} text" class="flex-1 min-w-0 p-1.5 bg-card border-2 border-line-muted rounded-lg text-xs font-bold text-ink focus:outline-none focus:border-blue">
+                        <input type="color" data-face-color="${i}" value="${f.color || '#ffffff'}" aria-label="Face ${i + 1} color" class="w-7 h-7 rounded-lg border-2 border-line cursor-pointer bg-transparent p-0 shrink-0">
                     </div>
                 `;
             }).join('');
@@ -1600,7 +1524,7 @@
                     ${imgSrc
                         ? `<img src="${escapeXml(imgSrc)}" alt="" class="${f.text ? 'w-11 h-11' : 'w-16 h-16'} object-contain rounded pointer-events-none" />`
                         : (f.emoji ? `<div class="text-3xl leading-none">${escapeXml(f.emoji)}</div>` : '')}
-                    ${f.text ? `<div class="text-sm font-bold leading-tight mt-1 break-words max-w-full">${escapeXml(f.text)}</div>` : (!f.emoji && !imgSrc ? `<div class="text-xs text-slate-400">Face ${idx + 1}</div>` : '')}
+                    ${f.text ? `<div class="text-sm font-bold leading-tight mt-1 break-words max-w-full">${escapeXml(f.text)}</div>` : (!f.emoji && !imgSrc ? `<div class="text-xs text-ink-muted">Face ${idx + 1}</div>` : '')}
                 `;
             });
         }
@@ -1765,8 +1689,8 @@
         function syncABTabsUI() {
             document.querySelectorAll('.ab-tab-btn').forEach(btn => {
                 const active = btn.dataset.editDie === state.editingDie;
-                btn.className = `ab-tab-btn py-1.5 rounded-lg border-2 border-dark text-xs font-heading font-bold transition-all ${
-                    active ? 'bg-pink text-white shadow-hard-sm' : 'bg-white dark:bg-slate-800 text-dark dark:text-white'
+                btn.className = `ab-tab-btn py-1.5 rounded-lg border-2 border-line text-xs font-heading font-bold transition-all ${
+                    active ? 'bg-pink text-on-pink shadow-hard-sm' : 'bg-card text-ink'
                 }`;
             });
         }

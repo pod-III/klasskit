@@ -54,13 +54,13 @@ function showToast(message, type = "info") {
     if (!container) return;
     const toast = document.createElement("div");
     const colors = {
-        success: "bg-brand-green text-brand-dark border-brand-dark",
-        error: "bg-brand-pink text-white border-brand-dark",
-        info: "bg-brand-blue text-white border-brand-dark",
-        warning: "bg-brand-orange text-brand-dark border-brand-dark"
+        success: "bg-green text-on-green border-line",
+        error: "bg-pink text-on-pink border-line",
+        info: "bg-blue text-on-blue border-line",
+        warning: "bg-orange text-on-orange border-line"
     };
     const icon = type === "success" ? "check-circle" : type === "error" ? "alert-circle" : "info";
-    toast.className = `${colors[type] || colors.info} px-6 py-3 rounded-2xl shadow-neo border-2 border-brand-dark font-bold text-sm flex items-center gap-2 pointer-events-auto animate-pop-in`;
+    toast.className = `${colors[type] || colors.info} px-6 py-3 rounded-2xl shadow-hard border-2 border-line font-bold text-sm flex items-center gap-2 pointer-events-auto animate-pop-in`;
     toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i> <span></span>`;
     toast.querySelector("span").textContent = message;
     container.appendChild(toast);
@@ -331,8 +331,8 @@ function createFixPairCard(pair, idx) {
         const needsWrong = !wrongVal.trim();
         card.className = `p-2.5 rounded-xl border-2 space-y-1.5 ${
             needsWrong
-                ? "border-brand-orange bg-brand-orange/10"
-                : "border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/80"
+                ? "border-orange bg-orange/10"
+                : "border-line-muted bg-surface-muted"
         }`;
         const labelEl = card.querySelector(".pair-label");
         if (labelEl) labelEl.textContent = `#${idx + 1}${needsWrong ? " · Add wrong version" : ""}`;
@@ -340,8 +340,8 @@ function createFixPairCard(pair, idx) {
 
     card.innerHTML = `
         <div class="flex items-center justify-between gap-2">
-            <span class="pair-label text-[10px] font-extrabold uppercase text-slate-500 dark:text-slate-300"></span>
-            <button type="button" class="pair-del text-slate-400 hover:text-brand-pink transition-colors" title="Remove pair">
+            <span class="pair-label text-[10px] font-extrabold uppercase text-ink-muted"></span>
+            <button type="button" class="pair-del text-ink-muted hover:text-pink-ink transition-colors" title="Remove pair">
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
             </button>
         </div>
@@ -380,7 +380,7 @@ function renderFixPairsEditor() {
     list.innerHTML = "";
 
     if (!pairs.length) {
-        list.innerHTML = '<p class="text-[11px] text-slate-400 italic">No pairs yet. Click + Add Pair to create one.</p>';
+        list.innerHTML = '<p class="text-[11px] text-ink-muted italic">No pairs yet. Click + Add Pair to create one.</p>';
         return;
     }
 
@@ -976,7 +976,7 @@ function renderSinglePage(pageIndex, pageData) {
     headerDiv.className = "absolute -top-10 left-0 w-full flex justify-between items-end no-print pb-2 gap-2";
 
     const pageLabel = document.createElement("div");
-    pageLabel.className = "font-heading font-bold text-slate-400 text-sm uppercase tracking-widest";
+    pageLabel.className = "font-heading font-bold text-ink-muted text-sm uppercase tracking-widest";
     pageLabel.innerText = `Page ${pageIndex + 1} (${pageData.length} ${pageData.length === 1 ? "strip" : "strips"})`;
     headerDiv.appendChild(pageLabel);
 
@@ -986,17 +986,17 @@ function renderSinglePage(pageIndex, pageData) {
     const mkBtn = (cls, html, onClick) => {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = `${cls} border-2 border-brand-dark dark:border-slate-500 px-3 py-1.5 rounded-lg font-heading font-bold text-[11px] shadow-neo-sm hover:scale-105 active:translate-y-0.5 transition-all flex items-center gap-1.5`;
+        b.className = `${cls} border-2 border-line px-3 py-1.5 rounded-lg font-heading font-bold text-[11px] shadow-hard-sm hover:scale-105 active:translate-y-0.5 transition-all flex items-center gap-1.5`;
         b.innerHTML = html;
         b.onclick = onClick;
         return b;
     };
 
-    controlsDiv.appendChild(mkBtn("bg-brand-blue text-white", '<i data-lucide="image" class="w-3.5 h-3.5"></i> SAVE PNG', () => savePageAsImage(pageIndex, wrapper)));
-    controlsDiv.appendChild(mkBtn("bg-brand-green text-brand-dark", '<i data-lucide="plus" class="w-3.5 h-3.5"></i> + STRIP', () => addRowToPage(pageIndex)));
-    controlsDiv.appendChild(mkBtn("bg-brand-orange text-brand-dark", '<i data-lucide="shuffle" class="w-3.5 h-3.5"></i> SHUFFLE', () => shufflePage(pageIndex)));
+    controlsDiv.appendChild(mkBtn("bg-blue text-on-blue", '<i data-lucide="image" class="w-3.5 h-3.5"></i> SAVE PNG', () => savePageAsImage(pageIndex, wrapper)));
+    controlsDiv.appendChild(mkBtn("bg-green text-on-green", '<i data-lucide="plus" class="w-3.5 h-3.5"></i> + STRIP', () => addRowToPage(pageIndex)));
+    controlsDiv.appendChild(mkBtn("bg-orange text-on-orange", '<i data-lucide="shuffle" class="w-3.5 h-3.5"></i> SHUFFLE', () => shufflePage(pageIndex)));
     if (state.pages.length > 1) {
-        controlsDiv.appendChild(mkBtn("bg-brand-pink text-white", '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i> DELETE', () => deletePage(pageIndex)));
+        controlsDiv.appendChild(mkBtn("bg-pink text-on-pink", '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i> DELETE', () => deletePage(pageIndex)));
     }
 
     headerDiv.appendChild(controlsDiv);
@@ -1130,7 +1130,7 @@ function renderAnswerKeyPage() {
 
     const headerDiv = document.createElement("div");
     headerDiv.className = "absolute -top-10 left-0 w-full flex justify-between items-end no-print pb-2";
-    headerDiv.innerHTML = `<div class="font-heading font-bold text-slate-400 text-sm uppercase tracking-widest">Teacher Answer Key</div>`;
+    headerDiv.innerHTML = `<div class="font-heading font-bold text-ink-muted text-sm uppercase tracking-widest">Teacher Answer Key</div>`;
     wrapper.appendChild(headerDiv);
 
     const a4Page = document.createElement("div");

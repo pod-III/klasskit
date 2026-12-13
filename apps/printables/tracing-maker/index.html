@@ -10,42 +10,8 @@
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <!-- Apply saved theme before first paint (syncs with KlassKit Hub) -->
-    <script>
-        (function () {
-            function readTheme(key) {
-                try {
-                    var raw = localStorage.getItem(key);
-                    if (raw == null) return null;
-                    try { return JSON.parse(raw); } catch (e) { return raw; }
-                } catch (e) { return null; }
-            }
-            function syncTheme(changedKey) {
-                var isDark;
-                if (changedKey === 'theme_hub') {
-                    var hubVal = readTheme('theme_hub');
-                    isDark = hubVal ? hubVal === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                } else {
-                    var toolTheme = readTheme('theme_tracing-maker') || readTheme('klasskit-theme');
-                    var hubTheme = readTheme('theme_hub');
-                    isDark = toolTheme
-                        ? toolTheme === 'dark'
-                        : hubTheme
-                            ? hubTheme === 'dark'
-                            : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                }
-                document.documentElement.classList.toggle('dark', isDark);
-                var btn = document.getElementById('theme-btn');
-                if (btn) btn.setAttribute('aria-pressed', String(isDark));
-            }
-            syncTheme();
-            window.addEventListener('storage', function (e) {
-                if (e.key === 'theme_hub' || e.key === 'theme_tracing-maker' || e.key === 'klasskit-theme') {
-                    syncTheme(e.key);
-                }
-            });
-        })();
-    </script>
+    <!-- Apply saved theme & Hub color theme before first paint -->
+    <script src="../../../js/theme-init.js" data-migrate-theme="theme_tracing-maker"></script>
 
     <!-- Supabase Auth & Cloud Persistence -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -70,58 +36,29 @@
 
     <style>
         :root {
-            --color-pink: #ff4785;
-            --color-orange: #ff7e33;
-            --color-green: #00d063;
-            --color-blue: #1ea7fd;
-            --color-dark: #1e293b;
-            --color-chalk: #f8fafc;
-            --border-primary: #1e293b;
-            --shadow-color: #1e293b;
-            --line: #1e293b;
-            --ink: #1e293b;
-            --surface: #ffffff;
-            --shadow: #1e293b;
-            --dots: #cbd5e1;
-            --shadow-hard-sm: 2px 2px 0px 0px var(--border-primary);
-            --shadow-hard-md: 4px 4px 0px 0px var(--border-primary);
-            --shadow-hard-lg: 8px 8px 0px 0px var(--border-primary);
-        }
-
-        .dark {
-            --border-primary: #64748b;
-            --shadow-color: #000000;
-            --line: #64748b;
-            --ink: #f8fafc;
-            --surface: #1e293b;
-            --shadow: #000000;
-            --dots: #334155;
-            --shadow-hard-sm: 2px 2px 0px 0px #000000;
-            --shadow-hard-md: 4px 4px 0px 0px #000000;
-            --shadow-hard-lg: 8px 8px 0px 0px #000000;
+            --line: var(--border-primary);
+            --ink: var(--text-primary);
+            --surface: var(--surface-card);
+            --shadow: var(--shadow-ink);
+            --dots: rgb(var(--border-primary-rgb, 30 41 59) / 0.16);
         }
 
         body {
             font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: var(--color-chalk);
-            color: var(--color-dark);
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
             -webkit-tap-highlight-color: transparent;
             user-select: none;
-        }
-
-        .dark body {
-            background-color: #020617;
-            color: #ffffff;
         }
 
         @media screen {
             .hidden { display: none !important; }
         }
 
-        /* Sidebar & Preview Area (matches Card Maker) */
+        /* Sidebar & Preview Area */
         .sidebar {
             width: 100%;
-            background: rgba(255, 255, 255, 0.85);
+            background: rgb(var(--surface-card-rgb) / 0.92);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border-bottom: 4px solid var(--border-primary);
@@ -161,15 +98,11 @@
             .hidden-panel-mobile { display: none !important; }
         }
 
-        .dark .sidebar {
-            background: rgba(30, 41, 59, 0.85);
-        }
-
         .preview-area {
-            background-color: #f8fafc;
+            background-color: var(--bg-canvas);
             background-image:
-                linear-gradient(rgba(30, 41, 59, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(30, 41, 59, 0.05) 1px, transparent 1px);
+                linear-gradient(rgb(var(--border-primary-rgb, 30 41 59) / 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgb(var(--border-primary-rgb, 30 41 59) / 0.06) 1px, transparent 1px);
             background-size: 20px 20px;
             flex: 1;
             min-width: 0;
@@ -404,7 +337,7 @@
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="opacity-0 transition-opacity duration-200 flex flex-col md:flex-row min-h-screen md:h-screen md:overflow-hidden text-brand-dark dark:text-white">
+<body class="opacity-0 transition-opacity duration-200 flex flex-col md:flex-row min-h-screen md:h-screen md:overflow-hidden bg-canvas text-ink">
 
     <!-- Toast Container -->
     <div id="toast-container" class="no-print print:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[600] flex flex-col gap-2 pointer-events-none"></div>
@@ -413,29 +346,29 @@
     <aside id="sidebar" class="sidebar glass-panel no-print flex flex-col p-4 sm:p-5">
 
         <!-- Header -->
-        <div class="mb-4 border-b-2 border-slate-100 dark:border-slate-700 pb-4 flex items-center justify-between gap-2 shrink-0">
+        <div class="mb-4 border-b-2 border-line-muted pb-4 flex items-center justify-between gap-2 shrink-0">
             <div>
-                <h1 class="text-3xl font-heading text-brand-dark dark:text-white tracking-tight leading-none">
-                    TRACING<span class="text-brand-blue">MAKER</span>
+                <h1 class="text-3xl font-heading text-ink tracking-tight leading-none">
+                    TRACING<span class="text-blue-ink">MAKER</span>
                 </h1>
                 <div class="flex items-center gap-2 mt-2">
-                    <span class="px-2 py-0.5 rounded bg-brand-dark text-white text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
-                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Edition</span>
+                    <span class="px-2 py-0.5 rounded bg-blue text-on-blue text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
+                    <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Edition</span>
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-                <button id="sound-btn" type="button" title="Toggle Sound Effects" aria-pressed="true" class="bg-white dark:bg-slate-800 text-brand-dark dark:text-white p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm hover:-translate-y-0.5 transition-all">
+                <button id="sound-btn" type="button" title="Toggle Sound Effects" aria-pressed="true" class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
                     <span id="sound-icon-on" class="inline-flex"><i data-lucide="volume-2" class="w-4 h-4"></i></span>
-                    <span id="sound-icon-off" class="hidden inline-flex"><i data-lucide="volume-x" class="w-4 h-4 text-slate-400"></i></span>
+                    <span id="sound-icon-off" class="hidden inline-flex"><i data-lucide="volume-x" class="w-4 h-4 text-ink-muted"></i></span>
                 </button>
-                <button id="help-btn" type="button" title="How to Use &amp; Tips" class="bg-brand-orange/20 text-brand-orange p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm hover:-translate-y-0.5 transition-all">
+                <button id="help-btn" type="button" title="How to Use &amp; Tips" class="bg-orange/20 text-orange-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
                     <i data-lucide="help-circle" class="w-4 h-4"></i>
                 </button>
-                <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode" class="bg-white dark:bg-slate-800 text-brand-dark dark:text-white p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm hover:-translate-y-0.5 transition-all group focus:outline-none">
+                <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode" class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all group focus:outline-none">
                     <i data-lucide="moon" class="w-4 h-4 dark:hidden group-hover:rotate-12 transition-transform"></i>
-                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange group-hover:rotate-90 transition-transform"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink group-hover:rotate-90 transition-transform"></i>
                 </button>
-                <button id="mobile-close-panel" type="button" title="Hide Sidebar" class="md:hidden bg-brand-pink/20 text-brand-pink p-2 rounded-full border-2 border-brand-dark dark:border-slate-500 shadow-neo-sm">
+                <button id="mobile-close-panel" type="button" title="Hide Sidebar" class="md:hidden bg-pink/20 text-pink-ink p-2 rounded-full border-2 border-line shadow-hard-sm">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -451,7 +384,7 @@
             <section class="space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                     <label class="section-label mb-0">Handout Mode</label>
-                    <span id="sheet-mode-pill" class="px-2 py-0.5 rounded bg-brand-blue/15 text-brand-blue border border-brand-blue/40 text-[10px] font-extrabold uppercase">Rows</span>
+                    <span id="sheet-mode-pill" class="px-2 py-0.5 rounded bg-blue/15 text-blue-ink border border-blue/40 text-[10px] font-extrabold uppercase">Rows</span>
                 </div>
                 <div class="grid grid-cols-3 gap-1.5">
                     <label class="seg" title="Standard lined handwriting rows"><input type="radio" name="trace-mode" value="rows" checked><span>📝 Rows</span></label>
@@ -460,9 +393,9 @@
                 </div>
 
                 <!-- FUN TRACING OPTIONS -->
-                <div id="fun-options-box" class="hidden space-y-3 pt-3 border-t-2 border-slate-100 dark:border-slate-700">
+                <div id="fun-options-box" class="hidden space-y-3 pt-3 border-t-2 border-line-muted">
                     <div id="fun-submode-row" class="space-y-2">
-                        <span class="text-xs font-bold text-brand-dark dark:text-white block">Fun Tracing Style</span>
+                        <span class="text-xs font-bold text-ink block">Fun Tracing Style</span>
                         <div class="grid grid-cols-3 gap-1.5">
                             <label class="seg" title="Guide animals/vehicles along fun paths to goals"><input type="radio" name="fun-submode" value="paths" checked><span>🐝 Paths</span></label>
                             <label class="seg" title="Trace words inside stepping clouds &amp; waves"><input type="radio" name="fun-submode" value="clouds"><span>☁️ Clouds</span></label>
@@ -471,7 +404,7 @@
                     </div>
 
                     <div id="fun-path-pattern-row" class="space-y-1.5">
-                        <label for="path-pattern" class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">Path Pattern</label>
+                        <label for="path-pattern" class="text-[11px] font-bold text-ink-muted block">Path Pattern</label>
                         <select id="path-pattern" class="input-chunky py-2 text-xs cursor-pointer">
                             <option value="mixed">Mixed (Zig-Zag, Waves, Hills, Loops)</option>
                             <option value="zigzag">Sharp Zig-Zag</option>
@@ -485,31 +418,31 @@
             </section>
 
             <!-- Quick Presets & Tracing Content -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-3">
+            <section class="border-t-2 border-line-muted pt-4 space-y-3">
                 <label class="section-label">Quick Presets</label>
                 <div class="flex gap-1.5 flex-wrap">
-                    <button type="button" data-preset="cvc" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">✏️ CVC Words</button>
-                    <button type="button" data-preset="abc_upper" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">🔤 A–H</button>
-                    <button type="button" data-preset="abc_lower" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">🔡 a–h</button>
-                    <button type="button" data-preset="numbers" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">🔢 1–10</button>
-                    <button type="button" data-preset="sentences" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">💬 Sentences</button>
-                    <button type="button" data-preset="fun_paths" class="preset-btn px-2.5 py-1.5 bg-white dark:bg-slate-800 border-2 border-brand-dark dark:border-slate-500 rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">🐝 Fun Paths</button>
+                    <button type="button" data-preset="cvc" class="preset-btn px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">✏️ CVC Words</button>
+                    <button type="button" data-preset="abc_upper" class="preset-btn px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">🔤 A–H</button>
+                    <button type="button" data-preset="abc_lower" class="preset-btn px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">🔡 a–h</button>
+                    <button type="button" data-preset="numbers" class="preset-btn px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">🔢 1–10</button>
+                    <button type="button" data-preset="sentences" class="preset-btn px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">💬 Sentences</button>
+                    <button type="button" data-preset="fun_paths" class="preset-btn px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">🐝 Fun Paths</button>
                 </div>
 
                 <div class="pt-2 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <label for="trace-input" class="section-label mb-0">Lines to Trace</label>
                         <div class="flex items-center gap-2">
-                            <span id="line-count-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-brand-dark dark:border-slate-500">6 rows</span>
-                            <button type="button" id="clear-input-btn" class="text-[11px] font-extrabold text-brand-pink hover:underline">Clear</button>
+                            <span id="line-count-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-surface-muted border border-line">6 rows</span>
+                            <button type="button" id="clear-input-btn" class="text-[11px] font-extrabold text-pink-ink hover:underline">Clear</button>
                         </div>
                     </div>
                     <textarea id="trace-input" spellcheck="false" class="input-chunky h-28 p-3 font-mono text-xs resize-none custom-scrollbar" placeholder="One word, letter, or sentence per line..."></textarea>
                     <div class="grid grid-cols-2 gap-2">
-                        <button type="button" id="bulk-import-btn" class="btn-chunky bg-white dark:bg-slate-700 py-2 rounded-xl text-xs flex items-center justify-center gap-1 dark:text-white">
-                            <i data-lucide="file-up" class="w-3.5 h-3.5 text-brand-orange"></i> Bulk Import
+                        <button type="button" id="bulk-import-btn" class="btn-chunky bg-surface-muted py-2 rounded-xl text-xs flex items-center justify-center gap-1 text-ink">
+                            <i data-lucide="file-up" class="w-3.5 h-3.5 text-orange-ink"></i> Bulk Import
                         </button>
-                        <button id="rebuild-btn" type="button" class="btn-chunky bg-brand-blue text-white py-2 rounded-xl text-xs flex items-center justify-center gap-1">
+                        <button id="rebuild-btn" type="button" class="btn-chunky bg-blue text-on-blue py-2 rounded-xl text-xs flex items-center justify-center gap-1">
                             <i data-lucide="wand-sparkles" class="w-3.5 h-3.5"></i> Update
                         </button>
                     </div>
@@ -517,16 +450,16 @@
             </section>
 
             <!-- Font & Row Guides -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-3">
+            <section class="border-t-2 border-line-muted pt-4 space-y-3">
                 <label class="section-label">Font &amp; Row Guides</label>
 
                 <div class="space-y-1">
                     <div class="flex justify-between items-end">
-                        <label for="font-size-slider" class="text-xs font-bold text-brand-dark dark:text-white">Font Size</label>
-                        <output id="font-size-val" class="font-heading text-sm font-bold text-brand-blue">46 px</output>
+                        <label for="font-size-slider" class="text-xs font-bold text-ink">Font Size</label>
+                        <output id="font-size-val" class="font-heading text-sm font-bold text-blue-ink">46 px</output>
                     </div>
-                    <input type="range" id="font-size-slider" min="24" max="76" step="2" value="46" class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full appearance-none cursor-pointer accent-blue border-2 border-brand-dark dark:border-slate-500">
-                    <div class="flex justify-between text-[10px] font-bold text-slate-400">
+                    <input type="range" id="font-size-slider" min="24" max="76" step="2" value="46" class="w-full h-2.5 bg-surface-muted rounded-full appearance-none cursor-pointer accent-blue border-2 border-line">
+                    <div class="flex justify-between text-[10px] font-bold text-ink-muted">
                         <span>SMALL (24)</span>
                         <span>MEDIUM (46)</span>
                         <span>JUMBO (76)</span>
@@ -534,7 +467,7 @@
                 </div>
 
                 <div class="space-y-1.5">
-                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Font Face</span>
+                    <span class="text-[11px] font-bold text-ink-muted uppercase tracking-wider block">Font Face</span>
                     <div class="grid grid-cols-3 gap-1.5">
                         <label class="seg" title="Clean primary print"><input type="radio" name="font-family" value="print" checked><span>Print</span></label>
                         <label class="seg" title="Rounded bubbly letters"><input type="radio" name="font-family" value="rounded"><span>Bubble</span></label>
@@ -543,7 +476,7 @@
                 </div>
 
                 <div class="space-y-1.5">
-                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Letter Trace Style</span>
+                    <span class="text-[11px] font-bold text-ink-muted uppercase tracking-wider block">Letter Trace Style</span>
                     <div class="grid grid-cols-2 gap-1.5">
                         <label class="seg" title="Crisp dashed tracing strokes"><input type="radio" name="trace-style" value="dashed" checked><span>Dashed</span></label>
                         <label class="seg" title="Fine dotted outlines"><input type="radio" name="trace-style" value="dotted"><span>Dotted</span></label>
@@ -555,7 +488,7 @@
                 <div id="row-controls-box" class="space-y-3 pt-1">
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label for="guide-style" class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">Line Guides</label>
+                            <label for="guide-style" class="text-[10px] font-extrabold uppercase tracking-wider text-ink-muted block mb-1">Line Guides</label>
                             <select id="guide-style" class="input-chunky py-2 px-2.5 text-xs cursor-pointer">
                                 <option value="3line">3-Line Primary</option>
                                 <option value="4line">4-Line (Descender)</option>
@@ -565,7 +498,7 @@
                             </select>
                         </div>
                         <div>
-                            <label for="repeat-mode" class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">Repeats / Row</label>
+                            <label for="repeat-mode" class="text-[10px] font-extrabold uppercase tracking-wider text-ink-muted block mb-1">Repeats / Row</label>
                             <select id="repeat-mode" class="input-chunky py-2 px-2.5 text-xs cursor-pointer">
                                 <option value="auto" selected>Auto-Fill Row</option>
                                 <option value="1">1× (Write rest)</option>
@@ -577,16 +510,16 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
-                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                             <input type="checkbox" id="start-dots" checked class="w-4 h-4 shrink-0 accent-green cursor-pointer">
                             <span>Start dots</span>
                         </label>
-                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                             <input type="checkbox" id="extra-blank-row" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
                             <span>+1 Blank row</span>
                         </label>
                     </div>
-                    <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                         <input type="checkbox" id="show-stars-footer" checked class="w-4 h-4 shrink-0 accent-orange cursor-pointer">
                         <span>Reward stars footer ("Color when done!")</span>
                     </label>
@@ -594,7 +527,7 @@
             </section>
 
             <!-- Worksheet Header, Ink Palette & Orientation -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-3">
+            <section class="border-t-2 border-line-muted pt-4 space-y-3">
                 <label class="section-label">Header &amp; Ink Palette</label>
                 <div class="space-y-2">
                     <input id="custom-title" type="text" value="Tracing Practice" placeholder="Worksheet Title" class="input-chunky py-2 px-3 text-xs">
@@ -609,14 +542,14 @@
 
                 <div class="space-y-1">
                     <div class="flex items-center justify-between text-[11px] font-bold">
-                        <span class="text-slate-400 uppercase tracking-wider">Trace Darkness</span>
-                        <output id="darkness-val" class="font-mono text-brand-dark dark:text-white">55%</output>
+                        <span class="text-ink-muted uppercase tracking-wider">Trace Darkness</span>
+                        <output id="darkness-val" class="font-mono text-ink">55%</output>
                     </div>
-                    <input type="range" id="darkness-slider" min="20" max="90" step="5" value="55" class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full appearance-none cursor-pointer accent-blue border-2 border-brand-dark dark:border-slate-500">
+                    <input type="range" id="darkness-slider" min="20" max="90" step="5" value="55" class="w-full h-2.5 bg-surface-muted rounded-full appearance-none cursor-pointer accent-blue border-2 border-line">
                 </div>
 
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-2">Orientation</span>
+                    <span class="text-xs font-bold text-ink block mb-2">Orientation</span>
                     <div class="grid grid-cols-2 gap-2">
                         <label class="seg"><input type="radio" name="page-orient" value="portrait" checked><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
                         <label class="seg"><input type="radio" name="page-orient" value="landscape"><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
@@ -624,40 +557,40 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-2 text-center pt-1">
-                    <div class="p-2 rounded-xl bg-brand-green/10 border-2 border-brand-dark dark:border-slate-600">
-                        <p class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Page Format</p>
-                        <p id="stat-orient" class="font-heading text-xs font-bold text-brand-dark dark:text-white mt-0.5">A4 Portrait</p>
+                    <div class="p-2 rounded-xl bg-green/10 border-2 border-line">
+                        <p class="text-[9px] font-extrabold uppercase tracking-wider text-ink-muted">Page Format</p>
+                        <p id="stat-orient" class="font-heading text-xs font-bold text-ink mt-0.5">A4 Portrait</p>
                     </div>
-                    <div class="p-2 rounded-xl bg-brand-orange/10 border-2 border-brand-dark dark:border-slate-600">
-                        <p class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Font Size</p>
-                        <p id="stat-fontsize" class="font-heading text-xs font-bold text-brand-dark dark:text-white mt-0.5">46 px</p>
+                    <div class="p-2 rounded-xl bg-orange/10 border-2 border-line">
+                        <p class="text-[9px] font-extrabold uppercase tracking-wider text-ink-muted">Font Size</p>
+                        <p id="stat-fontsize" class="font-heading text-xs font-bold text-ink mt-0.5">46 px</p>
                     </div>
                 </div>
             </section>
 
             <!-- Smartboard Tracing Pen (Consolidated from old Right Panel) -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-2.5">
+            <section class="border-t-2 border-line-muted pt-4 space-y-2.5">
                 <div class="flex items-center justify-between">
                     <label class="section-label mb-0">Smartboard Pen</label>
-                    <span id="pen-status-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500">OFF</span>
+                    <span id="pen-status-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-surface-muted text-ink-muted">OFF</span>
                 </div>
-                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border-2 border-brand-dark dark:border-slate-500 space-y-2.5">
-                    <p class="text-[11px] font-bold text-slate-500 dark:text-slate-300 leading-snug">
+                <div class="p-3 rounded-2xl bg-surface-muted border-2 border-line space-y-2.5">
+                    <p class="text-[11px] font-bold text-ink-muted leading-snug">
                         Pick a marker color or toggle Smartboard Pen in the preview to trace live.
                     </p>
                     <div class="flex items-center justify-between gap-1.5">
                         <div class="flex gap-1.5" id="pen-colors">
-                            <button type="button" data-pen-color="#ff4785" class="pen-swatch w-7 h-7 rounded-full border-3 border-dark shadow-hard-sm scale-110" style="background:#ff4785" title="Pink Marker"></button>
-                            <button type="button" data-pen-color="#1ea7fd" class="pen-swatch w-7 h-7 rounded-full border-2 border-dark" style="background:#1ea7fd" title="Blue Marker"></button>
-                            <button type="button" data-pen-color="#00d063" class="pen-swatch w-7 h-7 rounded-full border-2 border-dark" style="background:#00d063" title="Green Marker"></button>
-                            <button type="button" data-pen-color="#ff7e33" class="pen-swatch w-7 h-7 rounded-full border-2 border-dark" style="background:#ff7e33" title="Orange Marker"></button>
-                            <button type="button" data-pen-color="rainbow" class="pen-swatch w-7 h-7 rounded-full border-2 border-dark" style="background:conic-gradient(#ff4785,#ff7e33,#facc15,#00d063,#1ea7fd,#a855f7,#ff4785)" title="Rainbow Crayon"></button>
+                            <button type="button" data-pen-color="#ff4785" class="pen-swatch w-7 h-7 rounded-full border-3 border-line shadow-hard-sm scale-110" style="background:#ff4785" title="Pink Marker"></button>
+                            <button type="button" data-pen-color="#1ea7fd" class="pen-swatch w-7 h-7 rounded-full border-2 border-line" style="background:#1ea7fd" title="Blue Marker"></button>
+                            <button type="button" data-pen-color="#00d063" class="pen-swatch w-7 h-7 rounded-full border-2 border-line" style="background:#00d063" title="Green Marker"></button>
+                            <button type="button" data-pen-color="#ff7e33" class="pen-swatch w-7 h-7 rounded-full border-2 border-line" style="background:#ff7e33" title="Orange Marker"></button>
+                            <button type="button" data-pen-color="rainbow" class="pen-swatch w-7 h-7 rounded-full border-2 border-line" style="background:conic-gradient(#ff4785,#ff7e33,#facc15,#00d063,#1ea7fd,#a855f7,#ff4785)" title="Rainbow Crayon"></button>
                         </div>
-                        <button id="panel-clear-ink" type="button" class="px-2.5 py-1 bg-white dark:bg-slate-900 border-2 border-brand-dark dark:border-slate-500 rounded-lg text-[10px] font-extrabold hover:bg-brand-pink/10">Clear</button>
+                        <button id="panel-clear-ink" type="button" class="px-2.5 py-1 bg-card border-2 border-line rounded-lg text-[10px] font-extrabold hover:bg-pink/10">Clear</button>
                     </div>
                     <div class="flex items-center gap-2 pt-1">
-                        <span class="text-[10px] font-extrabold text-slate-400 uppercase">Size</span>
-                        <input type="range" id="pen-size-slider" min="3" max="16" value="7" class="flex-1 h-2 bg-slate-200 dark:bg-slate-700 rounded-full appearance-none cursor-pointer accent-pink">
+                        <span class="text-[10px] font-extrabold text-ink-muted uppercase">Size</span>
+                        <input type="range" id="pen-size-slider" min="3" max="16" value="7" class="flex-1 h-2 bg-card rounded-full appearance-none cursor-pointer accent-pink">
                         <span id="pen-size-val" class="text-[11px] font-mono font-bold w-6 text-right">7</span>
                     </div>
                 </div>
@@ -665,12 +598,12 @@
         </div>
 
         <!-- Sticky Footer Print Actions -->
-        <div class="mt-4 pt-4 border-t-2 border-brand-dark dark:border-slate-700 shrink-0">
+        <div class="mt-4 pt-4 border-t-2 border-line shrink-0">
             <div class="grid grid-cols-2 gap-2">
-                <button id="print-btn" type="button" class="btn-chunky bg-brand-green text-brand-dark py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Print Crisp A4 Worksheet">
+                <button id="print-btn" type="button" class="btn-chunky bg-green text-on-green py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Print Crisp A4 Worksheet">
                     <i data-lucide="printer" class="w-4 h-4"></i> PRINT
                 </button>
-                <button id="download-svg-btn" type="button" class="btn-chunky bg-brand-orange text-brand-dark py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Download Vector SVG">
+                <button id="download-svg-btn" type="button" class="btn-chunky bg-orange text-on-orange py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Download Vector SVG">
                     <i data-lucide="download" class="w-4 h-4"></i> SAVE SVG
                 </button>
             </div>
@@ -678,14 +611,14 @@
     </aside>
 
     <!-- FLOATING ZOOM BAR (matches Card Maker) -->
-    <div id="zoom-bar" class="no-print fixed bottom-4 right-4 z-[60] flex items-center gap-1 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-[3px] border-brand-dark dark:border-slate-500 rounded-2xl p-1 shadow-neo dark:shadow-[4px_4px_0px_0px_#000000]">
-        <button id="zoom-out" type="button" title="Zoom Out" class="px-2 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+    <div id="zoom-bar" class="no-print fixed bottom-4 right-4 z-[60] flex items-center gap-1 bg-card/90 backdrop-blur-md border-[3px] border-line rounded-2xl p-1 shadow-hard">
+        <button id="zoom-out" type="button" title="Zoom Out" class="px-2 py-1.5 rounded-xl text-ink-muted hover:bg-surface-muted transition-colors">
             <i data-lucide="minus" class="w-4 h-4"></i>
         </button>
-        <button id="zoom-reset" type="button" title="Reset Zoom" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-brand-blue text-white transition-colors">
+        <button id="zoom-reset" type="button" title="Reset Zoom" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-blue text-on-blue transition-colors">
             100%
         </button>
-        <button id="zoom-in" type="button" title="Zoom In" class="px-2 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+        <button id="zoom-in" type="button" title="Zoom In" class="px-2 py-1.5 rounded-xl text-ink-muted hover:bg-surface-muted transition-colors">
             <i data-lucide="plus" class="w-4 h-4"></i>
         </button>
     </div>
@@ -694,14 +627,14 @@
     <main id="previewArea" class="preview-area transition-all duration-500 flex-1 no-print">
         <!-- Top-Left Floating Controls -->
         <div class="absolute top-4 left-4 z-20 flex flex-wrap items-center gap-2">
-            <button id="toggle-sidebar-btn" type="button" class="p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-2 border-brand-dark dark:border-slate-500 rounded-xl shadow-neo-sm hover:-translate-y-0.5 transition-all text-slate-700 dark:text-slate-200" title="Toggle Setup Sidebar">
+            <button id="toggle-sidebar-btn" type="button" class="p-2 bg-card/90 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-ink" title="Toggle Setup Sidebar">
                 <i data-lucide="panel-left" class="w-4 h-4"></i>
             </button>
-            <button id="draw-toggle-btn" type="button" aria-pressed="false" class="px-3 py-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-2 border-brand-dark dark:border-slate-500 rounded-xl shadow-neo-sm hover:-translate-y-0.5 transition-all text-dark dark:text-white text-xs font-extrabold flex items-center gap-1.5" title="Practice tracing directly on the sheet with mouse or smartboard pen">
-                <span id="draw-toggle-icon" class="inline-flex text-pink"><i data-lucide="pen-tool" class="w-4 h-4"></i></span>
+            <button id="draw-toggle-btn" type="button" aria-pressed="false" class="px-3 py-2 bg-card/90 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-ink text-xs font-extrabold flex items-center gap-1.5" title="Practice tracing directly on the sheet with mouse or smartboard pen">
+                <span id="draw-toggle-icon" class="inline-flex text-pink-ink"><i data-lucide="pen-tool" class="w-4 h-4"></i></span>
                 <span>Smartboard Pen</span>
             </button>
-            <button id="clear-ink-btn" type="button" class="hidden p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-2 border-brand-dark dark:border-slate-500 rounded-xl shadow-neo-sm hover:-translate-y-0.5 transition-all text-pink" title="Erase Smartboard Ink">
+            <button id="clear-ink-btn" type="button" class="hidden p-2 bg-card/90 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-pink-ink" title="Erase Smartboard Ink">
                 <i data-lucide="eraser" class="w-4 h-4"></i>
             </button>
         </div>
@@ -716,43 +649,43 @@
     </main>
 
     <!-- HELP MODAL -->
-    <div id="helpModal" class="hidden fixed inset-0 bg-dark/60 backdrop-blur-md z-[500] flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-[2rem] border-4 border-dark dark:border-slate-500 shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-dark dark:border-slate-500 bg-orange/15 flex items-center justify-between gap-3">
+    <div id="helpModal" class="hidden fixed inset-0 bg-oled/65 backdrop-blur-md z-[500] flex items-center justify-center p-4">
+        <div class="bg-card w-full max-w-lg rounded-[2rem] border-4 border-line shadow-hard-lg animate-pop-in overflow-hidden">
+            <div class="p-5 border-b-4 border-line bg-orange/15 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-dark shadow-hard-sm shrink-0">
-                        <i data-lucide="lightbulb" class="w-6 h-6 text-dark"></i>
+                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-line shadow-hard-sm shrink-0">
+                        <i data-lucide="lightbulb" class="w-6 h-6 text-on-orange"></i>
                     </div>
                     <div>
-                        <h3 class="text-xl font-heading font-bold text-dark dark:text-white uppercase leading-tight">Tracing Handout Maker</h3>
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Normal Rows, Fun Tracing &amp; Live Smartboard Pen</p>
+                        <h3 class="text-xl font-heading font-bold text-ink uppercase leading-tight">Tracing Handout Maker</h3>
+                        <p class="text-xs font-semibold text-ink-muted">Normal Rows, Fun Tracing &amp; Live Smartboard Pen</p>
                     </div>
                 </div>
-                <button id="help-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-700 text-dark dark:text-white">
+                <button id="help-close-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-surface-muted text-ink">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <div class="p-5 space-y-3.5 text-sm font-semibold text-slate-600 dark:text-slate-300 max-h-[68vh] overflow-y-auto custom-scrollbar">
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
-                        <i data-lucide="align-justify" class="w-4 h-4 text-blue"></i> 1. Normal Rows &amp; Font Controls
+            <div class="p-5 space-y-3.5 text-sm font-semibold text-ink-muted max-h-[68vh] overflow-y-auto custom-scrollbar">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
+                        <i data-lucide="align-justify" class="w-4 h-4 text-blue-ink"></i> 1. Normal Rows &amp; Font Controls
                     </h4>
                     <p class="text-xs leading-relaxed">Type one word, letter, or sentence per line. Adjust <b>Font Size (24–76px)</b>, choose <b>3-Line Primary</b>, <b>4-Line</b>, or <b>Letter Boxes</b>, and try <b>Fade Scaffold</b> to gradually reduce tracing support across each row.</p>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
-                        <i data-lucide="sparkles" class="w-4 h-4 text-pink"></i> 2. Fun Tracing &amp; Combo Sheets
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-pink-ink"></i> 2. Fun Tracing &amp; Combo Sheets
                     </h4>
                     <p class="text-xs leading-relaxed">Switch to <b>Fun</b> for pre-writing zig-zag/wavy/loop paths (🐝 ➔ 🍯), <b>Stepping Clouds</b>, or <b>Jumbo Rainbow</b> bubble words—or pick <b>Combo</b> to pair fun motor-skill warm-ups at the top with lined writing rows underneath.</p>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-600">
-                    <h4 class="font-heading text-sm uppercase text-dark dark:text-white mb-1 flex items-center gap-1.5">
-                        <i data-lucide="pen-tool" class="w-4 h-4 text-green"></i> 3. Smartboard Demo &amp; A4 Print
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
+                    <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
+                        <i data-lucide="pen-tool" class="w-4 h-4 text-green-ink"></i> 3. Smartboard Demo &amp; A4 Print
                     </h4>
                     <p class="text-xs leading-relaxed">Toggle <b>Smartboard Pen</b> to model letter strokes right on the preview with rainbow or colored markers, then click <b>PRINT A4</b> or <b>SAVE SVG</b> for crisp, zero-blur handouts.</p>
                 </div>
                 <div class="flex justify-end pt-1">
-                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-dark">Got It!</button>
+                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-on-green">Got It!</button>
                 </div>
             </div>
         </div>
@@ -906,10 +839,10 @@
         function showToast(msg, type = 'info') {
             const container = document.getElementById('toast-container');
             const colors = {
-                info: 'bg-blue text-white',
-                success: 'bg-green text-dark',
-                warning: 'bg-orange text-dark',
-                error: 'bg-pink text-white'
+                info: 'bg-blue text-on-blue',
+                success: 'bg-green text-on-green',
+                warning: 'bg-orange text-on-orange',
+                error: 'bg-pink text-on-pink'
             };
             const icons = {
                 info: 'info',
@@ -918,7 +851,7 @@
                 error: 'alert-circle'
             };
             const el = document.createElement('div');
-            el.className = `pointer-events-auto px-5 py-3 rounded-2xl border-3 border-dark shadow-hard font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 animate-pop-in ${colors[type] || colors.info}`;
+            el.className = `pointer-events-auto px-5 py-3 rounded-2xl border-3 border-line shadow-hard font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 animate-pop-in ${colors[type] || colors.info}`;
             el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span></span>`;
             el.querySelector('span').textContent = msg;
             container.appendChild(el);
@@ -1567,20 +1500,18 @@
             canvas.classList.toggle('pointer-events-none', !on);
             canvas.style.cursor = on ? 'crosshair' : 'default';
             btn.setAttribute('aria-pressed', String(on));
-            btn.classList.toggle('bg-white/90', !on);
-            btn.classList.toggle('dark:bg-slate-800/90', !on);
-            btn.classList.toggle('text-dark', !on);
-            btn.classList.toggle('dark:text-white', !on);
+            btn.classList.toggle('bg-card/90', !on);
+            btn.classList.toggle('text-ink', !on);
             btn.classList.toggle('bg-pink', on);
-            btn.classList.toggle('text-white', on);
+            btn.classList.toggle('text-on-pink', on);
             const drawIcon = document.getElementById('draw-toggle-icon');
             if (drawIcon) {
-                drawIcon.classList.toggle('text-pink', !on);
-                drawIcon.classList.toggle('text-white', on);
+                drawIcon.classList.toggle('text-pink-ink', !on);
+                drawIcon.classList.toggle('text-on-pink', on);
             }
             clearBtn.classList.toggle('hidden', !on);
             badge.textContent = on ? 'ON' : 'OFF';
-            badge.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-full ${on ? 'bg-green text-dark' : 'bg-slate-200 dark:bg-slate-700 text-slate-500'}`;
+            badge.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-full ${on ? 'bg-green text-on-green' : 'bg-surface-muted text-ink-muted'}`;
             playPop();
         }
 

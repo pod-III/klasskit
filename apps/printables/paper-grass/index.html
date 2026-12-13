@@ -12,16 +12,7 @@
     <script src="/supabase.js"></script>
 
     <!-- Early Theme Sync -->
-    <script>
-        (function () {
-            try {
-                var saved = localStorage.getItem("theme_paper-grass") || localStorage.getItem("theme_hub") || "light";
-                if (saved === "dark") {
-                    document.documentElement.classList.add("dark");
-                }
-            } catch (e) {}
-        })();
-    </script>
+    <script src="../../../js/theme-init.js" data-migrate-theme="theme_paper-grass"></script>
 
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
@@ -106,18 +97,18 @@
             <!-- Page Actions -->
             <section>
                 <div class="grid grid-cols-2 gap-2 mb-3">
-                    <button type="button" onclick="addNewPage()" class="btn-chunky bg-brand-blue text-white py-2.5 rounded-xl flex items-center justify-center gap-1.5 text-xs">
+                    <button type="button" onclick="addNewPage()" class="btn-chunky bg-blue text-on-blue py-2.5 rounded-xl flex items-center justify-center gap-1.5 text-xs">
                         <i data-lucide="plus-circle" class="w-4 h-4"></i> Page
                     </button>
-                    <button type="button" onclick="resetTool()" class="btn-chunky bg-white dark:bg-slate-700 py-2.5 rounded-xl flex items-center justify-center gap-1.5 text-xs dark:text-white">
+                    <button type="button" onclick="resetTool()" class="btn-chunky bg-surface-muted py-2.5 rounded-xl flex items-center justify-center gap-1.5 text-xs text-ink">
                         <i data-lucide="sparkles" class="w-4 h-4"></i> New
                     </button>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="openBulkModal()" class="btn-chunky bg-white dark:bg-slate-700 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 dark:text-white">
+                    <button type="button" onclick="openBulkModal()" class="btn-chunky bg-surface-muted py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 text-ink">
                         <i data-lucide="list-plus" class="w-3.5 h-3.5"></i> Bulk Import
                     </button>
-                    <button type="button" onclick="rerollAllStrips()" class="btn-chunky bg-white dark:bg-slate-700 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 dark:text-white" title="Remix all strip puzzles">
+                    <button type="button" onclick="rerollAllStrips()" class="btn-chunky bg-surface-muted py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 text-ink" title="Remix all strip puzzles">
                         <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Remix All
                     </button>
                 </div>
@@ -125,12 +116,12 @@
             </section>
 
             <!-- Sentences Input -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4">
+            <section class="border-t-2 border-line-muted pt-4">
                 <div class="flex items-center justify-between gap-2 mb-2">
                     <label class="section-label mb-0">
                         Sentences (1 / Row)
                     </label>
-                    <span id="sentenceCountPill" class="px-2 py-0.5 rounded-full bg-brand-green/15 text-brand-dark dark:text-brand-green border border-brand-green/40 text-[10px] font-extrabold">
+                    <span id="sentenceCountPill" class="px-2 py-0.5 rounded-full bg-green/15 text-green-ink border border-green/40 text-[10px] font-extrabold">
                         8 strips · 1p
                     </span>
                 </div>
@@ -142,51 +133,51 @@
                 ></textarea>
                 <div class="flex items-center justify-between gap-2 mt-2">
                     <div class="flex items-center gap-2 text-[11px] font-bold">
-                        <button type="button" onclick="loadExampleSentences()" class="text-brand-blue hover:underline uppercase">Sample</button>
-                        <span class="text-slate-300 dark:text-slate-600">|</span>
-                        <button type="button" onclick="clearSentences()" class="text-brand-pink hover:underline uppercase">Clear</button>
+                        <button type="button" onclick="loadExampleSentences()" class="text-blue-ink hover:underline uppercase">Sample</button>
+                        <span class="text-ink-muted">|</span>
+                        <button type="button" onclick="clearSentences()" class="text-pink-ink hover:underline uppercase">Clear</button>
                     </div>
-                    <button type="button" onclick="generateFromSentences(true)" class="btn-chunky bg-brand-orange text-brand-dark px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1">
+                    <button type="button" onclick="generateFromSentences(true)" class="btn-chunky bg-orange text-on-orange px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1">
                         <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Build
                     </button>
                 </div>
-                <p class="text-[10px] text-slate-400 mt-1.5 leading-snug">
-                    For <strong>Fix Error</strong>, enter <code class="bg-slate-100 dark:bg-slate-700 px-1 rounded">Right | Wrong</code> per line or use the Right &amp; Wrong pair inputs below.
+                <p class="text-[10px] text-ink-muted mt-1.5 leading-snug">
+                    For <strong>Fix Error</strong>, enter <code class="bg-surface-muted px-1 rounded">Right | Wrong</code> per line or use the Right &amp; Wrong pair inputs below.
                 </p>
             </section>
 
             <!-- Puzzle Style -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4">
+            <section class="border-t-2 border-line-muted pt-4">
                 <label class="section-label">Puzzle Type</label>
                 <div class="grid grid-cols-2 gap-2 mb-2">
-                    <button id="mode-scramble" type="button" onclick="setPuzzleMode('scramble')" class="btn-chunky py-2 px-2 rounded-xl text-[11px] bg-white dark:bg-slate-700 text-slate-800 dark:text-white flex items-center justify-center gap-1.5">
+                    <button id="mode-scramble" type="button" onclick="setPuzzleMode('scramble')" class="btn-chunky py-2 px-2 rounded-xl text-[11px] bg-surface-muted text-ink flex items-center justify-center gap-1.5">
                         <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Scramble
                     </button>
-                    <button id="mode-caesar" type="button" onclick="setPuzzleMode('caesar')" class="btn-chunky py-2 px-2 rounded-xl text-[11px] bg-white dark:bg-slate-700 text-slate-800 dark:text-white flex items-center justify-center gap-1.5">
+                    <button id="mode-caesar" type="button" onclick="setPuzzleMode('caesar')" class="btn-chunky py-2 px-2 rounded-xl text-[11px] bg-surface-muted text-ink flex items-center justify-center gap-1.5">
                         <i data-lucide="key-round" class="w-3.5 h-3.5"></i> Caesar
                     </button>
-                    <button id="mode-fix" type="button" onclick="setPuzzleMode('fix')" class="btn-chunky py-2 px-2 rounded-xl text-[11px] bg-white dark:bg-slate-700 text-slate-800 dark:text-white flex items-center justify-center gap-1.5">
+                    <button id="mode-fix" type="button" onclick="setPuzzleMode('fix')" class="btn-chunky py-2 px-2 rounded-xl text-[11px] bg-surface-muted text-ink flex items-center justify-center gap-1.5">
                         <i data-lucide="wrench" class="w-3.5 h-3.5"></i> Fix Error
                     </button>
-                    <button id="mode-vowels" type="button" onclick="setPuzzleMode('vowels')" class="btn-chunky py-2 px-2 rounded-xl text-[11px] bg-white dark:bg-slate-700 text-slate-800 dark:text-white flex items-center justify-center gap-1.5">
+                    <button id="mode-vowels" type="button" onclick="setPuzzleMode('vowels')" class="btn-chunky py-2 px-2 rounded-xl text-[11px] bg-surface-muted text-ink flex items-center justify-center gap-1.5">
                         <i data-lucide="type" class="w-3.5 h-3.5"></i> No Vowels
                     </button>
-                    <button id="mode-anagram" type="button" onclick="setPuzzleMode('anagram')" class="btn-chunky py-2 px-2 rounded-xl text-[11px] bg-white dark:bg-slate-700 text-slate-800 dark:text-white flex items-center justify-center gap-1.5">
+                    <button id="mode-anagram" type="button" onclick="setPuzzleMode('anagram')" class="btn-chunky py-2 px-2 rounded-xl text-[11px] bg-surface-muted text-ink flex items-center justify-center gap-1.5">
                         <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Jumble
                     </button>
-                    <button id="mode-nospaces" type="button" onclick="setPuzzleMode('nospaces')" class="btn-chunky py-2 px-2 rounded-xl text-[11px] bg-white dark:bg-slate-700 text-slate-800 dark:text-white flex items-center justify-center gap-1.5">
+                    <button id="mode-nospaces" type="button" onclick="setPuzzleMode('nospaces')" class="btn-chunky py-2 px-2 rounded-xl text-[11px] bg-surface-muted text-ink flex items-center justify-center gap-1.5">
                         <i data-lucide="minus" class="w-3.5 h-3.5"></i> Word Glue
                     </button>
-                    <button id="mode-raw" type="button" onclick="setPuzzleMode('raw')" class="btn-chunky py-2 px-2 rounded-xl text-[11px] bg-white dark:bg-slate-700 text-slate-800 dark:text-white flex items-center justify-center gap-1.5">
+                    <button id="mode-raw" type="button" onclick="setPuzzleMode('raw')" class="btn-chunky py-2 px-2 rounded-xl text-[11px] bg-surface-muted text-ink flex items-center justify-center gap-1.5">
                         <i data-lucide="align-left" class="w-3.5 h-3.5"></i> Plain Text
                     </button>
                 </div>
-                <button id="mode-mixed" type="button" onclick="setPuzzleMode('mixed')" class="btn-chunky w-full py-2 px-2 rounded-xl text-[11px] bg-white dark:bg-slate-700 text-slate-800 dark:text-white flex items-center justify-center gap-1.5">
+                <button id="mode-mixed" type="button" onclick="setPuzzleMode('mixed')" class="btn-chunky w-full py-2 px-2 rounded-xl text-[11px] bg-surface-muted text-ink flex items-center justify-center gap-1.5">
                     <i data-lucide="dice-5" class="w-3.5 h-3.5"></i> Mixed Variety
                 </button>
 
-                <div id="caesarOptionsBox" class="hidden mt-3 pt-3 border-t-2 border-slate-100 dark:border-slate-700">
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-1.5">Caesar Cipher Shift</span>
+                <div id="caesarOptionsBox" class="hidden mt-3 pt-3 border-t-2 border-line-muted">
+                    <span class="text-xs font-bold text-ink block mb-1.5">Caesar Cipher Shift</span>
                     <select id="caesarShiftSelect" class="input-chunky py-2 text-xs">
                         <option value="0">Random Shift (+1 to +5)</option>
                         <option value="1">Fixed +1 (A → B)</option>
@@ -197,14 +188,14 @@
                     </select>
                 </div>
 
-                <div id="fixOptionsBox" class="hidden mt-3 pt-3 border-t-2 border-slate-100 dark:border-slate-700 space-y-2.5">
+                <div id="fixOptionsBox" class="hidden mt-3 pt-3 border-t-2 border-line-muted space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold text-brand-dark dark:text-white">Fix Error Pairs (Right &amp; Wrong)</span>
-                        <button type="button" onclick="addFixPair()" class="px-2 py-1 rounded-lg bg-brand-orange/20 hover:bg-brand-orange text-brand-dark dark:text-white dark:hover:text-brand-dark border border-brand-orange text-[10px] font-extrabold uppercase transition-colors">
+                        <span class="text-xs font-bold text-ink">Fix Error Pairs (Right &amp; Wrong)</span>
+                        <button type="button" onclick="addFixPair()" class="px-2 py-1 rounded-lg bg-orange/20 hover:bg-orange text-ink hover:text-on-orange border border-orange text-[10px] font-extrabold uppercase transition-colors">
                             + Add Pair
                         </button>
                     </div>
-                    <p class="text-[10px] text-slate-400 leading-snug">
+                    <p class="text-[10px] text-ink-muted leading-snug">
                         Enter both sentences: <strong>Right</strong> goes to Answer Key, <strong>Wrong</strong> prints on the student strip.
                     </p>
                     <div id="fixPairsList" class="space-y-2 max-h-64 overflow-y-auto pr-1 custom-scrollbar"></div>
@@ -212,11 +203,11 @@
             </section>
 
             <!-- Page Layout -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4">
+            <section class="border-t-2 border-line-muted pt-4">
                 <label class="section-label">Page Layout</label>
                 <div class="grid grid-cols-2 gap-3 mb-3">
                     <div>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Preset Strips</span>
+                        <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Preset Strips</span>
                         <select id="rowsSelect" onchange="syncFromRowsPreset()" class="input-chunky py-2 text-xs">
                             <option value="">Custom...</option>
                             <option value="6">6 Strips</option>
@@ -226,18 +217,18 @@
                         </select>
                     </div>
                     <div>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Rows / Page</span>
+                        <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Rows / Page</span>
                         <input id="inputRows" type="number" min="2" max="16" value="8" onchange="handleCustomRows()" class="input-chunky py-2 px-3 text-sm" />
                     </div>
                 </div>
 
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-2">Orientation</span>
+                    <span class="text-xs font-bold text-ink block mb-2">Orientation</span>
                     <div class="flex gap-2">
-                        <button id="btnPortrait" type="button" onclick="setOrientation('portrait')" class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-2 rounded-xl text-xs dark:text-white">
+                        <button id="btnPortrait" type="button" onclick="setOrientation('portrait')" class="btn-chunky flex-1 bg-surface-muted py-2 rounded-xl text-xs text-ink">
                             Portrait
                         </button>
-                        <button id="btnLandscape" type="button" onclick="setOrientation('landscape')" class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-2 rounded-xl text-xs dark:text-white">
+                        <button id="btnLandscape" type="button" onclick="setOrientation('landscape')" class="btn-chunky flex-1 bg-surface-muted py-2 rounded-xl text-xs text-ink">
                             Landscape
                         </button>
                     </div>
@@ -245,34 +236,34 @@
             </section>
 
             <!-- Grass Spine -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-3">
+            <section class="border-t-2 border-line-muted pt-4 space-y-3">
                 <label class="section-label mb-0">Uncut Grass Spine</label>
                 <div class="flex gap-2">
-                    <button id="spineLeft" type="button" onclick="setSpineSide('left')" class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-2 rounded-xl text-xs dark:text-white">
+                    <button id="spineLeft" type="button" onclick="setSpineSide('left')" class="btn-chunky flex-1 bg-surface-muted py-2 rounded-xl text-xs text-ink">
                         Left Spine
                     </button>
-                    <button id="spineRight" type="button" onclick="setSpineSide('right')" class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-2 rounded-xl text-xs dark:text-white">
+                    <button id="spineRight" type="button" onclick="setSpineSide('right')" class="btn-chunky flex-1 bg-surface-muted py-2 rounded-xl text-xs text-ink">
                         Right Spine
                     </button>
                 </div>
 
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-1.5">Spine Width</span>
+                    <span class="text-xs font-bold text-ink block mb-1.5">Spine Width</span>
                     <div class="grid grid-cols-3 gap-1.5">
-                        <button id="spineW-16" type="button" onclick="setSpineWidth(16)" class="btn-chunky bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[11px] dark:text-white">
+                        <button id="spineW-16" type="button" onclick="setSpineWidth(16)" class="btn-chunky bg-surface-muted py-1.5 rounded-lg text-[11px] text-ink">
                             16mm
                         </button>
-                        <button id="spineW-22" type="button" onclick="setSpineWidth(22)" class="btn-chunky bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[11px] dark:text-white">
+                        <button id="spineW-22" type="button" onclick="setSpineWidth(22)" class="btn-chunky bg-surface-muted py-1.5 rounded-lg text-[11px] text-ink">
                             22mm
                         </button>
-                        <button id="spineW-30" type="button" onclick="setSpineWidth(30)" class="btn-chunky bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[11px] dark:text-white">
+                        <button id="spineW-30" type="button" onclick="setSpineWidth(30)" class="btn-chunky bg-surface-muted py-1.5 rounded-lg text-[11px] text-ink">
                             30mm
                         </button>
                     </div>
                 </div>
 
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-1.5">Spine Label</span>
+                    <span class="text-xs font-bold text-ink block mb-1.5">Spine Label</span>
                     <input
                         id="spineTitleInput"
                         type="text"
@@ -286,15 +277,15 @@
             </section>
 
             <!-- Typography & Options -->
-            <section class="border-t-2 border-slate-100 dark:border-slate-700 pt-4 space-y-3">
+            <section class="border-t-2 border-line-muted pt-4 space-y-3">
                 <label class="section-label mb-0">Strip Design</label>
                 <div>
-                    <span class="text-xs font-bold text-brand-dark dark:text-white block mb-2">Puzzle Font Size</span>
+                    <span class="text-xs font-bold text-ink block mb-2">Puzzle Font Size</span>
                     <div class="flex justify-between gap-1">
-                        <button id="font-1" type="button" onclick="setFontSize(1)" class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">S</button>
-                        <button id="font-1.35" type="button" onclick="setFontSize(1.35)" class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">M</button>
-                        <button id="font-1.65" type="button" onclick="setFontSize(1.65)" class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">L</button>
-                        <button id="font-2" type="button" onclick="setFontSize(2)" class="btn-chunky flex-1 bg-white dark:bg-slate-700 py-1.5 rounded-lg text-[10px] dark:text-white">XL</button>
+                        <button id="font-1" type="button" onclick="setFontSize(1)" class="btn-chunky flex-1 bg-surface-muted py-1.5 rounded-lg text-[10px] text-ink">S</button>
+                        <button id="font-1.35" type="button" onclick="setFontSize(1.35)" class="btn-chunky flex-1 bg-surface-muted py-1.5 rounded-lg text-[10px] text-ink">M</button>
+                        <button id="font-1.65" type="button" onclick="setFontSize(1.65)" class="btn-chunky flex-1 bg-surface-muted py-1.5 rounded-lg text-[10px] text-ink">L</button>
+                        <button id="font-2" type="button" onclick="setFontSize(2)" class="btn-chunky flex-1 bg-surface-muted py-1.5 rounded-lg text-[10px] text-ink">XL</button>
                     </div>
                 </div>
 
@@ -320,12 +311,12 @@
         </div>
 
         <!-- Sticky Export Footer -->
-        <div class="mt-4 pt-4 border-t-2 border-brand-dark dark:border-slate-700">
+        <div class="mt-4 pt-4 border-t-2 border-line">
             <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="window.print()" class="btn-chunky bg-brand-green py-3 rounded-xl text-sm flex items-center justify-center gap-1.5 text-brand-dark">
+                <button type="button" onclick="window.print()" class="btn-chunky bg-green py-3 rounded-xl text-sm flex items-center justify-center gap-1.5 text-on-green">
                     <i data-lucide="printer" class="w-4 h-4"></i> PRINT
                 </button>
-                <button type="button" onclick="exportToPNG()" class="btn-chunky bg-brand-orange py-3 rounded-xl text-sm flex items-center justify-center gap-1.5 text-brand-dark">
+                <button type="button" onclick="exportToPNG()" class="btn-chunky bg-orange py-3 rounded-xl text-sm flex items-center justify-center gap-1.5 text-on-orange">
                     <i data-lucide="image" class="w-4 h-4"></i> SAVE PNG
                 </button>
             </div>
@@ -393,27 +384,27 @@
     <div id="toast-container" class="no-print fixed bottom-8 left-1/2 -translate-x-1/2 z-[400] flex flex-col gap-3 pointer-events-none"></div>
 
     <!-- How-To Modal -->
-    <div id="helpModal" class="no-print hidden fixed inset-0 z-[500] items-center justify-center bg-brand-dark/60 backdrop-blur-md p-4" onclick="if (event.target === this) closeHelpModal()">
-        <div class="animate-pop-in bg-white dark:bg-slate-800 border-4 border-brand-dark dark:border-slate-500 rounded-[2rem] shadow-neo max-w-md w-full p-6 flex flex-col gap-4">
-            <div class="flex items-center justify-between border-b-2 border-slate-100 dark:border-slate-700 pb-3">
+    <div id="helpModal" class="no-print hidden fixed inset-0 z-[500] items-center justify-center bg-oled/60 backdrop-blur-md p-4" onclick="if (event.target === this) closeHelpModal()">
+        <div class="animate-pop-in bg-card border-4 border-line rounded-[2rem] shadow-hard-lg max-w-md w-full p-6 flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b-2 border-line-muted pb-3">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-brand-green border-2 border-brand-dark flex items-center justify-center shadow-neo-sm">
-                        <i data-lucide="scissors" class="w-5 h-5 text-brand-dark"></i>
+                    <div class="w-9 h-9 rounded-xl bg-green border-2 border-line flex items-center justify-center shadow-hard-sm">
+                        <i data-lucide="scissors" class="w-5 h-5 text-on-green"></i>
                     </div>
-                    <h3 class="font-heading text-xl text-brand-dark dark:text-white uppercase">How Paper Grass Works</h3>
+                    <h3 class="font-heading text-xl text-ink uppercase">How Paper Grass Works</h3>
                 </div>
-                <button type="button" onclick="closeHelpModal()" class="p-1.5 rounded-xl border-2 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors" aria-label="Close help">
+                <button type="button" onclick="closeHelpModal()" class="p-1.5 rounded-xl border-2 border-line-muted hover:bg-surface-muted transition-colors" aria-label="Close help">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <ol class="space-y-3 text-sm font-semibold text-slate-700 dark:text-slate-200 leading-relaxed list-decimal list-inside">
+            <ol class="space-y-3 text-sm font-semibold text-ink-muted leading-relaxed list-decimal list-inside">
                 <li>Type or paste target sentences (one per line), or pick a CEFR starter pack.</li>
                 <li>Choose a puzzle style (Word Scramble, Caesar Cipher, Fix Error, No Vowels, Jumble, Word Glue, or Mixed).</li>
                 <li>Print and cut along the dashed row lines, stopping at the green spine so the strips hang like blades of grass.</li>
                 <li>Tape the uncut spine to a wall or board. Students grab a strip, rip it off, and solve the sentence puzzle!</li>
             </ol>
             <div class="flex justify-end pt-1">
-                <button type="button" onclick="closeHelpModal()" class="btn-chunky px-5 py-2 rounded-xl text-xs uppercase bg-brand-blue text-white">
+                <button type="button" onclick="closeHelpModal()" class="btn-chunky px-5 py-2 rounded-xl text-xs uppercase bg-blue text-on-blue">
                     Got It!
                 </button>
             </div>

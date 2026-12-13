@@ -321,10 +321,10 @@
             container.firstElementChild.remove();
         }
         const colors = {
-            info: 'bg-blue text-white',
-            success: 'bg-green text-dark',
-            warning: 'bg-orange text-dark',
-            error: 'bg-pink text-white'
+            info: 'bg-blue text-on-blue',
+            success: 'bg-green text-on-green',
+            warning: 'bg-orange text-on-orange',
+            error: 'bg-pink text-on-pink'
         };
         const icons = {
             success: 'check-circle',
@@ -333,7 +333,7 @@
             warning: 'alert-triangle'
         };
         const el = document.createElement('div');
-        el.className = `pointer-events-auto px-5 py-3 rounded-2xl border-[3px] border-dark shadow-hard font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 animate-pop-in ${colors[type] || colors.info}`;
+        el.className = `pointer-events-auto px-5 py-3 rounded-2xl border-[3px] border-line shadow-hard font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 animate-pop-in ${colors[type] || colors.info}`;
         el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span></span>`;
         el.querySelector('span').textContent = msg;
         container.appendChild(el);
@@ -1161,15 +1161,15 @@
         const noteText = linkNote || (data.special ? BONUS_TYPES[data.special].badge : '');
         if (noteText) {
             badge.textContent = noteText;
-            badge.classList.remove('bg-green', 'text-dark', 'bg-pink', 'text-white', 'bg-orange', 'bg-blue', 'hidden');
+            badge.classList.remove('bg-green', 'text-on-green', 'bg-pink', 'text-on-pink', 'bg-orange', 'text-on-orange', 'bg-blue', 'text-on-blue', 'hidden');
             if (noteText.includes('Ladder') || noteText.includes('+2')) {
-                badge.classList.add('bg-green', 'text-dark');
+                badge.classList.add('bg-green', 'text-on-green');
             } else if (noteText.includes('ROLL')) {
-                badge.classList.add('bg-orange', 'text-dark');
+                badge.classList.add('bg-orange', 'text-on-orange');
             } else if (noteText.includes('REST')) {
-                badge.classList.add('bg-blue', 'text-white');
+                badge.classList.add('bg-blue', 'text-on-blue');
             } else {
-                badge.classList.add('bg-pink', 'text-white');
+                badge.classList.add('bg-pink', 'text-on-pink');
             }
         } else {
             badge.classList.add('hidden');
@@ -1290,7 +1290,7 @@
         const link = state.links.find(l => l.from === num);
         const special = getEffectiveSpecial(num);
         const linkPrev = document.getElementById('modal-link-preview');
-        linkPrev.classList.remove('bg-green/20', 'bg-pink/20', 'bg-orange/20', 'text-dark', 'dark:text-white', 'inline-flex');
+        linkPrev.classList.remove('bg-green/20', 'bg-pink/20', 'bg-orange/20', 'text-ink', 'inline-flex');
         if (link) {
             linkPrev.textContent = link.type === 'ladder'
                 ? `Ladder on this square: #${link.from} climbs to #${link.to}`
@@ -1468,8 +1468,8 @@
             const isTurn = idx === state.currentTurn && !state.winner;
             card.className = `p-2 rounded-xl border-2 transition-all space-y-1 ${
                 isTurn
-                    ? 'border-dark dark:border-white bg-orange/15 shadow-hard-sm scale-[1.01]'
-                    : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60'
+                    ? 'border-line bg-orange/15 shadow-hard-sm scale-[1.01]'
+                    : 'border-line-muted bg-surface-muted'
             }`;
             const posEl = card.querySelector('[data-player-pos]');
             if (posEl) posEl.textContent = `${p.pos}/${state.totalTiles}`;
@@ -1490,23 +1490,23 @@
             card.setAttribute('data-player-card', String(idx));
             card.className = `p-2 rounded-xl border-2 transition-all space-y-1 ${
                 isTurn
-                    ? 'border-dark dark:border-white bg-orange/15 shadow-hard-sm scale-[1.01]'
-                    : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60'
+                    ? 'border-line bg-orange/15 shadow-hard-sm scale-[1.01]'
+                    : 'border-line-muted bg-surface-muted'
             }`;
             card.innerHTML = `
                 <div class="flex items-center gap-1.5">
-                    <span class="w-6 h-6 rounded-full border-2 border-dark text-white font-heading font-bold text-[10px] flex items-center justify-center shrink-0" style="background:${p.color}">${escapeHtml(p.label)}</span>
+                    <span class="w-6 h-6 rounded-full border-2 border-line text-white font-heading font-bold text-[10px] flex items-center justify-center shrink-0" style="background:${p.color}">${escapeHtml(p.label)}</span>
                     <input type="text" data-player-name="${idx}" value="${escapeHtml(p.name)}" aria-label="Team ${idx + 1} name"
-                        class="flex-1 min-w-0 bg-transparent text-xs font-extrabold text-dark dark:text-white focus:outline-none truncate">
-                    <span data-player-skip class="${p.skipTurns > 0 ? '' : 'hidden '}px-1 py-0.5 rounded bg-blue text-white text-[8px] font-title font-bold uppercase shrink-0">SKIP</span>
+                        class="flex-1 min-w-0 bg-transparent text-xs font-extrabold text-ink focus:outline-none truncate">
+                    <span data-player-skip class="${p.skipTurns > 0 ? '' : 'hidden '}px-1 py-0.5 rounded bg-blue text-on-blue text-[8px] font-title font-bold uppercase shrink-0">SKIP</span>
                 </div>
                 <div class="flex items-center justify-between gap-1 pl-0.5">
-                    <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400">Sq. <span data-player-pos class="text-dark dark:text-white font-mono">${p.pos}/${state.totalTiles}</span></span>
+                    <span class="text-[10px] font-bold text-ink-muted">Sq. <span data-player-pos class="text-ink font-mono">${p.pos}/${state.totalTiles}</span></span>
                     <div class="flex items-center gap-0.5">
                         <button type="button" data-nudge="${idx}" data-delta="-1" title="Step back 1 square"
-                            class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-dark/40 dark:border-slate-500 text-[9px] font-mono font-bold hover:bg-pink hover:text-white transition-colors">-1</button>
+                            class="px-1.5 py-0.5 rounded bg-card border border-line-muted text-[9px] font-mono font-bold hover:bg-pink hover:text-on-pink transition-colors">-1</button>
                         <button type="button" data-nudge="${idx}" data-delta="1" title="Step forward 1 square"
-                            class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-dark/40 dark:border-slate-500 text-[9px] font-mono font-bold hover:bg-green hover:text-dark transition-colors">+1</button>
+                            class="px-1.5 py-0.5 rounded bg-card border border-line-muted text-[9px] font-mono font-bold hover:bg-green hover:text-on-green transition-colors">+1</button>
                     </div>
                 </div>
             `;
@@ -1532,8 +1532,8 @@
 
         document.querySelectorAll('.pcount-btn').forEach(btn => {
             const c = Number(btn.dataset.pcount);
-            btn.className = `pcount-btn px-2 py-0.5 rounded-md border-2 border-dark text-[10px] font-extrabold transition-colors ${
-                c === state.playerCount ? 'bg-blue text-white' : 'bg-white dark:bg-slate-800 text-dark dark:text-white'
+            btn.className = `pcount-btn px-2 py-0.5 rounded-md border-2 border-line text-[10px] font-extrabold transition-colors ${
+                c === state.playerCount ? 'bg-blue text-on-blue' : 'bg-card text-ink'
             }`;
         });
         updateTurnBadge();
@@ -1544,16 +1544,16 @@
             const btn = document.getElementById(id);
             if (!btn) return;
             btn.setAttribute('aria-pressed', String(active));
-            btn.classList.remove('bg-blue', 'text-white', 'bg-green', 'text-dark', 'bg-orange', 'bg-white', 'dark:bg-slate-800');
+            btn.classList.remove('bg-blue', 'text-on-blue', 'bg-green', 'text-on-green', 'bg-orange', 'text-on-orange', 'bg-card', 'text-ink');
             if (active) {
                 btn.classList.add(...activeBg.split(' '));
             } else {
-                btn.classList.add('bg-white', 'dark:bg-slate-800');
+                btn.classList.add('bg-card', 'text-ink');
             }
         };
-        applyBtn('rule-challenge-btn', state.challengeMode, 'bg-green text-dark');
-        applyBtn('rule-roll6-btn', state.roll6ExtraTurn, 'bg-blue text-white');
-        applyBtn('rule-exact-btn', state.exactFinish, 'bg-orange text-dark');
+        applyBtn('rule-challenge-btn', state.challengeMode, 'bg-green text-on-green');
+        applyBtn('rule-roll6-btn', state.roll6ExtraTurn, 'bg-blue text-on-blue');
+        applyBtn('rule-exact-btn', state.exactFinish, 'bg-orange text-on-orange');
     }
 
     function pushHistory() {
@@ -2434,14 +2434,13 @@
         const iconWrap = document.getElementById('edit-links-icon');
         const banner = document.getElementById('edit-links-banner');
         btn.setAttribute('aria-pressed', String(on));
-        btn.classList.toggle('bg-white/85', !on);
-        btn.classList.toggle('dark:bg-slate-800/85', !on);
-        btn.classList.toggle('dark:text-white', !on);
+        btn.classList.toggle('bg-card/85', !on);
+        btn.classList.toggle('text-ink', !on);
         btn.classList.toggle('bg-orange', on);
-        btn.classList.toggle('text-dark', true);
+        btn.classList.toggle('text-on-orange', on);
         if (iconWrap) {
-            iconWrap.classList.toggle('text-orange', !on);
-            iconWrap.classList.toggle('text-dark', on);
+            iconWrap.classList.toggle('text-orange-ink', !on);
+            iconWrap.classList.toggle('text-on-orange', on);
         }
         banner.classList.toggle('hidden', !on);
         banner.classList.toggle('flex', on);
@@ -2453,11 +2452,10 @@
         state.showAnswers = !state.showAnswers;
         const btn = document.getElementById('answer-toggle-btn');
         btn.setAttribute('aria-pressed', String(state.showAnswers));
-        btn.classList.toggle('bg-white/85', !state.showAnswers);
-        btn.classList.toggle('dark:bg-slate-800/85', !state.showAnswers);
+        btn.classList.toggle('bg-card/85', !state.showAnswers);
         btn.classList.toggle('bg-orange', state.showAnswers);
-        btn.classList.toggle('text-dark', state.showAnswers);
-        btn.classList.toggle('text-orange', !state.showAnswers);
+        btn.classList.toggle('text-on-orange', state.showAnswers);
+        btn.classList.toggle('text-orange-ink', !state.showAnswers);
         renderBoard();
         updateActivePromptCard(state.lastSelectedTile);
         playSound('pop');
@@ -2473,10 +2471,9 @@
             btn.setAttribute('aria-pressed', String(state.focusMode));
             btn.innerHTML = `<i data-lucide="${state.focusMode ? 'minimize-2' : 'maximize-2'}" class="w-4 h-4"></i>`;
             btn.classList.toggle('bg-blue', state.focusMode);
-            btn.classList.toggle('text-white', state.focusMode);
-            btn.classList.toggle('bg-white/85', !state.focusMode);
-            btn.classList.toggle('dark:bg-slate-800/85', !state.focusMode);
-            btn.classList.toggle('text-blue', !state.focusMode);
+            btn.classList.toggle('text-on-blue', state.focusMode);
+            btn.classList.toggle('bg-card/85', !state.focusMode);
+            btn.classList.toggle('text-blue-ink', !state.focusMode);
             hydrateIcons(btn);
         }
         if (state.focusMode) {
@@ -2504,8 +2501,7 @@
         offIcon.classList.toggle('hidden', state.soundOn);
         offIcon.classList.toggle('inline-flex', !state.soundOn);
         btn.classList.toggle('bg-green/20', state.soundOn);
-        btn.classList.toggle('bg-slate-200', !state.soundOn);
-        btn.classList.toggle('dark:bg-slate-700', !state.soundOn);
+        btn.classList.toggle('bg-surface-muted', !state.soundOn);
     }
 
     function initSoundState() {

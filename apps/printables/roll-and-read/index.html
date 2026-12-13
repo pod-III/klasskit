@@ -619,7 +619,7 @@
                 <div id="sets-library-slot" class="shrink-0"></div>
                 <div class="grid grid-cols-2 gap-2">
                     <button id="btn-open-player" type="button" title="Open Student View"
-                        class="btn-chunky bg-blue text-white py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        class="btn-chunky bg-blue text-on-blue py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
                         <i data-lucide="monitor" class="w-4 h-4"></i> STUDENT VIEW
                     </button>
                     <button id="generate-btn" type="button"
@@ -913,11 +913,11 @@ van</textarea>
             <!-- SMARTBOARD DICE & ITEMS PANEL (Right Side) -->
             <div id="play-controls"
                 class="right-panel-hidden w-full lg:w-96 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-line flex flex-col z-40 shadow-xl shrink-0 transition-all">
-                <div class="p-3 bg-pink/90  border-b-[1px] border-line text-white font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
+                <div class="p-3 bg-pink/90  border-b-[1px] border-line text-on-pink font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
                     <div class="flex items-center gap-2">
                         <i data-lucide="dices" class="w-5 h-5"></i> DICE &amp; ITEMS
                     </div>
-                    <div class="flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-full text-xs font-bold">
+                    <div class="flex items-center gap-1 bg-oled/20 px-2 py-0.5 rounded-full text-xs font-bold">
                         <span id="marked-count">0</span>/<span id="total-cells-count">36</span>
                     </div>
                 </div>
@@ -1313,7 +1313,7 @@ van</textarea>
                     }
                 }
                 if (cur) lines.push(cur);
-                return lines.slice(0, 3);
+                return lines;
             }
 
             /**
@@ -1435,19 +1435,25 @@ van</textarea>
                             const imgX = x + (actualCellW - imgW) / 2;
                             const imgY = y + 6;
                             const textY = y + imgH + (actualCellH - imgH) * 0.55;
-                            const fontSize = Math.max(11, Math.min(20, round1((actualCellW - 14) / Math.max(4, text.length * 0.58))));
+                            const charFactor = letterCase === 'upper' ? 0.73 : 0.64;
+                            const fontSize = Math.max(7.5, Math.min(18, round1((actualCellW - 12) / Math.max(4, text.length * charFactor))));
                             cellContent = `
                                 <image href="${escapeHtml(imgSrc)}" x="${round1(imgX)}" y="${round1(imgY)}" width="${round1(imgW)}" height="${round1(imgH)}" preserveAspectRatio="xMidYMid meet"/>
                                 <text class="rr-cell-label" x="${round1(x + actualCellW / 2)}" y="${round1(textY)}" dy=".32em" font-size="${fontSize}" text-anchor="middle">${escapeHtml(text)}</text>
                             `;
                         } else {
-                            const maxCharsLine = Math.max(6, Math.floor(actualCellW / 10));
-                            const lines = wrapCellLines(text, maxCharsLine);
+                            const charFactor = letterCase === 'upper' ? 0.73 : 0.63;
+                            const maxCharsLine = Math.max(8, Math.floor(actualCellW / 9));
+                            let lines = wrapCellLines(text, maxCharsLine);
+                            if (lines.length > 3) {
+                                lines = wrapCellLines(text, Math.max(maxCharsLine + 4, Math.ceil(text.length / 3)));
+                            }
                             const longest = Math.max(3, ...lines.map((l) => l.length));
-                            const rawFont = Math.min(actualCellH * 0.34, (actualCellW - 16) / (longest * 0.56));
-                            const fontSize = lines.length > 1
-                                ? Math.max(11, Math.min(18, round1(rawFont)))
-                                : Math.max(13, Math.min(30, round1(rawFont)));
+                            const rawFont = Math.min(
+                                (actualCellH - 12) / (lines.length * 1.25),
+                                (actualCellW - 14) / (longest * charFactor)
+                            );
+                            const fontSize = Math.max(7.5, Math.min(lines.length > 1 ? 18 : 28, round1(rawFont)));
                             const lineH = fontSize * 1.18;
                             const totalTextH = lines.length * lineH;
                             const startTextY = y + (actualCellH - totalTextH) / 2 + lineH * 0.5;
@@ -1613,7 +1619,7 @@ van</textarea>
                 const toast = document.createElement('div');
                 const colors = {
                     success: 'bg-green text-ink',
-                    error: 'bg-pink text-white',
+                    error: 'bg-pink text-on-pink',
                     info: 'bg-ink text-card',
                     warning: 'bg-orange text-ink',
                 };
