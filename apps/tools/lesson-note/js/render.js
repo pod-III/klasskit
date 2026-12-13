@@ -835,9 +835,9 @@ Object.assign(app, {
         /* ========================================================
            MARKDOWN (.md) EDITOR ENGINE
            ======================================================== */
-        setEditorMode(nextMode) {
+        setEditorMode(nextMode, options = {}) {
             const target = nextMode === 'md' ? 'md' : 'rich';
-            if (this.editorMode === target) return;
+            if (this.editorMode === target && !options.force) return;
 
             const richToolbar = document.getElementById('note-toolbar');
             const mdToolbar = document.getElementById('md-toolbar');
@@ -846,15 +846,21 @@ Object.assign(app, {
             const mdTextarea = document.getElementById('mdEditorTextarea');
             const richBtn = document.getElementById('modeRichBtn');
             const mdBtn = document.getElementById('modeMdBtn');
+            const previewPane = document.getElementById('mdPreviewPane');
+            const previewBtn = document.getElementById('mdPreviewToggleBtn');
 
             if (target === 'md') {
-                const currentHtml = this.getContentForSave();
-                if (mdTextarea) {
-                    this.isProgrammaticLoad = true;
-                    mdTextarea.value = this.htmlToMarkdown(currentHtml);
-                    const isReadOnly = this.mode === 'trash';
-                    mdTextarea.readOnly = isReadOnly;
-                    this.isProgrammaticLoad = false;
+                if (this.editorMode !== 'md') {
+                    const currentHtml = this.getContentForSave();
+                    if (mdTextarea) {
+                        this.isProgrammaticLoad = true;
+                        mdTextarea.value = this.htmlToMarkdown(currentHtml);
+                        const isReadOnly = this.mode === 'trash';
+                        mdTextarea.readOnly = isReadOnly;
+                        this.isProgrammaticLoad = false;
+                    }
+                } else if (mdTextarea) {
+                    mdTextarea.readOnly = this.mode === 'trash';
                 }
                 this.editorMode = 'md';
                 richToolbar?.classList.add('is-hidden');
@@ -863,24 +869,28 @@ Object.assign(app, {
                 mdWrap?.classList.remove('is-hidden');
                 richBtn?.classList.remove('is-active');
                 mdBtn?.classList.add('is-active');
+                if (previewPane) previewPane.classList.toggle('is-hidden', !this.mdShowPreview);
+                if (previewBtn) previewBtn.classList.toggle('is-active', Boolean(this.mdShowPreview));
                 if (this.mdShowPreview) this.updateMdPreview();
                 this.safeCreateIcons(mdToolbar);
-                setTimeout(() => mdTextarea?.focus(), 20);
+                if (!options.skipFocus) setTimeout(() => mdTextarea?.focus(), 20);
             } else {
-                const mdText = mdTextarea?.value ?? '';
-                const convertedHtml = sanitizeNoteHtml(this.markdownToHtml(mdText));
-                this.editorMode = 'rich';
-                if (this.quill) {
-                    this.isProgrammaticLoad = true;
-                    if (this.quill.clipboard && typeof this.quill.clipboard.dangerouslyPasteHTML === 'function') {
-                        this.quill.clipboard.dangerouslyPasteHTML(convertedHtml, 'silent');
-                    } else {
-                        this.quill.root.innerHTML = convertedHtml;
-                        if (typeof this.quill.update === 'function') this.quill.update('silent');
+                if (this.editorMode !== 'rich') {
+                    const mdText = mdTextarea?.value ?? '';
+                    const convertedHtml = sanitizeNoteHtml(this.markdownToHtml(mdText));
+                    this.editorMode = 'rich';
+                    if (this.quill) {
+                        this.isProgrammaticLoad = true;
+                        if (this.quill.clipboard && typeof this.quill.clipboard.dangerouslyPasteHTML === 'function') {
+                            this.quill.clipboard.dangerouslyPasteHTML(convertedHtml, 'silent');
+                        } else {
+                            this.quill.root.innerHTML = convertedHtml;
+                            if (typeof this.quill.update === 'function') this.quill.update('silent');
+                        }
+                        if (this.mode === 'trash') this.quill.disable();
+                        else this.quill.enable();
+                        this.isProgrammaticLoad = false;
                     }
-                    if (this.mode === 'trash') this.quill.disable();
-                    else this.quill.enable();
-                    this.isProgrammaticLoad = false;
                 }
                 mdToolbar?.classList.add('is-hidden');
                 richToolbar?.classList.remove('is-hidden');
@@ -890,19 +900,21 @@ Object.assign(app, {
                 richBtn?.classList.add('is-active');
                 this.hydrateEditorImages(this.activeLoadToken);
                 this.updateOutline();
-                setTimeout(() => this.quill?.focus(), 20);
+                if (!options.skipFocus) setTimeout(() => this.quill?.focus(), 20);
             }
             this.updateFooterWordCount();
             this.saveUiState();
         },
 
-        toggleMdPreview() {
-            this.mdShowPreview = !this.mdShowPreview;
+        toggleMdPreview(force) {
+            const next = typeof force === 'boolean' ? force : !this.mdShowPreview;
+            this.mdShowPreview = next;
             const pane = document.getElementById('mdPreviewPane');
             const btn = document.getElementById('mdPreviewToggleBtn');
-            if (pane) pane.classList.toggle('is-hidden', !this.mdShowPreview);
-            if (btn) btn.classList.toggle('is-active', this.mdShowPreview);
-            if (this.mdShowPreview) this.updateMdPreview();
+            if (pane) pane.classList.toggle('is-hidden', !next);
+            if (btn) btn.classList.toggle('is-active', next);
+            if (next) this.updateMdPreview();
+            this.saveUiState();
         },
 
         updateMdPreview() {
@@ -967,125 +979,563 @@ Object.assign(app, {
 
         markdownToHtml(md) {
             if (!md || typeof md !== 'string') return '';
-            const lines = md.replace(/\r\n/g, '\n').split('\n');
-            const out = [];
-            let i = 0;
+            const rawLines = md.replace(/\r\n?/g, '\n').split('\n');
 
             const cleanMdUrl = (raw) => {
                 let u = decodeBasicEntities(raw).trim();
                 u = u.replace(/\s+(?:"[^"]*"|'[^']*')\s*$/, '').trim();
                 if (u.startsWith('<') && u.endsWith('>')) u = u.slice(1, -1).trim();
+                if (/^(?:javascript|vbscript):/i.test(u) || /^data:(?:text\/html|image\/svg\+xml)/i.test(u)) {
+                    return '#';
+                }
                 return escapeHtml(u);
             };
 
+            // Pass 1: Collect reference-style link definitions & footnote definitions (skipping fenced code blocks)
+            const refDefs = new Map();
+            const footnoteDefs = new Map();
+            const footnoteOrder = [];
+            const lines = [];
+            let inFenceChar = '';
+            let inFenceLen = 0;
+
+            for (let idx = 0; idx < rawLines.length; idx++) {
+                const l = rawLines[idx];
+                const fenceMatch = l.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+                if (!inFenceChar && fenceMatch) {
+                    inFenceChar = fenceMatch[1][0];
+                    inFenceLen = fenceMatch[1].length;
+                    lines.push(l);
+                    continue;
+                }
+                if (inFenceChar) {
+                    const closeRe = new RegExp(`^ {0,3}${inFenceChar}{${inFenceLen},}\\s*$`);
+                    if (closeRe.test(l)) {
+                        inFenceChar = '';
+                        inFenceLen = 0;
+                    }
+                    lines.push(l);
+                    continue;
+                }
+
+                // Footnote definition: [^id]: text (+ indented continuation)
+                const fnMatch = l.match(/^ {0,3}\[\^([^\]]+)\]:\s*(.*)$/);
+                if (fnMatch) {
+                    const fnId = fnMatch[1].trim();
+                    const fnParts = [fnMatch[2]];
+                    while (idx + 1 < rawLines.length) {
+                        const nextL = rawLines[idx + 1];
+                        if (/^(?: {2,}|\t)(.+)$/.test(nextL)) {
+                            fnParts.push(nextL.replace(/^(?: {2,}|\t)/, ''));
+                            idx++;
+                        } else if (!nextL.trim() && idx + 2 < rawLines.length && /^(?: {2,}|\t)(.+)$/.test(rawLines[idx + 2])) {
+                            fnParts.push('');
+                            idx++;
+                        } else {
+                            break;
+                        }
+                    }
+                    if (!footnoteDefs.has(fnId)) {
+                        footnoteDefs.set(fnId, fnParts.join(' ').trim());
+                    }
+                    continue;
+                }
+
+                // Reference link definition: [id]: url "title"
+                const refMatch = l.match(/^ {0,3}\[([^\]]+)\]:\s*(\S+?)(?:\s+(?:"([^"]*)"|'([^']*)'|\(([^)]*)\)))?\s*$/);
+                if (refMatch && !refMatch[1].startsWith('^')) {
+                    const key = refMatch[1].trim().toLowerCase().replace(/\s+/g, ' ');
+                    let url = refMatch[2].trim();
+                    if (url.startsWith('<') && url.endsWith('>')) url = url.slice(1, -1).trim();
+                    const title = refMatch[3] ?? refMatch[4] ?? refMatch[5] ?? '';
+                    if (!refDefs.has(key)) refDefs.set(key, { url, title });
+                    continue;
+                }
+
+                lines.push(l);
+            }
+
+            // Helper: parse balanced (...) link/image target after '[' ... ']('
+            const parseMdLinkTarget = (str, parenIdx) => {
+                if (str[parenIdx] !== '(') return null;
+                let j = parenIdx + 1;
+                while (j < str.length && str[j] === ' ') j++;
+                let url = '';
+                if (str[j] === '<') {
+                    const endAngle = str.indexOf('>', j + 1);
+                    if (endAngle === -1) return null;
+                    url = str.slice(j + 1, endAngle);
+                    j = endAngle + 1;
+                } else {
+                    let depth = 0;
+                    const startUrl = j;
+                    while (j < str.length) {
+                        const ch = str[j];
+                        if (ch === '\\' && j + 1 < str.length) {
+                            j += 2;
+                            continue;
+                        }
+                        if (ch === '(') depth++;
+                        else if (ch === ')') {
+                            if (depth === 0) break;
+                            depth--;
+                        } else if (/\s/.test(ch) && depth === 0) {
+                            break;
+                        }
+                        j++;
+                    }
+                    url = str.slice(startUrl, j);
+                }
+                while (j < str.length && /\s/.test(str[j])) j++;
+                let title = '';
+                // Inline text is HTML-escaped before link parsing, so quoted
+                // titles arrive as entities (&quot; / &#39;) rather than raw quotes.
+                const quoteEntities = ['&quot;', '&#39;', '&apos;', '&#x27;'];
+                let qEntity = null;
+                for (const ent of quoteEntities) {
+                    if (str.startsWith(ent, j)) { qEntity = ent; break; }
+                }
+                if (qEntity) {
+                    const titleStart = j + qEntity.length;
+                    const closeIdx = str.indexOf(qEntity, titleStart);
+                    if (closeIdx === -1) return null;
+                    title = str.slice(titleStart, closeIdx);
+                    j = closeIdx + qEntity.length;
+                    while (j < str.length && /\s/.test(str[j])) j++;
+                } else if (str[j] === '"' || str[j] === "'") {
+                    const quote = str[j];
+                    j++;
+                    const titleStart = j;
+                    while (j < str.length && str[j] !== quote) {
+                        if (str[j] === '\\' && j + 1 < str.length) j += 2;
+                        else j++;
+                    }
+                    if (j >= str.length) return null;
+                    title = str.slice(titleStart, j);
+                    j++;
+                    while (j < str.length && /\s/.test(str[j])) j++;
+                }
+                if (str[j] !== ')') return null;
+                return { url, title, endIdx: j };
+            };
+
             const inlineMd = (str) => {
-                let s = escapeHtml(str);
-                s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_m, alt, src) => `<img src="${cleanMdUrl(src)}" alt="${alt}">`);
-                s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, txt, href) => `<a href="${cleanMdUrl(href)}">${txt}</a>`);
-                s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
-                s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-                s = s.replace(/__(.+?)__/g, '<strong>$1</strong>');
-                s = s.replace(/~~(.+?)~~/g, '<s>$1</s>');
-                s = s.replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>');
-                s = s.replace(/(^|[^_])_([^_]+)_(?!_)/g, '$1<em>$2</em>');
+                if (!str) return '';
+                const tokens = [];
+                const pushToken = (html) => {
+                    const idx = tokens.length;
+                    tokens.push(html);
+                    return `\x00MDT${idx}\x00`;
+                };
+
+                let s = String(str);
+
+                // 1. Protect inline code spans (1+ backticks)
+                s = s.replace(/(`+)([\s\S]*?)\1/g, (_m, _ticks, code) => {
+                    let trimmed = code;
+                    if (trimmed.length >= 2 && trimmed.startsWith(' ') && trimmed.endsWith(' ') && /[^ ]/.test(trimmed)) {
+                        trimmed = trimmed.slice(1, -1);
+                    }
+                    return pushToken(`<code>${escapeHtml(trimmed)}</code>`);
+                });
+
+                // 2. Protect backslash escapes
+                s = s.replace(/\\([\\`*{}\[\]()#+\-.!|~<>_])/g, (_m, ch) => pushToken(escapeHtml(ch)));
+
+                // 3. Protect safe inline HTML tags (<br>, <u>, <mark>, <sub>, <sup>, <kbd>, <del>, <s>)
+                s = s.replace(/<br\s*\/?>/gi, () => pushToken('<br>'));
+                s = s.replace(/<(\/?)(u|mark|sub|sup|kbd|del|s)>/gi, (_m, slash, tag) => {
+                    return pushToken(`<${slash}${tag.toLowerCase()}>`);
+                });
+
+                // 4. Protect angle-bracket autolinks <https://...> or <email@domain>
+                s = s.replace(/<((?:https?:\/\/|mailto:)[^\s<>]+)>/gi, (_m, rawUrl) => {
+                    const href = cleanMdUrl(rawUrl);
+                    return pushToken(`<a href="${href}">${escapeHtml(rawUrl)}</a>`);
+                });
+                s = s.replace(/<([a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+)>/g, (_m, email) => {
+                    return pushToken(`<a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>`);
+                });
+
+                // 5. Escape remaining raw HTML characters
+                s = escapeHtml(s);
+
+                // 6. Footnote references [^id]
+                s = s.replace(/\[\^([^\]]+)\]/g, (full, rawId) => {
+                    const fnId = rawId.trim();
+                    if (!footnoteDefs.has(fnId)) return full;
+                    let num = footnoteOrder.indexOf(fnId) + 1;
+                    if (num === 0) {
+                        footnoteOrder.push(fnId);
+                        num = footnoteOrder.length;
+                    }
+                    const safeId = escapeHtml(fnId.replace(/[^a-zA-Z0-9_-]/g, '_'));
+                    return pushToken(`<sup class="md-footnote-ref"><a href="#fn-${safeId}" id="fnref-${safeId}">[${num}]</a></sup>`);
+                });
+
+                // 7. Inline images & links with balanced parentheses
+                let outStr = '';
+                let pos = 0;
+                while (pos < s.length) {
+                    const isImg = s[pos] === '!' && s[pos + 1] === '[';
+                    const isLink = s[pos] === '[';
+                    if (isImg || isLink) {
+                        const bracketStart = isImg ? pos + 1 : pos;
+                        let depth = 0;
+                        let closeBracket = -1;
+                        for (let k = bracketStart; k < s.length; k++) {
+                            if (s[k] === '[') depth++;
+                            else if (s[k] === ']') {
+                                depth--;
+                                if (depth === 0) {
+                                    closeBracket = k;
+                                    break;
+                                }
+                            }
+                        }
+                        if (closeBracket !== -1) {
+                            const label = s.slice(bracketStart + 1, closeBracket);
+                            if (s[closeBracket + 1] === '(') {
+                                const parsed = parseMdLinkTarget(s, closeBracket + 1);
+                                if (parsed) {
+                                    const href = cleanMdUrl(parsed.url);
+                                    const titleAttr = parsed.title ? ` title="${escapeHtml(decodeBasicEntities(parsed.title))}"` : '';
+                                    if (isImg) {
+                                        outStr += pushToken(`<img src="${href}" alt="${label}"${titleAttr}>`);
+                                    } else {
+                                        outStr += pushToken(`<a href="${href}"${titleAttr}>${formatInlineStyles(label)}</a>`);
+                                    }
+                                    pos = parsed.endIdx + 1;
+                                    continue;
+                                }
+                            } else if (s[closeBracket + 1] === '[') {
+                                const refEnd = s.indexOf(']', closeBracket + 2);
+                                if (refEnd !== -1) {
+                                    const rawRef = s.slice(closeBracket + 2, refEnd) || label;
+                                    const key = decodeBasicEntities(rawRef).trim().toLowerCase().replace(/\s+/g, ' ');
+                                    const def = refDefs.get(key);
+                                    if (def) {
+                                        const href = cleanMdUrl(def.url);
+                                        const titleAttr = def.title ? ` title="${escapeHtml(def.title)}"` : '';
+                                        if (isImg) {
+                                            outStr += pushToken(`<img src="${href}" alt="${label}"${titleAttr}>`);
+                                        } else {
+                                            outStr += pushToken(`<a href="${href}"${titleAttr}>${formatInlineStyles(label)}</a>`);
+                                        }
+                                        pos = refEnd + 1;
+                                        continue;
+                                    }
+                                }
+                            } else if (!isImg) {
+                                // Shortcut reference link [ref]
+                                const key = decodeBasicEntities(label).trim().toLowerCase().replace(/\s+/g, ' ');
+                                const def = refDefs.get(key);
+                                if (def) {
+                                    const href = cleanMdUrl(def.url);
+                                    const titleAttr = def.title ? ` title="${escapeHtml(def.title)}"` : '';
+                                    outStr += pushToken(`<a href="${href}"${titleAttr}>${formatInlineStyles(label)}</a>`);
+                                    pos = closeBracket + 1;
+                                    continue;
+                                }
+                            }
+                        }
+                    }
+                    outStr += s[pos];
+                    pos++;
+                }
+                s = outStr;
+
+                // 8. GFM bare URL autolinks (https://... or http://...)
+                s = s.replace(/(^|[\s(>])(https?:\/\/[^\s<)]+[^\s<).,;:!?"'\x00])/g, (_m, lead, rawUrl) => {
+                    const href = cleanMdUrl(rawUrl);
+                    return `${lead}${pushToken(`<a href="${href}">${rawUrl}</a>`)}`;
+                });
+
+                function formatInlineStyles(text) {
+                    let t = text;
+                    // Bold + Italic
+                    t = t.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+                    t = t.replace(/(?<![A-Za-z0-9])___(.+?)___(?![A-Za-z0-9])/g, '<strong><em>$1</em></strong>');
+                    // Bold
+                    t = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+                    t = t.replace(/(?<![A-Za-z0-9])__(.+?)__(?![A-Za-z0-9])/g, '<strong>$1</strong>');
+                    // Strikethrough & Highlight
+                    t = t.replace(/~~(.+?)~~/g, '<s>$1</s>');
+                    t = t.replace(/==(.+?)==/g, '<mark>$1</mark>');
+                    // Italic (respect intra-word underscores like foo_bar_baz)
+                    t = t.replace(/(^|[^*])\*([^*]+?)\*(?!\*)/g, '$1<em>$2</em>');
+                    t = t.replace(/(^|[^A-Za-z0-9_])_([^_]+?)_(?![A-Za-z0-9_])/g, '$1<em>$2</em>');
+                    return t;
+                }
+
+                s = formatInlineStyles(s);
+
+                // 9. Restore protected tokens (handles nested tokens inside links)
+                let guard = 0;
+                while (s.includes('\x00MDT') && guard < 10) {
+                    s = s.replace(/\x00MDT(\d+)\x00/g, (_m, idx) => tokens[Number(idx)] ?? '');
+                    guard++;
+                }
                 return s;
             };
 
-            while (i < lines.length) {
-                const line = lines[i];
+            const isTableSepRow = (line) => {
+                const t = line.trim();
+                return t.includes('|') && /^\|?(?:\s*:?-{1,}:?\s*\|)+\s*(?::?-{1,}:?\s*\|?)?$/.test(t);
+            };
 
-                // Fenced code block
-                if (/^```/.test(line.trim())) {
-                    const codeLines = [];
-                    i++;
-                    while (i < lines.length && !/^```/.test(lines[i].trim())) {
-                        codeLines.push(escapeHtml(lines[i]));
-                        i++;
+            const splitTableRow = (rowStr) => {
+                let s = rowStr.trim();
+                if (s.startsWith('|')) s = s.slice(1);
+                if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+                const cells = [];
+                let cur = '';
+                let inCode = false;
+                for (let k = 0; k < s.length; k++) {
+                    const ch = s[k];
+                    if (ch === '\\' && k + 1 < s.length && s[k + 1] === '|') {
+                        cur += '|';
+                        k++;
+                        continue;
                     }
-                    i++;
-                    out.push(`<pre>${codeLines.join('\n')}</pre>`);
-                    continue;
-                }
-
-                // Markdown table
-                if (/^\|.+\|$/.test(line.trim()) && i + 1 < lines.length && /^\|(?:\s*:?-+:?\s*\|)+\s*$/.test(lines[i + 1].trim())) {
-                    const parseRow = (rowStr) => rowStr.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
-                    const headers = parseRow(line);
-                    i += 2;
-                    const rows = [headers];
-                    while (i < lines.length && /^\|.+\|$/.test(lines[i].trim())) {
-                        rows.push(parseRow(lines[i]));
-                        i++;
+                    if (ch === '`') inCode = !inCode;
+                    if (ch === '|' && !inCode) {
+                        cells.push(cur.trim());
+                        cur = '';
+                    } else {
+                        cur += ch;
                     }
-                    const trs = rows.map((cols) => `<tr>${cols.map((c) => `<td>${inlineMd(c)}</td>`).join('')}</tr>`).join('');
-                    out.push(`<table><tbody>${trs}</tbody></table>`);
-                    continue;
                 }
+                cells.push(cur.trim());
+                return cells;
+            };
 
-                // Headings
-                const hMatch = line.match(/^(#{1,3})\s+(.*)$/);
-                if (hMatch) {
-                    const lvl = hMatch[1].length;
-                    out.push(`<h${lvl}>${inlineMd(hMatch[2])}</h${lvl}>`);
-                    i++;
-                    continue;
-                }
+            const isHrLine = (line) => /^ {0,3}(?:(?:\*\s*){3,}|(?:-\s*){3,}|(?:_\s*){3,})$/.test(line.trim());
+            const isHeadingLine = (line) => /^ {0,3}#{1,6}(?:\s+.*|\s*)$/.test(line);
+            const isFenceLine = (line) => /^ {0,3}(`{3,}|~{3,})/.test(line);
+            const listItemRe = /^(\s*)(?:([-*+])\s+\[([ xX])\]\s+|([-*+])\s+|(\d+)[.)]\s+)(.*)$/;
 
-                // Horizontal rule
-                if (/^(?:---|\*\*\*|___)\s*$/.test(line.trim())) {
-                    out.push('<hr>');
-                    i++;
-                    continue;
-                }
+            const parseBlocks = (blockLines) => {
+                const out = [];
+                let i = 0;
 
-                // Blockquote
-                if (/^>\s?/.test(line)) {
-                    const bqLines = [];
-                    while (i < lines.length && /^>\s?/.test(lines[i])) {
-                        bqLines.push(inlineMd(lines[i].replace(/^>\s?/, '')));
+                while (i < blockLines.length) {
+                    const line = blockLines[i];
+
+                    if (!line.trim()) {
                         i++;
+                        continue;
                     }
-                    out.push(`<blockquote>${bqLines.join('<br>')}</blockquote>`);
-                    continue;
-                }
 
-                // Lists (checklist, bullet, ordered) with indentation support
-                if (/^\s*(?:[-*+]\s+\[[ xX]\]|[-*+]\s+|\d+\.\s+)/.test(line)) {
-                    const listItems = [];
-                    while (i < lines.length && /^\s*(?:[-*+]\s+\[[ xX]\]|[-*+]\s+|\d+\.\s+)/.test(lines[i])) {
-                        const l = lines[i];
-                        const leadingMatch = l.match(/^(\s*)/);
-                        const leadingStr = (leadingMatch ? leadingMatch[1] : '').replace(/\t/g, '  ');
-                        const indent = Math.min(8, Math.floor(leadingStr.length / 2));
-                        const indentCls = indent > 0 ? ` class="ql-indent-${indent}"` : '';
-
-                        const chkMatch = l.match(/^\s*[-*+]\s+\[([ xX])\]\s+(.*)$/);
-                        const bulMatch = l.match(/^\s*[-*+]\s+(.*)$/);
-                        const ordMatch = l.match(/^\s*\d+\.\s+(.*)$/);
-                        if (chkMatch) {
-                            const checked = chkMatch[1].toLowerCase() === 'x';
-                            listItems.push(`<li data-list="${checked ? 'checked' : 'unchecked'}"${indentCls}>${inlineMd(chkMatch[2])}</li>`);
-                        } else if (bulMatch) {
-                            listItems.push(`<li data-list="bullet"${indentCls}>${inlineMd(bulMatch[1])}</li>`);
-                        } else if (ordMatch) {
-                            listItems.push(`<li data-list="ordered"${indentCls}>${inlineMd(ordMatch[1])}</li>`);
+                    // 1. Fenced code block (``` or ~~~)
+                    const fenceMatch = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+                    if (fenceMatch) {
+                        const fenceChar = fenceMatch[1][0];
+                        const fenceLen = fenceMatch[1].length;
+                        const lang = (fenceMatch[2] || '').trim().split(/\s+/)[0].replace(/[^a-zA-Z0-9_+#.-]/g, '');
+                        const closeRe = new RegExp(`^ {0,3}${fenceChar}{${fenceLen},}\\s*$`);
+                        const codeLines = [];
+                        i++;
+                        while (i < blockLines.length && !closeRe.test(blockLines[i])) {
+                            codeLines.push(escapeHtml(blockLines[i]));
+                            i++;
                         }
+                        if (i < blockLines.length) i++;
+                        const langAttr = lang ? ` data-language="${escapeHtml(lang)}"` : '';
+                        const codeCls = lang ? ` class="language-${escapeHtml(lang)}"` : '';
+                        out.push(`<pre${langAttr}><code${codeCls}>${codeLines.join('\n')}</code></pre>`);
+                        continue;
+                    }
+
+                    // 2. ATX Headings (# to ######)
+                    const hMatch = line.match(/^ {0,3}(#{1,6})(?:\s+(.*))?$/);
+                    if (hMatch) {
+                        const lvl = hMatch[1].length;
+                        const headingText = (hMatch[2] || '').replace(/\s+#+\s*$/, '').trim();
+                        out.push(`<h${lvl}>${inlineMd(headingText)}</h${lvl}>`);
+                        i++;
+                        continue;
+                    }
+
+                    // 3. Horizontal rule
+                    if (isHrLine(line)) {
+                        out.push('<hr>');
+                        i++;
+                        continue;
+                    }
+
+                    // 4. Markdown table (with optional outer pipes & column alignment)
+                    if (line.includes('|') && i + 1 < blockLines.length && isTableSepRow(blockLines[i + 1])) {
+                        const headers = splitTableRow(line);
+                        const sepCells = splitTableRow(blockLines[i + 1]);
+                        const alignments = sepCells.map((c) => {
+                            const t = c.trim();
+                            if (t.startsWith(':') && t.endsWith(':')) return 'center';
+                            if (t.endsWith(':')) return 'right';
+                            if (t.startsWith(':')) return 'left';
+                            return '';
+                        });
+                        const colCount = Math.max(headers.length, sepCells.length);
+                        i += 2;
+                        const rows = [headers];
+                        while (i < blockLines.length && blockLines[i].trim() && blockLines[i].includes('|') && !isFenceLine(blockLines[i])) {
+                            rows.push(splitTableRow(blockLines[i]));
+                            i++;
+                        }
+                        const trs = rows.map((cols) => {
+                            const tds = [];
+                            for (let c = 0; c < colCount; c++) {
+                                const align = alignments[c] ? ` style="text-align:${alignments[c]}"` : '';
+                                tds.push(`<td${align}>${inlineMd(cols[c] ?? '')}</td>`);
+                            }
+                            return `<tr>${tds.join('')}</tr>`;
+                        }).join('');
+                        out.push(`<table><tbody>${trs}</tbody></table>`);
+                        continue;
+                    }
+
+                    // 5. Blockquote (supports nested blocks & GitHub [!NOTE]/[!TIP]/[!WARNING]/[!IMPORTANT]/[!CAUTION] callouts)
+                    if (/^ {0,3}>/.test(line)) {
+                        const bqInner = [];
+                        while (i < blockLines.length && /^ {0,3}>/.test(blockLines[i])) {
+                            bqInner.push(blockLines[i].replace(/^ {0,3}>\s?/, ''));
+                            i++;
+                        }
+                        const firstNonEmptyIdx = bqInner.findIndex((l) => l.trim().length > 0);
+                        const calloutMatch = firstNonEmptyIdx !== -1
+                            ? bqInner[firstNonEmptyIdx].match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(.*)$/i)
+                            : null;
+                        if (calloutMatch) {
+                            const kind = calloutMatch[1].toLowerCase();
+                            const label = kind.charAt(0).toUpperCase() + kind.slice(1);
+                            const rest = bqInner.slice(firstNonEmptyIdx + 1);
+                            if (calloutMatch[2]) rest.unshift(calloutMatch[2]);
+                            const bodyHtml = parseBlocks(rest);
+                            out.push(`<blockquote class="md-callout md-callout-${kind}" data-callout="${kind}"><p class="md-callout-title">${label}</p>${bodyHtml}</blockquote>`);
+                        } else {
+                            out.push(`<blockquote>${parseBlocks(bqInner)}</blockquote>`);
+                        }
+                        continue;
+                    }
+
+                    // 6. Lists (checklist, bullet, ordered) with indentation & multi-line item continuation
+                    if (listItemRe.test(line)) {
+                        const listItems = [];
+                        while (i < blockLines.length) {
+                            const l = blockLines[i];
+                            const m = l.match(listItemRe);
+                            if (!m) break;
+
+                            const leadingStr = (m[1] || '').replace(/\t/g, '  ');
+                            const indent = Math.min(8, Math.floor(leadingStr.length / 2));
+                            const indentCls = indent > 0 ? ` class="ql-indent-${indent}"` : '';
+
+                            let listType = 'ordered';
+                            if (m[2]) {
+                                listType = m[3].toLowerCase() === 'x' ? 'checked' : 'unchecked';
+                            } else if (m[4]) {
+                                listType = 'bullet';
+                            }
+
+                            const itemLines = [m[6]];
+                            i++;
+                            while (i < blockLines.length) {
+                                const nextL = blockLines[i];
+                                if (!nextL.trim() || listItemRe.test(nextL) || isFenceLine(nextL) || isHeadingLine(nextL) || isHrLine(nextL) || /^ {0,3}>/.test(nextL)) {
+                                    break;
+                                }
+                                if (/^(?: {2,}|\t)/.test(nextL)) {
+                                    itemLines.push(nextL.trim());
+                                    i++;
+                                } else {
+                                    break;
+                                }
+                            }
+
+                            const itemHtml = itemLines.map((part, pIdx) => {
+                                const hardBreak = /(?:\s{2}|\\)$/.test(part);
+                                const cleaned = part.replace(/\\$/, '').trimEnd();
+                                const rendered = inlineMd(cleaned);
+                                if (pIdx === itemLines.length - 1) return rendered;
+                                return rendered + (hardBreak ? '<br>' : ' ');
+                            }).join('');
+
+                            listItems.push(`<li data-list="${listType}"${indentCls}>${itemHtml}</li>`);
+                        }
+                        out.push(`<ol>${listItems.join('')}</ol>`);
+                        continue;
+                    }
+
+                    // 7. Indented code block (4 spaces or 1 tab)
+                    if (/^(?: {4}|\t)/.test(line)) {
+                        const codeLines = [];
+                        while (i < blockLines.length) {
+                            const cl = blockLines[i];
+                            if (/^(?: {4}|\t)/.test(cl)) {
+                                codeLines.push(escapeHtml(cl.replace(/^(?: {4}|\t)/, '')));
+                                i++;
+                            } else if (!cl.trim() && i + 1 < blockLines.length && /^(?: {4}|\t)/.test(blockLines[i + 1])) {
+                                codeLines.push('');
+                                i++;
+                            } else {
+                                break;
+                            }
+                        }
+                        out.push(`<pre><code>${codeLines.join('\n')}</code></pre>`);
+                        continue;
+                    }
+
+                    // 8. Paragraph (or Setext heading if followed by === or ---)
+                    const paraLines = [line];
+                    i++;
+                    if (i < blockLines.length && /^ {0,3}(=+|-+)\s*$/.test(blockLines[i]) && !isHrLine(paraLines[0])) {
+                        const lvl = blockLines[i].trim().startsWith('=') ? 1 : 2;
+                        out.push(`<h${lvl}>${inlineMd(paraLines[0].trim())}</h${lvl}>`);
+                        i++;
+                        continue;
+                    }
+
+                    while (i < blockLines.length) {
+                        const nextL = blockLines[i];
+                        if (!nextL.trim()
+                            || isFenceLine(nextL)
+                            || isHeadingLine(nextL)
+                            || isHrLine(nextL)
+                            || /^ {0,3}>/.test(nextL)
+                            || listItemRe.test(nextL)
+                            || (nextL.includes('|') && i + 1 < blockLines.length && isTableSepRow(blockLines[i + 1]))
+                        ) {
+                            break;
+                        }
+                        paraLines.push(nextL);
                         i++;
                     }
-                    out.push(`<ol>${listItems.join('')}</ol>`);
-                    continue;
+
+                    const paraHtml = paraLines.map((part, pIdx) => {
+                        const hardBreak = /(?:\s{2}|\\)$/.test(part);
+                        const cleaned = part.replace(/\\$/, '').trimEnd();
+                        const rendered = inlineMd(cleaned);
+                        if (pIdx === paraLines.length - 1) return rendered;
+                        return rendered + (hardBreak ? '<br>' : ' ');
+                    }).join('');
+                    out.push(`<p>${paraHtml}</p>`);
                 }
 
-                if (!line.trim()) {
-                    i++;
-                    continue;
-                }
+                return out.join('');
+            };
 
-                out.push(`<p>${inlineMd(line)}</p>`);
-                i++;
+            let result = parseBlocks(lines);
+
+            if (footnoteOrder.length > 0) {
+                const fnItems = footnoteOrder.map((fnId) => {
+                    const safeId = escapeHtml(fnId.replace(/[^a-zA-Z0-9_-]/g, '_'));
+                    const text = inlineMd(footnoteDefs.get(fnId) || '');
+                    return `<li id="fn-${safeId}">${text} <a href="#fnref-${safeId}" class="md-footnote-back">↩</a></li>`;
+                }).join('');
+                result += `<section class="md-footnotes"><hr><ol>${fnItems}</ol></section>`;
             }
 
-            return out.join('');
+            return result;
         },
 
         openTableDialog() {

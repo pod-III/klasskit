@@ -110,11 +110,14 @@ Object.assign(app, {
 
             this._hydratingCloudSettings = true;
             try {
-                if (savedUi && savedUi.isWideMode) {
+                if (this.isWideMode || (savedUi && savedUi.isWideMode)) {
                     this.toggleWideMode(true);
                 }
-                if (savedUi && savedUi.editorMode === 'md') {
-                    this.setEditorMode('md');
+                if (this.mdShowPreview || (savedUi && savedUi.mdShowPreview)) {
+                    this.mdShowPreview = true;
+                }
+                if (this.editorMode === 'md' || (savedUi && savedUi.editorMode === 'md')) {
+                    this.setEditorMode('md', { force: true, skipFocus: true });
                 }
             } finally {
                 this._hydratingCloudSettings = false;
@@ -156,6 +159,9 @@ Object.assign(app, {
                     if (typeof ui.foldersMinimized === 'boolean') this.foldersMinimized = ui.foldersMinimized;
                     if (ui.foldersPosition === 'top' || ui.foldersPosition === 'bottom') this.foldersPosition = ui.foldersPosition;
                     if (typeof ui.isWideMode === 'boolean') this.isWideMode = ui.isWideMode;
+                    if (typeof ui.mdShowPreview === 'boolean') this.mdShowPreview = ui.mdShowPreview;
+                    if (ui.pendingCloudSettingsSync) this._pendingCloudSettingsSync = true;
+                    if (ui.pendingFoldersSync) this._pendingFoldersSync = true;
                 }
             } catch (e) { }
         },
@@ -178,9 +184,13 @@ Object.assign(app, {
                 foldersMinimized: this.foldersMinimized,
                 foldersPosition: this.foldersPosition,
                 editorMode: this.editorMode,
-                isWideMode: this.isWideMode
+                mdShowPreview: Boolean(this.mdShowPreview),
+                isWideMode: this.isWideMode,
+                pendingCloudSettingsSync: Boolean(this._pendingCloudSettingsSync),
+                pendingFoldersSync: Boolean(this._pendingFoldersSync)
             }));
             if (!this._hydratingCloudSettings) {
+                this._pendingCloudSettingsSync = true;
                 this.scheduleCloudSettingsSync();
             }
         },
@@ -193,6 +203,10 @@ Object.assign(app, {
         async syncSettingsToCloud() {
             if (this._hydratingCloudSettings || typeof saveProgress !== 'function') return;
             try {
+                if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                    this._pendingCloudSettingsSync = true;
+                    return;
+                }
                 if (typeof getCloudUser === 'function') {
                     const cloudUser = await getCloudUser();
                     if (!cloudUser || cloudUser.is_sandbox) return;
@@ -203,6 +217,7 @@ Object.assign(app, {
                     foldersMinimized: Boolean(this.foldersMinimized),
                     foldersPosition: this.foldersPosition === 'bottom' ? 'bottom' : 'top',
                     editorMode: this.editorMode === 'md' ? 'md' : 'rich',
+                    mdShowPreview: Boolean(this.mdShowPreview),
                     isWideMode: Boolean(this.isWideMode),
                     fmLayout: this.fmState?.layout === 'list' ? 'list' : 'grid',
                     fmSort: this.fmState?.sort || 'date-desc',
@@ -210,7 +225,11 @@ Object.assign(app, {
                     pinnedIds,
                     updatedAt: Date.now()
                 });
+                this._pendingCloudSettingsSync = false;
+                this._hydratingCloudSettings = true;
+                try { this.saveUiState(); } finally { this._hydratingCloudSettings = false; }
             } catch (e) {
+                this._pendingCloudSettingsSync = true;
                 console.warn('Cloud settings sync skipped:', e);
             }
         },
@@ -218,6 +237,10 @@ Object.assign(app, {
         async loadCloudSettings() {
             if (typeof loadProgress !== 'function') return;
             try {
+                if (this._pendingCloudSettingsSync) {
+                    await this.syncSettingsToCloud();
+                    return;
+                }
                 const cloud = await loadProgress('lesson-note-settings');
                 if (!cloud || typeof cloud !== 'object') return;
                 this._hydratingCloudSettings = true;
@@ -239,6 +262,9 @@ Object.assign(app, {
                 }
                 if (cloud.editorMode === 'md' || cloud.editorMode === 'rich') {
                     this.editorMode = cloud.editorMode;
+                }
+                if (typeof cloud.mdShowPreview === 'boolean') {
+                    this.mdShowPreview = cloud.mdShowPreview;
                 }
                 if (cloud.fmLayout === 'list' || cloud.fmLayout === 'grid') {
                     if (this.fmState) this.fmState.layout = cloud.fmLayout;
@@ -267,6 +293,7 @@ Object.assign(app, {
                     foldersMinimized: this.foldersMinimized,
                     foldersPosition: this.foldersPosition,
                     editorMode: this.editorMode,
+                    mdShowPreview: Boolean(this.mdShowPreview),
                     isWideMode: this.isWideMode
                 }));
             } catch (e) {

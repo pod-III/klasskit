@@ -263,6 +263,7 @@ Object.assign(app, {
                 document.addEventListener('visibilitychange', () => {
                     if (document.visibilityState === 'hidden') {
                         this.flushPendingSave();
+                        if (this._pendingCloudSettingsSync) this.syncSettingsToCloud();
                     } else {
                         this.refreshBufferCountdowns();
                         this.syncCloudMetadataInBackground();
@@ -271,7 +272,10 @@ Object.assign(app, {
             }
 
             window.addEventListener('focus', () => this.syncCloudMetadataInBackground());
-            window.addEventListener('online', () => this.syncCloudMetadataInBackground({ force: true }));
+            window.addEventListener('online', () => {
+                if (this._pendingCloudSettingsSync) this.syncSettingsToCloud();
+                this.syncCloudMetadataInBackground({ force: true });
+            });
             window.addEventListener('beforeunload', () => this.flushPendingSave());
 
             window.addEventListener('storage', (e) => {
@@ -704,6 +708,8 @@ Object.assign(app, {
         async saveFolders() {
             this.saveFoldersMirror();
             await LessonDB.putSetting(SETTINGS_KEYS.FOLDERS, this.folders);
+            this._pendingFoldersSync = true;
+            this.saveUiState();
             this.saveFoldersToCloud();
         },
 

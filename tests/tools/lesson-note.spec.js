@@ -59,9 +59,14 @@ test.describe('Lesson Note Smoke Tests (Sandbox Mode)', () => {
     // 2. Markdown (.md) editor mode + live preview + round-trip to Rich Text (including tables, indented bullets & image links)
     await page.locator('#modeMdBtn').click();
     await expect(page.locator('#mdEditorTextarea')).toBeVisible();
-    await page.locator('#mdEditorTextarea').fill('# Lesson Plan\n\n- [x] Warm up\n- [ ] Speaking\n  - Sub-item\n\n![Diagram](https://example.com/diagram.png "Class Diagram")\n\n| Col A | Col B |\n| --- | --- |\n| 1 | 2 |');
+    await page.locator('#mdEditorTextarea').fill('# Lesson Plan\n\n#### Sub-heading\n\nUse `my_var_name` and ==highlight== with ***bold italic***.\n\n> [!NOTE]\n> Classroom reminder\n\n```js\nconst a = 1;\n```\n\n- [x] Warm up\n- [ ] Speaking\n  - Sub-item\n\n![Diagram](https://example.com/diagram.png "Class Diagram")\n\n| Col A | Col B |\n| :--- | ---: |\n| 1 | 2 |');
     await page.locator('#mdPreviewToggleBtn').click();
     await expect(page.locator('#mdPreviewPane h1')).toContainText('Lesson Plan');
+    await expect(page.locator('#mdPreviewPane h4')).toContainText('Sub-heading');
+    await expect(page.locator('#mdPreviewPane code').first()).toContainText('my_var_name');
+    await expect(page.locator('#mdPreviewPane mark')).toContainText('highlight');
+    await expect(page.locator('#mdPreviewPane blockquote.md-callout-note')).toContainText('Classroom reminder');
+    await expect(page.locator('#mdPreviewPane pre[data-language="js"]')).toContainText('const a = 1;');
     await expect(page.locator('#mdPreviewPane li[data-list="checked"]')).toContainText('Warm up');
     await expect(page.locator('#mdPreviewPane li.ql-indent-1')).toContainText('Sub-item');
     await expect(page.locator('#mdPreviewPane img')).toHaveAttribute('src', 'https://example.com/diagram.png');

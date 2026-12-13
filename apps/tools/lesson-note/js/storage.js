@@ -1297,6 +1297,10 @@ Object.assign(app, {
         async saveFoldersToCloud() {
             if (typeof getCloudUser !== 'function' || typeof db === 'undefined') return;
             try {
+                if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                    this._pendingFoldersSync = true;
+                    return;
+                }
                 const user = await getCloudUser();
                 if (!user || user.is_sandbox) return;
                 const { error } = await db.from('note_folders').upsert({
@@ -1304,7 +1308,13 @@ Object.assign(app, {
                     folders: this.folders
                 }, { onConflict: 'user_id' });
                 if (error) throw error;
+                if (this._pendingFoldersSync) {
+                    this._pendingFoldersSync = false;
+                    this._hydratingCloudSettings = true;
+                    try { this.saveUiState(); } finally { this._hydratingCloudSettings = false; }
+                }
             } catch (e) {
+                this._pendingFoldersSync = true;
                 console.warn('Folder cloud sync skipped:', e);
             }
         },
@@ -1335,6 +1345,10 @@ Object.assign(app, {
                     }
 
                     this.setSyncBadge('Syncing Meta...', 'loader-circle', 'text-blue animate-spin');
+
+                    if (this._pendingFoldersSync) {
+                        await this.saveFoldersToCloud();
+                    }
 
                     const [cloudRows, foldersRes] = await Promise.all([
                         this.fetchAllCloudNoteMeta(user.id),
@@ -1838,6 +1852,9 @@ Object.assign(app, {
                     case 'h1': return `\n# ${children.trim()}\n\n`;
                     case 'h2': return `\n## ${children.trim()}\n\n`;
                     case 'h3': return `\n### ${children.trim()}\n\n`;
+                    case 'h4': return `\n#### ${children.trim()}\n\n`;
+                    case 'h5': return `\n##### ${children.trim()}\n\n`;
+                    case 'h6': return `\n###### ${children.trim()}\n\n`;
                     case 'p': {
                         if (typeof node.hasAttribute === 'function' && node.hasAttribute('data-list')) {
                             const checked = node.getAttribute('data-list') === 'checked';
@@ -1851,6 +1868,10 @@ Object.assign(app, {
                     case 'em':
                     case 'i': return `*${children}*`;
                     case 'u': return `<u>${children}</u>`;
+                    case 'mark': return `==${children}==`;
+                    case 'sub': return `<sub>${children}</sub>`;
+                    case 'sup': return `<sup>${children}</sup>`;
+                    case 'kbd': return `<kbd>${children}</kbd>`;
                     case 's':
                     case 'strike':
                     case 'del': return `~~${children}~~`;
@@ -1858,7 +1879,11 @@ Object.assign(app, {
                     case 'img': return `\n![${node.getAttribute('alt') || ''}](${node.getAttribute('src') || ''})\n\n`;
                     case 'blockquote': return `\n> ${children.trim().split('\n').join('\n> ')}\n\n`;
                     case 'code': return `\`${children}\``;
-                    case 'pre': return `\n\`\`\`\n${children.trim()}\n\`\`\`\n\n`;
+                    case 'pre': {
+                        const lang = node.getAttribute?.('data-language') || '';
+                        const rawCode = (node.textContent || '').replace(/\n+$/, '');
+                        return `\n\`\`\`${lang}\n${rawCode}\n\`\`\`\n\n`;
+                    }
                     case 'hr': return '\n---\n\n';
                     case 'ul':
                     case 'ol': {
@@ -1888,8 +1913,16 @@ Object.assign(app, {
                             const cells = Array.from(tr.querySelectorAll('td, th')).map((td) => walk(td).replace(/\n+/g, ' ').trim());
                             return `| ${cells.join(' | ')} |`;
                         });
-                        const colCount = rows[0].querySelectorAll('td, th').length || 1;
-                        const sep = `| ${Array(colCount).fill('---').join(' | ')} |`;
+                        const firstCells = Array.from(rows[0].querySelectorAll('td, th'));
+                        const colCount = firstCells.length || 1;
+                        const sepParts = Array.from({ length: colCount }, (_v, idx) => {
+                            const align = firstCells[idx]?.style?.textAlign;
+                            if (align === 'center') return ':---:';
+                            if (align === 'right') return '---:';
+                            if (align === 'left') return ':---';
+                            return '---';
+                        });
+                        const sep = `| ${sepParts.join(' | ')} |`;
                         return `\n${mdRows[0]}\n${sep}\n${mdRows.slice(1).join('\n')}\n\n`;
                     }
                     default: return children;

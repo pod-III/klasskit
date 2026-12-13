@@ -730,6 +730,207 @@ html.dark .ql-editor td {
 }
 
 /* ========================================================
+   MARKDOWN PREVIEW & EXTENDED MARKDOWN ELEMENTS
+   ======================================================== */
+.ql-editor h4 {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0.55em 0 0.2em;
+}
+
+.ql-editor h5 {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--ln-muted);
+    margin: 0.5em 0 0.2em;
+}
+
+.ql-editor h6 {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ln-muted);
+    margin: 0.5em 0 0.2em;
+}
+
+.ql-editor hr {
+    border: 0;
+    border-top: 2px dashed rgba(148, 163, 184, 0.45);
+    margin: 1.25em 0;
+}
+
+.ql-editor code {
+    font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.88em;
+    background: var(--ln-inset);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 0.375rem;
+    padding: 0.12em 0.38em;
+}
+
+.ql-editor pre {
+    position: relative;
+    font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    background: var(--ln-inset);
+    border: 2px solid var(--ln-border);
+    border-radius: 0.75rem;
+    padding: 0.85rem 1rem;
+    margin: 0.9em 0;
+    overflow-x: auto;
+    white-space: pre;
+}
+
+.ql-editor pre code {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-size: inherit;
+}
+
+.ql-editor pre[data-language]::before {
+    content: attr(data-language);
+    position: absolute;
+    top: 0.35rem;
+    right: 0.65rem;
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ln-muted);
+    opacity: 0.8;
+}
+
+.ql-editor mark {
+    background: rgba(250, 204, 21, 0.38);
+    color: inherit;
+    padding: 0.05em 0.25em;
+    border-radius: 0.25rem;
+}
+
+.ql-editor kbd {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.82em;
+    font-weight: 700;
+    padding: 0.1em 0.4em;
+    border-radius: 0.35rem;
+    border: 1.5px solid var(--ln-border);
+    box-shadow: 0 2px 0 var(--ln-border);
+    background: var(--ln-card);
+}
+
+/* Preview-only list markers (no Quill .ql-ui span inside #mdPreviewPane) */
+#mdPreviewPane ol {
+    list-style: none;
+    padding-left: 0.25em;
+}
+
+#mdPreviewPane li[data-list="bullet"] {
+    list-style-type: disc;
+    margin-left: 1.25em;
+}
+
+#mdPreviewPane li[data-list="ordered"] {
+    list-style-type: decimal;
+    margin-left: 1.25em;
+}
+
+#mdPreviewPane li[data-list="checked"],
+#mdPreviewPane li[data-list="unchecked"] {
+    list-style: none;
+    position: relative;
+    padding-left: 1.55em;
+}
+
+#mdPreviewPane li[data-list="checked"]::before,
+#mdPreviewPane li[data-list="unchecked"]::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.32em;
+    width: 15px;
+    height: 15px;
+    border-radius: 5px;
+    border: 2.5px solid var(--ln-border);
+    background: var(--ln-card);
+}
+
+#mdPreviewPane li[data-list="checked"]::before {
+    background: var(--color-blue);
+    border-color: var(--color-blue);
+    box-shadow: inset 0 0 0 2.5px #ffffff;
+}
+
+/* Callouts / Alerts */
+.ql-editor blockquote.md-callout {
+    border-left-width: 4px;
+    border-radius: 0 0.85rem 0.85rem 0;
+    padding: 0.7rem 1rem;
+    margin: 0.9em 0;
+}
+
+.ql-editor blockquote.md-callout .md-callout-title {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.25em;
+}
+
+.ql-editor blockquote.md-callout-note {
+    border-left-color: var(--color-blue);
+}
+
+.ql-editor blockquote.md-callout-note .md-callout-title {
+    color: var(--color-blue);
+}
+
+.ql-editor blockquote.md-callout-tip {
+    border-left-color: var(--color-green, #00d063);
+}
+
+.ql-editor blockquote.md-callout-tip .md-callout-title {
+    color: var(--color-green, #00d063);
+}
+
+.ql-editor blockquote.md-callout-important {
+    border-left-color: var(--color-purple, #7c4dff);
+}
+
+.ql-editor blockquote.md-callout-important .md-callout-title {
+    color: var(--color-purple, #7c4dff);
+}
+
+.ql-editor blockquote.md-callout-warning {
+    border-left-color: var(--color-orange, #ff7e33);
+}
+
+.ql-editor blockquote.md-callout-warning .md-callout-title {
+    color: var(--color-orange, #ff7e33);
+}
+
+.ql-editor blockquote.md-callout-caution {
+    border-left-color: var(--color-pink, #ff4785);
+}
+
+.ql-editor blockquote.md-callout-caution .md-callout-title {
+    color: var(--color-pink, #ff4785);
+}
+
+.ql-editor .md-footnotes {
+    margin-top: 1.5em;
+    font-size: 0.9rem;
+    color: var(--ln-muted);
+}
+
+/* ========================================================
    SORT DROPDOWN, OUTLINE, CONTEXT MENU & DRAG-AND-DROP
    ======================================================== */
 .sort-dropdown {
