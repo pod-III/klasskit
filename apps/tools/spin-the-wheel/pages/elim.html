@@ -211,9 +211,10 @@
           <i data-lucide="panel-left-close" class="w-4 h-4" id="left-toggle-icon"></i>
         </button>
 
-        <div id="mode-bar-slot" class="pointer-events-auto"></div>
+        <div id="qc-pill-slot" class="pointer-events-auto"></div>
 
         <div class="flex items-center gap-2 pointer-events-auto">
+          <div id="mode-bar-slot"></div>
           <button id="focus-toggle-btn" type="button" class="ss-icon-btn w-9 h-9" title="Projector Focus Mode (F)" aria-label="Projector Focus Mode">
             <i data-lucide="maximize-2" class="w-4 h-4"></i>
           </button>
@@ -229,29 +230,34 @@
         <span>Exit Focus (F)</span>
       </button>
 
-      <!-- Hint Pill -->
-      <div class="px-4 pt-2 flex justify-center shrink-0 host-only">
-        <span class="px-3 py-1 rounded-full bg-surface-muted border border-line-muted text-[11px] font-bold text-ink-muted">
-          Click any card to manually toggle elimination
-        </span>
-      </div>
-
-      <!-- Cards Grid -->
-      <div class="flex-1 overflow-y-auto p-4 md:p-5 custom-scrollbar min-h-0">
-        <div id="game-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 pb-6"></div>
-      </div>
-
-      <!-- Empty State -->
-      <div id="empty-state" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center pointer-events-none">
-        <div class="ss-card p-6 max-w-xs space-y-3 pointer-events-auto">
-          <div class="w-16 h-16 mx-auto rounded-2xl bg-surface-muted border-2 border-line flex items-center justify-center text-ink-muted">
-            <i data-lucide="users" class="w-8 h-8"></i>
+      <!-- Stage Workspace -->
+      <div id="stage-workspace" class="flex-1 flex flex-col md:flex-row items-stretch justify-center gap-4 p-3 md:p-4 min-h-0 overflow-hidden">
+        <div class="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <!-- Hint Pill -->
+          <div class="pb-2 flex justify-center shrink-0 host-only">
+            <span class="px-3 py-1 rounded-full bg-surface-muted border border-line-muted text-[11px] font-bold text-ink-muted">
+              Click any card to manually toggle elimination
+            </span>
           </div>
-          <p class="font-heading text-xl font-bold text-ink">No Contenders</p>
-          <p class="text-xs font-bold text-ink-muted">Add students on the right or load a preset.</p>
-          <button type="button" onclick="applyElimPreset('roster')" class="btn-chunky bg-blue text-on-blue px-4 py-2 rounded-xl text-xs w-full">
-            Load 12 Sample Students
-          </button>
+
+          <!-- Cards Grid -->
+          <div class="flex-1 overflow-y-auto p-1 custom-scrollbar min-h-0 relative flex flex-col">
+            <div id="game-grid" class="grid gap-3 w-full h-full"></div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center pointer-events-none">
+              <div class="ss-card p-6 max-w-xs space-y-3 pointer-events-auto">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-surface-muted border-2 border-line flex items-center justify-center text-ink-muted">
+                  <i data-lucide="users" class="w-8 h-8"></i>
+                </div>
+                <p class="font-heading text-xl font-bold text-ink">No Contenders</p>
+                <p class="text-xs font-bold text-ink-muted">Add students or load a preset.</p>
+                <button type="button" onclick="applyElimPreset('roster')" class="btn-chunky bg-blue text-on-blue px-4 py-2 rounded-xl text-xs w-full">
+                  Load 12 Sample Students
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 

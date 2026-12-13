@@ -28,6 +28,7 @@
   let msApplyingWorkspace = false;
   let bulkModal = null;
   let studentSync = null;
+  let qcCtrl = null;
 
   let currentConfigWheel = 0;
   let spinDuration = 5;
@@ -223,6 +224,9 @@
     const slider = document.getElementById('duration-slider');
     if (disp) disp.textContent = `${spinDuration}s`;
     if (slider) slider.value = String(spinDuration);
+    if (qcCtrl && document.activeElement?.id !== 'ss-quick-textarea') {
+      qcCtrl.syncQuickText();
+    }
   }
 
   function setWheelCount(count) {
@@ -238,10 +242,16 @@
       const btn = document.getElementById(`count-${i}`);
       if (btn) btn.classList.toggle('active', i === count);
     }
+    document.querySelectorAll('[data-quick-wcount]').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.getAttribute('data-quick-wcount')) === count);
+    });
     const container = document.getElementById('wheels-container');
     if (container) {
       container.className = `wheels-grid count-${count}`;
       renderWheels();
+    }
+    if (qcCtrl && document.activeElement?.id !== 'ss-quick-textarea') {
+      qcCtrl.syncQuickText();
     }
   }
 
@@ -267,7 +277,7 @@
           </div>
           <canvas id="wheel-canvas-${i}" class="wheel-canvas w-full h-full"></canvas>
           <button type="button" onclick="spinSingleWheel(${i})" title="Spin Wheel ${String.fromCharCode(65 + i)}"
-            class="btn-chunky absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-11 md:w-14 md:h-14 rounded-full bg-card text-ink flex items-center justify-center z-10 text-xs md:text-sm">
+            class="btn-chunky wheel-center-btn w-11 h-11 md:w-14 md:h-14 rounded-full bg-card text-ink flex items-center justify-center z-10 text-xs md:text-sm">
             ${String.fromCharCode(65 + i)}
           </button>
         </div>
@@ -488,9 +498,11 @@
         const norm = ((1.5 * Math.PI - state.startAngle) % twoPi + twoPi) % twoPi;
         const currentSlice = Math.floor(norm / state.arc) % activeEntries.length;
         if (currentSlice !== state.lastTickSlice) {
-          if (emitAudio && state.lastTickSlice !== -1) {
-            window.SpinSuite.sfx.tick(0.95 + (1 - progress) * 0.25);
+          if (state.lastTickSlice !== -1) {
             triggerPointerKick(index);
+            if (emitAudio) {
+              window.SpinSuite.sfx.tick(0.95 + (1 - progress) * 0.25);
+            }
           }
           state.lastTickSlice = currentSlice;
         }
@@ -1008,9 +1020,19 @@
     });
   }
 
-  function applyWheelPreset(key) {
+  async function applyWheelPreset(key) {
     const preset = window.SpinSuite.PRESETS[key];
     if (!preset) return;
+    const hasExisting = appState.data.wheels
+      .slice(0, appState.data.activeWheelCount || 1)
+      .some((w) => Array.isArray(w.options) && w.options.length > 0);
+    if (hasExisting) {
+      const ok = await window.SpinSuite.showConfirm(
+        'Load Preset?',
+        `Loading "${preset.label}" will replace your current wheel items.`
+      );
+      if (!ok) return;
+    }
     sessionHidden = [new Set(), new Set(), new Set()];
     if (Array.isArray(preset.wheels)) {
       appState.data.wheels = ensureThreeWheels(migrateOptions(preset.wheels));
@@ -1026,6 +1048,7 @@
     }
     onContentChange();
     updateUI();
+    qcCtrl?.syncQuickText();
     window.SpinSuite.toast(`Loaded preset: ${preset.label}`, 'success');
   }
 
@@ -1351,6 +1374,112 @@
 
     updateUI();
     if (soundToggle) soundToggle.checked = !isMuted;
+
+    if (!studentSync.isPlayer) {
+      qcCtrl = window.SpinSuite.initQuickCustom({
+        modeId: 'wheel',
+        ctaLabel: 'SPIN',
+        ctaIcon: 'dices',
+        ctaColor: 'pink',
+        placeholder: 'One item per line...\ne.g. Alya\nBudi\nCitra',
+        presetKey: 'roster',
+        hideDefaultSample: true,
+        getHideWinner: () => Boolean(appState.data.removeAfterSpin),
+        setHideWinner: (val) => {
+          appState.data.removeAfterSpin = Boolean(val);
+          const toggle = document.getElementById('remove-toggle');
+          if (toggle) toggle.checked = appState.data.removeAfterSpin;
+          onContentChange();
+        },
+        getHiddenCount: () => sessionHidden.slice(0, appState.data.activeWheelCount || 1).reduce((s, set) => s + set.size, 0),
+        onRestoreHidden: () => restoreAllSession(),
+        onOpenLibrary: () => msSetsLib?.openLibrary?.(),
+        extraControlsHtml: `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-black text-ink-muted uppercase tracking-wider shrink-0">Wheels</span>
+            <div class="flex items-center gap-1 flex-1">
+              <button type="button" id="btn-quick-w-remove" class="ss-icon-btn w-7 h-7 shrink-0" title="Remove Wheel" aria-label="Remove Wheel">
+                <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+              </button>
+              <div class="grid grid-cols-3 gap-1 flex-1">
+                <button type="button" data-quick-wcount="1" class="ss-seg-btn py-1 text-[11px]">1</button>
+                <button type="button" data-quick-wcount="2" class="ss-seg-btn py-1 text-[11px]">2</button>
+                <button type="button" data-quick-wcount="3" class="ss-seg-btn py-1 text-[11px]">3</button>
+              </div>
+              <button type="button" id="btn-quick-w-add" class="ss-icon-btn w-7 h-7 shrink-0" title="Add Wheel" aria-label="Add Wheel">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <select id="quick-example-select" class="ss-select px-2 py-1 text-[11px] font-bold shrink-0" aria-label="Load Example">
+              <option value="">Example...</option>
+              <option value="roster">Roster</option>
+              <option value="grammar3">Grammar (3W)</option>
+              <option value="story3">Story (3W)</option>
+            </select>
+          </div>
+        `,
+        onMountQuickControls: (el) => {
+          el.querySelectorAll('[data-quick-wcount]').forEach((btn) => {
+            btn.classList.toggle('active', Number(btn.getAttribute('data-quick-wcount')) === (appState.data.activeWheelCount || 1));
+            btn.addEventListener('click', () => setWheelCount(Number(btn.getAttribute('data-quick-wcount'))));
+          });
+          el.querySelector('#btn-quick-w-remove')?.addEventListener('click', () => {
+            setWheelCount(Math.max(1, (appState.data.activeWheelCount || 1) - 1));
+          });
+          el.querySelector('#btn-quick-w-add')?.addEventListener('click', () => {
+            setWheelCount(Math.min(3, (appState.data.activeWheelCount || 1) + 1));
+          });
+          const exSel = el.querySelector('#quick-example-select');
+          exSel?.addEventListener('change', async () => {
+            const key = exSel.value;
+            exSel.value = '';
+            if (key) await applyWheelPreset(key);
+          });
+          window.SpinSuite.refreshIcons(el);
+        },
+        getText: () => {
+          const count = appState.data.activeWheelCount || 1;
+          if (count === 1) {
+            return (appState.data.wheels[0]?.options || []).map(optText).join('\n');
+          }
+          return appState.data.wheels
+            .slice(0, count)
+            .map((w, i) => `## ${w.label || w.name || `Wheel ${String.fromCharCode(65 + i)}`}\n${(w.options || []).map(optText).join('\n')}`)
+            .join('\n\n');
+        },
+        applyText: (text) => {
+          const parsed = parseBulkWheelText(text);
+          const sections = parsed.sections || [];
+          if (sections.length === 1 && !sections[0].label) {
+            const existing = appState.data.wheels[0].options;
+            appState.data.wheels[0].options = sections[0].items.map((t) => {
+              const found = existing.find((e) => optText(e) === t);
+              return found ? found : makeOpt(t, '');
+            });
+            sessionHidden[0].clear();
+          } else if (sections.length > 0) {
+            sections.slice(0, 3).forEach((sec, idx) => {
+              const existing = appState.data.wheels[idx].options;
+              if (sec.label) appState.data.wheels[idx].label = sec.label;
+              appState.data.wheels[idx].options = sec.items.map((t) => {
+                const found = existing.find((e) => optText(e) === t);
+                return found ? found : makeOpt(t, '');
+              });
+              sessionHidden[idx].clear();
+            });
+            appState.data.activeWheelCount = window.SpinSuite.clamp(sections.length, 1, 3);
+          } else {
+            appState.data.wheels[0].options = [];
+            sessionHidden[0].clear();
+          }
+          onContentChange();
+          updateUI();
+        },
+        onCta: () => spinAll(),
+        onModeChange: () => drawAllWheels()
+      });
+    }
+
     msInitializing = false;
     window.SpinSuite.refreshIcons();
     if (studentSync && !studentSync.isPlayer) studentSync.broadcastState({ immediate: true });

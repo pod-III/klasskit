@@ -214,9 +214,10 @@
           <i data-lucide="panel-left-close" class="w-4 h-4" id="left-toggle-icon"></i>
         </button>
 
-        <div id="mode-bar-slot" class="pointer-events-auto"></div>
+        <div id="qc-pill-slot" class="pointer-events-auto"></div>
 
         <div class="flex items-center gap-2 pointer-events-auto">
+          <div id="mode-bar-slot"></div>
           <button id="focus-toggle-btn" type="button" class="ss-icon-btn w-9 h-9" title="Projector Focus Mode (F)" aria-label="Projector Focus Mode">
             <i data-lucide="maximize-2" class="w-4 h-4"></i>
           </button>
@@ -233,19 +234,21 @@
       </button>
 
       <!-- Wheel Stage -->
-      <div class="flex-1 flex items-center justify-center p-4 md:p-6 min-h-0">
-        <div class="wheel-container w-[min(74vmin,520px)] h-[min(74vmin,520px)] relative">
-          <div id="odd-wheel-pointer" class="wheel-pointer" aria-hidden="true">
-            <svg class="wheel-pointer-svg" viewBox="0 0 34 40">
-              <polygon points="17,38 3,6 31,6" fill="var(--color-orange)" stroke="var(--border-primary)" stroke-width="3.5" stroke-linejoin="round" />
-              <circle cx="17" cy="9" r="4" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="2.5" />
-            </svg>
+      <div id="stage-workspace" class="flex-1 flex flex-col md:flex-row items-center justify-center gap-4 p-3 md:p-5 min-h-0 overflow-hidden">
+        <div class="flex-1 w-full h-full flex items-center justify-center min-h-0">
+          <div class="wheel-container w-[min(76vmin,620px)] h-[min(76vmin,620px)] relative">
+            <div id="odd-wheel-pointer" class="wheel-pointer" aria-hidden="true">
+              <svg class="wheel-pointer-svg" viewBox="0 0 34 40">
+                <polygon points="17,38 3,6 31,6" fill="var(--color-orange)" stroke="var(--border-primary)" stroke-width="3.5" stroke-linejoin="round" />
+                <circle cx="17" cy="9" r="4" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="2.5" />
+              </svg>
+            </div>
+            <canvas id="wheel-canvas" class="wheel-canvas w-full h-full"></canvas>
+            <button type="button" onclick="spin()" title="Spin Wheel"
+              class="btn-chunky wheel-center-btn w-14 h-14 rounded-full bg-card text-ink flex items-center justify-center z-10">
+              <i data-lucide="star" class="w-6 h-6 text-orange-ink"></i>
+            </button>
           </div>
-          <canvas id="wheel-canvas" class="wheel-canvas w-full h-full"></canvas>
-          <button type="button" onclick="spin()" title="Spin Wheel"
-            class="btn-chunky absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-card text-ink flex items-center justify-center z-10">
-            <i data-lucide="star" class="w-6 h-6 text-orange-ink"></i>
-          </button>
         </div>
       </div>
 

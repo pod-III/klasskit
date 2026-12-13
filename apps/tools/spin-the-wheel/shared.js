@@ -8,6 +8,7 @@
   'use strict';
 
   const HANDOFF_KEY = 'kk_spinsuite_handoff';
+  const QC_MODE_KEY = 'kk_spinsuite_qc_mode';
   const MODES = [
     {
       slug: 'wheel',
@@ -537,6 +538,89 @@
       el.classList.add('-translate-y-4', 'opacity-0');
       setTimeout(() => el.remove(), 220);
     }, 2500);
+  }
+
+  // ==================== CONFIRM MODAL (MODAL_TOAST_PATTERN) ====================
+  function showConfirm(title, message, options = {}) {
+    const {
+      confirmLabel = 'Yes, Replace',
+      cancelLabel = 'Cancel',
+      confirmColor = 'pink',
+      icon = 'alert-triangle'
+    } = options;
+
+    return new Promise((resolve) => {
+      let modal = document.getElementById('confirmModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'confirmModal';
+        modal.className = 'hidden fixed inset-0 bg-ink/60 backdrop-blur-md z-[500] items-center justify-center p-4';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-labelledby', 'confirmTitle');
+        modal.innerHTML = `
+          <div class="ss-modal-card w-full max-w-sm rounded-[2rem] border-4 border-line shadow-hard-lg animate-pop-in overflow-hidden">
+            <div class="p-6 text-center">
+              <div id="confirmIconBox" class="w-16 h-16 rounded-2xl bg-pink/15 flex items-center justify-center border-[3px] border-line mx-auto mb-4">
+                <i id="confirmIcon" data-lucide="alert-triangle" class="w-8 h-8 text-pink-ink"></i>
+              </div>
+              <h3 id="confirmTitle" class="text-xl font-heading font-bold text-ink mb-2">Are you sure?</h3>
+              <p id="confirmMessage" class="text-sm font-bold text-ink-muted mb-6">This action will replace your current items.</p>
+              <div class="flex gap-3">
+                <button type="button" id="confirmBtnYes" class="flex-1 btn-chunky bg-pink text-on-pink py-3 rounded-2xl text-sm">Yes, Replace</button>
+                <button type="button" id="confirmBtnNo" class="flex-1 btn-chunky bg-card text-ink py-3 rounded-2xl text-sm">Cancel</button>
+              </div>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+      }
+
+      const titleEl = document.getElementById('confirmTitle');
+      const msgEl = document.getElementById('confirmMessage');
+      const yesBtn = document.getElementById('confirmBtnYes');
+      const noBtn = document.getElementById('confirmBtnNo');
+      const iconEl = document.getElementById('confirmIcon');
+      const iconBox = document.getElementById('confirmIconBox');
+
+      if (titleEl) titleEl.textContent = String(title || 'Are you sure?');
+      if (msgEl) msgEl.textContent = String(message || '');
+      if (yesBtn) {
+        yesBtn.textContent = confirmLabel;
+        yesBtn.className = `flex-1 btn-chunky bg-${confirmColor} text-on-${confirmColor} py-3 rounded-2xl text-sm`;
+      }
+      if (noBtn) noBtn.textContent = cancelLabel;
+      if (iconEl) {
+        iconEl.setAttribute('data-lucide', icon);
+        iconEl.className = `w-8 h-8 text-${confirmColor}-ink`;
+      }
+      if (iconBox) {
+        iconBox.className = `w-16 h-16 rounded-2xl bg-${confirmColor}/15 flex items-center justify-center border-[3px] border-line mx-auto mb-4`;
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      refreshIcons(modal);
+
+      const onKeyDown = (e) => {
+        if (e.key === 'Escape') cleanup(false);
+      };
+
+      const cleanup = (value) => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        if (yesBtn) yesBtn.onclick = null;
+        if (noBtn) noBtn.onclick = null;
+        modal.onclick = null;
+        window.removeEventListener('keydown', onKeyDown);
+        resolve(value);
+      };
+
+      if (yesBtn) yesBtn.onclick = () => cleanup(true);
+      if (noBtn) noBtn.onclick = () => cleanup(false);
+      modal.onclick = (e) => { if (e.target === modal) cleanup(false); };
+      window.addEventListener('keydown', onKeyDown);
+    });
   }
 
   // ==================== CLOUD SANITIZER & MEDIA ====================
@@ -1100,6 +1184,191 @@
     };
   }
 
+  // ==================== QUICK / CUSTOM DUAL-MODE UX ====================
+  function getQcModeKey(modeId) {
+    if (modeId) return `${QC_MODE_KEY}_${modeId}`;
+    const p = window.location.pathname || '';
+    if (p.includes('pencil.html')) return `${QC_MODE_KEY}_pencil`;
+    if (p.includes('odd.html')) return `${QC_MODE_KEY}_odd`;
+    if (p.includes('elim.html')) return `${QC_MODE_KEY}_elim`;
+    return `${QC_MODE_KEY}_wheel`;
+  }
+
+  function initQuickCustom(options = {}) {
+    const {
+      modeId = '',
+      ctaLabel = 'SPIN',
+      ctaIcon = 'dices',
+      ctaColor = 'pink',
+      placeholder = 'One item per line...',
+      presetKey = 'roster',
+      hideDefaultSample = false,
+      extraControlsHtml = '',
+      onMountQuickControls = () => {},
+      getHideWinner = null,
+      setHideWinner = null,
+      getHiddenCount = null,
+      onRestoreHidden = null,
+      onOpenLibrary = null,
+      getText = () => '',
+      applyText = () => {},
+      onCta = () => {},
+      onModeChange = () => {}
+    } = options;
+
+    const storageKey = getQcModeKey(modeId);
+
+    const pillHost = document.getElementById('qc-pill-slot');
+    if (pillHost) {
+      pillHost.innerHTML = `
+        <div id="ss-qc-pill" class="ss-qc-pill" role="group" aria-label="Editor Mode">
+          <button type="button" id="btn-qc-quick" class="ss-qc-btn active">Quick</button>
+          <button type="button" id="btn-qc-custom" class="ss-qc-btn">Custom</button>
+        </div>
+      `;
+    }
+
+    const stageWorkspace = document.getElementById('stage-workspace');
+    let dock = document.getElementById('ss-quick-dock');
+    if (stageWorkspace && !dock) {
+      dock = document.createElement('div');
+      dock.id = 'ss-quick-dock';
+      dock.className = 'w-full md:w-96 lg:w-[26rem] shrink-0 ss-card p-5 flex-col gap-3 max-h-[46vh] md:h-[min(580px,calc(100vh-105px))] md:max-h-[calc(100vh-100px)] z-20';
+      dock.innerHTML = `
+        <div class="flex items-center justify-between gap-2 shrink-0 flex-wrap">
+          <span class="text-sm font-heading font-bold uppercase tracking-wider text-ink">Quick List</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${getHideWinner ? '<button type="button" id="btn-quick-hide-winner" class="ss-seg-btn px-2 py-1 text-[11px] flex items-center gap-1" title="Auto-hide picked winner"><i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>Hide</span></button>' : ''}
+            ${onRestoreHidden ? '<button type="button" id="btn-quick-restore" class="hidden ss-seg-btn px-2 py-1 text-[11px] flex items-center gap-1" title="Restore hidden items"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span id="quick-restore-label">Restore</span></button>' : ''}
+            <button type="button" id="btn-quick-sets" class="ss-seg-btn px-2 py-1 text-[11px] flex items-center gap-1" title="Open My Library">
+              <i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Sets</span>
+            </button>
+            ${hideDefaultSample ? '' : '<button type="button" id="btn-quick-sample" class="ss-seg-btn px-2.5 py-1 text-[11px]">Example</button>'}
+          </div>
+        </div>
+        ${extraControlsHtml ? `<div id="ss-quick-extra" class="shrink-0 space-y-2">${extraControlsHtml}</div>` : ''}
+        <textarea id="ss-quick-textarea" rows="10"
+          class="ss-textarea w-full p-3.5 text-sm sm:text-base font-bold resize-none flex-1 min-h-[140px] custom-scrollbar"
+          placeholder="${escapeAttr(placeholder)}"></textarea>
+        <button type="button" id="ss-quick-cta"
+          class="btn-chunky w-full bg-${ctaColor} text-on-${ctaColor} py-4 rounded-2xl text-base tracking-widest flex items-center justify-center gap-2 shrink-0">
+          <i data-lucide="${ctaIcon}" class="w-5 h-5"></i>
+          <span>${escapeHtml(ctaLabel)}</span>
+        </button>
+      `;
+      stageWorkspace.append(dock);
+
+      refreshIcons(stageWorkspace);
+      const extraEl = dock.querySelector('#ss-quick-extra');
+      if (extraEl) onMountQuickControls(extraEl);
+    }
+
+    const ta = document.getElementById('ss-quick-textarea');
+    const quickBtn = document.getElementById('btn-qc-quick');
+    const customBtn = document.getElementById('btn-qc-custom');
+    const sampleBtn = document.getElementById('btn-quick-sample');
+    const setsBtn = document.getElementById('btn-quick-sets');
+    const hideWinnerBtn = document.getElementById('btn-quick-hide-winner');
+    const restoreBtn = document.getElementById('btn-quick-restore');
+    const restoreLabel = document.getElementById('quick-restore-label');
+    const ctaBtn = document.getElementById('ss-quick-cta');
+
+    function syncQuickStatus() {
+      if (hideWinnerBtn && typeof getHideWinner === 'function') {
+        hideWinnerBtn.classList.toggle('active', Boolean(getHideWinner()));
+      }
+      if (restoreBtn && typeof getHiddenCount === 'function') {
+        const hiddenCount = Number(getHiddenCount()) || 0;
+        restoreBtn.classList.toggle('hidden', hiddenCount <= 0);
+        if (restoreLabel) restoreLabel.textContent = hiddenCount > 0 ? `Restore (${hiddenCount})` : 'Restore';
+      }
+    }
+
+    hideWinnerBtn?.addEventListener('click', () => {
+      if (typeof getHideWinner === 'function' && typeof setHideWinner === 'function') {
+        setHideWinner(!getHideWinner());
+        syncQuickStatus();
+      }
+    });
+
+    restoreBtn?.addEventListener('click', () => {
+      if (typeof onRestoreHidden === 'function') {
+        onRestoreHidden();
+        syncQuickStatus();
+      }
+    });
+
+    syncQuickStatus();
+
+    let currentMode = 'quick';
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved === 'custom' || saved === 'quick') currentMode = saved;
+    } catch (_) {}
+
+    function syncQuickText() {
+      if (ta) ta.value = String(getText() || '');
+      syncQuickStatus();
+    }
+
+    function setMode(nextMode, { persist = true } = {}) {
+      const target = nextMode === 'custom' ? 'custom' : 'quick';
+      if (target === 'custom' && ta && document.body.classList.contains('ss-quick-mode')) {
+        applyText(ta.value);
+      }
+      currentMode = target;
+      document.body.classList.toggle('ss-quick-mode', target === 'quick');
+      quickBtn?.classList.toggle('active', target === 'quick');
+      customBtn?.classList.toggle('active', target === 'custom');
+      if (target === 'quick') syncQuickText();
+
+      if (persist) {
+        try { localStorage.setItem(storageKey, target); } catch (_) {}
+      }
+      requestAnimationFrame(() => onModeChange(target));
+    }
+
+    quickBtn?.addEventListener('click', () => setMode('quick'));
+    customBtn?.addEventListener('click', () => setMode('custom'));
+
+    ta?.addEventListener('input', () => {
+      applyText(ta.value);
+    });
+
+    setsBtn?.addEventListener('click', () => {
+      if (typeof onOpenLibrary === 'function') {
+        onOpenLibrary();
+      } else {
+        document.querySelector('[data-kk-bar="open-library"]')?.click();
+      }
+    });
+
+    sampleBtn?.addEventListener('click', async () => {
+      const preset = PRESETS[presetKey];
+      if (!preset || !Array.isArray(preset.items) || !ta) return;
+      if (ta.value.trim().length > 0) {
+        const ok = await showConfirm('Load Example?', `Loading "${preset.label}" will replace your current Quick List items.`);
+        if (!ok) return;
+      }
+      ta.value = preset.items
+        .map((item) => (typeof item === 'string' ? item : `${item.name}, ${item.weight ?? 1}`))
+        .join('\n');
+      applyText(ta.value);
+      toast(`Loaded ${preset.label}`, 'success');
+    });
+
+    ctaBtn?.addEventListener('click', () => onCta());
+
+    setMode(currentMode, { persist: false });
+
+    return {
+      getMode: () => currentMode,
+      setMode,
+      syncQuickText,
+      syncQuickStatus
+    };
+  }
+
   global.SpinSuite = {
     MODES,
     PRESETS,
@@ -1116,6 +1385,8 @@
     sfx,
     celebrate,
     toast,
+    showConfirm,
+    confirm: showConfirm,
     stripDataUrls,
     uploadImages,
     resolveImages,
@@ -1125,6 +1396,7 @@
     closeModePicker,
     mountModeBar,
     initLayout,
-    createStudentSync
+    createStudentSync,
+    initQuickCustom
   };
 })(window);

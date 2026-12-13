@@ -32,6 +32,7 @@
   let woResolveSeq = 0;
   let bulkModal = null;
   let studentSync = null;
+  let qcCtrl = null;
 
   let isSpinning = false;
   let currentRotation = 0; // radians
@@ -177,6 +178,9 @@
     if (soundEl) soundEl.checked = !appState.data.isMuted;
     if (pctEl) pctEl.checked = appState.data.showPercentages !== false;
     if (fairEl) fairEl.checked = Boolean(appState.data.fairnessMode);
+    if (qcCtrl && document.activeElement?.id !== 'ss-quick-textarea') {
+      qcCtrl.syncQuickText();
+    }
   }
 
   function drawWheelSync() {
@@ -418,9 +422,16 @@
     }
 
     onContentChange();
-    renderPlayers();
-    renderOddHistory();
-    drawWheelSync();
+    if (appState.data.autoHideWinner && appState.data.players.length > 2 && currentWinner >= 0) {
+      appState.data.players.splice(currentWinner, 1);
+      currentWinner = -1;
+      onContentChange();
+      updateUI();
+    } else {
+      renderPlayers();
+      renderOddHistory();
+      drawWheelSync();
+    }
 
     window.SpinSuite.sfx.win();
     window.SpinSuite.celebrate({ particleCount: 100 });
@@ -660,9 +671,16 @@
     drawWheel();
   }
 
-  function applyOddPreset(key) {
+  async function applyOddPreset(key) {
     const preset = window.SpinSuite.PRESETS[key];
     if (!preset || !Array.isArray(preset.items)) return;
+    if ((appState.data.players || []).length > 0) {
+      const ok = await window.SpinSuite.showConfirm(
+        'Load Preset?',
+        `Loading "${preset.label}" will replace your current weighted items.`
+      );
+      if (!ok) return;
+    }
     appState.data.players = preset.items.map((item) =>
       typeof item === 'string'
         ? { name: item, img: null, weight: 1 }
@@ -935,6 +953,46 @@
     }
 
     updateUI();
+
+    if (!studentSync.isPlayer) {
+      qcCtrl = window.SpinSuite.initQuickCustom({
+        modeId: 'odd',
+        ctaLabel: 'SPIN ODDS',
+        ctaIcon: 'dices',
+        ctaColor: 'orange',
+        placeholder: 'Item, weight (one per line)...\ne.g. Alice, 3\nBob, 2',
+        presetKey: 'rewards',
+        getHideWinner: () => Boolean(appState.data.autoHideWinner),
+        setHideWinner: (val) => {
+          appState.data.autoHideWinner = Boolean(val);
+          onContentChange();
+        },
+        onOpenLibrary: () => woSetsLib?.openLibrary?.(),
+        getText: () => appState.data.players.map((p) => `${optText(p)}, ${p.weight ?? 1}`).join('\n'),
+        applyText: (text) => {
+          const existing = appState.data.players;
+          const lines = String(text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          const next = lines
+            .map((line) => {
+              const m = line.match(/^(.+?)\s*[,|:]\s*([0-9]+(?:\.[0-9]+)?)$/);
+              const name = (m ? m[1] : line).trim();
+              const weight = m ? Math.max(0, parseFloat(m[2])) : 1;
+              const found = existing.find((p) => optText(p) === name);
+              return { name, img: found ? optImg(found) : null, weight };
+            })
+            .filter((x) => x.name);
+          const prevSig = existing.map((p) => `${optText(p)},${p.weight ?? 1}`).join('\n');
+          const nextSig = next.map((p) => `${p.name},${p.weight}`).join('\n');
+          if (prevSig === nextSig) return;
+          appState.data.players = next;
+          onContentChange();
+          updateUI();
+        },
+        onCta: () => spin(),
+        onModeChange: () => drawWheelSync()
+      });
+    }
+
     woInitializing = false;
     window.SpinSuite.refreshIcons();
     if (studentSync && !studentSync.isPlayer) studentSync.broadcastState({ immediate: true });

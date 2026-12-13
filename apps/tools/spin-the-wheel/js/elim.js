@@ -24,6 +24,7 @@
   let egResolveSeq = 0;
   let bulkModal = null;
   let studentSync = null;
+  let qcCtrl = null;
 
   let isAnimating = false;
   let autoBattleActive = false;
@@ -34,6 +35,7 @@
 
   let highlightedIndex = -1;
   let shakingIndices = [];
+  let hideEliminatedCards = false;
   let winnerModalVisible = false;
   let lastChampion = null;
 
@@ -161,13 +163,36 @@
     renderGrid();
     renderList();
     updateStats();
+    if (qcCtrl && document.activeElement?.id !== 'ss-quick-textarea') {
+      qcCtrl.syncQuickText();
+    }
   }
 
-  function getGridColsClass(count) {
-    if (count <= 4) return 'grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4 pb-6';
-    if (count <= 9) return 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-3.5 pb-6';
-    if (count <= 16) return 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-3 pb-6';
-    return 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 pb-6';
+  function applyAutoFitGrid(grid, count) {
+    if (!grid) return;
+    const isNarrow = window.innerWidth < 640;
+    let cols = 2;
+    if (isNarrow) {
+      cols = count <= 1 ? 1 : count <= 6 ? 2 : 3;
+    } else {
+      if (count <= 1) cols = 1;
+      else if (count <= 4) cols = 2;
+      else if (count <= 9) cols = 3;
+      else if (count <= 16) cols = 4;
+      else if (count <= 25) cols = 5;
+      else cols = 6;
+    }
+    const rows = Math.max(1, Math.ceil(count / cols));
+    grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    if (count <= 25) {
+      grid.className = 'grid gap-3 w-full h-full';
+      grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+      grid.style.gridAutoRows = '';
+    } else {
+      grid.className = 'grid gap-2.5 w-full min-h-full pb-4';
+      grid.style.gridTemplateRows = '';
+      grid.style.gridAutoRows = 'minmax(92px, 1fr)';
+    }
   }
 
   function renderGrid() {
@@ -178,6 +203,8 @@
     grid.innerHTML = '';
     const list = appState.data.participants || [];
     if (list.length === 0) {
+      grid.style.gridTemplateColumns = '';
+      grid.style.gridTemplateRows = '';
       emptyState?.classList.remove('hidden');
       updateStats();
       window.SpinSuite.refreshIcons();
@@ -185,7 +212,10 @@
     }
 
     emptyState?.classList.add('hidden');
-    grid.className = getGridColsClass(list.length);
+    const visibleList = hideEliminatedCards
+      ? list.filter((_, i) => !appState.data.eliminatedIndices.includes(i))
+      : list;
+    applyAutoFitGrid(grid, Math.max(1, visibleList.length));
     const pal = window.SpinSuite.getThemePalette();
 
     list.forEach((p, i) => {
@@ -193,6 +223,7 @@
       const img = optImg(p);
       const elimPos = appState.data.eliminatedIndices.indexOf(i);
       const isEliminated = elimPos !== -1;
+      if (hideEliminatedCards && isEliminated) return;
       const isHighlighted = i === highlightedIndex;
       const isShaking = shakingIndices.includes(i);
       const slot = pal.slots[i % pal.slots.length];
@@ -200,7 +231,7 @@
       const card = document.createElement('button');
       card.type = 'button';
       card.id = `card-${i}`;
-      card.className = `elim-card relative overflow-hidden min-h-[104px] flex flex-col items-center justify-center text-center cursor-pointer select-none ${
+      card.className = `elim-card relative overflow-hidden min-h-[72px] h-full w-full flex flex-col items-center justify-center text-center cursor-pointer select-none ${
         isEliminated ? 'is-eliminated' : ''
       } ${isHighlighted ? 'is-highlight' : ''} ${isShaking ? 'is-shaking' : ''}`;
       card.onclick = () => manualToggle(i);
@@ -435,10 +466,17 @@
     window.SpinSuite.toast(`Revived ${revivedName}`, 'info');
   }
 
-  function applyElimPreset(key) {
+  async function applyElimPreset(key) {
     stopAutoBattle();
     const preset = window.SpinSuite.PRESETS[key];
     if (!preset || !Array.isArray(preset.items)) return;
+    if ((appState.data.participants || []).length > 0) {
+      const ok = await window.SpinSuite.showConfirm(
+        'Load Preset?',
+        `Loading "${preset.label}" will replace your current contenders.`
+      );
+      if (!ok) return;
+    }
     appState.data.participants = preset.items.map((name) => ({ name, img: null }));
     appState.data.eliminatedIndices = [];
     onContentChange();
@@ -882,6 +920,43 @@
     updateUI();
     const muteIcon = document.getElementById('muteIcon');
     if (muteIcon) muteIcon.setAttribute('data-lucide', isMuted ? 'volume-x' : 'volume-2');
+
+    if (!studentSync.isPlayer) {
+      qcCtrl = window.SpinSuite.initQuickCustom({
+        modeId: 'elim',
+        ctaLabel: 'ELIMINATE',
+        ctaIcon: 'flame',
+        ctaColor: 'pink',
+        placeholder: 'One contender per line...\ne.g. Alice\nBob\nCharlie',
+        presetKey: 'roster',
+        getHideWinner: () => hideEliminatedCards,
+        setHideWinner: (val) => {
+          hideEliminatedCards = Boolean(val);
+          renderGrid();
+        },
+        getHiddenCount: () => (appState.data.eliminatedIndices || []).length,
+        onRestoreHidden: () => resetGrid(),
+        onOpenLibrary: () => egSetsLib?.openLibrary?.(),
+        getText: () => appState.data.participants.map(optText).join('\n'),
+        applyText: (text) => {
+          const existing = appState.data.participants;
+          const names = String(text || '').split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
+          const prevSig = existing.map(optText).join('\n');
+          const nextSig = names.join('\n');
+          if (prevSig === nextSig) return;
+          appState.data.participants = names.map((name) => {
+            const found = existing.find((p) => optText(p) === name);
+            return found ? found : { name, img: null };
+          });
+          appState.data.eliminatedIndices = [];
+          onContentChange();
+          updateUI();
+        },
+        onCta: () => triggerElimination(),
+        onModeChange: () => renderGrid()
+      });
+    }
+
     egInitializing = false;
     window.SpinSuite.refreshIcons();
     if (studentSync && !studentSync.isPlayer) studentSync.broadcastState({ immediate: true });

@@ -121,13 +121,13 @@
               <i data-lucide="highlighter" class="w-4 h-4 text-blue-ink"></i>
               <span class="text-[9px] font-bold text-ink">Marker</span>
             </button>
-            <button type="button" onclick="setSpinnerType('ruler')" id="spinner-ruler" class="spinner-option p-1.5 flex flex-col items-center gap-1" title="Ruler">
-              <i data-lucide="ruler" class="w-4 h-4 text-green-ink"></i>
-              <span class="text-[9px] font-bold text-ink">Ruler</span>
+            <button type="button" onclick="setSpinnerType('finger')" id="spinner-finger" class="spinner-option p-1.5 flex flex-col items-center gap-1" title="Finger">
+              <i data-lucide="pointer" class="w-4 h-4 text-green-ink"></i>
+              <span class="text-[9px] font-bold text-ink">Finger</span>
             </button>
-            <button type="button" onclick="setSpinnerType('wand')" id="spinner-wand" class="spinner-option p-1.5 flex flex-col items-center gap-1" title="Magic Wand">
-              <i data-lucide="wand-2" class="w-4 h-4 text-pink-ink"></i>
-              <span class="text-[9px] font-bold text-ink">Wand</span>
+            <button type="button" onclick="setSpinnerType('bottle')" id="spinner-bottle" class="spinner-option p-1.5 flex flex-col items-center gap-1" title="Bottle">
+              <i data-lucide="milk" class="w-4 h-4 text-pink-ink"></i>
+              <span class="text-[9px] font-bold text-ink">Bottle</span>
             </button>
             <button type="button" onclick="setSpinnerType('arrow')" id="spinner-arrow" class="spinner-option p-1.5 flex flex-col items-center gap-1" title="Arrow">
               <i data-lucide="navigation" class="w-4 h-4 text-ink"></i>
@@ -244,9 +244,10 @@
           <i data-lucide="panel-left-close" class="w-4 h-4" id="left-toggle-icon"></i>
         </button>
 
-        <div id="mode-bar-slot" class="pointer-events-auto"></div>
+        <div id="qc-pill-slot" class="pointer-events-auto"></div>
 
         <div class="flex items-center gap-2 pointer-events-auto">
+          <div id="mode-bar-slot"></div>
           <button id="focus-toggle-btn" type="button" class="ss-icon-btn w-9 h-9" title="Projector Focus Mode (F)" aria-label="Projector Focus Mode">
             <i data-lucide="maximize-2" class="w-4 h-4"></i>
           </button>
@@ -262,35 +263,40 @@
         <span>Exit Focus (F)</span>
       </button>
 
-      <!-- Circular Board -->
-      <div class="flex-1 flex items-center justify-center p-2 md:p-4 min-h-0">
-        <div id="game-board" class="relative w-[min(68vmin,520px)] h-[min(68vmin,520px)] touch-none">
-          <div class="absolute inset-0 rounded-full border-4 border-line bg-card shadow-hard-md"></div>
-          <div class="absolute inset-6 rounded-full border-2 border-dashed border-line-muted pointer-events-none"></div>
+      <!-- Stage Workspace -->
+      <div id="stage-workspace" class="flex-1 flex flex-col md:flex-row items-center justify-center gap-4 p-3 md:p-4 min-h-0 overflow-hidden">
+        <div class="flex-1 w-full h-full flex flex-col items-center justify-center min-h-0">
+          <!-- Circular Board -->
+          <div class="flex-1 flex items-center justify-center p-2 min-h-0 w-full">
+            <div id="game-board" class="relative w-[min(64vmin,500px)] h-[min(64vmin,500px)] touch-none">
+              <div class="absolute inset-0 rounded-full border-4 border-line bg-card shadow-hard-md"></div>
+              <div class="absolute inset-6 rounded-full border-2 border-dashed border-line-muted pointer-events-none"></div>
 
-          <div id="players-container" class="absolute inset-0 w-full h-full z-10"></div>
+              <div id="players-container" class="absolute inset-0 w-full h-full z-10"></div>
 
-          <div class="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
-            <div id="spinner-wrapper" class="w-full h-full flex items-center justify-center pointer-events-auto cursor-grab active:cursor-grabbing" title="Click or flick to spin!"></div>
+              <div class="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
+                <div id="spinner-wrapper" class="w-full h-full flex items-center justify-center pointer-events-auto cursor-grab active:cursor-grabbing" title="Click or flick to spin!"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Spin Action Bar -->
+          <div class="shrink-0 pb-2 pt-1 px-4 flex flex-wrap items-center justify-center gap-3 z-20 host-only">
+            <span id="active-pill" class="ss-card px-3 py-2 text-xs font-mono font-bold text-ink">
+              Active: 0 / 0
+            </span>
+            <button type="button" onclick="spin()" id="spin-btn"
+              class="btn-chunky bg-pink text-on-pink px-8 py-3 rounded-2xl text-lg tracking-wider flex items-center gap-2.5">
+              <i data-lucide="rotate-cw" class="w-5 h-5"></i>
+              <span>SPIN</span>
+            </button>
+            <button type="button" onclick="resetSession()" id="restore-btn"
+              class="hidden btn-chunky bg-green text-on-green px-4 py-3 rounded-2xl text-xs tracking-wider flex items-center gap-1.5">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              <span>Restore Eliminated</span>
+            </button>
           </div>
         </div>
-      </div>
-
-      <!-- Bottom Spin Action Bar -->
-      <div class="shrink-0 pb-4 pt-1 px-4 flex flex-wrap items-center justify-center gap-3 z-20 host-only">
-        <span id="active-pill" class="ss-card px-3 py-2 text-xs font-mono font-bold text-ink">
-          Active: 0 / 0
-        </span>
-        <button type="button" onclick="spin()" id="spin-btn"
-          class="btn-chunky bg-pink text-on-pink px-8 py-3 rounded-2xl text-lg tracking-wider flex items-center gap-2.5">
-          <i data-lucide="rotate-cw" class="w-5 h-5"></i>
-          <span>SPIN</span>
-        </button>
-        <button type="button" onclick="resetSession()" id="restore-btn"
-          class="hidden btn-chunky bg-green text-on-green px-4 py-3 rounded-2xl text-xs tracking-wider flex items-center gap-1.5">
-          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-          <span>Restore Eliminated</span>
-        </button>
       </div>
 
       <div id="player-toolbar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 ss-card px-4 py-1.5 items-center gap-2 text-xs font-heading font-bold text-ink">

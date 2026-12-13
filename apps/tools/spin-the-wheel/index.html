@@ -268,14 +268,17 @@
     <main id="main-area" class="flex-1 relative h-full flex flex-col overflow-hidden">
       <!-- Top Overlay Controls -->
       <div class="flex items-center justify-between gap-2 px-3 pt-3 z-30 shrink-0 pointer-events-none">
-        <button id="left-toggle-btn" type="button" onclick="toggleLeftPanel()"
-          class="ss-icon-btn w-9 h-9 pointer-events-auto" title="Toggle Controls Panel">
-          <i data-lucide="panel-left-close" class="w-4 h-4" id="left-toggle-icon"></i>
-        </button>
+        <div class="flex items-center gap-2 pointer-events-auto">
+          <button id="left-toggle-btn" type="button" onclick="toggleLeftPanel()"
+            class="ss-icon-btn w-9 h-9" title="Toggle Controls Panel">
+            <i data-lucide="panel-left-close" class="w-4 h-4" id="left-toggle-icon"></i>
+          </button>
+        </div>
 
-        <div id="mode-bar-slot" class="pointer-events-auto"></div>
+        <div id="qc-pill-slot" class="pointer-events-auto"></div>
 
         <div class="flex items-center gap-2 pointer-events-auto">
+          <div id="mode-bar-slot"></div>
           <button id="focus-toggle-btn" type="button" class="ss-icon-btn w-9 h-9" title="Projector Focus Mode (F)" aria-label="Projector Focus Mode">
             <i data-lucide="maximize-2" class="w-4 h-4"></i>
           </button>
@@ -294,8 +297,10 @@
       </button>
 
       <!-- Wheels Display -->
-      <div class="flex-1 flex items-center justify-center p-3 md:p-6 min-h-0">
-        <div id="wheels-container" class="wheels-grid count-1"></div>
+      <div id="stage-workspace" class="flex-1 flex flex-col md:flex-row items-center justify-center gap-4 p-3 md:p-5 min-h-0 overflow-hidden">
+        <div class="flex-1 w-full h-full flex items-center justify-center min-h-0">
+          <div id="wheels-container" class="wheels-grid count-1"></div>
+        </div>
       </div>
 
       <!-- Student Toolbar (?player=1 only) -->

@@ -24,9 +24,14 @@
   let csResolveSeq = 0;
   let bulkModal = null;
   let studentSync = null;
+  let qcCtrl = null;
 
   let currentSpinnerType = 'pencil';
   let eliminatedIndices = new Set();
+  let autoHideWinner = false;
+  try {
+    autoHideWinner = localStorage.getItem('class_spinner_autoHide') === 'true';
+  } catch (_) {}
   let currentRotation = 0;
   let isSpinning = false;
   let isMuted = false;
@@ -64,24 +69,24 @@
         <circle cx="200" cy="200" r="10" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="4" />
       </svg>`,
 
-      ruler: `<svg viewBox="0 0 400 400" class="w-[74%] h-[74%] pointer-events-none">
-        <path d="M168 88 L200 28 L232 88 V352 H168 Z" fill="var(--color-green)" stroke="var(--border-primary)" stroke-width="5" stroke-linejoin="round" />
-        <g stroke="var(--border-primary)" stroke-width="3.5" stroke-linecap="round">
-          <line x1="168" y1="120" x2="190" y2="120" />
-          <line x1="168" y1="150" x2="182" y2="150" />
-          <line x1="168" y1="180" x2="190" y2="180" />
-          <line x1="168" y1="210" x2="182" y2="210" />
-          <line x1="168" y1="240" x2="190" y2="240" />
-          <line x1="168" y1="270" x2="182" y2="270" />
-          <line x1="168" y1="300" x2="190" y2="300" />
-        </g>
-        <circle cx="200" cy="200" r="12" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="4" />
+      finger: `<svg viewBox="0 0 400 400" class="w-[74%] h-[74%] pointer-events-none">
+        <path d="M162 204 V50 C162 32 198 32 198 50 V182" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="5" stroke-linejoin="round" />
+        <path d="M170 52 C170 43 190 43 190 52 V68 H170 Z" fill="var(--color-pink)" stroke="var(--border-primary)" stroke-width="3.5" />
+        <rect x="198" y="168" width="28" height="58" rx="14" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="5" />
+        <rect x="226" y="176" width="27" height="54" rx="13" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="5" />
+        <rect x="253" y="188" width="25" height="48" rx="12" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="5" />
+        <path d="M148 214 H278 V270 C278 298 254 316 226 316 H172 C152 316 142 296 142 272 V230 C142 220 144 214 148 214 Z" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="5" stroke-linejoin="round" />
+        <path d="M132 214 C132 190 166 190 168 214 L172 248 C174 264 146 270 136 254 C131 244 132 226 132 214 Z" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="5" stroke-linejoin="round" />
+        <rect x="158" y="316" width="102" height="46" rx="12" fill="var(--color-blue)" stroke="var(--border-primary)" stroke-width="5" />
+        <circle cx="200" cy="200" r="10" fill="var(--color-orange)" stroke="var(--border-primary)" stroke-width="4" />
       </svg>`,
 
-      wand: `<svg viewBox="0 0 400 400" class="w-[74%] h-[74%] pointer-events-none">
-        <rect x="190" y="106" width="20" height="256" rx="8" fill="var(--color-blue)" stroke="var(--border-primary)" stroke-width="5" />
-        <polygon points="200,24 216,66 260,68 225,94 238,136 200,112 162,136 175,94 140,68 184,66"
-          fill="var(--color-orange)" stroke="var(--border-primary)" stroke-width="5" stroke-linejoin="round" />
+      bottle: `<svg viewBox="0 0 400 400" class="w-[74%] h-[74%] pointer-events-none">
+        <rect x="180" y="28" width="40" height="26" rx="6" fill="var(--color-pink)" stroke="var(--border-primary)" stroke-width="5" />
+        <path d="M184 54 H216 V112 L252 164 V348 C252 362 240 370 226 370 H174 C160 370 148 362 148 348 V164 L184 112 Z" fill="var(--color-green)" stroke="var(--border-primary)" stroke-width="5" stroke-linejoin="round" />
+        <rect x="150" y="200" width="100" height="92" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="4.5" />
+        <line x1="168" y1="230" x2="232" y2="230" stroke="var(--border-primary)" stroke-width="5" stroke-linecap="round" />
+        <line x1="178" y1="256" x2="222" y2="256" stroke="var(--color-orange)" stroke-width="5" stroke-linecap="round" />
         <circle cx="200" cy="200" r="10" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="4" />
       </svg>`,
 
@@ -101,6 +106,9 @@
 
     document.querySelectorAll('.spinner-option').forEach((el) => el.classList.remove('active'));
     document.getElementById(`spinner-${safeType}`)?.classList.add('active');
+    document.querySelectorAll('[data-quick-spinner]').forEach((el) => {
+      el.classList.toggle('active', el.getAttribute('data-quick-spinner') === safeType);
+    });
 
     try { localStorage.setItem('class_spinner_type', safeType); } catch (_) {}
     onContentChange();
@@ -200,6 +208,9 @@
     const slider = document.getElementById('duration-slider');
     if (disp) disp.textContent = `${spinDuration}s`;
     if (slider) slider.value = String(spinDuration);
+    if (qcCtrl && document.activeElement?.id !== 'ss-quick-textarea') {
+      qcCtrl.syncQuickText();
+    }
   }
 
   function getActivePlayers() {
@@ -399,9 +410,16 @@
     updateUI();
   }
 
-  function applyPencilPreset(key) {
+  async function applyPencilPreset(key) {
     const preset = window.SpinSuite.PRESETS[key];
     if (!preset || !Array.isArray(preset.items)) return;
+    if ((appState.data.players || []).length > 0) {
+      const ok = await window.SpinSuite.showConfirm(
+        'Load Preset?',
+        `Loading "${preset.label}" will replace your current student list.`
+      );
+      if (!ok) return;
+    }
     appState.data.players = preset.items.map((name) => ({ name, img: null }));
     eliminatedIndices.clear();
     onContentChange();
@@ -571,6 +589,10 @@
     });
     if (appState.data.history.length > 80) appState.data.history.length = 80;
 
+    if (autoHideWinner && lastWinner) {
+      eliminatedIndices.add(lastWinner.index);
+      updateUI();
+    }
     onContentChange();
     updateHistoryDisplay();
     updateStats();
@@ -1025,6 +1047,67 @@
 
     updateUI();
     if (soundToggle) soundToggle.checked = !isMuted;
+
+    if (!studentSync.isPlayer) {
+      qcCtrl = window.SpinSuite.initQuickCustom({
+        modeId: 'pencil',
+        ctaLabel: 'SPIN',
+        ctaIcon: 'rotate-cw',
+        ctaColor: 'blue',
+        placeholder: 'One student per line...\ne.g. Alya\nBudi\nCitra',
+        presetKey: 'roster',
+        getHideWinner: () => autoHideWinner,
+        setHideWinner: (val) => {
+          autoHideWinner = Boolean(val);
+          try { localStorage.setItem('class_spinner_autoHide', String(autoHideWinner)); } catch (_) {}
+        },
+        getHiddenCount: () => eliminatedIndices.size,
+        onRestoreHidden: () => resetSession(),
+        onOpenLibrary: () => csSetsLib?.openLibrary?.(),
+        extraControlsHtml: `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-black text-ink-muted uppercase tracking-wider shrink-0">Marker</span>
+            <div class="grid grid-cols-3 gap-1.5 flex-1">
+              <button type="button" data-quick-spinner="pencil" class="ss-seg-btn py-1 text-[11px] flex items-center justify-center gap-1">
+                <span>✏️</span><span>Pencil</span>
+              </button>
+              <button type="button" data-quick-spinner="finger" class="ss-seg-btn py-1 text-[11px] flex items-center justify-center gap-1">
+                <span>👆</span><span>Finger</span>
+              </button>
+              <button type="button" data-quick-spinner="bottle" class="ss-seg-btn py-1 text-[11px] flex items-center justify-center gap-1">
+                <span>🍾</span><span>Bottle</span>
+              </button>
+            </div>
+          </div>
+        `,
+        onMountQuickControls: (el) => {
+          el.querySelectorAll('[data-quick-spinner]').forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-quick-spinner') === currentSpinnerType);
+            btn.addEventListener('click', () => {
+              setSpinnerType(btn.getAttribute('data-quick-spinner'));
+            });
+          });
+        },
+        getText: () => appState.data.players.map(optText).join('\n'),
+        applyText: (text) => {
+          const existing = appState.data.players;
+          const names = String(text || '').split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
+          const prevNames = existing.map(optText).join('\n');
+          const nextNames = names.join('\n');
+          if (prevNames === nextNames) return;
+          appState.data.players = names.map((name) => {
+            const match = existing.find((p) => optText(p) === name);
+            return match ? match : { name, img: null };
+          });
+          eliminatedIndices.clear();
+          onContentChange();
+          updateUI();
+        },
+        onCta: () => spin(),
+        onModeChange: () => renderPlayers()
+      });
+    }
+
     csInitializing = false;
     window.SpinSuite.refreshIcons();
     if (studentSync && !studentSync.isPlayer) studentSync.broadcastState({ immediate: true });
