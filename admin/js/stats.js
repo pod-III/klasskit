@@ -24,7 +24,8 @@ function renderTopToolsCard(summary) {
     topToolsList.innerHTML = sliced.map(info => {
         const meta = getToolMeta(info.canonical_tool)
         return `
-            <div class="flex items-center justify-between p-2 bg-surface-muted/70 rounded-xl border border-line-muted">
+            <button type="button" onclick="jumpToToolData('${escapeJsAttr(meta.id)}')" title="Inspect ${escapeHtml(meta.name)} records"
+                class="w-full flex items-center justify-between p-2 bg-surface-muted/70 hover:bg-surface-muted rounded-xl border border-line-muted hover:border-blue transition-colors text-left cursor-pointer">
                 <span class="text-xs text-ink font-bold flex items-center gap-2 truncate pr-2">
                     <i data-lucide="${meta.icon}" class="w-3.5 h-3.5 flex-shrink-0" style="color: ${meta.color}"></i>
                     <span class="truncate">${escapeHtml(meta.name)}</span>
@@ -33,7 +34,7 @@ function renderTopToolsCard(summary) {
                     <span class="text-[10px] text-ink-muted font-mono">${Number(info.users) || 0}u</span>
                     <span class="text-xs font-bold text-ink font-mono bg-card px-2 py-0.5 rounded-lg border border-line-muted">${Number(info.saves) || 0}</span>
                 </div>
-            </div>
+            </button>
         `
     }).join('')
     lucide.createIcons({ root: topToolsList })
@@ -131,6 +132,7 @@ function updateStats({ force = false } = {}) {
     setElText('statStorageQuotaInfo', `/ ${totalLimitMB} MB (${storagePercent}%)`)
     setElText('statMediaNodes', `${mediaNodesCount} teacher${mediaNodesCount === 1 ? '' : 's'}`)
     setElText('statTablesCount', `${healthyTablesCount}/${totalQueriedTables} tables OK`)
+    setElText('statPipelineStatus', healthyTablesCount > 0 ? 'All tables synced' : 'RPC offline / degraded')
 
     const statStorageMiniBar = document.getElementById('statStorageMiniBar')
     if (statStorageMiniBar) statStorageMiniBar.style.width = `${storagePercent}%`
@@ -172,26 +174,46 @@ function updateStats({ force = false } = {}) {
 
     updateCharts(summary, { animate: !_chartsThemeDirty })
     renderDashboardInsights(summary, adoptedCanonicalTools)
+    if (typeof renderSystemDiagnostics === 'function') renderSystemDiagnostics()
     _lastRenderedSummaryRef = summary
     _chartsThemeDirty = false
 }
 
 function getAdminChartColors() {
     const isDark = document.documentElement.classList.contains('dark')
+    const blueRgb = getThemeRgbString('--color-blue-rgb', '30 167 253')
+    const orangeRgb = getThemeRgbString('--color-orange-rgb', '255 126 51')
+    const greenRgb = getThemeRgbString('--color-green-rgb', '0 208 99')
+    const pinkRgb = getThemeRgbString('--color-pink-rgb', '255 71 133')
+
+    const textPrimary = getThemeCssVar('--text-primary', isDark ? '#f8fafc' : '#0f172a')
+    const textSecondary = getThemeCssVar('--text-secondary', isDark ? '#94a3b8' : '#475569')
+    const surfaceCard = getThemeCssVar('--surface-card', isDark ? '#0f172a' : '#ffffff')
+    const borderPrimary = getThemeCssVar('--border-primary', isDark ? '#475569' : '#334155')
+    const borderSecondaryRgb = getThemeRgbString('--border-secondary-rgb', isDark ? '51 65 85' : '226 232 240')
+
     return {
         isDark,
-        tickColor: isDark ? '#94a3b8' : '#475569',
-        yLabelColor: isDark ? '#f8fafc' : '#0f172a',
-        gridColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.08)',
-        pointBg: isDark ? '#020617' : '#ffffff',
-        barBorder: isDark ? '#020617' : '#334155',
-        doughnutBorder: isDark ? '#0f172a' : '#ffffff',
-        centerText: isDark ? '#ffffff' : '#0f172a',
-        centerSubText: isDark ? '#94a3b8' : '#64748b',
-        tooltipBg: isDark ? 'rgba(15, 23, 42, 0.94)' : 'rgba(255, 255, 255, 0.96)',
-        tooltipTitle: isDark ? '#ffffff' : '#0f172a',
-        tooltipBody: isDark ? '#cbd5e1' : '#334155',
-        tooltipBorder: isDark ? '#475569' : '#334155'
+        blueRgb,
+        orangeRgb,
+        greenRgb,
+        pinkRgb,
+        blue: rgbTripletToColor(blueRgb),
+        orange: rgbTripletToColor(orangeRgb),
+        green: rgbTripletToColor(greenRgb),
+        pink: rgbTripletToColor(pinkRgb),
+        tickColor: textSecondary,
+        yLabelColor: textPrimary,
+        gridColor: rgbTripletToColor(borderSecondaryRgb, isDark ? 0.35 : 0.65),
+        pointBg: surfaceCard,
+        barBorder: borderPrimary,
+        doughnutBorder: surfaceCard,
+        centerText: textPrimary,
+        centerSubText: textSecondary,
+        tooltipBg: surfaceCard,
+        tooltipTitle: textPrimary,
+        tooltipBody: textSecondary,
+        tooltipBorder: borderPrimary
     }
 }
 
@@ -209,11 +231,13 @@ function refreshAdminChartsTheme() {
 
 function computeCanonicalToolStats(summary) {
     const canonicalStats = {}
+    const palette = getThemeCategoryPalette()
     const categories = {
-        'My Space': { count: 0, color: '#ff7e33' },
-        'Tools': { count: 0, color: '#1ea7fd' },
-        'Workshop': { count: 0, color: '#ff4785' },
-        'Games': { count: 0, color: '#00d063' }
+        'My Space':   { count: 0, color: palette['My Space'].color },
+        'Tools':      { count: 0, color: palette['Tools'].color },
+        'Workshop':   { count: 0, color: palette['Workshop'].color },
+        'Games':      { count: 0, color: palette['Games'].color },
+        'Printables': { count: 0, color: palette['Printables'].color }
     }
 
     ;(summary?.tool_stats || []).forEach(row => {
@@ -290,40 +314,40 @@ function updateCharts(summary, { animate = true, skipBreakdown = false } = {}) {
     if (dauAvgEl) dauAvgEl.textContent = `Avg: ${avgDau} / day`
 
     const blueGradient = ctxActivity.createLinearGradient(0, 0, 0, ctxActivity.canvas.clientHeight || 250)
-    blueGradient.addColorStop(0, 'rgba(30, 167, 253, 0.35)')
-    blueGradient.addColorStop(1, 'rgba(30, 167, 253, 0.0)')
+    blueGradient.addColorStop(0, rgbTripletToColor(c.blueRgb, 0.35))
+    blueGradient.addColorStop(1, rgbTripletToColor(c.blueRgb, 0.0))
 
     const orangeGradient = ctxActivity.createLinearGradient(0, 0, 0, ctxActivity.canvas.clientHeight || 250)
-    orangeGradient.addColorStop(0, 'rgba(255, 126, 51, 0.22)')
-    orangeGradient.addColorStop(1, 'rgba(255, 126, 51, 0.0)')
+    orangeGradient.addColorStop(0, rgbTripletToColor(c.orangeRgb, 0.24))
+    orangeGradient.addColorStop(1, rgbTripletToColor(c.orangeRgb, 0.0))
 
     const greenGradient = ctxActiveUsers.createLinearGradient(0, 0, 0, ctxActiveUsers.canvas.clientHeight || 250)
-    greenGradient.addColorStop(0, 'rgba(0, 208, 99, 0.85)')
-    greenGradient.addColorStop(1, 'rgba(0, 208, 99, 0.25)')
+    greenGradient.addColorStop(0, rgbTripletToColor(c.greenRgb, 0.85))
+    greenGradient.addColorStop(1, rgbTripletToColor(c.greenRgb, 0.25))
 
     const activityDatasets = hasPhase6Series
         ? [
             {
                 label: 'Saves',
                 data: savesSeries,
-                borderColor: '#1ea7fd',
+                borderColor: c.blue,
                 backgroundColor: blueGradient,
                 fill: true,
                 tension: 0.35,
                 borderWidth: 3.5,
                 pointRadius: days > 30 ? 2 : 4,
                 pointBackgroundColor: c.pointBg,
-                pointBorderColor: '#1ea7fd',
+                pointBorderColor: c.blue,
                 pointBorderWidth: days > 30 ? 2 : 3,
                 pointHoverRadius: 7,
-                pointHoverBackgroundColor: '#1ea7fd',
+                pointHoverBackgroundColor: c.blue,
                 pointHoverBorderColor: c.pointBg,
                 pointHoverBorderWidth: 3
             },
             {
                 label: 'Logs (Opens & Sessions)',
                 data: logsSeries,
-                borderColor: '#ff7e33',
+                borderColor: c.orange,
                 backgroundColor: orangeGradient,
                 fill: true,
                 tension: 0.35,
@@ -331,10 +355,10 @@ function updateCharts(summary, { animate = true, skipBreakdown = false } = {}) {
                 borderDash: [5, 4],
                 pointRadius: days > 30 ? 1.5 : 3.5,
                 pointBackgroundColor: c.pointBg,
-                pointBorderColor: '#ff7e33',
+                pointBorderColor: c.orange,
                 pointBorderWidth: 2,
                 pointHoverRadius: 6,
-                pointHoverBackgroundColor: '#ff7e33',
+                pointHoverBackgroundColor: c.orange,
                 pointHoverBorderColor: c.pointBg,
                 pointHoverBorderWidth: 2
             }
@@ -342,17 +366,17 @@ function updateCharts(summary, { animate = true, skipBreakdown = false } = {}) {
         : [{
             label: 'Interactions',
             data: activityData,
-            borderColor: '#1ea7fd',
+            borderColor: c.blue,
             backgroundColor: blueGradient,
             fill: true,
             tension: 0.35,
             borderWidth: 4,
             pointRadius: days > 30 ? 2 : 5,
             pointBackgroundColor: c.pointBg,
-            pointBorderColor: '#1ea7fd',
+            pointBorderColor: c.blue,
             pointBorderWidth: days > 30 ? 2 : 3,
             pointHoverRadius: 8,
-            pointHoverBackgroundColor: '#1ea7fd',
+            pointHoverBackgroundColor: c.blue,
             pointHoverBorderColor: c.pointBg,
             pointHoverBorderWidth: 3
         }]
@@ -622,24 +646,36 @@ function renderToolsPerformanceSection(summary, { animate = true, skipBreakdown 
         if (allToolsStats.length === 0) {
             breakdownEl.innerHTML = '<div class="text-center py-8 text-ink-muted font-bold text-xs">No tool activity recorded</div>'
         } else {
-            breakdownEl.innerHTML = allToolsStats.map(item => {
-                const metricVal = toolsChartMetric === 'users' ? item.users : item.saves
-                const percent = Math.max(4, Math.round((metricVal / maxVal) * 100))
-                return `
-                    <div class="group p-2.5 bg-surface-muted/70 hover:bg-surface-muted border border-line-muted rounded-xl transition-colors cursor-default">
-                        <div class="flex items-center justify-between text-xs mb-1.5 gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <i data-lucide="${item.meta.icon}" class="w-3.5 h-3.5 flex-shrink-0" style="color: ${item.meta.color}"></i>
-                                <span class="font-bold text-ink truncate">${escapeHtml(item.meta.name)}</span>
+            const searchQ = (document.getElementById('searchInput')?.value || '').trim().toLowerCase()
+            const filteredBreakdown = (currentView === 'dashboard' && searchQ)
+                ? allToolsStats.filter(item =>
+                    item.meta.name.toLowerCase().includes(searchQ) ||
+                    item.meta.id.toLowerCase().includes(searchQ) ||
+                    item.meta.category.toLowerCase().includes(searchQ))
+                : allToolsStats
+            if (!filteredBreakdown.length) {
+                breakdownEl.innerHTML = '<div class="text-center py-8 text-ink-muted font-bold text-xs">No tools match search filter</div>'
+            } else {
+                breakdownEl.innerHTML = filteredBreakdown.map(item => {
+                    const metricVal = toolsChartMetric === 'users' ? item.users : item.saves
+                    const percent = Math.max(4, Math.round((metricVal / maxVal) * 100))
+                    return `
+                        <button type="button" onclick="jumpToToolData('${escapeJsAttr(item.meta.id)}')" title="Inspect ${escapeHtml(item.meta.name)} records"
+                            class="w-full text-left group p-2.5 bg-surface-muted/70 hover:bg-surface-muted border border-line-muted hover:border-blue rounded-xl transition-colors cursor-pointer">
+                            <div class="flex items-center justify-between text-xs mb-1.5 gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <i data-lucide="${item.meta.icon}" class="w-3.5 h-3.5 flex-shrink-0" style="color: ${item.meta.color}"></i>
+                                    <span class="font-bold text-ink truncate group-hover:text-blue-ink transition-colors">${escapeHtml(item.meta.name)}</span>
+                                </div>
+                                <span class="text-ink-muted font-mono font-bold text-[10px] flex-shrink-0">${item.saves} saves · ${item.users}u</span>
                             </div>
-                            <span class="text-ink-muted font-mono font-bold text-[10px] flex-shrink-0">${item.saves} saves · ${item.users}u</span>
-                        </div>
-                        <div class="h-2 bg-canvas border border-line-muted rounded-full overflow-hidden p-[1px]">
-                            <div class="h-full rounded-full transition-all duration-700" style="width: ${percent}%; background: ${item.meta.color}"></div>
-                        </div>
-                    </div>`
-            }).join('')
-            lucide.createIcons({ root: breakdownEl })
+                            <div class="h-2 bg-canvas border border-line-muted rounded-full overflow-hidden p-[1px]">
+                                <div class="h-full rounded-full transition-all duration-700" style="width: ${percent}%; background: ${item.meta.color}"></div>
+                            </div>
+                        </button>`
+                }).join('')
+                lucide.createIcons({ root: breakdownEl })
+            }
         }
     }
 }
@@ -734,12 +770,13 @@ function renderDashboardInsights(summary, adoptedCanonicalTools) {
         if (dormantCountEl) dormantCountEl.textContent = `${dormantTools.length} untried`
 
         if (categoryBarsEl) {
+            const palette = getThemeCategoryPalette()
             const catGroups = [
-                { key: 'game', label: 'Games', color: '#00d063' },
-                { key: 'tool', label: 'Tools', color: '#1ea7fd' },
-                { key: 'printable', label: 'Printables', color: '#ff7e33' },
-                { key: 'myspace', label: 'My Space', color: '#ff7e33' },
-                { key: 'workshop', label: 'Workshop', color: '#ff4785' }
+                { key: 'game',      label: 'Games',      color: palette['Games'].color },
+                { key: 'tool',      label: 'Tools',      color: palette['Tools'].color },
+                { key: 'printable', label: 'Printables', color: palette['Printables'].color },
+                { key: 'myspace',   label: 'My Space',   color: palette['My Space'].color },
+                { key: 'workshop',  label: 'Workshop',   color: palette['Workshop'].color }
             ]
             categoryBarsEl.innerHTML = catGroups.map(cg => {
                 const items = activeCatalog.filter(g => (g.id === 'lessonnotes' ? 'myspace' : g.category) === cg.key)
@@ -762,10 +799,11 @@ function renderDashboardInsights(summary, adoptedCanonicalTools) {
 
         if (dormantListEl) {
             if (dormantTools.length === 0) {
-                dormantListEl.innerHTML = '<span class="text-xs text-green font-bold">🎉 100% of catalog tools have been used!</span>'
+                dormantListEl.innerHTML = '<span class="text-xs text-green-ink font-bold">🎉 100% of catalog tools have been used!</span>'
             } else {
                 dormantListEl.innerHTML = dormantTools.map(g => `
-                    <span class="px-2 py-0.5 rounded-lg bg-surface-muted border border-line-muted text-[10px] font-bold text-ink-muted">${escapeHtml(g.title)}</span>
+                    <button type="button" onclick="jumpToToolData('${escapeJsAttr(g.id)}')" title="Filter records for ${escapeHtml(g.title)} (${escapeHtml(g.category)})"
+                        class="px-2 py-0.5 rounded-lg bg-surface-muted border border-line-muted hover:border-blue text-[10px] font-bold text-ink-muted hover:text-ink transition-colors cursor-pointer">${escapeHtml(g.title)}</button>
                 `).join('')
             }
         }

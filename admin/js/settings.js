@@ -22,10 +22,80 @@ function syncDefaultChartDaysUI(days) {
 }
 
 function setDefaultChartDays(days) {
-    const valid = [7, 14, 30].includes(Number(days)) ? Number(days) : 14
+    const valid = [7, 14, 30, 90].includes(Number(days)) ? Number(days) : 14
     chartDaysWindow = valid
     syncDefaultChartDaysUI(valid)
     saveSettings({ refreshExclusions: false })
+}
+
+function setDefaultAutoRefresh(seconds) {
+    const valid = [0, 30, 60].includes(Number(seconds)) ? Number(seconds) : 0
+    if (typeof setAutoRefresh === 'function') setAutoRefresh(valid)
+    const prev = getStoredAdminSettings()
+    localStorage.setItem('kk_admin_settings', JSON.stringify({
+        ...prev,
+        defaultChartDays: chartDaysWindow || prev.defaultChartDays || 14,
+        autoRefreshSeconds: valid
+    }))
+}
+
+function selectAdminColorTheme(themeId) {
+    if (window.KlassKitTheme && typeof window.KlassKitTheme.setColorTheme === 'function') {
+        window.KlassKitTheme.setColorTheme(themeId)
+    }
+    renderAdminThemePicker()
+    if (typeof refreshAdminChartsTheme === 'function') refreshAdminChartsTheme()
+    if (typeof renderSystemDiagnostics === 'function') renderSystemDiagnostics()
+}
+
+function renderAdminThemePicker() {
+    const grid = document.getElementById('adminThemePickerGrid')
+    if (!grid || !window.KlassKitTheme || !Array.isArray(window.KlassKitTheme.THEMES)) return
+    const activeId = window.KlassKitTheme.getColorTheme()
+    grid.innerHTML = window.KlassKitTheme.THEMES.map(theme => {
+        const isActive = theme.id === activeId
+        const swatches = (theme.swatches || []).slice(0, 4).map(hex =>
+            `<span class="w-4 h-4 rounded-full border border-line/50 inline-block" style="background:${escapeHtml(hex)}"></span>`
+        ).join('')
+        return `
+            <button type="button" onclick="selectAdminColorTheme('${escapeJsAttr(theme.id)}')"
+                class="theme-swatch-btn ${isActive ? 'active' : ''}" aria-pressed="${isActive}">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span class="font-heading text-xs text-ink truncate">${escapeHtml(theme.label)}</span>
+                    ${isActive ? '<span class="w-2 h-2 rounded-full bg-blue flex-shrink-0"></span>' : ''}
+                </div>
+                <div class="flex items-center gap-1">${swatches}</div>
+            </button>
+        `
+    }).join('')
+}
+
+function renderSystemDiagnostics() {
+    const container = document.getElementById('systemDiagnosticsGrid')
+    if (!container) return
+    const activeThemeId = window.KlassKitTheme ? window.KlassKitTheme.getColorTheme() : 'nusantara'
+    const isDark = document.documentElement.classList.contains('dark')
+    const catalogCount = Array.isArray(allGamesCatalog) ? allGamesCatalog.length : 0
+    const tablesOk = `${healthyTablesCount}/${totalQueriedTables}`
+    const tzMode = adminRpcCapabilities.dashboardTz ? 'Local TZ RPC' : 'Legacy RPC'
+    const auditMode = adminRpcCapabilities.auditSourceFilter ? 'Source Filter v2' : 'Legacy Audit'
+
+    const cards = [
+        { label: 'Database Sync', value: `${tablesOk} tables`, ok: healthyTablesCount > 0, accent: 'green-ink' },
+        { label: 'Catalog Apps', value: `${catalogCount} modules`, ok: catalogLoaded, accent: 'blue-ink' },
+        { label: 'RPC Capabilities', value: `${tzMode} · ${auditMode}`, ok: true, accent: 'orange-ink' },
+        { label: 'Active Theme', value: `${activeThemeId} (${isDark ? 'Dark' : 'Light'})`, ok: true, accent: 'pink-ink' }
+    ]
+
+    container.innerHTML = cards.map(c => `
+        <div class="p-4 bg-surface-muted/60 rounded-2xl border-2 border-line-muted">
+            <div class="text-[10px] font-black text-ink-muted uppercase tracking-widest mb-1.5">${escapeHtml(c.label)}</div>
+            <div class="flex items-center gap-2 font-bold text-xs text-ink">
+                <span class="w-2 h-2 rounded-full flex-shrink-0 ${c.ok ? 'bg-green' : 'bg-pink'}"></span>
+                <span class="truncate">${escapeHtml(c.value)}</span>
+            </div>
+        </div>
+    `).join('')
 }
 
 // ── SETTINGS ──
@@ -39,6 +109,7 @@ async function saveSettings({ refreshExclusions = false } = {}) {
     const exclEl = document.getElementById('setting-excluded-ids')
     const settings = {
         defaultChartDays: chartDaysWindow || prev.defaultChartDays || 14,
+        autoRefreshSeconds: autoRefreshSeconds ?? prev.autoRefreshSeconds ?? 0,
         excluded_ids: exclEl ? exclEl.value : (prev.excluded_ids || '')
     }
     localStorage.setItem('kk_admin_settings', JSON.stringify(settings))
@@ -52,15 +123,22 @@ async function saveSettings({ refreshExclusions = false } = {}) {
 function loadSettings({ fetchExclusions = true } = {}) {
     const settings = getStoredAdminSettings()
     const savedDays = Number(settings.defaultChartDays)
-    if ([7, 14, 30].includes(savedDays)) {
+    if ([7, 14, 30, 90].includes(savedDays)) {
         chartDaysWindow = savedDays
     }
     syncDefaultChartDaysUI(chartDaysWindow || 14)
+
+    const savedAutoRefresh = Number(settings.autoRefreshSeconds)
+    if (typeof setAutoRefresh === 'function') {
+        setAutoRefresh([0, 30, 60].includes(savedAutoRefresh) ? savedAutoRefresh : 0)
+    }
 
     const excl = document.getElementById('setting-excluded-ids')
     if (excl) excl.value = settings.excluded_ids || ''
 
     if (typeof syncAdminThemeUI === 'function') syncAdminThemeUI()
+    renderAdminThemePicker()
+    renderSystemDiagnostics()
     if (fetchExclusions) {
         renderExcludedUserPicker()
     }
@@ -153,6 +231,28 @@ function removeExcludedUser(id) {
     saveSettings({ refreshExclusions: true })
 }
 
+async function toggleProfileExclusion(userId) {
+    if (!userId) return
+    const current = getExcludedUserIds()
+    const exists = current.includes(userId)
+    const next = exists ? current.filter(id => id !== userId) : [...current, userId]
+    const textarea = document.getElementById('setting-excluded-ids')
+    if (textarea) textarea.value = next.join(', ')
+    const prev = getStoredAdminSettings()
+    localStorage.setItem('kk_admin_settings', JSON.stringify({
+        ...prev,
+        defaultChartDays: chartDaysWindow || prev.defaultChartDays || 14,
+        autoRefreshSeconds: autoRefreshSeconds ?? prev.autoRefreshSeconds ?? 0,
+        excluded_ids: next.join(', ')
+    }))
+    _lastRenderedSummaryRef = null
+    showToast(exists ? 'User included in analytics' : 'User excluded from analytics')
+    await loadDashboardSummary()
+    if (currentView === 'profile' && selectedProfileId === userId && typeof viewUser === 'function') {
+        await viewUser(userId)
+    }
+}
+
 function filterExclusionList() {
     clearTimeout(exclusionSearchTimeout)
     exclusionSearchTimeout = setTimeout(() => {
@@ -198,6 +298,8 @@ async function updateRole(userId, newRole) {
         await loadDashboardSummary()
         if (currentView === 'users' && typeof loadUsersView === 'function') {
             await loadUsersView()
+        } else if (currentView === 'profile' && selectedProfileId === userId && typeof viewUser === 'function') {
+            await viewUser(userId)
         }
     }
 }
@@ -210,7 +312,7 @@ function toggleSidebar() {
 }
 
 // ── NAV ──
-function setView(view) {
+function setView(view, { skipHash = false } = {}) {
     const sb = document.getElementById('sidebar')
     if (sb && !sb.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
         toggleSidebar()
@@ -243,6 +345,8 @@ function setView(view) {
         }
     })
     currentView = view
+    if (!skipHash && typeof syncHashForView === 'function') syncHashForView(view)
+    if (typeof renderActiveFilterBanner === 'function') renderActiveFilterBanner()
     if (view === 'dashboard') updateStats()
     if (view === 'profile' && typeof renderProfileCharts === 'function') renderProfileCharts()
     if (view === 'users' && typeof loadUsersView === 'function') loadUsersView()

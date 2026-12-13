@@ -16,11 +16,18 @@ let notesStatusFilter = 'all'
 let tasksStatusFilter = 'all'
 let studioTypeFilter = 'all'
 let auditSourceFilter = 'all'
+let cloudQuotaFilter = 'all'
+let annStatusFilter = 'all'
 let lastViewModalCopyText = ''
 let charts = {}
 let chartDaysWindow = 14
 let topToolsMode = 'week' // 'week' | 'all'
 let toolsChartMetric = 'saves' // 'saves' | 'users'
+let autoRefreshSeconds = 0
+let autoRefreshTimer = null
+let lastLoadedUsersItems = []
+let lastLoadedCloudItems = []
+let lastLoadedLogsItems = []
 let pendingDelete = null
 let currentView = 'dashboard'
 
@@ -297,9 +304,44 @@ const RAW_TOOL_TO_CATALOG_ID = {
     'poster': 'poster'
 }
 
-// ── THEME CONTROLS ──
+// ── THEME CONTROLS & DYNAMIC TOKENS ──
 function getLocalTzOffsetMin() {
     return new Date().getTimezoneOffset()
+}
+
+function getThemeCssVar(name, fallback = '') {
+    try {
+        const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+        return val || fallback
+    } catch (_) {
+        return fallback
+    }
+}
+
+function getThemeRgbString(rgbVarName, fallback = '30 167 253') {
+    const raw = getThemeCssVar(rgbVarName, fallback).replace(/,/g, ' ').trim()
+    return raw || fallback
+}
+
+function rgbTripletToColor(triplet, alpha = null) {
+    const parts = String(triplet || '').trim().split(/\s+/).filter(Boolean)
+    if (parts.length < 3) return alpha == null ? 'rgb(30, 167, 253)' : `rgba(30, 167, 253, ${alpha})`
+    const [r, g, b] = parts
+    return alpha == null ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
+
+function getThemeCategoryPalette() {
+    const blueRgb = getThemeRgbString('--color-blue-rgb', '30 167 253')
+    const orangeRgb = getThemeRgbString('--color-orange-rgb', '255 126 51')
+    const pinkRgb = getThemeRgbString('--color-pink-rgb', '255 71 133')
+    const greenRgb = getThemeRgbString('--color-green-rgb', '0 208 99')
+    return {
+        'My Space':  { color: rgbTripletToColor(orangeRgb), rgb: orangeRgb, icon: 'layout-dashboard' },
+        'Tools':     { color: rgbTripletToColor(blueRgb),   rgb: blueRgb,   icon: 'wrench' },
+        'Workshop':  { color: rgbTripletToColor(pinkRgb),   rgb: pinkRgb,   icon: 'sparkles' },
+        'Games':     { color: rgbTripletToColor(greenRgb),  rgb: greenRgb,  icon: 'gamepad-2' },
+        'Printables':{ color: rgbTripletToColor(orangeRgb), rgb: orangeRgb, icon: 'printer' }
+    }
 }
 
 function syncAdminThemeUI() {
@@ -311,6 +353,7 @@ function syncAdminThemeUI() {
     const darkBtn = document.getElementById('setting-theme-dark')
     if (lightBtn) lightBtn.classList.toggle('active', !isDark)
     if (darkBtn) darkBtn.classList.toggle('active', isDark)
+    if (typeof renderAdminThemePicker === 'function') renderAdminThemePicker()
 }
 
 function setAdminTheme(mode) {
@@ -330,6 +373,14 @@ function toggleAdminTheme() {
     setAdminTheme(isDark ? 'dark' : 'light')
 }
 
+window.addEventListener('klasskit:theme-change', () => {
+    syncAdminThemeUI()
+    if (typeof refreshAdminChartsTheme === 'function') refreshAdminChartsTheme()
+    if (dashboardSummary && currentView === 'dashboard' && typeof updateStats === 'function') {
+        updateStats({ force: true })
+    }
+})
+
 window.addEventListener('storage', (e) => {
     if (e.key === 'theme_hub' || e.key === 'klasskit_colorTheme') {
         if (window.KlassKitTheme && typeof window.KlassKitTheme.applyMode === 'function') {
@@ -348,6 +399,55 @@ window.addEventListener('storage', (e) => {
     }
 })
 
+// ── AUTO REFRESH & URL HASH ROUTING ──
+function setAutoRefresh(seconds) {
+    const valid = [0, 30, 60].includes(Number(seconds)) ? Number(seconds) : 0
+    autoRefreshSeconds = valid
+    if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer)
+        autoRefreshTimer = null
+    }
+    if (valid > 0) {
+        autoRefreshTimer = setInterval(() => {
+            if (!document.hidden) fetchData({ silent: true })
+        }, valid * 1000)
+    }
+    syncAutoRefreshUI()
+}
+
+function syncAutoRefreshUI() {
+    ;[0, 30, 60].forEach(sec => {
+        const settingBtn = document.getElementById(`setting-autorefresh-${sec}`)
+        if (settingBtn) settingBtn.classList.toggle('active', sec === autoRefreshSeconds)
+    })
+    const headerSelect = document.getElementById('autoRefreshSelect')
+    if (headerSelect && Number(headerSelect.value) !== autoRefreshSeconds) {
+        headerSelect.value = String(autoRefreshSeconds)
+    }
+}
+
+function syncHashForView(view) {
+    try {
+        const nextHash = view === 'profile' && selectedProfileId
+            ? `#profile/${encodeURIComponent(selectedProfileId)}`
+            : `#${view}`
+        if (window.location.hash !== nextHash) {
+            history.replaceState(null, '', nextHash)
+        }
+    } catch (_) {}
+}
+
+function getInitialRouteFromHash() {
+    const raw = String(window.location.hash || '').replace(/^#/, '').trim()
+    if (!raw) return { view: 'dashboard', profileId: null }
+    if (raw.startsWith('profile/')) {
+        const pid = decodeURIComponent(raw.slice('profile/'.length))
+        return { view: 'profile', profileId: pid || null }
+    }
+    const validViews = new Set(['dashboard', 'users', 'profile', 'data-details', 'logs', 'announcements', 'cloud', 'settings'])
+    return { view: validViews.has(raw) ? raw : 'dashboard', profileId: null }
+}
+
 // ── INIT ──
 async function init() {
     loadGamesCatalog()
@@ -363,6 +463,15 @@ async function init() {
     syncAdminThemeUI()
     lucide.createIcons()
     loadSettings({ fetchExclusions: false })
+    const initialRoute = getInitialRouteFromHash()
+    if (initialRoute.view !== 'dashboard' && typeof setView === 'function') {
+        if (initialRoute.view === 'profile' && initialRoute.profileId && typeof viewUser === 'function') {
+            await loadDashboardSummary()
+            await viewUser(initialRoute.profileId)
+            return
+        }
+        setView(initialRoute.view, { skipHash: true })
+    }
     await fetchData()
 }
 
@@ -481,8 +590,8 @@ async function loadDashboardSummary() {
         excluded_user_ids: excludedIds,
         timezone_offset_minutes: usedTimezone ? timezoneOffset : null
     }
-    totalQueriedTables = data.healthy_tables || 21
-    healthyTablesCount = data.healthy_tables || 21
+    totalQueriedTables = Number(data.total_tables ?? data.healthy_tables ?? 21)
+    healthyTablesCount = Number(data.healthy_tables ?? 21)
 
     if (Array.isArray(data.top_teachers)) {
         data.top_teachers.forEach(t => {
@@ -555,7 +664,7 @@ async function refreshCurrentView() {
 }
 
 // ── FETCH ──
-async function fetchData() {
+async function fetchData({ silent = false } = {}) {
     document.querySelectorAll('.refreshIcon').forEach(i => i.classList.add('animate-spin'))
     try {
         loadGamesCatalog()
@@ -564,10 +673,81 @@ async function fetchData() {
 
         const lastRefreshed = document.getElementById('lastRefreshed')
         if (lastRefreshed) lastRefreshed.textContent = 'Updated ' + new Date().toLocaleTimeString()
-        if (ok) showToast('Data refreshed')
+        if (ok && !silent) showToast('Data refreshed')
     } finally {
         document.querySelectorAll('.refreshIcon').forEach(i => i.classList.remove('animate-spin'))
     }
+}
+
+function exportCsvRows(filename, headers, rows) {
+    if (!Array.isArray(rows) || rows.length === 0) {
+        showToast('No loaded rows to export', 'error')
+        return
+    }
+    const escapeCell = (val) => {
+        const str = val == null ? '' : String(val)
+        return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str
+    }
+    const csvLines = [
+        headers.map(escapeCell).join(','),
+        ...rows.map(r => r.map(escapeCell).join(','))
+    ]
+    let url
+    let link
+    try {
+        url = URL.createObjectURL(new Blob([csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' }))
+        link = document.createElement('a')
+        link.href = url
+        link.download = filename
+        document.body.appendChild(link)
+        link.click()
+        showToast(`Exported ${rows.length} rows to CSV`)
+    } catch (err) {
+        console.error('[Admin] Failed to export CSV:', err)
+        showToast('Failed to export CSV', 'error')
+    } finally {
+        if (link) link.remove()
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
+}
+
+function jumpToToolData(toolId) {
+    if (!toolId) return
+    const toolFilter = document.getElementById('toolFilter')
+    if (toolFilter) {
+        const canonical = resolveCanonicalToolId(toolId)
+        const opts = Array.from(toolFilter.options)
+        const match = opts.find(o => o.value === toolId) || opts.find(o => o.value && resolveCanonicalToolId(o.value) === canonical)
+        if (match) {
+            toolFilter.value = match.value
+        } else {
+            const opt = document.createElement('option')
+            opt.value = canonical
+            opt.textContent = `${getToolMeta(canonical).name} (${canonical})`
+            toolFilter.appendChild(opt)
+            toolFilter.value = canonical
+        }
+    }
+    const toolTabMap = {
+        lessonnotes: 'notes',
+        'lesson-note': 'notes',
+        schedule: 'schedule',
+        'admin-tracker': 'classes',
+        tasks: 'tasks',
+        'my-class': 'myclass',
+        spreadsheet: 'studio',
+        'card-maker': 'studio',
+        'puzzle-maker': 'studio',
+        'worksheet-maker': 'studio',
+        'lesson-parser': 'studio',
+        'dnd-hub': 'studio'
+    }
+    const canonicalId = resolveCanonicalToolId(toolId)
+    if (typeof resetPagination === 'function') resetPagination()
+    if (typeof setDataTab === 'function') {
+        setDataTab(toolTabMap[canonicalId] || 'progress', { load: false })
+    }
+    if (typeof setView === 'function') setView('data-details')
 }
 
 // ── TIMESTAMP & TOOL RESOLUTION HELPERS ──
@@ -669,18 +849,13 @@ function getToolMeta(toolKey) {
         else cat = 'Tools'
     }
 
-    const categories = {
-        'My Space': { color: '#ff7e33', icon: 'layout-dashboard' },
-        'Tools': { color: '#1ea7fd', icon: 'wrench' },
-        'Workshop': { color: '#ff4785', icon: 'sparkles' },
-        'Games': { color: '#00d063', icon: 'gamepad-2' }
-    }
+    const categories = getThemeCategoryPalette()
 
     return {
         id: canonicalId,
         name: displayName,
         category: cat,
-        color: categories[cat]?.color || '#1ea7fd',
+        color: categories[cat]?.color || rgbTripletToColor(getThemeRgbString('--color-blue-rgb', '30 167 253')),
         icon: iconMap[canonicalId] || categories[cat]?.icon || 'box'
     }
 }

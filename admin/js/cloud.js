@@ -19,6 +19,36 @@ function debouncedCloudSearch() {
     }, 250)
 }
 
+function setCloudQuotaFilter(mode) {
+    cloudQuotaFilter = mode || 'all'
+    if (typeof setPillGroupActive === 'function') {
+        setPillGroupActive('cloudfilter', cloudQuotaFilter, ['all', 'active', 'high'])
+    }
+    renderCloudTable()
+}
+
+function exportCloudCsv() {
+    const rows = (lastLoadedCloudItems || []).map(p => {
+        const used = Number(p.storage_usage) || 0
+        const limit = Number(p.storage_limit) || getDefaultStorageQuota(p.role)
+        const pct = limit > 0 ? Math.round((used / limit) * 100) : 0
+        return [
+            p.display_name || '',
+            p.email || '',
+            p.id || '',
+            p.role || 'user',
+            (used / (1024 * 1024)).toFixed(2),
+            formatQuotaMb(limit),
+            `${pct}%`
+        ]
+    })
+    exportCsvRows(
+        `klasskit-cloud-usage-${new Date().toISOString().slice(0, 10)}.csv`,
+        ['Display Name', 'Email', 'User ID', 'Role', 'Used (MB)', 'Limit (MB)', 'Allocation %'],
+        rows
+    )
+}
+
 async function renderCloudTable() {
     const body = document.getElementById('cloudTableBody')
     if (!body) return
@@ -66,6 +96,16 @@ async function renderCloudTable() {
             allProfiles[p.id] = { ...(allProfiles[p.id] || {}), ...p }
         })
 
+        const filteredProfiles = pagedProfiles.filter(p => {
+            const used = Number(p.storage_usage) || 0
+            const limit = Number(p.storage_limit) || getDefaultStorageQuota(p.role)
+            const pct = limit > 0 ? Math.round((used / limit) * 100) : 0
+            if (cloudQuotaFilter === 'active') return used > 0
+            if (cloudQuotaFilter === 'high') return pct >= 75
+            return true
+        })
+        lastLoadedCloudItems = filteredProfiles
+
         if (typeof updatePaginationBar === 'function') {
             updatePaginationBar('cloud', total, pagination.cloud, PAGE_SIZE)
         } else {
@@ -78,10 +118,10 @@ async function renderCloudTable() {
             }
         }
 
-        if (!pagedProfiles.length) {
+        if (!filteredProfiles.length) {
             body.innerHTML = '<tr><td colspan="4" class="px-8 py-12 text-center text-ink-muted font-bold">No cloud storage nodes match your filter</td></tr>'
         } else {
-            body.innerHTML = pagedProfiles.map(p => {
+            body.innerHTML = filteredProfiles.map(p => {
                 const used = Number(p.storage_usage) || 0
                 const limit = Number(p.storage_limit) || getDefaultStorageQuota(p.role)
                 const percent = Math.min(100, Math.round((used / limit) * 100))
@@ -94,13 +134,13 @@ async function renderCloudTable() {
                 return `
                     <tr class="group hover:bg-surface-muted/50 transition-all">
                         <td class="px-8 py-5">
-                            <div class="flex items-center gap-4">
-                                <div class="w-10 h-10 rounded-xl bg-surface-muted border-3 border-line flex items-center justify-center font-heading text-ink-muted group-hover:border-blue group-hover:text-blue transition-colors text-xs flex-shrink-0">${escapeHtml(initial)}</div>
+                            <button type="button" onclick="viewUser('${escapeJsAttr(p.id)}')" class="flex items-center gap-4 text-left group/node cursor-pointer">
+                                <div class="w-10 h-10 rounded-xl bg-surface-muted border-3 border-line flex items-center justify-center font-heading text-ink-muted group-hover/node:border-blue group-hover/node:text-blue-ink transition-colors text-xs flex-shrink-0">${escapeHtml(initial)}</div>
                                 <div>
-                                    <div class="font-bold text-ink text-sm tracking-tight">${escapeHtml(name)}</div>
-                                    <div class="text-[9px] text-ink-muted font-mono">NODE_ID: ${escapeHtml(p.id.slice(0, 8))}</div>
+                                    <div class="font-bold text-ink text-sm tracking-tight group-hover/node:text-blue-ink transition-colors">${escapeHtml(name)}</div>
+                                    <div class="text-[9px] text-ink-muted font-mono">NODE_ID: ${escapeHtml(p.id.slice(0, 8))} · ${escapeHtml((p.role || 'user').toUpperCase())}</div>
                                 </div>
-                            </div>
+                            </button>
                         </td>
                         <td class="px-8 py-5">
                             <div class="flex flex-col">
@@ -113,18 +153,18 @@ async function renderCloudTable() {
                                 <div class="flex-1 h-3 bg-canvas border-2 border-line-muted rounded-full overflow-hidden p-0.5 min-w-[120px]">
                                     <div class="h-full ${barColor} rounded-full transition-all duration-700" style="width: ${percent}%"></div>
                                 </div>
-                                <span class="text-[10px] font-black ${percent > 85 ? 'text-pink' : 'text-blue'} w-8">${percent}%</span>
+                                <span class="text-[10px] font-black ${percent > 85 ? 'text-pink-ink' : 'text-blue-ink'} w-8">${percent}%</span>
                             </div>
                         </td>
                         <td class="px-8 py-5 text-right">
                             <div class="inline-flex items-center gap-2">
-                                <button onclick="syncUserStorage('${escapeJsAttr(p.id)}')" id="sync-btn-${escapeHtml(p.id)}" title="Recalculate User Cloud Storage"
+                                <button type="button" onclick="syncUserStorage('${escapeJsAttr(p.id)}')" id="sync-btn-${escapeHtml(p.id)}" title="Recalculate User Cloud Storage"
                                     class="neo-btn !p-2 hover:!border-blue transition-all group/sync">
-                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-ink-muted group-hover/sync:text-blue sync-icon-${escapeHtml(p.id)}"></i>
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-ink-muted group-hover/sync:text-blue-ink sync-icon-${escapeHtml(p.id)}"></i>
                                 </button>
-                                <button onclick="openDeleteModal('${escapeJsAttr(p.id)}', 'cloud-storage')" id="delete-storage-btn-${escapeHtml(p.id)}" title="Clear User Cloud Storage"
+                                <button type="button" onclick="openDeleteModal('${escapeJsAttr(p.id)}', 'cloud-storage')" id="delete-storage-btn-${escapeHtml(p.id)}" title="Clear User Cloud Storage"
                                     class="neo-btn !p-2 hover:!border-pink transition-all group/btn">
-                                    <i data-lucide="trash-2" class="w-3.5 h-3.5 text-ink-muted group-hover/btn:text-pink delete-storage-icon-${escapeHtml(p.id)}"></i>
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5 text-ink-muted group-hover/btn:text-pink-ink delete-storage-icon-${escapeHtml(p.id)}"></i>
                                 </button>
                             </div>
                         </td>
@@ -300,15 +340,37 @@ async function syncAllStorage() {
 // Keyboard shortcuts
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { closeViewModal(); closeDeleteModal(); return }
-    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : ''
-        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : ''
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return
+
+    if (e.key === '/') {
         const searchEl = document.getElementById('searchInput')
         if (searchEl) {
             e.preventDefault()
             searchEl.focus()
             searchEl.select()
         }
+        return
+    }
+
+    if (e.key === 'r' || e.key === 'R') {
+        if (typeof fetchData === 'function') fetchData()
+        return
+    }
+
+    const viewKeys = {
+        '1': 'dashboard',
+        '2': 'users',
+        '3': 'profile',
+        '4': 'data-details',
+        '5': 'cloud',
+        '6': 'logs',
+        '7': 'announcements',
+        '8': 'settings'
+    }
+    if (viewKeys[e.key] && typeof setView === 'function') {
+        setView(viewKeys[e.key])
     }
 })
 

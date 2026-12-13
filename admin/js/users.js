@@ -15,6 +15,9 @@ let profileSearchSeq = 0
 let profileDetailSeq = 0
 let profileCharts = []
 let profileChartData = null
+let lastLoadedProfileDetail = null
+let lastViewModalDownload = null
+let lastViewModalTabState = { mode: 'structured', structuredHtml: '', rawHtml: '' }
 
 // ── SHARED UI & CLIPBOARD HELPERS ──
 function updateSearchClearBtn() {
@@ -142,17 +145,17 @@ function updatePaginationBar(key, total, page, pageSize) {
 }
 
 const USER_CELL_STYLES = {
-    blue: 'bg-blue/20 border-blue/30 text-blue group-hover/user:border-blue',
-    orange: 'bg-orange/20 border-orange/30 text-orange group-hover/user:border-orange',
-    pink: 'bg-pink/20 border-pink/30 text-pink group-hover/user:border-pink',
-    green: 'bg-green/20 border-green/30 text-green group-hover/user:border-green'
+    blue: 'bg-blue/20 border-blue/30 text-blue-ink group-hover/user:border-blue',
+    orange: 'bg-orange/20 border-orange/30 text-orange-ink group-hover/user:border-orange',
+    pink: 'bg-pink/20 border-pink/30 text-pink-ink group-hover/user:border-pink',
+    green: 'bg-green/20 border-green/30 text-green-ink group-hover/user:border-green'
 }
 
 const CHIP_COLOR_STYLES = {
-    blue: 'bg-blue/10 text-blue border-blue/30',
-    orange: 'bg-orange/10 text-orange border-orange/30',
-    pink: 'bg-pink/10 text-pink border-pink/30',
-    green: 'bg-green/10 text-green border-green/30'
+    blue: 'bg-blue/10 text-blue-ink border-blue/30',
+    orange: 'bg-orange/10 text-orange-ink border-orange/30',
+    pink: 'bg-pink/10 text-pink-ink border-pink/30',
+    green: 'bg-green/10 text-green-ink border-green/30'
 }
 
 function escapeJsAttr(val) {
@@ -263,8 +266,44 @@ function getGlobalFilterParams() {
     }
 }
 
+function renderActiveFilterBanner() {
+    const banner = document.getElementById('activeFilterBanner')
+    const chipsEl = document.getElementById('activeFilterChips')
+    if (!banner || !chipsEl) return
+
+    const { search, tool } = getGlobalFilterParams()
+    const filterableViews = new Set(['users', 'data-details', 'logs', 'cloud', 'dashboard'])
+    if (!filterableViews.has(currentView) || (!search && !tool)) {
+        banner.classList.add('hidden')
+        chipsEl.innerHTML = ''
+        return
+    }
+
+    const parts = []
+    if (search) {
+        const matchedProfile = allProfiles[search]
+        if (matchedProfile) {
+            parts.push(`<span class="chip bg-blue/10 text-blue-ink border-blue/40">User: ${escapeHtml(matchedProfile.display_name || search.slice(0, 8))}</span>`)
+            parts.push(`<button type="button" onclick="viewUser('${escapeJsAttr(search)}')" class="text-[11px] font-heading text-blue-ink hover:underline">Inspect Profile →</button>`)
+        } else {
+            parts.push(`<span class="chip bg-blue/10 text-blue-ink border-blue/40">Search: "${escapeHtml(search)}"</span>`)
+        }
+    }
+    if (tool) {
+        const meta = getToolMeta(tool)
+        parts.push(`<span class="chip bg-orange/10 text-orange-ink border-orange/40">Tool: ${escapeHtml(meta.name)}</span>`)
+    }
+    if (currentView === 'dashboard' && search) {
+        parts.push(`<span class="text-[11px] text-ink-muted">Filtering Dashboard tool breakdown · <button type="button" onclick="setView('users')" class="font-bold text-blue-ink hover:underline">Search Users →</button></span>`)
+    }
+
+    chipsEl.innerHTML = parts.join('')
+    banner.classList.remove('hidden')
+}
+
 async function applyFilters() {
     updateSearchClearBtn()
+    renderActiveFilterBanner()
     if (currentView === 'users') {
         await loadUsersView()
     } else if (currentView === 'data-details') {
@@ -273,6 +312,8 @@ async function applyFilters() {
         if (typeof renderLogsTable === 'function') await renderLogsTable()
     } else if (currentView === 'cloud') {
         if (typeof renderCloudTable === 'function') await renderCloudTable()
+    } else if (currentView === 'dashboard' && typeof renderToolsPerformanceSection === 'function' && dashboardSummary) {
+        renderToolsPerformanceSection(dashboardSummary)
     }
 }
 
@@ -286,10 +327,12 @@ function clearFilters() {
     tasksStatusFilter = 'all'
     studioTypeFilter = 'all'
     auditSourceFilter = 'all'
+    cloudQuotaFilter = 'all'
     setPillGroupActive('userfilter', 'all', ['all', 'user', 'pro', 'admin', 'active7d', 'logs_only'])
     setPillGroupActive('notesfilter', 'all', ['all', 'active', 'trashed'])
     setPillGroupActive('tasksfilter', 'all', ['all', 'pending', 'completed'])
     setPillGroupActive('logsfilter', 'all', ['all', 'saves', 'logs', 'session', 'tab_open'])
+    setPillGroupActive('cloudfilter', 'all', ['all', 'active', 'high'])
     const studioSel = document.getElementById('studioTypeFilter')
     if (studioSel) studioSel.value = 'all'
     updateSearchClearBtn()
@@ -349,6 +392,7 @@ async function loadUsersView() {
         updatePaginationBar('users', total, pagination.users, PAGE_SIZE)
 
         const items = Array.isArray(data.items) ? data.items : []
+        lastLoadedUsersItems = items
         items.forEach(p => {
             allProfiles[p.id] = { ...(allProfiles[p.id] || {}), ...p }
         })
@@ -360,11 +404,37 @@ async function loadUsersView() {
     }
 }
 
+function exportUsersCsv() {
+    const rows = (lastLoadedUsersItems || []).map(u => [
+        u.display_name || '',
+        u.email || '',
+        u.id || '',
+        u.role || 'user',
+        ((Number(u.storage_usage) || 0) / (1024 * 1024)).toFixed(2),
+        Number(u.saves_count ?? u.records_count) || 0,
+        Number(u.logs_count) || 0,
+        u.last_tool_used || '',
+        u.last_active_ts || ''
+    ])
+    exportCsvRows(
+        `klasskit-users-${new Date().toISOString().slice(0, 10)}.csv`,
+        ['Display Name', 'Email', 'User ID', 'Role', 'Storage (MB)', 'Saves', 'Logs', 'Last Tool', 'Last Active'],
+        rows
+    )
+}
+
 function renderUsersTable(users) {
     const body = document.getElementById('usersTableBody')
     if (!body) return
     if (!users.length) {
-        body.innerHTML = '<tr><td colspan="8" class="text-center py-12 text-ink-muted font-bold">No users match the current filter</td></tr>'
+        const { search, tool } = getGlobalFilterParams()
+        const hasFilters = Boolean(search || tool || userRoleFilter !== 'all')
+        body.innerHTML = `<tr><td colspan="8" class="text-center py-12 text-ink-muted font-bold">
+            <div class="space-y-3">
+                <div>No users match the current filter</div>
+                ${hasFilters ? '<button type="button" onclick="clearFilters()" class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">Clear Filters</button>' : ''}
+            </div>
+        </td></tr>`
         return
     }
 
@@ -382,7 +452,7 @@ function renderUsersTable(users) {
         const sessionsCount = Number(profile.sessions_count) || 0
 
         let activeDate = 'Never'
-        let activeDotClass = 'bg-slate-400 dark:bg-slate-600'
+        let activeDotClass = 'bg-ink-muted/40'
         const latestTs = parseTimestampMs(profile.last_active_ts)
         const activeTitle = latestTs > 0 ? new Date(latestTs).toLocaleString() : 'No recorded activity'
 
@@ -435,8 +505,9 @@ function renderUsersTable(users) {
               <div class="w-8 h-8 rounded-lg flex items-center justify-center font-heading text-sm flex-shrink-0 ${avatarClass}">${escapeHtml(initial)}</div>
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-bold text-ink group-hover/name:text-blue transition-colors">${escapeHtml(name)}</span>
-                  ${isPro ? '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-orange/15 border border-orange/40 text-[9px] font-black text-orange uppercase tracking-wider">⭐ Pro</span>' : ''}
+                  <span class="font-bold text-ink group-hover/name:text-blue-ink transition-colors">${escapeHtml(name)}</span>
+                  ${isAdmin ? '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-pink/15 border border-pink/40 text-[9px] font-black text-pink-ink uppercase tracking-wider">🛡️ Admin</span>' : ''}
+                  ${isPro ? '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-orange/15 border border-orange/40 text-[9px] font-black text-orange-ink uppercase tracking-wider">⭐ Pro</span>' : ''}
                 </div>
                 <div class="text-[10px] text-ink-muted font-mono truncate max-w-[240px]">
                   ${email ? `${escapeHtml(email)} · ` : ''}${activitySummaryText}
@@ -506,7 +577,7 @@ function renderUsersTable(users) {
                 <i data-lucide="database" class="w-3 h-3"></i> Data
               </button>
               <button type="button" onclick="viewUser('${escapeJsAttr(uid)}')" title="Inspect profile details"
-                class="neo-btn px-3 py-1.5 bg-blue text-white rounded-xl text-xs">
+                class="neo-btn px-3 py-1.5 bg-blue text-on-blue rounded-xl text-xs">
                 <i data-lucide="eye" class="w-3 h-3"></i> Details
               </button>
             </div>
@@ -659,7 +730,7 @@ function renderProgressTable(rows) {
           <td class="px-5 py-3">${renderUserCell(row.user_id, 'blue', true, row.display_name)}</td>
           <td class="px-5 py-3">
             <div class="flex flex-col gap-0.5">
-              <span class="chip bg-orange/10 text-orange border-orange/30 w-fit">${escapeHtml(meta.name)}</span>
+              <span class="chip bg-orange/10 text-orange-ink border-orange/30 w-fit">${escapeHtml(meta.name)}</span>
               <span class="font-mono text-[9px] text-ink-muted">${escapeHtml(row.tool_key)}</span>
             </div>
           </td>
@@ -670,11 +741,11 @@ function renderProgressTable(rows) {
           <td class="px-5 py-3">
             <div class="flex items-center justify-end gap-2 opacity-100 md:opacity-75 md:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
               <button type="button" onclick="openViewModal('${escapeJsAttr(row.user_id)}','${escapeJsAttr(row.tool_key)}')"
-                class="neo-btn px-3 py-1.5 bg-blue text-white rounded-xl text-xs">
+                class="neo-btn px-3 py-1.5 bg-blue text-on-blue rounded-xl text-xs">
                 <i data-lucide="eye" class="w-3 h-3"></i> View
               </button>
               <button type="button" onclick="openDeleteModal('${escapeJsAttr(row.user_id)}','${escapeJsAttr(row.tool_key)}','','${escapeJsAttr(row.display_name || '')}')" title="Delete progress row"
-                class="neo-btn px-3 py-1.5 bg-red-500 text-white rounded-xl text-xs">
+                class="neo-btn px-3 py-1.5 bg-pink text-on-pink rounded-xl text-xs">
                 <i data-lucide="trash-2" class="w-3 h-3"></i>
               </button>
             </div>
@@ -704,22 +775,22 @@ function renderNotesTable(rows) {
           <td class="px-5 py-3 max-w-[280px]">
             <div class="flex items-center gap-2">
               <span class="font-bold text-ink truncate">${escapeHtml(note.title || 'Untitled')}</span>
-              ${note.deleted ? '<span class="px-1.5 py-0.5 rounded bg-pink/20 text-pink text-[9px] font-black uppercase flex-shrink-0">Trash</span>' : ''}
+              ${note.deleted ? '<span class="px-1.5 py-0.5 rounded bg-pink/20 text-pink-ink text-[9px] font-black uppercase flex-shrink-0">Trash</span>' : ''}
             </div>
             ${snippet ? `<div class="text-[11px] text-ink-muted truncate mt-0.5">${escapeHtml(snippet)}</div>` : ''}
           </td>
           <td class="hidden md:table-cell px-5 py-3">
-            ${note.folder_id ? `<span class="chip bg-orange/10 text-orange border-orange/30">${escapeHtml(folderName)}</span>` : '<span class="text-xs text-ink-muted italic">Root</span>'}
+            ${note.folder_id ? `<span class="chip bg-orange/10 text-orange-ink border-orange/30">${escapeHtml(folderName)}</span>` : '<span class="text-xs text-ink-muted italic">Root</span>'}
           </td>
           <td class="hidden sm:table-cell px-5 py-3 text-xs text-ink-muted whitespace-nowrap">${date}</td>
           <td class="px-5 py-3">
             <div class="flex items-center justify-end gap-2 opacity-100 md:opacity-75 md:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
               <button type="button" onclick="openNoteModal('${escapeJsAttr(note.id)}','${escapeJsAttr(note.user_id)}')"
-                class="neo-btn px-3 py-1.5 bg-blue text-white rounded-xl text-xs">
+                class="neo-btn px-3 py-1.5 bg-blue text-on-blue rounded-xl text-xs">
                 <i data-lucide="eye" class="w-3 h-3"></i> View
               </button>
               <button type="button" onclick="openDeleteModal('${escapeJsAttr(note.id)}','note','${escapeJsAttr(note.user_id)}','${escapeJsAttr(note.title || 'Untitled')}')" title="Delete note"
-                class="neo-btn px-3 py-1.5 bg-red-500 text-white rounded-xl text-xs">
+                class="neo-btn px-3 py-1.5 bg-pink text-on-pink rounded-xl text-xs">
                 <i data-lucide="trash-2" class="w-3 h-3"></i>
               </button>
             </div>
@@ -750,16 +821,16 @@ function renderScheduleTable(rows) {
             </div>
           </td>
           <td class="px-5 py-3">
-            <span class="chip bg-blue/10 text-blue border-blue/30">${escapeHtml(ev.type_id || 'other')}</span>
+            <span class="chip bg-blue/10 text-blue-ink border-blue/30">${escapeHtml(ev.type_id || 'other')}</span>
           </td>
           <td class="px-5 py-3 text-xs text-ink whitespace-nowrap font-mono">${escapeHtml(ev.date || '—')}</td>
           <td class="hidden md:table-cell px-5 py-3">
-            <span class="chip ${isRecurring ? 'bg-orange/10 text-orange border-orange/30' : 'bg-surface-muted text-ink-muted border-line-muted'}">${escapeHtml(recLabel)}</span>
+            <span class="chip ${isRecurring ? 'bg-orange/10 text-orange-ink border-orange/30' : 'bg-surface-muted text-ink-muted border-line-muted'}">${escapeHtml(recLabel)}</span>
           </td>
           <td class="px-5 py-3">
             <div class="flex items-center justify-end gap-2 opacity-100 md:opacity-75 md:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
               <button type="button" onclick="openScheduleModal('${escapeJsAttr(ev.id)}', '${escapeJsAttr(ev.user_id || '')}')"
-                class="neo-btn px-3 py-1.5 bg-blue text-white rounded-xl text-xs">
+                class="neo-btn px-3 py-1.5 bg-blue text-on-blue rounded-xl text-xs">
                 <i data-lucide="eye" class="w-3 h-3"></i> View
               </button>
             </div>
@@ -784,11 +855,11 @@ function renderClassesView(rows, subTab = 'admin') {
             return `<tr class="group transition-colors hover:bg-surface-muted/50">
               <td class="px-5 py-3">${renderUserCell(cls.user_id, 'orange', false, cls.display_name)}</td>
               <td class="px-5 py-3"><span class="font-bold text-ink">${escapeHtml(cls.class_name || 'Untitled Class')}</span></td>
-              <td class="px-5 py-3"><span class="chip bg-orange/10 text-orange border-orange/30">${taskCount} task${taskCount !== 1 ? 's' : ''}</span></td>
+              <td class="px-5 py-3"><span class="chip bg-orange/10 text-orange-ink border-orange/30">${taskCount} task${taskCount !== 1 ? 's' : ''}</span></td>
               <td class="hidden sm:table-cell px-5 py-3 text-xs text-ink-muted">${created}</td>
               <td class="px-5 py-3">
                 <div class="flex items-center justify-end gap-2 opacity-100 md:opacity-75 md:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-                  <button type="button" onclick="openClassModal('${escapeJsAttr(cls.id)}','admin')" class="neo-btn px-3 py-1.5 bg-blue text-white rounded-xl text-xs">
+                  <button type="button" onclick="openClassModal('${escapeJsAttr(cls.id)}','admin')" class="neo-btn px-3 py-1.5 bg-blue text-on-blue rounded-xl text-xs">
                     <i data-lucide="eye" class="w-3 h-3"></i> View
                   </button>
                 </div>
@@ -811,11 +882,11 @@ function renderClassesView(rows, subTab = 'admin') {
         return `<tr class="group transition-colors hover:bg-surface-muted/50">
           <td class="px-5 py-3">${renderUserCell(cls.user_id, 'orange', false, cls.display_name)}</td>
           <td class="px-5 py-3"><span class="font-bold text-ink">${escapeHtml(cls.class_name || 'Untitled Class')}</span></td>
-          <td class="px-5 py-3"><span class="chip bg-orange/10 text-orange border-orange/30">${unitCount} unit${unitCount !== 1 ? 's' : ''}</span></td>
+          <td class="px-5 py-3"><span class="chip bg-orange/10 text-orange-ink border-orange/30">${unitCount} unit${unitCount !== 1 ? 's' : ''}</span></td>
           <td class="hidden sm:table-cell px-5 py-3 text-xs text-ink-muted">${created}</td>
           <td class="px-5 py-3">
             <div class="flex items-center justify-end gap-2 opacity-100 md:opacity-75 md:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-              <button type="button" onclick="openClassModal('${escapeJsAttr(cls.id)}','units')" class="neo-btn px-3 py-1.5 bg-blue text-white rounded-xl text-xs">
+              <button type="button" onclick="openClassModal('${escapeJsAttr(cls.id)}','units')" class="neo-btn px-3 py-1.5 bg-blue text-on-blue rounded-xl text-xs">
                 <i data-lucide="eye" class="w-3 h-3"></i> View
               </button>
             </div>
@@ -831,8 +902,8 @@ function setClassTab(tab) {
     document.getElementById('classview-units').classList.toggle('hidden', tab !== 'units')
     const adminBtn = document.getElementById('classtab-admin')
     const unitsBtn = document.getElementById('classtab-units')
-    adminBtn.className = `neo-btn px-4 py-2 ${tab === 'admin' ? 'bg-orange text-white font-bold' : 'bg-surface-muted text-ink'} rounded-xl text-sm`
-    unitsBtn.className = `neo-btn px-4 py-2 ${tab === 'units' ? 'bg-orange text-white font-bold' : 'bg-surface-muted text-ink'} rounded-xl text-sm`
+    adminBtn.className = `neo-btn px-4 py-2 ${tab === 'admin' ? 'bg-orange text-on-orange font-bold' : 'bg-surface-muted text-ink'} rounded-xl text-sm`
+    unitsBtn.className = `neo-btn px-4 py-2 ${tab === 'units' ? 'bg-orange text-on-orange font-bold' : 'bg-surface-muted text-ink'} rounded-xl text-sm`
     if (currentView === 'data-details' && currentDataTab === 'classes') {
         loadDataDetailsTab(false)
     }
@@ -845,7 +916,7 @@ function setDataTab(tab, { load = true } = {}) {
         const btn = document.getElementById('datatab-' + t)
         const view = document.getElementById('dataview-' + t)
         if (btn) {
-            btn.className = `neo-btn px-4 py-2 ${t === tab ? 'bg-blue text-white font-bold' : 'bg-surface-muted text-ink'} rounded-xl text-sm`
+            btn.className = `neo-btn px-4 py-2 ${t === tab ? 'bg-blue text-on-blue font-bold' : 'bg-surface-muted text-ink'} rounded-xl text-sm`
         }
         if (view) {
             view.classList.toggle('hidden', t !== tab)
@@ -857,16 +928,106 @@ function setDataTab(tab, { load = true } = {}) {
 }
 
 // ── VIEW MODAL HELPERS & ON-DEMAND DETAIL INSPECTORS ──
-function setViewModalState({ title, sub, html, copyText = '' }) {
+function formatPayloadSize(text) {
+    const bytes = new Blob([text || '']).size
+    if (bytes < 1024) return `${bytes} B`
+    return `${(bytes / 1024).toFixed(1)} KB`
+}
+
+function buildPayloadStructuredSummary(payload, rawText) {
+    const sizeLabel = formatPayloadSize(rawText)
+    if (payload && typeof payload === 'object') {
+        const isArr = Array.isArray(payload)
+        const keys = isArr ? [] : Object.keys(payload)
+        const setArrayKey = !isArr ? SET_COLLECTION_KEYS.find(k => Array.isArray(payload[k])) : null
+        const itemsCount = isArr ? payload.length : (setArrayKey ? payload[setArrayKey].length : keys.length)
+        const metaChips = [
+            `<span class="chip bg-blue/10 text-blue-ink border-blue/30">${sizeLabel}</span>`,
+            `<span class="chip bg-orange/10 text-orange-ink border-orange/30">${isArr ? `${itemsCount} items` : (setArrayKey ? `${itemsCount} ${setArrayKey}` : `${keys.length} fields`)}</span>`
+        ]
+        const keyPreview = !isArr && keys.length
+            ? `<div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">${keys.slice(0, 8).map(k => {
+                const v = payload[k]
+                const valDesc = Array.isArray(v) ? `[${v.length} items]`
+                    : (v && typeof v === 'object') ? `{${Object.keys(v).length} keys}`
+                    : String(v ?? 'null').slice(0, 60)
+                return `<div class="p-2.5 bg-surface-muted/70 rounded-xl border border-line-muted flex items-center justify-between gap-2">
+                    <span class="font-mono text-[11px] font-bold text-ink truncate">${escapeHtml(k)}</span>
+                    <span class="font-mono text-[10px] text-ink-muted truncate max-w-[160px]">${escapeHtml(valDesc)}</span>
+                </div>`
+            }).join('')}</div>`
+            : ''
+        return `
+            <div class="mb-4 p-3.5 bg-surface-muted/40 rounded-2xl border-2 border-line-muted">
+                <div class="flex flex-wrap items-center gap-2">${metaChips.join('')}</div>
+                ${keyPreview}
+            </div>
+        `
+    }
+    return ''
+}
+
+function switchViewModalMode(mode) {
+    lastViewModalTabState.mode = mode
+    const structuredPane = document.getElementById('viewModalStructuredPane')
+    const rawPane = document.getElementById('viewModalRawPane')
+    const btnStruct = document.getElementById('viewModalModeStructured')
+    const btnRaw = document.getElementById('viewModalModeRaw')
+    if (structuredPane) structuredPane.classList.toggle('hidden', mode !== 'structured')
+    if (rawPane) rawPane.classList.toggle('hidden', mode !== 'raw')
+    if (btnStruct) btnStruct.classList.toggle('active', mode === 'structured')
+    if (btnRaw) btnRaw.classList.toggle('active', mode === 'raw')
+}
+
+function setViewModalState({ title, sub, html, copyText = '', structuredHtml = '', downloadFilename = '' }) {
     lastViewModalCopyText = copyText
+    lastViewModalDownload = downloadFilename && copyText ? { filename: downloadFilename, text: copyText } : null
     document.getElementById('viewModalTitle').textContent = title
     document.getElementById('viewModalSub').textContent = sub
-    document.getElementById('viewModalContent').innerHTML = html
+
+    const contentEl = document.getElementById('viewModalContent')
+    if (structuredHtml) {
+        lastViewModalTabState = { mode: 'structured', structuredHtml, rawHtml: html }
+        contentEl.innerHTML = `
+            <div class="flex items-center gap-1.5 mb-4" role="tablist">
+                <button type="button" id="viewModalModeStructured" onclick="switchViewModalMode('structured')" class="range-pill active">Structured View</button>
+                <button type="button" id="viewModalModeRaw" onclick="switchViewModalMode('raw')" class="range-pill">Raw JSON</button>
+            </div>
+            <div id="viewModalStructuredPane">${structuredHtml}</div>
+            <div id="viewModalRawPane" class="hidden">${html}</div>
+        `
+    } else {
+        lastViewModalTabState = { mode: 'raw', structuredHtml: '', rawHtml: html }
+        contentEl.innerHTML = html
+    }
+
     const copyBtn = document.getElementById('viewModalCopyBtn')
     if (copyBtn) copyBtn.classList.toggle('hidden', !copyText)
+    const dlBtn = document.getElementById('viewModalDownloadBtn')
+    if (dlBtn) dlBtn.classList.toggle('hidden', !lastViewModalDownload)
     const modalBg = document.getElementById('viewModalBg')
     modalBg.classList.remove('hidden')
     lucide.createIcons({ root: modalBg })
+}
+
+function downloadViewModalContent() {
+    if (!lastViewModalDownload) return
+    let url
+    let link
+    try {
+        url = URL.createObjectURL(new Blob([lastViewModalDownload.text], { type: 'application/json' }))
+        link = document.createElement('a')
+        link.href = url
+        link.download = lastViewModalDownload.filename
+        document.body.appendChild(link)
+        link.click()
+    } catch (err) {
+        console.error('[Admin] Modal download error:', err)
+        showToast('Failed to download JSON', 'error')
+    } finally {
+        if (link) link.remove()
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
 }
 
 function copyViewModalContent() {
@@ -887,7 +1048,7 @@ function showModalError(title, sub, msg) {
     setViewModalState({
         title,
         sub,
-        html: `<div class="text-pink text-xs font-mono">${escapeHtml(msg)}</div>`,
+        html: `<div class="text-pink-ink text-xs font-mono">${escapeHtml(msg)}</div>`,
         copyText: ''
     })
 }
@@ -909,11 +1070,25 @@ async function openClassModal(id, type) {
     const owner = data.owner_name || String(item.user_id || '').slice(0, 8)
     const payload = type === 'admin' ? item.tasks : item.syllabus
     const jsonText = JSON.stringify(payload, null, 2)
+    const entries = Array.isArray(payload) ? payload : []
+    const structuredHtml = entries.length
+        ? `<div class="space-y-2">${entries.map((entry, idx) => `
+            <div class="p-3 bg-surface-muted/70 rounded-xl border border-line-muted flex items-center justify-between gap-3">
+                <span class="font-bold text-xs text-ink">${escapeHtml(entry.title || entry.name || entry.text || `Item ${idx + 1}`)}</span>
+                ${entry.done !== undefined || entry.completed !== undefined
+                    ? `<span class="chip ${entry.done || entry.completed ? 'bg-green/10 text-green-ink border-green/30' : 'bg-orange/10 text-orange-ink border-orange/30'}">${entry.done || entry.completed ? 'Done' : 'Pending'}</span>`
+                    : ''}
+            </div>
+        `).join('')}</div>`
+        : buildPayloadStructuredSummary(payload, jsonText)
+
     setViewModalState({
         title: `${item.class_name} — ${label}`,
         sub: `${owner} · ${item.created_at ? new Date(item.created_at).toLocaleDateString() : '—'}`,
-        html: `<pre class="text-emerald-700 dark:text-green whitespace-pre-wrap font-mono text-xs">${escapeHtml(jsonText)}</pre>`,
-        copyText: jsonText
+        html: `<pre class="text-green-ink whitespace-pre-wrap font-mono text-xs">${escapeHtml(jsonText)}</pre>`,
+        structuredHtml,
+        copyText: jsonText,
+        downloadFilename: `klasskit-${type}-${id}.json`
     })
 }
 
@@ -933,11 +1108,24 @@ async function openNoteModal(noteId, userId = null) {
     const folderLabel = note.folder_id ? (data.folder_name || note.folder_id) : 'Root'
     const content = note.content || ''
     const ts = parseTimestampMs(note.updated_at)
+    const wordCount = content.trim() ? content.trim().split(/\s+/).length : 0
+    const structuredHtml = `
+        <div class="space-y-3">
+            <div class="flex flex-wrap gap-2">
+                <span class="chip bg-orange/10 text-orange-ink border-orange/30">Folder: ${escapeHtml(folderLabel)}</span>
+                <span class="chip bg-blue/10 text-blue-ink border-blue/30">${wordCount} words · ${content.length} chars</span>
+                ${note.deleted ? '<span class="chip bg-pink/15 text-pink-ink border-pink/40">TRASHED</span>' : '<span class="chip bg-green/10 text-green-ink border-green/30">Active</span>'}
+            </div>
+            <div class="p-4 bg-surface-muted/60 rounded-2xl border-2 border-line-muted text-sm text-ink whitespace-pre-wrap leading-relaxed">${escapeHtml(content || '(Empty note)')}</div>
+        </div>
+    `
     setViewModalState({
         title: `${owner} — ${note.title || 'Untitled'}`,
         sub: `Folder: ${folderLabel}${note.deleted ? ' · TRASHED' : ''} · Updated ${ts ? new Date(ts).toLocaleString() : '—'}`,
         html: `<pre class="text-ink whitespace-pre-wrap font-mono text-xs">${escapeHtml(content || '(Empty note)')}</pre>`,
-        copyText: content
+        structuredHtml,
+        copyText: content,
+        downloadFilename: `note-${noteId}.txt`
     })
 }
 
@@ -955,11 +1143,27 @@ async function openScheduleModal(id, userId = null) {
     const ev = data.record
     const owner = data.owner_name || String(ev.user_id || '').slice(0, 8)
     const jsonText = JSON.stringify(ev, null, 2)
+    const structuredHtml = `
+        <div class="p-4 bg-surface-muted/60 rounded-2xl border-2 border-line-muted space-y-3">
+            <div class="flex items-center gap-3">
+                <span class="w-4 h-4 rounded-full border border-line" style="background:${escapeHtml(ev.color || '#FF8C42')}"></span>
+                <span class="font-heading text-base text-ink">${escapeHtml(ev.name || 'Untitled Event')}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <span class="chip bg-blue/10 text-blue-ink border-blue/30">Date: ${escapeHtml(ev.date || '—')}</span>
+                <span class="chip bg-orange/10 text-orange-ink border-orange/30">Recurrence: ${escapeHtml(ev.recurrence || 'none')}</span>
+                <span class="chip bg-green/10 text-green-ink border-green/30">Type: ${escapeHtml(ev.type_id || 'other')}</span>
+            </div>
+            ${ev.notes ? `<div class="text-xs text-ink-muted whitespace-pre-wrap pt-2 border-t border-line-muted">${escapeHtml(ev.notes)}</div>` : ''}
+        </div>
+    `
     setViewModalState({
         title: `Schedule Event — ${ev.name || 'Untitled Event'}`,
         sub: `Owner: ${owner} · Date: ${ev.date || '—'} · Type: ${ev.type_id || 'other'}`,
-        html: `<pre class="text-emerald-700 dark:text-green whitespace-pre-wrap font-mono text-xs">${escapeHtml(jsonText)}</pre>`,
-        copyText: jsonText
+        html: `<pre class="text-green-ink whitespace-pre-wrap font-mono text-xs">${escapeHtml(jsonText)}</pre>`,
+        structuredHtml,
+        copyText: jsonText,
+        downloadFilename: `schedule-event-${id}.json`
     })
 }
 
@@ -982,14 +1186,16 @@ async function openViewModal(userId, toolKey) {
     setViewModalState({
         title: `${owner} — ${meta.name} (${toolKey})`,
         sub: `Updated ${row.updated_at ? new Date(row.updated_at).toLocaleString() : '—'}`,
-        html: `<pre class="text-emerald-700 dark:text-green whitespace-pre-wrap font-mono text-xs">${escapeHtml(jsonText)}</pre>`,
-        copyText: jsonText
+        html: `${buildPayloadStructuredSummary(row.data, jsonText)}<pre class="text-green-ink whitespace-pre-wrap font-mono text-xs">${escapeHtml(jsonText)}</pre>`,
+        copyText: jsonText,
+        downloadFilename: `${toolKey}-${String(userId).slice(0, 8)}.json`
     })
 }
 
 function closeViewModal() {
     document.getElementById('viewModalBg').classList.add('hidden')
     lastViewModalCopyText = ''
+    lastViewModalDownload = null
 }
 
 function scheduleProfileSearch() {
@@ -1075,8 +1281,8 @@ function renderProfileCharts() {
                     return isNaN(date.getTime()) ? item.date : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
                 }),
                 datasets: [
-                    { label: 'Saved records / items', data: activity.map(item => Number(item.saves) || 0), backgroundColor: '#1ea7fd', borderRadius: 3 },
-                    { label: 'Tab history / sessions', data: activity.map(item => Number(item.logs) || 0), backgroundColor: '#ff7e33', borderRadius: 3 }
+                    { label: 'Saved records / items', data: activity.map(item => Number(item.saves) || 0), backgroundColor: colors.blue, borderRadius: 3 },
+                    { label: 'Tab history / sessions', data: activity.map(item => Number(item.logs) || 0), backgroundColor: colors.orange, borderRadius: 3 }
                 ]
             },
             options: {
@@ -1180,9 +1386,35 @@ function profileOverview(userId, data) {
         </div>`
 }
 
+function exportLoadedProfileJson() {
+    if (!lastLoadedProfileDetail?.profile) {
+        showToast('No loaded profile to export', 'error')
+        return
+    }
+    const uid = lastLoadedProfileDetail.profile.id || 'user'
+    const text = JSON.stringify(lastLoadedProfileDetail, null, 2)
+    let url
+    let link
+    try {
+        url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+        link = document.createElement('a')
+        link.href = url
+        link.download = `klasskit-profile-${String(uid).slice(0, 8)}.json`
+        document.body.appendChild(link)
+        link.click()
+    } catch (err) {
+        console.error('[Admin] Profile export failed:', err)
+        showToast('Failed to export profile', 'error')
+    } finally {
+        if (link) link.remove()
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
+}
+
 // ── VIEW USER (On-Demand RPC) ──
 async function viewUser(userId) {
     selectedProfileId = userId
+    if (currentView === 'profile' && typeof syncHashForView === 'function') syncHashForView('profile')
     const seq = ++profileDetailSeq
     if (currentView !== 'profile') {
         closeViewModal()
@@ -1192,6 +1424,7 @@ async function viewUser(userId) {
     const detail = document.getElementById('profile-detail')
     destroyProfileCharts()
     profileChartData = null
+    lastLoadedProfileDetail = null
     detail.innerHTML = '<p class="text-xs text-ink-muted">Loading user profile…</p>'
 
     let data = null
@@ -1214,10 +1447,11 @@ async function viewUser(userId) {
     }
     if (seq !== profileDetailSeq) return
     if (error || !data?.profile) {
-        detail.innerHTML = `<p class="text-pink text-xs">${escapeHtml(error?.message || 'Profile not found')}</p>`
+        detail.innerHTML = `<p class="text-pink-ink text-xs">${escapeHtml(error?.message || 'Profile not found')}</p>`
         return
     }
 
+    lastLoadedProfileDetail = data
     const profile = data.profile
     allProfiles[userId] = { ...(allProfiles[userId] || {}), ...profile }
 
@@ -1231,6 +1465,7 @@ async function viewUser(userId) {
     const name = profile.display_name || String(userId).slice(0, 8)
     const email = profile.email || '—'
     const role = profile.role || 'user'
+    const isExcluded = getExcludedUserIds().includes(userId)
     const formatTs = (ts) => {
         const ms = parseTimestampMs(ts)
         return ms ? new Date(ms).toLocaleString() : '—'
@@ -1248,18 +1483,34 @@ async function viewUser(userId) {
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" onclick="copyTextToClipboard('${escapeJsAttr(userId)}', 'User ID copied')"
                         class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">
-                        <i data-lucide="copy" class="w-3.5 h-3.5 text-blue"></i> Copy User ID
+                        <i data-lucide="copy" class="w-3.5 h-3.5 text-blue-ink"></i> Copy User ID
                     </button>
                     ${email !== '—' ? `
                     <button type="button" onclick="copyTextToClipboard('${escapeJsAttr(email)}', 'Email copied')"
                         class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">
-                        <i data-lucide="mail" class="w-3.5 h-3.5 text-orange"></i> Copy Email
+                        <i data-lucide="mail" class="w-3.5 h-3.5 text-orange-ink"></i> Copy Email
                     </button>` : ''}
+                    <button type="button" onclick="toggleProfileExclusion('${escapeJsAttr(userId)}')"
+                        class="neo-btn px-3 py-1.5 rounded-xl text-xs ${isExcluded ? 'bg-pink/15 text-pink-ink border-pink/40' : 'bg-surface-muted text-ink'}">
+                        <i data-lucide="filter" class="w-3.5 h-3.5"></i> ${isExcluded ? 'Excluded from Analytics' : 'Exclude from Analytics'}
+                    </button>
+                    <button type="button" onclick="exportLoadedProfileJson()"
+                        class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">
+                        <i data-lucide="download" class="w-3.5 h-3.5 text-green-ink"></i> Export JSON
+                    </button>
                 </div>
-                <button type="button" onclick="filterDataByUser('${escapeJsAttr(userId)}')"
-                    class="neo-btn px-3.5 py-1.5 bg-blue text-white rounded-xl text-xs">
-                    <i data-lucide="database" class="w-3.5 h-3.5"></i> View User's Data →
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select aria-label="Change user role" onchange="updateRole('${escapeJsAttr(userId)}', this.value)"
+                        class="role-select bg-card border-2 border-line-muted rounded-xl text-xs font-black uppercase px-3 py-1.5 outline-none focus:border-blue cursor-pointer text-ink">
+                        <option value="user" ${role === 'user' ? 'selected' : ''}>👤 User</option>
+                        <option value="pro" ${role === 'pro' ? 'selected' : ''}>⭐ Pro</option>
+                        <option value="admin" ${role === 'admin' ? 'selected' : ''}>🛡️ Admin</option>
+                    </select>
+                    <button type="button" onclick="filterDataByUser('${escapeJsAttr(userId)}')"
+                        class="neo-btn px-3.5 py-1.5 bg-blue text-on-blue rounded-xl text-xs">
+                        <i data-lucide="database" class="w-3.5 h-3.5"></i> View User's Data →
+                    </button>
+                </div>
             </div>
 
             ${profileOverview(userId, data)}
@@ -1566,8 +1817,9 @@ async function openTaskModal(id) {
     setViewModalState({
         title: `Task Detail — ${owner}`,
         sub: `ID: ${task.id} · Created: ${task.created_at ? new Date(task.created_at).toLocaleString() : '—'}`,
-        html: `<pre class="text-emerald-700 dark:text-green whitespace-pre-wrap font-mono text-xs">${escapeHtml(jsonText)}</pre>`,
-        copyText: jsonText
+        html: `${buildPayloadStructuredSummary(task, jsonText)}<pre class="text-green-ink whitespace-pre-wrap font-mono text-xs">${escapeHtml(jsonText)}</pre>`,
+        copyText: jsonText,
+        downloadFilename: `task-${id}.json`
     })
 }
 
@@ -1592,9 +1844,9 @@ function renderMyClassTable(rows) {
             <td class="px-5 py-3"><span class="font-bold text-ink">${escapeHtml(cls.class_name)}</span></td>
             <td class="px-5 py-3">
                 <div class="flex flex-wrap gap-1.5">
-                    <span class="chip bg-green/10 text-green border-green/30">${stuCount} student${stuCount === 1 ? '' : 's'}</span>
-                    ${attDays > 0 ? `<span class="chip bg-blue/10 text-blue border-blue/30">${attDays} att day${attDays === 1 ? '' : 's'}</span>` : ''}
-                    ${refCount > 0 ? `<span class="chip bg-orange/10 text-orange border-orange/30">${refCount} refl</span>` : ''}
+                    <span class="chip bg-green/10 text-green-ink border-green/30">${stuCount} student${stuCount === 1 ? '' : 's'}</span>
+                    ${attDays > 0 ? `<span class="chip bg-blue/10 text-blue-ink border-blue/30">${attDays} att day${attDays === 1 ? '' : 's'}</span>` : ''}
+                    ${refCount > 0 ? `<span class="chip bg-orange/10 text-orange-ink border-orange/30">${refCount} refl</span>` : ''}
                 </div>
             </td>
             <td class="px-5 py-3 text-xs text-ink-muted font-mono">${updated}</td>
@@ -1629,11 +1881,31 @@ async function openMyClassRowModal(id) {
         reflections: cls.reflections ?? []
     }
     const jsonText = JSON.stringify(classPayload, null, 2)
+    const students = Array.isArray(classPayload.students) ? classPayload.students : []
+    const attDates = Object.keys(classPayload.attendance || {})
+    const reflections = Array.isArray(classPayload.reflections) ? classPayload.reflections : []
+    const structuredHtml = `
+        <div class="space-y-4">
+            <div class="flex flex-wrap gap-2">
+                <span class="chip bg-green/10 text-green-ink border-green/30">${students.length} Students</span>
+                <span class="chip bg-blue/10 text-blue-ink border-blue/30">${attDates.length} Attendance Dates</span>
+                <span class="chip bg-orange/10 text-orange-ink border-orange/30">${reflections.length} Reflections</span>
+            </div>
+            ${students.length ? `
+                <div class="p-3.5 bg-surface-muted/60 rounded-2xl border-2 border-line-muted">
+                    <div class="text-[10px] font-black uppercase tracking-widest text-ink-muted mb-2">Student Roster</div>
+                    <div class="flex flex-wrap gap-1.5">${students.map(s => `<span class="px-2.5 py-1 rounded-lg bg-card border border-line-muted text-xs font-bold text-ink">${escapeHtml(s.name || s.id || 'Student')}</span>`).join('')}</div>
+                </div>
+            ` : ''}
+        </div>
+    `
     setViewModalState({
         title: `Class Data — ${cls.class_name}`,
         sub: `Teacher: ${owner} · Updated: ${cls.updated_at ? new Date(cls.updated_at).toLocaleString() : '—'}`,
-        html: `<pre class="text-emerald-700 dark:text-green whitespace-pre-wrap font-mono text-xs">${escapeHtml(jsonText)}</pre>`,
-        copyText: jsonText
+        html: `<pre class="text-green-ink whitespace-pre-wrap font-mono text-xs">${escapeHtml(jsonText)}</pre>`,
+        structuredHtml,
+        copyText: jsonText,
+        downloadFilename: `my-class-${id}.json`
     })
 }
 
@@ -1662,7 +1934,7 @@ function renderStudioTable(items) {
             </td>
             <td class="px-5 py-3 text-xs text-ink-muted font-mono whitespace-nowrap">${dateStr}</td>
             <td class="px-5 py-3 text-right">
-                <button type="button" onclick="openStudioModal('${escapeJsAttr(item.table)}', '${escapeJsAttr(item.id)}')" class="neo-btn px-3 py-1.5 bg-blue text-white rounded-xl text-xs opacity-100 md:opacity-75 md:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                <button type="button" onclick="openStudioModal('${escapeJsAttr(item.table)}', '${escapeJsAttr(item.id)}')" class="neo-btn px-3 py-1.5 bg-blue text-on-blue rounded-xl text-xs opacity-100 md:opacity-75 md:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
                     <i data-lucide="eye" class="w-3 h-3"></i> Inspect
                 </button>
             </td>
@@ -1690,7 +1962,8 @@ async function openStudioModal(table, id) {
     setViewModalState({
         title: `${title} (${table})`,
         sub: `Owner: ${owner}`,
-        html: `<pre class="text-emerald-700 dark:text-green whitespace-pre-wrap font-mono text-xs">${escapeHtml(jsonText)}</pre>`,
-        copyText: jsonText
+        html: `${buildPayloadStructuredSummary(rec, jsonText)}<pre class="text-green-ink whitespace-pre-wrap font-mono text-xs">${escapeHtml(jsonText)}</pre>`,
+        copyText: jsonText,
+        downloadFilename: `${table}-${id}.json`
     })
 }

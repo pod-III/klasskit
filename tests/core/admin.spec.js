@@ -37,7 +37,22 @@ test.beforeEach(async ({ page }) => {
         { id: '${alice}', display_name: 'Alice', email: 'alice@example.test', role: 'user' },
         { id: '${bob}', display_name: 'Bob', email: 'bob@example.test', role: 'pro' }
       ];
-      const db = { rpc: async (name, params) => {
+      const announcements = [
+        { id: 'ann-1', title: 'Live Notice', type: 'update', content: 'New printable tools!', is_active: true, created_at: '2026-11-01T10:00:00Z' },
+        { id: 'ann-2', title: 'Draft Notice', type: 'info', content: 'Coming soon', is_active: false, created_at: '2026-11-02T10:00:00Z' }
+      ];
+      const db = {
+        from: (table) => ({
+          select: () => ({
+            order: () => ({
+              limit: async () => ({ data: table === 'announcements' ? announcements : [], error: null })
+            })
+          }),
+          update: () => ({ eq: async () => ({ error: null }) }),
+          insert: async () => ({ error: null }),
+          delete: () => ({ eq: async () => ({ error: null }) })
+        }),
+        rpc: async (name, params) => {
         adminMock.calls.push({ name, params });
         const key = params.p_search || params.p_user_id || '';
         const gate = adminMock.gates[key];
@@ -60,6 +75,17 @@ test.beforeEach(async ({ page }) => {
         }, error: null };
         if (name === 'admin_search_profiles') return { data: {
           matches: users.filter(u => (u.display_name + u.email + u.id).toLowerCase().includes(params.p_search.toLowerCase()))
+        }, error: null };
+        if (name === 'admin_list_users') return { data: {
+          items: users.map(u => ({ ...u, storage_usage: 1024 * 512, storage_limit: 2621440, tools_list: ['quiz'], records_count: 3, last_tool_used: 'quiz', last_active_ts: '2026-11-01T12:00:00Z' })),
+          total: users.length,
+          role_counts: { all: 2, user: 1, pro: 1, admin: 0, active7d: 1, logs_only: 0 },
+          storage_summary: { total_used: 1024 * 1024, total_limit: 5242880, active_nodes: 2 }
+        }, error: null };
+        if (name === 'admin_get_record_detail' && params.p_table === 'notes') return { data: {
+          owner_name: 'Alice',
+          folder_name: 'Unit 1',
+          record: { id: params.p_id, user_id: '${alice}', title: 'Lesson Warmup', content: 'Hello class world', folder_id: 'f1', deleted: false, updated_at: '2026-11-01T12:00:00Z' }
         }, error: null };
         if (name === 'admin_get_user_detail') return { data: adminMock.details[params.p_user_id] || {
           profile: users.find(u => u.id === params.p_user_id),
@@ -263,4 +289,53 @@ test('shows legacy totals without inventing detailed or daily activity', async (
   await expect(cells.nth(1)).toHaveText('3');
   await expect(cells.nth(2)).toHaveText('—');
   await expect(cells.nth(3)).toHaveText('—');
+});
+
+test('supports active filter banner, theme switching, structured modal view, announcements preview, and CSV export', async ({ page }) => {
+  // 1. Active Filter Banner + Clear All Filters when viewing user data
+  await page.locator('#topTeachersList').getByText('Alice').click();
+  await expect(page.locator('#view-profile')).toBeVisible();
+  await page.getByRole('button', { name: /View User's Data/ }).click();
+  await expect(page.locator('#activeFilterBanner')).toBeVisible();
+  await expect(page.locator('#activeFilterBanner')).toContainText('User: Alice');
+  await page.locator('#activeFilterBanner').getByRole('button', { name: 'Clear All Filters' }).click();
+  await expect(page.locator('#activeFilterBanner')).toBeHidden();
+
+  // 2. Users CSV export
+  await page.locator('#nav-users').click();
+  await expect(page.locator('#usersTableBody')).toContainText('Alice');
+  const [csvDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#view-users').getByRole('button', { name: 'Export CSV' }).click(),
+  ]);
+  expect(csvDownload.suggestedFilename()).toMatch(/^klasskit-users-\d{4}-\d{2}-\d{2}\.csv$/);
+
+  // 3. Structured vs Raw modal view + Download
+  await page.evaluate(() => openNoteModal('note-1', '11111111-1111-4111-8111-111111111111'));
+  await expect(page.locator('#viewModalBg')).toBeVisible();
+  await expect(page.locator('#viewModalStructuredPane')).toContainText('3 words');
+  await page.locator('#viewModalModeRaw').click();
+  await expect(page.locator('#viewModalRawPane')).toBeVisible();
+  await expect(page.locator('#viewModalDownloadBtn')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#viewModalBg')).toBeHidden();
+
+  // 4. Announcements Live Preview & Status Filter
+  await page.locator('#nav-announcements').click();
+  await expect(page.locator('#annList')).toContainText('Live Notice');
+  await expect(page.locator('#annList')).toContainText('Draft Notice');
+  await page.locator('#annTitle').fill('Preview Banner');
+  await expect(page.locator('#annPreviewBox')).toContainText('Preview Banner');
+  await page.locator('#annfilter-active').click();
+  await expect(page.locator('#annList')).toContainText('Live Notice');
+  await expect(page.locator('#annList')).not.toContainText('Draft Notice');
+
+  // 5. Settings 10-Theme Picker, 90d range, and Live Diagnostics
+  await page.locator('#nav-settings').click();
+  await expect(page.locator('#adminThemePickerGrid button')).toHaveCount(10);
+  await page.locator('#adminThemePickerGrid').getByRole('button', { name: /Berry Pop/i }).click();
+  expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe('berry-pop');
+  await page.locator('#setting-range-90').click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('kk_admin_settings')).defaultChartDays)).toBe(90);
+  await expect(page.locator('#systemDiagnosticsGrid')).toContainText('Database Sync');
 });
