@@ -7,7 +7,7 @@ test.describe('CSV Studio (csv-studio)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/workshop/csv-studio/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/wip/csv-studio/index.html', { waitUntil: 'domcontentloaded' });
 
     await page.click('#modeToggleBtn');
     await expect(page.locator('html')).toHaveClass(/dark/);

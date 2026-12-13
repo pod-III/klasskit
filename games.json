@@ -2,7 +2,7 @@
   "version": "1.9.21",
   "lastUpdated": "2026-12-12",
   "metadata": {
-    "totalGames": 92,
+    "totalGames": 89,
     "categories": [
       "printable",
       "tool",
@@ -1770,10 +1770,10 @@
     {
       "id": "obs",
       "title": "Observation Form",
-      "category": "tool",
-      "path": "./apps/tools/obs/index.html",
+      "category": "under-construction",
+      "path": "./apps/wip/obs/index.html",
       "icon": "clipboard-check",
-      "color": "text-blue",
+      "color": "text-orange",
       "description": "Classroom Observation Form",
       "tags": [
         "teacher",
@@ -1786,6 +1786,7 @@
       "featured": false,
       "active": true,
       "pro": true,
+      "adminOnly": true,
       "guide": {
         "short": "Structured classroom observation record with timed lesson flow rows, Keep/Start/Avoid feedback, and print/JSON export.",
         "steps": [
@@ -1826,12 +1827,13 @@
     {
       "id": "lesson-planner",
       "title": "Lesson Planner",
-      "category": "tool",
-      "path": "./apps/tools/lesson-planner/index.html",
+      "category": "under-construction",
+      "path": "./apps/wip/lesson-planner/index.html",
       "icon": "graduation-cap",
-      "color": "text-blue",
+      "color": "text-orange",
       "description": "Pro ESL Course Binder, Live Teach Pacer & Pedagogy Coach",
       "pro": true,
+      "adminOnly": true,
       "tags": [
         "teacher",
         "lesson-planning",
@@ -2487,10 +2489,10 @@
     {
       "id": "csv-studio",
       "title": "CSV Studio",
-      "category": "workshop",
-      "path": "./apps/workshop/csv-studio/index.html",
+      "category": "under-construction",
+      "path": "./apps/wip/csv-studio/index.html",
       "icon": "table-2",
-      "color": "text-pink",
+      "color": "text-orange",
       "description": "Read, Edit, Clean & Print Lesson Plans or Word Lists",
       "tags": [
         "workshop",
@@ -2503,7 +2505,7 @@
       "ageRange": "Teacher",
       "featured": false,
       "active": true,
-      "new": true,
+      "adminOnly": true,
       "guide": {
         "short": "A fast, offline-friendly CSV spreadsheet editor, lesson plan card reader, and A4 sheet printer built for teachers.",
         "steps": [

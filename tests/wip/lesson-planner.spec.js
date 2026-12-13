@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 const { setupTestEnv, trackErrors } = require('../helpers/test-env');
 
-const URL = '/apps/tools/lesson-planner/index.html';
+const URL = '/apps/wip/lesson-planner/index.html';
 
 test.describe('Lesson Planner Pro — Calm Guided Studio & KlassKitSets Overhaul', () => {
   test.beforeEach(async ({ page }) => {

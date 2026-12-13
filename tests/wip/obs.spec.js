@@ -7,7 +7,7 @@ test.describe('Observation Form (obs)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/tools/obs/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/wip/obs/index.html', { waitUntil: 'domcontentloaded' });
 
     await page.fill('#teacher_name', 'Ms. Clara');
     await page.fill('#observer_name', 'Mr. Budi');

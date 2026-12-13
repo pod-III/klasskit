@@ -200,7 +200,7 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **92 active modules** into five core zones, plus **0 Work in Progress** modules:
+The catalog in `games.json` organizes **92 active modules** into five core zones, plus **3 Work in Progress** modules:
 
 <!-- BEGIN GENERATED LIBRARY: npm run docs:build -->
 
@@ -235,7 +235,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Word Snake** `?player` | `word-snake` · [`apps/printables/word-snake/`](./apps/printables/word-snake/index.html) | Printable Word Snake Puzzle Maker |
 | **Worksheet Maker** | `worksheet-maker` · [`apps/printables/worksheet-maker/`](./apps/printables/worksheet-maker/index.html) | Universal Worksheet Generator |
 
-### 🧰 Teaching Tools (26)
+### 🧰 Teaching Tools (24)
 
 *Essential utilities for real-time classroom management, sound monitoring, and live instruction.*
 
@@ -244,9 +244,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Activity Bank** | `actbank` · [`apps/tools/act/`](./apps/tools/act/index.html) | 140+ Curated Activities, Lesson Flow Builder & Live Teach Mode |
 | **Class Tally** | `classtally` · [`apps/tools/class-tally/`](./apps/tools/class-tally/index.html) | Positive Engagement Tracker |
 | **Clock** | `clockcalendar` · [`apps/tools/clock/`](./apps/tools/clock/index.html) | Precision Time Management |
-| **Lesson Planner** `PRO` | `lesson-planner` · [`apps/tools/lesson-planner/`](./apps/tools/lesson-planner/index.html) | Pro ESL Course Binder, Live Teach Pacer & Pedagogy Coach |
 | **Notes** | `lessonnotes` · [`apps/tools/lesson-note/`](./apps/tools/lesson-note/index.html) | Smart Pedagogical Journal |
-| **Observation Form** `PRO` | `obs` · [`apps/tools/obs/`](./apps/tools/obs/index.html) | Classroom Observation Form |
 | **Poster Studio** | `poster-studio` · [`apps/tools/poster-studio/`](./apps/tools/poster-studio/index.html) | Creative Poster Lab |
 | **Voice Meter** | `roar-snore` · [`apps/tools/roar-snore/`](./apps/tools/roar-snore/index.html) | Classroom Sound Monitor, Quiet Beast, Roar Battle & Bouncy Lab |
 | **Scoreboard** | `scoreboard` · [`apps/tools/scorecounter/`](./apps/tools/scorecounter/index.html) | High-Visibility Score Hub |
@@ -309,7 +307,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Word Rush** `?player` | `word-rush` · [`apps/games/word-rush/`](./apps/games/word-rush/index.html) | The Final Countdown Race |
 | **Word Sort** `?player` | `word-sort` · [`apps/games/word-sort/`](./apps/games/word-sort/index.html) | Strategic Categorization Battle |
 
-### 🛠️ Classroom Workshop (5)
+### 🛠️ Classroom Workshop (4)
 
 *Utilities for prepping texts, visuals, PDFs, and lesson materials.*
 
@@ -319,7 +317,6 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Lesson Extractor** `PRO` | `lesson-parser` · [`apps/workshop/lesson-parser/`](./apps/workshop/lesson-parser/index.html) | Smart Lesson Content Parser |
 | **PDF Studio** | `pdf-studio` · [`apps/workshop/pdf-studio/`](./apps/workshop/pdf-studio/index.html) | Merge, Organize, Split & Sign PDFs Locally |
 | **Text Workshop** | `text-workshop` · [`apps/workshop/text-workshop/`](./apps/workshop/text-workshop/index.html) | Pro Text Processing Suite |
-| **CSV Studio** | `csv-studio` · [`apps/workshop/csv-studio/`](./apps/workshop/csv-studio/index.html) | Read, Edit, Clean & Print Lesson Plans or Word Lists |
 
 ### 🏡 My Space (5 — Pro / Admin)
 
@@ -333,9 +330,15 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **My Space** `PRO` | `myspace-home` · [`apps/my-space/`](./apps/my-space/index.html) | Your Personal Workspace Dashboard |
 | **My Task** `PRO` | `tasks` · [`apps/my-space/tasks/`](./apps/my-space/tasks/index.html) | Smart Productivity Hub |
 
-### 🚧 Work in Progress (0)
+### 🚧 Work in Progress (3)
 
 *No active WIP prototypes at this time.*
+
+| Module | ID & Path | Description |
+| :--- | :--- | :--- |
+| **Lesson Planner** `PRO` | `lesson-planner` · [`apps/wip/lesson-planner/`](./apps/wip/lesson-planner/index.html) | Pro ESL Course Binder, Live Teach Pacer & Pedagogy Coach |
+| **Observation Form** `PRO` | `obs` · [`apps/wip/obs/`](./apps/wip/obs/index.html) | Classroom Observation Form |
+| **CSV Studio** | `csv-studio` · [`apps/wip/csv-studio/`](./apps/wip/csv-studio/index.html) | Read, Edit, Clean & Print Lesson Plans or Word Lists |
 
 <!-- END GENERATED LIBRARY -->
 
