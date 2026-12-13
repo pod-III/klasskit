@@ -1131,7 +1131,7 @@
                 const failed = uploads.find((u) => u.status === 'rejected');
                 if (failed) {
                     if (typeof window.showAlertModal === 'function') {
-                        await window.showAlertModal('Could not upload image. Please try again.', { title: 'Upload Error', icon: 'alert-circle', iconColor: 'pink' });
+                        await window.showAlertModal(failed.reason?.message || 'Could not upload image. Please try again.', { title: 'Upload Error', icon: 'alert-circle', iconColor: 'pink' });
                     }
                     return;
                 }

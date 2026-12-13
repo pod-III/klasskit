@@ -287,7 +287,7 @@ function restoreSnapshot(snap) {
     // Reload tokens asynchronously
     const tokenPromises = snap.tokens.map(async (td) => {
         let tokenSrc = td.imageUrl || td.src;
-        if (typeof resolveMediaUrl === 'function' && tokenSrc && tokenSrc.includes('klasskit-media')) {
+        if (typeof resolveMediaUrl === 'function' && tokenSrc && (tokenSrc.includes('klasskit-media') || tokenSrc.startsWith('kkmedia://'))) {
             try { tokenSrc = await resolveMediaUrl(tokenSrc); } catch (e) {}
         }
         const img = new Image();
@@ -901,7 +901,7 @@ async function loadMap(id) {
                     checkDone();
                 };
                 let tokenSrc = td.imageUrl || td.src;
-                if (typeof resolveMediaUrl === 'function' && tokenSrc && tokenSrc.includes('klasskit-media')) {
+                if (typeof resolveMediaUrl === 'function' && tokenSrc && (tokenSrc.includes('klasskit-media') || tokenSrc.startsWith('kkmedia://'))) {
                     try { tokenSrc = await resolveMediaUrl(tokenSrc); } catch (e) {}
                 }
                 tImg.src = tokenSrc;
@@ -1200,7 +1200,7 @@ function deleteTokenFromLibrary(id) {
 async function placeTokenFromLibrary(libToken) {
     const nameInput = dom.tokenNameInput.value || libToken.name;
     let tokenSrc = libToken.src;
-    if (typeof resolveMediaUrl === 'function' && tokenSrc && tokenSrc.includes('klasskit-media')) {
+    if (typeof resolveMediaUrl === 'function' && tokenSrc && (tokenSrc.includes('klasskit-media') || tokenSrc.startsWith('kkmedia://'))) {
         try { tokenSrc = await resolveMediaUrl(tokenSrc); } catch (e) {}
     }
     const img = new Image();
@@ -1234,7 +1234,7 @@ function renderTokenLibrary() {
         const img = document.createElement('img');
         const src = libToken.src;
         if (src) {
-            if (typeof resolveMediaUrl === 'function' && src.includes('klasskit-media')) {
+            if (typeof resolveMediaUrl === 'function' && (src.includes('klasskit-media') || src.startsWith('kkmedia://'))) {
                 resolveMediaUrl(src).then(url => { if (url) img.src = url; });
             } else {
                 img.src = src;

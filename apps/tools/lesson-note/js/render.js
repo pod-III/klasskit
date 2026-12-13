@@ -13,7 +13,7 @@ Object.assign(app, {
                 const srcVal = srcMatch[1] ?? srcMatch[2] ?? srcMatch[3] ?? '';
                 if (!srcVal) return full;
                 const isIdb = srcVal.startsWith('idb://');
-                const isCloud = srcVal.includes('klasskit-media');
+                const isCloud = srcVal.includes('klasskit-media') || srcVal.startsWith('kkmedia://');
                 if (!isIdb && !isCloud) {
                     return full;
                 }
@@ -65,7 +65,7 @@ Object.assign(app, {
 
         async hydrateImagesInContainer(container, token) {
             if (!container) return;
-            const imgs = Array.from(container.querySelectorAll('img[data-lazy-src], img[src^="idb://"], img[src*="klasskit-media"]'));
+            const imgs = Array.from(container.querySelectorAll('img[data-lazy-src], img[src^="idb://"], img[src*="klasskit-media"], img[src^="kkmedia://"]'));
             if (!imgs.length) return;
 
             const idbElements = [];
@@ -76,7 +76,7 @@ Object.assign(app, {
                 if (!rawSrc) return;
                 if (rawSrc.startsWith('idb://')) {
                     idbElements.push({ el: imgEl, id: rawSrc.slice('idb://'.length) });
-                } else if (rawSrc.includes('klasskit-media')) {
+                } else if (rawSrc.includes('klasskit-media') || rawSrc.startsWith('kkmedia://')) {
                     cloudElements.push({ el: imgEl, url: rawSrc });
                 }
             });

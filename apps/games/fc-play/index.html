@@ -13,6 +13,7 @@
   <script src="/supabase.js"></script>
   <script src="../../../components/input-modal.js"></script>
   <script src="../../../components/sets-library.js"></script>
+  <script src="../../../components/media-input.js"></script>
 
   <script src="https://unpkg.com/lucide@1.16.0"></script>
   <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
@@ -579,6 +580,9 @@
           <p class="font-body text-[11px] text-slate-400 mt-1">Supports JPG, PNG, GIF, WebP</p>
         </div>
         <input type="file" id="img-upload" accept="image/*" multiple class="hidden" onchange="addImages(this)" />
+        <button type="button" onclick="pickFromMediaLibrary()" class="w-full py-2 px-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-slate-800/70 hover:bg-blue/10 text-xs font-heading font-bold text-blue flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+          <i data-lucide="images" class="w-3.5 h-3.5"></i> Pick from Media Library
+        </button>
       </div>
 
       <!-- CARD LIST -->
@@ -1359,8 +1363,24 @@ async function addImages(input) {
         }
       } catch (err) {
         console.error('[Cloud] Upload failed for', file.name, err);
+        showToast(err?.message || `Cloud upload failed for ${file.name}`, 'error');
       }
     }
+  }
+}
+
+async function pickFromMediaLibrary() {
+  if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.pickFromLibrary !== 'function') return;
+  try {
+    const picked = await window.KlassKitMediaInput.pickFromLibrary({ title: 'Pick Flashcard Image' });
+    if (!picked) return;
+    const card = makeCard('img', 'Library Image', picked);
+    cards.push(card);
+    saveState();
+    render();
+    showToast('Added image from Media Library', 'success');
+  } catch (err) {
+    showToast(err?.message || 'Could not open Media Library', 'error');
   }
 }
 

@@ -924,12 +924,15 @@
 
         for (const file of files) {
             try {
-                if (canUpload && typeof uploadMedia === 'function') {
+                if (window.KlassKitMediaInput && typeof window.KlassKitMediaInput.uploadFile === 'function') {
+                    const url = await window.KlassKitMediaInput.uploadFile(file, {
+                        toolId: 'word-animator',
+                        setId: currentPresetId || 'workspace'
+                    });
+                    uploadedImages.push(url);
+                } else if (canUpload && typeof uploadMedia === 'function') {
                     const url = await uploadMedia(file, 'word-animator', currentPresetId || 'workspace');
                     uploadedImages.push(url);
-                } else if (window.KlassKitMediaInput && typeof window.KlassKitMediaInput.compressToDataUrl === 'function') {
-                    const dataUrl = await window.KlassKitMediaInput.compressToDataUrl(file);
-                    uploadedImages.push(dataUrl);
                 } else {
                     const dataUrl = await new Promise((resolve, reject) => {
                         const reader = new FileReader();
@@ -951,7 +954,7 @@
     };
 
     window.addImageByUrl = async function () {
-        if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.promptUrl !== 'function') {
+        if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.promptImageUrl !== 'function') {
             const url = window.prompt('Paste an image URL (https://...):');
             if (url && url.trim()) {
                 uploadedImages.push(url.trim());
@@ -960,7 +963,11 @@
             }
             return;
         }
-        const url = await window.KlassKitMediaInput.promptUrl({ title: 'Add Bouncing Image URL' });
+        const url = await window.KlassKitMediaInput.promptImageUrl({
+            title: 'Add Bouncing Image URL',
+            toolId: 'word-animator',
+            setId: currentPresetId || 'workspace'
+        });
         if (url) {
             uploadedImages.push(url);
             renderImageThumbs();

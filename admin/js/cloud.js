@@ -1,6 +1,14 @@
 // KlassKit Admin — Cloud Storage (Server-Paginated + SQL Reconciliation)
 
-const DEFAULT_STORAGE_QUOTA = 10 * 1024 * 1024 // 10 MB standard tier default
+const DEFAULT_STORAGE_QUOTA = 2621440 // 2.5 MB standard tier default
+const PRO_STORAGE_QUOTA = 26214400 // 25 MB pro/admin tier default
+function getDefaultStorageQuota(role) {
+    return (role === 'pro' || role === 'admin') ? PRO_STORAGE_QUOTA : DEFAULT_STORAGE_QUOTA
+}
+function formatQuotaMb(bytes) {
+    const mb = bytes / (1024 * 1024)
+    return Number.isInteger(mb) ? String(mb) : mb.toFixed(1)
+}
 let cloudSearchTimeout = null
 
 function debouncedCloudSearch() {
@@ -75,10 +83,10 @@ async function renderCloudTable() {
         } else {
             body.innerHTML = pagedProfiles.map(p => {
                 const used = Number(p.storage_usage) || 0
-                const limit = Number(p.storage_limit) || DEFAULT_STORAGE_QUOTA
+                const limit = Number(p.storage_limit) || getDefaultStorageQuota(p.role)
                 const percent = Math.min(100, Math.round((used / limit) * 100))
                 const usedMB = (used / (1024 * 1024)).toFixed(1)
-                const limitMB = (limit / (1024 * 1024)).toFixed(0)
+                const limitMB = formatQuotaMb(limit)
                 const barColor = percent < 60 ? 'bg-green' : (percent < 85 ? 'bg-orange' : 'bg-pink')
                 const name = p.display_name || '—'
                 const initial = name[0]?.toUpperCase() || '?'

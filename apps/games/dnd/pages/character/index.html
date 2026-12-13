@@ -7,6 +7,7 @@
     <title>Character Roster — KlassKit</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script src="/supabase.js"></script>
+    <script src="../../../../../components/media-input.js"></script>
     <link rel="stylesheet" href="../../../../../css/tailwind.generated.css" />
     <link
         href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap"
@@ -896,7 +897,7 @@
             const imgEl = document.getElementById('char-img');
             const placeholder = document.getElementById('upload-placeholder');
             if (char.customImg) {
-                if (typeof resolveMediaUrl === 'function' && char.customImg.includes('klasskit-media')) {
+                if (typeof resolveMediaUrl === 'function' && (char.customImg.includes('klasskit-media') || char.customImg.startsWith('kkmedia://'))) {
                     resolveMediaUrl(char.customImg).then(url => { imgEl.src = url; });
                 } else {
                     imgEl.src = char.customImg;

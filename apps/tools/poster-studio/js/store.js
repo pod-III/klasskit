@@ -583,7 +583,7 @@ const Store = {
         if (!id) return null;
         if (Store.imgCache.has(id)) return Store.imgCache.get(id);
 
-        if (String(id).includes('klasskit-media') && typeof resolveMediaUrl === 'function') {
+        if ((String(id).includes('klasskit-media') || String(id).startsWith('kkmedia://')) && typeof resolveMediaUrl === 'function') {
             try {
                 const signed = await resolveMediaUrl(id);
                 if (signed) Store.imgCache.set(id, signed);

@@ -228,7 +228,7 @@ async function resolveAndCache(src) {
         return '';
     }
 
-    if (!src.includes('klasskit-media')) return src;
+    if (!src.includes('klasskit-media') && !src.startsWith('kkmedia://')) return src;
 
     const cachedBlob = await getImg(src);
     if (cachedBlob) {

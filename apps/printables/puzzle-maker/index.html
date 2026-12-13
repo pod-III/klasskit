@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
   <script src="../../../components/bulk-import-modal.js"></script>
   <script src="../../../components/sets-library.js"></script>
+  <script src="../../../components/media-input.js"></script>
 
   <!-- Theme sync: tool-specific → hub → system -->
   <script>
@@ -95,6 +96,9 @@
             <i data-lucide="images" class="w-3.5 h-3.5"></i> Bulk Images
           </button>
         </div>
+        <button id="mediaLibraryBtn" type="button" class="btn-chunky w-full mt-2 bg-blue/15 text-blue py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5">
+          <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Pick from Media Library
+        </button>
         <p id="imgInfo" class="mt-2 text-[10px] text-slate-400 font-bold truncate hidden"></p>
       </section>
 

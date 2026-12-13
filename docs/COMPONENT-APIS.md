@@ -14,7 +14,11 @@ Compact reference for `components/*.js` so you do not need to read full componen
 - Helpers: `splitImportBlocks`, `extractTaggedSpans`, `LEVEL_TONES`, `escapeHtml`.
 
 ## `components/media-input.js` (`window.KlassKitMediaInput`)
-- `uploadFile`, `resolveUrl`, `applyImgSrc`, `waitForImages`, `promptImageUrl({ title, currentUrl, toolId, setId })`, `extractClipboardImage`, `normalizeImageUrl`, `normalizeImageMap`, `mountWordImagePanel(...)` → `{ render }`.
+- `uploadFile`, `resolveUrl`, `applyImgSrc`, `waitForImages`, `promptImageUrl({ title, currentUrl, toolId, setId })`, `pickFromLibrary({ title, onSelect })`, `loadMediaManager()`, `extractClipboardImage`, `normalizeImageUrl`, `normalizeImageMap`, `mountWordImagePanel(...)` → `{ render }`.
+
+## `components/media-manager.js` (`window.MediaManager`)
+- Self-contained flat per-user media library modal (auto-injects `#media-manager-modal` on demand if not in DOM).
+- `open({ picker, title, onSelect })`, `pick({ title, onSelect })` (returns `Promise<string|null>` with `kkmedia://<id>` or data URL), `close()`, `loadData()`.
 
 ## `components/input-modal.js` (globals on `window`)
 - `showInputModal({ title, description, placeholder, confirmText, cancelText, icon, iconColor, defaultValue, validation, onConfirm, onCancel })`

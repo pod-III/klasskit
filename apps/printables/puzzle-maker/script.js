@@ -63,6 +63,9 @@ async function saveImageToDB(id, dataUrl, setId = null) {
         }
       } catch (err) {
         console.warn('[Cloud] Image upload failed:', err);
+        if (typeof showToast === 'function' && err?.message) {
+          showToast(err.message, 'warning');
+        }
       }
     }
     return { localId: id, cloudUrl: null };
@@ -577,6 +580,32 @@ fi.addEventListener('change', e => {
 });
 addPageBtn.addEventListener('click', () => fi.click());
 if (bulkImagesBtn) bulkImagesBtn.addEventListener('click', () => fi.click());
+
+const mediaLibraryBtn = document.getElementById('mediaLibraryBtn');
+if (mediaLibraryBtn) {
+  mediaLibraryBtn.addEventListener('click', async () => {
+    if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.pickFromLibrary !== 'function') return;
+    try {
+      const picked = await window.KlassKitMediaInput.pickFromLibrary({ title: 'Pick Puzzle Image' });
+      if (!picked) return;
+      const resolvedUrl = await window.KlassKitMediaInput.resolveUrl(picked);
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = async () => {
+        await appendLoadedImage(im, 'Library Image', null);
+        const lastPage = pages[pages.length - 1];
+        if (lastPage) {
+          lastPage.cloudUrl = picked;
+          saveState();
+        }
+      };
+      im.onerror = () => showToast('Could not load selected image.', 'error');
+      im.src = resolvedUrl;
+    } catch (err) {
+      showToast(err?.message || 'Could not open Media Library.', 'error');
+    }
+  });
+}
 
 async function appendLoadedImage(im, name, dataUrlToPersist) {
   const pageId = 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);

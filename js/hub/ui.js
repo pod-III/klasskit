@@ -475,7 +475,9 @@ const StorageManager = {
         barEl.classList.remove('bg-blue', 'bg-orange', 'bg-red-500');
         barEl.classList.add('bg-line-muted');
     } else {
-        textEl.textContent = `${usage.percent}% Storage Used`;
+        const limitMBNum = usage.limit / (1024 * 1024);
+        const limitMB = Number.isInteger(limitMBNum) ? String(limitMBNum) : limitMBNum.toFixed(1);
+        textEl.textContent = `${usedMB} / ${limitMB} MB (${usage.percent}%)`;
         barEl.style.width = `${usage.percent}%`;
         
         // Dynamic Color Triage

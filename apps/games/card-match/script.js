@@ -1978,7 +1978,7 @@ const app = {
 
     async hydrateThumbnails() {
         const cloudThumbs = Array.from(document.querySelectorAll('.card-preview img, #game-grid img'))
-            .filter((img) => img.src && img.src.includes('klasskit-media'));
+            .filter((img) => img.src && (img.src.includes('klasskit-media') || img.src.startsWith('kkmedia://')));
         if (cloudThumbs.length === 0) return;
         const signedUrls = (typeof resolveMediaUrls === 'function')
             ? await resolveMediaUrls(cloudThumbs.map((img) => img.src))

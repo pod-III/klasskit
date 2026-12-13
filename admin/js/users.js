@@ -1,6 +1,14 @@
 // KlassKit Admin — Users, Data Details, Studio & On-Demand Inspection Modals
 
-const USER_DEFAULT_STORAGE_LIMIT = 10 * 1024 * 1024
+const USER_DEFAULT_STORAGE_LIMIT = 2621440
+const PRO_DEFAULT_STORAGE_LIMIT = 26214400
+function getRoleDefaultStorageLimit(role) {
+    return (role === 'pro' || role === 'admin') ? PRO_DEFAULT_STORAGE_LIMIT : USER_DEFAULT_STORAGE_LIMIT
+}
+function formatStorageLimitMb(bytes) {
+    const mb = bytes / (1024 * 1024)
+    return Number.isInteger(mb) ? String(mb) : mb.toFixed(1)
+}
 let selectedProfileId = null
 let profileSearchTimeout = null
 let profileSearchSeq = 0
@@ -408,7 +416,7 @@ function renderUsersTable(users) {
         const displayTools = userToolIds.slice(0, 4)
         const extraToolsCount = Math.max(0, userToolIds.length - displayTools.length)
         const usedBytes = Number(profile.storage_usage) || 0
-        const limitBytes = Number(profile.storage_limit) || USER_DEFAULT_STORAGE_LIMIT
+        const limitBytes = Number(profile.storage_limit) || getRoleDefaultStorageLimit(profile.role)
         const storagePct = Math.min(100, Math.round((usedBytes / limitBytes) * 100))
         const barColor = storagePct < 60 ? 'bg-green' : (storagePct < 85 ? 'bg-orange' : 'bg-pink')
         const lastToolId = profile.last_tool_used || ''
@@ -1229,9 +1237,9 @@ async function viewUser(userId) {
     }
 
     const usedBytes = Number(profile.storage_usage) || 0
-    const limitBytes = Number(profile.storage_limit) || USER_DEFAULT_STORAGE_LIMIT
+    const limitBytes = Number(profile.storage_limit) || getRoleDefaultStorageLimit(role)
     const usedMB = (usedBytes / (1024 * 1024)).toFixed(2)
-    const limitMB = (limitBytes / (1024 * 1024)).toFixed(0)
+    const limitMB = formatStorageLimitMb(limitBytes)
     const storagePct = Math.min(100, Math.round((usedBytes / limitBytes) * 100))
 
     const html = `

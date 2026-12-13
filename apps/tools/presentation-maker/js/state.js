@@ -216,6 +216,9 @@
         if (/^(klasskit-media\/|presentation_maker\/)[a-zA-Z0-9._/-]+$/.test(trimmed)) {
             return trimmed;
         }
+        if (/^kkmedia:\/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)) {
+            return trimmed;
+        }
         // Raster data URLs only (block SVG XML XSS payloads)
         if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$/i.test(trimmed)) {
             return trimmed;

@@ -1394,9 +1394,62 @@ async function checkAndOfferSandboxImport() {
 /* ── STORAGE HELPERS ── */
 const STORAGE_CONFIG = {
   bucket: 'klasskit-media',
-  defaultLimit: 10 * 1024 * 1024, // 10MB (matches public.storage_quotas default)
+  freeLimit: 2621440,  // 2.5 MB (normal 'user' tier)
+  proLimit: 26214400,  // 25 MB ('pro' / 'admin' tier)
+  defaultLimit: 2621440,
   quality: 0.8
 };
+
+function getTierStorageLimit(role) {
+  return (role === 'pro' || role === 'admin') ? STORAGE_CONFIG.proLimit : STORAGE_CONFIG.freeLimit;
+}
+
+const _mediaHashCache = new Map();
+const _mediaIdPathCache = new Map();
+
+async function _hashBlob(blob) {
+  if (!blob) return null;
+  if (typeof crypto !== 'undefined' && crypto.subtle && typeof crypto.subtle.digest === 'function') {
+    const buf = await blob.arrayBuffer();
+    const digest = await crypto.subtle.digest('SHA-256', buf);
+    const bytes = new Uint8Array(digest);
+    let hex = '';
+    for (let i = 0; i < bytes.length; i++) {
+      hex += bytes[i].toString(16).padStart(2, '0');
+    }
+    return hex;
+  }
+  return null;
+}
+
+function _generateUuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+function extractMediaId(urlOrRef) {
+  if (!urlOrRef || typeof urlOrRef !== 'string') return null;
+  const trimmed = urlOrRef.trim();
+  if (trimmed.startsWith('kkmedia://')) {
+    const id = trimmed.slice('kkmedia://'.length).split(/[?#]/)[0];
+    return isValidUuid(id) ? id : null;
+  }
+  const storagePath = _extractStoragePath(trimmed);
+  if (storagePath) {
+    const parts = storagePath.split('/');
+    if (parts.length === 2) {
+      const base = parts[1].replace(/\.[^/.]+$/, '');
+      if (isValidUuid(base)) return base;
+    }
+  }
+  return null;
+}
 
 /**
  * Compresses an image file client-side to WebP format using browser-image-compression.
@@ -1433,12 +1486,12 @@ async function getUserStorageUsage() {
       try {
         const estimate = await navigator.storage.estimate();
         const used = estimate.usage || 0;
-        const limit = STORAGE_CONFIG.defaultLimit; // Use fixed 10MB for sandbox UI consistency
+        const limit = STORAGE_CONFIG.freeLimit;
         const percent = Math.min(100, Math.round((used / limit) * 100));
         return { used, limit, percent, isSandbox: true };
       } catch (e) { }
     }
-    return { used: 0, limit: STORAGE_CONFIG.defaultLimit, percent: 0, isSandbox: true };
+    return { used: 0, limit: STORAGE_CONFIG.freeLimit, percent: 0, isSandbox: true };
   }
 
   const { data, error } = await db
@@ -1447,49 +1500,122 @@ async function getUserStorageUsage() {
     .eq('user_id', user.id)
     .maybeSingle();
 
+  let fallbackLimit = STORAGE_CONFIG.freeLimit;
+  if (!data?.storage_limit && typeof getProfile === 'function') {
+    try {
+      const profile = await getProfile();
+      fallbackLimit = getTierStorageLimit(profile?.role);
+    } catch (_) {}
+  }
+
   if (error || !data) {
     if (error) console.error('[Storage] Usage lookup error:', error);
-    return { used: 0, limit: STORAGE_CONFIG.defaultLimit, percent: 0 };
+    return { used: 0, limit: fallbackLimit, percent: 0 };
   }
 
   const used = data.storage_usage || 0;
-  const limit = data.storage_limit || STORAGE_CONFIG.defaultLimit;
+  const limit = data.storage_limit || fallbackLimit;
   const percent = Math.min(100, Math.round((used / limit) * 100));
 
   return { used, limit, percent };
 }
 
+async function _signSinglePath(filePath) {
+  const cached = _getCachedSignedUrl(filePath);
+  if (cached) return cached;
+  const { data, error } = await db.storage
+    .from(STORAGE_CONFIG.bucket)
+    .createSignedUrl(filePath, SIGNED_URL_TTL_SEC);
+  if (error) throw error;
+  if (data?.signedUrl) {
+    _cacheSignedUrl(filePath, data.signedUrl);
+  }
+  return data.signedUrl;
+}
+
 /**
- * Uploads a media file with compression and quota checks.
- * Quota accounting in public.storage_quotas is maintained atomically by DB triggers.
+ * Uploads a media file with compression, content-hash deduplication, flat per-user
+ * ID storage ({user_id}/{media_id}.webp), and quota checks.
+ * Returns metadata: { id, ref, path, url, deduplicated, sizeBytes }.
  */
-async function uploadMedia(file, toolId, setId = null) {
+async function uploadMediaWithMeta(file, toolId = 'klasskit', setId = null) {
   if (isSandbox()) throw new Error('Storage not available in Sandbox.');
 
   const user = await getUser();
   if (!user || user.is_sandbox) throw new Error('Not authenticated');
 
-  // 1. Compress
+  // 1. Compress first so identical images in different formats/names hash identically
   const compressedFile = await compressImage(file);
   const fileSize = compressedFile.size;
+  const contentType = compressedFile.type || 'image/webp';
+  const ext = contentType === 'image/svg+xml' ? 'svg' : 'webp';
 
-  // 2. Check quota
-  const usage = await getUserStorageUsage();
-  if (usage.used + fileSize > usage.limit) {
-    throw new Error('Storage quota exceeded');
+  // 2. Check in-memory and DB deduplication by SHA-256 content hash
+  const contentHash = await _hashBlob(compressedFile);
+  const cacheKey = contentHash ? `${user.id}:${contentHash}` : null;
+
+  if (cacheKey && _mediaHashCache.has(cacheKey)) {
+    const cached = _mediaHashCache.get(cacheKey);
+    const url = await _signSinglePath(cached.storagePath);
+    return {
+      id: cached.id,
+      ref: `kkmedia://${cached.id}`,
+      path: cached.storagePath,
+      url,
+      deduplicated: true,
+      sizeBytes: cached.sizeBytes
+    };
   }
 
-  const filename = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9]/gi, '_').toLowerCase();
-  const subPath = setId ? `${toolId}/${setId}` : toolId;
-  const dirPath = `${user.id}/${subPath}`;
-  const filePath = `${dirPath}/${filename}.webp`;
+  if (contentHash) {
+    try {
+      const { data: existing, error: lookupError } = await db
+        .from('user_media')
+        .select('id, storage_path, size_bytes, original_name')
+        .eq('user_id', user.id)
+        .eq('content_hash', contentHash)
+        .maybeSingle();
 
-  // 3. Upload
+      if (!lookupError && existing?.storage_path) {
+        _mediaHashCache.set(cacheKey, {
+          id: existing.id,
+          storagePath: existing.storage_path,
+          sizeBytes: existing.size_bytes,
+          originalName: existing.original_name
+        });
+        _mediaIdPathCache.set(existing.id, existing.storage_path);
+        const url = await _signSinglePath(existing.storage_path);
+        return {
+          id: existing.id,
+          ref: `kkmedia://${existing.id}`,
+          path: existing.storage_path,
+          url,
+          deduplicated: true,
+          sizeBytes: existing.size_bytes
+        };
+      }
+    } catch (_) {
+      // Fall through if user_media table hasn't been migrated yet
+    }
+  }
+
+  // 3. Check quota (only for genuinely new, non-deduplicated images)
+  const usage = await getUserStorageUsage();
+  if (usage.used + fileSize > usage.limit) {
+    const limitMb = (usage.limit / (1024 * 1024)).toFixed(usage.limit % (1024 * 1024) === 0 ? 0 : 1);
+    throw new Error(`Storage quota exceeded (${limitMb} MB limit). Reuse or delete unused images in Media Manager.`);
+  }
+
+  // 4. Upload to flat per-user folder: {user.id}/{mediaId}.{ext}
+  const mediaId = _generateUuid();
+  const filePath = `${user.id}/${mediaId}.${ext}`;
+  const originalName = (file.name || `${mediaId}.${ext}`).slice(0, 255);
+
   const { error: uploadError } = await db.storage
     .from(STORAGE_CONFIG.bucket)
     .upload(filePath, compressedFile, {
-      contentType: 'image/webp',
-      upsert: true
+      contentType,
+      upsert: false
     });
 
   if (uploadError) {
@@ -1499,16 +1625,72 @@ async function uploadMedia(file, toolId, setId = null) {
     throw uploadError;
   }
 
-  // 4. Return Signed URL (Bucket is private)
-  const { data, error: signError } = await db.storage
-    .from(STORAGE_CONFIG.bucket)
-    .createSignedUrl(filePath, SIGNED_URL_TTL_SEC);
+  // 5. Register in public.user_media (handle concurrent duplicate race cleanly)
+  let finalId = mediaId;
+  let finalPath = filePath;
+  let deduplicated = false;
 
-  if (signError) throw signError;
-  if (data?.signedUrl) {
-    _cacheSignedUrl(filePath, data.signedUrl);
+  if (contentHash) {
+    const { error: insertError } = await db
+      .from('user_media')
+      .insert({
+        id: mediaId,
+        user_id: user.id,
+        content_hash: contentHash,
+        storage_path: filePath,
+        original_name: originalName,
+        mime_type: contentType,
+        size_bytes: fileSize
+      });
+
+    if (insertError) {
+      if (insertError.code === '23505') {
+        // Concurrent upload of the same hash won; remove our redundant object and reuse theirs
+        try { await db.storage.from(STORAGE_CONFIG.bucket).remove([filePath]); } catch (_) {}
+        const { data: winner } = await db
+          .from('user_media')
+          .select('id, storage_path, size_bytes, original_name')
+          .eq('user_id', user.id)
+          .eq('content_hash', contentHash)
+          .maybeSingle();
+        if (winner?.storage_path) {
+          finalId = winner.id;
+          finalPath = winner.storage_path;
+          deduplicated = true;
+        }
+      } else {
+        console.warn('[Storage] user_media insert warning:', insertError.message);
+      }
+    }
   }
-  return data.signedUrl;
+
+  if (cacheKey) {
+    _mediaHashCache.set(cacheKey, {
+      id: finalId,
+      storagePath: finalPath,
+      sizeBytes: fileSize,
+      originalName
+    });
+  }
+  _mediaIdPathCache.set(finalId, finalPath);
+
+  const url = await _signSinglePath(finalPath);
+  return {
+    id: finalId,
+    ref: `kkmedia://${finalId}`,
+    path: finalPath,
+    url,
+    deduplicated,
+    sizeBytes: fileSize
+  };
+}
+
+/**
+ * Backwards-compatible wrapper returning the signed URL directly.
+ */
+async function uploadMedia(file, toolId, setId = null) {
+  const result = await uploadMediaWithMeta(file, toolId, setId);
+  return result.url;
 }
 
 /**
@@ -1575,6 +1757,32 @@ function _clearSignedUrlCache() {
   _signedUrlCache.clear();
 }
 
+const _legacyPathAliasCache = new Map();
+
+async function _resolveLegacyPathAliases(legacyPaths) {
+  const uncached = legacyPaths.filter(p => p && !_legacyPathAliasCache.has(p));
+  if (uncached.length > 0 && !isSandbox()) {
+    try {
+      const { data, error } = await db
+        .from('user_media')
+        .select('storage_path, legacy_paths')
+        .overlaps('legacy_paths', uncached);
+      if (!error && Array.isArray(data)) {
+        for (const row of data) {
+          for (const lp of row.legacy_paths || []) {
+            if (lp && row.storage_path) _legacyPathAliasCache.set(lp, row.storage_path);
+          }
+        }
+      }
+    } catch (_) {}
+  }
+  const map = new Map();
+  for (const p of legacyPaths) {
+    if (_legacyPathAliasCache.has(p)) map.set(p, _legacyPathAliasCache.get(p));
+  }
+  return map;
+}
+
 async function _signStoragePathsBatch(paths) {
   const resolvedMap = new Map();
   const missing = [];
@@ -1583,7 +1791,8 @@ async function _signStoragePathsBatch(paths) {
   for (const filePath of paths) {
     if (!filePath || seen.has(filePath)) continue;
     seen.add(filePath);
-    const cached = _getCachedSignedUrl(filePath);
+    const effectivePath = _legacyPathAliasCache.get(filePath) || filePath;
+    const cached = _getCachedSignedUrl(effectivePath);
     if (cached) {
       resolvedMap.set(filePath, cached);
     } else {
@@ -1591,13 +1800,15 @@ async function _signStoragePathsBatch(paths) {
     }
   }
 
+  const failedLegacy = [];
   const CHUNK_SIZE = 100;
   for (let i = 0; i < missing.length; i += CHUNK_SIZE) {
     const chunk = missing.slice(i, i + CHUNK_SIZE);
+    const effectiveChunk = chunk.map(p => _legacyPathAliasCache.get(p) || p);
     try {
       const { data, error } = await db.storage
         .from(STORAGE_CONFIG.bucket)
-        .createSignedUrls(chunk, SIGNED_URL_TTL_SEC);
+        .createSignedUrls(effectiveChunk, SIGNED_URL_TTL_SEC);
 
       if (error) {
         console.error('[Storage] Batch URL resolution failed:', error);
@@ -1606,15 +1817,31 @@ async function _signStoragePathsBatch(paths) {
 
       if (Array.isArray(data)) {
         data.forEach((item, idx) => {
-          const itemPath = item?.path || chunk[idx];
+          const origPath = chunk[idx];
+          const itemPath = item?.path || effectiveChunk[idx];
           if (item && !item.error && item.signedUrl && itemPath) {
             _cacheSignedUrl(itemPath, item.signedUrl);
-            resolvedMap.set(itemPath, item.signedUrl);
+            resolvedMap.set(origPath, item.signedUrl);
+          } else if (origPath && origPath.split('/').length > 2 && !_legacyPathAliasCache.has(origPath)) {
+            failedLegacy.push(origPath);
           }
         });
       }
     } catch (e) {
       console.error('[Storage] Batch URL resolution error:', e);
+    }
+  }
+
+  // Fallback for migrated legacy nested paths (user_id/toolId/... -> user_id/uuid.webp)
+  if (failedLegacy.length > 0) {
+    const aliasMap = await _resolveLegacyPathAliases(failedLegacy);
+    const newTargets = Array.from(new Set(aliasMap.values()));
+    if (newTargets.length > 0) {
+      const targetSigned = await _signStoragePathsBatch(newTargets);
+      for (const [origPath, newPath] of aliasMap.entries()) {
+        const signed = targetSigned.get(newPath);
+        if (signed) resolvedMap.set(origPath, signed);
+      }
     }
   }
 
@@ -1635,33 +1862,83 @@ async function _flushSignedUrlQueue() {
   }
 }
 
+async function _resolveMediaIdsToPaths(ids) {
+  const missing = ids.filter(id => id && !_mediaIdPathCache.has(id));
+  if (missing.length > 0 && !isSandbox()) {
+    try {
+      const { data, error } = await db
+        .from('user_media')
+        .select('id, storage_path')
+        .in('id', missing);
+      if (!error && Array.isArray(data)) {
+        for (const row of data) {
+          if (row.id && row.storage_path) {
+            _mediaIdPathCache.set(row.id, row.storage_path);
+          }
+        }
+      }
+    } catch (_) {}
+  }
+  const map = new Map();
+  for (const id of ids) {
+    if (id && _mediaIdPathCache.has(id)) {
+      map.set(id, _mediaIdPathCache.get(id));
+    }
+  }
+  return map;
+}
+
 /**
- * Resolves an array of media URLs in batched createSignedUrls calls (cached for 50 min).
+ * Resolves an array of media URLs or kkmedia://<id> refs in batched createSignedUrls calls (cached for 50 min).
  */
 async function resolveMediaUrls(urls) {
   if (!Array.isArray(urls) || urls.length === 0) return [];
-  const paths = [];
+  const unresolvedIds = [];
   const extracted = urls.map(url => {
     const filePath = _extractStoragePath(url);
-    if (filePath) paths.push(filePath);
-    return { url, filePath };
+    const mediaId = !filePath && typeof url === 'string' && url.trim().startsWith('kkmedia://')
+      ? extractMediaId(url)
+      : null;
+    if (mediaId && !_mediaIdPathCache.has(mediaId)) unresolvedIds.push(mediaId);
+    return { url, filePath, mediaId };
+  });
+
+  if (unresolvedIds.length > 0) {
+    await _resolveMediaIdsToPaths(Array.from(new Set(unresolvedIds)));
+  }
+
+  const paths = [];
+  const items = extracted.map(({ url, filePath, mediaId }) => {
+    const resolvedPath = filePath || (mediaId ? _mediaIdPathCache.get(mediaId) : null);
+    if (resolvedPath) paths.push(resolvedPath);
+    return { url, resolvedPath };
   });
 
   if (paths.length === 0) return urls.slice();
 
   const resolvedMap = await _signStoragePathsBatch(paths);
-  return extracted.map(({ url, filePath }) => {
-    if (!filePath) return url;
-    return resolvedMap.get(filePath) || url;
+  return items.map(({ url, resolvedPath }) => {
+    if (!resolvedPath) return url;
+    return resolvedMap.get(resolvedPath) || url;
   });
 }
 
 /**
- * Resolves a stored media URL to a signed URL if it belongs to our private bucket.
+ * Resolves a stored media URL or kkmedia://<id> ref to a signed URL if it belongs to our private bucket.
  * Coalesces same-tick concurrent calls into batched createSignedUrls requests and caches results.
  */
 async function resolveMediaUrl(url) {
-  const filePath = _extractStoragePath(url);
+  let filePath = _extractStoragePath(url);
+  if (!filePath && typeof url === 'string' && url.trim().startsWith('kkmedia://')) {
+    const mediaId = extractMediaId(url);
+    if (!mediaId) return url;
+    if (_mediaIdPathCache.has(mediaId)) {
+      filePath = _mediaIdPathCache.get(mediaId);
+    } else {
+      const resolved = await _resolveMediaIdsToPaths([mediaId]);
+      filePath = resolved.get(mediaId) || null;
+    }
+  }
   if (!filePath) return url;
 
   const cached = _getCachedSignedUrl(filePath);
@@ -1675,9 +1952,20 @@ async function resolveMediaUrl(url) {
   });
 }
 
+function _evictMediaCachesForPath(filePath) {
+  if (!filePath) return;
+  _invalidateSignedUrlCache(filePath);
+  for (const [k, v] of _mediaHashCache.entries()) {
+    if (v?.storagePath === filePath) _mediaHashCache.delete(k);
+  }
+  for (const [id, p] of _mediaIdPathCache.entries()) {
+    if (p === filePath) _mediaIdPathCache.delete(id);
+  }
+}
+
 /**
  * Deletes a media file; DB trigger sync_storage_on_delete() updates storage_quotas atomically.
- * (see supabase/sql/phase1_scale_hygiene.sql if you get a schema mismatch 400).
+ * Also removes any matching public.user_media registry entry.
  */
 async function deleteMedia(filePath) {
   if (isSandbox()) return;
@@ -1697,15 +1985,26 @@ async function deleteMedia(filePath) {
     throw error;
   }
 
-  _invalidateSignedUrlCache(filePath);
+  try {
+    await db.from('user_media').delete().eq('user_id', user.id).eq('storage_path', filePath);
+  } catch (_) {}
+
+  _evictMediaCachesForPath(filePath);
   return { success: true };
 }
 
 /**
- * Helper to delete media file from its Supabase URL.
+ * Helper to delete media file from its Supabase URL or kkmedia://<id> ref.
  */
 async function deleteMediaFromUrl(url) {
-  const path = _extractStoragePath(url);
+  let path = _extractStoragePath(url);
+  if (!path && typeof url === 'string' && url.trim().startsWith('kkmedia://')) {
+    const mediaId = extractMediaId(url);
+    if (mediaId) {
+      const resolved = await _resolveMediaIdsToPaths([mediaId]);
+      path = resolved.get(mediaId) || null;
+    }
+  }
   if (!path) return;
   try {
     await deleteMedia(path);
@@ -1776,13 +2075,134 @@ async function listUserMediaFiles() {
     throw error;
   }
 
-  return (data || []).map(row => ({
-    name: row.file_name,
-    fullPath: row.full_path,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-    metadata: { size: Number(row.size_bytes) || 0 }
-  }));
+  return (data || []).map(row => {
+    if (row.media_id && row.full_path) {
+      _mediaIdPathCache.set(row.media_id, row.full_path);
+      if (row.content_hash) {
+        _mediaHashCache.set(`${user.id}:${row.content_hash}`, {
+          id: row.media_id,
+          storagePath: row.full_path,
+          sizeBytes: Number(row.size_bytes) || 0,
+          originalName: row.original_name || row.file_name
+        });
+      }
+    }
+    return {
+      mediaId: row.media_id || null,
+      contentHash: row.content_hash || null,
+      originalName: row.original_name || row.file_name,
+      name: row.file_name,
+      fullPath: row.full_path,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+      metadata: { size: Number(row.size_bytes) || 0 }
+    };
+  });
+}
+
+/**
+ * Batch-deletes media files and cleans up matching public.user_media rows + caches.
+ */
+async function deleteMediaFiles(filePaths) {
+  if (isSandbox() || !Array.isArray(filePaths) || filePaths.length === 0) return { success: true };
+  const user = await getCloudUser();
+  if (!user) return { success: false };
+
+  const CHUNK_SIZE = 100;
+  for (let i = 0; i < filePaths.length; i += CHUNK_SIZE) {
+    const chunk = filePaths.slice(i, i + CHUNK_SIZE);
+    const { error } = await db.storage.from(STORAGE_CONFIG.bucket).remove(chunk);
+    if (error) throw error;
+    try {
+      await db.from('user_media').delete().eq('user_id', user.id).in('storage_path', chunk);
+    } catch (_) {}
+    chunk.forEach(_evictMediaCachesForPath);
+  }
+  return { success: true };
+}
+
+/**
+ * Migrates legacy nested app-folder files ({user_id}/{toolId}/...) into the flat
+ * per-user ID registry ({user_id}/{media_id}.webp), deduplicating by SHA-256 and
+ * recording legacy_paths so existing saved sets continue to resolve.
+ */
+async function migrateLegacyMedia({ onProgress } = {}) {
+  if (isSandbox()) return { migrated: 0, deduplicated: 0, freedBytes: 0, failed: 0 };
+  const user = await getCloudUser();
+  if (!user) throw new Error('Not authenticated');
+
+  const allFiles = await listUserMediaFiles();
+  if (!Array.isArray(allFiles)) return { migrated: 0, deduplicated: 0, freedBytes: 0, failed: 0 };
+
+  const legacyFiles = allFiles.filter(f => !f.mediaId && f.fullPath && f.fullPath.split('/').length > 2);
+  let migrated = 0;
+  let deduplicated = 0;
+  let freedBytes = 0;
+  let failed = 0;
+
+  for (let i = 0; i < legacyFiles.length; i++) {
+    const item = legacyFiles[i];
+    if (typeof onProgress === 'function') {
+      onProgress({ current: i + 1, total: legacyFiles.length, name: item.name });
+    }
+    try {
+      const signedUrl = await _signSinglePath(item.fullPath);
+      const resp = await fetch(signedUrl);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      const contentHash = await _hashBlob(blob);
+      if (!contentHash) throw new Error('Hashing unavailable');
+
+      const { data: existing } = await db
+        .from('user_media')
+        .select('id, storage_path, legacy_paths, size_bytes')
+        .eq('user_id', user.id)
+        .eq('content_hash', contentHash)
+        .maybeSingle();
+
+      if (existing?.id) {
+        const nextLegacy = Array.from(new Set([...(existing.legacy_paths || []), item.fullPath]));
+        await db.from('user_media').update({ legacy_paths: nextLegacy }).eq('id', existing.id);
+        await db.storage.from(STORAGE_CONFIG.bucket).remove([item.fullPath]);
+        _evictMediaCachesForPath(item.fullPath);
+        _legacyPathAliasCache.set(item.fullPath, existing.storage_path);
+        deduplicated++;
+        freedBytes += Number(item.metadata?.size || blob.size || 0);
+      } else {
+        const mediaId = _generateUuid();
+        const ext = (blob.type === 'image/svg+xml' || item.name?.endsWith('.svg')) ? 'svg' : 'webp';
+        const flatPath = `${user.id}/${mediaId}.${ext}`;
+        const { error: upErr } = await db.storage
+          .from(STORAGE_CONFIG.bucket)
+          .upload(flatPath, blob, { contentType: blob.type || 'image/webp', upsert: false });
+        if (upErr) throw upErr;
+
+        const { error: insErr } = await db.from('user_media').insert({
+          id: mediaId,
+          user_id: user.id,
+          content_hash: contentHash,
+          storage_path: flatPath,
+          original_name: item.name || `${mediaId}.${ext}`,
+          mime_type: blob.type || 'image/webp',
+          size_bytes: blob.size || Number(item.metadata?.size) || 0,
+          legacy_paths: [item.fullPath]
+        });
+        if (insErr) throw insErr;
+
+        await db.storage.from(STORAGE_CONFIG.bucket).remove([item.fullPath]);
+        _evictMediaCachesForPath(item.fullPath);
+        _legacyPathAliasCache.set(item.fullPath, flatPath);
+        _mediaIdPathCache.set(mediaId, flatPath);
+        migrated++;
+      }
+    } catch (err) {
+      console.warn('[Storage] Legacy migration failed for', item.fullPath, err);
+      failed++;
+    }
+  }
+
+  try { await recalculateUserStorage(user.id); } catch (_) {}
+  return { migrated, deduplicated, freedBytes, failed };
 }
 
 /**

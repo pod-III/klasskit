@@ -1540,7 +1540,7 @@ Object.assign(app, {
             if (s.startsWith('klasskit-local:')) {
                 return this.blobUrlCache.get(s) || null;
             }
-            if (s.includes('klasskit-media/')) {
+            if (s.includes('klasskit-media/') || s.startsWith('kkmedia://')) {
                 return null;
             }
             if (/^(https?:\/\/|data:image\/|blob:)/i.test(s)) {

@@ -678,7 +678,7 @@
     for (const item of items) {
       if (item && typeof item === 'object') {
         const val = item[field];
-        if (typeof val === 'string' && val.includes('klasskit-media') && !val.startsWith('data:')) {
+        if (typeof val === 'string' && (val.includes('klasskit-media') || val.startsWith('kkmedia://')) && !val.startsWith('data:')) {
           pending.push({ item, url: val });
         }
       }

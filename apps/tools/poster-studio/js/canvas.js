@@ -180,7 +180,7 @@ const Renderer = {
             const id = img.dataset.idbId;
             if (!id) continue;
             try {
-                if (id.startsWith('http') && typeof resolveMediaUrl === 'function') {
+                if ((id.startsWith('http') || id.startsWith('kkmedia://')) && typeof resolveMediaUrl === 'function') {
                     const resolved = await resolveMediaUrl(id);
                     if (resolved) img.src = resolved;
                 } else {

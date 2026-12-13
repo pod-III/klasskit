@@ -10,6 +10,33 @@
     const OFFLINE_TARGET_BYTES = 200 * 1024; // 200 KB
     const pendingSrcLoads = new WeakMap();
     const mountedPanels = new WeakMap();
+    const _scriptSrc = document.currentScript ? document.currentScript.src : '';
+    let _mediaManagerLoadPromise = null;
+
+    function loadMediaManager() {
+        if (global.MediaManager && typeof global.MediaManager.pick === 'function') {
+            return Promise.resolve(global.MediaManager);
+        }
+        if (_mediaManagerLoadPromise) return _mediaManagerLoadPromise;
+        _mediaManagerLoadPromise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = _scriptSrc
+                ? _scriptSrc.replace(/media-input\.js(\?.*)?$/, 'media-manager.js')
+                : '/components/media-manager.js';
+            script.onload = () => {
+                if (global.MediaManager) resolve(global.MediaManager);
+                else reject(new Error('MediaManager failed to initialize.'));
+            };
+            script.onerror = () => reject(new Error('Could not load MediaManager.'));
+            document.head.appendChild(script);
+        });
+        return _mediaManagerLoadPromise;
+    }
+
+    async function pickFromLibrary(options = {}) {
+        const mm = await loadMediaManager();
+        return await mm.pick(options);
+    }
 
     function escapeHtml(str) {
         return String(str ?? '')
@@ -244,6 +271,7 @@
     function normalizeImageUrl(input) {
         const val = String(input || '').trim();
         if (!val) return '';
+        if (/^kkmedia:\/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val)) return val;
         if (/^data:image\/[a-z0-9.+-]+;/i.test(val)) return val;
         if (val.startsWith('/') && !val.startsWith('//')) return val;
         if (/^https?:\/\//i.test(val)) {
@@ -332,6 +360,7 @@
                         <p id="kk-url-modal-warn" class="hidden text-xs font-bold text-orange"></p>
                         <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
                             ${currentUrl ? '<button type="button" id="kk-url-modal-clear" class="mr-auto px-3 py-2 rounded-xl border-2 border-slate-900 dark:border-slate-500 bg-pink/15 text-pink font-heading font-bold text-xs uppercase hover:bg-pink hover:text-white transition-colors">Clear</button>' : ''}
+                            <button type="button" id="kk-url-modal-library" class="px-3.5 py-2 rounded-xl border-2 border-slate-900 dark:border-slate-500 bg-blue/15 text-blue font-heading font-bold text-xs uppercase hover:bg-blue hover:text-white transition-colors">Library</button>
                             <button type="button" id="kk-url-modal-cancel" class="px-4 py-2 rounded-xl border-2 border-slate-900 dark:border-slate-500 bg-slate-100 dark:bg-slate-800 font-heading font-bold text-sm uppercase hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">Cancel</button>
                             <button type="button" id="kk-url-modal-confirm" class="px-5 py-2 rounded-xl border-2 border-slate-900 dark:border-slate-500 bg-green text-slate-900 font-heading font-bold text-sm uppercase shadow-[2px_2px_0_#0f172a] hover:brightness-105 transition-all">Save Image</button>
                         </div>
@@ -457,6 +486,19 @@
             overlay.querySelector('#kk-url-modal-x')?.addEventListener('click', () => cleanup(null));
             overlay.querySelector('#kk-url-modal-cancel')?.addEventListener('click', () => cleanup(null));
             overlay.querySelector('#kk-url-modal-clear')?.addEventListener('click', () => cleanup(''));
+            overlay.querySelector('#kk-url-modal-library')?.addEventListener('click', async () => {
+                try {
+                    const picked = await pickFromLibrary({ title: `Pick Image — ${title}` });
+                    if (picked) {
+                        inputEl.value = picked;
+                        loadPreview(picked);
+                        cleanup(picked);
+                    }
+                } catch (err) {
+                    errEl.textContent = err?.message || 'Could not open Media Library.';
+                    errEl.classList.remove('hidden');
+                }
+            });
             confirmBtn?.addEventListener('click', onConfirm);
 
             setTimeout(() => {
@@ -660,6 +702,8 @@
         applyImgSrc,
         waitForImages,
         promptImageUrl,
+        pickFromLibrary,
+        loadMediaManager,
         extractClipboardImage,
         normalizeImageUrl,
         normalizeImageMap,

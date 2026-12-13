@@ -177,14 +177,10 @@ async function storeImageFile(file) {
     const user = await getCloudUser();
     if (user) {
         try {
-            const uniqueFile = new File([file], `${Date.now()}_${Math.random().toString(36).slice(2, 10)}_${file.name}`, {
-                type: file.type,
-                lastModified: file.lastModified
-            });
-            return await uploadMedia(uniqueFile, 'card_maker', state.id);
+            return await uploadMedia(file, 'card_maker', state.id);
         } catch (err) {
             console.warn('Cloud upload failed, storing in IndexedDB:', err);
-            showToast('Cloud upload failed. The picture will be stored on this device only.', 'warning');
+            showToast(err?.message || 'Cloud upload failed. The picture will be stored on this device only.', 'warning');
         }
     }
     const dataUrl = await fileToDataUrl(file);
@@ -2114,6 +2110,20 @@ async function handleTrayImageUpload(input) {
     if (files.length === 0) return;
     await addImagesToTray(files);
     input.value = '';
+}
+
+async function pickTrayImageFromLibrary() {
+    if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.pickFromLibrary !== 'function') return;
+    try {
+        const picked = await window.KlassKitMediaInput.pickFromLibrary({ title: 'Add Picture from Library' });
+        if (!picked) return;
+        await ensureInImageTray(picked, 'Library Image');
+        saveState();
+        await renderImageTray();
+        showToast('Added picture from Media Library', 'success');
+    } catch (err) {
+        showToast(err?.message || 'Could not open Media Library.', 'error');
+    }
 }
 
 async function addImagesToTray(fileList) {

@@ -23,6 +23,13 @@ const MediaManager = {
     selectionMode: false,
     selectedItems: new Map(),
 
+    pickerMode: false,
+    _pickerResolve: null,
+    _pickerOnSelect: null,
+    _initialized: false,
+    uploadBtn: null,
+    uploadInput: null,
+
     selectBtn: null,
     selectAllBtn: null,
     deleteSelectedBtn: null,
@@ -65,9 +72,89 @@ const MediaManager = {
         { key: 'prog_card_maker_state', label: 'Card Maker Data' }
     ],
     
+    ensureModal() {
+        if (document.getElementById('media-manager-modal')) return;
+
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = `
+<div id="media-manager-modal" role="dialog" aria-modal="true" aria-labelledby="media-manager-title" aria-hidden="true"
+  class="hidden fixed inset-0 z-[9990] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+  <div class="bg-surface text-ink w-full max-w-5xl h-[85vh] rounded-3xl border-4 border-line shadow-hard-lg flex flex-col overflow-hidden">
+    <div class="px-6 py-4 bg-card border-b-4 border-line flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-blue text-white border-3 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+          <i data-lucide="images" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h3 id="media-manager-title" class="font-heading font-black text-xl uppercase tracking-tight truncate">Media Library</h3>
+          <p id="media-manager-usage" class="text-xs font-bold text-ink-muted">Loading storage usage...</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <input type="file" id="media-manager-upload-input" accept="image/*" class="hidden" />
+        <button type="button" id="media-manager-upload-btn" class="px-3.5 py-2 rounded-xl bg-green text-slate-900 border-3 border-line shadow-hard-sm font-heading font-bold text-xs uppercase flex items-center gap-1.5 hover:brightness-105 transition-all cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>Upload</span>
+        </button>
+        <button type="button" id="media-manager-refresh-btn" aria-label="Refresh Media" title="Refresh & Reconcile"
+          class="w-10 h-10 rounded-xl bg-surface-muted border-3 border-line shadow-hard-sm flex items-center justify-center hover:bg-card transition-all cursor-pointer">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        </button>
+        <button type="button" data-action="closeMediaManager" aria-label="Close Media Manager"
+          class="w-10 h-10 rounded-xl bg-surface-muted border-3 border-line shadow-hard-sm flex items-center justify-center hover:bg-pink hover:text-white transition-all cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="px-6 py-3 bg-surface-muted border-b-3 border-line flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div id="media-breadcrumbs" class="text-xs font-bold text-ink-muted truncate">My Media Library</div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <div id="media-selection-actions" class="hidden items-center gap-2">
+          <span id="media-selection-count" class="text-xs font-black px-2 py-1 rounded-lg bg-card border-2 border-line">0 selected</span>
+          <button type="button" id="media-manager-select-all-btn" class="px-3 py-1.5 rounded-xl bg-card border-2 border-line text-xs font-bold hover:bg-surface transition-all cursor-pointer">Select All</button>
+          <button type="button" id="media-manager-delete-selected-btn" class="px-3 py-1.5 rounded-xl bg-red-500 text-white border-2 border-line text-xs font-bold hover:bg-red-600 transition-all cursor-pointer">Delete</button>
+          <button type="button" id="media-manager-cancel-select-btn" class="px-3 py-1.5 rounded-xl bg-card border-2 border-line text-xs font-bold hover:bg-surface transition-all cursor-pointer">Cancel</button>
+        </div>
+        <button type="button" id="media-manager-select-btn" class="px-3 py-1.5 rounded-xl bg-card border-2 border-line text-xs font-bold hover:bg-surface transition-all cursor-pointer">Select</button>
+        <input type="text" id="media-manager-filter" placeholder="Filter media..."
+          class="px-3 py-1.5 rounded-xl bg-card border-2 border-line text-xs font-bold text-ink focus:outline-none focus:ring-2 focus:ring-blue w-44" />
+        <select id="media-manager-sort" aria-label="Sort media"
+          class="px-3 py-1.5 rounded-xl bg-card border-2 border-line text-xs font-bold text-ink focus:outline-none cursor-pointer">
+          <option value="date-desc">Newest First</option>
+          <option value="date-asc">Oldest First</option>
+          <option value="file-asc">Name A-Z</option>
+          <option value="file-desc">Name Z-A</option>
+          <option value="folder-asc">Group A-Z</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="relative flex-1 overflow-hidden">
+      <div id="media-manager-loader" class="hidden absolute inset-0 bg-surface/80 backdrop-blur-xs z-20 flex flex-col items-center justify-center gap-3">
+        <div class="w-10 h-10 border-4 border-line border-t-blue rounded-full animate-spin"></div>
+        <p class="font-bold text-sm text-ink-muted">Loading your media library...</p>
+      </div>
+      <div id="media-manager-empty" class="hidden absolute inset-0 flex-col items-center justify-center gap-3 z-10 p-6 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-card border-3 border-line shadow-hard flex items-center justify-center text-ink-muted">
+          <i data-lucide="image-off" class="w-8 h-8"></i>
+        </div>
+        <h4 class="font-heading font-black text-lg uppercase">No Media Found</h4>
+        <p class="text-sm font-bold text-ink-muted max-w-sm">Upload an image to store it once in your library and reuse it across any KlassKit activity.</p>
+      </div>
+      <div id="media-manager-grid" class="h-full overflow-y-auto p-6 flex flex-col gap-8 custom-scrollbar"></div>
+    </div>
+  </div>
+</div>`;
+        document.body.appendChild(wrapper.firstElementChild);
+        if (window.lucide) lucide.createIcons({ root: document.getElementById('media-manager-modal') });
+    },
+
     init() {
+        this.ensureModal();
         this.modal = document.getElementById('media-manager-modal');
-        if (!this.modal) return;
+        if (!this.modal || this._initialized) return;
+        this._initialized = true;
 
         this.grid = document.getElementById('media-manager-grid');
         this.loader = document.getElementById('media-manager-loader');
@@ -78,6 +165,8 @@ const MediaManager = {
         this.refreshBtn = document.getElementById('media-manager-refresh-btn');
         this.filterInput = document.getElementById('media-manager-filter');
         this.sortSelect = document.getElementById('media-manager-sort');
+        this.uploadBtn = document.getElementById('media-manager-upload-btn');
+        this.uploadInput = document.getElementById('media-manager-upload-input');
 
         this.selectBtn = document.getElementById('media-manager-select-btn');
         this.selectAllBtn = document.getElementById('media-manager-select-all-btn');
@@ -94,6 +183,16 @@ const MediaManager = {
         document.querySelectorAll('[data-action="closeMediaManager"]').forEach(btn => {
             btn.addEventListener('click', () => this.close());
         });
+
+        if (this.uploadBtn && this.uploadInput) {
+            this.uploadBtn.addEventListener('click', () => this.uploadInput.click());
+            this.uploadInput.addEventListener('change', async (e) => {
+                const file = e.target?.files?.[0];
+                e.target.value = '';
+                if (!file) return;
+                await this.handleDirectUpload(file);
+            });
+        }
 
         this.refreshBtn.addEventListener('click', async () => {
             if (isSandbox()) {
@@ -148,14 +247,24 @@ const MediaManager = {
         }
     },
 
-    open() {
+    open(options = {}) {
+        this.init();
+        if (!this.modal) return;
+        this.pickerMode = Boolean(options.picker);
+        this._pickerOnSelect = typeof options.onSelect === 'function' ? options.onSelect : null;
+
+        const titleEl = document.getElementById('media-manager-title');
+        if (titleEl) {
+            titleEl.textContent = options.title || (this.pickerMode ? 'Choose Image from Library' : 'Media Manager');
+        }
+
         if (typeof UI !== 'undefined' && UI.rememberFocus) UI.rememberFocus('media-manager-modal');
         this.modal.classList.remove('hidden');
         this.modal.setAttribute('aria-hidden', 'false');
         this.filterQuery = '';
-        this.sortBy = 'folder-asc';
+        this.sortBy = 'date-desc';
         if (this.filterInput) this.filterInput.value = '';
-        if (this.sortSelect) this.sortSelect.value = 'folder-asc';
+        if (this.sortSelect) this.sortSelect.value = 'date-desc';
         this.cachedGroups = null;
         this.cachedMode = null;
         this.toggleSelectionMode(false);
@@ -166,9 +275,71 @@ const MediaManager = {
         });
     },
 
+    pick({ title = 'Choose Image from Library', onSelect = null } = {}) {
+        return new Promise((resolve) => {
+            if (this._pickerResolve) {
+                const prev = this._pickerResolve;
+                this._pickerResolve = null;
+                prev(null);
+            }
+            this._pickerResolve = resolve;
+            this.open({
+                picker: true,
+                title,
+                onSelect: (val) => {
+                    if (typeof onSelect === 'function') onSelect(val);
+                    if (this._pickerResolve) {
+                        const res = this._pickerResolve;
+                        this._pickerResolve = null;
+                        res(val);
+                    }
+                    this.close();
+                }
+            });
+        });
+    },
+
+    async handleDirectUpload(file) {
+        if (!file) return;
+        if (isSandbox()) {
+            this.showToast('Sign in to upload to your cloud media library.', 'warning');
+            return;
+        }
+        try {
+            if (this.uploadBtn) this.uploadBtn.disabled = true;
+            const meta = (typeof uploadMediaWithMeta === 'function')
+                ? await uploadMediaWithMeta(file, 'library')
+                : { url: await uploadMedia(file, 'library'), deduplicated: false };
+
+            if (meta.deduplicated) {
+                this.showToast('Reused existing image from your library (0 B used)', 'info');
+            } else {
+                this.showToast('Image uploaded to your library', 'success');
+            }
+
+            if (this.pickerMode && this._pickerOnSelect) {
+                this._pickerOnSelect(meta.ref || meta.url);
+                return;
+            }
+            await this.loadData();
+        } catch (err) {
+            this.showToast(err?.message || 'Upload failed', 'error');
+        } finally {
+            if (this.uploadBtn) this.uploadBtn.disabled = false;
+        }
+    },
+
     close() {
+        if (!this.modal) return;
         this.modal.classList.add('hidden');
         this.modal.setAttribute('aria-hidden', 'true');
+        this.pickerMode = false;
+        this._pickerOnSelect = null;
+        if (this._pickerResolve) {
+            const res = this._pickerResolve;
+            this._pickerResolve = null;
+            res(null);
+        }
         if (typeof UI !== 'undefined' && UI.restoreFocus) UI.restoreFocus('media-manager-modal');
     },
 
@@ -196,10 +367,12 @@ const MediaManager = {
 
     updateUsageText(usage) {
         const mbUsed = (usage.used / (1024 * 1024)).toFixed(2);
+        const limitNum = (usage.limit || 2621440) / (1024 * 1024);
+        const mbLimit = Number.isInteger(limitNum) ? String(limitNum) : limitNum.toFixed(1);
         if (usage.isSandbox) {
             this.usageText.innerText = `Used: ${mbUsed} MB (Local)`;
         } else {
-            this.usageText.innerText = `${usage.percent}% Storage Capacity Used`;
+            this.usageText.innerText = `${mbUsed} / ${mbLimit} MB Used (${usage.percent}%)`;
         }
     },
 
@@ -337,9 +510,62 @@ const MediaManager = {
             }
         }
 
+        await this.attachMediaUsage(user, allFiles);
+        this.legacyCount = allFiles.filter(f => !f.mediaId && f.fullPath && f.fullPath.split('/').length > 2).length;
         this.cachedGroups = this.buildCloudGroups(allFiles, urlMap);
         this.cachedMode = 'cloud';
         this.renderGroupedView(this.cachedGroups, 'cloud', user.id);
+    },
+
+    async attachMediaUsage(user, allFiles) {
+        if (!Array.isArray(allFiles) || allFiles.length === 0) return;
+
+        const sources = [];
+        // 1. Scan localStorage sets/state
+        try {
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (!key || (!key.startsWith('klasskit_') && !key.startsWith('prog_'))) continue;
+                const val = localStorage.getItem(key);
+                if (val && (val.includes('kkmedia://') || val.includes('klasskit-media'))) {
+                    sources.push({ label: key.replace(/^klasskit_|^prog_|_sets_v\d+$/g, '').replace(/[_-]+/g, ' '), text: val });
+                }
+            }
+        } catch (_) {}
+
+        // 2. Scan cloud tool_sets (1 lightweight query)
+        try {
+            if (user?.id && typeof db !== 'undefined' && db) {
+                const { data, error } = await db
+                    .from('tool_sets')
+                    .select('tool_id, title, data')
+                    .eq('user_id', user.id)
+                    .limit(200);
+                if (!error && Array.isArray(data)) {
+                    for (const row of data) {
+                        const serialized = typeof row.data === 'string' ? row.data : JSON.stringify(row.data || '');
+                        if (serialized.includes('kkmedia://') || serialized.includes('klasskit-media')) {
+                            const label = `${row.tool_id || 'set'}${row.title ? `: ${row.title}` : ''}`;
+                            sources.push({ label, text: serialized });
+                        }
+                    }
+                }
+            }
+        } catch (_) {}
+
+        for (const file of allFiles) {
+            const needles = [file.fullPath];
+            if (file.mediaId) needles.push(file.mediaId);
+            const usedIn = [];
+            const seen = new Set();
+            for (const src of sources) {
+                if (needles.some(n => n && src.text.includes(n)) && !seen.has(src.label)) {
+                    seen.add(src.label);
+                    usedIn.push(src.label);
+                }
+            }
+            file.usedIn = usedIn;
+        }
     },
 
     buildCloudGroups(allFiles, urlMap) {
@@ -349,11 +575,11 @@ const MediaManager = {
             parts.shift();
             parts.pop();
             const folderPath = parts.join('/');
-            const groupKey = folderPath || 'root';
+            const groupKey = folderPath || 'library';
 
             if (!groups[groupKey]) {
-                const label = groupKey === 'root'
-                    ? 'Unsorted / Root'
+                const label = groupKey === 'library'
+                    ? 'My Media Library'
                     : groupKey.split('/').map(p => p.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')).join(' > ');
                 groups[groupKey] = { key: groupKey, label, items: [] };
             }
@@ -400,6 +626,13 @@ const MediaManager = {
                 <img class="w-full h-full object-cover relative z-10 opacity-0 transition-opacity duration-300" />
             </div>
             <div class="text-center font-bold text-xs text-ink-muted truncate w-full px-2" title="${safeName}">${safeName}</div>
+            <div class="flex items-center justify-between gap-1 px-1 text-[10px] font-bold">
+                <span class="text-ink-muted">${Math.max(1, Math.round((file.metadata?.size || 0) / 1024))} KB</span>
+                ${Array.isArray(file.usedIn) && file.usedIn.length > 0
+                    ? `<span class="px-1.5 py-0.5 rounded-md bg-blue/15 text-blue truncate max-w-[110px]" title="${this.escapeHtml(file.usedIn.join(', '))}">${file.usedIn.length} set${file.usedIn.length > 1 ? 's' : ''}</span>`
+                    : `<span class="px-1.5 py-0.5 rounded-md bg-surface-muted text-ink-muted">Unused</span>`
+                }
+            </div>
 
             <div class="media-card-actions absolute -top-3 -right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-all z-20">
                 <button class="download-btn w-10 h-10 bg-blue text-white rounded-xl border-3 border-line shadow-hard hover:bg-blue-600 transition-all flex items-center justify-center hover:scale-110 btn-chunky" title="Download Image">
@@ -435,6 +668,12 @@ const MediaManager = {
                 this.toggleSelectCard(card, 'cloud', file);
                 return;
             }
+            if (this.pickerMode && this._pickerOnSelect) {
+                e.stopPropagation();
+                const picked = file.mediaId ? `kkmedia://${file.mediaId}` : (img.src || file.fullPath);
+                this._pickerOnSelect(picked);
+                return;
+            }
             this.downloadMedia(img.src, file.name);
         };
 
@@ -443,7 +682,10 @@ const MediaManager = {
     },
 
     async deleteCloudFile(file, cardEl) {
-        const confirmed = await showConfirmModal(`Delete "${file.name}" from cloud storage? This cannot be undone.`, {
+        const usageNote = Array.isArray(file.usedIn) && file.usedIn.length > 0
+            ? ` Used in ${file.usedIn.length} set(s): ${file.usedIn.slice(0, 3).join(', ')}.`
+            : '';
+        const confirmed = await showConfirmModal(`Delete "${file.name}" from cloud storage?${usageNote} This cannot be undone.`, {
             title: 'Delete File?',
             confirmText: 'Delete',
             cancelText: 'Keep',
@@ -639,6 +881,11 @@ const MediaManager = {
             if (this.selectionMode) {
                 e.stopPropagation();
                 this.toggleSelectCard(card, 'sandbox', { dbInfo, item, uid });
+                return;
+            }
+            if (this.pickerMode && this._pickerOnSelect) {
+                e.stopPropagation();
+                this._pickerOnSelect(srcUrl);
                 return;
             }
             this.downloadMedia(srcUrl, `${item.key}.png`);
@@ -880,15 +1127,18 @@ const MediaManager = {
         });
 
         try {
-            const CHUNK_SIZE = 100;
-            for (let i = 0; i < toDelete.length; i += CHUNK_SIZE) {
-                const chunk = toDelete.slice(i, i + CHUNK_SIZE);
-                const { error } = await db.storage.from('klasskit-media').remove(chunk);
-                if (error) throw error;
-            }
-
-            if (typeof _invalidateSignedUrlCache === 'function') {
-                toDelete.forEach(path => _invalidateSignedUrlCache(path));
+            if (typeof deleteMediaFiles === 'function') {
+                await deleteMediaFiles(toDelete);
+            } else {
+                const CHUNK_SIZE = 100;
+                for (let i = 0; i < toDelete.length; i += CHUNK_SIZE) {
+                    const chunk = toDelete.slice(i, i + CHUNK_SIZE);
+                    const { error } = await db.storage.from('klasskit-media').remove(chunk);
+                    if (error) throw error;
+                }
+                if (typeof _invalidateSignedUrlCache === 'function') {
+                    toDelete.forEach(path => _invalidateSignedUrlCache(path));
+                }
             }
 
             toDelete.forEach(path => this.removeItemFromCache(path));
@@ -1038,8 +1288,12 @@ const MediaManager = {
             result = result.map(g => {
                 const labelMatch = g.label.toLowerCase().includes(query) || g.key.toLowerCase().includes(query);
                 const matchedItems = g.items.filter(entry => {
-                    const name = entry.file?.name || entry.sandboxItem?.key || '';
-                    return name.toLowerCase().includes(query);
+                    const name = (entry.file?.name || entry.sandboxItem?.key || '').toLowerCase();
+                    if (query === 'unused') {
+                        return Array.isArray(entry.file?.usedIn) && entry.file.usedIn.length === 0;
+                    }
+                    const usageMatch = Array.isArray(entry.file?.usedIn) && entry.file.usedIn.some(u => u.toLowerCase().includes(query));
+                    return name.includes(query) || usageMatch;
                 });
                 if (labelMatch) return g;
                 if (matchedItems.length > 0) return { ...g, items: matchedItems };
@@ -1142,6 +1396,40 @@ const MediaManager = {
             this.grid.appendChild(section);
         }
 
+        if (mode === 'cloud' && this.legacyCount > 0 && typeof migrateLegacyMedia === 'function') {
+            const banner = document.createElement('div');
+            banner.className = 'order-first bg-orange/15 border-3 border-line rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-hard-sm';
+            banner.innerHTML = `
+                <div class="min-w-0">
+                    <p class="font-heading font-black text-sm uppercase text-ink">${this.legacyCount} Legacy Folder Image${this.legacyCount > 1 ? 's' : ''} Found</p>
+                    <p class="text-xs font-bold text-ink-muted">Flatten into your ID-based library &amp; deduplicate duplicates to free quota. Existing saved sets will keep working.</p>
+                </div>
+                <button type="button" id="media-migrate-legacy-btn" class="px-4 py-2 rounded-xl bg-orange text-slate-900 border-3 border-line shadow-hard-sm font-heading font-bold text-xs uppercase hover:brightness-105 transition-all cursor-pointer shrink-0">
+                    Migrate to Flat Library
+                </button>
+            `;
+            const btn = banner.querySelector('#media-migrate-legacy-btn');
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                try {
+                    const res = await migrateLegacyMedia({
+                        onProgress: ({ current, total }) => {
+                            btn.textContent = `Migrating ${current}/${total}...`;
+                        }
+                    });
+                    const freedKb = Math.round((res.freedBytes || 0) / 1024);
+                    this.showToast(`Migrated ${res.migrated}, deduplicated ${res.deduplicated}${freedKb ? ` (freed ${freedKb} KB)` : ''}`, 'success');
+                    await this.loadData();
+                    if (typeof StorageManager !== 'undefined') await StorageManager.update();
+                } catch (err) {
+                    this.showToast(err?.message || 'Legacy migration failed', 'error');
+                    btn.disabled = false;
+                    btn.textContent = 'Migrate to Flat Library';
+                }
+            });
+            this.grid.prepend(banner);
+        }
+
         if (window.lucide) lucide.createIcons({ root: this.grid });
 
         // Re-apply selection mode if active (e.g., after filter/sort)
@@ -1235,11 +1523,19 @@ const MediaManager = {
     }
 };
 
-// Initialize when DOM is ready
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
+if (typeof window !== 'undefined') {
+    window.MediaManager = MediaManager;
+}
+
+// Initialize on pages that already embed #media-manager-modal (e.g. hub.html);
+// app pages inject and initialize lazily when open() or pick() is called.
+const _bootMediaManagerIfPresent = () => {
+    if (document.getElementById('media-manager-modal')) {
         MediaManager.init();
-    });
+    }
+};
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', _bootMediaManagerIfPresent);
 } else {
-    MediaManager.init();
+    _bootMediaManagerIfPresent();
 }
