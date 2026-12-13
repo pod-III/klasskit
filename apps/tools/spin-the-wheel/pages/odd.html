@@ -1,1437 +1,296 @@
 <!doctype html>
-<html lang="en" class="light">
-    <head>
-    <!-- Supabase Auth -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <meta charset="UTF-8" />
-        <meta
-            name="viewport"
-            content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-        />
-        <title>Spin Odds - KlassKit</title>
-    <link rel="icon" type="image/x-icon" href="../../../../media/icon.ico" />
-    <link rel="icon" type="image/webp" href="../../../../media/icon.webp" />
-
-        <!-- External Libraries -->
-        <script src="https://unpkg.com/lucide@1.16.0"></script>
-        <link rel="stylesheet" href="../../../../css/tailwind.generated.css" />
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-        <script src="../../../../components/input-modal.js"></script>
-        <script src="../../../../components/sets-library.js"></script>
-
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-            href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&family=JetBrains+Mono:wght@500;700&display=swap"
-            rel="stylesheet"
-        />
-
-        <!-- Theme Configuration -->
-
-        <style>
-            * {
-                box-sizing: border-box;
-            }
-
-            html,
-            body {
-                margin: 0;
-                padding: 0;
-                height: 100vh;
-                width: 100vw;
-                overflow: hidden;
-            }
-
-            body {
-                font-family: "Nunito", sans-serif;
-                background-color: #f8fafc;
-                background-image:
-                    linear-gradient(#e2e8f0 1.5px, transparent 1.5px),
-                    linear-gradient(90deg, #e2e8f0 1.5px, transparent 1.5px);
-                background-size: 30px 30px;
-                color: #1e293b;
-                user-select: none;
-                -webkit-tap-highlight-color: transparent;
-                transition:
-                    background-color 0.3s,
-                    color 0.3s;
-            }
-
-            html.dark body {
-                background-color: #020617;
-                background-image:
-                    linear-gradient(#0f172a 1.5px, transparent 1.5px),
-                    linear-gradient(90deg, #0f172a 1.5px, transparent 1.5px);
-                color: #e2e8f0;
-            }
-
-            .glass-panel {
-                background: rgba(255, 255, 255, 0.85);
-                backdrop-filter: blur(24px);
-                -webkit-backdrop-filter: blur(24px);
-            }
-
-            html.dark .glass-panel {
-                background: rgba(15, 23, 42, 0.8);
-                border-color: rgba(255, 255, 255, 0.1);
-            }
-
-            button:focus-visible,
-            input:focus-visible,
-            textarea:focus-visible,
-            select:focus-visible {
-                outline: 3px solid #1ea7fd;
-                outline-offset: 2px;
-            }
-
-            .console-frame {
-                background: rgba(255, 255, 255, 0.78);
-                backdrop-filter: blur(16px);
-                -webkit-backdrop-filter: blur(16px);
-                border: 3px solid #0f172a;
-                border-radius: 1.5rem;
-                box-shadow: 6px 6px 0px #0f172a;
-                overflow: hidden;
-                transition: all 0.3s ease;
-            }
-
-            html.dark .console-frame {
-                background: rgba(15, 23, 42, 0.85);
-                border-color: #475569;
-                box-shadow: 6px 6px 0px #000000;
-            }
-
-            :where(.btn-chunky) {
-                transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.15s ease;
-                transform: translateY(0);
-                position: relative;
-                border: 3px solid #0f172a;
-                box-shadow: 0 4px 0 #0f172a;
-            }
-
-            .btn-chunky {
-                font-family: "Fredoka", sans-serif;
-                font-weight: 700;
-                text-transform: uppercase;
-                letter-spacing: 0.05em;
-            }
-
-            html:where(.dark) :where(.btn-chunky) {
-                border-color: #475569;
-                box-shadow: 0 4px 0 #000000;
-                background-color: rgba(30, 41, 59, 0.85);
-                color: #e2e8f0;
-            }
-
-            .btn-chunky:hover:not(:disabled) {
-                transform: translateY(-2px);
-                box-shadow: 0 6px 0 #0f172a;
-                filter: brightness(104%);
-            }
-
-            html.dark .btn-chunky:hover:not(:disabled) {
-                box-shadow: 0 6px 0 #000000;
-            }
-
-            .btn-chunky:active:not(:disabled) {
-                transform: translateY(4px);
-                box-shadow: 0 0 0 #0f172a !important;
-            }
-
-            html.dark .btn-chunky:active:not(:disabled) {
-                box-shadow: 0 0 0 #000000 !important;
-            }
-
-            .btn-chunky:disabled {
-                opacity: 0.5;
-                cursor: not-allowed;
-                transform: translateY(2px);
-                box-shadow: 0 0 0 rgba(51, 65, 85, 0.15);
-                filter: grayscale(100%);
-            }
-
-            .custom-scrollbar::-webkit-scrollbar {
-                width: 8px;
-                height: 8px;
-            }
-
-            .custom-scrollbar::-webkit-scrollbar-track {
-                background: transparent;
-            }
-
-            .custom-scrollbar::-webkit-scrollbar-thumb {
-                background: rgba(203, 213, 225, 0.6);
-                border-radius: 10px;
-                border: 2px solid transparent;
-                background-clip: content-box;
-            }
-
-            html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
-                background: rgba(255, 255, 255, 0.2);
-            }
-
-            input[type="range"] {
-                -webkit-appearance: none;
-                appearance: none;
-                background: transparent;
-            }
-
-            input[type="range"]::-webkit-slider-thumb {
-                -webkit-appearance: none;
-                height: 24px;
-                width: 24px;
-                border-radius: 50%;
-                background: white;
-                border: 2px solid #1ea7fd;
-                margin-top: -8px;
-                cursor: pointer;
-                box-shadow: 2px 2px 0px rgba(51, 65, 85, 0.15);
-                transition: transform 0.1s;
-            }
-
-            html.dark input[type="range"]::-webkit-slider-thumb {
-                background: #0f172a;
-                border-color: #1ea7fd;
-                box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.4);
-            }
-
-            input[type="range"]::-webkit-slider-thumb:hover {
-                transform: scale(1.1);
-            }
-
-            input[type="range"]::-webkit-slider-runnable-track {
-                width: 100%;
-                height: 8px;
-                background: rgba(203, 213, 225, 0.6);
-                border: 1px solid rgba(203, 213, 225, 0.8);
-                border-radius: 99px;
-            }
-
-            html.dark input[type="range"]::-webkit-slider-runnable-track {
-                background: rgba(30, 41, 59, 0.8);
-                border-color: rgba(255, 255, 255, 0.1);
-            }
-
-            /* Wheel Styles */
-            .wheel-container {
-                position: relative;
-                display: flex;
-                justify-content: center;
-                align-items: center;
-            }
-
-            #wheelCanvas {
-                border-radius: 50%;
-                box-shadow: 8px 8px 0px rgba(51, 65, 85, 0.2);
-                transition: transform 0.1s;
-            }
-
-            html.dark #wheelCanvas {
-                box-shadow: 8px 8px 0px rgba(0, 0, 0, 0.5);
-            }
-
-            .wheel-pointer {
-                width: 0;
-                height: 0;
-                border-left: 16px solid transparent;
-                border-right: 16px solid transparent;
-                border-top: 32px solid #0f172a;
-                position: absolute;
-                top: 8px;
-                left: 50%;
-                transform: translateX(-50%);
-                z-index: 20;
-                filter: drop-shadow(0px 2px 0px rgba(255, 255, 255, 0.5));
-            }
-
-            html.dark .wheel-pointer {
-                border-top-color: #e2e8f0;
-                filter: drop-shadow(0px 2px 0px rgba(0, 0, 0, 0.5));
-            }
-
-            /* Weight Input */
-            .weight-input {
-                -moz-appearance: textfield;
-                appearance: textfield;
-                text-align: center;
-                width: 48px;
-                padding: 4px;
-                border-radius: 6px;
-                border: 1px solid rgba(203, 213, 225, 0.6);
-                background: rgba(255, 255, 255, 0.5);
-                font-family: "JetBrains Mono", monospace;
-                font-weight: 700;
-                font-size: 12px;
-            }
-
-            html.dark .weight-input {
-                background: rgba(30, 41, 59, 0.5);
-                border-color: rgba(255, 255, 255, 0.1);
-                color: #e2e8f0;
-            }
-
-            .weight-input:focus {
-                outline: none;
-                border-color: #1ea7fd;
-                background: rgba(41, 121, 255, 0.1);
-            }
-
-            .weight-input::-webkit-outer-spin-button,
-            .weight-input::-webkit-inner-spin-button {
-                -webkit-appearance: none;
-                margin: 0;
-            }
-
-            /* Odds Bar */
-            .odds-bar {
-                height: 4px;
-                border-radius: 2px;
-                background: rgba(203, 213, 225, 0.3);
-                overflow: hidden;
-            }
-
-            .odds-fill {
-                height: 100%;
-                border-radius: 2px;
-                transition: width 0.3s ease;
-            }
-
-            /* Deck/Set Selector */
-            .set-item {
-                transition: all 0.2s ease;
-            }
-
-            .set-item:hover {
-                background: rgba(41, 121, 255, 0.1);
-            }
-
-            .set-item.active {
-                background: rgba(41, 121, 255, 0.15);
-                border-color: #1ea7fd;
-            }
-
-            html.dark .set-item.active {
-                background: rgba(124, 77, 255, 0.15);
-                border-color: #7c4dff;
-            }
-
-            /* Winner Modal */
-            .winner-modal {
-                background: rgba(15, 23, 42, 0.7);
-                backdrop-filter: blur(8px);
-                transition: opacity 0.3s;
-            }
-
-            .winner-card {
-                background: #ffffff;
-                border: 2px solid #0f172a;
-                box-shadow: 12px 12px 0px rgba(0, 230, 118, 0.3);
-                transform: scale(0.9);
-                opacity: 0;
-                transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            }
-
-            html.dark .winner-card {
-                background: rgba(15, 23, 42, 0.95);
-                border-color: rgba(255, 255, 255, 0.2);
-            }
-
-            .winner-modal.active .winner-card {
-                transform: scale(1);
-                opacity: 1;
-            }
-
-            .winner-name {
-                background: linear-gradient(
-                    135deg,
-                    #ff4785 0%,
-                    #ff7e33 50%,
-                    #00d063 100%
-                );
-                -webkit-background-clip: text;
-                -webkit-text-fill-color: transparent;
-                background-clip: text;
-            }
-
-            /* Toggle Switch */
-            .switch {
-                position: relative;
-                display: inline-block;
-                width: 48px;
-                height: 24px;
-            }
-
-            .switch input {
-                opacity: 0;
-                width: 0;
-                height: 0;
-            }
-
-            .slider {
-                position: absolute;
-                cursor: pointer;
-                top: 0;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                background-color: rgba(203, 213, 225, 0.6);
-                border: 1px solid rgba(203, 213, 225, 0.8);
-                transition: 0.3s;
-                border-radius: 34px;
-            }
-
-            html.dark .slider {
-                background-color: rgba(30, 41, 59, 0.8);
-                border-color: rgba(255, 255, 255, 0.1);
-            }
-
-            .slider:before {
-                position: absolute;
-                content: "";
-                height: 16px;
-                width: 16px;
-                left: 3px;
-                bottom: 3px;
-                background-color: white;
-                box-shadow: 2px 2px 0px rgba(51, 65, 85, 0.15);
-                transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-                border-radius: 50%;
-            }
-
-            html.dark .slider:before {
-                background-color: #94a3b8;
-                box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.4);
-            }
-
-            input:checked + .slider {
-                background-color: rgba(0, 230, 118, 0.3);
-                border-color: #00d063;
-            }
-
-            html.dark input:checked + .slider {
-                background-color: rgba(0, 230, 118, 0.2);
-                border-color: #00d063;
-            }
-
-            input:checked + .slider:before {
-                transform: translateX(24px);
-                background-color: #00d063;
-            }
-
-            /* Panel animations */
-            #controls, #config-panel {
-                transition:
-                    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-                    width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            }
-            #controls.collapsed { transform: translateX(-100%); width: 0; min-width: 0; padding: 0; margin: 0; border: none; overflow: hidden; }
-            #config-panel.collapsed { transform: translateX(100%); width: 0; min-width: 0; padding: 0; margin: 0; border: none; overflow: hidden; }
-
-            @media (max-width: 768px) {
-                #controls { position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; transform: translateX(-100%); }
-                #controls.mobile-open { transform: translateX(0); }
-                #controls.collapsed { transform: translateX(-100%); width: 85%; min-width: 300px; }
-                #config-panel { position: fixed; top: 0; right: 0; height: 100vh; z-index: 100; transform: translateX(100%); }
-                #config-panel.mobile-open { transform: translateX(0); }
-                #config-panel.collapsed { transform: translateX(100%); width: 85%; min-width: 300px; }
-            }
-
-            /* Loading toast */
-            .loading-toast {
-                position: fixed;
-                top: 50%;
-                left: 50%;
-                transform: translate(-50%, -50%);
-                z-index: 10000;
-                pointer-events: none;
-            }
-
-            .loading-toast-inner {
-                background: rgba(15, 23, 42, 0.9);
-                backdrop-filter: blur(8px);
-                border-radius: 1rem;
-                padding: 1.5rem 2rem;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                gap: 0.75rem;
-                color: white;
-                opacity: 0;
-                transform: scale(0.9);
-                transition: all 0.3s ease;
-            }
-
-            .loading-toast.visible .loading-toast-inner {
-                opacity: 1;
-                transform: scale(1);
-            }
-
-            .spinner {
-                width: 40px;
-                height: 40px;
-                border: 4px solid rgba(255, 255, 255, 0.3);
-                border-top-color: #00d063;
-                border-radius: 50%;
-                animation: spin 1s linear infinite;
-            }
-
-            @keyframes spin {
-                to {
-                    transform: rotate(360deg);
-                }
-            }
-        </style>
-      <script defer src="/js/analytics.js"></script>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weighted Odds — Classroom Tool | KlassKit</title>
+  <link rel="icon" type="image/x-icon" href="../../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../../media/icon.webp" />
+
+  <script src="../../../../js/theme-init.js" data-migrate-theme="theme_spin-the-wheel"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../../../../css/tailwind.generated.css" />
+  <link rel="stylesheet" href="../../../../css/base.css" />
+  <link rel="stylesheet" href="../../../../css/components.css" />
+  <link rel="stylesheet" href="../shared.css" />
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script defer src="../../../../components/input-modal.js"></script>
+  <script defer src="../../../../components/sets-library.js"></script>
+  <script defer src="../../../../components/bulk-import-modal.js"></script>
+  <script defer src="../../../../components/media-input.js"></script>
+  <script defer src="../shared.js"></script>
+  <script defer src="../js/odd.js"></script>
+  <script defer src="/js/analytics.js"></script>
 </head>
-    <body class="h-screen w-screen overflow-hidden">
-        <div
-            id="toast-container"
-            class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none"
-        ></div>
 
-        <!-- Loading Toast -->
-        <div id="loading-toast" class="loading-toast">
-            <div class="loading-toast-inner">
-                <div class="spinner"></div>
-                <span class="font-heading font-bold text-lg">Spinning...</span>
+<body class="ss-app-body">
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[300] flex flex-col gap-2 pointer-events-none"></div>
+
+  <div class="ss-console">
+    <!-- LEFT PANEL -->
+    <aside id="controls" class="ss-sidebar ss-sidebar-left">
+      <header class="ss-panel-header p-3.5 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <a href="../index.html" class="ss-icon-btn w-9 h-9 shrink-0" title="Back to Mode Hub" aria-label="Back to Mode Hub">
+            <i data-lucide="home" class="w-4 h-4"></i>
+          </a>
+          <div class="min-w-0">
+            <h1 class="text-lg font-heading font-bold text-ink tracking-wide leading-none truncate">
+              SPIN<span class="text-orange-ink">ODDS</span>
+            </h1>
+            <p class="text-[10px] font-black uppercase tracking-widest text-ink-muted mt-0.5 truncate">Weighted Picker</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="theme-toggle-btn" type="button" class="ss-icon-btn w-9 h-9" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+            <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+            <i data-lucide="sun" class="w-4 h-4 block dark:hidden"></i>
+          </button>
+          <button type="button" onclick="toggleLeftPanel(false)" class="ss-icon-btn w-9 h-9 md:hidden" aria-label="Close Left Panel">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Pinned Student View Trigger -->
+      <div class="px-3.5 pt-3 pb-1 shrink-0">
+        <button id="btn-open-player" type="button"
+          class="btn-chunky w-full py-2.5 rounded-xl bg-green text-on-green text-xs tracking-widest flex items-center justify-center gap-2">
+          <i data-lucide="monitor" class="w-4 h-4"></i>
+          <span>OPEN STUDENT VIEW</span>
+        </button>
+      </div>
+
+      <div class="flex-1 p-3.5 overflow-y-auto custom-scrollbar space-y-3">
+        <div id="sets-library-slot"></div>
+
+        <!-- Primary Spin CTA -->
+        <button id="spin-btn" type="button" onclick="spin()"
+          class="btn-chunky w-full bg-orange text-on-orange py-4 rounded-2xl text-base tracking-widest flex items-center justify-center gap-2.5">
+          <i data-lucide="dices" class="w-5 h-5"></i>
+          <span>SPIN ODDS</span>
+        </button>
+
+        <!-- Spin & Fairness Settings -->
+        <div class="ss-section p-3 space-y-3">
+          <div class="text-[11px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-2 border-b border-line-muted pb-2">
+            <i data-lucide="settings" class="w-3.5 h-3.5 text-orange-ink"></i>
+            <span>Settings</span>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-ink">Duration</span>
+              <span id="duration-display" class="text-xs font-mono font-bold text-blue-ink bg-card border border-line-muted px-2 py-0.5 rounded-md">5s</span>
             </div>
+            <input type="range" id="duration-slider" min="2" max="10" step="0.5" value="5" oninput="updateDuration(this.value)" class="ss-range" aria-label="Spin Duration" />
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-ink">Sound FX (M)</span>
+            <label class="ss-switch">
+              <input type="checkbox" id="sound-toggle" checked onchange="toggleMute()" />
+              <span class="ss-switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-ink">Show % on Wheel</span>
+            <label class="ss-switch">
+              <input type="checkbox" id="show-pct-toggle" checked />
+              <span class="ss-switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-ink" title="Automatically halves the winner's weight after each spin">Fairness (Halve Winner)</span>
+            <label class="ss-switch">
+              <input type="checkbox" id="fairness-toggle" />
+              <span class="ss-switch-slider"></span>
+            </label>
+          </div>
         </div>
 
-        <div
-            class="console-frame w-full h-full relative flex z-10 rounded-none md:rounded-2xl"
-        >
-            <!-- LEFT PANEL: LIBRARY + SPIN + SETTINGS -->
-            <aside id="controls"
-                class="w-72 glass-panel border-r-[1px] border-slate-300 dark:border-white/10 flex flex-col z-50 h-full shrink-0">
-                <!-- Header -->
-                <div
-                    class="p-4 border-b-[1px] border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center shrink-0">
-                    <div class="flex items-center gap-3 flex-1 min-w-0">
-                        <a href="../index.html"
-                            class="p-2 bg-white dark:bg-slate-700 border-[1px] border-slate-300 dark:border-white/10 rounded-lg text-slate-400 hover:text-blue transition-colors shadow-sm"
-                            title="Back to Home">
-                            <i data-lucide="home" class="w-4 h-4"></i>
-                        </a>
-                        <div class="flex-1 min-w-0">
-                            <h1
-                                class="text-xl font-heading text-dark dark:text-slate-100 tracking-wide leading-none truncate">
-                                SPIN<span class="text-pink">ODDS</span>
-                            </h1>
-                        </div>
-                    </div>
-                    <button onclick="toggleTheme()"
-                        class="p-2 bg-white dark:bg-slate-700 border-[1px] border-slate-300 dark:border-white/10 rounded-lg text-slate-400 hover:text-blue transition-colors shadow-sm">
-                        <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
-                        <i data-lucide="sun" class="w-4 h-4 block dark:hidden"></i>
-                    </button>
-                </div>
-
-                <!-- Content -->
-                <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-transparent relative">
-                    <!-- SETS LIBRARY -->
-                    <div id="sets-library-slot"></div>
-
-                    <!-- SPIN BUTTON -->
-                    <button id="spin-btn" onclick="spin()"
-                        class="w-full btn-chunky bg-gradient-to-r from-pink to-orange text-white dark:text-white py-5 rounded-xl text-lg tracking-widest flex items-center justify-center gap-3 hover:brightness-110 shadow-neo-lg disabled:opacity-50 disabled:grayscale animate-pop-in">
-                        <i data-lucide="dices" class="w-6 h-6"></i>
-                        SPIN
-                    </button>
-
-                    <!-- SETTINGS -->
-                    <div class="p-3 bg-slate-50/50 dark:bg-slate-800/50 border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-sm space-y-3">
-                        <div class="flex justify-between items-center border-b-[1px] border-slate-200 dark:border-white/10 pb-2">
-                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                <i data-lucide="settings" class="w-3.5 h-3.5 text-orange"></i>
-                                Spin Settings
-                            </label>
-                        </div>
-
-                        <div class="space-y-1">
-                            <div class="flex justify-between">
-                                <span class="text-[10px] font-black uppercase tracking-tight text-dark dark:text-slate-200">Duration</span>
-                                <span id="duration-display" class="text-[10px] font-mono font-bold text-blue bg-blue/10 px-2 py-0.5 rounded">5s</span>
-                            </div>
-                            <input type="range" id="duration-slider" min="2" max="10" step="0.5" value="5" oninput="updateDuration(this.value)" class="w-full accent-blue h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer" />
-                        </div>
-
-                        <div class="flex items-center justify-between">
-                            <span class="text-[10px] font-black uppercase tracking-tight text-dark dark:text-slate-200">Sound FX</span>
-                            <label class="switch">
-                                <input type="checkbox" id="sound-toggle" checked onchange="toggleMute()" />
-                                <span class="slider"></span>
-                            </label>
-                        </div>
-                    </div>
-
-                </div>
-
-                <!-- Footer -->
-                <div class="p-3 border-t-[1px] border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center shrink-0">
-                    <div class="flex items-center gap-2">
-                        <button onclick="clearAll()"
-                            class="p-2 bg-white dark:bg-slate-700 border-[1px] border-slate-300 dark:border-white/10 rounded-lg text-slate-400 hover:text-pink transition-colors shadow-sm" title="Clear All">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
-                        <button onclick="resetWeights()"
-                            class="p-2 bg-white dark:bg-slate-700 border-[1px] border-slate-300 dark:border-white/10 rounded-lg text-slate-400 hover:text-blue transition-colors shadow-sm" title="Reset Weights">
-                            <i data-lucide="refresh-ccw" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                    <div class="font-heading font-black text-slate-400 text-[10px] uppercase tracking-wider">
-                        WEIGHT: <span id="total-weight" class="text-blue">0</span>
-                    </div>
-                </div>
-            </aside>
-
-            <!-- RIGHT PANEL: ITEMS & ODDS -->
-            <aside id="config-panel"
-                class="w-80 glass-panel border-l-[1px] border-slate-300 dark:border-white/10 flex flex-col z-50 h-full shrink-0 order-last">
-                <div class="p-4 border-b-[1px] border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/50 flex items-center justify-between shrink-0">
-                    <h2 class="text-sm font-heading font-bold text-dark dark:text-slate-100 tracking-wide">ITEMS & <span class="text-purple">ODDS</span></h2>
-                    <button onclick="toggleRightPanel()" class="md:hidden p-2 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-                <div class="flex-1 p-4 overflow-y-auto custom-scrollbar bg-transparent space-y-3">
-                    <div class="p-3 bg-slate-50/50 dark:bg-slate-800/50 border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-sm space-y-2">
-                        <div class="flex justify-between items-center border-b-[1px] border-slate-200 dark:border-white/10 pb-2">
-                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                <i data-lucide="users" class="w-4 h-4 text-purple"></i> Items & Odds
-                            </label>
-                            <button onclick="toggleBatch()" class="text-[10px] text-blue font-bold hover:underline uppercase">Batch Edit</button>
-                        </div>
-                        <button onclick="document.getElementById('img-upload-odd').click()"
-                            class="btn-chunky w-full bg-blue text-white py-2.5 rounded-xl text-xs flex items-center justify-center gap-2">
-                            <i data-lucide="image-plus" class="w-4 h-4"></i> ADD IMAGE(S)
-                        </button>
-                        <input type="file" id="img-upload-odd" accept="image/*" multiple class="hidden" onchange="addImagePlayers(this)" />
-                        <div class="flex gap-2">
-                            <input type="text" id="player-input" placeholder="Add item..."
-                                class="flex-1 border-[1px] border-slate-300 dark:border-white/10 rounded-lg px-3 py-2 font-bold text-dark dark:text-slate-200 text-sm bg-white/50 dark:bg-slate-900/50 focus:outline-none focus:border-blue focus:ring-1 focus:ring-blue"
-                                onkeydown="if (event.key === 'Enter') addPlayer();" />
-                            <button onclick="addPlayer()" class="btn-chunky bg-green text-dark px-3 rounded-lg">
-                                <i data-lucide="plus" class="w-4 h-4"></i>
-                            </button>
-                        </div>
-                        <div id="batch-container" class="hidden animate-slide-down">
-                            <textarea id="batch-input" rows="3"
-                                class="w-full p-2 bg-white/50 dark:bg-slate-900/50 text-dark dark:text-slate-200 font-mono text-xs border-[1px] border-slate-300 dark:border-white/10 rounded-lg resize-none mb-2"
-                                placeholder="Item, weight (one per line)...&#10;e.g. Alice, 3"></textarea>
-                            <button onclick="saveBatch()" class="w-full btn-chunky bg-dark text-white py-2 rounded-lg text-xs">Update List</button>
-                        </div>
-                        <div id="player-list" class="space-y-2 max-h-[calc(100vh-380px)] overflow-y-auto custom-scrollbar pt-1 pr-1">
-                            <!-- Populated by JS -->
-                        </div>
-                    </div>
-                </div>
-            </aside>
-
-            <!-- MAIN WHEEL AREA -->
-            <main
-                id="main-area"
-                class="flex-1 relative h-full bg-slate-50/50 dark:bg-slate-900/50 flex flex-col overflow-hidden transition-colors duration-300"
-            >
-                <button id="left-toggle-btn" onclick="toggleLeftPanel()" title="Toggle Library panel"
-                    class="absolute top-4 left-4 z-30 p-2 glass-panel border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-neo-sm hover:translate-y-[-2px] transition-transform text-slate-500 hover:text-dark dark:hover:text-slate-200">
-                    <i data-lucide="panel-left-close" class="w-5 h-5" id="left-toggle-icon"></i>
-                </button>
-                <button id="right-toggle-btn" onclick="toggleRightPanel()" title="Toggle Items panel"
-                    class="absolute top-4 right-4 z-30 p-2 glass-panel border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-neo-sm hover:translate-y-[-2px] transition-transform text-slate-500 hover:text-dark dark:hover:text-slate-200">
-                    <i data-lucide="panel-right-close" class="w-5 h-5" id="right-toggle-icon"></i>
-                </button>
-
-                <!-- Wheel -->
-                <div class="flex-1 flex items-center justify-center p-4 md:p-8">
-                    <div
-                        class="wheel-container w-full max-w-[500px] aspect-square relative"
-                    >
-                        <div class="wheel-pointer"></div>
-                        <canvas
-                            id="wheel-canvas"
-                            width="800"
-                            height="800"
-                            class="w-full h-full"
-                        ></canvas>
-                        <div
-                            class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-14 h-14 bg-white dark:bg-slate-800 border-[1px] border-slate-300 dark:border-white/10 rounded-full shadow-neo flex items-center justify-center z-10"
-                        >
-                            <i
-                                data-lucide="star"
-                                class="w-6 h-6 text-orange fill-orange"
-                            ></i>
-                        </div>
-                    </div>
-                </div>
-            </main>
+        <!-- Quick Presets -->
+        <div class="ss-section p-3 space-y-2">
+          <div class="text-[11px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-green-ink"></i>
+            <span>Quick Presets</span>
+          </div>
+          <div class="grid grid-cols-1 gap-1.5">
+            <button type="button" onclick="applyOddPreset('rewards')" class="ss-seg-btn px-2.5 py-1.5 text-xs text-left">Classroom Rewards (6)</button>
+            <button type="button" onclick="applyOddPreset('roster')" class="ss-seg-btn px-2.5 py-1.5 text-xs text-left">Class Roster Equal (12)</button>
+            <button type="button" onclick="applyOddPreset('verbs')" class="ss-seg-btn px-2.5 py-1.5 text-xs text-left">Action Verbs (12)</button>
+          </div>
         </div>
 
-        <!-- Winner Modal -->
-        <div
-            id="winner-modal"
-            class="winner-modal fixed inset-0 z-50 hidden flex items-center justify-center p-4"
-        >
-            <div
-                class="winner-card w-full max-w-md p-6 md:p-8 rounded-3xl text-center relative"
-            >
-                <button
-                    onclick="closeWinnerModal()"
-                    class="absolute top-4 right-4 text-slate-400 hover:text-dark dark:hover:text-slate-200"
-                >
-                    <i data-lucide="x" class="w-6 h-6"></i>
-                </button>
+        <!-- Recent History -->
+        <div class="ss-section p-3">
+          <div class="flex justify-between items-center border-b border-line-muted pb-2 mb-2">
+            <span class="text-[11px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-1.5">
+              <i data-lucide="history" class="w-3.5 h-3.5 text-blue-ink"></i>
+              <span>Recent Rolls</span>
+            </span>
+            <button type="button" onclick="clearOddHistory()" class="text-[11px] font-bold text-pink-ink hover:underline">Clear</button>
+          </div>
+          <div id="odd-history-list" class="space-y-1.5 max-h-36 overflow-y-auto custom-scrollbar"></div>
+        </div>
+      </div>
 
-                <div class="mb-6 flex justify-center">
-                    <div
-                        class="w-20 h-20 bg-green/10 rounded-full flex items-center justify-center border-4 border-green text-green animate-bounce"
-                    >
-                        <i data-lucide="trophy" class="w-10 h-10"></i>
-                    </div>
-                </div>
+      <footer class="ss-panel-footer p-3 flex justify-between items-center shrink-0">
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="clearAll()" class="ss-icon-btn w-9 h-9 text-pink-ink" title="Clear All">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-equalize" type="button" onclick="resetWeights()" class="ss-icon-btn w-9 h-9 text-blue-ink" title="Equalize Weights (All = 1)">
+            <i data-lucide="scale" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-randomize" type="button" onclick="randomizeWeights()" class="ss-icon-btn w-9 h-9 text-orange-ink" title="Randomize Weights">
+            <i data-lucide="shuffle" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="font-heading font-bold text-ink-muted text-xs uppercase tracking-wider">
+          WEIGHT: <span id="total-weight" class="text-blue-ink font-mono">0</span>
+        </div>
+      </footer>
+    </aside>
 
-                <h2
-                    class="text-xs font-black text-slate-400 uppercase tracking-widest mb-2"
-                >
-                    The Chosen One
-                </h2>
-                <h1
-                    id="winner-name"
-                    class="winner-name text-4xl md:text-5xl font-heading font-bold mb-2 break-words leading-tight"
-                >
-                    Name
-                </h1>
-                <p
-                    id="winner-odds"
-                    class="text-sm text-slate-500 dark:text-slate-400 font-bold mb-6"
-                >
-                    0% chance
-                </p>
+    <!-- RIGHT PANEL: ITEMS & WEIGHTS -->
+    <aside id="config-panel" class="ss-sidebar ss-sidebar-right">
+      <header class="ss-panel-header p-3.5 flex items-center justify-between shrink-0">
+        <h2 class="text-sm font-heading font-bold text-ink tracking-wide uppercase">
+          Items &amp; <span class="text-pink-ink">Odds</span>
+        </h2>
+        <button type="button" onclick="toggleRightPanel(false)" class="ss-icon-btn w-8 h-8 md:hidden" aria-label="Close Items Panel">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </header>
 
-                <div class="flex gap-3">
-                    <button
-                        onclick="removeWinner()"
-                        class="flex-1 btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-slate-200 border-[1px] border-slate-300 dark:border-white/10 py-3 rounded-xl font-bold flex items-center justify-center gap-2 hover:text-pink hover:border-pink"
-                    >
-                        <i data-lucide="user-x" class="w-4 h-4"></i> Remove
-                    </button>
-                    <button
-                        onclick="closeWinnerModal()"
-                        class="flex-1 btn-chunky bg-blue text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2"
-                    >
-                        <i data-lucide="check" class="w-4 h-4"></i> Keep
-                    </button>
-                </div>
-            </div>
+      <div class="flex-1 p-3.5 overflow-y-auto custom-scrollbar flex flex-col gap-3">
+        <!-- Bulk & Images -->
+        <div class="grid grid-cols-2 gap-1.5 shrink-0">
+          <button id="btn-bulk-import" type="button" class="btn-chunky bg-orange text-on-orange py-2 px-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+            <span>Bulk Import</span>
+          </button>
+          <button type="button" onclick="document.getElementById('img-upload-odd').click()"
+            class="btn-chunky bg-blue text-on-blue py-2 px-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
+            <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+            <span>Add Images</span>
+          </button>
+          <input type="file" id="img-upload-odd" accept="image/*" multiple class="hidden" onchange="addImagePlayers(this)" />
         </div>
 
-        <script>
-        // Universal Slides/Sets Management Pattern Implementation
-        const appState = {
-            data: {
-                name: "",
-                players: [
-                    { name: "Alice", weight: 3 },
-                    { name: "Bob", weight: 2 },
-                    { name: "Charlie", weight: 1 },
-                    { name: "Diana", weight: 2 }
-                ],
-                spinDuration: 5,
-                isMuted: false
-            },
-            activeId: null
-        };
+        <!-- Add Item + Weight -->
+        <div class="flex gap-1.5 shrink-0">
+          <input type="text" id="player-input" placeholder="Item name..."
+            class="ss-input flex-1 min-w-0 px-3 py-2 text-sm"
+            onkeydown="if (event.key === 'Enter') addPlayer();" />
+          <input type="number" id="weight-input" min="0.5" step="0.5" value="1" title="Initial weight"
+            class="ss-input w-16 px-2 py-2 text-sm text-center font-mono"
+            onkeydown="if (event.key === 'Enter') addPlayer();" />
+          <button type="button" onclick="addPlayer()" class="btn-chunky bg-green text-on-green px-3 rounded-xl" title="Add Item">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+        </div>
 
-        const STORAGE_KEY = "weighted_odds_library_v2";
-        const SESSION_STORAGE_KEY = "weighted_odds_session";
-        const SESSION_KEY = "weighted_odds_session_state";
-        let woSetsLib = null;
-        let woInitializing = true;
-        let woApplyingWorkspace = false;
-        let isSpinning = false;
-        let audioInitialized = false;
-        let synth, winSynth;
-        // Data model helpers
-        const optText = p => (typeof p === 'object' && p !== null) ? (p.name || '') : (p || '');
-        const optImg  = p => (typeof p === 'object' && p !== null) ? (p.img  || null) : null;
+        <div id="player-list" class="flex-1 min-h-[140px] overflow-y-auto custom-scrollbar space-y-2 pr-1"></div>
+      </div>
+    </aside>
 
-        let leftPanelOpen = true, rightPanelOpen = true;
-        let lastSegment = -1;
-        let currentWinner = -1;
+    <!-- MAIN STAGE -->
+    <main id="main-area" class="flex-1 relative h-full flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between gap-2 px-3 pt-3 z-30 shrink-0 pointer-events-none">
+        <button id="left-toggle-btn" type="button" onclick="toggleLeftPanel()" class="ss-icon-btn w-9 h-9 pointer-events-auto" title="Toggle Controls Panel">
+          <i data-lucide="panel-left-close" class="w-4 h-4" id="left-toggle-icon"></i>
+        </button>
 
-        // Persistence Helpers
-        function getOddWorkspaceSnapshot() {
-            return {
-                name: String(appState.data.name || ''),
-                players: Array.isArray(appState.data.players) ? [...appState.data.players] : [],
-                spinDuration: Number(appState.data.spinDuration || 5),
-                isMuted: Boolean(appState.data.isMuted)
-            };
-        }
+        <div id="mode-bar-slot" class="pointer-events-auto"></div>
 
-        let woResolveSeq = 0;
+        <div class="flex items-center gap-2 pointer-events-auto">
+          <button id="focus-toggle-btn" type="button" class="ss-icon-btn w-9 h-9" title="Projector Focus Mode (F)" aria-label="Projector Focus Mode">
+            <i data-lucide="maximize-2" class="w-4 h-4"></i>
+          </button>
+          <button id="right-toggle-btn" type="button" onclick="toggleRightPanel()" class="ss-icon-btn w-9 h-9" title="Toggle Items Panel">
+            <i data-lucide="panel-right-close" class="w-4 h-4" id="right-toggle-icon"></i>
+          </button>
+        </div>
+      </div>
 
-        async function resolveOddImages() {
-            const seq = ++woResolveSeq;
-            if (typeof isSandbox === 'function' && isSandbox()) return;
-            const list = Array.isArray(appState?.data?.players) ? appState.data.players : [];
-            const pending = [];
-            for (const item of list) {
-                if (item && typeof item === 'object' && typeof item.img === 'string' && item.img.includes('klasskit-media') && !item.img.startsWith('data:')) {
-                    pending.push({ item, url: item.img });
-                }
-            }
-            if (pending.length === 0) return;
+      <button id="focus-exit-btn" type="button"
+        class="btn-chunky fixed top-4 right-4 z-40 bg-card text-ink px-3.5 py-2 rounded-xl text-xs items-center gap-2">
+        <i data-lucide="minimize-2" class="w-4 h-4"></i>
+        <span>Exit Focus (F)</span>
+      </button>
 
-            let signedUrls;
-            if (typeof resolveMediaUrls === 'function') {
-                signedUrls = await resolveMediaUrls(pending.map(p => p.url)).catch(() => pending.map(p => p.url));
-            } else if (typeof resolveMediaUrl === 'function') {
-                signedUrls = await Promise.all(pending.map(p => resolveMediaUrl(p.url).catch(() => p.url)));
-            } else {
-                return;
-            }
-            if (seq !== woResolveSeq) return;
+      <!-- Wheel Stage -->
+      <div class="flex-1 flex items-center justify-center p-4 md:p-6 min-h-0">
+        <div class="wheel-container w-[min(74vmin,520px)] h-[min(74vmin,520px)] relative">
+          <div id="odd-wheel-pointer" class="wheel-pointer" aria-hidden="true">
+            <svg class="wheel-pointer-svg" viewBox="0 0 34 40">
+              <polygon points="17,38 3,6 31,6" fill="var(--color-orange)" stroke="var(--border-primary)" stroke-width="3.5" stroke-linejoin="round" />
+              <circle cx="17" cy="9" r="4" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="2.5" />
+            </svg>
+          </div>
+          <canvas id="wheel-canvas" class="wheel-canvas w-full h-full"></canvas>
+          <button type="button" onclick="spin()" title="Spin Wheel"
+            class="btn-chunky absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-card text-ink flex items-center justify-center z-10">
+            <i data-lucide="star" class="w-6 h-6 text-orange-ink"></i>
+          </button>
+        </div>
+      </div>
 
-            let changed = false;
-            pending.forEach((entry, idx) => {
-                const fresh = signedUrls[idx];
-                if (fresh && fresh !== entry.url) {
-                    entry.item.img = fresh;
-                    changed = true;
-                }
-            });
-            if (changed) updateUI();
-        }
+      <div id="player-toolbar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 ss-card px-4 py-1.5 items-center gap-2 text-xs font-heading font-bold text-ink">
+        <span class="w-2.5 h-2.5 rounded-full bg-green animate-pulse"></span>
+        <span>Student View • Live Sync</span>
+      </div>
+    </main>
+  </div>
 
-        function applyOddWorkspaceData(ws, ctx = {}) {
-            woApplyingWorkspace = true;
-            try {
-                const cloneItems = (arr) => arr.map(p => (p && typeof p === 'object' ? { ...p } : p));
-                if (Array.isArray(ws)) {
-                    appState.data = {
-                        name: ctx?.record?.title || '',
-                        players: cloneItems(ws),
-                        spinDuration: appState.data.spinDuration || 5,
-                        isMuted: Boolean(appState.data.isMuted)
-                    };
-                } else {
-                    const d = ws && typeof ws === 'object' ? ws : {};
-                    appState.data = {
-                        name: typeof d.name === 'string' ? d.name : (ctx?.record?.title || ''),
-                        players: Array.isArray(d.players) ? cloneItems(d.players) : [],
-                        spinDuration: ctx?.source === 'library'
-                            ? Number(appState.data.spinDuration || 5)
-                            : (d.spinDuration !== undefined ? Number(d.spinDuration) : 5),
-                        isMuted: ctx?.source === 'library'
-                            ? Boolean(appState.data.isMuted)
-                            : Boolean(d.isMuted)
-                    };
-                }
-                if (ctx && ctx.record && ctx.record.id !== undefined) {
-                    appState.activeId = ctx.record.id;
-                } else if (ctx && ctx.source === 'blank') {
-                    appState.activeId = null;
-                }
-                updateUI();
-                resolveOddImages();
-            } finally {
-                woApplyingWorkspace = false;
-            }
-        }
+  <!-- Winner Modal -->
+  <div id="winner-modal" class="ss-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="winner-name">
+    <div class="ss-modal-card w-full max-w-md p-6 text-center relative">
+      <button type="button" onclick="closeWinnerModal()" class="ss-icon-btn w-8 h-8 absolute top-4 right-4" aria-label="Close Winner Modal">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
 
-        function normalizeOddSetRecord(item, fallbackIdPrefix = 'wo') {
-            if (!item || typeof item !== 'object') return null;
-            const title = String(item.title || item.name || 'Untitled List').trim() || 'Untitled List';
-            const players = Array.isArray(item.players) ? [...item.players] : [];
-            const ts = item.lastUsed || item.updatedAt || item.updated || item.createdAt || Date.now();
-            return {
-                ...item,
-                id: item.id !== undefined && item.id !== null ? item.id : `${fallbackIdPrefix}_${Date.now()}`,
-                title,
-                name: title,
-                players,
-                createdAt: item.createdAt || ts,
-                updatedAt: item.updatedAt || ts,
-                lastUsed: item.lastUsed || ts,
-                usageCount: item.usageCount || 0
-            };
-        }
+      <div class="mb-4 flex justify-center">
+        <div id="winner-avatar"
+          class="w-20 h-20 bg-green text-on-green rounded-full flex items-center justify-center border-3 border-line shadow-hard-sm overflow-hidden">
+          <i data-lucide="trophy" class="w-9 h-9"></i>
+        </div>
+      </div>
 
-        function onContentChange() {
-            if (woInitializing || woApplyingWorkspace || !woSetsLib) return;
-            try {
-                const aid = woSetsLib.getActiveId();
-                localStorage.setItem('weighted_odds_activeId', aid !== null && aid !== undefined ? String(aid) : 'null');
-            } catch (_) {}
-            woSetsLib.markDirty();
-        }
+      <p class="text-[11px] font-black text-ink-muted uppercase tracking-widest mb-1">The Chosen One</p>
+      <h2 id="winner-name" class="text-3xl md:text-4xl font-heading font-bold text-ink mb-2 break-words leading-tight">
+        Name
+      </h2>
+      <p id="winner-odds" class="inline-block px-3 py-1 rounded-full bg-surface-muted border border-line-muted text-xs font-mono font-bold text-blue-ink mb-5">
+        0% chance
+      </p>
 
-        // UI Updates
-        function updateUI() {
-            renderPlayers();
-            drawWheel();
+      <div class="grid grid-cols-3 gap-2 host-only">
+        <button type="button" onclick="removeWinner()" class="btn-chunky bg-pink text-on-pink py-2.5 rounded-xl text-xs flex items-center justify-center gap-1">
+          <i data-lucide="user-x" class="w-3.5 h-3.5"></i><span>Remove</span>
+        </button>
+        <button type="button" onclick="halveWinnerWeight()" class="btn-chunky bg-orange text-on-orange py-2.5 rounded-xl text-xs flex items-center justify-center gap-1">
+          <i data-lucide="divide" class="w-3.5 h-3.5"></i><span>Halve</span>
+        </button>
+        <button type="button" onclick="closeWinnerModal()" class="btn-chunky bg-blue text-on-blue py-2.5 rounded-xl text-xs flex items-center justify-center gap-1">
+          <i data-lucide="check" class="w-3.5 h-3.5"></i><span>Keep</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
 
-            document.getElementById("duration-slider").value = appState.data.spinDuration;
-            document.getElementById("duration-display").textContent = appState.data.spinDuration + "s";
-            document.getElementById("sound-toggle").checked = !appState.data.isMuted;
-        }
-
-        // Wheel Logic
-        function getTotalWeight() {
-            return appState.data.players.reduce((sum, p) => sum + (parseFloat(p.weight) || 0), 0);
-        }
-
-        async function drawWheel() {
-            const canvas = document.getElementById("wheel-canvas");
-            const ctx = canvas.getContext("2d");
-            ctx.clearRect(0, 0, 800, 800);
-            // Preload all images so they render synchronously on canvas
-            await Promise.all(appState.data.players.map(p => {
-                const src = optImg(p);
-                if (!src) return Promise.resolve();
-                return new Promise(res => { const img = new Image(); img.onload = img.onerror = res; img.src = src; });
-            }));
-            const totalWeight = getTotalWeight();
-
-            if (appState.data.players.length === 0 || totalWeight === 0) {
-                ctx.beginPath();
-                ctx.arc(400, 400, 380, 0, 2 * Math.PI);
-                ctx.fillStyle = document.documentElement.classList.contains('dark') ? "#1e293b" : "#F1F5F9";
-                ctx.fill();
-                ctx.font = '700 30px "Fredoka"';
-                ctx.fillStyle = "#94A3B8";
-                ctx.textAlign = "center";
-                ctx.fillText("ADD ITEMS", 400, 400);
-                return;
-            }
-
-            let currentAngle = 0;
-            const colors = ["#ff4785", "#ff7e33", "#00d063", "#1ea7fd"];
-
-            appState.data.players.forEach((p, i) => {
-                const weight = parseFloat(p.weight) || 0;
-                if (weight <= 0) return;
-                const sliceAngle = (weight / totalWeight) * 2 * Math.PI;
-
-                ctx.fillStyle = colors[i % 4];
-                ctx.beginPath();
-                ctx.moveTo(400, 400);
-                ctx.arc(400, 400, 380, currentAngle, currentAngle + sliceAngle);
-                ctx.lineTo(400, 400);
-                ctx.fill();
-
-                ctx.lineWidth = 3;
-                ctx.strokeStyle = "#0F172A";
-                ctx.stroke();
-
-                ctx.save();
-                ctx.fillStyle = "#FFFFFF";
-                ctx.shadowColor = "#0F172A";
-                ctx.shadowOffsetX = 2;
-                ctx.shadowOffsetY = 2;
-                const midAngle = currentAngle + sliceAngle / 2;
-                const textRadius = 260;
-                ctx.translate(400 + Math.cos(midAngle) * textRadius, 400 + Math.sin(midAngle) * textRadius);
-                ctx.rotate(midAngle);
-                const text = optText(p);
-                const img  = optImg(p);
-                if (img && sliceAngle > 0.3) {
-                    try {
-                        const imgEl = new Image();
-                        imgEl.src = img;
-                        const r = 28;
-                        ctx.save();
-                        ctx.beginPath();
-                        ctx.arc(-r - 8, 0, r, 0, 2 * Math.PI);
-                        ctx.clip();
-                        ctx.drawImage(imgEl, -r * 2 - 8, -r, r * 2, r * 2);
-                        ctx.restore();
-                    } catch(e) {}
-                }
-                if (text.length > 15) ctx.font = '700 24px "Nunito"';
-                else if (text.length > 8) ctx.font = '700 32px "Nunito"';
-                else ctx.font = '700 48px "Nunito"';
-                if (sliceAngle < 0.2) ctx.font = '700 16px "Nunito"';
-                ctx.textAlign = "right";
-                ctx.fillText(text, 50, 10);
-                ctx.restore();
-                currentAngle += sliceAngle;
-            });
-        }
-
-        async function spin() {
-            if (isSpinning || appState.data.players.length === 0) return;
-            const totalWeight = getTotalWeight();
-            if (totalWeight === 0) return;
-
-            isSpinning = true;
-            await initAudio();
-            document.getElementById("loading-toast").classList.add("visible");
-            document.getElementById("spin-btn").disabled = true;
-
-            const tickInterval = setInterval(() => {
-                const idx = getCurrentIndex();
-                if (idx !== lastSegment) { playTick(); lastSegment = idx; }
-            }, 100);
-
-            const duration = appState.data.spinDuration * 1000;
-            const startTime = performance.now();
-            const startAngle = Math.random() * Math.PI * 2;
-            let currentRotation = startAngle;
-
-            const animate = (now) => {
-                const elapsed = now - startTime;
-                if (elapsed >= duration) {
-                    clearInterval(tickInterval);
-                    finishSpin();
-                    return;
-                }
-                const progress = elapsed / duration;
-                const easeOut = 1 - Math.pow(1 - progress, 3);
-                const spinAmount = appState.data.spinDuration * 2 * Math.PI * easeOut;
-                currentRotation = startAngle + spinAmount;
-                document.getElementById("wheel-canvas").style.transform = `rotate(${currentRotation}rad)`;
-                requestAnimationFrame(animate);
-            };
-            requestAnimationFrame(animate);
-        }
-
-        function getCurrentIndex() {
-            const canvas = document.getElementById("wheel-canvas");
-            const transform = canvas.style.transform;
-            const match = transform.match(/rotate\(([^)]+)rad\)/);
-            const rotation = match ? parseFloat(match[1]) : 0;
-            const normalized = (1.5 * Math.PI - rotation) % (2 * Math.PI);
-            const positive = normalized < 0 ? normalized + 2 * Math.PI : normalized;
-            const totalWeight = getTotalWeight();
-            let currentAngle = 0;
-
-            for (let i = 0; i < appState.data.players.length; i++) {
-                const weight = parseFloat(appState.data.players[i].weight) || 0;
-                if (weight <= 0) continue;
-                const sliceAngle = (weight / totalWeight) * 2 * Math.PI;
-                if (positive >= currentAngle && positive < currentAngle + sliceAngle) return i;
-                currentAngle += sliceAngle;
-            }
-            return -1;
-        }
-
-        function finishSpin() {
-            isSpinning = false;
-            lastSegment = -1;
-            document.getElementById("loading-toast").classList.remove("visible");
-            document.getElementById("spin-btn").disabled = false;
-            const winnerIdx = getCurrentIndex();
-            if (winnerIdx === -1) return;
-            currentWinner = winnerIdx;
-            const winner = appState.data.players[winnerIdx];
-            const totalWeight = getTotalWeight();
-            const percentage = ((winner.weight / totalWeight) * 100).toFixed(1);
-            const winnerName = optText(winner);
-            const winnerImg  = optImg(winner);
-            document.getElementById("winner-name").textContent = winnerName;
-            const avatarEl = document.querySelector('#winner-modal .w-20');
-            if (avatarEl) {
-                if (winnerImg) {
-                    avatarEl.innerHTML = `<img src="${winnerImg}" class="w-full h-full object-cover rounded-full" />`;
-                    avatarEl.className = 'w-20 h-20 rounded-full overflow-hidden border-4 border-green animate-bounce';
-                } else {
-                    avatarEl.innerHTML = '<i data-lucide="trophy" class="w-10 h-10"></i>';
-                    avatarEl.className = 'w-20 h-20 bg-green/10 rounded-full flex items-center justify-center border-4 border-green text-green animate-bounce';
-                    lucide.createIcons();
-                }
-            }
-            document.getElementById("winner-odds").textContent = `${percentage}% chance`;
-            const modal = document.getElementById("winner-modal");
-            modal.classList.remove("hidden");
-            setTimeout(() => modal.classList.add("active"), 10);
-            playWin();
-            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, colors: ["#ff4785", "#ff7e33", "#00d063", "#1ea7fd"] });
-        }
-
-        function closeWinnerModal() {
-            const modal = document.getElementById("winner-modal");
-            modal.classList.remove("active");
-            setTimeout(() => modal.classList.add("hidden"), 300);
-        }
-
-        function removeWinner() {
-            if (currentWinner === -1) return;
-            appState.data.players.splice(currentWinner, 1);
-            currentWinner = -1;
-            onContentChange();
-            renderPlayers();
-            drawWheel();
-            closeWinnerModal();
-        }
-
-        // Settings
-        function updateDuration(val) {
-            appState.data.spinDuration = parseFloat(val);
-            document.getElementById("duration-display").textContent = appState.data.spinDuration + "s";
-            onContentChange();
-        }
-
-        function toggleMute() {
-            appState.data.isMuted = !document.getElementById("sound-toggle").checked;
-            if (!appState.data.isMuted && !audioInitialized) initAudio();
-            onContentChange();
-        }
-
-        // Player Management
-        function renderPlayers() {
-            const list = document.getElementById("player-list");
-            const totalWeight = getTotalWeight();
-
-            list.innerHTML = appState.data.players.map((p, i) => {
-                const text = optText(p);
-                const img  = optImg(p);
-                const percentage = totalWeight > 0 ? ((p.weight / totalWeight) * 100).toFixed(1) : 0;
-                const colors = ["bg-pink", "bg-orange", "bg-green", "bg-blue"];
-                const color = colors[i % 4];
-
-                return `
-                    <div class="flex items-center gap-2 p-2 bg-white/50 dark:bg-slate-900/50 rounded-lg border-[1px] border-slate-200 dark:border-white/10 group transition-all">
-                        ${img
-                            ? `<img src="${img}" class="w-7 h-7 rounded-full object-cover shrink-0 border-2 border-white shadow" />`
-                            : `<div class="w-2.5 h-2.5 rounded-full ${color} shrink-0"></div>`}
-                        <div class="flex-1 min-w-0">
-                            <div class="font-black text-[10px] uppercase tracking-tight text-dark dark:text-slate-200 truncate">${text}</div>
-                            <div class="odds-bar mt-1">
-                                <div class="odds-fill ${color}" style="width: ${percentage}%"></div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <input type="number" min="0" step="0.1" value="${p.weight}"
-                                onchange="updateWeight(${i}, this.value)"
-                                class="weight-input">
-                        </div>
-                        <button onclick="removePlayer(${i})" class="p-1 text-slate-300 hover:text-pink opacity-0 group-hover:opacity-100 transition-all">
-                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                        </button>
-                    </div>
-                `;
-            }).join("");
-
-            document.getElementById("total-weight").textContent = totalWeight.toFixed(1);
-            lucide.createIcons();
-        }
-
-        function addPlayer() {
-            const input = document.getElementById("player-input");
-            const val = input.value.trim();
-            if (!val) return;
-            appState.data.players.push({ name: val, img: null, weight: 1 });
-            input.value = "";
-            onContentChange();
-            renderPlayers();
-            drawWheel();
-        }
-
-        function updateWeight(index, newWeight) {
-            const w = parseFloat(newWeight);
-            if (w >= 0) {
-                appState.data.players[index].weight = w;
-                onContentChange();
-                renderPlayers();
-                drawWheel();
-            }
-        }
-
-        function removePlayer(index) {
-            appState.data.players.splice(index, 1);
-            onContentChange();
-            renderPlayers();
-            drawWheel();
-        }
-
-        function resetWeights() {
-            appState.data.players.forEach(p => p.weight = 1);
-            onContentChange();
-            renderPlayers();
-            drawWheel();
-            showToast("Weights reset to 1", "info");
-        }
-
-        function toggleBatch() {
-            const container = document.getElementById("batch-container");
-            const input = document.getElementById("batch-input");
-            if (container.classList.contains("hidden")) {
-                input.value = appState.data.players.map(p => `${p.name}, ${p.weight}`).join("\n");
-                container.classList.remove("hidden");
-            } else container.classList.add("hidden");
-        }
-
-        function saveBatch() {
-            const input = document.getElementById("batch-input");
-            const lines = input.value.split("\n").filter(l => l.trim());
-            appState.data.players = lines.map(line => {
-                const parts = line.split(",").map(s => s.trim());
-                return { name: parts[0], img: null, weight: parseFloat(parts[1]) || 1 };
-            }).filter(p => p.name);
-            onContentChange();
-            toggleBatch();
-            renderPlayers();
-            drawWheel();
-            showToast("List updated", "success");
-        }
-
-        async function clearAll() {
-            const confirmed = await showConfirmModal("Clear current list?", {
-                title: "Clear List?",
-                confirmText: "Clear",
-                cancelText: "Keep",
-                icon: "rotate-ccw",
-                iconColor: "orange"
-            });
-            if (!confirmed) return;
-            appState.data.players = [];
-            onContentChange();
-            renderPlayers();
-            drawWheel();
-        }
-
-        // Audio
-        async function initAudio() {
-            if (audioInitialized || appState.data.isMuted) return;
-            await Tone.start();
-            synth = new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 2, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.01 }, volume: -10 }).toDestination();
-            winSynth = new Tone.PolySynth(Tone.Synth, { volume: -5, oscillator: { type: "triangle" }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.1, release: 1 } }).toDestination();
-            audioInitialized = true;
-        }
-
-        function playTick() { try { if (!appState.data.isMuted && synth) synth.triggerAttackRelease("C2", "32n", Tone.now()); } catch (e) {} }
-        function playWin() {
-            if (!appState.data.isMuted && winSynth) {
-                try {
-                    const n = Tone.now() + 0.05;
-                    winSynth.triggerAttackRelease(["C4", "E4", "G4"], "8n", n);
-                    winSynth.triggerAttackRelease(["E4", "G4", "C5"], "8n", n + 0.1);
-                    winSynth.triggerAttackRelease(["G4", "C5", "E5"], "2n", n + 0.2);
-                } catch (e) {}
-            }
-        }
-
-        // Theme & Panel
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle("dark");
-            localStorage.setItem("theme_spin-the-wheel", isDark ? "dark" : "light");
-            drawWheel();
-            lucide.createIcons();
-        }
-
-        function loadTheme() {
-            const saved = localStorage.getItem("theme_spin-the-wheel");
-            if (saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches))
-                document.documentElement.classList.add("dark");
-        }
-
-        function toggleLeftPanel() {
-            const panel = document.getElementById("controls");
-            const icon = document.getElementById("left-toggle-icon");
-            leftPanelOpen = !leftPanelOpen;
-            if (window.innerWidth < 768) panel.classList.toggle("mobile-open", leftPanelOpen);
-            else panel.classList.toggle("collapsed", !leftPanelOpen);
-            icon.setAttribute("data-lucide", leftPanelOpen ? "panel-left-close" : "panel-left-open");
-            lucide.createIcons();
-            setTimeout(drawWheel, 300);
-        }
-
-        function toggleRightPanel() {
-            const panel = document.getElementById("config-panel");
-            const icon = document.getElementById("right-toggle-icon");
-            rightPanelOpen = !rightPanelOpen;
-            if (window.innerWidth < 768) panel.classList.toggle("mobile-open", rightPanelOpen);
-            else panel.classList.toggle("collapsed", !rightPanelOpen);
-            icon.setAttribute("data-lucide", rightPanelOpen ? "panel-right-close" : "panel-right-open");
-            lucide.createIcons();
-            setTimeout(drawWheel, 300);
-        }
-
-        function togglePanel() { toggleLeftPanel(); }
-
-        async function addImagePlayers(fileInput) {
-            const files = Array.from(fileInput.files);
-            if (!files.length) return;
-            fileInput.value = '';
-            showToast(`Adding ${files.length} image${files.length > 1 ? 's' : ''}...`, 'info');
-            const promises = files.map(file => new Promise(resolve => {
-                const name = file.name.replace(/\.[^.]+$/, '');
-                const readLocal = () => { const r = new FileReader(); r.onload = e => resolve({ name, img: e.target.result, weight: 1 }); r.readAsDataURL(file); };
-                if (typeof isSandbox === 'function' && !isSandbox() && typeof uploadMedia === 'function') {
-                    uploadMedia(file, 'spinodds', 'players').then(url => resolve({ name, img: url, weight: 1 })).catch(readLocal);
-                } else { readLocal(); }
-            }));
-            const items = await Promise.all(promises);
-            items.forEach(item => appState.data.players.push({ name: item.name, img: item.img, weight: item.weight }));
-            onContentChange();
-            drawWheel();
-            renderPlayers();
-            showToast(`Added ${files.length} image${files.length > 1 ? 's' : ''}`, 'success');
-        }
-
-        function showToast(message, type = "info") {
-            const container = document.getElementById("toast-container");
-            const toast = document.createElement("div");
-            const colors = { success: "bg-green text-dark border-green", error: "bg-pink text-white border-pink", info: "bg-blue text-white border-blue", warning: "bg-orange text-dark border-orange" };
-            toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-neo border-[1px] font-bold text-sm flex items-center gap-2 pointer-events-auto transform transition-all duration-300 translate-y-[-20px] opacity-0`;
-            toast.innerHTML = `<i data-lucide="${type === "success" ? "check-circle" : type === "error" ? "x-circle" : "info"}" class="w-4 h-4"></i> ${message}`;
-            container.appendChild(toast);
-            lucide.createIcons();
-            requestAnimationFrame(() => toast.classList.remove("translate-y-[-20px]", "opacity-0"));
-            setTimeout(() => { toast.classList.add("translate-y-[-20px]", "opacity-0"); setTimeout(() => toast.remove(), 300); }, 2500);
-        }
-
-        // Migration
-
-        // Init
-        async function init() {
-            await requireAuth();
-            loadTheme();
-
-            woSetsLib = window.KlassKitSets.create({
-                id: 'weighted-odds-sets',
-                appId: 'weighted-odds',
-                title: 'My Library',
-                accentColor: 'orange',
-                unitLabel: 'list',
-                unitLabelPlural: 'lists',
-                untitledLabel: 'Untitled List',
-                unsavedSessionLabel: 'Unsaved List',
-                mountBar: '#sets-library-slot',
-                storageKey: SESSION_STORAGE_KEY,
-                libraryKey: STORAGE_KEY,
-                cloudToolKey: STORAGE_KEY,
-                useToolSetsTable: true,
-                prepareCloudSet: (s) => normalizeOddSetRecord(s) || s,
-                hydrateCloudSet: (s) => normalizeOddSetRecord(s) || s,
-                enableCtrlS: true,
-                onToast: showToast,
-                getWorkspace: getOddWorkspaceSnapshot,
-                applyWorkspace: applyOddWorkspaceData,
-                createBlankWorkspace: () => applyOddWorkspaceData({
-                    name: '',
-                    players: [],
-                    spinDuration: appState.data.spinDuration || 5,
-                    isMuted: Boolean(appState.data.isMuted)
-                }, { source: 'blank' }),
-                isWorkspacePristine: (ws) => !ws || !Array.isArray(ws.players) || ws.players.length === 0,
-                serializeSet: (payload, title) => ({
-                    name: String(title || payload?.name || 'Untitled List'),
-                    players: Array.isArray(payload?.players) ? [...payload.players] : []
-                }),
-                deserializeSet: (rec) => ({
-                    name: String(rec?.title || rec?.name || ''),
-                    players: Array.isArray(rec?.players) ? [...rec.players] : []
-                }),
-                getSetMeta: (rec) => {
-                    const count = Array.isArray(rec?.players) ? rec.players.length : 0;
-                    return `${count} item${count === 1 ? '' : 's'}`;
-                },
-                legacyImport: async ({ currentSets, currentWorkspace }) => {
-                    let activeId = null;
-                    let workspace = null;
-                    try {
-                        const savedActiveId = localStorage.getItem('weighted_odds_activeId');
-                        if (savedActiveId && savedActiveId !== 'null' && savedActiveId !== 'undefined') {
-                            const match = (currentSets || []).find(s => String(s.id) === String(savedActiveId));
-                            if (match) {
-                                activeId = match.id;
-                                if (!currentWorkspace) workspace = match;
-                            }
-                        }
-                    } catch (_) {}
-                    if (!activeId && !workspace) return null;
-                    return { activeId, workspace };
-                },
-                cloudAdapter: {
-                    loadAll: async () => {
-                        let libRaw = null;
-                        let sessRaw = null;
-                        try {
-                            [libRaw, sessRaw] = await Promise.all([
-                                loadProgress(STORAGE_KEY),
-                                loadProgress(SESSION_KEY)
-                            ]);
-                        } catch (_) {}
-                        const rawList = Array.isArray(libRaw)
-                            ? libRaw
-                            : (libRaw && Array.isArray(libRaw.sets) ? libRaw.sets : []);
-                        const sets = rawList.map((item, idx) => normalizeOddSetRecord(item, `cloud-wo-${idx}`)).filter(Boolean);
-                        const meta = (libRaw && !Array.isArray(libRaw) && libRaw.meta)
-                            ? libRaw.meta
-                            : (sessRaw?.activeId != null ? { id: sessRaw.activeId } : null);
-                        const deletedIds = (libRaw && !Array.isArray(libRaw) && libRaw.deletedIds && typeof libRaw.deletedIds === 'object' && !Array.isArray(libRaw.deletedIds))
-                            ? libRaw.deletedIds
-                            : {};
-                        const workspace = sessRaw && sessRaw.data ? sessRaw.data : (sessRaw && sessRaw.players ? sessRaw : null);
-                        return { sets, workspace, meta, deletedIds };
-                    },
-                    saveWorkspace: async (ws, { id, title, unsaved, deletedIds, sets, useToolSetsTable }) => {
-                        const libPayload = {
-                            meta: { id: id ?? null, title, unsaved: !!unsaved, updated: Date.now() },
-                            deletedIds: deletedIds || {}
-                        };
-                        if (!useToolSetsTable) {
-                            libPayload.sets = (sets || []).map(s => normalizeOddSetRecord(s)).filter(Boolean);
-                        }
-                        await Promise.all([
-                            saveProgress(STORAGE_KEY, libPayload),
-                            saveProgress(SESSION_KEY, {
-                                data: ws || getOddWorkspaceSnapshot(),
-                                activeId: id ?? null,
-                                updatedAt: Date.now()
-                            })
-                        ]);
-                    }
-                }
-            });
-
-            const boot = woSetsLib.initLocal();
-            if (boot && boot.workspace) {
-                applyOddWorkspaceData(boot.workspace, { source: 'local', record: boot.activeSet });
-            } else {
-                updateUI();
-            }
-            woSetsLib.renderBar();
-            await woSetsLib.runLegacyImport();
-            await woSetsLib.syncFromCloud();
-            woInitializing = false;
-
-            window.addEventListener("resize", drawWheel);
-        }
-
-        window.addEventListener("keydown", (e) => {
-            if (document.querySelector(".kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open")) return;
-            if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-            const modalIds = ["winner-modal", "set-modal", "deck-modal", "class-modal", "player-modal", "history-modal"];
-            const openModal = modalIds.map(id => document.getElementById(id)).find(m => m && !m.classList.contains("hidden") && getComputedStyle(m).display !== "none");
-            if (e.code === "Space") {
-                if (openModal) {
-                    if (openModal.id === "winner-modal" && typeof closeWinnerModal === "function") {
-                        e.preventDefault();
-                        closeWinnerModal();
-                    }
-                    return;
-                }
-                e.preventDefault();
-                spin();
-            } else if ((e.key === "m" || e.key === "M") && !openModal && typeof toggleMute === "function") {
-                toggleMute();
-            } else if (e.key === "Escape") {
-                if (typeof closeWinnerModal === "function") closeWinnerModal();
-                if (typeof closeSetModal === "function") closeSetModal();
-                if (typeof closeDeckModal === "function") closeDeckModal();
-                if (typeof closeClassModal === "function") closeClassModal();
-                if (typeof closePlayerModal === "function") closePlayerModal();
-                if (typeof closeHistoryModal === "function") closeHistoryModal();
-            }
-        });
-
-        window.onload = init;
-        </script>
-    </body>
 </html>

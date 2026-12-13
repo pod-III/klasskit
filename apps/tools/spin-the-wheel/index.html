@@ -1,268 +1,342 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 
 <head>
-    <!-- Supabase Auth -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Spin Wheel — Free Classroom Teaching Tool | KlassKit</title>
-    <meta name="description" content="A beautifully animated wheel for making random selections in style. Free classroom tool for teachers — ad-free, offline-friendly, no login.">
-    <link rel="canonical" href="https://klasskit.fun/apps/tools/spin-the-wheel/index.html">
-    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
-    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spin Wheel — Free English Teaching Tool | KlassKit</title>
+  <meta name="description" content="A 4-mode classroom randomizer suite (Multi-Spin Wheel, Class Spinner, Weighted Odds, and Elimination Grid) with presets, bulk import, cloud sets, and…">
+  <link rel="canonical" href="https://klasskit.fun/apps/tools/spin-the-wheel/index.html">
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+  <script src="../../../js/theme-init.js" data-migrate-theme="theme_spin-the-wheel"></script>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap"
-        rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
 
-    <script>
-        // Check for saved theme or default to light
-        const st = localStorage.getItem('theme_spin-the-wheel');
-        if (st === 'dark' || (!st && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+  <link rel="stylesheet" href="../../../css/base.css" />
+  <link rel="stylesheet" href="../../../css/components.css" />
+  <link rel="stylesheet" href="./shared.css" />
 
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.contains('dark');
-            if (isDark) {
-                document.documentElement.classList.remove('dark');
-                localStorage.setItem('theme_spin-the-wheel', 'light');
-            } else {
-                document.documentElement.classList.add('dark');
-                localStorage.setItem('theme_spin-the-wheel', 'dark');
-            }
-            lucide.createIcons();
-        }
-    </script>
-
-
-    <style>
-        body {
-            font-family: 'Nunito', sans-serif;
-            color: #0f172a;
-        }
-
-        .dark body {
-            color: #f8fafc;
-        }
-
-        a:focus-visible,
-        button:focus-visible {
-            outline: 3px solid #1ea7fd;
-            outline-offset: 2px;
-        }
-
-        .tool-card {
-            transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-        }
-
-        .tool-card:hover {
-            transform: translate(-3px, -3px);
-            box-shadow: 8px 8px 0px 0px #0f172a;
-        }
-
-        .dark .tool-card:hover {
-            box-shadow: 8px 8px 0px 0px #000000;
-        }
-
-        .tool-card:active {
-            transform: translate(2px, 2px);
-            box-shadow: 0px 0px 0px 0px #0f172a;
-        }
-
-        .dark .tool-card:active {
-            box-shadow: 0px 0px 0px 0px #000000;
-        }
-    </style>
-    <link rel="stylesheet" href="../../../css/base.css" />
-    <link rel="stylesheet" href="../../../css/components.css" />
-    
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script defer src="../../../components/input-modal.js"></script>
+  <script defer src="../../../components/sets-library.js"></script>
+  <script defer src="../../../components/bulk-import-modal.js"></script>
+  <script defer src="../../../components/media-input.js"></script>
+  <script defer src="./shared.js"></script>
+  <script defer src="./js/wheel.js"></script>
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-5">
+<body class="ss-app-body">
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[300] flex flex-col gap-2 pointer-events-none"></div>
 
-    <main class="w-full max-w-6xl mx-auto relative pt-10 md:pt-0">
+  <div class="ss-console">
+    <!-- LEFT PANEL: LIBRARY + SPIN CONTROLS + HISTORY -->
+    <aside id="controls" class="ss-sidebar ss-sidebar-left">
+      <header class="ss-panel-header p-3.5 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="window.SpinSuite?.openModePicker()" class="ss-icon-btn w-9 h-9 shrink-0" title="Choose Randomizer Mode" aria-label="Choose Randomizer Mode">
+            <i data-lucide="layout-grid" class="w-4 h-4 text-blue-ink"></i>
+          </button>
+          <div class="min-w-0">
+            <h1 class="text-lg font-heading font-bold text-ink tracking-wide leading-none truncate">
+              SPIN<span class="text-pink-ink">WHEEL</span>
+            </h1>
+            <p class="text-[10px] font-black uppercase tracking-widest text-ink-muted mt-0.5 truncate">1–3 Wheel Picker</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="theme-toggle-btn" type="button" class="ss-icon-btn w-9 h-9" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+            <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+            <i data-lucide="sun" class="w-4 h-4 block dark:hidden"></i>
+          </button>
+          <button type="button" onclick="toggleLeftPanel(false)" class="ss-icon-btn w-9 h-9 md:hidden" aria-label="Close Left Panel">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
 
-        <button onclick="toggleTheme()"
-            class="fixed top-4 right-4 z-50 p-2.5 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-[3px] border-dark dark:border-slate-500 rounded-2xl shadow-hard dark:shadow-hard-dark hover:translate-y-[-2px] active:translate-y-[4px] active:shadow-none transition-all group"
-            title="Toggle Theme">
-            <i data-lucide="sun" class="w-5 h-5 text-orange hidden dark:block"></i>
-            <i data-lucide="moon" class="w-5 h-5 text-blue block dark:hidden"></i>
+      <!-- Pinned Student View Trigger -->
+      <div class="px-3.5 pt-3 pb-1 shrink-0">
+        <button id="btn-open-player" type="button"
+          class="btn-chunky w-full py-2.5 rounded-xl bg-green text-on-green text-xs tracking-widest flex items-center justify-center gap-2">
+          <i data-lucide="monitor" class="w-4 h-4"></i>
+          <span>OPEN STUDENT VIEW</span>
+        </button>
+      </div>
+
+      <!-- Scrollable Controls -->
+      <div class="flex-1 p-3.5 overflow-y-auto custom-scrollbar space-y-3">
+        <div id="sets-library-slot"></div>
+
+        <!-- Wheel Count -->
+        <div class="ss-section p-3">
+          <label class="text-[11px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-2 mb-2.5">
+            <i data-lucide="layers" class="w-3.5 h-3.5 text-blue-ink"></i>
+            <span>Wheels to Spin</span>
+          </label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="setWheelCount(1)" id="count-1" class="ss-seg-btn py-2 text-xs flex items-center justify-center gap-1.5">
+              <span class="w-4 h-4 rounded-full bg-surface-muted border border-line text-[10px] flex items-center justify-center font-mono">1</span>
+              <span>Solo</span>
+            </button>
+            <button type="button" onclick="setWheelCount(2)" id="count-2" class="ss-seg-btn py-2 text-xs flex items-center justify-center gap-1.5">
+              <span class="w-4 h-4 rounded-full bg-surface-muted border border-line text-[10px] flex items-center justify-center font-mono">2</span>
+              <span>Duo</span>
+            </button>
+            <button type="button" onclick="setWheelCount(3)" id="count-3" class="ss-seg-btn py-2 text-xs flex items-center justify-center gap-1.5">
+              <span class="w-4 h-4 rounded-full bg-surface-muted border border-line text-[10px] flex items-center justify-center font-mono">3</span>
+              <span>Trio</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Spin CTA -->
+        <button id="spinBtn" type="button" onclick="spinAll()"
+          class="btn-chunky w-full bg-pink text-on-pink py-4 rounded-2xl text-base tracking-widest flex items-center justify-center gap-2.5">
+          <i data-lucide="dices" class="w-5 h-5"></i>
+          <span>SPIN ALL</span>
         </button>
 
-        <div
-            class="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-5 sm:p-6 mb-5 shadow-hard dark:shadow-hard-dark flex flex-col md:flex-row justify-between items-center text-center md:text-left transition-colors">
-            <div>
-                <h2
-                    class="font-heading font-bold text-slate-400 dark:text-slate-500 tracking-widest uppercase text-xs mb-1">
-                    Classroom Utilities</h2>
-                <h1 class="font-heading font-bold text-3xl md:text-4xl text-dark dark:text-white uppercase tracking-tight">
-                    WORD <span class="text-blue">PICKER</span>
-                </h1>
+        <!-- Session Removed Pill -->
+        <div id="session-removed-pill" class="hidden ss-card p-2.5 flex items-center justify-between gap-2 bg-surface-muted">
+          <span class="text-xs font-bold text-ink">
+            <span id="session-removed-count" class="font-mono font-black text-pink-ink">0</span> hidden this session
+          </span>
+          <button id="restore-all-btn" type="button" onclick="restoreAllHidden()"
+            class="ss-seg-btn px-2.5 py-1 text-[11px] bg-green text-on-green">
+            Restore All
+          </button>
+        </div>
+
+        <!-- Settings -->
+        <div class="ss-section p-3 space-y-3">
+          <div class="text-[11px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-2 border-b border-line-muted pb-2">
+            <i data-lucide="settings" class="w-3.5 h-3.5 text-orange-ink"></i>
+            <span>Settings</span>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-ink">Spin Duration</span>
+              <span id="duration-display" class="text-xs font-mono font-bold text-blue-ink bg-card border border-line-muted px-2 py-0.5 rounded-md">5s</span>
             </div>
-            <div class="mt-3 md:mt-0 flex gap-3">
-                <div
-                    class="px-4 py-1.5 bg-pink text-white font-heading font-bold text-sm border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard dark:shadow-hard-dark -rotate-2">
-                    5 Modes
-                </div>
-                <div
-                    class="px-4 py-1.5 bg-orange text-white font-heading font-bold text-sm border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard dark:shadow-hard-dark rotate-2">
-                    Teacher
-                </div>
+            <input type="range" id="duration-slider" min="2" max="10" step="0.5" value="5" oninput="updateDuration(this.value)" class="ss-range" aria-label="Spin Duration" />
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-ink">Sound FX (M)</span>
+            <label class="ss-switch">
+              <input type="checkbox" id="sound-toggle" checked />
+              <span class="ss-switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-ink">Auto-Hide Winner</span>
+            <label class="ss-switch">
+              <input type="checkbox" id="remove-winner-toggle" />
+              <span class="ss-switch-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="ss-section p-3 space-y-2">
+          <div class="text-[11px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-green-ink"></i>
+            <span>Quick Presets</span>
+          </div>
+          <div class="grid grid-cols-1 gap-1.5">
+            <button type="button" onclick="applyWheelPreset('roster')" class="ss-seg-btn px-2.5 py-1.5 text-xs text-left flex items-center justify-between">
+              <span>Class Roster (12)</span>
+              <span class="text-[10px] text-ink-muted font-mono">1W</span>
+            </button>
+            <button type="button" onclick="applyWheelPreset('grammar3')" class="ss-seg-btn px-2.5 py-1.5 text-xs text-left flex items-center justify-between">
+              <span>Grammar Roulette</span>
+              <span class="text-[10px] text-ink-muted font-mono">3W</span>
+            </button>
+            <button type="button" onclick="applyWheelPreset('story3')" class="ss-seg-btn px-2.5 py-1.5 text-xs text-left flex items-center justify-between">
+              <span>Story Builder</span>
+              <span class="text-[10px] text-ink-muted font-mono">3W</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- History -->
+        <div class="ss-section p-3">
+          <div class="flex justify-between items-center border-b border-line-muted pb-2 mb-2">
+            <span class="text-[11px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-1.5">
+              <i data-lucide="history" class="w-3.5 h-3.5 text-blue-ink"></i>
+              <span>History</span>
+            </span>
+            <div class="flex items-center gap-2">
+              <span id="history-count" class="text-[10px] font-mono font-bold text-ink-muted">0 spins</span>
+              <button type="button" onclick="clearHistory()" class="text-[11px] font-bold text-pink-ink hover:underline">Clear</button>
             </div>
+          </div>
+          <div class="text-[11px] font-mono font-bold text-ink-muted mb-2">
+            Total Spins: <span id="total-spins" class="text-blue-ink">0</span>
+          </div>
+          <div id="history-list" class="space-y-1.5 max-h-40 overflow-y-auto custom-scrollbar"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT PANEL: WHEEL ITEMS CONFIG -->
+    <aside id="config-panel" class="ss-sidebar ss-sidebar-right">
+      <header class="ss-panel-header p-3.5 flex items-center justify-between shrink-0">
+        <h2 class="text-sm font-heading font-bold text-ink tracking-wide uppercase">
+          Wheel <span class="text-green-ink">Config</span>
+        </h2>
+        <button type="button" onclick="toggleRightPanel(false)" class="ss-icon-btn w-8 h-8 md:hidden" aria-label="Close Config Panel">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </header>
+
+      <div class="flex-1 p-3.5 overflow-y-auto custom-scrollbar flex flex-col gap-3">
+        <!-- Wheel Selector Tabs -->
+        <div class="grid grid-cols-3 gap-1.5 shrink-0" id="config-tabs">
+          <button type="button" onclick="switchConfigWheel(0)" id="config-tab-0" class="ss-seg-btn active py-2 text-xs">Wheel A</button>
+          <button type="button" onclick="switchConfigWheel(1)" id="config-tab-1" class="ss-seg-btn py-2 text-xs">Wheel B</button>
+          <button type="button" onclick="switchConfigWheel(2)" id="config-tab-2" class="ss-seg-btn py-2 text-xs hidden">Wheel C</button>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5">
-
-            <a href="./pages/pencil.html" id="mode-card-1"
-                class="tool-card flex flex-col bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-5 shadow-hard dark:shadow-hard-dark relative overflow-hidden group transition-colors">
-                <span class="absolute top-3 left-3 text-[10px] font-heading font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-600">1</span>
-                <div
-                    class="absolute top-0 right-0 w-24 h-24 bg-purple/10 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-150">
-                </div>
-
-                <div
-                    class="w-14 h-14 bg-purple text-white border-2 border-dark dark:border-slate-500 rounded-xl flex items-center justify-center mb-3 mt-3 shadow-hard dark:shadow-hard-dark">
-                    <i data-lucide="pen-tool" class="w-7 h-7"></i>
-                </div>
-
-                <h3 class="font-heading font-bold text-xl text-dark dark:text-white mb-1.5">Class Spinner</h3>
-                <p class="text-slate-500 dark:text-slate-400 font-bold text-xs sm:text-sm leading-snug mb-5">
-                    Interactive pencil spinner. Pick students with style and physics-based motion.
-                </p>
-
-                <div
-                    class="w-full py-2.5 bg-dark dark:bg-slate-800 text-white font-heading font-bold rounded-xl text-center mt-auto border-2 border-transparent group-hover:bg-purple group-hover:border-dark group-hover:text-white transition-colors">
-                    LAUNCH
-                </div>
-            </a>
-
-            <a href="./pages/wheel.html" id="mode-card-2"
-                class="tool-card flex flex-col bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-5 shadow-hard dark:shadow-hard-dark relative overflow-hidden group transition-colors">
-                <span class="absolute top-3 left-3 text-[10px] font-heading font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-600">2</span>
-                <div
-                    class="absolute top-0 right-0 w-24 h-24 bg-pink/10 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-150">
-                </div>
-
-                <div
-                    class="w-14 h-14 bg-pink text-white border-2 border-dark dark:border-slate-500 rounded-xl flex items-center justify-center mb-3 mt-3 shadow-hard dark:shadow-hard-dark">
-                    <i data-lucide="dices" class="w-7 h-7"></i>
-                </div>
-
-                <h3 class="font-heading font-bold text-xl text-dark dark:text-white mb-1.5">Spin Wheel</h3>
-                <p class="text-slate-500 dark:text-slate-400 font-bold text-xs sm:text-sm leading-snug mb-5">
-                    Classic randomized selector. Best for picking a single student fairly.
-                </p>
-
-                <div
-                    class="w-full py-2.5 bg-dark dark:bg-slate-800 text-white font-heading font-bold rounded-xl text-center mt-auto border-2 border-transparent group-hover:bg-pink group-hover:border-dark group-hover:text-white transition-colors">
-                    LAUNCH
-                </div>
-            </a>
-
-            <a href="./pages/odd.html" id="mode-card-3"
-                class="tool-card flex flex-col bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-5 shadow-hard dark:shadow-hard-dark relative overflow-hidden group transition-colors">
-                <span class="absolute top-3 left-3 text-[10px] font-heading font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-600">3</span>
-                <div
-                    class="absolute top-0 right-0 w-24 h-24 bg-blue/10 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-150">
-                </div>
-
-                <div
-                    class="w-14 h-14 bg-blue text-white border-2 border-dark dark:border-slate-500 rounded-xl flex items-center justify-center mb-3 mt-3 shadow-hard dark:shadow-hard-dark">
-                    <i data-lucide="pie-chart" class="w-7 h-7"></i>
-                </div>
-
-                <h3 class="font-heading font-bold text-xl text-dark dark:text-white mb-1.5">Weighted Odds</h3>
-                <p class="text-slate-500 dark:text-slate-400 font-bold text-xs sm:text-sm leading-snug mb-5">
-                    Adjust probability percentages. Give higher chances to specific items.
-                </p>
-
-                <div
-                    class="w-full py-2.5 bg-dark dark:bg-slate-800 text-white font-heading font-bold rounded-xl text-center mt-auto border-2 border-transparent group-hover:bg-blue group-hover:border-dark group-hover:text-white transition-colors">
-                    LAUNCH
-                </div>
-            </a>
-
-            <a href="./pages/elim.html" id="mode-card-4"
-                class="tool-card flex flex-col bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-5 shadow-hard dark:shadow-hard-dark relative overflow-hidden group transition-colors">
-                <span class="absolute top-3 left-3 text-[10px] font-heading font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-600">4</span>
-                <div
-                    class="absolute top-0 right-0 w-24 h-24 bg-orange/10 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-150">
-                </div>
-
-                <div
-                    class="w-14 h-14 bg-orange text-white border-2 border-dark dark:border-slate-500 rounded-xl flex items-center justify-center mb-3 mt-3 shadow-hard dark:shadow-hard-dark">
-                    <i data-lucide="skull" class="w-7 h-7"></i>
-                </div>
-
-                <h3 class="font-heading font-bold text-xl text-dark dark:text-white mb-1.5">Elimination</h3>
-                <p class="text-slate-500 dark:text-slate-400 font-bold text-xs sm:text-sm leading-snug mb-5">
-                    Battle Royale style. Randomly remove students until one remains.
-                </p>
-
-                <div
-                    class="w-full py-2.5 bg-dark dark:bg-slate-800 text-white font-heading font-bold rounded-xl text-center mt-auto border-2 border-transparent group-hover:bg-orange group-hover:border-dark group-hover:text-white transition-colors">
-                    LAUNCH
-                </div>
-            </a>
-
-            <a href="./pages/card.html" id="mode-card-5"
-                class="tool-card flex flex-col bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-5 shadow-hard dark:shadow-hard-dark relative overflow-hidden group transition-colors">
-                <span class="absolute top-3 left-3 text-[10px] font-heading font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-600">5</span>
-                <div
-                    class="absolute top-0 right-0 w-24 h-24 bg-green/10 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-150">
-                </div>
-
-                <div
-                    class="w-14 h-14 bg-green text-white border-2 border-dark dark:border-slate-500 rounded-xl flex items-center justify-center mb-3 mt-3 shadow-hard dark:shadow-hard-dark">
-                    <i data-lucide="layers" class="w-7 h-7"></i>
-                </div>
-
-                <h3 class="font-heading font-bold text-xl text-dark dark:text-white mb-1.5">Mystery Deck</h3>
-                <p class="text-slate-500 dark:text-slate-400 font-bold text-xs sm:text-sm leading-snug mb-5">
-                    Draw cards one by one. Great for flashcards, topics, or vocabulary.
-                </p>
-
-                <div
-                    class="w-full py-2.5 bg-dark dark:bg-slate-800 text-white font-heading font-bold rounded-xl text-center mt-auto border-2 border-transparent group-hover:bg-green group-hover:border-dark group-hover:text-white transition-colors">
-                    LAUNCH
-                </div>
-            </a>
-
+        <!-- Editable Label -->
+        <div class="ss-section p-2.5 space-y-1.5 shrink-0">
+          <label for="wheel-label-input" class="text-[10px] font-black uppercase tracking-widest text-ink-muted">Wheel Label</label>
+          <input type="text" id="wheel-label-input" class="ss-input w-full px-2.5 py-1.5 text-xs" placeholder="e.g. Subject, Student Name..." />
         </div>
 
-        <div class="mt-5 text-center">
-            <p class="font-heading text-slate-400 dark:text-slate-500 font-bold text-xs uppercase tracking-widest">
-                Press 1–5 to Launch • KlassKit System
-            </p>
+        <!-- Bulk Import / Images / Shuffle -->
+        <div class="grid grid-cols-3 gap-1.5 shrink-0">
+          <button id="btn-bulk-import" type="button" class="btn-chunky bg-orange text-on-orange py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1" title="Bulk Import Items">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+            <span>Bulk</span>
+          </button>
+          <button id="btn-add-images" type="button" onclick="document.getElementById('img-upload-input').click()"
+            class="btn-chunky bg-blue text-on-blue py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1" title="Add Image Slices">
+            <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+            <span>Images</span>
+          </button>
+          <button id="btn-shuffle-wheel" type="button" onclick="shuffleCurrentWheel()"
+            class="btn-chunky bg-card text-ink py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1" title="Shuffle Slices">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+            <span>Mix</span>
+          </button>
+          <input type="file" id="img-upload-input" accept="image/*" multiple class="hidden" onchange="addImageOptions(this)" />
         </div>
 
+        <!-- Quick Add -->
+        <div class="flex gap-2 shrink-0">
+          <input type="text" id="option-input" placeholder="Add slice item..."
+            class="ss-input flex-1 px-3 py-2 text-sm"
+            onkeydown="if (event.key === 'Enter') addOption()" />
+          <button id="btn-add-option" type="button" onclick="addOption()" class="btn-chunky bg-green text-on-green px-3 rounded-xl" title="Add item">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Count Row -->
+        <div class="flex justify-between items-center px-1 shrink-0">
+          <span class="text-[11px] font-black uppercase tracking-wider text-ink-muted">Slices in Wheel</span>
+          <span id="current-wheel-count" class="font-mono font-bold text-xs text-blue-ink">0</span>
+        </div>
+
+        <!-- Items List -->
+        <div id="items-list" class="flex-1 min-h-[120px] overflow-y-auto custom-scrollbar flex flex-col gap-1.5 pr-1"></div>
+      </div>
+
+      <footer class="ss-panel-footer p-3 flex justify-between items-center shrink-0">
+        <button id="btn-clear-wheel" type="button" onclick="clearCurrentWheel()" class="ss-icon-btn w-9 h-9 text-pink-ink" title="Clear Current Wheel">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+        <div class="font-heading font-bold text-ink-muted text-xs uppercase tracking-wider">
+          TOTAL ITEMS: <span id="total-items" class="text-blue-ink font-mono">0</span>
+        </div>
+      </footer>
+    </aside>
+
+    <!-- MAIN PRESENTATION STAGE -->
+    <main id="main-area" class="flex-1 relative h-full flex flex-col overflow-hidden">
+      <!-- Top Overlay Controls -->
+      <div class="flex items-center justify-between gap-2 px-3 pt-3 z-30 shrink-0 pointer-events-none">
+        <button id="left-toggle-btn" type="button" onclick="toggleLeftPanel()"
+          class="ss-icon-btn w-9 h-9 pointer-events-auto" title="Toggle Controls Panel">
+          <i data-lucide="panel-left-close" class="w-4 h-4" id="left-toggle-icon"></i>
+        </button>
+
+        <div id="mode-bar-slot" class="pointer-events-auto"></div>
+
+        <div class="flex items-center gap-2 pointer-events-auto">
+          <button id="focus-toggle-btn" type="button" class="ss-icon-btn w-9 h-9" title="Projector Focus Mode (F)" aria-label="Projector Focus Mode">
+            <i data-lucide="maximize-2" class="w-4 h-4"></i>
+          </button>
+          <button id="right-toggle-btn" type="button" onclick="toggleRightPanel()"
+            class="ss-icon-btn w-9 h-9" title="Toggle Items Config Panel">
+            <i data-lucide="panel-right-close" class="w-4 h-4" id="right-toggle-icon"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Focus Exit Floating Pill -->
+      <button id="focus-exit-btn" type="button"
+        class="btn-chunky fixed top-4 right-4 z-40 bg-card text-ink px-3.5 py-2 rounded-xl text-xs items-center gap-2">
+        <i data-lucide="minimize-2" class="w-4 h-4"></i>
+        <span>Exit Focus (F)</span>
+      </button>
+
+      <!-- Wheels Display -->
+      <div class="flex-1 flex items-center justify-center p-3 md:p-6 min-h-0">
+        <div id="wheels-container" class="wheels-grid count-1"></div>
+      </div>
+
+      <!-- Student Toolbar (?player=1 only) -->
+      <div id="player-toolbar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 ss-card px-4 py-1.5 items-center gap-2 text-xs font-heading font-bold text-ink">
+        <span class="w-2.5 h-2.5 rounded-full bg-green animate-pulse"></span>
+        <span>Student View • Live Sync</span>
+      </div>
     </main>
+  </div>
 
-    <script>
-        window.onload = async () => {
-            await requireAuth();
-            lucide.createIcons();
-        };
+  <!-- WINNER MODAL -->
+  <div id="winner-modal" class="ss-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="winner-modal-title">
+    <div class="ss-modal-card w-full max-w-md text-center relative flex flex-col max-h-[88vh]">
+      <button type="button" onclick="closeWinnerModal()" class="ss-icon-btn w-8 h-8 absolute top-4 right-4" aria-label="Close Winner Modal">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
 
-        window.addEventListener('keydown', (e) => {
-            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
-            if (['1', '2', '3', '4', '5'].includes(e.key)) {
-                const card = document.getElementById(`mode-card-${e.key}`);
-                if (card) card.click();
-            }
-        });
-    </script>
+      <div class="flex items-center justify-between px-6 pt-5 pb-3 shrink-0 border-b border-line-muted">
+        <div class="w-9 h-9 bg-green text-on-green rounded-xl flex items-center justify-center border-2 border-line shadow-hard-xs">
+          <i data-lucide="trophy" class="w-4 h-4"></i>
+        </div>
+        <h2 id="winner-modal-title" class="text-xs font-black text-ink-muted uppercase tracking-widest">
+          Spin Result
+        </h2>
+        <div class="w-9"></div>
+      </div>
+
+      <div id="results-container" class="space-y-3 p-5 overflow-y-auto flex-1 custom-scrollbar"></div>
+
+      <div id="combined-result-bar" class="hidden mx-5 mb-2 p-2.5 ss-section flex items-center justify-between gap-2 text-left">
+        <p id="combined-result-text" class="text-xs font-bold text-ink truncate"></p>
+        <button id="btn-copy-winner" type="button" class="ss-seg-btn px-2.5 py-1 text-[11px] shrink-0">Copy</button>
+      </div>
+
+      <div class="px-5 pb-5 pt-2 shrink-0 flex gap-2.5">
+        <button type="button" onclick="closeWinnerModal()" class="btn-chunky flex-1 bg-blue text-on-blue py-3 rounded-xl text-sm">
+          Spin Again
+        </button>
+      </div>
+    </div>
+  </div>
 </body>
 
 </html>

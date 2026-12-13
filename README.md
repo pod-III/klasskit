@@ -254,7 +254,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Slides** | `presentations` · [`apps/tools/presentation-maker/`](./apps/tools/presentation-maker/index.html) | Dynamic Slide Engine |
 | **Smart Dictionary** | `smart-dictionary` · [`apps/tools/dictionary/`](./apps/tools/dictionary/index.html) | Interactive Vocabulary Builder, Spotlight Cards & Word Bank |
 | **Speedy Slides** | `speedyslides` · [`apps/tools/presentation-maker/simple/`](./apps/tools/presentation-maker/simple/index.html) | Rapid Slide Generator |
-| **Spin Wheel** | `spinwheel` · [`apps/tools/spin-the-wheel/`](./apps/tools/spin-the-wheel/index.html) | Premium Randomizer Wheel |
+| **Spin Wheel** `?player` | `spinwheel` · [`apps/tools/spin-the-wheel/`](./apps/tools/spin-the-wheel/index.html) | 4-in-1 classroom randomizer suite: Multi-Spin Wheel, Class Pointer Spinner, Weighted Odds & Elimination Grid with Student View. |
 | **Task Assigner** | `taskassigner` · [`apps/tools/task-assigner/`](./apps/tools/task-assigner/index.html) | Smart Responsibility Assigner |
 | **Teacher Library** `PRO` | `library` · [`apps/tools/library/`](./apps/tools/library/index.html) | Teacher’s Resource Library |
 | **Team Picker** | `teampicker` · [`apps/tools/team-picker/`](./apps/tools/team-picker/index.html) | Instant Group Generator |

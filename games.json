@@ -1115,21 +1115,24 @@
       "path": "./apps/tools/spin-the-wheel/index.html",
       "icon": "pie-chart",
       "color": "text-blue",
-      "description": "Premium Randomizer Wheel",
+      "description": "4-in-1 classroom randomizer suite: Multi-Spin Wheel, Class Pointer Spinner, Weighted Odds & Elimination Grid with Student View.",
       "tags": [
         "randomizer",
-        "interactive"
+        "interactive",
+        "classroom-management",
+        "projector",
+        "speaking"
       ],
       "difficulty": "easy",
       "ageRange": "6+",
       "featured": false,
       "active": true,
       "guide": {
-        "short": "A beautifully animated wheel for making random selections in style.",
+        "short": "A 4-mode classroom randomizer suite (Multi-Spin Wheel, Class Spinner, Weighted Odds, and Elimination Grid) with presets, bulk import, cloud sets, and dual-window Student View.",
         "steps": [
-          "Easily customize segments with text or vibrant colors.",
-          "Spin the wheel with a satisfying click or swipe animation.",
-          "Perfect for choosing students, prizes, or next activity steps."
+          "Land directly on the Multi-Spin Wheel (1–3 wheels) or click Modes to switch between Class Spinner, Weighted Odds, and Elimination Grid.",
+          "Import lists via Bulk Import, attach photos, tune weights, or load built-in ELT classroom presets and cloud sets.",
+          "Project cleanly with Focus Mode (F) or Open Student View, and send active lists between modes anytime."
         ]
       }
     },

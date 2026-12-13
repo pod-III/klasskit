@@ -2,1686 +2,373 @@
 <html lang="en">
 
 <head>
-    <!-- Supabase Auth -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Classroom Spinner - KlassKit</title>
-    <link rel="icon" type="image/x-icon" href="../../../../media/icon.ico" />
-    <link rel="icon" type="image/webp" href="../../../../media/icon.webp" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Class Spinner — Classroom Tool | KlassKit</title>
+  <link rel="icon" type="image/x-icon" href="../../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../../media/icon.webp" />
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap"
-        rel="stylesheet" />
+  <script src="../../../../js/theme-init.js" data-migrate-theme="theme_spin-the-wheel"></script>
 
-    <!-- External Libraries -->
-    <link rel="stylesheet" href="../../../../css/tailwind.generated.css" />
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    <script src="../../../../components/input-modal.js"></script>
-    <script src="../../../../components/sets-library.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
 
-    <!-- Theme Configuration -->
+  <link rel="stylesheet" href="../../../../css/tailwind.generated.css" />
+  <link rel="stylesheet" href="../../../../css/base.css" />
+  <link rel="stylesheet" href="../../../../css/components.css" />
+  <link rel="stylesheet" href="../shared.css" />
 
-    <!-- Shared CSS -->
-    <link rel="stylesheet" href="../../../../css/base.css" />
-    <link rel="stylesheet" href="../../../../css/components.css" />
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        html,
-        body {
-            margin: 0;
-            padding: 0;
-            height: 100vh;
-            width: 100vw;
-            overflow: hidden;
-        }
-
-        body {
-            font-family: "Nunito", sans-serif;
-            background-color: #f8fafc;
-            background-image:
-                linear-gradient(#e2e8f0 1.5px, transparent 1.5px),
-                linear-gradient(90deg, #e2e8f0 1.5px, transparent 1.5px);
-            background-size: 30px 30px;
-            color: #1e293b;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-            overscroll-behavior: none;
-            transition:
-                background-color 0.3s,
-                color 0.3s;
-        }
-
-        html.dark body {
-            background-color: #020617;
-            background-image:
-                linear-gradient(#0f172a 1.5px, transparent 1.5px),
-                linear-gradient(90deg, #0f172a 1.5px, transparent 1.5px);
-            color: #e2e8f0;
-        }
-
-        .glass-panel {
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
-        }
-
-        html.dark .glass-panel {
-            background: rgba(15, 23, 42, 0.8);
-            border-color: rgba(255, 255, 255, 0.1);
-        }
-
-        button:focus-visible,
-        input:focus-visible,
-        textarea:focus-visible,
-        select:focus-visible {
-            outline: 3px solid #1ea7fd;
-            outline-offset: 2px;
-        }
-
-        .console-frame {
-            background: rgba(255, 255, 255, 0.78);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 3px solid #0f172a;
-            border-radius: 1.5rem;
-            box-shadow: 6px 6px 0px #0f172a;
-            overflow: hidden;
-            transition: all 0.3s ease;
-        }
-
-        html.dark .console-frame {
-            background: rgba(15, 23, 42, 0.85);
-            border-color: #475569;
-            box-shadow: 6px 6px 0px #000000;
-        }
-
-        :where(.btn-chunky) {
-            transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.15s ease;
-            transform: translateY(0);
-            position: relative;
-            border: 3px solid #0f172a;
-            box-shadow: 0 4px 0 #0f172a;
-        }
-
-        .btn-chunky {
-            font-family: "Fredoka", sans-serif;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
-
-        html:where(.dark) :where(.btn-chunky) {
-            border-color: #475569;
-            box-shadow: 0 4px 0 #000000;
-            background-color: rgba(30, 41, 59, 0.85);
-            color: #e2e8f0;
-        }
-
-        .btn-chunky:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 0 #0f172a;
-            filter: brightness(104%);
-        }
-
-        html.dark .btn-chunky:hover:not(:disabled) {
-            box-shadow: 0 6px 0 #000000;
-        }
-
-        .btn-chunky:active:not(:disabled) {
-            transform: translateY(4px);
-            box-shadow: 0 0 0 #0f172a !important;
-        }
-
-        html.dark .btn-chunky:active:not(:disabled) {
-            box-shadow: 0 0 0 #000000 !important;
-        }
-
-        .btn-chunky:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            transform: translateY(2px);
-            box-shadow: 0 0 0 rgba(51, 65, 85, 0.15);
-            filter: grayscale(100%);
-        }
-
-        .custom-scrollbar::-webkit-scrollbar {
-            height: 6px;
-            width: 6px;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: rgba(203, 213, 225, 0.6);
-            border-radius: 10px;
-            border: 2px solid transparent;
-            background-clip: content-box;
-        }
-
-        html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.2);
-        }
-
-        #spinner-wrapper {
-            transform-origin: center center;
-            will-change: transform;
-            filter: drop-shadow(8px 8px 0px rgba(51, 65, 85, 0.2));
-        }
-
-        html.dark #spinner-wrapper {
-            filter: drop-shadow(8px 8px 0px rgba(0, 0, 0, 0.5));
-        }
-
-        .player-bubble {
-            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-
-        .player-bubble:hover {
-            transform: scale(1.05);
-        }
-
-        .player-bubble.winner {
-            animation: winnerPulse 1s infinite;
-        }
-
-        @keyframes winnerPulse {
-
-            0%,
-            100% {
-                transform: scale(1);
-                box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.4);
-            }
-
-            50% {
-                transform: scale(1.1);
-                box-shadow: 0 0 20px 10px rgba(0, 230, 118, 0);
-            }
-        }
-
-        /* Toggle Switch */
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 48px;
-            height: 24px;
-        }
-
-        .switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: rgba(203, 213, 225, 0.6);
-            border: 1px solid rgba(203, 213, 225, 0.8);
-            transition: 0.3s;
-            border-radius: 34px;
-        }
-
-        html.dark .slider {
-            background-color: rgba(30, 41, 59, 0.8);
-            border-color: rgba(255, 255, 255, 0.1);
-        }
-
-        .slider:before {
-            position: absolute;
-            content: "";
-            height: 16px;
-            width: 16px;
-            left: 3px;
-            bottom: 3px;
-            background-color: white;
-            box-shadow: 2px 2px 0px rgba(51, 65, 85, 0.15);
-            transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            border-radius: 50%;
-        }
-
-        html.dark .slider:before {
-            background-color: #94a3b8;
-            box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.4);
-        }
-
-        input:checked+.slider {
-            background-color: rgba(0, 230, 118, 0.3);
-            border-color: #00d063;
-        }
-
-        html.dark input:checked+.slider {
-            background-color: rgba(0, 230, 118, 0.2);
-            border-color: #00d063;
-        }
-
-        input:checked+.slider:before {
-            transform: translateX(24px);
-            background-color: #00d063;
-        }
-
-        .history-item {
-            transition: all 0.2s ease;
-        }
-
-        .history-item:hover {
-            transform: translateX(4px);
-        }
-
-        /* Panel animations */
-        #controls, #config-panel {
-            transition:
-                transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-                width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        #controls.collapsed {
-            transform: translateX(-100%);
-            width: 0; min-width: 0; padding: 0; margin: 0; border: none; overflow: hidden;
-        }
-
-        #config-panel.collapsed {
-            transform: translateX(100%);
-            width: 0; min-width: 0; padding: 0; margin: 0; border: none; overflow: hidden;
-        }
-
-        @media (max-width: 768px) {
-            #controls {
-                position: fixed; top: 0; left: 0; height: 100vh; z-index: 100;
-                transform: translateX(-100%);
-            }
-            #controls.mobile-open { transform: translateX(0); }
-            #controls.collapsed { transform: translateX(-100%); width: 85%; min-width: 300px; }
-
-            #config-panel {
-                position: fixed; top: 0; right: 0; height: 100vh; z-index: 100;
-                transform: translateX(100%);
-            }
-            #config-panel.mobile-open { transform: translateX(0); }
-            #config-panel.collapsed { transform: translateX(100%); width: 85%; min-width: 300px; }
-        }
-
-        /* History flex grow */
-        .history-flex {
-            flex: 1 1 auto;
-            min-height: 0;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .history-list-container {
-            flex: 1 1 auto;
-            min-height: 0;
-            overflow-y: auto;
-        }
-
-        /* Spinner selector */
-        .spinner-option {
-            transition: all 0.2s ease;
-        }
-
-        .spinner-option.active {
-            border-color: #1ea7fd;
-            background: rgba(41, 121, 255, 0.1);
-        }
-
-        html.dark .spinner-option.active {
-            border-color: #7c4dff;
-            background: rgba(124, 77, 255, 0.1);
-        }
-
-        .spinner-preview {
-            width: 60px;
-            height: 60px;
-        }
-
-        /* Class selector */
-        .class-item {
-            transition: all 0.2s ease;
-        }
-
-        .class-item:hover {
-            background: rgba(41, 121, 255, 0.1);
-        }
-
-        .class-item.active {
-            background: rgba(41, 121, 255, 0.15);
-            border-color: #1ea7fd;
-        }
-
-        html.dark .class-item.active {
-            background: rgba(124, 77, 255, 0.15);
-            border-color: #7c4dff;
-        }
-    </style>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script defer src="../../../../components/input-modal.js"></script>
+  <script defer src="../../../../components/sets-library.js"></script>
+  <script defer src="../../../../components/bulk-import-modal.js"></script>
+  <script defer src="../../../../components/media-input.js"></script>
+  <script defer src="../shared.js"></script>
+  <script defer src="../js/pencil.js"></script>
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="h-screen w-screen overflow-hidden">
-    <div id="toast-container"
-        class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+<body class="ss-app-body">
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[300] flex flex-col gap-2 pointer-events-none"></div>
 
-    <div class="console-frame w-full h-full relative flex z-10 rounded-none md:rounded-2xl">
-        <!-- LEFT PANEL: LIBRARY + SPIN + SETTINGS + HISTORY -->
-        <aside id="controls"
-            class="w-72 glass-panel border-r-[1px] border-slate-300 dark:border-white/10 flex flex-col z-50 h-full shrink-0">
-            <!-- Header -->
-            <div
-                class="p-4 border-b-[1px] border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center shrink-0">
-                <div class="flex items-center gap-3 flex-1 min-w-0">
-                    <a href="../index.html"
-                        class="p-2 bg-white dark:bg-slate-700 border-[1px] border-slate-300 dark:border-white/10 rounded-lg text-slate-400 hover:text-blue transition-colors shadow-sm"
-                        title="Back to Home">
-                        <i data-lucide="home" class="w-4 h-4"></i>
-                    </a>
-                    <div class="flex-1 min-w-0">
-                        <h1
-                            class="text-xl font-heading text-dark dark:text-slate-100 tracking-wide leading-none truncate">
-                            CLASS<span class="text-pink">SPIN</span><span class="text-blue">NER</span>
-                        </h1>
-                        <div class="flex items-center gap-2 mt-1">
-                            <button onclick="toggleTheme()"
-                                class="px-2 py-1 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-bold rounded flex items-center gap-1 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
-                                <i data-lucide="moon" class="w-3 h-3 hidden dark:block"></i>
-                                <i data-lucide="sun" class="w-3 h-3 block dark:hidden"></i>
-                            </button>
-                            <span
-                                class="text-[10px] text-slate-400 font-bold uppercase tracking-widest truncate">Classroom
-                                Tool</span>
-                        </div>
-                    </div>
-                </div>
-                <button onclick="toggleLeftPanel()"
-                    class="p-2 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors md:hidden">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <!-- Content -->
-            <div class="flex-1 flex flex-col p-4 overflow-y-auto custom-scrollbar bg-transparent relative gap-4">
-                
-                <!-- SETS LIBRARY -->
-                <div id="sets-library-slot"></div>
-
-                <!-- SPIN SETTINGS -->
-                <div class="shrink-0 p-3 bg-slate-50/50 dark:bg-slate-800/50 border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-sm space-y-2">
-                    <label class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2 border-b-[1px] border-slate-200 dark:border-white/10 pb-2">
-                        <i data-lucide="settings" class="w-4 h-4 text-orange"></i>
-                        Settings
-                    </label>
-                    <div class="space-y-1">
-                        <div class="flex justify-between">
-                            <span class="text-sm font-bold text-dark dark:text-slate-200">Duration</span>
-                            <span id="duration-display" class="text-xs font-mono font-bold text-blue bg-blue/10 px-2 py-0.5 rounded">4s</span>
-                        </div>
-                        <input type="range" id="duration-slider" min="2" max="8" step="0.5" value="4" oninput="updateDuration(this.value)" class="w-full accent-blue h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer" />
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm font-bold text-dark dark:text-slate-200">Sound</span>
-                        <label class="switch"><input type="checkbox" id="sound-toggle" checked /><span class="slider"></span></label>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm font-bold text-dark dark:text-slate-200">Remove Winner</span>
-                        <label class="switch"><input type="checkbox" id="remove-winner-toggle" /><span class="slider"></span></label>
-                    </div>
-                </div>
-
-                <!-- SPINNER TYPE -->
-                <div class="shrink-0 p-3 bg-slate-50/50 dark:bg-slate-800/50 border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-sm">
-                    <label class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2 border-b-[1px] border-slate-200 dark:border-white/10 pb-2 mb-2">
-                        <i data-lucide="pen-tool" class="w-4 h-4 text-orange"></i>
-                        Spinner Type
-                    </label>
-                    <div class="flex justify-between items-center border-b-[1px] border-slate-200 dark:border-white/10 pb-2 mb-2"><!-- spacer --></div>
-                    <div class="flex gap-2">
-                        <button onclick="setSpinnerType('pencil')" id="spinner-pencil"
-                            class="spinner-option active flex-1 p-2 border-[1px] border-slate-300 dark:border-white/10 rounded-xl flex flex-col items-center gap-1">
-                            <svg viewBox="0 0 400 400" class="spinner-preview">
-                                <defs>
-                                    <linearGradient id="pencilGrad" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0%" stop-color="#FFB300" />
-                                        <stop offset="50%" stop-color="#FFD54F" />
-                                        <stop offset="100%" stop-color="#FFB300" />
-                                    </linearGradient>
-                                </defs>
-                                <rect x="175" y="80" width="50" height="240" fill="url(#pencilGrad)" stroke="#1E293B" stroke-width="3" />
-                                <path d="M175 80 L200 30 L225 80 Z" fill="#D7CCC8" stroke="#1E293B" stroke-width="3" />
-                                <rect x="173" y="300" width="54" height="40" fill="#90A4AE" stroke="#1E293B" stroke-width="3" />
-                                <path d="M175 340 H225 V360 C225 375 175 375 175 360 V340 Z" fill="#ff4785" stroke="#1E293B" stroke-width="3" />
-                            </svg>
-                            <span class="text-[10px] font-bold">Pencil</span>
-                        </button>
-                        <button onclick="setSpinnerType('marker')" id="spinner-marker"
-                            class="spinner-option flex-1 p-2 border-[1px] border-slate-300 dark:border-white/10 rounded-xl flex flex-col items-center gap-1">
-                            <svg viewBox="0 0 400 400" class="spinner-preview">
-                                <defs>
-                                    <linearGradient id="markerGrad" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0%" stop-color="#1ea7fd" />
-                                        <stop offset="50%" stop-color="#64B5F6" />
-                                        <stop offset="100%" stop-color="#1ea7fd" />
-                                    </linearGradient>
-                                </defs>
-                                <rect x="170" y="60" width="60" height="280" rx="8" fill="url(#markerGrad)" stroke="#1E293B" stroke-width="3" />
-                                <rect x="175" y="340" width="50" height="40" rx="4" fill="#37474F" stroke="#1E293B" stroke-width="3" />
-                            </svg>
-                            <span class="text-[10px] font-bold">Marker</span>
-                        </button>
-                        <button onclick="setSpinnerType('ruler')" id="spinner-ruler"
-                            class="spinner-option flex-1 p-2 border-[1px] border-slate-300 dark:border-white/10 rounded-xl flex flex-col items-center gap-1">
-                            <svg viewBox="0 0 400 400" class="spinner-preview">
-                                <defs>
-                                    <linearGradient id="rulerGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stop-color="#ECEFF1" />
-                                        <stop offset="100%" stop-color="#CFD8DC" />
-                                    </linearGradient>
-                                </defs>
-                                <rect x="120" y="100" width="160" height="200" fill="url(#rulerGrad)" stroke="#1E293B" stroke-width="3" />
-                                <circle cx="200" cy="200" r="12" fill="none" stroke="#1E293B" stroke-width="2" />
-                            </svg>
-                            <span class="text-[10px] font-bold">Ruler</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- HISTORY -->
-                <div class="p-3 bg-slate-50/50 dark:bg-slate-800/50 border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-sm">
-                    <div class="flex justify-between items-center border-b-[1px] border-slate-200 dark:border-white/10 pb-2 mb-3">
-                        <label class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <i data-lucide="history" class="w-4 h-4 text-purple"></i>
-                            History
-                        </label>
-                        <span id="history-count" class="text-[10px] font-bold text-slate-400">0 spins</span>
-                    </div>
-                    <button onclick="openHistoryModal()"
-                        class="btn-chunky w-full bg-purple/10 hover:bg-purple/20 border-[1px] border-purple/30 text-purple py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-colors">
-                        <i data-lucide="list-ordered" class="w-4 h-4"></i>
-                        VIEW FULL HISTORY
-                        <span id="history-badge" class="hidden bg-purple text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">0</span>
-                    </button>
-                </div>
-
-            </div>
-
-            <!-- Footer -->
-            <div class="p-3 border-t-[1px] border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center shrink-0">
-                <button onclick="resetSession()"
-                    class="p-2 bg-white dark:bg-slate-700 border-[1px] border-slate-300 dark:border-white/10 rounded-lg text-slate-400 hover:text-orange transition-colors" title="Reset Session">
-                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                </button>
-                <div class="font-heading font-black text-slate-400 text-xs uppercase tracking-wider">
-                    SPINS: <span id="total-spins-footer" class="text-blue">0</span>
-                </div>
-            </div>
-        </aside>
-
-        <!-- RIGHT PANEL: EDIT ITEMS -->
-        <aside id="config-panel"
-            class="w-80 glass-panel border-l-[1px] border-slate-300 dark:border-white/10 flex flex-col z-50 h-full shrink-0 order-last">
-            <!-- Header -->
-            <div class="p-4 border-b-[1px] border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/50 flex items-center justify-between shrink-0">
-                <h2 class="text-sm font-heading font-bold text-dark dark:text-slate-100 tracking-wide">EDIT <span class="text-pink">ITEMS</span></h2>
-                <button onclick="toggleRightPanel()" class="md:hidden p-2 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <!-- Content -->
-            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar bg-transparent space-y-3">
-
-                <!-- EDIT ITEMS -->
-                <div class="p-3 bg-slate-50/50 dark:bg-slate-800/50 border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-sm space-y-2">
-                    <div class="flex justify-between items-center border-b-[1px] border-slate-200 dark:border-white/10 pb-2">
-                        <label class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <i data-lucide="users" class="w-4 h-4 text-purple"></i>
-                            Edit Items
-                        </label>
-                        <button onclick="toggleBatch()" class="text-xs text-blue font-bold hover:underline">Batch</button>
-                    </div>
-                    <button onclick="document.getElementById('img-upload-pencil').click()"
-                        class="btn-chunky w-full bg-blue text-white py-2.5 rounded-xl text-xs flex items-center justify-center gap-2">
-                        <i data-lucide="image-plus" class="w-4 h-4"></i> ADD IMAGE(S)
-                    </button>
-                    <input type="file" id="img-upload-pencil" accept="image/*" multiple class="hidden" onchange="addImagePlayers(this)" />
-                    <div class="flex gap-2">
-                        <input type="text" id="player-input-inline" placeholder="Name or word..."
-                            class="flex-1 border-[1px] border-slate-300 dark:border-white/10 rounded-lg px-3 py-2 font-bold text-dark dark:text-slate-200 text-sm bg-white/50 dark:bg-slate-900/50 focus:outline-none focus:border-blue focus:ring-1 focus:ring-blue"
-                            onkeydown="if (event.key === 'Enter') addPlayer();" />
-                        <button onclick="addPlayer()" class="btn-chunky bg-pink text-white dark:text-white px-3 rounded-lg">
-                            <i data-lucide="plus" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                    <div id="batch-container" class="hidden">
-                        <textarea id="batch-input" rows="3"
-                            class="w-full p-2 bg-white/50 dark:bg-slate-900/50 text-dark dark:text-slate-200 font-mono text-xs border-[1px] border-slate-300 dark:border-white/10 rounded-lg resize-none mb-2"
-                            placeholder="One item per line..."></textarea>
-                        <button onclick="saveBatch()" class="w-full btn-chunky bg-dark text-white py-2 rounded-lg text-xs">Update List</button>
-                    </div>
-                    <div id="player-list-chips" class="flex flex-wrap gap-1 max-h-48 overflow-y-auto custom-scrollbar pt-1">
-                        <!-- Populated by JS -->
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- Right footer -->
-            <div class="p-3 border-t-[1px] border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center shrink-0">
-                <span class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Items</span>
-                <span id="player-count" class="font-mono font-bold text-blue text-xs">0</span>
-            </div>
-        </aside>
-
-        <!-- MAIN GAME AREA -->
-        <main id="main-area"
-            class="flex-1 relative h-full bg-slate-50/50 dark:bg-slate-900/50 flex flex-col overflow-hidden transition-colors duration-300">
-            <button id="left-toggle-btn" onclick="toggleLeftPanel()" title="Toggle Library panel"
-                class="absolute top-4 left-4 z-30 p-2 glass-panel border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-neo-sm hover:translate-y-[-2px] transition-transform text-slate-500 hover:text-dark dark:hover:text-slate-200">
-                <i data-lucide="panel-left-close" class="w-5 h-5" id="left-toggle-icon"></i>
-            </button>
-            <button id="right-toggle-btn" onclick="toggleRightPanel()" title="Toggle Items panel"
-                class="absolute top-4 right-4 z-30 p-2 glass-panel border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-neo-sm hover:translate-y-[-2px] transition-transform text-slate-500 hover:text-dark dark:hover:text-slate-200">
-                <i data-lucide="panel-right-close" class="w-5 h-5" id="right-toggle-icon"></i>
-            </button>
-
-            <!-- Game Board -->
-            <div class="flex-1 flex items-center justify-center p-4">
-                <div id="game-board" class="relative w-[min(85vmin,600px)] h-[min(85vmin,600px)]">
-                    <!-- Background Circle -->
-                    <div
-                        class="absolute inset-0 rounded-full border-4 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 shadow-neo opacity-90">
-                    </div>
-
-                    <!-- Players Container -->
-                    <div id="players-container" class="absolute inset-0 w-full h-full pointer-events-none z-10"></div>
-
-                    <!-- Center Spinner -->
-                    <div class="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
-                        <div id="spinner-wrapper" class="w-full h-full flex items-center justify-center">
-                            <!-- SVG injected by JS -->
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Spin Button -->
-            <div class="absolute bottom-6 left-1/2 -translate-x-1/2 z-20">
-                <button onclick="spin()" id="spin-btn"
-                    class="btn-chunky bg-pink text-white dark:text-white px-8 py-3 md:px-10 md:py-4 rounded-2xl text-lg md:text-xl font-black tracking-wide flex items-center gap-2 md:gap-3 hover:scale-105 shadow-neo-lg">
-                    <i data-lucide="rotate-cw" class="w-5 h-5 md:w-6 md:h-6"></i>
-                    SPIN
-                </button>
-            </div>
-        </main>
-    </div>
-
-    <!-- History Modal -->
-    <div id="history-modal" class="fixed inset-0 hidden items-center justify-center z-[60] p-4">
-        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeHistoryModal()"></div>
-        <div class="glass-panel border-[1px] border-slate-300 dark:border-white/10 rounded-3xl shadow-neo-lg relative animate-bounce-in w-full max-w-lg flex flex-col max-h-[85vh]">
-            <!-- Header -->
-            <div class="p-5 border-b-[1px] border-slate-200 dark:border-white/10 flex items-center justify-between shrink-0">
-                <div>
-                    <h2 class="font-heading text-xl font-black text-dark dark:text-white flex items-center gap-2">
-                        <i data-lucide="history" class="w-5 h-5 text-purple"></i>
-                        Spin History
-                    </h2>
-                    <p class="text-xs text-slate-400 font-bold mt-0.5"><span id="history-modal-count">0</span> spins recorded</p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button onclick="clearHistory()" class="px-3 py-1.5 text-xs font-black text-pink border-[1px] border-pink/30 rounded-lg hover:bg-pink/10 transition-colors">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5 inline mr-1"></i> Clear
-                    </button>
-                    <button onclick="closeHistoryModal()" class="p-2 bg-slate-100 dark:bg-slate-700 rounded-xl text-slate-400 hover:text-dark dark:hover:text-white transition-colors">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-            </div>
-            <!-- Stats bar -->
-            <div class="px-5 py-3 bg-slate-50/80 dark:bg-slate-800/80 border-b-[1px] border-slate-200 dark:border-white/10 flex gap-4 shrink-0">
-                <div class="text-center">
-                    <div id="hm-total" class="font-heading font-black text-2xl text-blue">0</div>
-                    <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total</div>
-                </div>
-                <div class="text-center">
-                    <div id="hm-unique" class="font-heading font-black text-2xl text-green">0</div>
-                    <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Unique</div>
-                </div>
-                <div class="flex-1 text-center">
-                    <div id="hm-top" class="font-heading font-black text-base text-orange truncate">—</div>
-                    <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Most Picked</div>
-                </div>
-            </div>
-            <!-- List -->
-            <div id="history-modal-list" class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-2">
-                <p class="text-sm text-slate-400 text-center py-8 italic">No spins yet...</p>
-            </div>
+  <div class="ss-console">
+    <!-- LEFT PANEL -->
+    <aside id="controls" class="ss-sidebar ss-sidebar-left">
+      <header class="ss-panel-header p-3.5 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <a href="../index.html" class="ss-icon-btn w-9 h-9 shrink-0" title="Back to Mode Hub" aria-label="Back to Mode Hub">
+            <i data-lucide="home" class="w-4 h-4"></i>
+          </a>
+          <div class="min-w-0">
+            <h1 class="text-lg font-heading font-bold text-ink tracking-wide leading-none truncate">
+              CLASS<span class="text-blue-ink">SPINNER</span>
+            </h1>
+            <p class="text-[10px] font-black uppercase tracking-widest text-ink-muted mt-0.5 truncate">Pointer Picker</p>
+          </div>
         </div>
-    </div>
-
-    <!-- Winner Modal -->
-    <div id="winner-modal" class="fixed inset-0 hidden items-center justify-center z-50 pointer-events-none">
-        <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-300"
-            id="winner-backdrop"></div>
-        <div
-            class="glass-panel border-[1px] border-slate-300 dark:border-white/10 rounded-3xl p-6 md:p-8 shadow-neo-lg text-center relative animate-bounce-in pointer-events-auto max-w-sm mx-4 w-full">
-            <div
-                class="absolute -top-5 left-1/2 transform -translate-x-1/2 bg-green border-[1px] border-slate-300 dark:border-white/10 text-dark dark:text-dark font-heading font-black px-6 md:px-8 py-1.5 md:py-2 rounded-full shadow-neo text-sm md:text-lg">
-                SELECTED!
-            </div>
-
-            <div class="mt-6 md:mt-8 mb-4 md:mb-6">
-                <div id="winner-avatar"
-                    class="w-16 h-16 md:w-20 md:h-20 mx-auto rounded-full bg-gradient-to-br from-pink to-orange flex items-center justify-center text-2xl md:text-4xl font-heading font-black text-white shadow-neo mb-3 md:mb-4">
-                    ?
-                </div>
-                <h3 id="winner-name"
-                    class="font-heading text-2xl md:text-4xl font-black text-dark dark:text-white break-words leading-tight">
-                </h3>
-                <p class="text-slate-500 dark:text-slate-400 text-xs md:text-sm mt-2 font-bold">
-                    From <span id="winner-class" class="text-blue"></span>
-                </p>
-            </div>
-
-            <div class="flex gap-2 md:gap-3">
-                <button onclick="closeWinnerModal()"
-                    class="flex-1 btn-chunky bg-blue text-white py-2.5 md:py-3 rounded-xl font-bold text-sm md:text-base">
-                    Spin Again
-                </button>
-                <button onclick="removeWinnerAndContinue()" id="remove-btn"
-                    class="hidden flex-1 btn-chunky bg-pink text-white py-2.5 md:py-3 rounded-xl font-bold text-sm md:text-base">
-                    Remove
-                </button>
-            </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="theme-toggle-btn" type="button" class="ss-icon-btn w-9 h-9" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+            <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+            <i data-lucide="sun" class="w-4 h-4 block dark:hidden"></i>
+          </button>
+          <button type="button" onclick="toggleLeftPanel(false)" class="ss-icon-btn w-9 h-9 md:hidden" aria-label="Close Left Panel">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
         </div>
+      </header>
+
+      <!-- Pinned Student View Trigger -->
+      <div class="px-3.5 pt-3 pb-1 shrink-0">
+        <button id="btn-open-player" type="button"
+          class="btn-chunky w-full py-2.5 rounded-xl bg-green text-on-green text-xs tracking-widest flex items-center justify-center gap-2">
+          <i data-lucide="monitor" class="w-4 h-4"></i>
+          <span>OPEN STUDENT VIEW</span>
+        </button>
+      </div>
+
+      <!-- Scrollable Controls -->
+      <div class="flex-1 p-3.5 overflow-y-auto custom-scrollbar space-y-3">
+        <div id="sets-library-slot"></div>
+
+        <!-- Settings -->
+        <div class="ss-section p-3 space-y-3">
+          <div class="text-[11px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-2 border-b border-line-muted pb-2">
+            <i data-lucide="settings" class="w-3.5 h-3.5 text-orange-ink"></i>
+            <span>Settings</span>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-ink">Duration</span>
+              <span id="duration-display" class="text-xs font-mono font-bold text-blue-ink bg-card border border-line-muted px-2 py-0.5 rounded-md">4s</span>
+            </div>
+            <input type="range" id="duration-slider" min="2" max="8" step="0.5" value="4" oninput="updateDuration(this.value)" class="ss-range" aria-label="Spin Duration" />
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-ink">Sound FX (M)</span>
+            <label class="ss-switch">
+              <input type="checkbox" id="sound-toggle" checked />
+              <span class="ss-switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-ink">Auto-Remove Winner</span>
+            <label class="ss-switch">
+              <input type="checkbox" id="remove-winner-toggle" />
+              <span class="ss-switch-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 5 Pointer Skins -->
+        <div class="ss-section p-3">
+          <div class="text-[11px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-2 border-b border-line-muted pb-2 mb-2.5">
+            <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-blue-ink"></i>
+            <span>Pointer Skin</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5" id="spinner-skin-grid">
+            <button type="button" onclick="setSpinnerType('pencil')" id="spinner-pencil" class="spinner-option active p-1.5 flex flex-col items-center gap-1" title="Pencil">
+              <i data-lucide="pencil" class="w-4 h-4 text-orange-ink"></i>
+              <span class="text-[9px] font-bold text-ink">Pencil</span>
+            </button>
+            <button type="button" onclick="setSpinnerType('marker')" id="spinner-marker" class="spinner-option p-1.5 flex flex-col items-center gap-1" title="Marker">
+              <i data-lucide="highlighter" class="w-4 h-4 text-blue-ink"></i>
+              <span class="text-[9px] font-bold text-ink">Marker</span>
+            </button>
+            <button type="button" onclick="setSpinnerType('ruler')" id="spinner-ruler" class="spinner-option p-1.5 flex flex-col items-center gap-1" title="Ruler">
+              <i data-lucide="ruler" class="w-4 h-4 text-green-ink"></i>
+              <span class="text-[9px] font-bold text-ink">Ruler</span>
+            </button>
+            <button type="button" onclick="setSpinnerType('wand')" id="spinner-wand" class="spinner-option p-1.5 flex flex-col items-center gap-1" title="Magic Wand">
+              <i data-lucide="wand-2" class="w-4 h-4 text-pink-ink"></i>
+              <span class="text-[9px] font-bold text-ink">Wand</span>
+            </button>
+            <button type="button" onclick="setSpinnerType('arrow')" id="spinner-arrow" class="spinner-option p-1.5 flex flex-col items-center gap-1" title="Arrow">
+              <i data-lucide="navigation" class="w-4 h-4 text-ink"></i>
+              <span class="text-[9px] font-bold text-ink">Arrow</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="ss-section p-3 space-y-2">
+          <div class="text-[11px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-green-ink"></i>
+            <span>Quick Presets</span>
+          </div>
+          <div class="grid grid-cols-1 gap-1.5">
+            <button type="button" onclick="applyPencilPreset('roster')" class="ss-seg-btn px-2.5 py-1.5 text-xs text-left">Class Roster (12)</button>
+            <button type="button" onclick="applyPencilPreset('speaking')" class="ss-seg-btn px-2.5 py-1.5 text-xs text-left">Speaking Prompts (10)</button>
+            <button type="button" onclick="applyPencilPreset('verbs')" class="ss-seg-btn px-2.5 py-1.5 text-xs text-left">Action Verbs (12)</button>
+          </div>
+        </div>
+
+        <!-- History -->
+        <div class="ss-section p-3">
+          <div class="flex justify-between items-center border-b border-line-muted pb-2 mb-2.5">
+            <span class="text-[11px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-1.5">
+              <i data-lucide="history" class="w-3.5 h-3.5 text-pink-ink"></i>
+              <span>History</span>
+            </span>
+            <span id="history-count" class="text-[10px] font-mono font-bold text-ink-muted">0 spins</span>
+          </div>
+          <button type="button" onclick="openHistoryModal()"
+            class="btn-chunky w-full bg-card text-ink py-2 rounded-xl text-xs flex items-center justify-center gap-2">
+            <i data-lucide="list-ordered" class="w-4 h-4 text-blue-ink"></i>
+            <span>VIEW FULL HISTORY</span>
+            <span id="history-badge" class="hidden bg-pink text-on-pink text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <footer class="ss-panel-footer p-3 flex justify-between items-center shrink-0">
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="resetSession()" class="ss-icon-btn w-9 h-9 text-orange-ink" title="Restore Eliminated Students (R)">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+          <button type="button" onclick="clearAll()" class="ss-icon-btn w-9 h-9 text-pink-ink" title="Clear All Students">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="font-heading font-bold text-ink-muted text-xs uppercase tracking-wider">
+          SPINS: <span id="total-spins-footer" class="text-blue-ink font-mono">0</span>
+        </div>
+      </footer>
+    </aside>
+
+    <!-- RIGHT PANEL: EDIT STUDENTS / ITEMS -->
+    <aside id="config-panel" class="ss-sidebar ss-sidebar-right">
+      <header class="ss-panel-header p-3.5 flex items-center justify-between shrink-0">
+        <h2 class="text-sm font-heading font-bold text-ink tracking-wide uppercase">
+          Edit <span class="text-pink-ink">Students</span>
+        </h2>
+        <button type="button" onclick="toggleRightPanel(false)" class="ss-icon-btn w-8 h-8 md:hidden" aria-label="Close Items Panel">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </header>
+
+      <div class="flex-1 p-3.5 overflow-y-auto custom-scrollbar flex flex-col gap-3">
+        <!-- Actions -->
+        <div class="grid grid-cols-3 gap-1.5 shrink-0">
+          <button id="btn-bulk-import" type="button" class="btn-chunky bg-orange text-on-orange py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1" title="Bulk Import">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+            <span>Bulk</span>
+          </button>
+          <button type="button" onclick="document.getElementById('img-upload-pencil').click()"
+            class="btn-chunky bg-blue text-on-blue py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1" title="Add Photos">
+            <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+            <span>Images</span>
+          </button>
+          <button type="button" onclick="shufflePlayers()" class="btn-chunky bg-card text-ink py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1" title="Shuffle Order">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+            <span>Mix</span>
+          </button>
+          <input type="file" id="img-upload-pencil" accept="image/*" multiple class="hidden" onchange="addImagePlayers(this)" />
+        </div>
+
+        <!-- Add Item -->
+        <div class="flex gap-2 shrink-0">
+          <input type="text" id="player-input-inline" placeholder="Student or word..."
+            class="ss-input flex-1 px-3 py-2 text-sm"
+            onkeydown="if (event.key === 'Enter') addPlayer();" />
+          <button type="button" onclick="addPlayer()" class="btn-chunky bg-pink text-on-pink px-3 rounded-xl" title="Add Item">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex justify-between items-center px-1 shrink-0">
+          <span class="text-[11px] font-black uppercase tracking-wider text-ink-muted">Roster</span>
+          <span id="player-count" class="font-mono font-bold text-xs text-blue-ink">0</span>
+        </div>
+
+        <div id="player-list-chips" class="flex-1 min-h-[140px] overflow-y-auto custom-scrollbar flex flex-col gap-1.5 pr-1"></div>
+      </div>
+
+      <footer class="ss-panel-footer p-3 flex justify-between items-center shrink-0">
+        <span class="text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted">Drag or Click Pointer</span>
+        <span id="active-chip-badge" class="text-[11px] font-mono font-bold text-green-ink">0 active</span>
+      </footer>
+    </aside>
+
+    <!-- MAIN GAME AREA -->
+    <main id="main-area" class="flex-1 relative h-full flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between gap-2 px-3 pt-3 z-30 shrink-0 pointer-events-none">
+        <button id="left-toggle-btn" type="button" onclick="toggleLeftPanel()" class="ss-icon-btn w-9 h-9 pointer-events-auto" title="Toggle Controls Panel">
+          <i data-lucide="panel-left-close" class="w-4 h-4" id="left-toggle-icon"></i>
+        </button>
+
+        <div id="mode-bar-slot" class="pointer-events-auto"></div>
+
+        <div class="flex items-center gap-2 pointer-events-auto">
+          <button id="focus-toggle-btn" type="button" class="ss-icon-btn w-9 h-9" title="Projector Focus Mode (F)" aria-label="Projector Focus Mode">
+            <i data-lucide="maximize-2" class="w-4 h-4"></i>
+          </button>
+          <button id="right-toggle-btn" type="button" onclick="toggleRightPanel()" class="ss-icon-btn w-9 h-9" title="Toggle Roster Panel">
+            <i data-lucide="panel-right-close" class="w-4 h-4" id="right-toggle-icon"></i>
+          </button>
+        </div>
+      </div>
+
+      <button id="focus-exit-btn" type="button"
+        class="btn-chunky fixed top-4 right-4 z-40 bg-card text-ink px-3.5 py-2 rounded-xl text-xs items-center gap-2">
+        <i data-lucide="minimize-2" class="w-4 h-4"></i>
+        <span>Exit Focus (F)</span>
+      </button>
+
+      <!-- Circular Board -->
+      <div class="flex-1 flex items-center justify-center p-2 md:p-4 min-h-0">
+        <div id="game-board" class="relative w-[min(68vmin,520px)] h-[min(68vmin,520px)] touch-none">
+          <div class="absolute inset-0 rounded-full border-4 border-line bg-card shadow-hard-md"></div>
+          <div class="absolute inset-6 rounded-full border-2 border-dashed border-line-muted pointer-events-none"></div>
+
+          <div id="players-container" class="absolute inset-0 w-full h-full z-10"></div>
+
+          <div class="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
+            <div id="spinner-wrapper" class="w-full h-full flex items-center justify-center pointer-events-auto cursor-grab active:cursor-grabbing" title="Click or flick to spin!"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Spin Action Bar -->
+      <div class="shrink-0 pb-4 pt-1 px-4 flex flex-wrap items-center justify-center gap-3 z-20 host-only">
+        <span id="active-pill" class="ss-card px-3 py-2 text-xs font-mono font-bold text-ink">
+          Active: 0 / 0
+        </span>
+        <button type="button" onclick="spin()" id="spin-btn"
+          class="btn-chunky bg-pink text-on-pink px-8 py-3 rounded-2xl text-lg tracking-wider flex items-center gap-2.5">
+          <i data-lucide="rotate-cw" class="w-5 h-5"></i>
+          <span>SPIN</span>
+        </button>
+        <button type="button" onclick="resetSession()" id="restore-btn"
+          class="hidden btn-chunky bg-green text-on-green px-4 py-3 rounded-2xl text-xs tracking-wider flex items-center gap-1.5">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span>Restore Eliminated</span>
+        </button>
+      </div>
+
+      <div id="player-toolbar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 ss-card px-4 py-1.5 items-center gap-2 text-xs font-heading font-bold text-ink">
+        <span class="w-2.5 h-2.5 rounded-full bg-green animate-pulse"></span>
+        <span>Student View • Live Sync</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- History Modal -->
+  <div id="history-modal" class="ss-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+    <div class="ss-modal-card w-full max-w-lg flex flex-col max-h-[85vh]">
+      <div class="p-5 border-b-2 border-line-muted flex items-center justify-between shrink-0">
+        <div>
+          <h2 id="history-modal-title" class="font-heading text-xl font-bold text-ink flex items-center gap-2">
+            <i data-lucide="history" class="w-5 h-5 text-blue-ink"></i>
+            <span>Spin History</span>
+          </h2>
+          <p class="text-xs text-ink-muted font-bold mt-0.5"><span id="history-modal-count">0</span> spins recorded</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="clearHistory()" class="ss-seg-btn px-3 py-1.5 text-xs text-pink-ink flex items-center gap-1">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Clear</span>
+          </button>
+          <button type="button" onclick="closeHistoryModal()" class="ss-icon-btn w-9 h-9" aria-label="Close History Modal">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-surface-muted border-b-2 border-line-muted grid grid-cols-3 gap-3 shrink-0 text-center">
+        <div>
+          <div id="hm-total" class="font-heading font-bold text-xl text-blue-ink">0</div>
+          <div class="text-[10px] font-black text-ink-muted uppercase tracking-widest">Total</div>
+        </div>
+        <div>
+          <div id="hm-unique" class="font-heading font-bold text-xl text-green-ink">0</div>
+          <div class="text-[10px] font-black text-ink-muted uppercase tracking-widest">Unique</div>
+        </div>
+        <div class="min-w-0">
+          <div id="hm-top" class="font-heading font-bold text-base text-orange-ink truncate">—</div>
+          <div class="text-[10px] font-black text-ink-muted uppercase tracking-widest">Most Picked</div>
+        </div>
+      </div>
+
+      <div id="history-modal-list" class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-2"></div>
     </div>
-
-    <script>
-        // Universal Slides/Sets Management Pattern Implementation
-        const appState = {
-            data: {
-                name: "",
-                players: [],
-                history: [],
-                totalSpins: 0,
-            },
-            activeId: null
-        };
-
-        const STORAGE_KEY = "class_spinner_library_v2";
-        const SESSION_STORAGE_KEY = "class_spinner_session";
-        const SESSION_KEY = "class_spinner_session_state";
-        let csSetsLib = null;
-        let csInitializing = true;
-        let csApplyingWorkspace = false;
-
-        // Persistence Helpers
-        function getPencilWorkspaceSnapshot() {
-            return {
-                name: String(appState.data.name || ''),
-                players: Array.isArray(appState.data.players) ? [...appState.data.players] : [],
-                history: Array.isArray(appState.data.history) ? [...appState.data.history] : [],
-                totalSpins: Number(appState.data.totalSpins || 0)
-            };
-        }
-
-        let csResolveSeq = 0;
-
-        async function resolvePencilImages() {
-            const seq = ++csResolveSeq;
-            if (typeof isSandbox === 'function' && isSandbox()) return;
-            const pending = [];
-            for (const list of [appState?.data?.players, appState?.data?.history]) {
-                if (!Array.isArray(list)) continue;
-                for (const item of list) {
-                    if (item && typeof item === 'object' && typeof item.img === 'string' && item.img.includes('klasskit-media') && !item.img.startsWith('data:')) {
-                        pending.push({ item, url: item.img });
-                    }
-                }
-            }
-            if (pending.length === 0) return;
-
-            let signedUrls;
-            if (typeof resolveMediaUrls === 'function') {
-                signedUrls = await resolveMediaUrls(pending.map(p => p.url)).catch(() => pending.map(p => p.url));
-            } else if (typeof resolveMediaUrl === 'function') {
-                signedUrls = await Promise.all(pending.map(p => resolveMediaUrl(p.url).catch(() => p.url)));
-            } else {
-                return;
-            }
-            if (seq !== csResolveSeq) return;
-
-            let changed = false;
-            pending.forEach((entry, idx) => {
-                const fresh = signedUrls[idx];
-                if (fresh && fresh !== entry.url) {
-                    entry.item.img = fresh;
-                    changed = true;
-                }
-            });
-            if (changed) updateUI();
-        }
-
-        function applyPencilWorkspaceData(ws, ctx = {}) {
-            csApplyingWorkspace = true;
-            try {
-                const cloneItems = (arr) => arr.map(item => (item && typeof item === 'object' ? { ...item } : item));
-                if (Array.isArray(ws)) {
-                    appState.data = {
-                        name: ctx?.record?.title || '',
-                        players: cloneItems(ws),
-                        history: [],
-                        totalSpins: 0
-                    };
-                } else {
-                    const d = ws && typeof ws === 'object' ? ws : {};
-                    appState.data = {
-                        name: typeof d.name === 'string' ? d.name : (ctx?.record?.title || ''),
-                        players: Array.isArray(d.players) ? cloneItems(d.players) : [],
-                        history: Array.isArray(d.history) ? cloneItems(d.history) : [],
-                        totalSpins: Number(d.totalSpins || 0)
-                    };
-                }
-                if (ctx && ctx.record && ctx.record.id !== undefined) {
-                    appState.activeId = ctx.record.id;
-                } else if (ctx && ctx.source === 'blank') {
-                    appState.activeId = null;
-                }
-                if (ctx && (ctx.source === 'library' || ctx.source === 'blank')) {
-                    eliminatedIndices.clear();
-                }
-                updateUI();
-                resolvePencilImages();
-            } finally {
-                csApplyingWorkspace = false;
-            }
-        }
-
-        function normalizePencilSetRecord(item, fallbackIdPrefix = 'cs') {
-            if (!item || typeof item !== 'object') return null;
-            const title = String(item.title || item.name || 'Untitled List').trim() || 'Untitled List';
-            const ts = item.lastUsed || item.updatedAt || item.updated || item.createdAt || Date.now();
-            return {
-                ...item,
-                id: item.id !== undefined && item.id !== null ? item.id : `${fallbackIdPrefix}_${Date.now()}`,
-                title,
-                name: title,
-                players: Array.isArray(item.players) ? [...item.players] : [],
-                history: Array.isArray(item.history) ? [...item.history] : [],
-                totalSpins: Number(item.totalSpins || 0),
-                createdAt: item.createdAt || ts,
-                updatedAt: item.updatedAt || ts,
-                lastUsed: item.lastUsed || ts,
-                usageCount: item.usageCount || 0
-            };
-        }
-
-        function onContentChange() {
-            if (csInitializing || csApplyingWorkspace || !csSetsLib) return;
-            try {
-                const aid = csSetsLib.getActiveId();
-                localStorage.setItem('class_spinner_activeId', aid !== null && aid !== undefined ? String(aid) : 'null');
-            } catch (_) {}
-            csSetsLib.markDirty();
-        }
-
-        function updateSessionPersistence() {
-            onContentChange();
-        }
-
-        // UI Updates
-        function updateUI() {
-            renderPlayers();
-            renderPlayerChips();
-            updateHistoryDisplay();
-            updateStats();
-
-            document.getElementById("duration-display").textContent = spinDuration + "s";
-            document.getElementById("duration-slider").value = spinDuration;
-        }
-
-        // Theme
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle("dark");
-            localStorage.setItem("theme_spin-the-wheel", isDark ? "dark" : "light");
-            lucide.createIcons();
-        }
-
-        function loadTheme() {
-            const saved = localStorage.getItem("theme_spin-the-wheel");
-            if (saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches))
-                document.documentElement.classList.add("dark");
-        }
-
-        // Toast
-        function showToast(message, type = "info") {
-            const container = document.getElementById("toast-container");
-            const toast = document.createElement("div");
-
-            const colors = {
-                success: "bg-green text-dark border-green",
-                error: "bg-pink text-white border-pink",
-                info: "bg-blue text-white border-blue",
-                warning: "bg-orange text-dark border-orange",
-            };
-
-            toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-neo border-[1px] font-bold text-sm flex items-center gap-2 pointer-events-auto transform transition-all duration-300 translate-y-[-20px] opacity-0`;
-            toast.innerHTML = `<i data-lucide="${type === "success" ? "check-circle" : type === "error" ? "x-circle" : "info"}" class="w-4 h-4"></i> ${message}`;
-
-            container.appendChild(toast);
-            lucide.createIcons();
-
-            requestAnimationFrame(() =>
-                toast.classList.remove("translate-y-[-20px]", "opacity-0"),
-            );
-            setTimeout(() => {
-                toast.classList.add("translate-y-[-20px]", "opacity-0");
-                setTimeout(() => toast.remove(), 300);
-            }, 2500);
-        }
-
-        // Data model helpers (backward-compat with plain strings)
-        const optText = p => (typeof p === 'object' && p !== null) ? (p.name || '') : (p || '');
-        const optImg  = p => (typeof p === 'object' && p !== null) ? (p.img  || null) : null;
-
-        let leftPanelOpen = true, rightPanelOpen = true;
-
-        function toggleLeftPanel() {
-            const panel = document.getElementById("controls");
-            const icon = document.getElementById("left-toggle-icon");
-            leftPanelOpen = !leftPanelOpen;
-            if (window.innerWidth < 768) panel.classList.toggle("mobile-open", leftPanelOpen);
-            else panel.classList.toggle("collapsed", !leftPanelOpen);
-            icon.setAttribute("data-lucide", leftPanelOpen ? "panel-left-close" : "panel-left-open");
-            lucide.createIcons();
-            setTimeout(renderPlayers, 350);
-        }
-
-        function toggleRightPanel() {
-            const panel = document.getElementById("config-panel");
-            const icon = document.getElementById("right-toggle-icon");
-            rightPanelOpen = !rightPanelOpen;
-            if (window.innerWidth < 768) panel.classList.toggle("mobile-open", rightPanelOpen);
-            else panel.classList.toggle("collapsed", !rightPanelOpen);
-            icon.setAttribute("data-lucide", rightPanelOpen ? "panel-right-close" : "panel-right-open");
-            lucide.createIcons();
-            setTimeout(renderPlayers, 350);
-        }
-
-        function togglePanel() { toggleLeftPanel(); }
-
-        async function addImagePlayers(fileInput) {
-            const files = Array.from(fileInput.files);
-            if (!files.length) return;
-            fileInput.value = '';
-            showToast(`Adding ${files.length} image${files.length > 1 ? 's' : ''}...`, 'info');
-            const promises = files.map(file => new Promise(resolve => {
-                const name = file.name.replace(/\.[^.]+$/, '');
-                const readLocal = () => { const r = new FileReader(); r.onload = e => resolve({ name, img: e.target.result }); r.readAsDataURL(file); };
-                if (typeof isSandbox === 'function' && !isSandbox() && typeof uploadMedia === 'function') {
-                    uploadMedia(file, 'classspin', 'players').then(url => resolve({ name, img: url })).catch(readLocal);
-                } else { readLocal(); }
-            }));
-            const newItems = await Promise.all(promises);
-            newItems.forEach(item => appState.data.players.push({ name: item.name, img: item.img }));
-            onContentChange();
-            renderPlayers();
-            renderPlayerChips();
-            showToast(`Added ${files.length} image${files.length > 1 ? 's' : ''}`, 'success');
-        }
-
-        // Spinner Types
-        const spinnerSVGs = {
-            pencil: `<svg viewBox="0 0 400 400" class="w-[75%] h-[75%]">
-                <defs>
-                    <linearGradient id="barrelGrad" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stop-color="#FFB300"/>
-                        <stop offset="40%" stop-color="#FFD54F"/>
-                        <stop offset="60%" stop-color="#FFD54F"/>
-                        <stop offset="100%" stop-color="#FFB300"/>
-                    </linearGradient>
-                    <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stop-color="#90A4AE"/>
-                        <stop offset="50%" stop-color="#CFD8DC"/>
-                        <stop offset="100%" stop-color="#90A4AE"/>
-                    </linearGradient>
-                    <linearGradient id="woodGrad" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stop-color="#D7CCC8"/>
-                        <stop offset="50%" stop-color="#EFEBE9"/>
-                        <stop offset="100%" stop-color="#D7CCC8"/>
-                    </linearGradient>
-                </defs>
-                <path d="M175 340 H225 V360 C225 375 175 375 175 360 V340 Z" fill="#ff4785" stroke="#1E293B" stroke-width="4"/>
-                <rect x="173" y="310" width="54" height="30" fill="url(#metalGrad)" stroke="#1E293B" stroke-width="4"/>
-                <path d="M175 320 H225" stroke="#1E293B" stroke-width="2" opacity="0.4"/>
-                <path d="M175 330 H225" stroke="#1E293B" stroke-width="2" opacity="0.4"/>
-                <rect x="175" y="90" width="50" height="220" fill="url(#barrelGrad)" stroke="#1E293B" stroke-width="4"/>
-                <path d="M187 90 V310" stroke="#1E293B" stroke-width="2" opacity="0.2"/>
-                <path d="M213 90 V310" stroke="#1E293B" stroke-width="2" opacity="0.2"/>
-                <path d="M175 90 L200 40 L225 90 H175 Z" fill="url(#woodGrad)" stroke="#1E293B" stroke-width="4"/>
-                <path d="M200 40 L192 56 H208 L200 40 Z" fill="#37474F"/>
-                <circle cx="200" cy="200" r="8" fill="#CFD8DC" stroke="#1E293B" stroke-width="3"/>
-                <circle cx="200" cy="200" r="3" fill="#90A4AE"/>
-            </svg>`,
-
-            marker: `<svg viewBox="0 0 400 400" class="w-[75%] h-[75%]">
-                <defs>
-                    <linearGradient id="markerBodyGrad" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stop-color="#1ea7fd"/>
-                        <stop offset="50%" stop-color="#64B5F6"/>
-                        <stop offset="100%" stop-color="#1ea7fd"/>
-                    </linearGradient>
-                    <linearGradient id="markerCapGrad" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stop-color="#1565C0"/>
-                        <stop offset="50%" stop-color="#1976D2"/>
-                        <stop offset="100%" stop-color="#1565C0"/>
-                    </linearGradient>
-                </defs>
-                <!-- Cap -->
-                <rect x="165" y="40" width="70" height="80" rx="8" fill="url(#markerCapGrad)" stroke="#1E293B" stroke-width="4"/>
-                <!-- Body -->
-                <rect x="170" y="115" width="60" height="245" rx="6" fill="url(#markerBodyGrad)" stroke="#1E293B" stroke-width="4"/>
-                <!-- Highlight -->
-                <rect x="180" y="125" width="15" height="200" rx="3" fill="rgba(255,255,255,0.3)"/>
-                <!-- Bottom -->
-                <rect x="175" y="355" width="50" height="15" rx="3" fill="#0D47A1" stroke="#1E293B" stroke-width="3"/>
-                <!-- Center point -->
-                <circle cx="200" cy="200" r="6" fill="#CFD8DC" stroke="#1E293B" stroke-width="2"/>
-            </svg>`,
-
-            ruler: `<svg viewBox="0 0 400 400" class="w-[75%] h-[75%]">
-                <defs>
-                    <linearGradient id="rulerGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#ECEFF1"/>
-                        <stop offset="100%" stop-color="#CFD8DC"/>
-                    </linearGradient>
-                </defs>
-                <!-- Main body -->
-                <rect x="100" y="80" width="200" height="240" rx="4" fill="url(#rulerGrad)" stroke="#1E293B" stroke-width="4"/>
-                <!-- Measurement marks -->
-                <g stroke="#1E293B" stroke-width="2">
-                    <!-- 0-10 cm marks -->
-                    <line x1="120" y1="100" x2="120" y2="125" stroke-width="3"/>
-                    <line x1="140" y1="100" x2="140" y2="115"/>
-                    <line x1="160" y1="100" x2="160" y2="125" stroke-width="3"/>
-                    <line x1="180" y1="100" x2="180" y2="115"/>
-                    <line x1="200" y1="100" x2="200" y2="125" stroke-width="3"/>
-                    <line x1="220" y1="100" x2="220" y2="115"/>
-                    <line x1="240" y1="100" x2="240" y2="125" stroke-width="3"/>
-                    <line x1="260" y1="100" x2="260" y2="115"/>
-                    <line x1="280" y1="100" x2="280" y2="125" stroke-width="3"/>
-                    <!-- Second row -->
-                    <line x1="120" y1="280" x2="120" y2="305" stroke-width="3"/>
-                    <line x1="140" y1="285" x2="140" y2="305"/>
-                    <line x1="160" y1="280" x2="160" y2="305" stroke-width="3"/>
-                    <line x1="180" y1="285" x2="180" y2="305"/>
-                    <line x1="200" y1="280" x2="200" y2="305" stroke-width="3"/>
-                    <line x1="220" y1="285" x2="220" y2="305"/>
-                    <line x1="240" y1="280" x2="240" y2="305" stroke-width="3"/>
-                    <line x1="260" y1="285" x2="260" y2="305"/>
-                    <line x1="280" y1="280" x2="280" y2="305" stroke-width="3"/>
-                </g>
-                <!-- Numbers -->
-                <text x="115" y="140" font-size="14" fill="#1E293B" font-weight="bold" font-family="Nunito">0</text>
-                <text x="155" y="140" font-size="14" fill="#1E293B" font-weight="bold" font-family="Nunito">5</text>
-                <text x="195" y="140" font-size="14" fill="#1E293B" font-weight="bold" font-family="Nunito">10</text>
-                <text x="235" y="140" font-size="14" fill="#1E293B" font-weight="bold" font-family="Nunito">15</text>
-                <text x="275" y="140" font-size="14" fill="#1E293B" font-weight="bold" font-family="Nunito">20</text>
-                <!-- Center hole -->
-                <circle cx="200" cy="200" r="15" fill="none" stroke="#1E293B" stroke-width="3"/>
-                <circle cx="200" cy="200" r="8" fill="#90A4AE" stroke="#1E293B" stroke-width="2"/>
-            </svg>`,
-        };
-
-        let currentSpinnerType = "pencil";
-
-        function setSpinnerType(type) {
-            currentSpinnerType = type;
-            document.getElementById("spinner-wrapper").innerHTML =
-                spinnerSVGs[type];
-
-            // Update active state
-            document
-                .querySelectorAll(".spinner-option")
-                .forEach((el) => el.classList.remove("active"));
-            document
-                .getElementById(`spinner-${type}`)
-                .classList.add("active");
-
-            localStorage.setItem("class_spinner_type", type);
-            updateSessionPersistence();
-        }
-
-        // Game State
-        const palette = ["bg-pink", "bg-orange", "bg-green", "bg-blue"];
-        let eliminatedIndices = new Set(); // Session-based elimination
-        let currentRotation = 0;
-        let isSpinning = false;
-        let lastWinner = null;
-        let spinDuration = 4;
-
-        // Elements
-        const spinnerWrapper = document.getElementById("spinner-wrapper");
-        const board = document.getElementById("game-board");
-        const container = document.getElementById("players-container");
-
-        // Initialize
-        async function init() {
-            await requireAuth();
-            loadTheme();
-
-            const savedType = localStorage.getItem("class_spinner_type") || "pencil";
-            setSpinnerType(savedType);
-
-            csSetsLib = window.KlassKitSets.create({
-                id: 'class-spinner-sets',
-                appId: 'class-spinner',
-                title: 'My Library',
-                accentColor: 'green',
-                unitLabel: 'list',
-                unitLabelPlural: 'lists',
-                untitledLabel: 'Untitled List',
-                unsavedSessionLabel: 'Unsaved List',
-                mountBar: '#sets-library-slot',
-                storageKey: SESSION_STORAGE_KEY,
-                libraryKey: STORAGE_KEY,
-                cloudToolKey: STORAGE_KEY,
-                useToolSetsTable: true,
-                prepareCloudSet: (s) => normalizePencilSetRecord(s) || s,
-                hydrateCloudSet: (s) => normalizePencilSetRecord(s) || s,
-                enableCtrlS: true,
-                onToast: showToast,
-                getWorkspace: getPencilWorkspaceSnapshot,
-                applyWorkspace: applyPencilWorkspaceData,
-                createBlankWorkspace: () => applyPencilWorkspaceData({
-                    name: '',
-                    players: [],
-                    history: [],
-                    totalSpins: 0
-                }, { source: 'blank' }),
-                isWorkspacePristine: (ws) => !ws || !Array.isArray(ws.players) || ws.players.length === 0,
-                serializeSet: (payload, title) => ({
-                    name: String(title || payload?.name || 'Untitled List'),
-                    players: Array.isArray(payload?.players) ? [...payload.players] : [],
-                    history: Array.isArray(payload?.history) ? [...payload.history] : [],
-                    totalSpins: Number(payload?.totalSpins || 0)
-                }),
-                deserializeSet: (rec) => ({
-                    name: String(rec?.title || rec?.name || ''),
-                    players: Array.isArray(rec?.players) ? [...rec.players] : [],
-                    history: Array.isArray(rec?.history) ? [...rec.history] : [],
-                    totalSpins: Number(rec?.totalSpins || 0)
-                }),
-                getSetMeta: (rec) => {
-                    const count = Array.isArray(rec?.players) ? rec.players.length : 0;
-                    return `${count} student${count === 1 ? '' : 's'}`;
-                },
-                legacyImport: async ({ currentSets, currentWorkspace }) => {
-                    let activeId = null;
-                    let workspace = null;
-                    try {
-                        const savedActiveId = localStorage.getItem('class_spinner_activeId');
-                        if (savedActiveId && savedActiveId !== 'null' && savedActiveId !== 'undefined') {
-                            const match = (currentSets || []).find(s => String(s.id) === String(savedActiveId));
-                            if (match) {
-                                activeId = match.id;
-                                if (!currentWorkspace) workspace = match;
-                            }
-                        }
-                    } catch (_) {}
-                    if (!activeId && !workspace) return null;
-                    return { activeId, workspace };
-                },
-                cloudAdapter: {
-                    loadAll: async () => {
-                        let libRaw = null;
-                        let sessRaw = null;
-                        try {
-                            [libRaw, sessRaw] = await Promise.all([
-                                loadProgress(STORAGE_KEY),
-                                loadProgress(SESSION_KEY)
-                            ]);
-                        } catch (_) {}
-                        if (sessRaw) {
-                            if (sessRaw.spinnerType && spinnerSVGs[sessRaw.spinnerType]) {
-                                localStorage.setItem('class_spinner_type', sessRaw.spinnerType);
-                                setSpinnerType(sessRaw.spinnerType);
-                            }
-                            if (sessRaw.spinDuration !== undefined) {
-                                spinDuration = Number(sessRaw.spinDuration) || 4;
-                            }
-                        }
-                        const rawList = Array.isArray(libRaw)
-                            ? libRaw
-                            : (libRaw && Array.isArray(libRaw.sets) ? libRaw.sets : []);
-                        const sets = rawList.map((item, idx) => normalizePencilSetRecord(item, `cloud-cs-${idx}`)).filter(Boolean);
-                        const meta = (libRaw && !Array.isArray(libRaw) && libRaw.meta)
-                            ? libRaw.meta
-                            : (sessRaw?.activeId != null ? { id: sessRaw.activeId } : null);
-                        const deletedIds = (libRaw && !Array.isArray(libRaw) && libRaw.deletedIds && typeof libRaw.deletedIds === 'object' && !Array.isArray(libRaw.deletedIds))
-                            ? libRaw.deletedIds
-                            : {};
-                        const workspace = sessRaw && sessRaw.data ? sessRaw.data : (sessRaw && sessRaw.players ? sessRaw : null);
-                        return { sets, workspace, meta, deletedIds };
-                    },
-                    saveWorkspace: async (ws, { id, title, unsaved, deletedIds, sets, useToolSetsTable }) => {
-                        const libPayload = {
-                            meta: { id: id ?? null, title, unsaved: !!unsaved, updated: Date.now() },
-                            deletedIds: deletedIds || {}
-                        };
-                        if (!useToolSetsTable) {
-                            libPayload.sets = (sets || []).map(s => normalizePencilSetRecord(s)).filter(Boolean);
-                        }
-                        await Promise.all([
-                            saveProgress(STORAGE_KEY, libPayload),
-                            saveProgress(SESSION_KEY, {
-                                data: ws || getPencilWorkspaceSnapshot(),
-                                activeId: id ?? null,
-                                spinnerType: localStorage.getItem('class_spinner_type') || currentSpinnerType || 'pencil',
-                                spinDuration,
-                                updatedAt: Date.now()
-                            })
-                        ]);
-                    }
-                }
-            });
-
-            const boot = csSetsLib.initLocal();
-            if (boot && boot.workspace) {
-                applyPencilWorkspaceData(boot.workspace, { source: 'local', record: boot.activeSet });
-            } else {
-                updateUI();
-            }
-            csSetsLib.renderBar();
-            await csSetsLib.runLegacyImport();
-            await csSetsLib.syncFromCloud();
-            csInitializing = false;
-
-            if (typeof lucide !== 'undefined') {
-                lucide.createIcons();
-            }
-
-            if (window.innerWidth < 768) {
-                panelOpen = false;
-                document.getElementById("controls").classList.remove("mobile-open");
-            }
-        }
-
-        // Player Management Inline
-        let isBatchMode = false;
-
-        function toggleBatch() {
-            isBatchMode = !isBatchMode;
-            document.getElementById("batch-container").classList.toggle("hidden", !isBatchMode);
-            document.getElementById("player-input-inline").parentElement.classList.toggle("hidden", isBatchMode);
-            if (isBatchMode) {
-                document.getElementById("batch-input").value = appState.data.players.map(p => optText(p)).join("\n");
-            }
-        }
-
-        function addPlayer() {
-            const input = document.getElementById("player-input-inline");
-            const name = input.value.trim();
-            if (!name) return;
-            appState.data.players.push({ name, img: null });
-            input.value = "";
-            onContentChange();
-            updateUI();
-            showToast(`Added ${name}`, "info");
-        }
-
-        function removePlayer(index) {
-            const removed = appState.data.players[index];
-            appState.data.players.splice(index, 1);
-            onContentChange();
-            updateUI();
-            showToast(`Removed ${optText(removed)}`, "info");
-        }
-
-        function saveBatch() {
-            const input = document.getElementById("batch-input").value;
-            const newPlayers = input
-                .split(/[\n,]/)
-                .map((s) => s.trim())
-                .filter((s) => s.length > 0);
-
-            if (newPlayers.length < 1) {
-                showToast("Need at least 1 item!", "error");
-                return;
-            }
-
-            appState.data.players = newPlayers.map(n => ({ name: n, img: null }));
-            toggleBatch();
-            onContentChange();
-            updateUI();
-            showToast(`Updated ${appState.data.players.length} items`, "success");
-        }
-
-        function renderPlayerChips() {
-            const list = document.getElementById("player-list-chips");
-            list.innerHTML = appState.data.players.map((p, i) => {
-                const text = optText(p);
-                const img  = optImg(p);
-                return `
-                <div class="flex items-center gap-1.5 bg-white dark:bg-slate-700 border-[1px] border-slate-300 dark:border-white/10 rounded-lg px-2 py-1 shadow-neo-sm">
-                    ${img
-                        ? `<img src="${img}" class="w-6 h-6 rounded object-cover shrink-0" />`
-                        : `<div class="w-6 h-6 rounded bg-pink/20 flex items-center justify-center text-[9px] font-black text-pink shrink-0">${text.charAt(0).toUpperCase()}</div>`}
-                    <span class="text-xs font-bold text-dark dark:text-slate-200 truncate max-w-[100px]">${text}</span>
-                    <button onclick="removePlayer(${i})" class="text-slate-400 hover:text-pink ml-auto">
-                        <i data-lucide="x" class="w-3 h-3"></i>
-                    </button>
-                </div>`;
-            }).join("");
-            lucide.createIcons();
-        }
-
-        function renderPlayers() {
-            container.innerHTML = "";
-
-            const activePlayers = appState.data.players.map((p, i) => ({ raw: p, name: optText(p), originalIndex: i }))
-                .filter(p => !eliminatedIndices.has(p.originalIndex));
-
-            const count = activePlayers.length;
-            if (count < 1) {
-                container.innerHTML =
-                    '<div class="absolute inset-0 flex items-center justify-center text-slate-400 font-bold text-sm md:text-base">Need at least 1 active student</div>';
-                return;
-            }
-
-            const boardSize = board.clientWidth;
-            const radius = (boardSize / 2) * 0.82;
-
-            activePlayers.forEach((player, index) => {
-                const angleDeg = (360 / count) * index;
-                const angleRad = (angleDeg - 90) * (Math.PI / 180);
-                const x = Math.cos(angleRad) * radius;
-                const y = Math.sin(angleRad) * radius;
-                const colorClass = palette[player.originalIndex % palette.length];
-                const text = optText(player.raw);
-                const img  = optImg(player.raw);
-
-                const label = document.createElement("div");
-                label.className = `player-bubble absolute flex flex-col items-center justify-center transform -translate-x-1/2 -translate-y-1/2`;
-                label.style.left = `calc(50% + ${x}px)`;
-                label.style.top = `calc(50% + ${y}px)`;
-                label.dataset.index = player.originalIndex;
-
-                const isMobile = window.innerWidth < 640;
-                const bubbleSize = isMobile ? 'w-10 h-10' : 'w-14 h-14';
-                const fontSize   = isMobile ? 'text-[9px]' : 'text-[10px]';
-
-                label.innerHTML = img ? `
-                    <div class="${bubbleSize} rounded-full overflow-hidden border-2 border-white shadow-neo">
-                        <img src="${img}" class="w-full h-full object-cover" />
-                    </div>
-                    <div class="mt-1 ${fontSize} font-black text-dark dark:text-white bg-white/80 dark:bg-slate-800/80 px-1.5 py-0.5 rounded-md truncate max-w-[80px] text-center">${text}</div>
-                    <div class="mt-0.5 w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600"></div>
-                ` : `
-                    <div class="${colorClass} ${isMobile ? 'text-xs px-2 py-1 max-w-[90px]' : 'text-sm px-4 py-2 max-w-[140px]'} text-white border-[1px] border-slate-300 dark:border-white/20 rounded-xl shadow-neo font-bold truncate">${text}</div>
-                    <div class="mt-1 w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600"></div>
-                `;
-                container.appendChild(label);
-            });
-        }
-
-        function updateDuration(val) {
-            spinDuration = parseFloat(val);
-            document.getElementById("duration-display").textContent =
-                spinDuration + "s";
-        }
-
-        // Sound
-        const audioCtx = new (
-            window.AudioContext || window.webkitAudioContext
-        )();
-
-        function playSound(type) {
-            if (!document.getElementById("sound-toggle").checked) return;
-
-            const oscillator = audioCtx.createOscillator();
-            const gainNode = audioCtx.createGain();
-
-            oscillator.connect(gainNode);
-            gainNode.connect(audioCtx.destination);
-
-            if (type === "spin") {
-                oscillator.frequency.setValueAtTime(
-                    200,
-                    audioCtx.currentTime,
-                );
-                oscillator.frequency.exponentialRampToValueAtTime(
-                    800,
-                    audioCtx.currentTime + 0.1,
-                );
-                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-                gainNode.gain.exponentialRampToValueAtTime(
-                    0.01,
-                    audioCtx.currentTime + 0.1,
-                );
-                oscillator.start();
-                oscillator.stop(audioCtx.currentTime + 0.1);
-            } else if (type === "win") {
-                [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.frequency.value = freq;
-                    gain.gain.setValueAtTime(
-                        0.15,
-                        audioCtx.currentTime + i * 0.1,
-                    );
-                    gain.gain.exponentialRampToValueAtTime(
-                        0.01,
-                        audioCtx.currentTime + i * 0.1 + 0.3,
-                    );
-                    osc.start(audioCtx.currentTime + i * 0.1);
-                    osc.stop(audioCtx.currentTime + i * 0.1 + 0.3);
-                });
-            }
-        }
-
-        function spin() {
-            const activePlayersCount = appState.data.players.filter((_, i) => !eliminatedIndices.has(i)).length;
-            if (isSpinning || activePlayersCount < 1) {
-                if (activePlayersCount < 1)
-                    showToast("Need at least 1 active student!", "error");
-                return;
-            }
-
-            if (audioCtx.state === "suspended") audioCtx.resume();
-
-            isSpinning = true;
-            document.getElementById("spin-btn").disabled = true;
-            document.getElementById("spin-btn").classList.add("opacity-50");
-            closeWinnerModal();
-
-            document
-                .querySelectorAll(".player-bubble")
-                .forEach((el) => el.classList.remove("winner"));
-
-            const extraSpins = 3 + Math.floor(Math.random() * 3);
-            const randomAngle = Math.random() * 360;
-            const totalDegrees = extraSpins * 360 + randomAngle;
-
-            currentRotation += totalDegrees;
-
-            spinnerWrapper.style.transition = `transform ${spinDuration}s cubic-bezier(0.1, 0.7, 0.1, 1)`;
-            spinnerWrapper.style.transform = `rotate(${currentRotation}deg)`;
-
-            let tickCount = 0;
-            const tickInterval = setInterval(() => {
-                tickCount++;
-                if (tickCount < spinDuration * 8) playSound("spin");
-            }, 125);
-
-            setTimeout(() => {
-                clearInterval(tickInterval);
-                determineWinner(currentRotation % 360);
-                isSpinning = false;
-                document.getElementById("spin-btn").disabled = false;
-                document
-                    .getElementById("spin-btn")
-                    .classList.remove("opacity-50");
-            }, spinDuration * 1000);
-        }
-
-        function determineWinner(angle) {
-            const activePlayers = appState.data.players.map((p, i) => ({ raw: p, name: optText(p), img: optImg(p), originalIndex: i }))
-                .filter(p => !eliminatedIndices.has(p.originalIndex));
-            const count = activePlayers.length;
-            const segmentSize = 360 / count;
-            let winningIndex = Math.round(angle / segmentSize) % count;
-
-            const winner = activePlayers[winningIndex];
-            lastWinner = {
-                name: winner.name,
-                img: winner.img || null,
-                index: winner.originalIndex,
-                angle: angle,
-                timestamp: new Date(),
-            };
-
-            const bubbles = document.querySelectorAll(".player-bubble");
-            bubbles.forEach(b => {
-                if (parseInt(b.dataset.index) === winner.originalIndex) {
-                    b.classList.add("winner");
-                }
-            });
-
-            appState.data.totalSpins++;
-            appState.data.history.unshift(lastWinner);
-
-            onContentChange();
-            updateHistoryDisplay();
-            updateStats();
-            playSound("win");
-
-            setTimeout(() => showWinnerModal(lastWinner), 300);
-        }
-
-        function showWinnerModal(winner) {
-            const modal = document.getElementById("winner-modal");
-            const backdrop = document.getElementById("winner-backdrop");
-
-            document.getElementById("winner-name").textContent = winner.name;
-            const avatarEl = document.getElementById("winner-avatar");
-            if (winner.img) {
-                avatarEl.innerHTML = `<img src="${winner.img}" class="w-full h-full object-cover rounded-full" />`;
-            } else {
-                avatarEl.textContent = winner.name.charAt(0).toUpperCase();
-            }
-            document.getElementById("winner-class").textContent = appState.data.name || "Unsaved Class";
-
-            const removeBtn = document.getElementById("remove-btn");
-            removeBtn.classList.toggle(
-                "hidden",
-                !document.getElementById("remove-winner-toggle").checked,
-            );
-
-            modal.classList.remove("hidden");
-            modal.classList.add("flex");
-            backdrop.classList.remove("opacity-0");
-        }
-
-        function closeWinnerModal() {
-            const modal = document.getElementById("winner-modal");
-            const backdrop = document.getElementById("winner-backdrop");
-
-            backdrop.classList.add("opacity-0");
-            setTimeout(() => {
-                modal.classList.add("hidden");
-                modal.classList.remove("flex");
-            }, 300);
-
-            document
-                .querySelectorAll(".player-bubble")
-                .forEach((el) => el.classList.remove("winner"));
-        }
-
-        function resetSession() {
-            eliminatedIndices.clear();
-            renderPlayers();
-            showToast("Session reset", "info");
-        }
-
-        function removeWinnerAndContinue() {
-            if (lastWinner) {
-                eliminatedIndices.add(lastWinner.index);
-                renderPlayers();
-                showToast(`Eliminated ${lastWinner.name}`, "info");
-            }
-            closeWinnerModal();
-        }
-
-        // History
-        function updateHistoryDisplay() {
-            const count = appState.data.history.length;
-            document.getElementById("history-count").textContent =
-                `${count} spin${count !== 1 ? "s" : ""}`;
-            const badge = document.getElementById("history-badge");
-            if (count > 0) {
-                badge.textContent = count;
-                badge.classList.remove("hidden");
-            } else {
-                badge.classList.add("hidden");
-            }
-        }
-
-        function openHistoryModal() {
-            const history = appState.data.history;
-            const modal = document.getElementById("history-modal");
-
-            // Stats
-            const total = history.length;
-            const unique = new Set(history.map(h => h.name)).size;
-            const freq = {};
-            history.forEach(h => { freq[h.name] = (freq[h.name] || 0) + 1; });
-            const top = total > 0 ? Object.entries(freq).sort((a,b) => b[1]-a[1])[0][0] : "—";
-            document.getElementById("hm-total").textContent = total;
-            document.getElementById("hm-unique").textContent = unique;
-            document.getElementById("hm-top").textContent = top;
-            document.getElementById("history-modal-count").textContent = total;
-
-            // List
-            const list = document.getElementById("history-modal-list");
-            if (total === 0) {
-                list.innerHTML = '<p class="text-sm text-slate-400 text-center py-8 italic">No spins yet...</p>';
-            } else {
-                list.innerHTML = history.map((item, i) => {
-                    const img = item.img || null;
-                    const spinNum = total - i;
-                    return `
-                    <div class="flex items-center gap-3 p-3 bg-white/60 dark:bg-slate-800/60 rounded-xl border-[1px] border-slate-200 dark:border-white/10 hover:border-purple/40 transition-colors group">
-                        <div class="text-[10px] font-black text-slate-400 w-6 text-right shrink-0">#${spinNum}</div>
-                        ${img
-                            ? `<img src="${img}" class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-neo-sm shrink-0" />`
-                            : `<div class="w-10 h-10 rounded-full ${palette[item.index % palette.length]} text-white flex items-center justify-center text-base font-black shadow-neo-sm shrink-0">${item.name.charAt(0).toUpperCase()}</div>`}
-                        <div class="flex-1 min-w-0">
-                            <p class="font-black text-sm text-dark dark:text-slate-100 truncate">${item.name}</p>
-                            <p class="text-[10px] text-slate-400 font-bold">${new Date(item.timestamp).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'})}</p>
-                        </div>
-                        <div class="shrink-0 text-[10px] font-black text-slate-400 bg-slate-100 dark:bg-slate-700 px-2 py-1 rounded-lg">
-                            ${freq[item.name]}× picked
-                        </div>
-                        <button onclick="deleteHistoryEntry(${i})" class="p-1 text-slate-300 hover:text-pink opacity-0 group-hover:opacity-100 transition-all" title="Delete">
-                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                        </button>
-                    </div>`;
-                }).join("");
-            }
-
-            modal.classList.remove("hidden");
-            modal.classList.add("flex");
-            lucide.createIcons();
-        }
-
-        function closeHistoryModal() {
-            const modal = document.getElementById("history-modal");
-            modal.classList.add("hidden");
-            modal.classList.remove("flex");
-        }
-
-        function deleteHistoryEntry(index) {
-            appState.data.history.splice(index, 1);
-            appState.data.totalSpins = Math.max(0, appState.data.totalSpins - 1);
-            onContentChange();
-            updateHistoryDisplay();
-            updateStats();
-            openHistoryModal();
-        }
-
-        function updateStats() {
-            const el = document.getElementById("total-spins");
-            if (el) el.textContent = appState.data.totalSpins;
-        }
-
-        async function clearHistory() {
-            const confirmed = await showConfirmModal("Clear history for this class?", {
-                title: "Clear History?",
-                confirmText: "Clear",
-                cancelText: "Keep",
-                icon: "rotate-ccw",
-                iconColor: "orange"
-            });
-            if (!confirmed) return;
-            appState.data.history = [];
-            appState.data.totalSpins = 0;
-            onContentChange();
-            updateHistoryDisplay();
-            updateStats();
-            showToast("History cleared", "info");
-            const modal = document.getElementById("history-modal");
-            if (!modal.classList.contains("hidden")) openHistoryModal();
-        }
-
-        // Resize
-        let resizeTimeout;
-        window.addEventListener("resize", () => {
-            clearTimeout(resizeTimeout);
-            resizeTimeout = setTimeout(() => {
-                renderPlayers();
-
-                const controls = document.getElementById("controls");
-                const isMobile = window.innerWidth < 768;
-
-                if (!isMobile) {
-                    controls.classList.remove("mobile-open");
-                    if (!leftPanelOpen) {
-                        controls.classList.add("collapsed");
-                    }
-                } else {
-                    controls.classList.remove("collapsed");
-                    if (!leftPanelOpen) {
-                        controls.classList.remove("mobile-open");
-                    }
-                }
-            }, 100);
-        });
-
-
-        // Initialization
-        window.addEventListener("keydown", (e) => {
-            if (document.querySelector(".kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open")) return;
-            if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-            const modalIds = ["winner-modal", "set-modal", "deck-modal", "class-modal", "player-modal", "history-modal"];
-            const openModal = modalIds.map(id => document.getElementById(id)).find(m => m && !m.classList.contains("hidden") && getComputedStyle(m).display !== "none");
-            if (e.code === "Space") {
-                if (openModal) {
-                    if (openModal.id === "winner-modal" && typeof closeWinnerModal === "function") {
-                        e.preventDefault();
-                        closeWinnerModal();
-                    }
-                    return;
-                }
-                e.preventDefault();
-                spin();
-            } else if ((e.key === "m" || e.key === "M") && !openModal && typeof toggleMute === "function") {
-                toggleMute();
-            } else if (e.key === "Escape") {
-                if (typeof closeWinnerModal === "function") closeWinnerModal();
-                if (typeof closeSetModal === "function") closeSetModal();
-                if (typeof closeDeckModal === "function") closeDeckModal();
-                if (typeof closeClassModal === "function") closeClassModal();
-                if (typeof closePlayerModal === "function") closePlayerModal();
-                if (typeof closeHistoryModal === "function") closeHistoryModal();
-            }
-        });
-
-        window.onload = init;
-    </script>
+  </div>
+
+  <!-- Winner Modal -->
+  <div id="winner-modal" class="ss-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="winner-name">
+    <div class="ss-modal-card w-full max-w-sm p-6 text-center relative">
+      <div class="inline-block -mt-10 mb-3 bg-green text-on-green border-2 border-line px-6 py-1.5 rounded-full shadow-hard-sm font-heading font-bold text-sm uppercase tracking-wider">
+        Selected!
+      </div>
+
+      <div class="my-3">
+        <div id="winner-avatar"
+          class="w-20 h-20 mx-auto rounded-full bg-pink text-on-pink border-3 border-line shadow-hard-sm flex items-center justify-center text-3xl font-heading font-bold mb-3 overflow-hidden">
+          ?
+        </div>
+        <h3 id="winner-name" class="font-heading text-3xl font-bold text-ink break-words leading-tight"></h3>
+        <p class="text-ink-muted text-xs mt-1.5 font-bold">
+          From <span id="winner-class" class="text-blue-ink"></span>
+        </p>
+      </div>
+
+      <div class="flex gap-2.5 mt-5 host-only">
+        <button type="button" onclick="closeWinnerModal()" class="btn-chunky flex-1 bg-blue text-on-blue py-2.5 rounded-xl text-sm">
+          Spin Again
+        </button>
+        <button type="button" onclick="removeWinnerAndContinue()" id="remove-btn"
+          class="hidden btn-chunky flex-1 bg-pink text-on-pink py-2.5 rounded-xl text-sm">
+          Remove
+        </button>
+      </div>
+    </div>
+  </div>
 </body>
 
 </html>
