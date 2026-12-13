@@ -1462,3 +1462,200 @@ textarea {
     border-color: var(--border-ink);
     box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink-primary) 18%, transparent);
 }
+
+/* ==========================================================================
+   Quick / Custom Dual-Mode & Worksheet Layout Polish
+   ========================================================================== */
+.ws-qc-btn {
+    color: var(--text-secondary);
+    background: transparent;
+    border: 2px solid transparent;
+    cursor: pointer;
+}
+.ws-qc-btn:hover {
+    color: var(--text-primary);
+}
+.ws-qc-btn.active {
+    background: var(--color-blue);
+    color: var(--on-blue);
+    border-color: var(--border-primary);
+    box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+.ws-quick-size-btn,
+.ws-quick-case-btn {
+    color: var(--text-secondary);
+    background: transparent;
+    border: 2px solid transparent;
+    cursor: pointer;
+}
+.ws-quick-size-btn.active,
+.ws-quick-case-btn.active {
+    background: var(--color-blue);
+    color: var(--on-blue);
+    border-color: var(--border-primary);
+    box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+/* Quick mode: hide advanced sidebar & show Quick Setup Card when editing */
+.game-console.ws-qc-quick #controls {
+    display: none !important;
+}
+.game-console.ws-qc-quick #toggle-sidebar-btn {
+    display: none !important;
+}
+.game-console.ws-qc-quick:not(.ws-quick-editing) #ws-quick-edit-btn,
+.game-console.ws-qc-quick:not(.ws-quick-editing) #ws-dock-edit-quick {
+    display: inline-flex !important;
+}
+.game-console.ws-qc-quick.ws-quick-editing main > #ws-quick-panel {
+    display: flex !important;
+}
+.game-console.ws-qc-quick.ws-quick-editing #worksheet-view #sheet-viewport,
+.game-console.ws-qc-quick.ws-quick-editing #ws-sheet-dock {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Position #view-switch at top-right so #ws-qc-pill owns top-center cleanly */
+#view-switch {
+    left: auto !important;
+    right: 0.75rem !important;
+    transform: none !important;
+}
+@media (max-width: 639px) {
+    #ws-qc-pill {
+        top: 0.5rem;
+    }
+    #ws-qc-pill .ws-qc-btn {
+        padding: 0.3rem 0.65rem;
+        font-size: 10px;
+    }
+    #view-switch {
+        top: 0.5rem !important;
+        right: 0.5rem !important;
+    }
+    #view-switch .vs-btn {
+        padding: 0.35rem 0.6rem;
+        font-size: 10px;
+    }
+}
+
+/* Worksheet mode: give A4 sheet preview ~70%+ width on desktop */
+@media (min-width: 768px) {
+    .game-console.ws-in-worksheet #controls {
+        width: 380px;
+    }
+    .game-console.ws-in-worksheet #controls.hidden-panel-desktop {
+        margin-left: -380px;
+    }
+}
+@media (min-width: 1024px) {
+    .game-console.ws-in-worksheet #controls {
+        width: 400px;
+    }
+    .game-console.ws-in-worksheet #controls.hidden-panel-desktop {
+        margin-left: -400px;
+    }
+}
+
+/* Keep A4 sheet clear of top chrome AND bottom #ws-sheet-dock */
+#worksheet-view #sheet-viewport {
+    padding: 4.5rem 1rem 5.25rem;
+}
+
+/* Live Worksheet Control Dock */
+#ws-sheet-dock {
+    position: absolute;
+    bottom: 0.75rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.5rem;
+    max-width: calc(100% - 1.5rem);
+    overflow-x: auto;
+    background: rgb(var(--surface-card-rgb) / 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 2px solid var(--border-primary);
+    border-radius: 1rem;
+    box-shadow: 4px 4px 0 var(--shadow-color);
+}
+.ws-dock-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.15rem;
+    background: var(--bg-tertiary);
+    border-radius: 0.7rem;
+    border: 1px solid var(--border-secondary);
+}
+.ws-dock-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 0.6rem;
+    border: 2px solid transparent;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    background: transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+.ws-dock-btn:hover {
+    color: var(--text-primary);
+}
+.ws-dock-btn.is-active {
+    background: var(--color-blue);
+    color: var(--on-blue);
+    border-color: var(--border-primary);
+    box-shadow: 2px 2px 0 var(--shadow-color);
+}
+.ws-dock-key-btn.is-active {
+    background: var(--color-orange);
+    color: var(--on-orange);
+    border-color: var(--border-primary);
+}
+.ws-dock-select {
+    padding: 0.35rem 0.5rem;
+    border-radius: 0.65rem;
+    border: 1px solid var(--border-secondary);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 0.72rem;
+    cursor: pointer;
+    outline: none;
+}
+.ws-dock-sep {
+    width: 1px;
+    height: 1.4rem;
+    background: var(--border-secondary);
+    opacity: 0.45;
+    flex-shrink: 0;
+}
+
+/* 2-Page live preview spacing */
+.kk-sheet-screen #print-area.print-separate-pages {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.kk-sheet-screen #print-area.print-separate-pages .ws-print-page1,
+.kk-sheet-screen #print-area.print-separate-pages .ws-print-bank-wrap {
+    background: #ffffff !important;
+    box-shadow: 0 14px 34px rgb(var(--border-primary-rgb) / 0.28);
+    border-radius: 3px;
+}
+.kk-sheet-screen #print-area.print-separate-pages .ws-print-page1 {
+    margin-bottom: 18px !important;
+}

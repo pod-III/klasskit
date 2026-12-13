@@ -13,6 +13,16 @@ test.describe('Word Search Clue Image Support', () => {
 
     await hostPage.goto('/apps/printables/word-search/index.html', { waitUntil: 'domcontentloaded' });
     await studentPage.goto('/apps/printables/word-search/index.html?player=1', { waitUntil: 'domcontentloaded' });
+
+    // Defaults to Quick mode; verify Quick -> Custom handoff & Worksheet dock
+    await expect(hostPage.locator('#btn-qc-quick')).toHaveClass(/active/);
+    await expect(hostPage.locator('#controls')).toBeHidden();
+    await hostPage.fill('#ws-quick-input', 'MANGO, PAPAYA');
+    await hostPage.click('#btn-qc-custom');
+    await expect(hostPage.locator('#btn-qc-custom')).toHaveClass(/active/);
+    await expect(hostPage.locator('#controls')).toBeVisible();
+    await expect(hostPage.locator('#word-input')).toHaveValue('MANGO, PAPAYA');
+
     await hostPage.click('#view-switch [data-view="game"]');
 
     // Load a quick preset first and ensure toggle button remains single-bound

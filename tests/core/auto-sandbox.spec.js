@@ -51,7 +51,11 @@ test.describe('Public App Auto-Sandbox & Auth Guard Classification', () => {
 
     await expect.poll(() => page.evaluate(() => localStorage.getItem('kk_mode'))).toBe('sandbox');
 
-    // UI is rendered and interactive
+    // UI is rendered and interactive (defaults to Quick mode; switch to Custom for sidebar + KlassKitSets)
+    await expect(page.locator('#ws-qc-pill')).toBeVisible();
+    await expect(page.locator('#btn-qc-quick')).toHaveClass(/active/);
+    await expect(page.locator('#ws-quick-panel')).toBeVisible();
+    await page.click('#btn-qc-custom');
     await expect(page.locator('#controls')).toBeVisible();
     await page.fill('#word-input', 'APPLE\nBANANA\nCHERRY');
     await page.click('#generate-btn');

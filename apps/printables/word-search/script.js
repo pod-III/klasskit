@@ -329,7 +329,8 @@ function restoreCurrentGame(game) {
         getCell(r, c)?.classList.add('revealed');
     });
     fitGridToDisplay();
-    preparePrintVersion(false);
+    setQuickEditing(false);
+    preparePrintVersion(WorksheetPreview.asKey);
     broadcastFullState();
     return true;
 }
@@ -907,7 +908,10 @@ function toggleControlPanel(forceHide = false) {
     } else {
         els.controls.classList.remove('hidden-panel-mobile', 'hidden-panel-desktop');
     }
-    setTimeout(fitGridToDisplay, 320);
+    setTimeout(() => {
+        fitGridToDisplay();
+        window.__kkWorksheetView?.fit?.();
+    }, 320);
 }
 
 function toggleSavedPuzzleControls() {
@@ -1053,7 +1057,8 @@ async function initGame(size, words) {
     renderWordBank(placed);
     updateHUD();
     fitGridToDisplay();
-    preparePrintVersion(false);
+    setQuickEditing(false);
+    preparePrintVersion(WorksheetPreview.asKey);
     Sound.success();
     if (typeof confetti === 'function') {
         confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
@@ -1389,6 +1394,8 @@ window.onload = async () => {
     if (IS_PLAYER_WINDOW) {
         document.documentElement.classList.add('player-mode');
         document.title = 'Student View | Word Search';
+        document.getElementById('ws-qc-pill')?.style.setProperty('display', 'none');
+        document.getElementById('ws-quick-panel')?.style.setProperty('display', 'none');
         document.getElementById('controls')?.style.setProperty('display', 'none');
         document.getElementById('btn-open-player')?.style.setProperty('display', 'none');
         document.getElementById('give-up-btn')?.style.setProperty('display', 'none');
@@ -1441,9 +1448,11 @@ window.onload = async () => {
             Settings.letterCase = r.value === 'lower' ? 'lower' : 'upper';
             saveLocalPrefs();
             markWsDirty();
+            syncQuickControlsUI();
             if (State.grid.length) {
                 renderGrid(State.grid.length);
                 renderWordBank(Array.from(State.validWords));
+                preparePrintVersion(WorksheetPreview.asKey);
                 broadcastFullState();
             }
         });
@@ -1453,11 +1462,16 @@ window.onload = async () => {
         Settings.bankMode = els.bankMode.value;
         saveLocalPrefs();
         markWsDirty();
+        const dockBank = document.getElementById('ws-dock-bank-mode');
+        if (dockBank) dockBank.value = Settings.bankMode;
         if (State.validWords.size) {
             renderWordBank(Array.from(State.validWords));
+            preparePrintVersion(WorksheetPreview.asKey);
             broadcastFullState();
         }
     });
+
+    initQuickCustomAndWorksheetDock();
 
     if (els.zoomIn) els.zoomIn.onclick = () => { CELL_SIZE = Math.min(CELL_SIZE + 5, 80); updateGridSize(); };
     if (els.zoomOut) els.zoomOut.onclick = () => { CELL_SIZE = Math.max(CELL_SIZE - 5, 25); updateGridSize(); };
@@ -1829,11 +1843,14 @@ window.addEventListener('beforeprint', () => {
 
 window.addEventListener('afterprint', () => {
     skipNextBeforePrint = false;
-    printingAsKey = false;
+    printingAsKey = WorksheetPreview.asKey;
     printingCustomWords = false;
     const printArea = document.getElementById('print-area');
-    if (printArea) printArea.classList.remove('print-custom-words');
-    preparePrintVersion(false);
+    if (printArea) {
+        printArea.classList.remove('print-custom-words');
+        printArea.classList.toggle('print-separate-pages', WorksheetPreview.layout === 'separate');
+    }
+    preparePrintVersion(WorksheetPreview.asKey);
 });
 
 function buildPrintWordSearchSVG({ grid, placedWords, solutions, gridSizeMm, letterCase, asKey }) {
@@ -1947,7 +1964,7 @@ function buildPrintWordSearchSVG({ grid, placedWords, solutions, gridSizeMm, let
     return { svgEl, svgSizeMm };
 }
 
-function preparePrintVersion(asKey = false) {
+function preparePrintVersion(asKey = WorksheetPreview.asKey) {
     const printArea = document.getElementById('print-area');
     const gridContainer = document.getElementById('print-grid-container');
     const printBank = document.getElementById('print-word-bank');
@@ -2178,6 +2195,238 @@ function renderCustomPrintWords({ baseTitle, wordsList }) {
             if (w && wordImages[w]) window.KlassKitMediaInput.applyImgSrc(imgEl, wordImages[w]);
         });
     }
+    window.__kkWorksheetView?.fit?.();
+}
+
+// ============================================================================
+// QUICK / CUSTOM DUAL-MODE & WORKSHEET CONTROL DOCK
+// ============================================================================
+const WS_QC_MODE_KEY = 'kk_ws_qc_mode';
+let currentUiMode = 'quick';
+const WorksheetPreview = {
+    layout: 'combined', // 'combined' | 'separate'
+    asKey: false
+};
+
+function setQuickEditing(isEditing) {
+    const consoleEl = document.getElementById('game-console');
+    if (!consoleEl) return;
+    consoleEl.classList.toggle('ws-quick-editing', Boolean(isEditing));
+    if (!isEditing) {
+        setTimeout(() => {
+            window.__kkWorksheetView?.fit?.();
+            fitGridToDisplay();
+        }, 60);
+    }
+}
+
+function updateQuickWordCount() {
+    const qInput = document.getElementById('ws-quick-input');
+    const qBadge = document.getElementById('ws-quick-count');
+    if (!qInput || !qBadge) return;
+    const count = qInput.value
+        .split(/[,\n]+/)
+        .map(w => w.trim().replace(/[^A-Za-z]/g, ''))
+        .filter(Boolean).length;
+    qBadge.textContent = `${count} ${count === 1 ? 'word' : 'words'}`;
+}
+
+function syncQuickControlsUI() {
+    const sizeVal = parseInt(els.sizeSlider?.value || '10', 10);
+    document.querySelectorAll('.ws-quick-size-btn').forEach((btn) => {
+        btn.classList.toggle('active', parseInt(btn.dataset.quickSize, 10) === sizeVal);
+    });
+    document.querySelectorAll('.ws-quick-case-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.quickCase === Settings.letterCase);
+    });
+    const dockCase = document.getElementById('ws-dock-case');
+    if (dockCase) dockCase.textContent = Settings.letterCase === 'lower' ? 'abc' : 'ABC';
+    const dockBank = document.getElementById('ws-dock-bank-mode');
+    if (dockBank) dockBank.value = Settings.bankMode || 'full';
+}
+
+window.setQuickSize = function (size) {
+    if (els.sizeSlider) els.sizeSlider.value = String(size);
+    if (els.sizeDisplay) els.sizeDisplay.innerText = `${size}x${size}`;
+    markWsDirty();
+    syncQuickControlsUI();
+    Sound.click();
+};
+
+window.setQuickCase = function (letterCase) {
+    Settings.letterCase = letterCase === 'lower' ? 'lower' : 'upper';
+    document.querySelectorAll('input[name="ws-letter-case"]').forEach((r) => {
+        r.checked = r.value === Settings.letterCase;
+    });
+    saveLocalPrefs();
+    markWsDirty();
+    syncQuickControlsUI();
+    if (State.grid.length) {
+        renderGrid(State.grid.length);
+        renderWordBank(Array.from(State.validWords));
+        preparePrintVersion(WorksheetPreview.asKey);
+        broadcastFullState();
+    }
+    Sound.click();
+};
+
+window.openQuickEditor = function () {
+    const qInput = document.getElementById('ws-quick-input');
+    if (qInput && els.input) {
+        qInput.value = els.input.value;
+        updateQuickWordCount();
+    }
+    syncQuickControlsUI();
+    setQuickEditing(true);
+    setTimeout(() => qInput?.focus(), 40);
+    Sound.click();
+};
+
+window.setUiMode = function (mode, persist = true) {
+    currentUiMode = mode === 'custom' ? 'custom' : 'quick';
+    const consoleEl = document.getElementById('game-console');
+    if (consoleEl) {
+        consoleEl.classList.toggle('ws-qc-quick', currentUiMode === 'quick');
+        consoleEl.classList.toggle('ws-qc-custom', currentUiMode === 'custom');
+    }
+    document.getElementById('btn-qc-quick')?.classList.toggle('active', currentUiMode === 'quick');
+    document.getElementById('btn-qc-custom')?.classList.toggle('active', currentUiMode === 'custom');
+
+    const qInput = document.getElementById('ws-quick-input');
+    if (currentUiMode === 'custom') {
+        if (qInput && els.input && qInput.value.trim() && qInput.value !== els.input.value) {
+            els.input.value = qInput.value;
+            updateWordCountBadge();
+            renderWordImagesPanel();
+        }
+        setQuickEditing(false);
+    } else {
+        if (qInput && els.input) {
+            qInput.value = els.input.value;
+            updateQuickWordCount();
+        }
+        syncQuickControlsUI();
+        setQuickEditing(!State.grid || State.grid.length === 0);
+    }
+
+    if (persist) {
+        try { localStorage.setItem(WS_QC_MODE_KEY, currentUiMode); } catch (e) { /* ignore */ }
+    }
+    setTimeout(() => {
+        fitGridToDisplay();
+        window.__kkWorksheetView?.fit?.();
+    }, 60);
+};
+
+window.setWorksheetPreviewLayout = function (layout) {
+    WorksheetPreview.layout = layout === 'separate' ? 'separate' : 'combined';
+    const printArea = document.getElementById('print-area');
+    if (printArea) {
+        printArea.classList.toggle('print-separate-pages', WorksheetPreview.layout === 'separate');
+    }
+    document.getElementById('ws-dock-1page')?.classList.toggle('is-active', WorksheetPreview.layout === 'combined');
+    document.getElementById('ws-dock-2page')?.classList.toggle('is-active', WorksheetPreview.layout === 'separate');
+    preparePrintVersion(WorksheetPreview.asKey);
+    window.__kkWorksheetView?.fit?.();
+    Sound.click();
+};
+
+window.toggleWorksheetAnswerKey = function () {
+    WorksheetPreview.asKey = !WorksheetPreview.asKey;
+    printingAsKey = WorksheetPreview.asKey;
+    const keyBtn = document.getElementById('ws-dock-key');
+    if (keyBtn) {
+        keyBtn.classList.toggle('is-active', WorksheetPreview.asKey);
+        keyBtn.setAttribute('aria-pressed', WorksheetPreview.asKey ? 'true' : 'false');
+    }
+    preparePrintVersion(WorksheetPreview.asKey);
+    window.__kkWorksheetView?.fit?.();
+    Sound.click();
+};
+
+window.toggleWorksheetLetterCase = function () {
+    window.setQuickCase(Settings.letterCase === 'lower' ? 'upper' : 'lower');
+};
+
+window.printCurrentWorksheet = function () {
+    window.setPrintMode(WorksheetPreview.layout, WorksheetPreview.asKey);
+};
+
+function initQuickCustomAndWorksheetDock() {
+    const qInput = document.getElementById('ws-quick-input');
+    qInput?.addEventListener('input', () => {
+        if (els.input) {
+            els.input.value = qInput.value;
+            updateWordCountBadge();
+            renderWordImagesPanel();
+            markWsDirty();
+        }
+        updateQuickWordCount();
+    });
+
+    els.input?.addEventListener('input', () => {
+        if (qInput) {
+            qInput.value = els.input.value;
+            updateQuickWordCount();
+        }
+    });
+
+    document.querySelectorAll('.ws-quick-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            const words = chip.dataset.words || '';
+            const title = chip.dataset.title || '';
+            activePrintTitle = title;
+            if (qInput) qInput.value = words;
+            if (els.input) els.input.value = words;
+            wordImages = {};
+            updateQuickWordCount();
+            updateWordCountBadge();
+            renderWordImagesPanel();
+            markWsDirty();
+            Sound.click();
+        });
+    });
+
+    document.getElementById('ws-quick-build-btn')?.addEventListener('click', () => {
+        if (qInput && els.input) {
+            els.input.value = qInput.value;
+            updateWordCountBadge();
+        }
+        els.generateBtn?.click();
+    });
+
+    const dockBank = document.getElementById('ws-dock-bank-mode');
+    if (dockBank) {
+        dockBank.value = Settings.bankMode || 'full';
+        dockBank.addEventListener('change', () => {
+            if (els.bankMode) {
+                els.bankMode.value = dockBank.value;
+                els.bankMode.dispatchEvent(new Event('change'));
+            }
+        });
+    }
+
+    // Sync .ws-in-worksheet on #game-console whenever main.kk-worksheet-mode toggles
+    const consoleEl = document.getElementById('game-console');
+    const mainEl = document.querySelector('.game-console main');
+    if (consoleEl && mainEl) {
+        const syncWsClass = () => {
+            consoleEl.classList.toggle('ws-in-worksheet', mainEl.classList.contains('kk-worksheet-mode'));
+            setTimeout(() => window.__kkWorksheetView?.fit?.(), 50);
+        };
+        syncWsClass();
+        if (window.MutationObserver) {
+            new MutationObserver(syncWsClass).observe(mainEl, { attributes: true, attributeFilter: ['class'] });
+        }
+    }
+
+    let savedMode = 'quick';
+    try {
+        const raw = localStorage.getItem(WS_QC_MODE_KEY);
+        if (raw === 'custom' || raw === 'quick') savedMode = raw;
+    } catch (e) { /* ignore */ }
+    window.setUiMode(savedMode, false);
+    syncQuickControlsUI();
 }
 
 function parseInputWordsForImages() {

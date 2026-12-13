@@ -44,7 +44,15 @@
     <div id="toast-container" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-[400] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- MAIN CONSOLE -->
-    <div class="game-console w-full h-full relative flex-col md:flex-row">
+    <div id="game-console" class="game-console w-full h-full relative flex-col md:flex-row">
+
+        <!-- TOP-CENTER QUICK / CUSTOM MODE PILL -->
+        <div id="ws-qc-pill" class="no-print absolute top-3 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1 bg-card/95 backdrop-blur-md border-2 border-line rounded-2xl shadow-hard-sm">
+            <button type="button" id="btn-qc-quick" onclick="setUiMode('quick')"
+                class="ws-qc-btn px-4 py-1.5 rounded-xl text-[11px] font-heading font-bold uppercase tracking-wider transition-all">Quick</button>
+            <button type="button" id="btn-qc-custom" onclick="setUiMode('custom')"
+                class="ws-qc-btn px-4 py-1.5 rounded-xl text-[11px] font-heading font-bold uppercase tracking-wider transition-all">Custom</button>
+        </div>
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="controls"
@@ -268,10 +276,16 @@
 
             <!-- Floating Controls (Settings, Theme, Sound, Reveal, Clear) -->
             <div class="absolute top-3 left-3 z-20 no-print flex gap-2">
-                <button type="button" onclick="toggleControlPanel(false)"
+                <button type="button" id="toggle-sidebar-btn" onclick="toggleControlPanel(false)"
                     class="p-2 bg-card border-2 border-ink rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink"
                     title="Toggle Setup Panel" aria-label="Toggle setup panel">
                     <i data-lucide="settings" class="w-5 h-5"></i>
+                </button>
+                <button type="button" id="ws-quick-edit-btn" onclick="openQuickEditor()"
+                    class="hidden px-3 py-2 bg-card border-2 border-ink rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink text-xs font-heading font-bold uppercase tracking-wider flex items-center gap-1.5"
+                    title="Edit Quick Word List" aria-label="Edit Quick Word List">
+                    <i data-lucide="pencil" class="w-4 h-4 text-blue"></i>
+                    <span>Edit</span>
                 </button>
                 <button type="button" id="theme-toggle"
                     class="p-2 bg-card border-2 border-ink rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink"
@@ -331,7 +345,7 @@
                     <div class="flex items-center gap-2">
                         <i data-lucide="list" class="w-5 h-5"></i> VOCABULARY
                     </div>
-                    <div class="flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-full text-xs font-bold">
+                    <div class="flex items-center gap-1 bg-card/25 px-2 py-0.5 rounded-full text-xs font-bold">
                         <span id="found-count">0</span>/<span id="total-count">0</span>
                     </div>
                 </div>
@@ -377,6 +391,65 @@
             </div>
 
         
+        <!-- QUICK MODE PANEL (Punch in & go) -->
+        <div id="ws-quick-panel" class="no-print hidden absolute inset-0 z-20 flex flex-col items-center justify-center p-4 pt-16 md:p-8 md:pt-16 overflow-y-auto bg-canvas/85 backdrop-blur-sm">
+            <div class="w-full max-w-2xl flex flex-col gap-4">
+                <div class="text-center">
+                    <h2 class="font-heading text-3xl md:text-4xl font-bold text-ink tracking-wide">WORD <span class="text-blue">SEARCH</span></h2>
+                    <p class="text-ink-muted text-sm font-bold mt-1">Type or paste words, pick a grid size, and build!</p>
+                </div>
+
+                <div class="bg-card border-2 border-line rounded-3xl p-5 md:p-6 shadow-hard space-y-4">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <label for="ws-quick-input" class="text-xs font-extrabold text-ink-muted uppercase tracking-widest flex items-center gap-2">
+                            Vocabulary Words
+                            <span id="ws-quick-count" class="px-2 py-0.5 rounded-full bg-blue/15 text-blue text-[11px] font-extrabold normal-case tracking-normal">0 words</span>
+                        </label>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" class="ws-quick-chip px-2.5 py-1 bg-surface-muted hover:bg-blue/15 border border-line rounded-full text-[11px] font-bold text-ink transition-colors"
+                                data-title="Colors" data-words="RED, BLUE, GREEN, PINK, ORANGE, BLACK, WHITE">Colors</button>
+                            <button type="button" class="ws-quick-chip px-2.5 py-1 bg-surface-muted hover:bg-blue/15 border border-line rounded-full text-[11px] font-bold text-ink transition-colors"
+                                data-title="Animals" data-words="LION, TIGER, BEAR, WOLF, ZEBRA, MONKEY">Animals</button>
+                            <button type="button" class="ws-quick-chip px-2.5 py-1 bg-surface-muted hover:bg-blue/15 border border-line rounded-full text-[11px] font-bold text-ink transition-colors"
+                                data-title="Action Verbs" data-words="RUN, JUMP, SWIM, READ, WRITE, SPEAK">Verbs</button>
+                        </div>
+                    </div>
+
+                    <textarea id="ws-quick-input" spellcheck="false" rows="5"
+                        class="w-full p-4 bg-surface-muted/60 text-ink font-mono text-base border-2 border-line rounded-2xl focus:border-blue focus:ring-2 focus:ring-blue/30 outline-none resize-none custom-scrollbar transition-colors"
+                        placeholder="APPLE, BANANA, CHERRY, DRAGONFRUIT"></textarea>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                        <div>
+                            <label class="text-[11px] font-extrabold text-ink-muted uppercase tracking-widest block mb-1.5">Grid Size</label>
+                            <div class="grid grid-cols-3 gap-1.5 p-1 bg-surface-muted rounded-xl border border-line">
+                                <button type="button" data-quick-size="8" onclick="setQuickSize(8)"
+                                    class="ws-quick-size-btn py-2 rounded-lg text-xs font-heading font-bold transition-all">8×8</button>
+                                <button type="button" data-quick-size="10" onclick="setQuickSize(10)"
+                                    class="ws-quick-size-btn py-2 rounded-lg text-xs font-heading font-bold transition-all">10×10</button>
+                                <button type="button" data-quick-size="14" onclick="setQuickSize(14)"
+                                    class="ws-quick-size-btn py-2 rounded-lg text-xs font-heading font-bold transition-all">14×14</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-extrabold text-ink-muted uppercase tracking-widest block mb-1.5">Letter Case</label>
+                            <div class="grid grid-cols-2 gap-1.5 p-1 bg-surface-muted rounded-xl border border-line">
+                                <button type="button" data-quick-case="upper" onclick="setQuickCase('upper')"
+                                    class="ws-quick-case-btn py-2 rounded-lg text-xs font-heading font-bold transition-all">ABC</button>
+                                <button type="button" data-quick-case="lower" onclick="setQuickCase('lower')"
+                                    class="ws-quick-case-btn py-2 rounded-lg text-xs font-heading font-bold transition-all">abc</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" id="ws-quick-build-btn"
+                    class="btn-chunky bg-green text-on-green py-4 px-12 rounded-2xl text-xl font-black tracking-wider shadow-hard self-center flex items-center gap-2.5">
+                    <i data-lucide="layout-grid" class="w-5 h-5"></i> BUILD PUZZLE
+                </button>
+            </div>
+        </div>
+
         <!-- WORKSHEET / GAME VIEW SWITCH -->
         <div id="view-switch" data-app="word-search" role="group" aria-label="Worksheet or Game view">
             <button type="button" data-view="worksheet" class="vs-btn" aria-pressed="true"><i data-lucide="file-text"></i> Worksheet</button>
@@ -386,6 +459,40 @@
         <!-- A4 WORKSHEET PREVIEW (live print layout) -->
         <div id="worksheet-view" class="kk-sheet-screen">
             <div id="sheet-viewport"><div id="sheet-scaled"></div></div>
+
+            <!-- LIVE WORKSHEET CONTROL DOCK -->
+            <div id="ws-sheet-dock" class="no-print" role="toolbar" aria-label="Worksheet layout and print controls">
+                <button type="button" id="ws-dock-edit-quick" onclick="openQuickEditor()" class="ws-dock-btn hidden" title="Edit Quick Word List">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5 text-blue"></i>
+                    <span>Edit</span>
+                </button>
+                <div class="ws-dock-group" role="group" aria-label="Page layout">
+                    <button type="button" id="ws-dock-1page" onclick="setWorksheetPreviewLayout('combined')" class="ws-dock-btn is-active" title="Preview Grid and Word Bank on 1 Page">1-Page</button>
+                    <button type="button" id="ws-dock-2page" onclick="setWorksheetPreviewLayout('separate')" class="ws-dock-btn" title="Preview Grid and Word Bank on 2 Pages">2-Page</button>
+                </div>
+                <button type="button" id="ws-dock-key" onclick="toggleWorksheetAnswerKey()" class="ws-dock-btn ws-dock-key-btn" aria-pressed="false" title="Toggle Teacher Answer Key Preview">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                    <span>Key</span>
+                </button>
+                <div class="ws-dock-sep"></div>
+                <select id="ws-dock-bank-mode" aria-label="Worksheet word bank mode"
+                    class="ws-dock-select" title="Word bank display mode">
+                    <option value="full">Full Bank</option>
+                    <option value="hints">First-Letter</option>
+                    <option value="pictures">Pictures Only</option>
+                    <option value="count">Count Only</option>
+                </select>
+                <button type="button" id="ws-dock-case" onclick="toggleWorksheetLetterCase()" class="ws-dock-btn" title="Toggle Uppercase / Lowercase">ABC</button>
+                <button type="button" onclick="openCustomPrintModal()" class="ws-dock-btn" title="Word Strips / Cut Cards / Large Print">
+                    <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Strips</span>
+                </button>
+                <div class="ws-dock-sep"></div>
+                <button type="button" id="ws-dock-print" onclick="printCurrentWorksheet()" class="btn-chunky bg-blue text-on-blue px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                    <span>Print</span>
+                </button>
+            </div>
         </div>
     </main>
     </div>
