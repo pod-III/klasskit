@@ -8,6 +8,7 @@ test.describe('Bingo Maker (bingo)', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
     await page.goto('/apps/printables/bingo/index.html', { waitUntil: 'domcontentloaded' });
+    await page.click('#btn-qc-custom'); // default is Quick; Custom reveals the sidebar
 
     // Bulk Import 9 words for 3x3 bingo
     await page.click('#btnBulkImport');

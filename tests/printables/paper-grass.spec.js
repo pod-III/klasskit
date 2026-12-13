@@ -8,6 +8,7 @@ test.describe('Paper Grass (paper-grass)', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
     await page.goto('/apps/printables/paper-grass/index.html', { waitUntil: 'domcontentloaded' });
+    await page.click('#btn-qc-custom'); // default is Quick; Custom reveals the sidebar
 
     await expect(page.locator('#sentencesInput')).toBeVisible();
     await page.click('#mode-caesar');
