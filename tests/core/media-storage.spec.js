@@ -231,7 +231,7 @@ test.describe('Media Storage Quotas, Dedup & Flat ID Library', () => {
 
     expect(res.dupResult.deduplicated).toBe(true);
     expect(res.dupResult.id).toBe('11111111-1111-4111-8111-111111111111');
-    expect(res.quotaError).toContain('Storage quota exceeded');
+    expect(res.quotaError).toContain('picture storage is full');
     errors.assertClean(expect);
   });
 

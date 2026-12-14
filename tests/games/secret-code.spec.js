@@ -45,7 +45,7 @@ test.describe('Secret Code', () => {
     await page.click('#setupToggleBtn');
     await expect(page.locator('#controls')).not.toHaveClass(/is-collapsed/);
 
-    await page.click('#controls button:has-text("Bulk Import")');
+    await page.click('#controls button:has-text("Paste List")');
     await expect(page.locator('#secret-code-bulk-import')).toHaveClass(/open/);
     await page.fill('#secret-code-bulk-import-textarea', 'APPLE\nBANANA');
     await page.click('#secret-code-bulk-import [data-role="confirm"]');

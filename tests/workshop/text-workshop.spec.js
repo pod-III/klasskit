@@ -40,7 +40,7 @@ test.describe('Text Workshop (text-workshop)', () => {
 
     await page.fill('#inputText', 'Apple\nBanana\nCherry');
     await page.locator('#inputText').dispatchEvent('input');
-    await page.click('#panel-formatter button:has-text("Apply Delimiters")');
+    await page.click('#panel-formatter button:has-text("Apply Separators")');
     await expect(page.locator('#sendInstantListBtn')).toBeEnabled();
 
     const [instantPage] = await Promise.all([

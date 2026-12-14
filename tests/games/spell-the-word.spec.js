@@ -84,6 +84,12 @@ test.describe('Spell It (spell-the-word)', () => {
     await expect(page.locator('#progressBadge')).toHaveText('Word 1 of 1');
     await expect(page.locator('#clueHintText')).toHaveText('Big striped cat');
 
+    // Reload and verify custom word list, hint, and clue image persist (do not fall back to default)
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#progressBadge')).toHaveText('Word 1 of 2');
+    await expect(page.locator('#clueHintText')).toHaveText('Big striped cat');
+    await expect(page.locator('#clueImage')).toHaveAttribute('src', TINY_PNG_DATA_URL);
+
     hostErrors.assertClean(expect);
     playerErrors.assertClean(expect);
   });

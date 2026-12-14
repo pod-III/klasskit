@@ -56,7 +56,7 @@ test.describe('Word Animator', () => {
     await page.click('#setupToggleBtn');
     await expect(page.locator('#controls')).not.toHaveClass(/is-collapsed/);
 
-    await page.click('#controls button:has-text("Bulk Import")');
+    await page.click('#controls button:has-text("Paste List")');
     await expect(page.locator('#word-animator-bulk-import')).toHaveClass(/open/);
     await page.fill('#word-animator-bulk-import-textarea', 'HELLO\nWORLD');
     await page.click('#word-animator-bulk-import [data-role="confirm"]');
@@ -71,6 +71,12 @@ test.describe('Word Animator', () => {
     await page.locator('[data-kk-bar="save"]').click();
     await page.fill('#word-animator-save-modal [data-role="name-input"]', 'Greetings Set');
     await page.click('#word-animator-save-modal [data-role="save-confirm"]');
+    await expect(page.locator('[data-kk-bar="rename"]')).toContainText('Greetings Set');
+
+    // Reload and verify saved workspace & active set persist (do not fall back to default)
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.click('#setupToggleBtn');
+    await expect(page.locator('#word-input')).toHaveValue('H,E,L,L,O\nW,O,R,L,D');
     await expect(page.locator('[data-kk-bar="rename"]')).toContainText('Greetings Set');
 
     hostErrors.assertClean(expect);

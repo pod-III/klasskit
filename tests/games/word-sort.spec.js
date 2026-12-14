@@ -46,7 +46,7 @@ test.describe('Word Sort', () => {
     await page.click('#setupToggleBtn');
     await expect(page.locator('#controls')).not.toHaveClass(/is-collapsed/);
 
-    await page.click('#controls button:has-text("Bulk Import")');
+    await page.click('#controls button:has-text("Paste List")');
     await expect(page.locator('#word-sort-bulk-import')).toHaveClass(/open/);
     await page.fill('#word-sort-bulk-import-textarea', 'Fruit: apple, banana\nAnimal: cat, dog');
     await page.click('#word-sort-bulk-import [data-role="confirm"]');

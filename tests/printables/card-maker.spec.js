@@ -55,7 +55,7 @@ test('preset and bulk replacement require confirmation', async ({ page }) => {
   await expect(confirm).toBeVisible();
   await confirm.locator('[data-role="confirm-cancel"]').click();
   await expect(firstText).toHaveText('Keep me');
-  await page.getByRole('button', { name: 'Bulk Text' }).click();
+  await page.getByRole('button', { name: 'Paste Text' }).click();
   const modal = page.locator('#cm-bulk-import-overlay');
   await modal.locator('textarea').fill('Replacement');
   await modal.locator('[data-import-opt="replaceAll"]').check();

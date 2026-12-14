@@ -46,6 +46,17 @@ test.describe('Cryptogram', () => {
       expect(hiddenKey.indexOf(cell)).toBe(cell.num - 1);
     }
 
+    // On print, Hidden Key replaces '?' with empty write-in space and uses bigger key cards.
+    await page.click('#print-btn');
+    await expect(page.locator('#print-svg-container .cg-key-cell')).toHaveCount(26);
+    const printHiddenKey = await readKeyCells(page, '#print-svg-container');
+    expect(printHiddenKey.some((c) => c.letter === '?')).toBe(false);
+    expect(printHiddenKey.filter((c) => c.letter !== '')).toHaveLength(2);
+    expect(printHiddenKey.filter((c) => c.letter === '')).toHaveLength(24);
+    const screenCardH = await page.locator('#svg-wrapper .cg-key-cell rect.cg-key-card').first().getAttribute('height');
+    const printCardH = await page.locator('#print-svg-container .cg-key-cell rect.cg-key-card').first().getAttribute('height');
+    expect(Number(printCardH)).toBeGreaterThan(Number(screenCardH));
+
     // No Key: the on-screen key bar disappears entirely.
     await pickRadio(page, 'key-visibility', 'none');
     await expect(page.locator('#svg-wrapper .cg-key-cell')).toHaveCount(0);

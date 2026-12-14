@@ -29,7 +29,7 @@ test.describe('Guess the Emoji (emoji-game)', () => {
     await page.locator('#game-view button[onclick="UI.showEditor()"]').click();
     await expect(page.locator('#editor-modal')).not.toHaveClass(/hidden/);
 
-    await page.click('#editor-modal button[title="Bulk import questions"]');
+    await page.click('#editor-modal button[title="Paste questions"]');
     await expect(page.locator('#emoji-bulk-import-overlay')).toHaveClass(/open/);
     await page.fill('#emoji-bulk-import-overlay-textarea', 'FRUIT | Red Apple | 🍎\nANIMAL | Happy Dog | 🐶');
     await page.check('#emoji-bulk-import-overlay input[type="checkbox"]');

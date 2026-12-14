@@ -31,7 +31,7 @@ test.describe('Roll & Read (roll-and-read)', () => {
 
     await hostPage.click('#toggle-rr-images-btn');
     await expect(hostPage.locator('#rr-images-panel')).toBeVisible();
-    const firstUrlBtn = hostPage.locator('#rr-images-list button:has-text("URL"), #rr-images-list [data-rr-img-url]').first();
+    const firstUrlBtn = hostPage.locator('#rr-images-list button:has-text("Link"), #rr-images-list [data-rr-img-url]').first();
     if (await firstUrlBtn.count()) {
       await firstUrlBtn.click();
       await expect(hostPage.locator('#kk-media-url-modal')).toBeVisible();

@@ -198,6 +198,7 @@ test.describe('KlassKit Hub & Landing', () => {
   test('shows theme transition buffer overlay during theme changes and hides once settled', async ({ page }) => {
     const errors = trackErrors(page);
     await setupTestEnv(page, {
+      reducedMotion: false,
       storage: {
         klasskit_colorTheme: JSON.stringify('nusantara'),
         theme_hub: JSON.stringify('light'),
@@ -205,6 +206,8 @@ test.describe('KlassKit Hub & Landing', () => {
     });
 
     await page.goto('/hub.html', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#hub-loading-state')).toBeHidden({ timeout: 30000 });
+    await page.waitForFunction(() => Boolean(window.App?._listenersAttached));
     const loader = page.locator('#hub-theme-loader');
     await expect(loader).toBeHidden();
 

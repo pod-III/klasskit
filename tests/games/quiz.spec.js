@@ -18,7 +18,7 @@ test.describe('Quiz Maker (quiz)', () => {
     await hostPage.waitForSelector('#setup-toggle');
     await hostPage.click('#setup-toggle');
     await hostPage.waitForSelector('#questions-editor');
-    await hostPage.click('#questions-editor button:has-text("Image URL")');
+    await hostPage.click('#questions-editor button:has-text("Image Link")');
     await expect(hostPage.locator('#kk-media-url-modal')).toBeVisible();
     await hostPage.fill('#kk-url-modal-input', TINY_PNG_DATA_URL);
     await hostPage.click('#kk-url-modal-confirm');

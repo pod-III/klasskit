@@ -15,8 +15,8 @@ test.describe('Paper Grass (paper-grass)', () => {
     await expect(page.locator('#caesarOptionsBox')).toBeVisible();
     await page.click('#mode-scramble');
 
-    // Bulk Import sentences
-    await page.click('button:has-text("Bulk Import")');
+    // Paste sentences
+    await page.click('button:has-text("Paste List")');
     await expect(page.locator('#pg-bulk-import-overlay')).toHaveClass(/open/);
     await page.fill('#pg-bulk-import-overlay-textarea', 'The cat sat on the mat.\nThe dog ran in the park.');
     await page.click('#pg-bulk-import-overlay [data-role="confirm"]');

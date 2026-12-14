@@ -84,8 +84,8 @@ test.describe('Card Match Overhaul', () => {
     await page.click('[data-team-count="2"]');
     await expect(page.locator('#team-config-panel')).not.toHaveClass(/is-hidden/);
 
-    // Load a 2-pair deck via Bulk Import (replace current deck)
-    await page.click('button:has-text("Bulk Import")');
+    // Load a 2-pair deck via Paste List (replace current deck)
+    await page.click('button:has-text("Paste List")');
     const importModal = page.locator('.kk-import-overlay.open');
     await expect(importModal).toBeVisible();
     await importModal.locator('textarea').fill('Sun | Moon\nDay | Night');

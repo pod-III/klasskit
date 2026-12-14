@@ -27,7 +27,7 @@ test.describe('Line Connect (line-connect)', () => {
     // Attach image via Media URL if image panel is present
     await hostPage.click('#toggle-lc-images-btn');
     await expect(hostPage.locator('#lc-images-panel')).toBeVisible();
-    const firstUrlBtn = hostPage.locator('#lc-images-list button:has-text("URL"), #lc-images-list [data-lc-img-url]').first();
+    const firstUrlBtn = hostPage.locator('#lc-images-list button:has-text("Link"), #lc-images-list [data-lc-img-url]').first();
     if (await firstUrlBtn.count()) {
       await firstUrlBtn.click();
       await expect(hostPage.locator('#kk-media-url-modal')).toBeVisible();
