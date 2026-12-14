@@ -1091,7 +1091,7 @@
         if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
         bulkImportModal = window.KlassKitBulkImport.create({
             id: 'spell-bulk-import',
-            title: 'Bulk Import Word List',
+            title: 'Paste Word List',
             subtitle: 'Paste words with optional clues (WORD | Hint)',
             accentColor: 'green',
             unitLabel: 'word',
@@ -1392,7 +1392,7 @@
             },
             importSetPayload: function (parsed) {
                 if (!parsed || typeof parsed !== 'object') {
-                    showToast('Invalid JSON backup file', 'triangle-alert');
+                    showToast('This backup file is not valid', 'triangle-alert');
                     return false;
                 }
                 var hasWordsField = Array.isArray(parsed) || typeof parsed.text === 'string' || Array.isArray(parsed.wordList) || Array.isArray(parsed.words);
@@ -1743,7 +1743,12 @@
 
         setsLib = createSpellSetsLibrary();
         if (setsLib) {
-            setsLib.initLocal();
+            var boot = setsLib.initLocal();
+            if (boot && boot.workspace) {
+                applySpellWorkspace(boot.workspace, { source: 'init' });
+            } else if (boot && boot.activeSet) {
+                applySpellWorkspace(boot.activeSet, { source: 'init' });
+            }
             await setsLib.runLegacyImport();
             setsLib.renderBar();
         }

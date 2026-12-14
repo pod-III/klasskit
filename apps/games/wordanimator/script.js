@@ -624,7 +624,7 @@
             isWorkspacePristine: (ws) => {
                 const content = String(ws?.content || '').trim();
                 const imgs = Array.isArray(ws?.images) ? ws.images : [];
-                return !content && imgs.length === 0;
+                return (!content || content === 'A,P,P,L,E\nB,A,N,A,N,A\nC,A,T') && imgs.length === 0;
             },
             serializeSet: (payload, title) => {
                 const norm = normalizeWaWorkspace(payload);
@@ -855,20 +855,20 @@
 
     window.openBulkImportModal = function () {
         if (!window.KlassKitBulkImport) {
-            showToast('Bulk import modal unavailable', 'error');
+            showToast('Paste List is unavailable', 'error');
             return;
         }
         const modal = window.KlassKitBulkImport.create({
             id: 'word-animator-bulk-import',
-            title: 'Bulk Import Rounds',
-            subtitle: 'Paste words, sentences, or comma-separated tokens',
+            title: 'Paste Rounds',
+            subtitle: 'Paste words, sentences, or comma-separated lists',
             accentColor: 'orange',
             unitLabel: 'round',
             unitLabelPlural: 'rounds',
             guideItems: [
                 { label: 'Letters', syntax: 'APPLE', color: 'blue', desc: 'Auto-splits to A,P,P,L,E when "Split single words into letters" is checked' },
                 { label: 'Sentence', syntax: 'The cat sat', color: 'green', desc: 'Splits spaces into The,cat,sat' },
-                { label: 'Custom CSV', syntax: 'A,P,P,L,E', color: 'orange', desc: 'Comma-separated tokens kept as-is' }
+                { label: 'Comma List', syntax: 'A,P,P,L,E', color: 'orange', desc: 'Comma-separated words kept as-is' }
             ],
             tips: ['Put one round per line. Empty lines are ignored.'],
             placeholder: 'APPLE\nBANANA\nThe cat sat on the mat',
@@ -966,15 +966,15 @@
             uploadedImages.push(...resolved);
             renderImageThumbs();
             saveWords();
-            showToast(`Added ${refs.length} image${refs.length > 1 ? 's' : ''} from Media Library!`, 'success', 1500);
+            showToast(`Added ${refs.length} image${refs.length > 1 ? 's' : ''} from Picture Library!`, 'success', 1500);
         } catch (e) {
-            showToast(e?.message || 'Could not open Media Library', 'error');
+            showToast(e?.message || 'Could not open Picture Library', 'error');
         }
     };
 
     window.addImageByUrl = async function () {
         if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.promptImageUrl !== 'function') {
-            const url = window.prompt('Paste an image URL (https://...):');
+            const url = window.prompt('Paste an image link (https://...):');
             if (url && url.trim()) {
                 uploadedImages.push(url.trim());
                 renderImageThumbs();
@@ -983,7 +983,7 @@
             return;
         }
         const url = await window.KlassKitMediaInput.promptImageUrl({
-            title: 'Add Bouncing Image URL',
+            title: 'Add Bouncing Image Link',
             toolId: 'word-animator',
             setId: currentPresetId || 'workspace'
         });
@@ -1684,7 +1684,12 @@
         await initDB();
         _waSetsLib = createWaSetsLibrary();
         if (_waSetsLib) {
-            _waSetsLib.initLocal();
+            const boot = _waSetsLib.initLocal();
+            if (boot && boot.workspace) {
+                applyWaWorkspace(boot.workspace);
+            } else if (boot && boot.activeSet) {
+                applyWaWorkspace(boot.activeSet);
+            }
             await _waSetsLib.runLegacyImport();
             _waSetsLib.renderBar();
             await _waSetsLib.syncFromCloud();
