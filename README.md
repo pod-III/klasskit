@@ -261,7 +261,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Video Library** | `youtube` · [`apps/tools/youtube/`](./apps/tools/youtube/index.html) | Curated Video Resource Library |
 | **Whiteboard** | `whiteboard` · [`apps/tools/whiteboard/`](./apps/tools/whiteboard/index.html) | Infinite Canvas for Ideas |
 | **Word List** | `wordlist` · [`apps/tools/random-word-list/`](./apps/tools/random-word-list/index.html) | Precision Word Selector |
-| **Classroom Studio** | `classroom-studio` · [`apps/tools/classroom-studio/`](./apps/tools/classroom-studio/index.html) | Design Worksheets, Flashcards & Posters |
+| **Classroom Studio** | `classroom-studio` · [`apps/tools/classroom-studio/`](./apps/tools/classroom-studio/index.html) | Design Multi-Slide Presentations, Flashcards, Worksheets & Posters |
 | **Happy House** | `happy-house` · [`apps/tools/happy-house/`](./apps/tools/happy-house/index.html) | Positive Classroom Community World |
 | **Instant List** | `instant-list` · [`apps/tools/instant-list/`](./apps/tools/instant-list/index.html) | Projector-Ready Classroom List Generator |
 | **Media Deck** | `media-deck` · [`apps/tools/media-deck/`](./apps/tools/media-deck/index.html) | Instant Multi-Media Classroom Slide Switcher |

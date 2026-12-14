@@ -1,0 +1,307 @@
+/* ==========================================================================
+   Classroom Studio — Soft Brutalism & 10-Theme Semantic Styles
+   ========================================================================== */
+
+:root {
+  --canvas: var(--bg-canvas);
+  --card: var(--surface-card);
+  --surface-muted: var(--bg-tertiary);
+  --glass: var(--surface-overlay);
+  --ink: var(--text-primary);
+  --ink-muted: var(--text-secondary, #64748b);
+  --line: var(--border-primary);
+  --line-muted: var(--border-secondary);
+  --pink: var(--color-pink);
+  --orange: var(--color-orange);
+  --green: var(--color-green);
+  --blue: var(--color-blue);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Nunito', sans-serif;
+  background-color: var(--canvas);
+  color: var(--ink);
+  background-image:
+    linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+  background-size: 32px 32px;
+  overflow: hidden;
+  user-select: none;
+}
+
+h1, h2, h3, .font-fredoka {
+  font-family: 'Fredoka', sans-serif;
+}
+
+/* Soft Brutalism Borders & Shadows */
+.brutal-card {
+  background: var(--card);
+  border: 3px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 4px 4px 0 var(--line);
+}
+
+.brutal-panel {
+  background: var(--card);
+  border: 2.5px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 3px 3px 0 var(--line);
+}
+
+/* Chunky Button Physics */
+.btn-chunky {
+  border: 2.5px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--line);
+  transition: transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.1s ease, background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.btn-chunky:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 4px 5px 0 var(--line);
+}
+
+.btn-chunky:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--line);
+}
+
+.btn-chunky:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: 1px 1px 0 var(--line);
+}
+
+.btn-pill {
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--line);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  cursor: pointer;
+}
+
+.btn-pill:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 3px 3px 0 var(--line);
+}
+
+.btn-pill:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--line);
+}
+
+.btn-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-muted);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
+}
+
+/* Artboard Workspace */
+#artboard-stage {
+  background-color: var(--surface-muted);
+  background-image: radial-gradient(var(--line-muted) 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
+}
+
+#canvas-frame {
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 8px 8px 0 var(--line);
+  overflow: hidden;
+  background: #ffffff;
+  transition: width 0.2s ease, height 0.2s ease;
+}
+
+/* Collapsible Sidebars */
+.studio-sidebar-collapsed {
+  display: none !important;
+}
+
+/* Filmstrip Slide Cards */
+.slide-thumb-card {
+  border: 2.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 2px 2px 0 var(--line);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+  cursor: pointer;
+}
+
+.slide-thumb-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 3px 4px 0 var(--line);
+}
+
+.slide-thumb-card.active {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+  box-shadow: 4px 4px 0 var(--line);
+}
+
+.slide-thumb-actions {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.slide-thumb-card:hover .slide-thumb-actions,
+.slide-thumb-card.active .slide-thumb-actions {
+  opacity: 1;
+}
+
+/* Range Slider Styling */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  background: var(--surface-muted);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--orange);
+  border: 2.5px solid var(--line);
+  cursor: pointer;
+}
+
+/* Toast Notification */
+#toast-box {
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2), opacity 0.2s ease;
+}
+
+/* ==========================================================================
+   PRESENTATION MODE OVERLAY
+   ========================================================================== */
+#presentation-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: #0f172a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#presentation-overlay.hidden {
+  display: none;
+}
+
+#pres-stage-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 20px 24px 76px;
+}
+
+#pres-slide-frame {
+  position: relative;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  background: #ffffff;
+  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#pres-slide-frame.trans-fade-out {
+  opacity: 0;
+}
+
+#pres-slide-frame.trans-slide-out {
+  opacity: 0;
+  transform: translateX(-36px) scale(0.98);
+}
+
+#pres-slide-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+#pres-annotate-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+#pres-hud {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9020;
+}
+
+/* ==========================================================================
+   MULTI-PAGE PRINT / SAVE PDF
+   ========================================================================== */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #print-export-area,
+  #print-export-area * {
+    visibility: visible !important;
+  }
+  #print-export-area {
+    position: absolute !important;
+    inset: 0 !important;
+    display: block !important;
+    background: #ffffff !important;
+    z-index: 99999 !important;
+  }
+  .print-page {
+    width: 100vw !important;
+    height: 100vh !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    background: #ffffff !important;
+  }
+  .print-page:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+  .print-page img {
+    max-width: 100vw !important;
+    max-height: 100vh !important;
+    object-fit: contain !important;
+  }
+}

@@ -2464,12 +2464,13 @@
       "path": "./apps/tools/classroom-studio/index.html",
       "icon": "palette",
       "color": "text-blue",
-      "description": "Design Worksheets, Flashcards & Posters",
+      "description": "Design Multi-Slide Presentations, Flashcards, Worksheets & Posters",
       "tags": [
         "creative",
         "printable",
         "teacher",
         "presentation",
+        "slides",
         "tool"
       ],
       "difficulty": "medium",
@@ -2478,11 +2479,11 @@
       "active": true,
       "new": true,
       "guide": {
-        "short": "A Soft-Brutalism design studio for classroom flashcards, A4 worksheets, posters, and 16:9 slides. Add text, chunky shapes, stickers, images, and marker strokes, then export PNG or print-ready PDF.",
+        "short": "A native Canva-like classroom design and presentation studio. Build multi-slide lesson decks, flashcards, A4 worksheets, and posters, then present fullscreen with laser pointer & live chalk.",
         "steps": [
-          "Pick a canvas preset and load a starter template: vocabulary flashcard, match-and-draw worksheet, rules poster, or warm-up slide.",
-          "Add and style typography, shapes, stickers, clipart, uploaded images, and freehand marker strokes from the left tool rail.",
-          "Use the inspector to tune fill, outline, radius, opacity, and layer order, then export a 2x PNG or Print/PDF."
+          "Start with the 4-Slide Lesson Deck or pick a slide, flashcard, A4 worksheet, or poster layout from the Decks tab.",
+          "Add text, shapes, stickers, uploaded/pasted images, or Media Library assets, and manage slides in the bottom filmstrip.",
+          "Click Present (F5) to teach fullscreen with slide transitions, laser pointer, live chalk, and speaker notes, or export PNG and multi-page PDF."
         ]
       }
     },
