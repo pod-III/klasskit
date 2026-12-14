@@ -33,8 +33,8 @@
 }
 
 body.is-stage-fullscreen #stageMain {
-  max-width: 78rem;
-  padding: 0.9rem 1.25rem;
+  max-width: 96rem;
+  padding: 0.75rem 1.25rem;
 }
 
 /* --- Pad Colors (Token-aligned primary 4 + high-contrast extended 5) --- */
@@ -48,8 +48,8 @@ body.is-stage-fullscreen #stageMain {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0.65rem;
-  min-height: 7.25rem;
+  padding: 0.75rem;
+  min-height: clamp(8rem, 22vh, 14rem);
   cursor: pointer;
   user-select: none;
   transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.12s ease;
@@ -57,8 +57,8 @@ body.is-stage-fullscreen #stageMain {
 
 @media (min-width: 640px) {
   .arcade-pad {
-    min-height: 9rem;
-    border-radius: 1.65rem;
+    min-height: clamp(10rem, 26vh, 16rem);
+    border-radius: 1.75rem;
   }
 }
 

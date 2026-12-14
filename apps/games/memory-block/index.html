@@ -43,7 +43,7 @@
 
     <!-- TOP GLASSMORPHIC HEADER -->
     <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
-        <div class="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
+        <div class="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
             <!-- Brand -->
             <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
@@ -86,9 +86,9 @@
     </header>
 
     <!-- MAIN FULL-BLEED ARCADE STAGE (Immediately Visible on Boot) -->
-    <main id="stageMain" class="w-full max-w-4xl mx-auto flex-1 flex flex-col justify-center p-3 sm:p-5 gap-3.5">
+    <main id="stageMain" class="w-full max-w-7xl mx-auto flex-1 min-h-0 flex flex-col justify-center p-2.5 sm:p-4 gap-3">
 
-        <section id="game-container" class="glass-surface w-full p-4 sm:p-6 space-y-4">
+        <section id="game-container" class="glass-surface w-full flex-1 min-h-0 flex flex-col justify-between p-4 sm:p-6 gap-4">
             <!-- Top HUD: Status, Level, Score, Best -->
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 flex-wrap">
@@ -113,7 +113,7 @@
             <div id="team-strip" class="is-hidden flex flex-wrap items-center gap-2"></div>
 
             <!-- Interactive Arcade Pad Grid -->
-            <div id="pad-grid" class="grid grid-cols-2 gap-3 sm:gap-4 w-full"></div>
+            <div id="pad-grid" class="grid grid-cols-2 gap-3 sm:gap-4 w-full flex-1 min-h-0"></div>
 
             <!-- Status Bar & Start / Replay Controls -->
             <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
