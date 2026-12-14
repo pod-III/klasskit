@@ -1,6 +1,6 @@
 # 🍎 KlassKit: The Ultimate Classroom Command Center
 
-![Version](https://img.shields.io/badge/version-1.9.24-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.9.25-blue?style=for-the-badge)
 ![Activities](https://img.shields.io/badge/activities-89%20Active-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-Active%20Development-orange?style=for-the-badge)
 ![Aesthetic](https://img.shields.io/badge/aesthetic-Soft%20Brutalism-pink?style=for-the-badge)
@@ -200,7 +200,7 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **92 active modules** into five core zones, plus **3 Work in Progress** modules:
+The catalog in `games.json` organizes **89 active modules** into five core zones, plus **3 Work in Progress** modules:
 
 <!-- BEGIN GENERATED LIBRARY: npm run docs:build -->
 
@@ -482,7 +482,7 @@ npm run docs:build
 Keep version numbers and catalog counts synchronized across `games.json`, `README.md`, `sw.js`, `package.json`, and `package-lock.json`:
 
 ```bash
-node bump.js 1.9.24          # Explicit version (or: patch | minor | major)
+node bump.js 1.9.25          # Explicit version (or: patch | minor | major)
 node bump.js patch --dry-run
 ```
 
@@ -499,4 +499,4 @@ node bump.js patch --dry-run
 Built with ❤️ by **Fahrul Ahyan**.
 KlassKit is a passion project dedicated to teachers everywhere. It is, and always will be, **100% Free**.
 
-*Current Version: 1.9.24 — Active Development.*
+*Current Version: 1.9.25 — Active Development.*
