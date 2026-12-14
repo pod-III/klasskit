@@ -1549,6 +1549,10 @@ function joinPdfRowItems(items) {
   return { text: text.trimEnd(), bold: bold.slice(0, text.trimEnd().length) };
 }
 
+// Body sub-heading / section markers that end the two-column metadata block
+const BODY_SECTION_RE =
+  /^(?:Pre|Post)-?(?:reading|speaking|writing|listening)\b|^Introducing\s|^(?:Reading|Writing|Listening|Speaking)\s*:/i;
+
 function isRunningHeaderOrFooter(text, y, pageHeight) {
   const t = text.trim();
   if (!t) return true;
@@ -1664,6 +1668,7 @@ async function extractTextFromPdf(file, onProgress) {
       const isModuleOrBodyBreak =
         /\(\s*\d+\s*min\.?\s*\)\s*$/i.test(fullJoined.text.trim()) ||
         /\(\s*\d+\s+minutes?\s*\)\s*$/i.test(fullJoined.text.trim()) ||
+        BODY_SECTION_RE.test(fullJoined.text.trim()) ||
         /^(?:Activity Procedure|Expected outcome:|Project Summary|Setting the Context|Greeting the Class|Open (?:the )?(?:Unit )?Presentation)/i.test(
           fullJoined.text.trim(),
         );
@@ -1971,6 +1976,7 @@ function deinterleaveSpacedTwoColLines(lines, boldLines) {
     if (
       /\(\s*\d+\s*min\.?\s*\)\s*$/i.test(trimmed) ||
       /\(\s*\d+\s+minutes?\s*\)\s*$/i.test(trimmed) ||
+      BODY_SECTION_RE.test(trimmed) ||
       /^(?:Activity Procedure|Expected outcome:|Project Summary|Setting the Context|Greeting the Class|Open (?:the )?(?:Unit )?Presentation)/i.test(
         trimmed,
       )
@@ -1985,7 +1991,9 @@ function deinterleaveSpacedTwoColLines(lines, boldLines) {
     const tabSplit = line.match(/^([^\t]*\S[^\t]*)\t+([^\t].*)$/);
     const spaceSplit = !tabSplit
       ? line.match(/^([ \t]*\S.{0,54}?)\s{4,}(\S.*)$/) ||
-        line.match(/^([ \t]*\S.{0,54}?)\s{2,}((?:Materials|Preparations?):.*)$/i)
+        line.match(/^([ \t]*\S.{0,54}?)\s{2,}((?:Materials|Preparations?):.*)$/i) ||
+        // Right-column label glued with a single space at end of line (e.g. "... affected Preparation:")
+        line.match(/^([ \t]*\S.{0,54}?)\s+((?:Materials|Preparations?):\s*)$/)
       : null;
     const sepMatch = tabSplit || spaceSplit;
 
@@ -2327,20 +2335,26 @@ const BODY_MARKER_RE = new RegExp(
       "Activity\\s+Procedure\\b",
       "[A-Z][^\\n]{2,90}\\(\\s*\\d+\\s+minutes?\\s*\\)[ \\t]*(?:\\n|$)",
       "Setting\\s+the\\s+Context\\b",
+      "Introducing\\s+[A-Z]",
       "(?:Pre|Post)-?(?:reading|speaking|writing|listening)(?:\\s|:|$)",
+      "(?:Reading|Writing|Listening|Speaking)\\s*:",
       "Vocabulary\\s+Introduction\\b",
       "Grammar\\s+Introduction\\b",
       "Open\\s+(?:the\\s+)?(?:Unit\\s+)?Presentation\\b",
       "Open\\s+the\\s+practice\\b",
-      "Display\\s+(?:slide|activity|the\\s+)",
-      "Tell\\s+(?:the\\s+)?students\\b",
-      "Have\\s+(?:the\\s+)?(?:students|everyone|each|pairs)\\b",
-      "Ask\\s+(?:the\\s+)?students\\b",
-      "Divide\\s+(?:the\\s+)?class\\b",
+      "Display\\s+(?:Presentation|slide|activity|the\\s+|\\d)",
+      "Tell\\s+(?:the\\s+)?(?:students|class|everyone|them)\\b",
+      "Have\\s+(?:the\\s+)?(?:students|class|everyone|each|pairs|them)\\b",
+      "Ask\\s+(?:the\\s+)?(?:students|class|them)\\b",
+      "Ask\\s+(?:if|what|which|how|about)\\b",
+      "Divide\\s+(?:the\\s+)?(?:class|students|groups?|pairs)\\b",
       "Distribute\\s+",
-      "Show\\s+(?:the\\s+)?(?:students|slide)",
-      "Use\\s+(?:slide|Presentation)\\b",
-      "Complete\\s+the\\s+[A-Za-z]+\\s+Club\\b",
+      "Show\\s+(?:the\\s+)?(?:students|class|slide|everyone|them)\\b",
+      "Use\\s+(?:slides?|Presentations?)\\b",
+      "Elicit\\s+",
+      "Discuss\\s+",
+      "Inform\\s+",
+      "Complete\\s+the\\s+",
       "Direct\\s+(?:the\\s+)?students\\b",
       "Write\\s+the\\s+following\\b",
       "Note:",
@@ -3134,18 +3148,44 @@ function renderModules(modules) {
 
 function getUniqueCategorized(items) {
   const categoryMap = new Map();
+  const splitSubItems = (text) =>
+    text
+      .split(":")
+      .slice(1)
+      .join(":")
+      .split(";")
+      .map((s) => s.trim())
+      .filter(Boolean);
   (items || []).forEach((item) => {
     const trimmed = String(item || "").trim();
     if (!trimmed) return;
     const category = trimmed.split(":")[0].toLowerCase().trim();
     const existing = categoryMap.get(category);
-    if (
-      !existing ||
-      (trimmed.includes(":") && !existing.includes(":")) ||
-      (trimmed.includes(":") === existing.includes(":") && trimmed.length > existing.length)
-    ) {
+    if (!existing) {
       categoryMap.set(category, trimmed);
+      return;
     }
+    const hasColon = trimmed.includes(":");
+    const existingHasColon = existing.includes(":");
+    if (hasColon && !existingHasColon) {
+      categoryMap.set(category, trimmed);
+      return;
+    }
+    if (hasColon === existingHasColon) {
+      if (!hasColon) {
+        if (trimmed.length > existing.length) categoryMap.set(category, trimmed);
+        return;
+      }
+      // Same category on both: union the sub-items instead of dropping one side
+      const prefix = existing.split(":")[0];
+      const merged = [...new Set([...splitSubItems(existing), ...splitSubItems(trimmed)])].join("; ");
+      const candidate = `${prefix}: ${merged}`;
+      if (candidate.length > existing.length || candidate !== existing) {
+        categoryMap.set(category, candidate.length >= existing.length ? candidate : existing);
+      }
+      return;
+    }
+    if (trimmed.length > existing.length) categoryMap.set(category, trimmed);
   });
   return Array.from(categoryMap.values());
 }
