@@ -224,4 +224,28 @@ test.describe('Worksheet printables: Quick / Custom + fixed sidebar', () => {
     await page.click('#btn-qc-quick');
     await expect(page.locator('#quickSetSize')).toHaveValue('24');
   });
+
+  test('word-search and crossword auto-fit Game mode grid when switching from Worksheet mode', async ({ page }) => {
+    await setupTestEnv(page);
+
+    // word-search: generate in Worksheet mode, then switch to Game mode
+    await page.goto('/apps/printables/word-search/index.html', { waitUntil: 'load' });
+    await page.fill('#ws-quick-input', 'APPLE, BANANA, ORANGE, GRAPE');
+    await page.click('#ws-quick-build-btn');
+    await expect(page.locator('#worksheet-view')).toBeVisible();
+    await page.click('#view-switch [data-view="game"]');
+    await page.waitForTimeout(100);
+    const wsCellSize = await page.locator('.grid-cell').first().evaluate((el) => parseFloat(el.style.width) || el.getBoundingClientRect().width);
+    expect(wsCellSize).toBeGreaterThan(24);
+
+    // crossword: generate in Worksheet mode, then switch to Game mode
+    await page.goto('/apps/printables/crossword/index.html', { waitUntil: 'load' });
+    await page.fill('#ws-quick-input', 'APPLE : Red fruit\nBANANA : Yellow fruit\nGRAPE : Purple fruit');
+    await page.click('#ws-quick-build-btn');
+    await expect(page.locator('#worksheet-view')).toBeVisible();
+    await page.click('#view-switch [data-view="game"]');
+    await page.waitForTimeout(100);
+    const cwCellSize = await page.locator('.cw-cell.filled').first().evaluate((el) => parseFloat(el.style.width) || el.getBoundingClientRect().width);
+    expect(cwCellSize).toBeGreaterThan(30);
+  });
 });

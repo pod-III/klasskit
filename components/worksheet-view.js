@@ -79,6 +79,7 @@
     }
 
     var fitQueued = false;
+    var gameFitQueued = false;
     var printing = false;
 
     function currentMode() {
@@ -128,6 +129,19 @@
         });
     }
 
+    function scheduleGameFit() {
+        if (gameFitQueued || printing) return;
+        gameFitQueued = true;
+        requestAnimationFrame(function () {
+            gameFitQueued = false;
+            if (currentMode() !== 'game') return;
+            try {
+                window.dispatchEvent(new Event('resize'));
+                main.dispatchEvent(new CustomEvent('kk:viewchange', { bubbles: true, detail: { mode: 'game' } }));
+            } catch (e) { /* ignore */ }
+        });
+    }
+
     function applyMode(mode, persist) {
         var ws = mode === 'worksheet';
         main.classList.toggle('kk-worksheet-mode', ws);
@@ -144,6 +158,7 @@
         } else {
             restoreChrome();
             document.body.appendChild(printArea);
+            scheduleGameFit();
         }
         if (persist) {
             try { localStorage.setItem(STORAGE_KEY, mode); } catch (e) { /* ignore */ }

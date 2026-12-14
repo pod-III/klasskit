@@ -958,7 +958,7 @@ function updateGridSize() {
 function fitGridToDisplay() {
     const container = els.grid?.parentElement?.parentElement;
     const size = State.grid.length;
-    if (!size || !container) return;
+    if (!size || !container || container.clientWidth <= 0 || container.clientHeight <= 0) return;
 
     const targetWidth = Math.max(120, container.clientWidth - 72);
     const targetHeight = Math.max(120, container.clientHeight - 72);
@@ -1596,7 +1596,7 @@ window.onload = async () => {
         };
     });
 
-    window.onresize = () => { if (State.grid.length) fitGridToDisplay(); };
+    window.addEventListener('resize', () => { if (State.grid.length) fitGridToDisplay(); });
 
     if (window.innerWidth < 768) toggleControlPanel(true);
 

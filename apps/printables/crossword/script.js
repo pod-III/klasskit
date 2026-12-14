@@ -445,7 +445,8 @@ const els = {
 };
 
 function autoFitGrid() {
-    if (!els.container) return;
+    if (!els.container || !GRID_COLS || !GRID_ROWS) return;
+    if (els.container.offsetWidth <= 0 || els.container.offsetHeight <= 0) return;
     const padding = 32;
     const availableWidth = els.container.offsetWidth - padding;
     const availableHeight = els.container.offsetHeight - padding;
