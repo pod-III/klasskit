@@ -65,6 +65,7 @@ const MediaManager = {
         { name: 'HangmanDB', label: 'Hangman', store: 'games' },
         { name: 'BingoDB', label: 'Bingo', store: 'sets' },
         { name: 'CardMakerDB', label: 'Card Maker', store: 'game_state' },
+        { name: 'KlassKit_ImageWorkshop_DB', label: 'Image Workshop', store: 'assets' },
     ],
 
     KNOWN_LS_KEYS: [
@@ -905,9 +906,12 @@ const MediaManager = {
             for (const k in o) {
                 const val = o[k];
                 if (this.isImageValue(val)) {
+                    const itemLabel = (o && typeof o === 'object' && !Array.isArray(o) && (o.name || o.title || o.id))
+                        ? String(o.name || o.title || o.id)
+                        : key;
                     // Create a pseudo-item for the manager UI
                     results.push({
-                        key: key, // Keep parent key for context
+                        key: itemLabel, // Keep item/parent key for context
                         value: val,
                         isNested: true
                     });

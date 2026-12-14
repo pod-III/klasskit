@@ -22,6 +22,8 @@
     <link rel="stylesheet" href="../../../css/base.css" />
     <link rel="stylesheet" href="../../../css/components.css" />
     <script src="../../../components/input-modal.js"></script>
+    <script src="../../../components/media-manager.js"></script>
+    <script src="../../../components/media-input.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -277,6 +279,11 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-center gap-2.5">
+                <button id="mediaLibraryBtn" onclick="openMediaLibrary()" title="Open KlassKit Media Library"
+                    class="btn-chunky px-3.5 py-2.5 bg-blue text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center gap-1.5">
+                    <i data-lucide="folder-open" class="w-4 h-4"></i>
+                    <span>Media Library</span>
+                </button>
                 <button id="sampleImgBtn" onclick="loadSampleImage()" title="Generate a sample classroom image"
                     class="btn-chunky px-3.5 py-2.5 bg-orange text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center gap-1.5">
                     <i data-lucide="sparkles" class="w-4 h-4"></i>
@@ -371,6 +378,19 @@
 
                     <div id="sharedThumbWrap" class="hidden mt-3">
                         <div id="sharedThumbList" class="flex gap-2.5 overflow-x-auto pb-2 thumb-strip"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 mt-3">
+                        <button id="libraryImportBtn" type="button" onclick="importFromMediaLibrary()"
+                            class="btn-chunky py-2 px-3 bg-white dark:bg-slate-800 text-blue border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] flex items-center justify-center gap-1.5">
+                            <i data-lucide="folder-down" class="w-3.5 h-3.5"></i>
+                            <span>From Library</span>
+                        </button>
+                        <button id="saveQueueLibraryBtn" type="button" onclick="saveActiveToMediaLibrary()" disabled
+                            class="btn-chunky py-2 px-3 bg-white dark:bg-slate-800 text-green border-2 border-dark dark:border-slate-500 rounded-xl text-[11px] flex items-center justify-center gap-1.5 disabled:opacity-40">
+                            <i data-lucide="folder-up" class="w-3.5 h-3.5"></i>
+                            <span>Save to Library</span>
+                        </button>
                     </div>
                 </div>
 
@@ -574,6 +594,11 @@
                                     <span>All (.ZIP)</span>
                                 </button>
                             </div>
+                            <button id="saveEditorLibraryBtn" type="button" onclick="saveEditorToMediaLibrary()"
+                                class="btn-chunky w-full py-2.5 px-4 bg-white dark:bg-slate-800 text-blue border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-2">
+                                <i data-lucide="folder-up" class="w-4 h-4"></i>
+                                <span>Save Edited Image to Library</span>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -654,6 +679,11 @@
                                 class="btn-chunky w-full py-3 px-4 bg-green text-dark border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-2">
                                 <i data-lucide="file-down" class="w-4 h-4"></i>
                                 <span>Download Cutout PNG</span>
+                            </button>
+                            <button id="saveBgLibraryBtn" type="button" onclick="saveBgToMediaLibrary()" disabled
+                                class="btn-chunky w-full py-2.5 px-4 bg-white dark:bg-slate-800 text-blue border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-2 disabled:opacity-40">
+                                <i data-lucide="folder-up" class="w-4 h-4"></i>
+                                <span>Save Cutout to Library</span>
                             </button>
                         </div>
                     </div>
@@ -1566,6 +1596,8 @@
             const count = imageQueue.length;
             queueCountBadge.textContent = `${count} Image${count === 1 ? '' : 's'}`;
             clearQueueBtn.disabled = count === 0;
+            const saveQueueLibraryBtn = document.getElementById('saveQueueLibraryBtn');
+            if (saveQueueLibraryBtn) saveQueueLibraryBtn.disabled = count === 0;
             sharedThumbWrap.classList.toggle('hidden', count === 0);
             sharedThumbList.innerHTML = '';
 
@@ -1631,6 +1663,8 @@
                 document.getElementById('bgSizeInfo').textContent = '0 KB';
                 document.getElementById('chainBgBtn').disabled = true;
                 document.getElementById('downloadBgBtn').disabled = true;
+                const saveBgLibraryBtn = document.getElementById('saveBgLibraryBtn');
+                if (saveBgLibraryBtn) saveBgLibraryBtn.disabled = true;
 
                 document.getElementById('splitterEmptyState').classList.remove('hidden');
                 document.getElementById('splitterWrapper').classList.add('hidden');
@@ -1679,6 +1713,8 @@
                 bgCompositeBlob = null;
                 document.getElementById('chainBgBtn').disabled = true;
                 document.getElementById('downloadBgBtn').disabled = true;
+                const saveBgLibraryBtn = document.getElementById('saveBgLibraryBtn');
+                if (saveBgLibraryBtn) saveBgLibraryBtn.disabled = true;
                 document.getElementById('bgStatusBadge').textContent = 'Ready';
                 setBgViewMode('original');
             }
@@ -2453,6 +2489,8 @@
             document.getElementById('bgSizeInfo').textContent = fmtSize(outBlob.size);
             document.getElementById('chainBgBtn').disabled = false;
             document.getElementById('downloadBgBtn').disabled = false;
+            const saveBgLibraryBtn = document.getElementById('saveBgLibraryBtn');
+            if (saveBgLibraryBtn) saveBgLibraryBtn.disabled = false;
             document.getElementById('bgStatusBadge').textContent = 'Cutout Ready';
         }
 
@@ -2532,6 +2570,118 @@
             const activeItem = imageQueue[currentFileIndex];
             const base = activeItem ? activeItem.name.replace(/\.[^.]+$/, '') : 'klasskit-cutout';
             triggerBlobDownload(bgCompositeBlob, `${base}-nobg.png`);
+        }
+
+        // --- MEDIA MANAGER INTEGRATION ---
+        function openMediaLibrary() {
+            if (window.MediaManager && typeof window.MediaManager.open === 'function') {
+                window.MediaManager.open();
+            } else {
+                showToast('Media Library is unavailable', 'error');
+            }
+        }
+
+        async function importFromMediaLibrary() {
+            if (!window.MediaManager || typeof window.MediaManager.pick !== 'function') {
+                showToast('Media Library is unavailable', 'error');
+                return;
+            }
+            const picked = await window.MediaManager.pick({
+                multiple: true,
+                title: 'Import Images from Media Library'
+            });
+            if (!picked) return;
+            const refs = Array.isArray(picked) ? picked : [picked];
+            if (refs.length === 0) return;
+
+            const files = [];
+            for (let i = 0; i < refs.length; i++) {
+                const ref = refs[i];
+                if (!ref) continue;
+                try {
+                    let resolvedUrl = ref;
+                    if (window.KlassKitMediaInput && typeof window.KlassKitMediaInput.resolveUrl === 'function') {
+                        resolvedUrl = await window.KlassKitMediaInput.resolveUrl(ref);
+                    } else if (typeof resolveMediaUrl === 'function') {
+                        resolvedUrl = await resolveMediaUrl(ref);
+                    }
+                    const resp = await fetch(resolvedUrl);
+                    const blob = await resp.blob();
+                    const ext = extForMime(blob.type || 'image/png');
+                    const name = `library-image-${Date.now()}-${i + 1}.${ext}`;
+                    files.push(new File([blob], name, { type: blob.type || 'image/png' }));
+                } catch (err) {
+                    console.warn('[ImageWorkshop] Failed to import library image:', err);
+                }
+            }
+
+            if (files.length > 0) {
+                await addImagesToQueue(files, true);
+            } else {
+                showToast('Could not import selected image(s)', 'error');
+            }
+        }
+
+        async function saveBlobToMediaLibrary(blob, filename) {
+            if (!blob) return;
+            const safeName = filename || `workshop-${Date.now()}.png`;
+            const file = blob instanceof File ? blob : new File([blob], safeName, { type: blob.type || 'image/png' });
+
+            const canCloudUpload = (typeof isSandbox === 'function' ? !isSandbox() : false)
+                && (typeof uploadMediaWithMeta === 'function' || typeof uploadMedia === 'function');
+
+            if (canCloudUpload) {
+                try {
+                    const meta = (typeof uploadMediaWithMeta === 'function')
+                        ? await uploadMediaWithMeta(file, 'library')
+                        : { url: await uploadMedia(file, 'library'), deduplicated: false };
+                    showToast(
+                        meta.deduplicated
+                            ? 'Already in Media Library (0 B used)'
+                            : 'Saved to Media Library!',
+                        meta.deduplicated ? 'info' : 'success'
+                    );
+                    return meta.ref || meta.url;
+                } catch (err) {
+                    showToast(err?.message || 'Could not upload to Media Library', 'error');
+                    return null;
+                }
+            }
+
+            // Sandbox / guest mode: persist into KlassKit_ImageWorkshop_DB so MediaManager displays it
+            const existing = (await idbGet('library_exports')) || [];
+            const entry = {
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+                name: safeName,
+                type: file.type || 'image/png',
+                blob: file
+            };
+            existing.push(entry);
+            await idbPut('library_exports', existing);
+            showToast('Saved to local Media Library (sign in for cloud sync)', 'success');
+            return entry.id;
+        }
+
+        async function saveActiveToMediaLibrary() {
+            const activeItem = imageQueue[currentFileIndex];
+            if (!activeItem) return;
+            await saveBlobToMediaLibrary(activeItem.blob, activeItem.name);
+        }
+
+        async function saveEditorToMediaLibrary() {
+            if (!activeImageObj) return;
+            const prefix = document.getElementById('batchPrefix').value.trim() || 'lesson_asset';
+            const { blob, format } = await processEditorImage(activeImageObj, activeImageObj.width, activeImageObj.height);
+            if (blob) {
+                await saveBlobToMediaLibrary(blob, `${prefix}_${currentFileIndex + 1}.${extForMime(format)}`);
+            }
+        }
+
+        async function saveBgToMediaLibrary() {
+            if (!bgCompositeBlob) return;
+            const activeItem = imageQueue[currentFileIndex];
+            const base = activeItem ? activeItem.name.replace(/\.[^.]+$/, '') : 'klasskit-cutout';
+            await saveBlobToMediaLibrary(bgCompositeBlob, `${base}-nobg.png`);
         }
 
         // --- TAB 3: IMAGE SPLITTER ---
