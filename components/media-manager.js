@@ -455,13 +455,10 @@ const MediaManager = {
     },
 
     updateUsageText(usage) {
-        const mbUsed = (usage.used / (1024 * 1024)).toFixed(2);
-        const limitNum = (usage.limit || 2621440) / (1024 * 1024);
-        const mbLimit = Number.isInteger(limitNum) ? String(limitNum) : limitNum.toFixed(1);
         if (usage.isSandbox) {
-            this.usageText.innerText = `Used: ${mbUsed} MB (On This Device)`;
+            this.usageText.innerText = `${usage.percent}% Used (On This Device)`;
         } else {
-            this.usageText.innerText = `${mbUsed} / ${mbLimit} MB Used (${usage.percent}%)`;
+            this.usageText.innerText = `${usage.percent}% Used`;
         }
     },
 

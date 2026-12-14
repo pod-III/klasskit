@@ -467,17 +467,13 @@ const StorageManager = {
     const barEl = document.getElementById('storage-bar');
     if (!textEl || !barEl) return;
 
-    const usedMB = (usage.used / (1024 * 1024)).toFixed(1);
-    
     if (usage.isSandbox) {
-        textEl.textContent = `${usedMB} MB used on this device`;
+        textEl.textContent = `${usage.percent}% used on this device`;
         barEl.style.width = `${usage.percent}%`;
         barEl.classList.remove('bg-blue', 'bg-orange', 'bg-red-500');
         barEl.classList.add('bg-line-muted');
     } else {
-        const limitMBNum = usage.limit / (1024 * 1024);
-        const limitMB = Number.isInteger(limitMBNum) ? String(limitMBNum) : limitMBNum.toFixed(1);
-        textEl.textContent = `${usedMB} / ${limitMB} MB (${usage.percent}%)`;
+        textEl.textContent = `${usage.percent}% used`;
         barEl.style.width = `${usage.percent}%`;
         
         // Dynamic Color Triage

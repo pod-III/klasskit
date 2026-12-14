@@ -252,7 +252,7 @@ test.describe('Media Storage Quotas, Dedup & Flat ID Library', () => {
     });
 
     await expect(page.locator('#media-manager-modal')).toBeVisible();
-    await expect(page.locator('#media-manager-usage')).toContainText('/ 2.5 MB Used');
+    await expect(page.locator('#media-manager-usage')).toContainText('0% Used');
     await expect(page.locator('.media-card')).toContainText('cat.webp');
     await expect(page.locator('.media-card')).toContainText('1 set');
 
