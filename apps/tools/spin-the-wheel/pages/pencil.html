@@ -106,32 +106,36 @@
           </div>
         </div>
 
-        <!-- 5 Pointer Skins -->
+        <!-- 6 Pointer Skins -->
         <div class="ss-section p-3">
           <div class="text-[11px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-2 border-b border-line-muted pb-2 mb-2.5">
             <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-blue-ink"></i>
             <span>Pointer Skin</span>
           </div>
-          <div class="grid grid-cols-5 gap-1.5" id="spinner-skin-grid">
+          <div class="grid grid-cols-3 gap-1.5" id="spinner-skin-grid">
             <button type="button" onclick="setSpinnerType('pencil')" id="spinner-pencil" class="spinner-option active p-1.5 flex flex-col items-center gap-1" title="Pencil">
-              <i data-lucide="pencil" class="w-4 h-4 text-orange-ink"></i>
+              <img src="../assets/pointers/pencil.webp" alt="" class="w-6 h-6 object-contain pointer-events-none" />
               <span class="text-[9px] font-bold text-ink">Pencil</span>
             </button>
             <button type="button" onclick="setSpinnerType('marker')" id="spinner-marker" class="spinner-option p-1.5 flex flex-col items-center gap-1" title="Marker">
-              <i data-lucide="highlighter" class="w-4 h-4 text-blue-ink"></i>
+              <img src="../assets/pointers/marker.webp" alt="" class="w-6 h-6 object-contain pointer-events-none" />
               <span class="text-[9px] font-bold text-ink">Marker</span>
             </button>
             <button type="button" onclick="setSpinnerType('finger')" id="spinner-finger" class="spinner-option p-1.5 flex flex-col items-center gap-1" title="Finger">
-              <i data-lucide="pointer" class="w-4 h-4 text-green-ink"></i>
+              <img src="../assets/pointers/finger.webp" alt="" class="w-6 h-6 object-contain pointer-events-none" />
               <span class="text-[9px] font-bold text-ink">Finger</span>
             </button>
             <button type="button" onclick="setSpinnerType('bottle')" id="spinner-bottle" class="spinner-option p-1.5 flex flex-col items-center gap-1" title="Bottle">
-              <i data-lucide="milk" class="w-4 h-4 text-pink-ink"></i>
+              <img src="../assets/pointers/bottle.webp" alt="" class="w-6 h-6 object-contain pointer-events-none" />
               <span class="text-[9px] font-bold text-ink">Bottle</span>
             </button>
             <button type="button" onclick="setSpinnerType('arrow')" id="spinner-arrow" class="spinner-option p-1.5 flex flex-col items-center gap-1" title="Arrow">
-              <i data-lucide="navigation" class="w-4 h-4 text-ink"></i>
+              <img src="../assets/pointers/arrow.webp" alt="" class="w-6 h-6 object-contain pointer-events-none" />
               <span class="text-[9px] font-bold text-ink">Arrow</span>
+            </button>
+            <button type="button" onclick="setSpinnerType('wand')" id="spinner-wand" class="spinner-option p-1.5 flex flex-col items-center gap-1" title="Wand">
+              <img src="../assets/pointers/wand.webp" alt="" class="w-6 h-6 object-contain pointer-events-none" />
+              <span class="text-[9px] font-bold text-ink">Wand</span>
             </button>
           </div>
         </div>
@@ -268,9 +272,11 @@
         <div class="flex-1 w-full h-full flex flex-col items-center justify-center min-h-0">
           <!-- Circular Board -->
           <div class="flex-1 flex items-center justify-center p-2 min-h-0 w-full">
-            <div id="game-board" class="relative w-[min(64vmin,500px)] h-[min(64vmin,500px)] touch-none">
-              <div class="absolute inset-0 rounded-full border-4 border-line bg-card shadow-hard-md"></div>
-              <div class="absolute inset-6 rounded-full border-2 border-dashed border-line-muted pointer-events-none"></div>
+            <div id="game-board" class="relative w-[min(76vmin,620px)] h-[min(76vmin,620px)] touch-none">
+              <div class="absolute inset-0 rounded-full border-4 border-line bg-card shadow-hard-md overflow-hidden">
+                <canvas id="board-sectors-canvas" class="w-full h-full block pointer-events-none"></canvas>
+              </div>
+              <div class="absolute inset-6 rounded-full border-2 border-dashed border-line-muted opacity-35 pointer-events-none"></div>
 
               <div id="players-container" class="absolute inset-0 w-full h-full z-10"></div>
 

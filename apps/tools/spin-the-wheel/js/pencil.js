@@ -1,5 +1,5 @@
 /**
- * Class Spinner (5 Pointer Skins + Drag-Flick Physics) — SpinSuite
+ * Class Spinner (6 Pointer Skins + Drag-Flick Physics) — SpinSuite
  */
 (function () {
   'use strict';
@@ -42,67 +42,23 @@
   const optText = (p) => (typeof p === 'object' && p !== null ? String(p.name || p.text || '') : String(p || ''));
   const optImg = (p) => (typeof p === 'object' && p !== null ? String(p.img || '') : '');
 
-  function getSpinnerSVGs() {
-    return {
-      pencil: `<svg viewBox="0 0 400 400" class="w-[74%] h-[74%] pointer-events-none">
-        <defs>
-          <linearGradient id="pencilBarrel" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="var(--color-orange)" />
-            <stop offset="50%" stop-color="var(--color-green)" />
-            <stop offset="100%" stop-color="var(--color-orange)" />
-          </linearGradient>
-        </defs>
-        <path d="M178 338 H222 V358 C222 372 178 372 178 358 V338 Z" fill="var(--color-pink)" stroke="var(--border-primary)" stroke-width="5" />
-        <rect x="176" y="308" width="48" height="30" fill="var(--bg-tertiary)" stroke="var(--border-primary)" stroke-width="5" />
-        <rect x="178" y="92" width="44" height="216" fill="url(#pencilBarrel)" stroke="var(--border-primary)" stroke-width="5" />
-        <path d="M178 92 L200 32 L222 92 Z" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="5" stroke-linejoin="round" />
-        <path d="M200 32 L191 56 H209 Z" fill="var(--border-primary)" />
-        <circle cx="200" cy="200" r="10" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="4" />
-      </svg>`,
-
-      marker: `<svg viewBox="0 0 400 400" class="w-[74%] h-[74%] pointer-events-none">
-        <path d="M188 32 L212 32 L216 66 H184 Z" fill="var(--color-pink)" stroke="var(--border-primary)" stroke-width="5" stroke-linejoin="round" />
-        <rect x="174" y="66" width="52" height="54" rx="8" fill="var(--color-blue)" stroke="var(--border-primary)" stroke-width="5" />
-        <rect x="170" y="116" width="60" height="236" rx="10" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="5" />
-        <rect x="182" y="136" width="36" height="170" rx="6" fill="var(--color-blue)" opacity="0.85" />
-        <rect x="176" y="346" width="48" height="20" rx="5" fill="var(--bg-tertiary)" stroke="var(--border-primary)" stroke-width="4" />
-        <circle cx="200" cy="200" r="10" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="4" />
-      </svg>`,
-
-      finger: `<svg viewBox="0 0 400 400" class="w-[74%] h-[74%] pointer-events-none">
-        <path d="M162 204 V50 C162 32 198 32 198 50 V182" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="5" stroke-linejoin="round" />
-        <path d="M170 52 C170 43 190 43 190 52 V68 H170 Z" fill="var(--color-pink)" stroke="var(--border-primary)" stroke-width="3.5" />
-        <rect x="198" y="168" width="28" height="58" rx="14" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="5" />
-        <rect x="226" y="176" width="27" height="54" rx="13" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="5" />
-        <rect x="253" y="188" width="25" height="48" rx="12" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="5" />
-        <path d="M148 214 H278 V270 C278 298 254 316 226 316 H172 C152 316 142 296 142 272 V230 C142 220 144 214 148 214 Z" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="5" stroke-linejoin="round" />
-        <path d="M132 214 C132 190 166 190 168 214 L172 248 C174 264 146 270 136 254 C131 244 132 226 132 214 Z" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="5" stroke-linejoin="round" />
-        <rect x="158" y="316" width="102" height="46" rx="12" fill="var(--color-blue)" stroke="var(--border-primary)" stroke-width="5" />
-        <circle cx="200" cy="200" r="10" fill="var(--color-orange)" stroke="var(--border-primary)" stroke-width="4" />
-      </svg>`,
-
-      bottle: `<svg viewBox="0 0 400 400" class="w-[74%] h-[74%] pointer-events-none">
-        <rect x="180" y="28" width="40" height="26" rx="6" fill="var(--color-pink)" stroke="var(--border-primary)" stroke-width="5" />
-        <path d="M184 54 H216 V112 L252 164 V348 C252 362 240 370 226 370 H174 C160 370 148 362 148 348 V164 L184 112 Z" fill="var(--color-green)" stroke="var(--border-primary)" stroke-width="5" stroke-linejoin="round" />
-        <rect x="150" y="200" width="100" height="92" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="4.5" />
-        <line x1="168" y1="230" x2="232" y2="230" stroke="var(--border-primary)" stroke-width="5" stroke-linecap="round" />
-        <line x1="178" y1="256" x2="222" y2="256" stroke="var(--color-orange)" stroke-width="5" stroke-linecap="round" />
-        <circle cx="200" cy="200" r="10" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="4" />
-      </svg>`,
-
-      arrow: `<svg viewBox="0 0 400 400" class="w-[74%] h-[74%] pointer-events-none">
-        <path d="M200 28 L254 128 H220 V356 H180 V128 H146 Z" fill="var(--color-pink)" stroke="var(--border-primary)" stroke-width="5" stroke-linejoin="round" />
-        <circle cx="200" cy="200" r="11" fill="var(--surface-card)" stroke="var(--border-primary)" stroke-width="4" />
-      </svg>`
-    };
-  }
+  const POINTER_ASSETS = {
+    pencil: { src: '../assets/pointers/pencil.webp', label: 'Pencil' },
+    marker: { src: '../assets/pointers/marker.webp', label: 'Marker' },
+    finger: { src: '../assets/pointers/finger.webp', label: 'Finger' },
+    bottle: { src: '../assets/pointers/bottle.webp', label: 'Bottle' },
+    arrow: { src: '../assets/pointers/arrow.webp', label: 'Arrow' },
+    wand: { src: '../assets/pointers/wand.webp', label: 'Wand' }
+  };
 
   function setSpinnerType(type) {
-    const svgs = getSpinnerSVGs();
-    const safeType = svgs[type] ? type : 'pencil';
+    const safeType = POINTER_ASSETS[type] ? type : 'pencil';
+    const asset = POINTER_ASSETS[safeType];
     currentSpinnerType = safeType;
     const wrapper = document.getElementById('spinner-wrapper');
-    if (wrapper) wrapper.innerHTML = svgs[safeType];
+    if (wrapper) {
+      wrapper.innerHTML = `<img src="${asset.src}" alt="${asset.label} pointer" class="w-[74%] h-[74%] object-contain pointer-events-none select-none" draggable="false" />`;
+    }
 
     document.querySelectorAll('.spinner-option').forEach((el) => el.classList.remove('active'));
     document.getElementById(`spinner-${safeType}`)?.classList.add('active');
@@ -219,6 +175,55 @@
       .filter((p) => !eliminatedIndices.has(p.originalIndex));
   }
 
+  function renderBoardSectors(activePlayers, pal) {
+    const canvas = document.getElementById('board-sectors-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = 620;
+    if (canvas.width !== size * dpr || canvas.height !== size * dpr) {
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+
+    const count = activePlayers.length;
+    if (count < 1) return;
+
+    const cx = size / 2;
+    const cy = size / 2;
+    const radius = size / 2;
+    const arc = (Math.PI * 2) / count;
+
+    for (let i = 0; i < count; i++) {
+      const player = activePlayers[i];
+      const slot = pal.slots[player.originalIndex % pal.slots.length];
+      const midRad = (((360 / count) * i) - 90) * (Math.PI / 180);
+      const startRad = midRad - arc / 2;
+      const endRad = midRad + arc / 2;
+
+      ctx.fillStyle = slot.bg;
+      ctx.beginPath();
+      if (count === 1) {
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      } else {
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startRad, endRad, false);
+        ctx.closePath();
+      }
+      ctx.fill();
+
+      if (count > 1) {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = pal.border;
+        ctx.stroke();
+      }
+    }
+  }
+
   function renderPlayers() {
     const board = document.getElementById('game-board');
     const container = document.getElementById('players-container');
@@ -236,6 +241,9 @@
     const restoreBtn = document.getElementById('restore-btn');
     if (restoreBtn) restoreBtn.classList.toggle('hidden', eliminatedIndices.size === 0);
 
+    const pal = window.SpinSuite.getThemePalette();
+    renderBoardSectors(activePlayers, pal);
+
     if (activeCount < 1) {
       container.innerHTML = `
         <div class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center pointer-events-auto">
@@ -250,7 +258,6 @@
       return;
     }
 
-    const pal = window.SpinSuite.getThemePalette();
     const boardSize = board.clientWidth || 440;
     const radius = (boardSize / 2) * 0.8;
     const isDense = activeCount > 14;
@@ -1066,16 +1073,19 @@
         onOpenLibrary: () => csSetsLib?.openLibrary?.(),
         extraControlsHtml: `
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-black text-ink-muted uppercase tracking-wider shrink-0">Marker</span>
-            <div class="grid grid-cols-3 gap-1.5 flex-1">
+            <span class="text-[11px] font-black text-ink-muted uppercase tracking-wider shrink-0">Pointer</span>
+            <div class="grid grid-cols-4 gap-1.5 flex-1">
               <button type="button" data-quick-spinner="pencil" class="ss-seg-btn py-1 text-[11px] flex items-center justify-center gap-1">
-                <span>✏️</span><span>Pencil</span>
+                <img src="../assets/pointers/pencil.webp" alt="" class="w-4 h-4 object-contain pointer-events-none" /><span>Pencil</span>
               </button>
               <button type="button" data-quick-spinner="finger" class="ss-seg-btn py-1 text-[11px] flex items-center justify-center gap-1">
-                <span>👆</span><span>Finger</span>
+                <img src="../assets/pointers/finger.webp" alt="" class="w-4 h-4 object-contain pointer-events-none" /><span>Finger</span>
               </button>
               <button type="button" data-quick-spinner="bottle" class="ss-seg-btn py-1 text-[11px] flex items-center justify-center gap-1">
-                <span>🍾</span><span>Bottle</span>
+                <img src="../assets/pointers/bottle.webp" alt="" class="w-4 h-4 object-contain pointer-events-none" /><span>Bottle</span>
+              </button>
+              <button type="button" data-quick-spinner="wand" class="ss-seg-btn py-1 text-[11px] flex items-center justify-center gap-1">
+                <img src="../assets/pointers/wand.webp" alt="" class="w-4 h-4 object-contain pointer-events-none" /><span>Wand</span>
               </button>
             </div>
           </div>
