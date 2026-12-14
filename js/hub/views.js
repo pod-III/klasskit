@@ -970,6 +970,35 @@ const MySpace = {
 
   },
 
+  openInNewTab() {
+    if (!State.isPro()) {
+      UI.showToast("My Space is exclusive to PRO users", "warning");
+      return;
+    }
+
+    AudioEngine.click();
+
+    let targetUrl = null;
+    const iframe = document.getElementById('myspace-iframe');
+    if (iframe && this.currentApp) {
+      try {
+        const href = iframe.contentWindow?.location?.href;
+        if (href && href !== 'about:blank' && href.startsWith(window.location.origin)) {
+          targetUrl = href;
+        }
+      } catch (e) {
+        // Cross-origin guard; fall back to catalog path
+      }
+    }
+
+    if (!targetUrl) {
+      const game = State.getGameById(this.currentApp || 'myspace-home');
+      targetUrl = game?.path || './apps/my-space/index.html';
+    }
+
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+  },
+
   loadApp(appId, silent = false) {
     const iframe = document.getElementById('myspace-iframe');
     const loader = document.getElementById('myspace-loader');

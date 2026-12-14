@@ -125,11 +125,18 @@
           <i data-lucide="layout-dashboard" class="w-5 h-5 text-ink-muted icon-base"></i>
           <span>Hub Home</span>
         </button>
-        <button onclick="MySpace.show()" id="nav-myspace-btn"
-          class="pro-only-btn hidden filter-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-transparent font-bold text-left transition-colors text-ink-muted hover:bg-surface-muted">
-          <i data-lucide="sparkles" class="w-5 h-5 text-ink-muted icon-base"></i>
-          <span>My Space</span>
-        </button>
+        <div class="pro-only-btn hidden group/myspace-nav flex items-center gap-1">
+          <button onclick="MySpace.show()" id="nav-myspace-btn"
+            class="filter-btn flex-1 min-w-0 flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-transparent font-bold text-left transition-colors text-ink-muted hover:bg-surface-muted">
+            <i data-lucide="sparkles" class="w-5 h-5 text-ink-muted icon-base"></i>
+            <span>My Space</span>
+          </button>
+          <button onclick="MySpace.openInNewTab()" id="nav-myspace-newtab-btn"
+            class="p-2.5 rounded-xl border-2 border-transparent text-ink-muted hover:text-ink hover:bg-surface-muted opacity-90 md:opacity-0 md:group-hover/myspace-nav:opacity-100 focus-visible:opacity-100 transition-all shrink-0"
+            title="Open My Space in New Tab" aria-label="Open My Space in New Tab">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+          </button>
+        </div>
         <button onclick="HistoryManager.openUI()" id="nav-history-btn"
           class="filter-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-transparent font-bold text-left transition-colors text-ink-muted hover:bg-surface-muted">
           <i data-lucide="history" class="w-5 h-5 text-ink-muted icon-base"></i>
@@ -977,13 +984,21 @@
           <div
             class="relative flex-1 bg-card border-4 border-line rounded-[2rem] shadow-hard-lg overflow-hidden group/myspace">
             
-            <!-- Floating Fullscreen Toggle -->
-            <button onclick="MySpace.toggleFullscreen()" 
-              id="myspace-fullscreen-btn"
-              class="absolute bottom-4 right-4 z-20 btn-chunky bg-card/90 p-3 rounded-xl border-2 border-line shadow-hard-sm opacity-90 md:opacity-0 md:group-hover/myspace:opacity-100 focus-visible:opacity-100 transition-all duration-300 hover:scale-110 active:scale-95"
-              title="Fullscreen Iframe (F)" aria-label="Toggle My Space Fullscreen">
-              <i id="myspace-fs-icon" data-lucide="maximize" class="w-5 h-5 text-blue-ink"></i>
-            </button>
+            <!-- Floating Action Buttons -->
+            <div class="absolute bottom-4 right-4 z-20 flex items-center gap-2 opacity-90 md:opacity-0 md:group-hover/myspace:opacity-100 focus-within:opacity-100 transition-all duration-300">
+              <button onclick="MySpace.openInNewTab()"
+                id="myspace-newtab-btn"
+                class="btn-chunky bg-card/90 p-3 rounded-xl border-2 border-line shadow-hard-sm transition-transform hover:scale-110 active:scale-95"
+                title="Open My Space in New Tab" aria-label="Open My Space in New Tab">
+                <i data-lucide="external-link" class="w-5 h-5 text-ink"></i>
+              </button>
+              <button onclick="MySpace.toggleFullscreen()" 
+                id="myspace-fullscreen-btn"
+                class="btn-chunky bg-card/90 p-3 rounded-xl border-2 border-line shadow-hard-sm transition-transform hover:scale-110 active:scale-95"
+                title="Fullscreen Iframe (F)" aria-label="Toggle My Space Fullscreen">
+                <i id="myspace-fs-icon" data-lucide="maximize" class="w-5 h-5 text-blue-ink"></i>
+              </button>
+            </div>
 
             <div id="myspace-loader"
               class="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-card/80 backdrop-blur-sm z-10 transition-opacity duration-300">
