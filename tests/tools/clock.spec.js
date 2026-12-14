@@ -11,7 +11,7 @@ test('clock traffic signal colors stay fixed across themes and modes', async ({ 
     },
   });
 
-  await page.goto('/apps/tools/clock/index.html', { waitUntil: 'domcontentloaded' });
+  await page.goto('/apps/tools/clockcalendar/index.html', { waitUntil: 'domcontentloaded' });
 
   const colorsByTheme = await page.evaluate(() => {
     const root = document.documentElement;
@@ -61,7 +61,7 @@ test('clock traffic signal colors stay fixed across themes and modes', async ({ 
 test('timer duration fields are labeled, bounded, and survive a reload', async ({ page }) => {
   const errors = trackErrors(page);
   await setupTestEnv(page);
-  await page.goto('/apps/tools/clock/index.html', { waitUntil: 'domcontentloaded' });
+  await page.goto('/apps/tools/clockcalendar/index.html', { waitUntil: 'domcontentloaded' });
   await page.locator('#nav-timer').click();
 
   const minutes = page.getByLabel('Minutes', { exact: true });
@@ -88,7 +88,7 @@ test('rush fuse follows remaining time and stops animating when paused or finish
   await setupTestEnv(page);
   await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
   await page.clock.pauseAt(new Date('2026-01-01T12:00:00Z'));
-  await page.goto('/apps/tools/clock/index.html', { waitUntil: 'domcontentloaded' });
+  await page.goto('/apps/tools/clockcalendar/index.html', { waitUntil: 'domcontentloaded' });
   await page.locator('#nav-timer').click();
   await page.evaluate(() => {
     window.clockApp.timer.setPreset(10);
@@ -136,7 +136,7 @@ test('play mode defaults to cartoon rocket, supports balloon theme, and opens du
   await setupTestEnv(page);
   await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
   await page.clock.pauseAt(new Date('2026-01-01T12:00:00Z'));
-  await page.goto('/apps/tools/clock/index.html', { waitUntil: 'domcontentloaded' });
+  await page.goto('/apps/tools/clockcalendar/index.html', { waitUntil: 'domcontentloaded' });
   await page.locator('#nav-timer').click();
   await page.locator('#btn-mode-bomb').click();
 
@@ -168,7 +168,7 @@ test('play mode defaults to cartoon rocket, supports balloon theme, and opens du
 test('timer controls and rush instructions fit on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await setupTestEnv(page);
-  await page.goto('/apps/tools/clock/index.html', { waitUntil: 'domcontentloaded' });
+  await page.goto('/apps/tools/clockcalendar/index.html', { waitUntil: 'domcontentloaded' });
   await page.getByTitle('Open Menu').click();
   await page.locator('#nav-timer').click();
   for (const mode of ['calm', 'bomb']) {
@@ -187,7 +187,7 @@ test('timer controls and rush instructions fit on a narrow screen', async ({ pag
 test('zero duration does not trigger finished Play animation and activity label shows in Focus Mode', async ({ page }) => {
   const errors = trackErrors(page);
   await setupTestEnv(page);
-  await page.goto('/apps/tools/clock/index.html', { waitUntil: 'domcontentloaded' });
+  await page.goto('/apps/tools/clockcalendar/index.html', { waitUntil: 'domcontentloaded' });
   await page.locator('#nav-timer').click();
 
   // 00:00 manual input should not show finished state in Play mode

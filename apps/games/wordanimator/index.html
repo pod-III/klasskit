@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Word Animator — Free ESL Classroom Game | KlassKit</title>
+    <meta name="description" content="Rapid-fire vocabulary display for high-intensity reading practice. Free, ad-free ESL classroom game for teachers — projector-ready with no login.">
+    <link rel="canonical" href="https://klasskit.fun/apps/games/wordanimator/index.html">
+    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
+    <script src="../../../js/theme-init.js" data-theme-key="theme_word-animator"></script>
+
+    <!-- Core Typography: Fredoka + Nunito + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=3" />
+    <link rel="stylesheet" href="../../../css/base.css?v=3" />
+    <link rel="stylesheet" href="../../../css/components.css?v=3" />
+    <link rel="stylesheet" href="./style.css?v=4" />
+
+    <!-- Deferred Runtime Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="../../../components/media-input.js"></script>
+    <script defer src="./script.js?v=4"></script>
+    <script defer src="/js/analytics.js"></script>
+</head>
+
+<body class="h-screen w-screen flex flex-col font-body text-ink antialiased bg-canvas overflow-hidden">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
+    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
+        <div class="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Brand + Live Status -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none text-ink truncate">
+                        Word Animator
+                    </h1>
+                    <p class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted truncate mt-0.5">
+                        Bouncing Word Arena
+                    </p>
+                </div>
+
+                <!-- Round Badge -->
+                <div id="round-counter" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-card border-2 border-line shadow-hard-xs font-heading font-bold text-xs uppercase text-ink-muted ml-1">
+                    STATUS: <span class="text-blue-ink">READY</span>
+                </div>
+
+                <!-- Optional Timer Badge -->
+                <div id="timer-badge" class="hidden items-center gap-1.5 px-3 py-1 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-xs font-mono font-bold text-xs">
+                    <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                    <span id="timer-display">00:30</span>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button type="button" id="setupToggleBtn" onclick="toggleControlPanel()" title="Word Sets &amp; Settings"
+                    class="btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-orange"></i>
+                    <span class="hidden sm:inline">Setup</span>
+                </button>
+
+                <button type="button" id="btn-open-player" title="Open Student View"
+                    class="btn-chunky bg-green text-on-green rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="monitor" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Student View</span>
+                </button>
+
+                <button type="button" id="sfxToggleBtn" onclick="toggleSfx()" aria-label="Toggle sound effects" title="Toggle Sound Effects"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="sfxIconSlot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i></span>
+                </button>
+
+                <button type="button" id="fullscreenBtn" onclick="toggleFullscreen()" aria-label="Toggle fullscreen stage" title="Fullscreen Stage (F)"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="fullscreenIconSlot" class="inline-flex items-center justify-center"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
+                </button>
+
+                <button type="button" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Dark Mode" title="Toggle Dark Mode"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="themeToggleIconSlot" class="inline-flex items-center justify-center"><i data-lucide="moon" class="w-4 h-4"></i></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="relative flex-1 min-h-0 flex overflow-hidden">
+
+        <!-- Mobile/Overlay Backdrop when Setup Drawer is Open -->
+        <div id="drawerBackdrop" onclick="toggleControlPanel(true)"
+            class="absolute inset-0 bg-black/35 backdrop-blur-[2px] z-30 hidden transition-opacity"></div>
+
+        <!-- COLLAPSIBLE SETUP DRAWER -->
+        <aside id="controls"
+            class="setup-drawer is-collapsed absolute top-0 bottom-0 left-0 z-40 bg-card border-r-2 border-line shadow-hard-lg flex flex-col">
+
+            <!-- Drawer Header -->
+            <div class="px-4 py-3 border-b-2 border-line bg-surface-muted flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="layers" class="w-4 h-4 text-blue"></i>
+                    <span class="font-heading font-bold text-sm uppercase tracking-wider text-ink">Word Sets &amp; Physics</span>
+                </div>
+                <button type="button" onclick="toggleControlPanel(true)" aria-label="Close setup drawer"
+                    class="btn-chunky bg-card text-ink rounded-lg w-8 h-8 p-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Drawer Scrollable Body -->
+            <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-5">
+
+                <!-- 1. Saved Sets (KlassKitSets) -->
+                <div id="sets-library-slot" class="pb-4 border-b-2 border-dashed border-line-muted"></div>
+
+                <!-- 2. Starter ELT Packs -->
+                <div class="space-y-2 pb-4 border-b-2 border-dashed border-line-muted">
+                    <div class="flex items-center justify-between">
+                        <span class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange"></i> Starter Packs
+                        </span>
+                    </div>
+                    <div id="starter-packs-pills" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- 3. Word List (Rounds) + Quick Formatters -->
+                <div class="space-y-2.5 pb-4 border-b-2 border-dashed border-line-muted">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="word-input" class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="list-video" class="w-3.5 h-3.5 text-green"></i> Rounds (1 per line)
+                        </label>
+                        <button type="button" onclick="openBulkImportModal()"
+                            class="btn-chunky bg-orange text-on-orange rounded-lg px-2.5 py-1 text-[11px] flex items-center gap-1">
+                            <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i> Bulk Import
+                        </button>
+                    </div>
+
+                    <textarea id="word-input" spellcheck="false" rows="5"
+                        class="w-full p-3 bg-canvas text-ink font-mono text-sm border-2 border-line rounded-xl focus:border-blue outline-none resize-y shadow-inner"
+                        placeholder="A,P,P,L,E&#10;B,A,N,A,N,A&#10;The,cat,sat,on,the,mat">A,P,P,L,E
+B,A,N,A,N,A
+C,A,T</textarea>
+
+                    <!-- Quick Format Helpers -->
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="formatWordInput('letters')" title="Split each line into letters (APPLE -> A,P,P,L,E)"
+                            class="btn-chunky bg-surface-muted text-ink rounded-lg px-2 py-1.5 text-[10px] font-bold">
+                            Split Letters
+                        </button>
+                        <button type="button" onclick="formatWordInput('words')" title="Split each line by spaces into comma tokens"
+                            class="btn-chunky bg-surface-muted text-ink rounded-lg px-2 py-1.5 text-[10px] font-bold">
+                            Split Words
+                        </button>
+                        <button type="button" onclick="formatWordInput('shuffle')" title="Shuffle token order on every line"
+                            class="btn-chunky bg-surface-muted text-ink rounded-lg px-2 py-1.5 text-[10px] font-bold">
+                            Shuffle Tokens
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4. Images (KlassKitMediaInput + IDB) -->
+                <div class="space-y-2.5 pb-4 border-b-2 border-dashed border-line-muted">
+                    <div class="flex items-center justify-between">
+                        <span class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="image" class="w-3.5 h-3.5 text-pink"></i> Bouncing Images
+                        </span>
+                        <span id="img-count" class="text-[11px] font-bold text-ink-muted">0 images</span>
+                    </div>
+
+                    <div id="img-thumb-container" class="img-thumb-grid hidden"></div>
+
+                    <div class="flex gap-2">
+                        <label class="flex-1 btn-chunky bg-card text-pink-ink rounded-xl py-2 px-2 text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload
+                            <input type="file" id="img-upload" accept="image/*" multiple class="hidden" onchange="handleImageUpload(this.files)" />
+                        </label>
+                        <button type="button" onclick="pickImagesFromLibrary()"
+                            class="flex-1 btn-chunky bg-card text-blue-ink rounded-xl py-2 px-2 text-xs flex items-center justify-center gap-1.5">
+                            <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Library
+                        </button>
+                        <button type="button" onclick="addImageByUrl()"
+                            class="flex-1 btn-chunky bg-card text-blue-ink rounded-xl py-2 px-2 text-xs flex items-center justify-center gap-1.5">
+                            <i data-lucide="link" class="w-3.5 h-3.5"></i> URL
+                        </button>
+                        <button type="button" onclick="clearImages()" id="clear-img-btn"
+                            class="hidden btn-chunky bg-surface-muted text-ink-muted rounded-xl px-2.5 py-2 text-xs" title="Clear all images">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-ink-muted">Images bounce alongside words and snap into place on reveal.</p>
+                </div>
+
+                <!-- 5. Physics & Classroom Settings -->
+                <div class="p-3.5 bg-surface-muted border-2 border-line rounded-2xl space-y-3">
+                    <div class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                        <i data-lucide="zap" class="w-3.5 h-3.5 text-orange"></i> Physics &amp; Classroom
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-ink">Bump Mode (Collisions)</span>
+                        <label class="wa-switch">
+                            <input type="checkbox" id="collision-toggle" checked onchange="updatePhysicsSetting()" />
+                            <span class="wa-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-ink">Auto-Speak on Reveal (TTS)</span>
+                        <label class="wa-switch">
+                            <input type="checkbox" id="autospeak-toggle" onchange="updateClassroomSettings()" />
+                            <span class="wa-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-ink">Bounce Sound</span>
+                        <label class="wa-switch">
+                            <input type="checkbox" id="bounce-sfx-toggle" onchange="updateClassroomSettings()" />
+                            <span class="wa-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <div>
+                            <label for="motion-style-select" class="block text-[10px] font-extrabold uppercase tracking-wider text-ink-muted mb-1">Motion Style</label>
+                            <select id="motion-style-select" onchange="updateClassroomSettings()"
+                                class="w-full bg-card text-ink font-bold text-xs border-2 border-line rounded-lg px-2 py-1.5">
+                                <option value="bounce">Classic Bounce</option>
+                                <option value="float">Gentle Float</option>
+                                <option value="chaos">Chaos Spin</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="timer-duration-select" class="block text-[10px] font-extrabold uppercase tracking-wider text-ink-muted mb-1">Round Timer</label>
+                            <select id="timer-duration-select" onchange="updateClassroomSettings()"
+                                class="w-full bg-card text-ink font-bold text-xs border-2 border-line rounded-lg px-2 py-1.5">
+                                <option value="0">Off</option>
+                                <option value="15">15 sec</option>
+                                <option value="30">30 sec</option>
+                                <option value="45">45 sec</option>
+                                <option value="60">60 sec</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Drawer Footer CTA -->
+            <div class="p-4 border-t-2 border-line bg-surface-muted shrink-0">
+                <button type="button" onclick="parseAndLoadRounds()"
+                    class="w-full btn-chunky bg-green text-on-green py-3 rounded-xl text-base font-bold flex items-center justify-center gap-2">
+                    <i data-lucide="play" class="w-5 h-5 fill-current"></i> LOAD &amp; START
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN STAGE -->
+        <main class="flex-1 relative h-full stage-grid-bg flex flex-col overflow-hidden">
+
+            <!-- Bouncing Arena -->
+            <div id="word-display" class="w-full h-full relative overflow-hidden z-0">
+                <!-- Ready Overlay (non-blocking quick start) -->
+                <div id="readyOverlay" class="absolute inset-0 flex flex-col items-center justify-center p-4 z-10">
+                    <div id="initial-message" class="glass-surface max-w-md w-full p-6 sm:p-8 text-center space-y-5 animate-pop-in">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center -rotate-3">
+                            <i data-lucide="sparkles" class="w-8 h-8"></i>
+                        </div>
+                        <div class="space-y-1.5">
+                            <h2 class="font-heading text-2xl sm:text-3xl font-bold text-ink uppercase tracking-tight">Ready to Animate</h2>
+                            <p class="text-sm font-semibold text-ink-muted">
+                                Bounce letters or words across the board, then freeze or reveal for rapid-fire reading!
+                            </p>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <button type="button" onclick="parseAndLoadRounds()"
+                                class="flex-1 btn-chunky bg-green text-on-green py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2">
+                                <i data-lucide="play" class="w-4 h-4 fill-current"></i> Start Round 1
+                            </button>
+                            <button type="button" onclick="toggleControlPanel(false)"
+                                class="btn-chunky bg-card text-ink py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2">
+                                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-orange"></i> Edit Words
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Floating Speed Control Pill (Top-Left) -->
+            <div id="speed-control-display"
+                class="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 glass-surface px-3 py-2.5 rounded-2xl flex flex-col gap-1.5 w-52 sm:w-64 transition-opacity">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-heading text-[10px] font-bold text-ink-muted uppercase tracking-widest">Speed</span>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="adjustSpeed(-0.5)" aria-label="Decrease speed"
+                            class="w-6 h-6 flex items-center justify-center rounded-lg bg-surface-muted border border-line text-ink font-bold text-xs hover:brightness-95">−</button>
+                        <span id="speed-display" class="text-xs font-mono font-bold text-ink w-12 text-center">1.5x</span>
+                        <button type="button" onclick="adjustSpeed(0.5)" aria-label="Increase speed"
+                            class="w-6 h-6 flex items-center justify-center rounded-lg bg-surface-muted border border-line text-ink font-bold text-xs hover:brightness-95">+</button>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs" aria-hidden="true">🐢</span>
+                    <input type="range" id="speed-slider" min="0.1" max="50" step="0.1" value="1.5"
+                        oninput="updateSpeed(this.value)" class="wa-range flex-1" aria-label="Animation speed" />
+                    <span class="text-xs" aria-hidden="true">🚀</span>
+                    <input type="number" id="speed-number" min="0.1" max="50" step="0.1" value="1.5"
+                        oninput="updateSpeed(this.value)" aria-label="Speed multiplier"
+                        class="w-12 bg-canvas text-ink text-xs font-mono font-bold border-2 border-line rounded-lg px-1 py-0.5 text-center outline-none focus:border-blue" />
+                </div>
+            </div>
+
+            <!-- Bottom Stage Action Dock -->
+            <div id="stageControlsDock" class="absolute bottom-4 right-4 left-4 sm:left-auto z-20 flex flex-wrap justify-end gap-2 sm:gap-2.5">
+                <button type="button" id="prev-round-btn" onclick="loadPreviousRound()" title="Previous Round (Left Arrow)"
+                    class="hidden btn-chunky bg-card text-ink px-4 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                    <span class="hidden sm:inline">PREV</span>
+                </button>
+
+                <button type="button" id="speak-btn" onclick="speakCurrentRound()" title="Speak Target (S)"
+                    class="hidden btn-chunky bg-card text-ink px-4 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <i data-lucide="volume-2" class="w-5 h-5 text-orange"></i>
+                    <span class="hidden sm:inline">SPEAK</span>
+                </button>
+
+                <button type="button" id="freeze-btn" onclick="toggleFreeze()" title="Freeze / Resume (Space)"
+                    class="hidden btn-chunky bg-card text-blue-ink px-4 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <i data-lucide="pause" class="w-5 h-5"></i>
+                    <span>FREEZE</span>
+                </button>
+
+                <button type="button" id="align-btn" onclick="toggleAlign()" title="Align Upright"
+                    class="hidden btn-chunky bg-card text-green-ink px-4 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <i data-lucide="align-center" class="w-5 h-5"></i>
+                    <span>ALIGN</span>
+                </button>
+
+                <button type="button" id="reveal-btn" onclick="revealWord()" title="Reveal Answer (Enter / R)"
+                    class="hidden btn-chunky bg-blue text-on-blue px-5 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <i data-lucide="eye" class="w-5 h-5"></i>
+                    <span>REVEAL</span>
+                </button>
+
+                <button type="button" id="scramble-btn" onclick="rescrambleRound()" title="Scramble Again"
+                    class="hidden btn-chunky bg-card text-orange-ink px-4 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <i data-lucide="shuffle" class="w-5 h-5"></i>
+                    <span class="hidden sm:inline">SCRAMBLE</span>
+                </button>
+
+                <button type="button" id="skip-btn" onclick="loadNextRound()" title="Next Round (Right Arrow)"
+                    class="hidden btn-chunky bg-card text-ink px-4 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <span class="hidden sm:inline">NEXT</span>
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+
+                <button type="button" id="next-round-btn" onclick="loadNextRound()" title="Next Round (Right Arrow)"
+                    class="hidden btn-chunky bg-pink text-on-pink px-6 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-1.5">
+                    <span>NEXT ROUND</span>
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Student Toolbar (shown only in ?player=1 Student View) -->
+    <div id="player-toolbar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-2.5 bg-card border-2 border-line rounded-2xl shadow-hard-md">
+        <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink-muted">Student View</span>
+        <div class="w-px h-4 bg-line-muted"></div>
+        <span id="student-round-display" class="font-mono text-sm font-bold text-ink">— / —</span>
+        <span id="student-timer-display" class="hidden font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-orange text-on-orange border border-line">00:30</span>
+    </div>
+
+</body>
+
+</html>

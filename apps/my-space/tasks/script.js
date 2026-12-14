@@ -37,7 +37,7 @@ function safeLoad(key, fallback) {
 async function init() {
   MySpaceShell.init({
     appId: 'tasks',
-    title: 'Task Center',
+    title: 'My Task',
     subtitle: 'Unified Teacher To-Do Hub',
     icon: 'check-circle-2',
     accent: 'pink',

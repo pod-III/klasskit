@@ -1986,7 +1986,7 @@ window._syncRerender = function () {
 document.addEventListener('DOMContentLoaded', async () => {
   MySpaceShell.init({
     appId: 'schedule',
-    title: 'Schedule',
+    title: 'My Schedule',
     subtitle: 'Weekly Teaching Planner',
     icon: 'calendar-days',
     accent: 'orange',

@@ -7,7 +7,7 @@ test.describe('Who Is It? (guess-who)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/games/guess-who/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/guesswho/index.html', { waitUntil: 'domcontentloaded' });
 
     // Pick modal opens on fresh session; pick Alex
     await expect(page.locator('#pick-modal')).toBeVisible();

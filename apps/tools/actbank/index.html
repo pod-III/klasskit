@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <!-- Early theme sync to prevent flash of unstyled content -->
+    <script>
+        (function () {
+            function readTheme(key) {
+                try {
+                    var raw = localStorage.getItem(key);
+                    if (raw == null) return null;
+                    try { return JSON.parse(raw); } catch (e) { return raw; }
+                } catch (e) { return null; }
+            }
+            function syncTheme() {
+                var toolTheme = readTheme('theme_act');
+                var hubTheme = readTheme('theme_hub');
+                var isDark = toolTheme
+                    ? toolTheme === 'dark'
+                    : hubTheme
+                        ? hubTheme === 'dark'
+                        : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                document.documentElement.classList.toggle('dark', isDark);
+            }
+            syncTheme();
+            window.addEventListener('storage', function (e) {
+                if (e.key === 'theme_hub' || e.key === 'theme_act') {
+                    syncTheme();
+                }
+            });
+        })();
+    </script>
+
+    <!-- Supabase Auth & Cloud Sync -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script src="/supabase.js"></script>
+    <script src="../../../components/input-modal.js"></script>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Activity Bank — Free English Teaching Tool | KlassKit</title>
+    <meta name="description" content="Explore 140+ structured classroom activities, build multi-step lesson flows, and run Live Teach Mode with a built-in timer — Free English teaching tool for…">
+    <link rel="canonical" href="https://klasskit.fun/apps/tools/actbank/index.html">
+    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- Tailwind & Lucide -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+    <script src="https://unpkg.com/lucide@1.16.0"></script>
+
+
+    <link rel="stylesheet" href="../../../css/base.css" />
+    <link rel="stylesheet" href="../../../css/components.css" />
+    <link rel="stylesheet" href="./style.css" />
+  <script defer src="/js/analytics.js"></script>
+</head>
+
+<body class="min-h-screen text-engDark dark:text-slate-100 font-body p-2 sm:p-4 selection:bg-engPink selection:text-white">
+
+    <!-- MAIN APP SHELL -->
+    <div id="appShell" class="max-w-[1640px] mx-auto flex flex-col xl:flex-row gap-4 items-start">
+
+        <!-- DESKTOP LESSON FLOW SIDEBAR -->
+        <aside id="lessonPanel"
+            class="hidden xl:flex w-80 2xl:w-[340px] shrink-0 sticky top-4 h-[calc(100vh-2rem)] glass-panel-soft rounded-2xl flex-col overflow-hidden z-30">
+            <div id="desktopPlannerMount" class="flex flex-col h-full"></div>
+        </aside>
+
+        <!-- MAIN CONTENT COLUMN -->
+        <div class="flex-1 min-w-0 w-full flex flex-col gap-4">
+
+            <!-- HERO HEADER -->
+            <header class="relative overflow-hidden glass-panel-soft rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                <i data-lucide="gamepad-2" class="bg-float-icon text-engBlue w-16 h-16 right-8 top-2 rotate-12 hidden sm:block"></i>
+                <i data-lucide="sparkles" class="bg-float-icon text-engPink w-10 h-10 right-40 bottom-2 -rotate-12 hidden sm:block"></i>
+                <i data-lucide="book-open" class="bg-float-icon text-engOrange w-12 h-12 right-64 top-3 rotate-6 hidden lg:block"></i>
+
+                <div class="relative z-10 flex items-center gap-3.5">
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-engBlue text-white border-2 border-engDark dark:border-slate-500 shadow-hard-sm flex items-center justify-center shrink-0 -rotate-3">
+                        <i data-lucide="database" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="font-heading text-2xl sm:text-3xl font-bold uppercase tracking-tight text-engDark dark:text-white leading-none">
+                                <span class="text-engBlue">Activity</span> Bank
+                            </h1>
+                            <span id="bankTotalBadge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-engYellow text-engDark border-2 border-engDark dark:border-slate-500 shadow-hard-sm">
+                                140+
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 mt-1">
+                            KlassKit &bull; Curated ESL &amp; Classroom Toolkit &bull; Lesson Flow &amp; Live Teach Mode
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Quick Access Action Buttons -->
+                <div class="relative z-10 flex flex-wrap items-center gap-2 w-full lg:w-auto justify-start lg:justify-end">
+                    <button id="sosZeroPrepBtn" onclick="toggleZeroPrepSOS()"
+                        class="btn-chunky bg-engOrange text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5"
+                        title="Instant Zero-Prep activities under 15 minutes">
+                        <i data-lucide="zap" class="w-4 h-4"></i>
+                        <span>Zero-Prep SOS</span>
+                    </button>
+
+                    <button onclick="openRouletteModal()"
+                        class="btn-chunky bg-engYellow text-engDark px-3.5 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5"
+                        title="Pick a random activity (Shortcut: R)">
+                        <i data-lucide="dices" class="w-4 h-4"></i>
+                        <span>Surprise Me</span>
+                    </button>
+
+                    <button onclick="openTemplatesModal()"
+                        class="btn-chunky bg-white dark:bg-slate-800 text-engDark dark:text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5"
+                        title="Load starter lesson plan templates">
+                        <i data-lucide="layers" class="w-4 h-4 text-engBlue"></i>
+                        <span class="hidden sm:inline">Templates</span>
+                    </button>
+
+                    <button onclick="openCustomModal()"
+                        class="btn-chunky bg-engGreen text-engDark px-3.5 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5"
+                        title="Create your own custom activity">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Create</span>
+                    </button>
+
+                    <a href="./editor/index.html"
+                        class="btn-chunky bg-white dark:bg-slate-800 text-engDark dark:text-white px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5"
+                        title="Open Full Activity Studio (Batch JSON & Export)">
+                        <i data-lucide="wrench" class="w-4 h-4 text-engPink"></i>
+                        <span class="hidden md:inline">Studio</span>
+                    </a>
+
+                    <button onclick="toggleTheme()"
+                        class="btn-chunky bg-white dark:bg-slate-800 text-engDark dark:text-white p-2 rounded-xl"
+                        aria-label="Toggle Dark Mode" title="Toggle Dark Mode">
+                        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                        <i data-lucide="sun" class="w-4 h-4 text-engYellow hidden dark:block"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- DISCOVERY & FILTER COMMAND BAR -->
+            <section class="sticky top-2 sm:top-4 z-20 glass-panel-soft rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+
+                <!-- Row 1: Category Tabs -->
+                <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto custom-scrollbar pb-1">
+                    <!-- Rendered dynamically with counts -->
+                </div>
+
+                <!-- Row 2: Search + Primary Quick Facets + View Controls -->
+                <div class="flex flex-col md:flex-row gap-2.5 items-stretch md:items-center justify-between">
+                    <!-- Search -->
+                    <div class="relative flex-1 min-w-[200px] group">
+                        <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-engPink transition-colors"></i>
+                        <input type="text" id="searchInput"
+                            placeholder="Search activities, skills, materials, or notes... (/)"
+                            class="w-full pl-10 pr-9 py-2 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-900/90 text-engDark dark:text-white font-semibold text-sm shadow-hard-sm" />
+                        <button id="clearSearchBtn" onclick="clearSearch()"
+                            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-engPink"
+                            aria-label="Clear search">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <!-- Primary Selects & Controls -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="ageFilter" onchange="setFilter('age', this.value)"
+                            class="kk-select py-2 pl-3 rounded-xl border-2 border-engDark dark:border-slate-500 bg-engYellow text-engDark font-heading font-bold text-xs sm:text-sm shadow-hard-sm cursor-pointer">
+                            <option value="all" class="bg-white text-engDark">All Ages</option>
+                            <option value="3-6" class="bg-white text-engDark">Ages 3–6 (Early)</option>
+                            <option value="7-12" class="bg-white text-engDark">Ages 7–12 (Kids)</option>
+                            <option value="13-18" class="bg-white text-engDark">Ages 13–18 (Teens)</option>
+                            <option value="Adult" class="bg-white text-engDark">Adult / University</option>
+                        </select>
+
+                        <select id="prepFilter" onchange="setFilter('prep', this.value)"
+                            class="kk-select py-2 pl-3 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-engDark dark:text-white font-heading font-bold text-xs sm:text-sm shadow-hard-sm cursor-pointer">
+                            <option value="all">Any Prep</option>
+                            <option value="Zero Prep">Zero Prep</option>
+                            <option value="Quick Prep">Quick Prep</option>
+                            <option value="Needs Printouts">Needs Printouts</option>
+                        </select>
+
+                        <button id="toggleMoreFiltersBtn" onclick="toggleAdvancedFilters()"
+                            class="btn-chunky bg-white dark:bg-slate-800 text-engDark dark:text-white px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5">
+                            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-engBlue"></i>
+                            <span>Filters</span>
+                            <span id="activeFilterCountBadge" class="hidden bg-engPink text-white text-[10px] px-1.5 py-0.5 rounded-full font-extrabold">0</span>
+                        </button>
+
+                        <!-- Grid / List Switch -->
+                        <div class="flex rounded-xl overflow-hidden border-2 border-engDark dark:border-slate-500 shadow-hard-sm shrink-0">
+                            <button id="btn-view-grid" onclick="setViewMode('grid')" class="p-2 transition-colors" title="Grid View">
+                                <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                            </button>
+                            <button id="btn-view-list" onclick="setViewMode('list')" class="p-2 border-l-2 border-engDark dark:border-slate-500 transition-colors" title="Compact List View">
+                                <i data-lucide="list" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <!-- Toggle Lesson Sidebar / Drawer -->
+                        <button onclick="toggleLessonPlanner()"
+                            class="btn-chunky bg-engBlue text-white px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5"
+                            title="Toggle Lesson Plan Panel (Shortcut: L)">
+                            <i data-lucide="bookmark" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Plan</span>
+                            <span id="headerPlanCount" class="bg-white text-engDark text-[10px] font-extrabold px-1.5 py-0.5 rounded-md">0</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Row 3: Collapsible Advanced Filters -->
+                <div id="advancedFiltersPanel" class="hidden animate-slide-down pt-2 border-t-2 border-dashed border-slate-200 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Skill</label>
+                        <select id="skillFilter" onchange="setFilter('skill', this.value)"
+                            class="kk-select w-full py-1.5 pl-2.5 rounded-lg border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-xs font-bold">
+                            <option value="all">All Skills</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Duration</label>
+                        <select id="durationFilter" onchange="setFilter('duration', this.value)"
+                            class="kk-select w-full py-1.5 pl-2.5 rounded-lg border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-xs font-bold">
+                            <option value="all">Any Length</option>
+                            <option value="short">Quick (&le; 10 min)</option>
+                            <option value="medium">Medium (11–15 min)</option>
+                            <option value="long">Extended (16+ min)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Grouping</label>
+                        <select id="groupingFilter" onchange="setFilter('grouping', this.value)"
+                            class="kk-select w-full py-1.5 pl-2.5 rounded-lg border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-xs font-bold">
+                            <option value="all">Any Grouping</option>
+                            <option value="Whole Class">Whole Class</option>
+                            <option value="Teams">Teams</option>
+                            <option value="Small Groups">Small Groups</option>
+                            <option value="Pairs">Pairs</option>
+                            <option value="Individual">Individual</option>
+                            <option value="Mingle">Mingle</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Challenge</label>
+                        <select id="difficultyFilter" onchange="setFilter('difficulty', this.value)"
+                            class="kk-select w-full py-1.5 pl-2.5 rounded-lg border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-xs font-bold">
+                            <option value="all">All Levels</option>
+                            <option value="Easy">Easy</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Hard">Hard</option>
+                        </select>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Sort By</label>
+                        <select id="sortFilter" onchange="setSort(this.value)"
+                            class="kk-select w-full py-1.5 pl-2.5 rounded-lg border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-xs font-bold">
+                            <option value="default">Default Order</option>
+                            <option value="shortest">Shortest First</option>
+                            <option value="longest">Longest First</option>
+                            <option value="easiest">Easiest First</option>
+                            <option value="az">Alphabetical (A–Z)</option>
+                            <option value="recent">Recently Viewed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Row 4: Result Summary, Active Filter Chips & Recently Viewed -->
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="resultsCountText" class="font-extrabold text-slate-600 dark:text-slate-300">Loading...</span>
+                        <div id="activeFilterChips" class="flex flex-wrap items-center gap-1.5"></div>
+                        <button id="resetAllFiltersBtn" onclick="resetAllFilters()"
+                            class="hidden text-engPink font-extrabold hover:underline px-1.5 py-0.5">
+                            Reset all
+                        </button>
+                    </div>
+                    <div id="recentStrip" class="hidden flex items-center gap-1.5 overflow-x-auto max-w-full">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 shrink-0">Recent:</span>
+                        <div id="recentPills" class="flex items-center gap-1.5"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ACTIVITIES GRID / LIST -->
+            <main id="activitiesContainer" class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4 pb-24 xl:pb-12">
+                <div class="col-span-full text-center py-20 animate-pulse">
+                    <div class="inline-block p-4 rounded-2xl glass-card mb-4">
+                        <i data-lucide="loader" class="w-8 h-8 text-engBlue animate-spin"></i>
+                    </div>
+                    <p class="font-heading text-xl font-bold text-slate-500">Loading your activity bank...</p>
+                </div>
+            </main>
+
+            <!-- EMPTY STATE -->
+            <div id="emptyState" class="hidden text-center py-16 glass-panel-soft rounded-2xl mb-12">
+                <div class="inline-block p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-engDark dark:border-slate-500 shadow-hard-sm mb-4">
+                    <i data-lucide="search" class="w-10 h-10 text-engPink"></i>
+                </div>
+                <h3 class="font-heading text-2xl font-bold text-engDark dark:text-white">No activities match those filters</h3>
+                <p class="text-slate-500 dark:text-slate-400 font-semibold mt-1 text-sm">Try loosening one filter, clearing your search, or spinning Surprise Me!</p>
+                <div class="mt-5 flex justify-center gap-3">
+                    <button onclick="resetAllFilters()" class="btn-chunky bg-engBlue text-white px-5 py-2.5 rounded-xl text-sm">
+                        Reset All Filters
+                    </button>
+                    <button onclick="openCustomModal()" class="btn-chunky bg-engGreen text-engDark px-5 py-2.5 rounded-xl text-sm">
+                        + Create Custom Activity
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FLOATING MOBILE / TABLET LESSON PLAN PILL -->
+    <div id="mobilePlanFab" class="xl:hidden fixed bottom-4 right-4 z-40">
+        <button onclick="toggleLessonPlanner(true)"
+            class="btn-chunky bg-engDark dark:bg-engBlue text-white px-4 py-3 rounded-2xl flex items-center gap-2.5 shadow-hard-lg">
+            <i data-lucide="bookmark" class="w-5 h-5 text-engYellow"></i>
+            <span class="text-sm">Lesson Plan</span>
+            <span id="mobilePlanCount" class="bg-engPink text-white text-xs font-extrabold px-2 py-0.5 rounded-lg">0</span>
+            <span id="mobilePlanMins" class="text-xs font-bold text-slate-300 dark:text-white/90">0m</span>
+        </button>
+    </div>
+
+    <!-- MOBILE / TABLET LESSON PLAN DRAWER -->
+    <div id="mobilePlanDrawer" class="hidden fixed inset-0 z-50 xl:hidden">
+        <div onclick="toggleLessonPlanner(false)" class="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"></div>
+        <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-engChalk dark:bg-slate-900 border-l-2 border-engDark dark:border-slate-500 flex flex-col shadow-2xl animate-pop-in">
+            <div class="flex items-center justify-between px-4 py-2.5 bg-white dark:bg-slate-800 border-b-2 border-engDark dark:border-slate-600">
+                <span class="font-heading font-bold uppercase text-sm flex items-center gap-2">
+                    <i data-lucide="bookmark" class="w-4 h-4 text-engBlue"></i> Lesson Flow Builder
+                </span>
+                <button onclick="toggleLessonPlanner(false)" class="btn-chunky bg-slate-100 dark:bg-slate-700 p-1.5 rounded-lg">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="mobilePlannerMount" class="flex-1 flex flex-col overflow-hidden"></div>
+        </aside>
+    </div>
+
+    <!-- ============================================
+         MODAL 1: ACTIVITY GUIDE MODAL (Understandable Instructions)
+         ============================================ -->
+    <dialog id="guideModal" class="p-0 rounded-3xl bg-transparent w-[96%] max-w-4xl m-auto">
+        <div class="glass-panel-soft rounded-3xl flex flex-col max-h-[90vh] overflow-hidden bg-white/95 dark:bg-slate-900/95">
+            <!-- Modal Header -->
+            <div id="modalHeroHeader" class="p-4 sm:p-6 border-b-2 border-engDark dark:border-slate-600 flex flex-col gap-3 shrink-0">
+                <div class="flex justify-between items-start gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div id="modalIconBadge" class="w-12 h-12 rounded-2xl border-2 border-engDark dark:border-slate-500 shadow-hard-sm flex items-center justify-center shrink-0 bg-engOrange text-white">
+                            <i data-lucide="zap" class="w-6 h-6"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                <span id="modalTypeBadge" class="px-2.5 py-0.5 rounded-lg border-2 border-engDark text-[11px] font-heading font-bold uppercase text-white bg-engOrange">Stirrer</span>
+                                <span id="modalCustomBadge" class="hidden px-2 py-0.5 rounded-lg border-2 border-engDark text-[11px] font-heading font-bold uppercase bg-engPurple text-white">Custom</span>
+                                <span id="modalTimePill" class="px-2 py-0.5 rounded-lg border-2 border-engDark dark:border-slate-500 text-[11px] font-bold bg-white dark:bg-slate-800 flex items-center gap-1">
+                                    <i data-lucide="clock" class="w-3 h-3"></i> 10 Min
+                                </span>
+                                <span id="modalPrepPill" class="px-2 py-0.5 rounded-lg border-2 border-engDark dark:border-slate-500 text-[11px] font-bold bg-engGreen/20 text-emerald-800 dark:text-emerald-300">Zero Prep</span>
+                                <span id="modalGroupingPill" class="px-2 py-0.5 rounded-lg border-2 border-engDark dark:border-slate-500 text-[11px] font-bold bg-slate-100 dark:bg-slate-800">Whole Class</span>
+                            </div>
+                            <h2 id="modalTitle" class="font-heading text-xl sm:text-2xl font-bold text-engDark dark:text-white leading-tight">
+                                Activity Title
+                            </h2>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="modalFavBtn" class="btn-chunky bg-white dark:bg-slate-800 p-2 rounded-xl" title="Toggle Favorite">
+                            <i data-lucide="star" class="w-4 h-4"></i>
+                        </button>
+                        <button id="modalDuplicateBtn" class="btn-chunky bg-white dark:bg-slate-800 p-2 rounded-xl" title="Duplicate & Customize">
+                            <i data-lucide="copy" class="w-4 h-4 text-engBlue"></i>
+                        </button>
+                        <button id="modalEditCustomBtn" class="hidden btn-chunky bg-white dark:bg-slate-800 p-2 rounded-xl" title="Edit Custom Activity">
+                            <i data-lucide="edit-3" class="w-4 h-4 text-engOrange"></i>
+                        </button>
+                        <button id="modalPrintBtn" class="btn-chunky bg-white dark:bg-slate-800 p-2 rounded-xl" title="Print Activity Card">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="closeModal()" class="btn-chunky bg-slate-100 dark:bg-slate-800 p-2 rounded-xl" aria-label="Close modal">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Tabs -->
+            <div class="flex border-b-2 border-engDark dark:border-slate-600 bg-slate-100 dark:bg-slate-800/80 shrink-0 overflow-x-auto">
+                <button id="tab-btn-steps" onclick="switchModalTab('steps')"
+                    class="flex-1 min-w-[130px] py-3 px-4 font-heading font-bold text-sm uppercase tracking-wide border-r-2 border-engDark dark:border-slate-600 flex items-center justify-center gap-2 transition-colors">
+                    <i data-lucide="list-ordered" class="w-4 h-4"></i> How to Run
+                </button>
+                <button id="tab-btn-adapt" onclick="switchModalTab('adapt')"
+                    class="flex-1 min-w-[130px] py-3 px-4 font-heading font-bold text-sm uppercase tracking-wide border-r-2 border-engDark dark:border-slate-600 flex items-center justify-center gap-2 transition-colors">
+                    <i data-lucide="lightbulb" class="w-4 h-4"></i> Adapt &amp; Tips
+                </button>
+                <button id="tab-btn-notes" onclick="switchModalTab('notes')"
+                    class="flex-1 min-w-[130px] py-3 px-4 font-heading font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 transition-colors">
+                    <i data-lucide="edit-3" class="w-4 h-4"></i> Details &amp; Notes
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-4 sm:p-6 overflow-y-auto custom-scrollbar flex-grow space-y-5">
+
+                <!-- TAB 1: HOW TO RUN -->
+                <div id="modal-panel-steps" class="space-y-5">
+                    <!-- Goal Callout -->
+                    <div class="rounded-2xl border-2 border-engDark dark:border-slate-500 bg-engBlue/10 dark:bg-engBlue/15 p-4 flex items-start gap-3">
+                        <div class="p-2 rounded-xl bg-engBlue text-white border-2 border-engDark shrink-0">
+                            <i data-lucide="target" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-extrabold uppercase tracking-wider text-engBlue">Classroom Goal</p>
+                            <p id="modalGoal" class="text-sm sm:text-base font-bold text-engDark dark:text-slate-100 mt-0.5"></p>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Prep / Materials Checklist -->
+                    <div class="rounded-2xl border-2 border-engDark dark:border-slate-600 bg-slate-50 dark:bg-slate-800/60 p-4">
+                        <div class="flex items-center justify-between gap-2 mb-2.5">
+                            <h3 class="font-heading text-sm font-bold uppercase tracking-wide flex items-center gap-2">
+                                <i data-lucide="check-circle" class="w-4 h-4 text-engGreen"></i> Before You Start (Prep Checklist)
+                            </h3>
+                            <span id="modalPrepEstimate" class="text-xs font-extrabold text-slate-500 dark:text-slate-400"></span>
+                        </div>
+                        <div id="modalPrepChecklist" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <!-- Numbered Steps -->
+                    <div>
+                        <h3 class="font-heading text-base font-bold uppercase tracking-wide mb-3 flex items-center gap-2">
+                            <i data-lucide="footprints" class="w-4 h-4 text-engPink"></i> Step-by-Step Instructions
+                        </h3>
+                        <ol id="modalSteps" class="space-y-3 list-none"></ol>
+                    </div>
+
+                    <!-- Board Example / Teacher Script -->
+                    <div id="modalExampleBox" class="rounded-2xl border-2 border-engDark dark:border-slate-500 bg-engYellow/20 dark:bg-engYellow/10 p-4">
+                        <h3 class="font-heading text-sm font-bold uppercase tracking-wide text-amber-800 dark:text-engYellow flex items-center gap-2 mb-1.5">
+                            <i data-lucide="message-square" class="w-4 h-4"></i> Board Example &amp; Teacher Prompt
+                        </h3>
+                        <p id="modalExample" class="text-sm sm:text-base font-semibold text-engDark dark:text-slate-100 leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <!-- TAB 2: ADAPT & TIPS -->
+                <div id="modal-panel-adapt" class="hidden space-y-4">
+                    <div class="rounded-2xl border-2 border-engDark dark:border-slate-500 bg-engOrange/10 p-4">
+                        <h3 class="font-heading text-base font-bold uppercase text-engOrange flex items-center gap-2 mb-1.5">
+                            <i data-lucide="shuffle" class="w-4 h-4"></i> Variation / Creative Twist
+                        </h3>
+                        <p id="modalVariation" class="text-sm sm:text-base font-semibold text-engDark dark:text-slate-200 leading-relaxed"></p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="rounded-2xl border-2 border-engDark dark:border-slate-600 bg-emerald-50 dark:bg-emerald-950/30 p-4">
+                            <h4 class="font-heading text-sm font-bold uppercase text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 mb-2">
+                                <i data-lucide="heart" class="w-4 h-4"></i> Easier / Scaffolding
+                            </h4>
+                            <p id="modalTipLower" class="text-sm font-semibold text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+                        </div>
+
+                        <div class="rounded-2xl border-2 border-engDark dark:border-slate-600 bg-pink-50 dark:bg-pink-950/30 p-4">
+                            <h4 class="font-heading text-sm font-bold uppercase text-engPink flex items-center gap-1.5 mb-2">
+                                <i data-lucide="rocket" class="w-4 h-4"></i> Challenge / Stretch
+                            </h4>
+                            <p id="modalTipHigher" class="text-sm font-semibold text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+                        </div>
+
+                        <div class="rounded-2xl border-2 border-engDark dark:border-slate-600 bg-amber-50 dark:bg-amber-950/30 p-4">
+                            <h4 class="font-heading text-sm font-bold uppercase text-amber-700 dark:text-amber-400 flex items-center gap-1.5 mb-2">
+                                <i data-lucide="shield-alert" class="w-4 h-4"></i> Class Management
+                            </h4>
+                            <p id="modalTipManagement" class="text-sm font-semibold text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: DETAILS & PERSONAL NOTES -->
+                <div id="modal-panel-notes" class="hidden space-y-4">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div class="p-3.5 rounded-2xl border-2 border-engDark dark:border-slate-600 bg-slate-50 dark:bg-slate-800/70 text-center">
+                            <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Challenge</p>
+                            <span id="modalDiff" class="px-3 py-1 rounded-lg border-2 border-engDark font-heading text-xs font-bold inline-block">Easy</span>
+                        </div>
+                        <div class="p-3.5 rounded-2xl border-2 border-engDark dark:border-slate-600 bg-slate-50 dark:bg-slate-800/70 text-center">
+                            <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Target Ages</p>
+                            <span id="modalAges" class="px-3 py-1 rounded-lg border-2 border-engDark font-heading text-xs font-bold bg-engYellow text-engDark inline-block">7-12</span>
+                        </div>
+                        <div class="p-3.5 rounded-2xl border-2 border-engDark dark:border-slate-600 bg-slate-50 dark:bg-slate-800/70 text-center col-span-2 sm:col-span-1">
+                            <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Prep Time</p>
+                            <span id="modalPrep" class="px-3 py-1 rounded-lg border-2 border-engDark dark:border-slate-500 font-heading text-xs font-bold bg-white dark:bg-slate-700 inline-block">Zero Prep</span>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl border-2 border-engDark dark:border-slate-600 bg-slate-50 dark:bg-slate-800/60">
+                        <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Skills Practiced (click to filter)</p>
+                        <div id="modalSkills" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl border-2 border-engDark dark:border-slate-600 bg-white dark:bg-slate-800/80">
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="modalTeacherNote" class="font-heading text-sm font-bold uppercase flex items-center gap-2">
+                                <i data-lucide="edit-3" class="w-4 h-4 text-engBlue"></i> My Teacher Notes
+                            </label>
+                            <span id="noteSaveStatus" class="text-[11px] font-bold text-slate-400">Auto-saved locally &amp; cloud</span>
+                        </div>
+                        <textarea id="modalTeacherNote" rows="4"
+                            placeholder="Jot down tweaks, vocab lists that worked great, or class reminders (e.g., 'Worked great with Grade 5B using Food flashcards!')..."
+                            class="w-full p-3 rounded-xl border-2 border-engDark dark:border-slate-500 bg-engChalk dark:bg-slate-900 text-sm font-semibold"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 sm:p-5 border-t-2 border-engDark dark:border-slate-600 bg-slate-50 dark:bg-slate-800/60 flex flex-wrap justify-between items-center gap-2.5 shrink-0">
+                <div class="flex items-center gap-2">
+                    <button id="modalCopyBtn" class="btn-chunky bg-white dark:bg-slate-800 text-engDark dark:text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5">
+                        <i data-lucide="copy" class="w-4 h-4"></i> Copy Guide
+                    </button>
+                    <button id="modalPlanToggleBtn" class="btn-chunky bg-engYellow text-engDark px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Add to Plan
+                    </button>
+                </div>
+
+                <button id="modalTeachModeBtn" class="btn-chunky bg-engPink text-white px-5 py-2.5 rounded-xl text-sm flex items-center gap-2">
+                    <i data-lucide="play" class="w-4 h-4"></i> Launch Teach Mode
+                </button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- ============================================
+         MODAL 2: SURPRISE ME / ACTIVITY ROULETTE
+         ============================================ -->
+    <dialog id="rouletteModal" class="p-0 rounded-3xl bg-transparent w-[94%] max-w-lg m-auto">
+        <div class="glass-panel-soft rounded-3xl bg-white/95 dark:bg-slate-900/95 overflow-hidden">
+            <div class="p-5 bg-engYellow border-b-2 border-engDark flex justify-between items-center">
+                <h3 class="font-heading text-xl font-bold uppercase text-engDark flex items-center gap-2">
+                    <i data-lucide="dices" class="w-6 h-6"></i> Activity Roulette
+                </h3>
+                <button onclick="document.getElementById('rouletteModal').close()" class="btn-chunky bg-white text-engDark p-1.5 rounded-xl">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Type</label>
+                        <select id="rouletteType" class="kk-select w-full py-2 pl-3 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-xs font-bold">
+                            <option value="all">Any Type</option>
+                            <option value="Warmer">Warmer</option>
+                            <option value="Icebreaker">Icebreaker</option>
+                            <option value="Stirrer">Stirrer</option>
+                            <option value="Settler">Settler</option>
+                            <option value="Closer">Closer</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Age Group</label>
+                        <select id="rouletteAge" class="kk-select w-full py-2 pl-3 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-xs font-bold">
+                            <option value="all">Any Age</option>
+                            <option value="3-6">Ages 3–6</option>
+                            <option value="7-12">Ages 7–12</option>
+                            <option value="13-18">Ages 13–18</option>
+                            <option value="Adult">Adult</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-2.5 cursor-pointer select-none p-2.5 rounded-xl border-2 border-engDark dark:border-slate-600 bg-slate-50 dark:bg-slate-800/60">
+                    <input type="checkbox" id="rouletteZeroPrep" class="w-4 h-4 accent-engOrange" />
+                    <span class="text-xs font-extrabold">Zero-Prep Activities Only</span>
+                </label>
+
+                <div id="rouletteResultBox" class="p-5 rounded-2xl border-2 border-engDark dark:border-slate-500 bg-engChalk dark:bg-slate-800 text-center min-h-[150px] flex flex-col justify-center items-center">
+                    <i data-lucide="sparkles" class="w-8 h-8 text-engBlue mb-2"></i>
+                    <p class="font-heading text-lg font-bold">Ready to spin!</p>
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Pick optional filters above and hit Spin.</p>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="spinRoulette()" class="flex-1 btn-chunky bg-engPink text-white py-3 rounded-xl text-sm flex items-center justify-center gap-2">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i> Spin Activity
+                    </button>
+                    <button id="rouletteOpenBtn" disabled onclick="openRoulettePick()" class="btn-chunky bg-engBlue text-white px-4 py-3 rounded-xl text-sm flex items-center gap-1.5">
+                        <i data-lucide="book-open" class="w-4 h-4"></i> Guide
+                    </button>
+                    <button id="rouletteAddBtn" disabled onclick="addRoulettePick()" class="btn-chunky bg-engGreen text-engDark px-4 py-3 rounded-xl text-sm flex items-center gap-1.5">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Plan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- ============================================
+         MODAL 3: STARTER LESSON TEMPLATES
+         ============================================ -->
+    <dialog id="templatesModal" class="p-0 rounded-3xl bg-transparent w-[94%] max-w-2xl m-auto">
+        <div class="glass-panel-soft rounded-3xl bg-white/95 dark:bg-slate-900/95 overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="p-5 bg-engBlue text-white border-b-2 border-engDark flex justify-between items-center">
+                <div>
+                    <h3 class="font-heading text-xl font-bold uppercase flex items-center gap-2">
+                        <i data-lucide="layers" class="w-5 h-5"></i> Starter Lesson Flows
+                    </h3>
+                    <p class="text-xs font-bold text-white/85">One-click curated activity sequences you can customize</p>
+                </div>
+                <button onclick="document.getElementById('templatesModal').close()" class="btn-chunky bg-white text-engDark p-1.5 rounded-xl">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="templatesList" class="p-5 space-y-3 overflow-y-auto custom-scrollbar"></div>
+        </div>
+    </dialog>
+
+    <!-- ============================================
+         MODAL 4: QUICK CREATE / EDIT CUSTOM ACTIVITY
+         ============================================ -->
+    <dialog id="customActivityModal" class="p-0 rounded-3xl bg-transparent w-[96%] max-w-2xl m-auto">
+        <div class="glass-panel-soft rounded-3xl bg-white/95 dark:bg-slate-900/95 overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="p-5 bg-engGreen text-engDark border-b-2 border-engDark flex justify-between items-center shrink-0">
+                <h3 id="customModalHeading" class="font-heading text-xl font-bold uppercase flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-5 h-5"></i> Create Custom Activity
+                </h3>
+                <button onclick="document.getElementById('customActivityModal').close()" class="btn-chunky bg-white text-engDark p-1.5 rounded-xl">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="customActivityForm" onsubmit="saveCustomActivity(event)" class="p-5 space-y-4 overflow-y-auto custom-scrollbar">
+                <input type="hidden" id="customEditId" />
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-extrabold uppercase mb-1">Title *</label>
+                        <input id="customTitle" type="text" required placeholder="e.g. Mystery Picture Zoom"
+                            class="w-full px-3 py-2 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-sm font-bold" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase mb-1">Type *</label>
+                        <select id="customType" class="kk-select w-full px-3 py-2 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-sm font-bold">
+                            <option value="Warmer">Warmer</option>
+                            <option value="Icebreaker">Icebreaker</option>
+                            <option value="Stirrer">Stirrer</option>
+                            <option value="Settler">Settler</option>
+                            <option value="Closer">Closer</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase mb-1">Duration (Min)</label>
+                        <input id="customDurationMins" type="number" min="1" max="120" value="10" required
+                            class="w-full px-3 py-2 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-sm font-bold" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase mb-1">Difficulty</label>
+                        <select id="customDifficulty" class="kk-select w-full px-3 py-2 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-sm font-bold">
+                            <option value="Easy">Easy</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Hard">Hard</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase mb-1">Grouping</label>
+                        <select id="customGrouping" class="kk-select w-full px-3 py-2 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-sm font-bold">
+                            <option value="Whole Class">Whole Class</option>
+                            <option value="Teams">Teams</option>
+                            <option value="Small Groups">Small Groups</option>
+                            <option value="Pairs">Pairs</option>
+                            <option value="Individual">Individual</option>
+                            <option value="Mingle">Mingle</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase mb-1">Prep Level</label>
+                        <select id="customPrepLevel" class="kk-select w-full px-3 py-2 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-sm font-bold">
+                            <option value="Zero Prep">Zero Prep</option>
+                            <option value="Quick Prep">Quick Prep</option>
+                            <option value="Needs Printouts">Needs Printouts</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold uppercase mb-1">Target Ages *</label>
+                    <div id="customAgesGroup" class="flex flex-wrap gap-3">
+                        <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer"><input type="checkbox" value="3-6" class="accent-engBlue w-4 h-4" /> 3–6</label>
+                        <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer"><input type="checkbox" value="7-12" checked class="accent-engBlue w-4 h-4" /> 7–12</label>
+                        <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer"><input type="checkbox" value="13-18" checked class="accent-engBlue w-4 h-4" /> 13–18</label>
+                        <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer"><input type="checkbox" value="Adult" class="accent-engBlue w-4 h-4" /> Adult</label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold uppercase mb-1">Short Description *</label>
+                    <input id="customDesc" type="text" required placeholder="One crisp sentence explaining the activity..."
+                        class="w-full px-3 py-2 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-sm font-semibold" />
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase mb-1">Skills (comma separated)</label>
+                        <input id="customSkills" type="text" placeholder="Speaking, Vocabulary, Listening"
+                            class="w-full px-3 py-2 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-sm font-semibold" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase mb-1">Materials (comma separated)</label>
+                        <input id="customMaterials" type="text" placeholder="Whiteboard, Markers"
+                            class="w-full px-3 py-2 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-sm font-semibold" />
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold uppercase mb-1">Classroom Goal</label>
+                    <input id="customGoal" type="text" placeholder="What students practice or achieve..."
+                        class="w-full px-3 py-2 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-sm font-semibold" />
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold uppercase mb-1">Steps (one step per line) *</label>
+                    <textarea id="customSteps" rows="4" required placeholder="1. Divide the class into pairs.&#10;2. Display the prompt on the board.&#10;3. ..."
+                        class="w-full px-3 py-2 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-sm font-semibold"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase mb-1">Board Example / Script</label>
+                        <textarea id="customExample" rows="2" placeholder="Sample sentence frame or prompt..."
+                            class="w-full px-3 py-2 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-sm font-semibold"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase mb-1">Variation / Pro Tip</label>
+                        <textarea id="customVariation" rows="2" placeholder="Twist for faster or younger classes..."
+                            class="w-full px-3 py-2 rounded-xl border-2 border-engDark dark:border-slate-500 bg-white dark:bg-slate-800 text-sm font-semibold"></textarea>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center pt-2 gap-2">
+                    <button id="customDeleteBtn" type="button" onclick="deleteCurrentCustomActivity()"
+                        class="hidden btn-chunky bg-engPink text-white px-4 py-2.5 rounded-xl text-sm flex items-center gap-1.5">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i> Delete
+                    </button>
+                    <div class="ml-auto flex gap-2">
+                        <button type="button" onclick="document.getElementById('customActivityModal').close()"
+                            class="btn-chunky bg-white dark:bg-slate-800 px-4 py-2.5 rounded-xl text-sm">Cancel</button>
+                        <button type="submit" class="btn-chunky bg-engGreen text-engDark px-6 py-2.5 rounded-xl text-sm flex items-center gap-1.5">
+                            <i data-lucide="save" class="w-4 h-4"></i> Save Activity
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- ============================================
+         MODAL 5: CONFIRM DIALOG
+         ============================================ -->
+    <dialog id="confirmModal" class="p-0 rounded-3xl bg-transparent w-[90%] max-w-sm m-auto">
+        <div class="glass-panel-soft rounded-3xl bg-white/95 dark:bg-slate-900/95 p-6 text-center">
+            <div class="inline-flex p-3.5 rounded-2xl bg-red-100 dark:bg-red-950/50 border-2 border-engDark dark:border-slate-500 mb-4">
+                <i data-lucide="alert-triangle" class="w-8 h-8 text-engPink"></i>
+            </div>
+            <h3 id="confirmTitle" class="font-heading text-xl font-bold text-engDark dark:text-white mb-1">Clear Plan?</h3>
+            <p id="confirmBody" class="text-slate-600 dark:text-slate-300 text-sm font-semibold mb-5">This will remove all activities from the active lesson plan.</p>
+            <div class="flex gap-3">
+                <button onclick="closeConfirmModal()" class="flex-1 btn-chunky bg-white dark:bg-slate-800 py-2.5 rounded-xl text-sm">Cancel</button>
+                <button id="confirmActionBtn" class="flex-1 btn-chunky bg-engPink text-white py-2.5 rounded-xl text-sm">Confirm</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- ============================================
+         LIVE TEACH MODE OVERLAY (Fullscreen Runner)
+         ============================================ -->
+    <div id="teachModeOverlay" class="hidden fixed inset-0 z-[120] bg-slate-950 text-white flex flex-col">
+        <!-- Top Runner Bar -->
+        <div class="border-b-2 border-slate-700 bg-slate-900/95 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <span id="teachActivityBadge" class="px-2.5 py-1 rounded-lg text-xs font-heading font-bold uppercase bg-engOrange text-white border-2 border-slate-600 shrink-0">Stirrer</span>
+                <div class="min-w-0">
+                    <p id="teachLessonBreadcrumb" class="hidden text-[11px] font-extrabold uppercase tracking-wider text-engYellow"></p>
+                    <h2 id="teachTitle" class="font-heading text-lg sm:text-2xl font-bold truncate">Activity Title</h2>
+                </div>
+            </div>
+
+            <!-- Built-in Classroom Timer + Controls -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-1.5 bg-slate-800 border-2 border-slate-600 rounded-xl px-2.5 py-1.5">
+                    <i data-lucide="timer" class="w-4 h-4 text-engYellow"></i>
+                    <span id="teachTimerDisplay" class="font-heading text-xl font-bold tabular-nums min-w-[64px] text-center">10:00</span>
+                    <button onclick="adjustTeachTimer(-60)" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-xs font-bold">-1m</button>
+                    <button onclick="adjustTeachTimer(60)" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-xs font-bold">+1m</button>
+                    <button id="teachTimerToggleBtn" onclick="toggleTeachTimer()" class="px-2.5 py-1 rounded-lg bg-engGreen text-engDark font-heading font-bold text-xs flex items-center gap-1">
+                        <i data-lucide="play" class="w-3.5 h-3.5"></i> Start
+                    </button>
+                    <button onclick="resetTeachTimer()" class="p-1 rounded-lg bg-slate-700 hover:bg-slate-600" title="Reset timer">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <button id="teachPromptToggleBtn" onclick="toggleTeachPromptBanner()"
+                    class="btn-chunky bg-engYellow text-engDark px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 border-slate-600">
+                    <i data-lucide="monitor" class="w-4 h-4"></i> Board Prompt
+                </button>
+
+                <button onclick="exitTeachMode()"
+                    class="btn-chunky bg-engPink text-white px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 border-slate-600">
+                    <i data-lucide="x" class="w-4 h-4"></i> Exit (Esc)
+                </button>
+            </div>
+        </div>
+
+        <!-- Timer Progress Strip -->
+        <div class="h-1.5 bg-slate-800 w-full">
+            <div id="teachTimerBar" class="h-full bg-engGreen transition-all duration-500" style="width: 100%"></div>
+        </div>
+
+        <!-- Projectable Board Prompt Banner -->
+        <div id="teachPromptBanner" class="hidden bg-engYellow text-engDark px-6 py-4 border-b-4 border-engDark animate-slide-down">
+            <div class="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider opacity-75">On the Board / Class Prompt</p>
+                    <p id="teachPromptText" class="font-heading text-xl sm:text-2xl font-bold mt-0.5"></p>
+                </div>
+                <button onclick="toggleTeachPromptBanner()" class="self-start sm:self-center text-xs font-extrabold underline shrink-0">Hide</button>
+            </div>
+        </div>
+
+        <!-- Teach Mode Body -->
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+            <!-- Main Step Spotlight -->
+            <div class="lg:col-span-8 p-6 sm:p-10 flex flex-col justify-between overflow-y-auto custom-scrollbar">
+                <div class="max-w-3xl mx-auto w-full my-auto space-y-6">
+                    <div class="flex items-center justify-between">
+                        <span id="teachStepCounter" class="px-3.5 py-1 rounded-xl bg-engBlue text-white font-heading font-bold text-sm uppercase border-2 border-slate-700">
+                            Step 1 of 5
+                        </span>
+                        <span id="teachGroupingBadge" class="text-xs font-extrabold uppercase tracking-wider text-slate-400"></span>
+                    </div>
+
+                    <p id="teachCurrentStepText" class="font-heading text-2xl sm:text-4xl font-bold leading-snug text-white">
+                        Step text appears here...
+                    </p>
+
+                    <div id="teachQuickTipCard" class="p-4 rounded-2xl bg-slate-900 border-2 border-slate-700 text-sm text-slate-300 space-y-1">
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-engOrange">Quick Classroom Tip</p>
+                        <p id="teachQuickTipText" class="font-semibold"></p>
+                    </div>
+                </div>
+
+                <!-- Step & Lesson Navigation -->
+                <div class="max-w-3xl mx-auto w-full pt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800">
+                    <button id="teachPrevStepBtn" onclick="prevTeachStep()" class="btn-chunky bg-slate-800 text-white px-5 py-3 rounded-xl text-sm flex items-center gap-2 border-slate-600">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i> Previous Step
+                    </button>
+
+                    <div id="teachLessonActivityControls" class="hidden flex items-center gap-2">
+                        <button id="teachPrevActivityBtn" onclick="switchTeachActivity(-1)" class="btn-chunky bg-slate-800 text-white px-3.5 py-3 rounded-xl text-xs border-slate-600">
+                            &laquo; Prev Activity
+                        </button>
+                        <button id="teachNextActivityBtn" onclick="switchTeachActivity(1)" class="btn-chunky bg-engYellow text-engDark px-3.5 py-3 rounded-xl text-xs border-slate-600">
+                            Next Activity &raquo;
+                        </button>
+                    </div>
+
+                    <button id="teachNextStepBtn" onclick="nextTeachStep()" class="btn-chunky bg-engGreen text-engDark px-6 py-3 rounded-xl text-sm flex items-center gap-2 border-slate-600">
+                        <span>Next Step</span> <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Steps Overview & Materials -->
+            <aside class="lg:col-span-4 border-t-2 lg:border-t-0 lg:border-l-2 border-slate-800 bg-slate-900/70 p-5 overflow-y-auto custom-scrollbar space-y-5">
+                <div>
+                    <p class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">All Steps (click to jump)</p>
+                    <ol id="teachAllStepsList" class="space-y-2 list-none"></ol>
+                </div>
+                <div class="pt-4 border-t border-slate-800">
+                    <p class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2">Materials Needed</p>
+                    <div id="teachMaterialsList" class="flex flex-wrap gap-1.5"></div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- PRINTABLE PACKET CONTAINER (Visible only in @media print) -->
+    <div id="printSheet"></div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast"
+        class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[150] bg-engDark text-white px-4 py-2.5 rounded-xl border-2 border-white/20 shadow-hard-lg font-heading font-bold text-sm flex items-center gap-2 w-max">
+        <span id="toastIconWrap" class="flex items-center"><i data-lucide="check-circle" class="w-4 h-4 text-engGreen"></i></span>
+        <span id="toastMsg">Done!</span>
+    </div>
+
+    <script src="./script.js"></script>
+</body>
+
+</html>

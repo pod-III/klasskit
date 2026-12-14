@@ -8,9 +8,9 @@ test.describe('Public App Auto-Sandbox & Auth Guard Classification', () => {
     const errors = trackErrors(page);
     await setupTestEnv(page, { sandbox: false });
 
-    const response = await page.goto('/apps/tools/team-picker/index.html', { waitUntil: 'domcontentloaded' });
+    const response = await page.goto('/apps/tools/teampicker/index.html', { waitUntil: 'domcontentloaded' });
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveURL(/\/apps\/tools\/team-picker\/index\.html/);
+    await expect(page).toHaveURL(/\/apps\/tools\/teampicker\/index\.html/);
 
     // Auto-Sandbox initialized
     await expect.poll(() => page.evaluate(() => localStorage.getItem('kk_mode'))).toBe('sandbox');
@@ -33,7 +33,7 @@ test.describe('Public App Auto-Sandbox & Auth Guard Classification', () => {
     await expect(standaloneBar.locator('a[href="/hub.html"]')).toContainText('KlassKit');
     const signInHref = await standaloneBar.locator('[data-kk-standalone-auth]').getAttribute('href');
     expect(signInHref).toContain('/login.html?returnTo=');
-    expect(decodeURIComponent(signInHref)).toContain('/apps/tools/team-picker/');
+    expect(decodeURIComponent(signInHref)).toContain('/apps/tools/teampicker/');
 
     errors.assertClean(expect, { console: true });
     await context.close();
@@ -45,9 +45,9 @@ test.describe('Public App Auto-Sandbox & Auth Guard Classification', () => {
     const errors = trackErrors(page);
     await setupTestEnv(page, { sandbox: false });
 
-    const response = await page.goto('/apps/printables/word-search/index.html', { waitUntil: 'domcontentloaded' });
+    const response = await page.goto('/apps/printables/wordsearch/index.html', { waitUntil: 'domcontentloaded' });
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveURL(/\/apps\/printables\/word-search\/index\.html/);
+    await expect(page).toHaveURL(/\/apps\/printables\/wordsearch\/index\.html/);
 
     await expect.poll(() => page.evaluate(() => localStorage.getItem('kk_mode'))).toBe('sandbox');
 

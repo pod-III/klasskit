@@ -12,8 +12,8 @@ test.describe('Spell It (spell-the-word)', () => {
     const playerErrors = trackErrors(playerPage);
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/apps/games/spell-the-word/index.html', { waitUntil: 'domcontentloaded' });
-    await playerPage.goto('/apps/games/spell-the-word/index.html?player=1', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/spellit/index.html', { waitUntil: 'domcontentloaded' });
+    await playerPage.goto('/apps/games/spellit/index.html?player=1', { waitUntil: 'domcontentloaded' });
 
     await assertModernGameChrome(page, expect, {
       themeBtn: '#themeToggleBtn',

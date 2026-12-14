@@ -7,7 +7,7 @@ test.describe('Freeze Dance (freeze-dance)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/games/freeze-dance/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/freezedance/index.html', { waitUntil: 'domcontentloaded' });
 
     await page.click('#themeToggleBtn');
     await expect(page.locator('html')).toHaveClass(/dark/);

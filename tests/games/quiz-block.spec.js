@@ -10,14 +10,14 @@ test.describe('Quiz Block (quiz-block)', () => {
     await hostPage.emulateMedia({ reducedMotion: 'reduce' });
     const hostErrors = trackErrors(hostPage);
 
-    await hostPage.goto('/apps/games/quiz-block/index.html', { waitUntil: 'domcontentloaded' });
+    await hostPage.goto('/apps/games/quizblock/index.html', { waitUntil: 'domcontentloaded' });
     await expect(hostPage.locator('#presets-list button').first()).toBeVisible({ timeout: 15000 });
 
     const studentPage = await context.newPage();
     await studentPage.emulateMedia({ reducedMotion: 'reduce' });
     const studentErrors = trackErrors(studentPage);
 
-    await studentPage.goto('/apps/games/quiz-block/index.html?player=1', { waitUntil: 'domcontentloaded' });
+    await studentPage.goto('/apps/games/quizblock/index.html?player=1', { waitUntil: 'domcontentloaded' });
     await expect(studentPage.locator('#student-waiting-overlay')).toBeVisible({ timeout: 10000 });
 
     // Host opens first built-in preset board
@@ -86,8 +86,8 @@ test.describe('Quiz Block (quiz-block)', () => {
     const studentErrors = trackErrors(studentPage);
 
     await hostPage.setViewportSize({ width: 1280, height: 850 });
-    await hostPage.goto('/apps/games/quiz-block/index.html', { waitUntil: 'domcontentloaded' });
-    await studentPage.goto('/apps/games/quiz-block/index.html?player=1', { waitUntil: 'domcontentloaded' });
+    await hostPage.goto('/apps/games/quizblock/index.html', { waitUntil: 'domcontentloaded' });
+    await studentPage.goto('/apps/games/quizblock/index.html?player=1', { waitUntil: 'domcontentloaded' });
 
     await expect(hostPage.locator('#presets-list button').first()).toBeVisible({ timeout: 15000 });
     await hostPage.locator('#presets-list button').first().click();

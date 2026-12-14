@@ -7,7 +7,7 @@ test.describe('Slides (presentation-maker)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/tools/presentation-maker/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/presentations/index.html', { waitUntil: 'domcontentloaded' });
 
     await page.click('#btn-theme');
     await expect(page.locator('html')).toHaveClass(/dark/);

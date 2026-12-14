@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { setupTestEnv, trackErrors } = require('../helpers/test-env');
 
 const APPS = [
-  { slug: 'word-search', sidebar: '#controls', input: '#word-input' },
+  { slug: 'wordsearch', sidebar: '#controls', input: '#word-input' },
   { slug: 'crossword', sidebar: '#controls', input: '#word-input' },
   { slug: 'chutes-ladders', sidebar: '#sidebar', input: '#prompt-input' },
   { slug: 'roll-and-read', sidebar: '#sidebar', input: '#words-input' },
@@ -152,7 +152,7 @@ test.describe('Worksheet printables: Quick / Custom + fixed sidebar', () => {
 
   test('word-search Quick size/case settings persist across Custom switch and reload', async ({ page }) => {
     await setupTestEnv(page);
-    await page.goto('/apps/printables/word-search/index.html', { waitUntil: 'load' });
+    await page.goto('/apps/printables/wordsearch/index.html', { waitUntil: 'load' });
     await page.fill('#ws-quick-input', 'CAT, DOG, BIRD');
     await page.click('[data-quick-size="8"]');
     await page.click('[data-quick-case="lower"]');
@@ -198,7 +198,7 @@ test.describe('Worksheet printables: Quick / Custom + fixed sidebar', () => {
     await expect(page.locator('#quickPuzzleMode')).toHaveValue('fix');
 
     // bingo
-    await page.goto('/apps/printables/bingo/index.html', { waitUntil: 'load' });
+    await page.goto('/apps/printables/bingomaker/index.html', { waitUntil: 'load' });
     await page.selectOption('#quickGridSize', '4');
     await page.fill('#quickWordInput', 'One, Two, Three, Four');
     await page.click('#btn-qc-custom');
@@ -229,7 +229,7 @@ test.describe('Worksheet printables: Quick / Custom + fixed sidebar', () => {
     await setupTestEnv(page);
 
     // word-search: generate in Worksheet mode, then switch to Game mode
-    await page.goto('/apps/printables/word-search/index.html', { waitUntil: 'load' });
+    await page.goto('/apps/printables/wordsearch/index.html', { waitUntil: 'load' });
     await page.fill('#ws-quick-input', 'APPLE, BANANA, ORANGE, GRAPE');
     await page.click('#ws-quick-build-btn');
     await expect(page.locator('#worksheet-view')).toBeVisible();

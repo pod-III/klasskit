@@ -7,7 +7,7 @@ test.describe('Story Dice (story-dice)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/games/story-dice/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/storydice/index.html', { waitUntil: 'domcontentloaded' });
 
     await assertModernGameChrome(page, expect, {
       themeBtn: '#theme-toggle',

@@ -8,7 +8,7 @@ test.describe('Spin Wheel & Randomizer Suite (spin-the-wheel)', () => {
     await page.setViewportSize({ width: 1366, height: 768 });
 
     // 1. Spin Wheel (index.html): defaults to Quick mode, sidebars hidden, Quick dock visible
-    await page.goto('/apps/tools/spin-the-wheel/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/spinwheel/index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => Boolean(window.KlassKitTheme && window.SpinSuite && typeof window.spinAll === 'function'));
 
     await expect(page.locator('#ss-qc-pill')).toBeVisible();
@@ -58,9 +58,9 @@ test.describe('Spin Wheel & Randomizer Suite (spin-the-wheel)', () => {
 
     // Quick -> Custom handoff check on pencil, odd, elim (each defaults to Quick independently)
     for (const [url, sampleText, customSel, expected] of [
-      ['/apps/tools/spin-the-wheel/pages/pencil.html', 'Hana\nIlham\nJihan', '#player-list-chips', 'Ilham'],
-      ['/apps/tools/spin-the-wheel/pages/odd.html', 'Gold, 4\nSilver, 2', '#player-list', 'Gold'],
-      ['/apps/tools/spin-the-wheel/pages/elim.html', 'Alpha\nBravo\nCharlie', '#game-grid', 'Bravo']
+      ['/apps/tools/spinwheel/pages/pencil.html', 'Hana\nIlham\nJihan', '#player-list-chips', 'Ilham'],
+      ['/apps/tools/spinwheel/pages/odd.html', 'Gold, 4\nSilver, 2', '#player-list', 'Gold'],
+      ['/apps/tools/spinwheel/pages/elim.html', 'Alpha\nBravo\nCharlie', '#game-grid', 'Bravo']
     ]) {
       await page.goto(url, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('#btn-qc-quick')).toHaveClass(/active/);
@@ -74,7 +74,7 @@ test.describe('Spin Wheel & Randomizer Suite (spin-the-wheel)', () => {
     // Cross-mode Send List handoff from Elim to Class Spinner
     await page.click('#ss-send-menu-btn');
     await page.click('[data-send-mode="pencil"]');
-    await page.waitForURL('**/apps/tools/spin-the-wheel/pages/pencil.html?handoff=1');
+    await page.waitForURL('**/apps/tools/spinwheel/pages/pencil.html?handoff=1');
     await expect(page.locator('#player-list-chips')).toContainText('Bravo');
 
     errors.assertClean(expect);
@@ -85,7 +85,7 @@ test.describe('Spin Wheel & Randomizer Suite (spin-the-wheel)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1366, height: 768 });
 
-    await page.goto('/apps/tools/spin-the-wheel/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/spinwheel/index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => Boolean(window.SpinSuite && typeof window.spinAll === 'function'));
     await page.click('#btn-qc-custom');
 
@@ -125,7 +125,7 @@ test.describe('Spin Wheel & Randomizer Suite (spin-the-wheel)', () => {
     await expect(page.locator('#session-removed-pill')).toBeHidden();
 
     // Student View hides host sidebars & Quick dock
-    await page.goto('/apps/tools/spin-the-wheel/index.html?player=1', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/spinwheel/index.html?player=1', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#controls')).toBeHidden();
     await expect(page.locator('#config-panel')).toBeHidden();
     await expect(page.locator('#ss-quick-dock')).toBeHidden();
@@ -139,7 +139,7 @@ test.describe('Spin Wheel & Randomizer Suite (spin-the-wheel)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1366, height: 768 });
 
-    await page.goto('/apps/tools/spin-the-wheel/pages/pencil.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/spinwheel/pages/pencil.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => Boolean(window.SpinSuite && typeof window.spin === 'function'));
     await page.click('#btn-qc-custom');
 
@@ -174,10 +174,10 @@ test.describe('Spin Wheel & Randomizer Suite (spin-the-wheel)', () => {
     await page.click('#btn-modes');
     await expect(page.locator('#ss-mode-picker')).toBeVisible();
     await page.click('#ss-mode-picker [data-mode-card="wheel"]');
-    await page.waitForURL('**/apps/tools/spin-the-wheel/index.html');
+    await page.waitForURL('**/apps/tools/spinwheel/index.html');
 
     // Student View
-    await page.goto('/apps/tools/spin-the-wheel/pages/pencil.html?player=1', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/spinwheel/pages/pencil.html?player=1', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#controls')).toBeHidden();
     await expect(page.locator('#config-panel')).toBeHidden();
 
@@ -189,7 +189,7 @@ test.describe('Spin Wheel & Randomizer Suite (spin-the-wheel)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1366, height: 768 });
 
-    await page.goto('/apps/tools/spin-the-wheel/pages/odd.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/spinwheel/pages/odd.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => Boolean(window.SpinSuite && typeof window.spin === 'function'));
     await page.click('#btn-qc-custom');
 
@@ -215,7 +215,7 @@ test.describe('Spin Wheel & Randomizer Suite (spin-the-wheel)', () => {
     expect(winnerText.length).toBeGreaterThan(0);
     await expect(page.locator('#winner-odds')).toContainText('% chance');
 
-    await page.goto('/apps/tools/spin-the-wheel/pages/odd.html?player=1', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/spinwheel/pages/odd.html?player=1', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#controls')).toBeHidden();
     await expect(page.locator('#config-panel')).toBeHidden();
 
@@ -227,7 +227,7 @@ test.describe('Spin Wheel & Randomizer Suite (spin-the-wheel)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1366, height: 768 });
 
-    await page.goto('/apps/tools/spin-the-wheel/pages/elim.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/spinwheel/pages/elim.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => Boolean(window.SpinSuite && typeof window.triggerElimination === 'function'));
     await page.click('#btn-qc-custom');
 
@@ -266,7 +266,7 @@ test.describe('Spin Wheel & Randomizer Suite (spin-the-wheel)', () => {
     await page.click('#winner-modal button:has-text("Play Again")');
     await expect(page.locator('#remainingCount')).toHaveText('7');
 
-    await page.goto('/apps/tools/spin-the-wheel/pages/elim.html?player=1', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/spinwheel/pages/elim.html?player=1', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#controls')).toBeHidden();
     await expect(page.locator('#config-panel')).toBeHidden();
 
@@ -323,26 +323,26 @@ test.describe('Spin Wheel & Randomizer Suite (spin-the-wheel)', () => {
     await page.setViewportSize({ width: 1366, height: 768 });
 
     // 1. Spin Wheel
-    await page.goto('/apps/tools/spin-the-wheel/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/spinwheel/index.html', { waitUntil: 'domcontentloaded' });
     await page.click('[data-kk-bar="open-library"]');
     await page.click('[data-set-id="legacy-ms-1"]');
     await expect(page.locator('#items-list')).toContainText('Crimson');
 
     // 2. Class Spinner
-    await page.goto('/apps/tools/spin-the-wheel/pages/pencil.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/spinwheel/pages/pencil.html', { waitUntil: 'domcontentloaded' });
     await page.click('[data-kk-bar="open-library"]');
     await page.click('[data-set-id="legacy-cs-1"]');
     await expect(page.locator('#player-list-chips')).toContainText('Budi');
 
     // 3. Weighted Odds (also checks default weight=1 on legacy item without weight)
-    await page.goto('/apps/tools/spin-the-wheel/pages/odd.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/spinwheel/pages/odd.html', { waitUntil: 'domcontentloaded' });
     await page.click('[data-kk-bar="open-library"]');
     await page.click('[data-set-id="legacy-wo-1"]');
     await expect(page.locator('#player-list')).toContainText('Sticker');
     await expect(page.locator('#total-weight')).toHaveText('6.0');
 
     // 4. Elimination Grid
-    await page.goto('/apps/tools/spin-the-wheel/pages/elim.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/spinwheel/pages/elim.html', { waitUntil: 'domcontentloaded' });
     await page.click('[data-kk-bar="open-library"]');
     await page.click('[data-set-id="legacy-eg-1"]');
     await expect(page.locator('#game-grid')).toContainText('Tono');

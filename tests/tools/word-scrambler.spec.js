@@ -7,7 +7,7 @@ test.describe('Scrambler (word-scrambler)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/tools/word-scrambler/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/scrambler/index.html', { waitUntil: 'domcontentloaded' });
 
     await page.click('#themeToggleBtn');
     await expect(page.locator('html')).toHaveClass(/dark/);

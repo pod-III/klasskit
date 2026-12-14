@@ -38,7 +38,7 @@ function updateDateLabel() {
 async function init() {
   MySpaceShell.init({
     appId: 'myspace-home',
-    title: 'My Space Dashboard',
+    title: 'My Space',
     subtitle: 'Your Personal Teaching Hub',
     icon: 'layout-dashboard',
     accent: 'blue',

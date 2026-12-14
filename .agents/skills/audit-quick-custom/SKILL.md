@@ -5,7 +5,7 @@ description: Audit and verify an app's Quick / Custom dual-mode UX, default stat
 
 # Audit Quick / Custom Mode Skill
 
-Verify that an app's `Quick` / `Custom` dual-mode implementation matches KlassKit's standard (modeled on `apps/tools/team-picker`, upgraded to semantic 10-theme tokens).
+Verify that an app's `Quick` / `Custom` dual-mode implementation matches KlassKit's standard (modeled on `apps/tools/teampicker`, upgraded to semantic 10-theme tokens).
 
 ## 1. Locate Target
 ```bash
@@ -24,7 +24,7 @@ Inspect only the target app's `index.html`, `style.css`, and mode-switching/stat
   - Advanced sidebars/panels collapse or hide cleanly in `Quick` mode.
   - **Printables WITH Game Mode:** App-owned Quick UI tailored to its input model (e.g., table, dual list, or side-by-side Quick Dock / centered setup), paired with `#view-switch`, `#ws-sheet-dock`, and Game `Edit Board` / `Settings`.
   - **Printables WITHOUT Game Mode:** Compact Quick setup tailored to the printable + live preview; no `#view-switch` or Game toolbar.
-  - **Games & Tools:** Live stage-first Quick Dock (like `apps/tools/spin-the-wheel`) or compact Quick setup tailored to live play; no print/worksheet dock.
+  - **Games & Tools:** Live stage-first Quick Dock (like `apps/tools/spinwheel`) or compact Quick setup tailored to live play; no print/worksheet dock.
   - Fits `1366×768` without awkward scrolling, with high-contrast projector/TV readability.
 - **State Handoff:**
   - Switching `Quick` → `Custom` transfers/syncs the user's entered items or configuration into `Custom` mode (no lost input).

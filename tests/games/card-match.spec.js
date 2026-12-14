@@ -7,7 +7,7 @@ test.describe('Card Match Overhaul', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/games/card-match/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/cardmatch/index.html', { waitUntil: 'domcontentloaded' });
 
     // Boots on 4-mode selection screen
     await expect(page.locator('#mode-selection')).not.toHaveClass(/is-hidden/);
@@ -61,7 +61,7 @@ test.describe('Card Match Overhaul', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/games/card-match/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/cardmatch/index.html', { waitUntil: 'domcontentloaded' });
     await page.click('[data-mode-card="text-definition"]');
 
     // Open Setup Modal

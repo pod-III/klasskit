@@ -7,7 +7,7 @@ test.describe('Memory Card (card-memory)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/games/card-memory/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/cardmemory/index.html', { waitUntil: 'domcontentloaded' });
 
     await assertModernGameChrome(page, expect, {
       themeBtn: '#theme-btn',

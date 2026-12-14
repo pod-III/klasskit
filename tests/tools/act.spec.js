@@ -7,7 +7,7 @@ test.describe('Activity Bank (act)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/tools/act/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/actbank/index.html', { waitUntil: 'domcontentloaded' });
 
     await expect(page.locator('#activitiesContainer > *').first()).toBeVisible({ timeout: 10000 });
     await page.fill('#searchInput', 'Bingo');
@@ -15,7 +15,7 @@ test.describe('Activity Bank (act)', () => {
     await page.click('#clearSearchBtn');
 
     // Editor sub-page loads cleanly
-    await page.goto('/apps/tools/act/editor/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/actbank/editor/index.html', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('body')).toBeVisible();
 
     errors.assertClean(expect);

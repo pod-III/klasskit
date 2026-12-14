@@ -47,6 +47,6 @@ Compact reference for `components/*.js` so you do not need to read full componen
 - Quick / Custom is implemented per-app rather than via a shared UI injector, so each app tailors its Quick input and layout to its own mechanic and category:
   - **Printables WITH Game Mode** (`worksheet-view.js` apps): Owns `#ws-qc-pill`, `#ws-quick-panel` (side-by-side dock or centered setup screen depending on the app), `#ws-sheet-dock`, and Game `Settings` / `Edit Board`.
   - **Printables WITHOUT Game Mode**: Top-center `#ws-qc-pill` + compact Quick setup tailored to the printable (no `#view-switch` or Game toolbar).
-  - **Games & Tools**: Live stage-first Quick Dock (like `apps/tools/spin-the-wheel`) or compact Quick setup tailored to live play (no print dock).
+  - **Games & Tools**: Live stage-first Quick Dock (like `apps/tools/spinwheel`) or compact Quick setup tailored to live play (no print dock).
 - Shared styles for `#ws-qc-pill`, `#ws-sheet-dock`, and `.kk-qp-*` live in `css/klasskit-print.css`.
 - Sidebar convention: `#controls`/`#sidebar` uses `md:w-[380px] lg:w-[400px]` with `.hidden-panel-desktop { margin-left: -380px / -400px }` so it never stretches in Game view.

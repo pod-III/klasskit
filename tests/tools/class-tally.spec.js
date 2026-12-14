@@ -7,7 +7,7 @@ test.describe('Class Tally (class-tally)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/tools/class-tally/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/classtally/index.html', { waitUntil: 'domcontentloaded' });
 
     await page.click('#btn-theme');
     await expect(page.locator('html')).toHaveClass(/dark/);

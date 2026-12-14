@@ -7,7 +7,7 @@ test.describe('Guess the Emoji (emoji-game)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/games/emoji-game/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/guessemoji/index.html', { waitUntil: 'domcontentloaded' });
 
     // Welcome screen -> Start Game
     if (await page.locator('#welcome-view').isVisible()) {

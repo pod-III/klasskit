@@ -16,7 +16,7 @@ test.describe('Stop the Bus (stop-the-bus)', () => {
     });
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/games/stop-the-bus/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/stopthebus/index.html', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#categories-grid')).toContainText('Legacy Animal');
     await expect(page.locator('#scoreboard-container')).toContainText('Alpha');
 

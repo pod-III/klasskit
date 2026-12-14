@@ -7,7 +7,7 @@ test.describe('Speedy Slides (presentation-maker/simple)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/tools/presentation-maker/simple/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/presentations/simple/index.html', { waitUntil: 'domcontentloaded' });
 
     await page.fill('#word-input', 'Apple\nBanana\nCherry');
     await expect(page.locator('#item-count')).toContainText('3');

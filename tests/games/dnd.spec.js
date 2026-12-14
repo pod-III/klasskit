@@ -6,7 +6,7 @@ test.describe('RPG Hub & Arcane Tabletop Smoke Tests (Sandbox Mode)', () => {
     const errors = trackErrors(page);
     await setupTestEnv(page);
 
-    const response = await page.goto('/apps/games/dnd/index.html', { waitUntil: 'domcontentloaded' });
+    const response = await page.goto('/apps/games/dnd-hub/index.html', { waitUntil: 'domcontentloaded' });
     expect(response?.status()).toBe(200);
 
     await expect(page.locator('main h1')).toBeVisible({ timeout: 15000 });
@@ -28,7 +28,7 @@ test.describe('RPG Hub & Arcane Tabletop Smoke Tests (Sandbox Mode)', () => {
     const errors = trackErrors(page);
     await setupTestEnv(page);
 
-    const response = await page.goto('/apps/games/dnd/pages/dnd-map/index.html', { waitUntil: 'load' });
+    const response = await page.goto('/apps/games/dnd-hub/pages/dnd-map/index.html', { waitUntil: 'load' });
     expect(response?.status()).toBe(200);
 
     await expect(page.locator('#dm-sidebar')).toBeVisible({ timeout: 15000 });

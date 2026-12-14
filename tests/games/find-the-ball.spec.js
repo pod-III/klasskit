@@ -12,8 +12,8 @@ test.describe('Wave 4: Magic Cups (find-the-ball)', () => {
     const playerErrors = trackErrors(playerPage);
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/apps/games/find-the-ball/index.html', { waitUntil: 'domcontentloaded' });
-    await playerPage.goto('/apps/games/find-the-ball/index.html?player=1', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/findball/index.html', { waitUntil: 'domcontentloaded' });
+    await playerPage.goto('/apps/games/findball/index.html?player=1', { waitUntil: 'domcontentloaded' });
 
     await assertModernGameChrome(page, expect, {
       themeBtn: '#theme-btn',

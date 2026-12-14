@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Who Is It? — Free ESL Classroom Game | KlassKit</title>
+    <meta name="description" content="Sharpen deductive reasoning and descriptive English in this classic battle. Free, ad-free ESL classroom game for teachers — projector-ready with no login.">
+    <link rel="canonical" href="https://klasskit.fun/apps/games/guesswho/index.html">
+    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
+    <script src="../../../js/theme-init.js" data-theme-key="theme_guess-who"></script>
+
+    <!-- Core Typography: Fredoka + Nunito + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=3" />
+    <link rel="stylesheet" href="../../../css/base.css?v=3" />
+    <link rel="stylesheet" href="../../../css/components.css?v=3" />
+    <link rel="stylesheet" href="./style.css?v=4" />
+
+    <!-- Deferred Runtime Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="./script.js?v=4"></script>
+    <script defer src="/js/analytics.js"></script>
+</head>
+
+<body class="bg-canvas bg-graph-paper font-body text-ink min-h-screen flex flex-col antialiased">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
+    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
+        <div class="max-w-[1500px] mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Brand + Status -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                    <i data-lucide="scan-eye" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none text-ink truncate">
+                        Who Is It?
+                    </h1>
+                    <p class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted truncate mt-0.5">
+                        Deductive English Arena
+                    </p>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button type="button" id="undoBtn" onclick="undoLastFlip()" disabled title="Undo Last Flip (Z)"
+                    class="btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="undo-2" class="w-4 h-4 text-orange"></i>
+                    <span class="hidden sm:inline">Undo</span>
+                </button>
+
+                <button type="button" id="promptsToggleBtn" onclick="togglePromptsModal()" title="ESL Question Starters"
+                    class="btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="message-circle-question" class="w-4 h-4 text-blue"></i>
+                    <span class="hidden md:inline">Prompts</span>
+                </button>
+
+                <button type="button" onclick="toggleInstructions()" title="How to Play"
+                    class="btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="help-circle" class="w-4 h-4 text-green"></i>
+                    <span class="hidden md:inline">Rules</span>
+                </button>
+
+                <button type="button" id="restartBtn" onclick="resetGame()" title="New Game"
+                    class="btn-chunky bg-pink text-on-pink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="refresh-ccw" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Restart</span>
+                </button>
+
+                <button type="button" id="sfxToggleBtn" onclick="toggleSfx()" aria-label="Toggle sound effects" title="Toggle Sound Effects"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="sfxIconSlot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i></span>
+                </button>
+
+                <button type="button" id="fullscreenBtn" onclick="toggleFullscreen()" aria-label="Toggle fullscreen stage" title="Fullscreen Stage (F)"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="fullscreenIconSlot" class="inline-flex items-center justify-center"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
+                </button>
+
+                <button type="button" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Toggle Dark Mode" title="Toggle Dark Mode"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="themeToggleIconSlot" class="inline-flex items-center justify-center"><i data-lucide="moon" class="w-4 h-4"></i></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-[1600px] mx-auto w-full p-3 sm:p-5 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+
+        <!-- SIDEBAR: MY SECRET CARD & STATS -->
+        <aside class="lg:col-span-2 flex flex-col sm:flex-row lg:flex-col gap-3 sm:gap-4 order-2 lg:order-1">
+
+            <!-- My Secret Card -->
+            <div class="glass-surface p-4 relative overflow-hidden flex-1 lg:flex-none">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <h2 class="font-heading text-sm sm:text-base font-bold uppercase tracking-wider text-ink flex items-center gap-1.5">
+                        <i data-lucide="fingerprint" class="w-4 h-4 text-blue"></i> My Card
+                    </h2>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="toggleSecretBtn" onclick="toggleSecretVisibility()" title="Hide / Peek Secret Card (H)"
+                            class="btn-chunky bg-surface-muted text-ink rounded-lg w-8 h-8 p-0">
+                            <span id="secretEyeIcon"><i data-lucide="eye" class="w-4 h-4"></i></span>
+                        </button>
+                        <button type="button" onclick="openPickModal()" title="Change Secret Card"
+                            class="btn-chunky bg-surface-muted text-ink rounded-lg px-2.5 h-8 text-[11px]">
+                            Pick
+                        </button>
+                    </div>
+                </div>
+
+                <div id="my-character-display"
+                    class="bg-surface-muted border-2 border-dashed border-line rounded-2xl p-3 sm:p-4 flex items-center lg:flex-col justify-center min-h-[96px] lg:min-h-[168px] transition-all">
+                    <button type="button" onclick="openPickModal()" class="btn-chunky bg-blue text-on-blue rounded-xl px-4 py-2 text-xs flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i> Pick Identity
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Row: Remaining & Questions Asked -->
+            <div class="grid grid-cols-2 gap-3 flex-1 lg:flex-none">
+                <div class="glass-surface p-3.5 text-center flex flex-col items-center justify-center gap-1 bg-orange text-on-orange">
+                    <span class="font-heading text-[10px] font-bold uppercase tracking-widest opacity-90">Remaining</span>
+                    <div class="bg-card text-ink rounded-xl border-2 border-line px-4 py-1 shadow-hard-xs">
+                        <span id="remaining-count" class="text-2xl sm:text-3xl font-heading font-bold">24</span>
+                    </div>
+                </div>
+
+                <div class="glass-surface p-3.5 text-center flex flex-col items-center justify-center gap-1">
+                    <span class="font-heading text-[10px] font-bold uppercase tracking-widest text-ink-muted">Questions</span>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="adjustQuestionCount(-1)" aria-label="Decrease question count"
+                            class="w-7 h-7 rounded-lg bg-surface-muted border border-line font-bold text-sm hover:brightness-95">−</button>
+                        <span id="question-count" class="text-xl sm:text-2xl font-heading font-bold text-ink min-w-[2ch]">0</span>
+                        <button type="button" onclick="adjustQuestionCount(1)" aria-label="Increase question count"
+                            class="w-7 h-7 rounded-lg bg-surface-muted border border-line font-bold text-sm hover:brightness-95">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="hidden lg:flex flex-col gap-2">
+                <button type="button" onclick="pickRandomCharacter()"
+                    class="w-full btn-chunky bg-green text-on-green rounded-xl py-2.5 px-3 text-xs flex items-center justify-center gap-1.5">
+                    <i data-lucide="shuffle" class="w-4 h-4"></i> Random Secret Card
+                </button>
+                <button type="button" onclick="restoreAllCards()"
+                    class="w-full btn-chunky bg-card text-ink rounded-xl py-2.5 px-3 text-xs flex items-center justify-center gap-1.5">
+                    <i data-lucide="layers" class="w-4 h-4 text-blue"></i> Flip All Cards Up
+                </button>
+            </div>
+        </aside>
+
+        <!-- GAME GRID (24 CHARACTERS) -->
+        <section class="lg:col-span-10 order-1 lg:order-2">
+            <div id="card-grid"
+                class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+                <!-- Cards injected by script.js -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL: PICK CHARACTER -->
+    <div id="pick-modal"
+        class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-5">
+        <div class="glass-surface w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden animate-pop-in">
+            <div class="bg-green text-on-green px-4 sm:px-6 py-4 border-b-2 border-line flex flex-wrap justify-between items-center gap-3 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="fingerprint" class="w-6 h-6"></i>
+                    <h3 class="font-heading text-xl sm:text-2xl font-bold uppercase tracking-tight">Pick Your Identity</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="pickRandomCharacter()"
+                        class="btn-chunky bg-card text-ink rounded-xl px-3.5 py-2 text-xs flex items-center gap-1.5">
+                        <i data-lucide="dice-5" class="w-4 h-4 text-orange"></i> Random Mystery Card
+                    </button>
+                    <button type="button" onclick="closeModal('pick-modal')" aria-label="Close identity picker"
+                        class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-6 overflow-y-auto custom-scrollbar flex-1 bg-canvas bg-graph-paper">
+                <div id="pick-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 sm:gap-4">
+                    <!-- Options injected by script.js -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: INSPECT CHARACTER (PROJECTOR ZOOM) -->
+    <div id="inspect-modal" onclick="if(event.target===this)closeModal('inspect-modal')"
+        class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/65 backdrop-blur-sm p-4">
+        <div class="glass-surface w-full max-w-sm overflow-hidden animate-pop-in">
+            <div class="bg-blue text-on-blue px-5 py-3.5 border-b-2 border-line flex justify-between items-center">
+                <h3 id="inspect-name" class="font-heading text-xl font-bold uppercase">Character</h3>
+                <button type="button" onclick="closeModal('inspect-modal')" aria-label="Close zoom"
+                    class="btn-chunky bg-card text-ink rounded-lg w-8 h-8 p-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-6 flex flex-col items-center gap-4 bg-canvas">
+                <div class="w-48 h-48 rounded-3xl border-2 border-line bg-card shadow-hard-md overflow-hidden">
+                    <img id="inspect-img" src="" alt="" class="w-full h-full object-cover" />
+                </div>
+                <div class="flex gap-2.5 w-full">
+                    <button type="button" id="inspect-flip-btn"
+                        class="flex-1 btn-chunky bg-pink text-on-pink py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                        <i data-lucide="repeat" class="w-4 h-4"></i> Flip Card
+                    </button>
+                    <button type="button" onclick="closeModal('inspect-modal')"
+                        class="flex-1 btn-chunky bg-card text-ink py-2.5 rounded-xl text-xs">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ESL QUESTION PROMPTS -->
+    <div id="prompts-modal" onclick="if(event.target===this)closeModal('prompts-modal')"
+        class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="glass-surface w-full max-w-lg overflow-hidden animate-pop-in">
+            <div class="bg-blue text-on-blue px-5 py-4 border-b-2 border-line flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="message-circle-question" class="w-5 h-5"></i>
+                    <h3 class="font-heading text-xl font-bold uppercase">ESL Question Starters</h3>
+                </div>
+                <button type="button" onclick="closeModal('prompts-modal')" aria-label="Close prompts"
+                    class="btn-chunky bg-card text-ink rounded-lg w-8 h-8 p-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-2.5 bg-canvas max-h-[70vh] overflow-y-auto custom-scrollbar" id="prompts-list">
+                <!-- Injected by script.js -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: INSTRUCTIONS -->
+    <div id="instructions-modal" onclick="if(event.target===this)closeModal('instructions-modal')"
+        class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="glass-surface w-full max-w-lg overflow-hidden animate-pop-in">
+            <div class="bg-blue text-on-blue px-5 py-4 border-b-2 border-line flex justify-between items-center">
+                <h3 class="font-heading text-xl font-bold uppercase">How to Play</h3>
+                <button type="button" onclick="closeModal('instructions-modal')" aria-label="Close rules"
+                    class="btn-chunky bg-card text-ink rounded-lg w-8 h-8 p-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 text-sm sm:text-base text-ink bg-canvas">
+                <div class="flex gap-3.5 items-center">
+                    <div class="bg-pink text-on-pink w-8 h-8 rounded-xl border-2 border-line flex items-center justify-center shrink-0 font-heading font-bold">1</div>
+                    <p>Pick a secret character (or click <strong>Random</strong>) and use the eye icon to hide it from opponents.</p>
+                </div>
+                <div class="flex gap-3.5 items-center">
+                    <div class="bg-orange text-on-orange w-8 h-8 rounded-xl border-2 border-line flex items-center justify-center shrink-0 font-heading font-bold">2</div>
+                    <p>Take turns asking <strong>Yes/No</strong> descriptive questions (use <strong>Prompts</strong> for ESL sentence starters).</p>
+                </div>
+                <div class="flex gap-3.5 items-center">
+                    <div class="bg-green text-on-green w-8 h-8 rounded-xl border-2 border-line flex items-center justify-center shrink-0 font-heading font-bold">3</div>
+                    <p><strong>Click cards</strong> to flip them down, or click the zoom icon to inspect details on the projector.</p>
+                </div>
+                <button type="button" onclick="closeModal('instructions-modal')"
+                    class="w-full btn-chunky bg-blue text-on-blue py-3 rounded-xl text-base mt-2">
+                    Got it!
+                </button>
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

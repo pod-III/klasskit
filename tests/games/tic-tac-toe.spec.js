@@ -7,7 +7,7 @@ test.describe('Tic-Tac-Toe (tic-tac-toe)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/games/tic-tac-toe/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/tictactoe/index.html', { waitUntil: 'domcontentloaded' });
 
     await assertModernGameChrome(page, expect, {
       themeBtn: 'button[onclick="toggleTheme()"]',

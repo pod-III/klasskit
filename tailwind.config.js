@@ -14,7 +14,7 @@ module.exports = {
     './components/**/*.js',
     './js/hub/**/*.js',
     './apps/**/*.{html,js}',
-    '!./apps/games/dnd/pages/character/reserve/**',
+    '!./apps/games/dnd-hub/pages/character/reserve/**',
     '!./apps/workshop/image-workshop/pages/**',
     '!./apps/workshop/text-workshop/pages/**',
   ],

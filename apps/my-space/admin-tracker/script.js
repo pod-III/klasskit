@@ -1251,7 +1251,7 @@ function bindDelegatedEvents() {
 document.addEventListener('DOMContentLoaded', async () => {
   MySpaceShell.init({
     appId: 'admin-tracker',
-    title: 'Admin Tracker',
+    title: 'My Admin',
     subtitle: 'Syllabus & Lesson Readiness',
     icon: 'clipboard-check',
     accent: 'blue',

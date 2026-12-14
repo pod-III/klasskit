@@ -7,7 +7,7 @@ test.describe('Hot Seat (hot-seat)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/games/hot-seat/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/hotseat/index.html', { waitUntil: 'domcontentloaded' });
 
     await assertModernGameChrome(page, expect, {
       themeBtn: '#theme-btn',

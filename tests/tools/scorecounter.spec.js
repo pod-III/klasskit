@@ -7,7 +7,7 @@ test.describe('Scoreboard (scorecounter)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/tools/scorecounter/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/scoreboard/index.html', { waitUntil: 'domcontentloaded' });
 
     await page.click('#themeBtn');
     await expect(page.locator('html')).toHaveClass(/dark/);

@@ -7,7 +7,7 @@ test.describe('Task Assigner (task-assigner)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/tools/task-assigner/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/taskassigner/index.html', { waitUntil: 'domcontentloaded' });
 
     await page.click('#theme-toggle');
     await expect(page.locator('html')).toHaveClass(/dark/);

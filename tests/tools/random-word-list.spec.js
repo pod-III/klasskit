@@ -7,7 +7,7 @@ test.describe('Word List (random-word-list)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/tools/random-word-list/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/wordlist/index.html', { waitUntil: 'domcontentloaded' });
 
     await page.click('#themeToggleBtn');
     await expect(page.locator('html')).toHaveClass(/dark/);

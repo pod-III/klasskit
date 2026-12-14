@@ -7,7 +7,7 @@ test.describe('Memory Block (memory-block)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/games/memory-block/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/simon-memory/index.html', { waitUntil: 'domcontentloaded' });
 
     // Immediately visible arcade board (no blocking modal)
     await expect(page.locator('#pad-grid')).toBeVisible();

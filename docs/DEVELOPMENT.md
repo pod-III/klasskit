@@ -4,9 +4,9 @@ Single source of truth for engineering rules, app boilerplate, catalog schema, a
 
 ## 1. Non-Negotiable Engineering Rules & CI Checks
 Every push/PR to `main` runs `.github/workflows/playwright.yml`, which enforces:
-1. **Auth Guard Required on Every App HTML**: Every `.html` page inside `apps/` must reference `requireAuth`, `requirePro`, or `requireAdmin` in HTML or an included JS file. Checked by `python3 scratch/check_guards.py` (only `apps/games/dnd/pages/character/reserve/index.html` is exempted).
+1. **Auth Guard Required on Every App HTML**: Every `.html` page inside `apps/` must reference `requireAuth`, `requirePro`, or `requireAdmin` in HTML or an included JS file. Checked by `python3 scratch/check_guards.py` (only `apps/games/dnd-hub/pages/character/reserve/index.html` is exempted).
 2. **Precompiled Tailwind CSS Only**: Never add `cdn.tailwindcss.com`. Always link `css/tailwind.generated.css` and run `npm run css:build` after adding or changing Tailwind classes. CI fails if `git diff --exit-code css/tailwind.generated.css` is dirty.
-3. **JS Syntax Check**: CI runs `node --check` on `js/hub/*.js`, `admin/js/*.js`, `components/*.js`, `apps/games/quiz-block/script.js`, and `tests/*.spec.js`.
+3. **JS Syntax Check**: CI runs `node --check` on `js/hub/*.js`, `admin/js/*.js`, `components/*.js`, `apps/games/quizblock/script.js`, and `tests/*.spec.js`.
 4. **Soft Brutalism & Theme Token Discipline**: Use semantic tokens (`bg-canvas`, `bg-card`, `bg-surface-muted`, `text-ink`, `text-ink-muted`, `border-line`, `border-line-muted`, `.btn-chunky`, `Fredoka`/`Nunito`, Lucide icons) so all **10 themes** and **Light/Dark modes** render cleanly without hardcoded slate assumptions.
 5. **Storage & Payload Rules**:
    - Store structured user inputs/configs in `localStorage` (prefer `window.KlassKitSets` for saveable multi-set apps).

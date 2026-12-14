@@ -7,7 +7,7 @@ test.describe('Fix-Em (fix-em)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/games/fix-em/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/fixem/index.html', { waitUntil: 'domcontentloaded' });
 
     await page.click('button[onclick*="toggleTheme"]');
     await expect(page.locator('html')).toHaveClass(/dark/);

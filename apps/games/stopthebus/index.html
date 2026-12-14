@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stop the Bus — Free ESL Classroom Game | KlassKit</title>
+    <meta name="description" content="A digital take on the classic category race for vocabulary mastery. Free, ad-free ESL classroom game for teachers — projector-ready with no login.">
+    <link rel="canonical" href="https://klasskit.fun/apps/games/stopthebus/index.html">
+    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
+    <script src="../../../js/theme-init.js" data-theme-key="theme_stop-the-bus"></script>
+
+    <!-- Core Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=4" />
+    <link rel="stylesheet" href="../../../css/base.css?v=4" />
+    <link rel="stylesheet" href="../../../css/components.css?v=4" />
+    <link rel="stylesheet" href="./style.css?v=4" />
+
+    <!-- Deferred Runtime Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="./script.js?v=4"></script>
+    <script defer src="/js/analytics.js"></script>
+</head>
+
+<body class="min-h-screen w-screen overflow-x-hidden font-body text-ink flex flex-col">
+
+    <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
+    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
+        <div class="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                    <i data-lucide="bus" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none text-ink truncate">
+                            Stop the Bus
+                        </h1>
+                        <span id="roundBadge" class="sticker bg-blue text-on-blue px-2.5 py-0.5 rounded-lg text-[11px] uppercase">Round 1</span>
+                    </div>
+                    <p id="game-status" class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted truncate mt-0.5">
+                        High-Speed Vocabulary Race
+                    </p>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <button type="button" id="setupBtn" onclick="Game.openSetup()" title="Categories, Sets &amp; Letter Filter"
+                    class="btn-chunky bg-blue text-on-blue rounded-xl px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Setup</span>
+                </button>
+
+                <button type="button" id="sfxToggleBtn" onclick="Game.toggleSfx()" aria-label="Toggle sound effects" title="Toggle Sound Effects"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="sfxIconSlot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i></span>
+                </button>
+
+                <button type="button" id="fullscreenBtn" onclick="Game.toggleFullscreen()" aria-label="Toggle fullscreen stage" title="Fullscreen Stage (F)"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="fullscreenIconSlot" class="inline-flex items-center justify-center"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
+                </button>
+
+                <button type="button" id="resetBtn" onclick="Game.resetGame()" title="Reset Letter History &amp; Scores"
+                    class="btn-chunky bg-pink text-on-pink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Reset</span>
+                </button>
+
+                <button type="button" id="themeToggleBtn" onclick="Game.toggleTheme()" aria-label="Toggle Dark Mode" title="Toggle Dark Mode"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="themeToggleIconSlot" class="inline-flex items-center justify-center"><i data-lucide="moon" class="w-4 h-4"></i></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN STAGE -->
+    <main id="stageMain" class="flex-1 w-full max-w-7xl mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- LEFT COLUMN: Letter Tumbler & Countdown -->
+        <section class="lg:col-span-4 flex flex-col gap-5">
+
+            <!-- Letter Tumbler Card -->
+            <div id="tumblerCard" class="glass-surface p-5 sm:p-6 flex flex-col items-center relative overflow-hidden">
+                <div class="w-full flex items-center justify-between gap-2 mb-3">
+                    <span class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted">Current Letter</span>
+                    <span id="lettersLeftBadge" class="px-2.5 py-0.5 rounded-full bg-surface-muted border-2 border-line-muted font-heading font-bold text-[11px] uppercase text-ink">
+                        23 left
+                    </span>
+                </div>
+
+                <div class="py-2">
+                    <div id="letter-container"
+                        class="w-44 h-44 sm:w-48 sm:h-48 bg-canvas border-[6px] border-line rounded-full flex items-center justify-center shadow-inner-hard transition-all duration-200">
+                        <span id="letter-char"
+                            class="font-heading text-[7rem] sm:text-[8rem] font-bold text-ink leading-none pb-3 select-none">?</span>
+                    </div>
+                </div>
+
+                <div class="w-full grid grid-cols-1 gap-2.5 mt-4">
+                    <button type="button" id="spin-btn" onclick="Game.spin()"
+                        class="w-full btn-chunky bg-green text-on-green font-heading font-bold text-2xl py-3.5 rounded-2xl flex items-center justify-center gap-2">
+                        <i data-lucide="shuffle" class="w-6 h-6"></i>
+                        <span id="spinBtnLabel">SPIN LETTER</span>
+                    </button>
+
+                    <button type="button" id="stopBusBtn" onclick="Game.triggerStopTheBus()"
+                        class="w-full btn-chunky bg-pink text-on-pink font-heading font-bold text-xl py-3 rounded-2xl flex items-center justify-center gap-2">
+                        <i data-lucide="siren" class="w-5 h-5"></i>
+                        <span>STOP THE BUS!</span>
+                    </button>
+                </div>
+
+                <div class="w-full mt-5 bg-surface-muted rounded-2xl border-2 border-line p-3">
+                    <div class="flex items-center justify-between text-[11px] font-heading font-bold text-ink-muted uppercase mb-2">
+                        <span>Used Letters</span>
+                        <span class="text-[10px] opacity-80">Tap letter to restore</span>
+                    </div>
+                    <div id="history-container" class="flex flex-wrap gap-1.5 justify-center min-h-[32px]">
+                        <span class="text-xs text-ink-muted italic py-1">No letters used yet</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Countdown Timer Card -->
+            <div id="timerCard" class="glass-surface p-5 sm:p-6 flex flex-col gap-3.5">
+                <div class="flex justify-between items-center">
+                    <span class="font-heading text-xl font-bold text-ink flex items-center gap-2">
+                        <i data-lucide="clock" class="w-5 h-5 text-blue"></i>
+                        <span>Timer</span>
+                    </span>
+                    <span id="timer-display" class="font-mono text-3xl font-bold text-ink">00:00</span>
+                </div>
+
+                <div id="timerBarWrap" class="w-full bg-canvas h-7 rounded-full border-3 border-line overflow-hidden relative shadow-inner-hard">
+                    <div id="timer-bar" class="bg-blue h-full w-full origin-left"></div>
+                </div>
+
+                <div class="grid grid-cols-5 gap-1.5">
+                    <button type="button" onclick="Game.startCustomTimer()" title="Start Custom Timer"
+                        class="btn-chunky bg-green text-on-green rounded-xl py-2.5 flex items-center justify-center">
+                        <i data-lucide="play" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" onclick="Game.startTimer(30)"
+                        class="btn-chunky bg-card text-ink rounded-xl py-2.5 text-xs font-bold">30s</button>
+                    <button type="button" onclick="Game.startTimer(60)"
+                        class="btn-chunky bg-card text-ink rounded-xl py-2.5 text-xs font-bold">60s</button>
+                    <button type="button" onclick="Game.startTimer(90)"
+                        class="btn-chunky bg-card text-ink rounded-xl py-2.5 text-xs font-bold">90s</button>
+                    <button type="button" onclick="Game.stopTimer()" title="Stop Timer"
+                        class="btn-chunky bg-pink text-on-pink rounded-xl py-2.5 flex items-center justify-center">
+                        <i data-lucide="square" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN: Categories Board & Flexible Team Scoreboard -->
+        <section class="lg:col-span-8 flex flex-col gap-5">
+
+            <!-- Categories Board -->
+            <div class="glass-surface p-5 sm:p-7 flex flex-col gap-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-heading text-2xl font-bold text-ink flex items-center gap-2.5">
+                        <span class="bg-pink text-on-pink p-2 rounded-xl border-2 border-line shadow-hard-xs inline-flex">
+                            <i data-lucide="list" class="w-5 h-5"></i>
+                        </span>
+                        <span>Categories</span>
+                    </h2>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Tap a category card to check it off during review</span>
+                </div>
+
+                <div id="categories-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+            </div>
+
+            <!-- Team Scoreboard -->
+            <div class="glass-surface p-4 sm:p-5 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="trophy" class="w-5 h-5 text-orange"></i>
+                        <h2 class="font-heading text-lg font-bold uppercase text-ink">Team Scoreboard</h2>
+                    </div>
+                    <button type="button" id="openScoringBtn" onclick="Game.openRoundScorer()"
+                        class="btn-chunky bg-orange text-on-orange rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
+                        <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                        <span>Round Scorer</span>
+                    </button>
+                </div>
+
+                <div id="scoreboard-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- SETUP, SETS & ALPHABET FILTER MODAL -->
+    <div id="modal-setup" class="modal-overlay" onclick="if (event.target === this) Game.closeSetup()">
+        <div class="modal-card glass-surface w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden">
+            <div class="p-4 sm:p-5 border-b-3 border-line bg-surface-muted/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-blue text-on-blue border-2 border-line flex items-center justify-center shrink-0">
+                        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="font-heading text-xl sm:text-2xl font-bold uppercase text-ink">Category Packs &amp; Letter Filter</h2>
+                        <p class="text-xs font-bold text-ink-muted truncate">Save custom category sets, bulk import, or filter A–Z letters</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" id="bulkImportBtn" onclick="Game.openBulkImport()"
+                        class="btn-chunky bg-orange text-on-orange rounded-xl px-3 py-2 text-xs flex items-center gap-1.5">
+                        <i data-lucide="file-up" class="w-4 h-4"></i>
+                        <span>Bulk Import</span>
+                    </button>
+                    <button type="button" onclick="Game.closeSetup()" aria-label="Close setup modal"
+                        class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="setup-workspace flex-1 min-h-0">
+                <aside class="setup-library min-h-0">
+                    <div id="sets-library-slot" class="h-full min-h-0"></div>
+                </aside>
+
+                <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
+                    <!-- Quick Category Packs -->
+                    <div class="space-y-2">
+                        <span class="text-[11px] font-heading font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange"></i>
+                            Quick ELT Packs
+                        </span>
+                        <div id="presetChips" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+
+                    <!-- Categories Textarea -->
+                    <div class="space-y-2">
+                        <label for="setup-cats" class="block font-heading font-bold text-sm uppercase tracking-wider text-ink">
+                            Categories <span class="text-xs font-body font-bold text-ink-muted lowercase">(one per line)</span>
+                        </label>
+                        <textarea id="setup-cats" rows="6"
+                            class="w-full border-3 border-line rounded-2xl p-3.5 font-body font-bold text-base bg-canvas text-ink focus:outline-none focus:border-blue resize-y"
+                            placeholder="Boy's Name&#10;Girl's Name&#10;Animal&#10;Food / Drink"></textarea>
+                    </div>
+
+                    <!-- Interactive A–Z Letter Filter -->
+                    <div class="space-y-2.5 p-4 rounded-2xl border-2 border-line-muted bg-canvas/70">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink flex items-center gap-1.5">
+                                <i data-lucide="filter" class="w-3.5 h-3.5 text-pink"></i>
+                                Allowed Letters (<span id="allowedCountLabel">23</span> / 26)
+                            </span>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="Game.applyLetterPreset('all')" class="preset-chip-btn">All A–Z</button>
+                                <button type="button" onclick="Game.applyLetterPreset('esl')" class="preset-chip-btn">ESL Friendly</button>
+                                <button type="button" onclick="Game.applyLetterPreset('kids')" class="preset-chip-btn">Kids Mode</button>
+                            </div>
+                        </div>
+                        <div id="alphabetFilterGrid" class="alpha-filter-grid"></div>
+                    </div>
+
+                    <!-- Game Options (moved from live board) -->
+                    <div class="space-y-3 p-4 rounded-2xl border-2 border-line-muted bg-canvas/70">
+                        <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink flex items-center gap-1.5">
+                            <i data-lucide="sliders" class="w-3.5 h-3.5 text-blue"></i>
+                            Game Options
+                        </span>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                            <div class="space-y-1">
+                                <div class="flex justify-between items-center text-[11px] font-bold uppercase text-ink-muted">
+                                    <span>Custom Timer</span>
+                                    <span id="custom-timer-val" class="text-blue-ink font-mono font-bold">60s</span>
+                                </div>
+                                <input type="range" id="custom-timer-slider" min="5" max="300" step="5" value="60"
+                                    class="w-full appearance-none bg-transparent cursor-pointer"
+                                    oninput="Game.updateSliderDisplay(this.value)" />
+                            </div>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label class="inline-flex items-center gap-2 text-xs font-bold text-ink cursor-pointer select-none">
+                                    <input type="checkbox" id="autoStartTimerToggle" class="w-4 h-4 rounded accent-blue cursor-pointer" onchange="Game.toggleAutoStartTimer()" />
+                                    <span>Auto-start timer</span>
+                                </label>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" id="removeTeamBtn" onclick="Game.removeTeam()" title="Remove last team (min 2)" aria-label="Remove team"
+                                        class="btn-chunky bg-card text-ink rounded-xl w-8 h-8 p-0 text-xs">
+                                        <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button type="button" id="addTeamBtn" onclick="Game.addTeam()" title="Add team (max 6)" aria-label="Add team"
+                                        class="btn-chunky bg-blue text-on-blue rounded-xl px-2.5 h-8 text-xs flex items-center gap-1">
+                                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                        <span>Team</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-5 border-t-3 border-line bg-surface-muted/80 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+                <button type="button" onclick="Game.closeSetup()"
+                    class="btn-chunky bg-card text-ink rounded-xl px-5 py-2.5 text-sm">
+                    Cancel
+                </button>
+                <button type="button" id="saveSetupBtn" onclick="Game.saveSetup()"
+                    class="btn-chunky bg-green text-on-green rounded-xl px-6 py-2.5 text-sm flex items-center gap-1.5">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span>Save &amp; Apply</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- QUICK ROUND SCORER MODAL -->
+    <div id="roundScorerModal" class="modal-overlay" onclick="if (event.target === this) Game.closeRoundScorer()">
+        <div class="modal-card glass-surface w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
+            <div class="p-4 sm:p-5 border-b-3 border-line bg-pink/15 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-pink text-on-pink border-2 border-line shadow-hard-xs flex items-center justify-center font-heading font-bold text-2xl" id="scorerLetterBadge">
+                        ?
+                    </div>
+                    <div>
+                        <h2 class="font-heading text-xl sm:text-2xl font-bold uppercase text-ink">Stop the Bus! — Round Scorer</h2>
+                        <p class="text-xs font-bold text-ink-muted">Award +10 unique words, +5 shared words, or +15 Bus Bonus</p>
+                    </div>
+                </div>
+                <button type="button" onclick="Game.closeRoundScorer()" aria-label="Close round scorer"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div id="roundScorerList" class="p-4 sm:p-5 space-y-2.5 overflow-y-auto flex-1 min-h-0"></div>
+
+            <div class="p-4 border-t-3 border-line bg-surface-muted/80 flex items-center justify-end gap-2.5">
+                <button type="button" onclick="Game.closeRoundScorer()"
+                    class="btn-chunky bg-green text-on-green rounded-xl px-6 py-2.5 text-sm flex items-center gap-1.5">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    <span>Done / Next Spin</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FLOATING TOAST -->
+    <div id="toastBanner" role="status" aria-live="polite"
+        class="glass-surface bg-card text-ink px-4 py-2.5 rounded-xl flex items-center gap-2 text-xs sm:text-sm font-heading font-bold uppercase tracking-wide shadow-hard-md">
+        <span id="toastIconSlot" class="inline-flex items-center justify-center shrink-0"><i data-lucide="info" class="w-4 h-4 text-blue"></i></span>
+        <span id="toastText">Notification</span>
+    </div>
+
+</body>
+
+</html>

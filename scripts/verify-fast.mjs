@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-const EXEMPT_GUARDS = new Set(['apps/games/dnd/pages/character/reserve/index.html']);
+const EXEMPT_GUARDS = new Set(['apps/games/dnd-hub/pages/character/reserve/index.html']);
 
 function listFiles(dir, ext) {
   const full = path.join(root, dir);
@@ -21,8 +21,8 @@ const jsTargets = [
   ...listFiles('components', '.js'),
   ...listFiles('tests', '.spec.js'),
   ...listFiles('scripts', '.mjs'),
-  ...(fs.existsSync(path.join(root, 'apps/games/quiz-block/script.js'))
-    ? ['apps/games/quiz-block/script.js']
+  ...(fs.existsSync(path.join(root, 'apps/games/quizblock/script.js'))
+    ? ['apps/games/quizblock/script.js']
     : []),
 ];
 

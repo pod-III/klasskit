@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clock — Free Classroom Teaching Tool | KlassKit</title>
+    <meta name="description" content="Keep your lessons on track with a multi-functional clock and timer suite. Free classroom tool for teachers — ad-free, offline-friendly, no login.">
+    <link rel="canonical" href="https://klasskit.fun/apps/tools/clockcalendar/index.html">
+    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+    <!-- Early Synchronous Theme & Hub Color-Theme Sync -->
+    <script>
+        (function () {
+            function readStored(key) {
+                try {
+                    var raw = localStorage.getItem(key);
+                    if (raw == null) return null;
+                    try { return JSON.parse(raw); } catch (e) { return raw; }
+                } catch (e) { return null; }
+            }
+            function syncTheme(changedKey) {
+                var isDark;
+                if (changedKey === 'theme_hub') {
+                    var hubVal = readStored('theme_hub');
+                    isDark = hubVal ? hubVal === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                } else {
+                    var toolTheme = readStored('theme_clock') || readStored('klasskit-theme');
+                    var hubTheme = readStored('theme_hub');
+                    isDark = toolTheme
+                        ? toolTheme === 'dark'
+                        : hubTheme
+                            ? hubTheme === 'dark'
+                            : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                }
+                document.documentElement.classList.toggle('dark', isDark);
+
+                var colorTheme = readStored('klasskit_colorTheme');
+                if (colorTheme && colorTheme !== 'classic') {
+                    document.documentElement.setAttribute('data-theme', colorTheme);
+                } else {
+                    document.documentElement.removeAttribute('data-theme');
+                }
+            }
+            syncTheme();
+            window.addEventListener('storage', function (e) {
+                if (
+                    e.key === 'theme_hub' ||
+                    e.key === 'theme_clock' ||
+                    e.key === 'klasskit-theme' ||
+                    e.key === 'klasskit_colorTheme'
+                ) {
+                    syncTheme(e.key);
+                }
+            });
+        })();
+    </script>
+
+    <!-- Supabase Auth -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script src="/supabase.js"></script>
+
+    <!-- Icons & Google Fonts -->
+    <script src="https://unpkg.com/lucide@1.16.0"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+    <!-- Global Base, Tailwind & Local Styles -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=3" />
+    <link rel="stylesheet" href="../../../css/base.css?v=3" />
+    <link rel="stylesheet" href="../../../css/components.css?v=3" />
+    <link rel="stylesheet" href="./style.css?v=4">
+    <script defer src="/js/analytics.js"></script>
+</head>
+
+<body class="h-screen w-screen overflow-hidden flex flex-row font-body relative select-none">
+
+    <!-- Subtle Floating Background Icons -->
+    <div id="bg-floating-icons" class="absolute inset-0 overflow-hidden pointer-events-none z-0">
+        <i data-lucide="sparkles" class="bg-float-icon w-28 h-28 top-[8%] left-[12%]"></i>
+        <i data-lucide="book-open" class="bg-float-icon w-36 h-36 top-[65%] left-[4%]"></i>
+        <i data-lucide="clock" class="bg-float-icon w-36 h-36 top-[16%] right-[8%]"></i>
+        <i data-lucide="hourglass" class="bg-float-icon w-24 h-24 top-[72%] right-[16%]"></i>
+    </div>
+
+    <!-- Floating Exit Focus Stage Pill -->
+    <button id="focus-exit-btn" onclick="toggleFocusStage()"
+        class="btn-chunky px-3.5 py-2 rounded-xl bg-white/95 dark:bg-slate-800/95 text-dark dark:text-white text-xs gap-2"
+        title="Exit Fullscreen (Esc)">
+        <i data-lucide="minimize-2" class="w-4 h-4 text-blue"></i>
+        <span>Exit Fullscreen</span>
+        <span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px]">ESC</span>
+    </button>
+
+    <!-- SIDEBAR -->
+    <aside id="app-sidebar"
+        class="app-sidebar h-full border-r-[3px] border-[#1e293b] dark:border-slate-700 bg-white/95 dark:bg-[#0f172a]/95 backdrop-blur-md flex flex-col z-50 flex-shrink-0 absolute md:relative -translate-x-full md:translate-x-0 shadow-xl md:shadow-none">
+
+        <!-- Sidebar Header -->
+        <div class="sidebar-header p-4 border-b-[3px] border-[#1e293b] dark:border-slate-700 flex items-center gap-3 bg-white dark:bg-slate-900 relative z-10">
+            <button onclick="toggleSidebar()"
+                class="sidebar-logo-icon flex-none cursor-pointer hidden md:flex items-center justify-center p-0.5 rounded-xl"
+                title="Collapse / Expand Sidebar">
+                <div class="w-11 h-11 bg-blue text-white rounded-xl border-[2.5px] border-[#1e293b] dark:border-slate-400 flex items-center justify-center shadow-[3px_3px_0px_0px_#1e293b] dark:shadow-[3px_3px_0px_0px_#000] flex-shrink-0 -rotate-3 hover:rotate-0 transition-transform">
+                    <i data-lucide="clock" class="w-6 h-6"></i>
+                </div>
+            </button>
+            <div class="sidebar-logo-icon flex-none md:hidden">
+                <div class="w-11 h-11 bg-blue text-white rounded-xl border-[2.5px] border-[#1e293b] dark:border-slate-400 flex items-center justify-center shadow-[3px_3px_0px_0px_#1e293b] flex-shrink-0 -rotate-3">
+                    <i data-lucide="clock" class="w-6 h-6"></i>
+                </div>
+            </div>
+            <div class="sidebar-logo-text flex-1 min-w-0">
+                <h1 class="font-heading font-bold text-2xl tracking-tight text-dark dark:text-white leading-none uppercase truncate">Clock</h1>
+                <div class="text-[0.65rem] font-heading font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500 mt-0.5">KlassKit</div>
+            </div>
+            <button onclick="toggleSidebar()" class="md:hidden p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors" title="Close Menu">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Simple | Pro Mode Toggle Pill (Inspired by Team Picker) -->
+        <div id="ui-mode-bar" class="sidebar-mode-pill px-3 pt-3 pb-1">
+            <div class="flex items-center gap-1 p-1 rounded-xl border-2 border-[#1e293b] dark:border-slate-600 bg-slate-100 dark:bg-slate-800">
+                <button type="button" id="btn-uimode-simple" onclick="setUiMode('simple')"
+                    class="ui-mode-btn active flex-1 py-2 rounded-lg text-xs uppercase">Simple</button>
+                <button type="button" id="btn-uimode-pro" onclick="setUiMode('pro')"
+                    class="ui-mode-btn flex-1 py-2 rounded-lg text-xs uppercase">Pro</button>
+            </div>
+        </div>
+
+        <!-- Navigation Items -->
+        <nav class="sidebar-nav flex-1 py-3 px-3 space-y-1.5 overflow-y-auto custom-scrollbar">
+            <button onclick="switchTool('clock')" id="nav-clock" title="Clock (1)"
+                class="nav-item active w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-2 border-transparent font-heading font-bold text-base">
+                <i data-lucide="clock" class="w-5 h-5 flex-shrink-0 icon-base"></i>
+                <span class="sidebar-text flex-1 text-left">Clock</span>
+                <span id="nav-badge-clock" class="nav-badge px-1.5 py-0.5 rounded-md text-[10px] bg-orange text-white font-heading">TEACH</span>
+            </button>
+
+            <button onclick="switchTool('stopwatch')" id="nav-stopwatch" title="Stopwatch (2)"
+                class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-2 border-transparent font-heading font-bold text-base">
+                <i data-lucide="timer" class="w-5 h-5 flex-shrink-0 icon-base"></i>
+                <span class="sidebar-text flex-1 text-left">Stopwatch</span>
+                <span id="nav-badge-stopwatch" class="nav-badge px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-blue text-white">00:00</span>
+            </button>
+
+            <button onclick="switchTool('timer')" id="nav-timer" title="Timer (3)"
+                class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-2 border-transparent font-heading font-bold text-base">
+                <i data-lucide="hourglass" class="w-5 h-5 flex-shrink-0 icon-base"></i>
+                <span class="sidebar-text flex-1 text-left">Timer</span>
+                <span id="nav-badge-timer" class="nav-badge px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-green text-white">05:00</span>
+            </button>
+
+            <button onclick="switchTool('alarm')" id="nav-alarm" title="Alarm (4)"
+                class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-2 border-transparent font-heading font-bold text-base">
+                <i data-lucide="bell" class="w-5 h-5 flex-shrink-0 icon-base"></i>
+                <span class="sidebar-text flex-1 text-left">Alarm</span>
+                <span id="nav-badge-alarm" class="nav-badge px-1.5 py-0.5 rounded-md text-[10px] font-heading bg-pink text-white">0</span>
+            </button>
+
+            <button onclick="switchTool('countdown')" id="nav-countdown" title="Countdown (5)"
+                class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-2 border-transparent font-heading font-bold text-base">
+                <i data-lucide="timer-reset" class="w-5 h-5 flex-shrink-0 icon-base"></i>
+                <span class="sidebar-text flex-1 text-left">Countdown</span>
+                <span id="nav-badge-countdown" class="nav-badge px-1.5 py-0.5 rounded-md text-[10px] font-heading bg-blue text-white">ON</span>
+            </button>
+
+            <button onclick="switchTool('calendar')" id="nav-calendar" title="Calendar (6)"
+                class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-2 border-transparent font-heading font-bold text-base">
+                <i data-lucide="calendar" class="w-5 h-5 flex-shrink-0 icon-base"></i>
+                <span class="sidebar-text flex-1 text-left">Calendar</span>
+                <span id="nav-badge-calendar" class="nav-badge px-1.5 py-0.5 rounded-md text-[10px] font-heading bg-pink text-white">0</span>
+            </button>
+        </nav>
+
+        <!-- Sidebar Footer -->
+        <div class="sidebar-footer p-3 border-t-[3px] border-[#1e293b] dark:border-slate-700 bg-slate-50 dark:bg-slate-900 flex flex-col gap-2 items-center">
+            <div class="sidebar-footer-actions flex items-center justify-center gap-2 w-full">
+                <button onclick="toggleDarkMode()" id="btn-theme-toggle"
+                    class="btn-chunky w-11 h-11 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white"
+                    title="Toggle Light / Dark Theme">
+                    <i data-lucide="moon" class="w-5 h-5 text-dark dark:hidden"></i>
+                    <i data-lucide="sun" class="w-5 h-5 text-yellow-400 hidden dark:block"></i>
+                </button>
+                <button onclick="toggleAudioMute()" id="btn-mute-toggle"
+                    class="btn-chunky w-11 h-11 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white"
+                    title="Mute / Unmute Sounds (M)">
+                    <i data-lucide="volume-2" class="w-5 h-5 text-blue"></i>
+                </button>
+                <button onclick="openShortcutsModal()" id="btn-shortcuts"
+                    class="btn-chunky w-11 h-11 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white"
+                    title="Keyboard Shortcuts (?)">
+                    <i data-lucide="keyboard" class="w-5 h-5 text-slate-500 dark:text-slate-300"></i>
+                </button>
+            </div>
+            <div class="text-[9px] font-heading font-bold text-slate-400 uppercase tracking-widest text-center sidebar-label">
+                KLASSKIT TIME TOOLS
+            </div>
+        </div>
+    </aside>
+
+    <!-- MOBILE HEADER -->
+    <header id="mobile-header"
+        class="md:hidden fixed top-0 left-0 right-0 h-14 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b-[3px] border-[#1e293b] dark:border-slate-700 z-40 flex items-center px-3 justify-between">
+        <div class="flex items-center gap-2.5">
+            <button onclick="toggleSidebar()" class="btn-chunky w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-dark dark:text-white" title="Open Menu">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <h1 id="mobile-tool-title" class="font-heading font-bold text-lg tracking-tight text-dark dark:text-white uppercase leading-none">Clock</h1>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="toggleUiMode()" id="btn-uimode-mobile"
+                class="btn-chunky px-2.5 h-9 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white text-[11px]"
+                title="Switch Simple / Pro Mode">SIMPLE</button>
+            <button onclick="toggleAudioMute()" id="btn-mute-mobile"
+                class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" title="Mute / Unmute">
+                <i data-lucide="volume-2" class="w-4 h-4 text-blue"></i>
+            </button>
+            <button onclick="toggleDarkMode()"
+                class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" title="Toggle Theme">
+                <i data-lucide="moon" class="w-4 h-4 text-dark dark:hidden"></i>
+                <i data-lucide="sun" class="w-4 h-4 text-yellow-400 hidden dark:block"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- SIDEBAR OVERLAY (Mobile only) -->
+    <div id="sidebar-overlay" onclick="toggleSidebar()"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[45] hidden md:hidden transition-opacity duration-300 opacity-0">
+    </div>
+
+    <!-- MAIN CONTENT AREA (Chromebook 1366x768 Optimized) -->
+    <main id="main-content-area"
+        class="flex-1 h-full relative overflow-y-auto custom-scrollbar flex flex-col items-center justify-center p-3 sm:p-5 md:p-6 pt-16 md:pt-5 transition-colors duration-300">
+
+        <!-- ========================================================
+             1. CLOCK SECTION
+             ======================================================== -->
+        <section id="tool-clock" class="tool-section active w-full max-w-5xl flex-col items-center animate-pop-in">
+            <div class="tool-card w-full p-5 sm:p-8 md:p-10 flex flex-col items-center text-center relative overflow-hidden">
+                <!-- Soft Glow Accents -->
+                <div class="absolute -top-14 -right-14 w-48 h-48 bg-blue/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-14 -left-14 w-48 h-48 bg-pink/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                <!-- Top Control Bar -->
+                <div id="clock-controls-top"
+                    class="focus-hide w-full flex flex-wrap items-center justify-between gap-2.5 pb-4 mb-4 border-b-2 border-[#1e293b]/15 dark:border-slate-700/70 z-20">
+                    <div class="pro-only flex items-center gap-2">
+                        <span id="clock-mode-badge"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border-2 border-[#1e293b] dark:border-slate-600 bg-green/15 text-green font-heading font-bold text-xs uppercase tracking-wider">
+                            <i data-lucide="radio" class="w-4 h-4"></i>
+                            <span>LIVE CLOCK</span>
+                        </span>
+                    </div>
+                    <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+                        <button onclick="clockToggleFormat()" id="clock-btn-format"
+                            class="btn-chunky text-xs sm:text-sm px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white"
+                            title="Toggle 12H / 24H Format (F)">12H</button>
+                        <button onclick="clockToggleView()" id="clock-btn-view"
+                            class="btn-chunky text-xs sm:text-sm px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white"
+                            title="Switch Digital / Analog (V)">ANALOG</button>
+                        <button onclick="clockCycleWords()" id="clock-btn-words"
+                            class="pro-only btn-chunky text-xs sm:text-sm px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white gap-1.5"
+                            title="Spoken English Time Readout (W)">
+                            <i data-lucide="message-square-quote" class="w-4 h-4 text-pink"></i>
+                            <span>WORDS: OFF</span>
+                        </button>
+                        <button onclick="clockToggleSeconds()" id="clock-btn-seconds"
+                            class="pro-only btn-chunky text-xs sm:text-sm px-3.5 py-2 rounded-xl bg-blue text-white"
+                            title="Show / Hide Seconds">SEC: ON</button>
+                        <button onclick="clockToggleWorldPanel()" id="clock-btn-world"
+                            class="pro-only btn-chunky text-xs sm:text-sm px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white gap-1.5"
+                            title="Toggle World Clocks">
+                            <i data-lucide="globe" class="w-4 h-4 text-blue"></i>
+                            <span>WORLD</span>
+                        </button>
+                        <button onclick="clockToggleZen()" id="clock-btn-zen"
+                            class="btn-chunky w-10 h-10 rounded-xl bg-green text-white"
+                            title="Fullscreen Focus Stage (Z)">
+                            <i data-lucide="maximize-2" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- DIGITAL CLOCK PANE -->
+                <div id="clock-digital" class="clock-pane active flex-col items-center w-full py-2 sm:py-4">
+                    <div class="bg-blue text-white font-heading font-bold px-6 py-2 rounded-full border-2 border-[#1e293b] shadow-[3px_3px_0px_0px_#1e293b] dark:shadow-[3px_3px_0px_0px_#000] mb-5 z-10 text-sm sm:text-base tracking-wider uppercase">
+                        <span id="clock-date">LOADING...</span>
+                    </div>
+
+                    <div class="inset-surface rounded-2xl sm:rounded-[2rem] border-[3px] border-[#1e293b] dark:border-slate-600 p-6 sm:p-10 md:p-12 w-full flex items-center justify-center relative max-w-4xl">
+                        <div class="relative z-10 py-2">
+                            <div id="clock-time"
+                                class="font-mono text-6xl sm:text-8xl md:text-9xl leading-none font-bold tracking-tight text-dark dark:text-white drop-shadow-sm">
+                                00:00
+                            </div>
+                        </div>
+
+                        <div id="clock-sec-wrap"
+                            class="absolute top-3 sm:top-4 right-3 sm:right-5 bg-pink text-white font-mono text-lg sm:text-2xl md:text-3xl font-bold px-3 sm:px-4 py-1 sm:py-2 rounded-xl border-2 border-[#1e293b] shadow-[2px_2px_0px_0px_#1e293b] rotate-6">
+                            <span id="clock-sec-dig">00</span>
+                        </div>
+
+                        <div id="clock-ampm"
+                            class="absolute bottom-3 sm:bottom-4 right-3 sm:right-5 bg-orange text-white font-heading font-bold text-sm sm:text-xl md:text-2xl px-3 sm:px-4 py-1 sm:py-2 rounded-xl border-2 border-[#1e293b] shadow-[2px_2px_0px_0px_#1e293b] -rotate-3">
+                            PM
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ANALOG CLOCK PANE (Includes Interactive Teaching Clock) -->
+                <div id="clock-analog" class="clock-pane flex-col items-center justify-center w-full py-2 gap-4">
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-6 w-full">
+                        <div class="p-3.5 rounded-full border-[3px] border-[#1e293b] dark:border-slate-600 bg-slate-50 dark:bg-slate-800/80 shadow-[4px_4px_0px_0px_#1e293b] dark:shadow-[4px_4px_0px_0px_#000]">
+                            <div id="clock-analog-face" class="relative rounded-full border-4 border-[#1e293b] dark:border-slate-500 bg-white dark:bg-slate-900 flex items-center justify-center">
+                                <svg viewBox="0 0 200 200" class="w-full h-full">
+                                    <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4" class="text-slate-200 dark:text-slate-700" />
+                                    <g id="clock-face-markers" class="text-slate-400 dark:text-slate-500"></g>
+                                    <g id="clock-face-numbers" class="text-dark dark:text-white"></g>
+                                    <g id="clock-face-minutes" class="text-orange is-hidden"></g>
+                                    <!-- Color-Coded Hands for ELT Time Telling (Blue Hour, Orange Minute, Pink Second) -->
+                                    <line id="hand-hour" x1="100" y1="106" x2="100" y2="54" stroke="#1ea7fd" stroke-width="7" stroke-linecap="round" />
+                                    <line id="hand-min" x1="100" y1="108" x2="100" y2="30" stroke="#ff7e33" stroke-width="4.5" stroke-linecap="round" />
+                                    <circle cx="100" cy="100" r="6" fill="currentColor" class="text-dark dark:text-white" />
+                                    <line id="hand-sec" x1="100" y1="118" x2="100" y2="24" stroke="#ff4785" stroke-width="2.2" stroke-linecap="round" />
+                                    <circle cx="100" cy="100" r="3" fill="#ff4785" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Side / Below Info + Interactive Teaching Controls -->
+                        <div class="flex flex-col items-center sm:items-start gap-2.5 max-w-xs w-full sm:w-auto">
+                            <div class="flex items-center gap-2 flex-wrap justify-center sm:justify-start">
+                                <span id="clock-date-analog"
+                                    class="text-sm sm:text-base font-heading font-bold px-4 py-1.5 border-2 border-[#1e293b] dark:border-slate-600 rounded-xl shadow-[2px_2px_0px_0px_#1e293b] dark:shadow-[2px_2px_0px_0px_#000] bg-white dark:bg-slate-800 text-dark dark:text-white uppercase tracking-wider">
+                                    DATE
+                                </span>
+                                <span id="clock-teach-answer"
+                                    class="is-hidden text-lg font-mono font-bold px-3.5 py-1 border-2 border-[#1e293b] rounded-xl bg-blue text-white shadow-[2px_2px_0px_0px_#1e293b]">
+                                    03:15 PM
+                                </span>
+                            </div>
+
+                            <!-- Legend Pill -->
+                            <div class="pro-only focus-hide flex items-center gap-3 text-[11px] font-heading font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue inline-block border border-[#1e293b]"></span> Hour</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange inline-block border border-[#1e293b]"></span> Minute</span>
+                            </div>
+
+                            <!-- Teach Mode Bar -->
+                            <div id="clock-teach-bar" class="pro-only focus-hide w-full flex flex-col gap-2 items-center sm:items-start">
+                                <div class="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
+                                    <button onclick="clockToggleTeachMode()" id="clock-btn-teach"
+                                        class="btn-chunky px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-white dark:bg-slate-800 text-dark dark:text-white gap-1.5"
+                                        title="Interactive Classroom Teaching Clock">
+                                        <i data-lucide="graduation-cap" class="w-4 h-4 text-orange"></i>
+                                        <span>Teach Mode</span>
+                                    </button>
+                                    <button onclick="clockToggleMinuteHelpers()" id="clock-btn-min-helpers"
+                                        class="btn-chunky px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-white dark:bg-slate-800 text-dark dark:text-white"
+                                        title="Show 05-55 Minute Ring Numbers">05-55</button>
+                                </div>
+
+                                <div id="clock-teach-controls" class="is-hidden w-full flex flex-col gap-2 p-3 rounded-2xl border-2 border-[#1e293b] dark:border-slate-600 bg-slate-50/90 dark:bg-slate-800/80">
+                                    <div class="flex flex-wrap gap-1.5 justify-center sm:justify-start">
+                                        <button onclick="clockStepTeach(-60)" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-xs font-heading font-bold">-1h</button>
+                                        <button onclick="clockStepTeach(-15)" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-xs font-heading font-bold">-15m</button>
+                                        <button onclick="clockStepTeach(-5)" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-xs font-heading font-bold">-5m</button>
+                                        <button onclick="clockStepTeach(5)" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-xs font-heading font-bold">+5m</button>
+                                        <button onclick="clockStepTeach(15)" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-xs font-heading font-bold">+15m</button>
+                                        <button onclick="clockStepTeach(60)" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-xs font-heading font-bold">+1h</button>
+                                    </div>
+                                    <div class="flex flex-wrap gap-1.5 justify-center sm:justify-start pt-0.5">
+                                        <button onclick="clockRandomTeach()" class="chip-pill px-3 py-1.5 rounded-lg bg-orange text-white text-xs font-heading font-bold inline-flex items-center gap-1">
+                                            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Random
+                                        </button>
+                                        <button onclick="clockToggleRevealAnswer()" id="clock-btn-reveal-answer" class="chip-pill px-3 py-1.5 rounded-lg bg-blue text-white text-xs font-heading font-bold inline-flex items-center gap-1">
+                                            <i data-lucide="eye" class="w-3.5 h-3.5"></i> Hide Answer
+                                        </button>
+                                        <button onclick="clockToggleTeachMode(false)" class="chip-pill px-3 py-1.5 rounded-lg bg-green text-white text-xs font-heading font-bold inline-flex items-center gap-1">
+                                            <i data-lucide="radio" class="w-3.5 h-3.5"></i> Live
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SPOKEN ENGLISH TIME BANNER -->
+                <div id="clock-words-banner"
+                    class="pro-only is-hidden mt-4 px-5 py-2.5 rounded-2xl border-2 border-[#1e293b] dark:border-slate-600 bg-pink/10 dark:bg-pink/15 inline-flex items-center gap-2.5 max-w-2xl">
+                    <span id="clock-words-mode-pill" class="px-2.5 py-0.5 rounded-lg bg-pink text-white font-heading font-bold text-xs uppercase tracking-wider">CLASSIC</span>
+                    <span id="clock-words-text" class="font-heading font-bold text-lg sm:text-2xl text-dark dark:text-white tracking-wide">Quarter past three</span>
+                </div>
+
+                <!-- WORLD CLOCKS PANEL -->
+                <div id="clock-world-panel" class="pro-only world-panel focus-hide w-full mt-3 pt-3 border-t-2 border-[#1e293b]/15 dark:border-slate-700/70">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-heading font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="globe" class="w-4 h-4 text-blue"></i> World Clocks (ELT Cities)
+                        </span>
+                        <select id="clock-world-select" onchange="clockAddWorldCity(this.value)"
+                            class="px-3 py-1.5 rounded-lg border-2 border-[#1e293b] dark:border-slate-600 bg-white dark:bg-slate-800 text-xs sm:text-sm font-heading font-bold text-dark dark:text-white">
+                            <option value="">+ Add City...</option>
+                        </select>
+                    </div>
+                    <div id="clock-world-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-left"></div>
+                </div>
+
+                <!-- LOCATION & WEATHER PILL -->
+                <div id="clock-location-marker" class="pro-only focus-hide mt-3 pt-2.5 border-t-2 border-[#1e293b]/10 dark:border-slate-700/50 w-full flex justify-center">
+                    <button onclick="clockRefreshWeather()"
+                        class="chip-pill inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-heading font-bold"
+                        title="Click to load local weather">
+                        <i data-lucide="map-pin" class="w-4 h-4 text-orange"></i>
+                        <span>Local Time · Tap for weather</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================
+             2. STOPWATCH SECTION (2-Column Chromebook Landscape)
+             ======================================================== -->
+        <section id="tool-stopwatch" class="tool-section w-full max-w-5xl flex-col items-center animate-pop-in">
+            <div class="tool-card w-full p-5 sm:p-8 md:p-10 flex flex-col gap-5 relative overflow-hidden">
+                <!-- Title Row -->
+                <div class="focus-hide w-full flex justify-between items-center border-b-2 border-[#1e293b]/20 dark:border-slate-700 pb-3 z-10">
+                    <h2 class="text-xl sm:text-2xl font-heading font-bold flex items-center gap-2 tracking-wide uppercase text-dark dark:text-white">
+                        <i data-lucide="timer" class="text-blue w-6 h-6"></i> STOPWATCH
+                    </h2>
+                    <div class="flex items-center gap-2.5">
+                        <div class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border-2 border-[#1e293b] dark:border-slate-600 bg-slate-50 dark:bg-slate-800">
+                            <div id="sw-indicator" class="w-2.5 h-2.5 rounded-full border border-[#1e293b] bg-slate-300 transition-colors"></div>
+                            <span id="sw-status-text" class="text-xs font-heading font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">READY</span>
+                        </div>
+                        <button onclick="toggleFocusStage('stopwatch')" id="sw-btn-focus"
+                            class="btn-chunky w-10 h-10 rounded-xl bg-blue text-white" title="Fullscreen Focus Mode (Z)">
+                            <i data-lucide="maximize-2" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Split Grid -->
+                <div id="sw-grid" class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center w-full z-10">
+                    <!-- Dial Ring & Controls -->
+                    <div id="sw-dial-col" class="md:col-span-6 flex flex-col items-center justify-center gap-4">
+                        <div id="sw-dial-wrap" class="relative flex items-center justify-center">
+                            <svg class="absolute inset-0 w-full h-full -rotate-90 transform" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="45" fill="none" stroke-width="5" style="stroke: var(--ring-track);" />
+                                <circle id="sw-ring" cx="50" cy="50" r="45" fill="none" stroke="#1ea7fd" stroke-width="5"
+                                    stroke-dasharray="283" stroke-dashoffset="283" stroke-linecap="round" />
+                            </svg>
+                            <div class="relative z-10 flex flex-col items-center">
+                                <div id="sw-display" class="font-mono font-bold tracking-tight text-dark dark:text-white">00:00</div>
+                                <div id="sw-ms" class="font-mono font-bold text-slate-400 dark:text-slate-500">.00</div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-3 justify-center">
+                            <button onclick="swReset()"
+                                class="btn-chunky w-14 h-14 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white"
+                                title="Reset (R)">
+                                <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                            </button>
+                            <button onclick="swToggle()" id="sw-btn-main"
+                                class="btn-chunky w-20 h-20 rounded-2xl bg-blue text-white"
+                                title="Start / Pause (Space)">
+                                <i data-lucide="play" class="w-8 h-8 fill-current ml-0.5"></i>
+                            </button>
+                            <button onclick="swLap()" id="sw-btn-lap"
+                                class="btn-chunky w-14 h-14 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white"
+                                title="Record Lap (L)">
+                                <i data-lucide="flag" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Laps Panel -->
+                    <div class="focus-hide md:col-span-6 flex flex-col w-full gap-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-heading font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                <i data-lucide="list-ordered" class="w-3.5 h-3.5 text-blue"></i>
+                                <span>Laps</span>
+                                <span id="sw-lap-count" class="px-1.5 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-dark dark:text-white text-[10px]">0</span>
+                            </span>
+                            <div class="flex items-center gap-2">
+                                <button onclick="swCopyLaps()" id="sw-copy-btn"
+                                    class="sw-action-btn is-hidden chip-pill px-3 py-1 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold uppercase text-dark dark:text-white items-center gap-1"
+                                    title="Copy Laps to Clipboard">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5 text-blue"></i> Copy
+                                </button>
+                                <button onclick="swClearLaps()" id="sw-clear-laps-btn"
+                                    class="pro-only sw-action-btn is-hidden chip-pill px-3 py-1 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold uppercase text-pink items-center gap-1"
+                                    title="Clear Laps Only">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear
+                                </button>
+                            </div>
+                        </div>
+
+                        <input type="text" id="sw-lap-label" maxlength="24"
+                            placeholder="Optional lap label (e.g. Team Red)"
+                            class="pro-only w-full px-3.5 py-2 rounded-xl border-2 border-[#1e293b] dark:border-slate-600 bg-white dark:bg-slate-800 text-sm font-heading font-bold text-dark dark:text-white focus:outline-none focus:border-blue">
+
+                        <div id="sw-lap-stats" class="pro-only is-hidden grid grid-cols-2 gap-2 text-xs font-heading font-bold uppercase">
+                            <div class="px-3 py-1.5 rounded-xl border-2 border-[#1e293b] dark:border-slate-600 bg-green/10 text-green flex justify-between items-center">
+                                <span>Fastest</span>
+                                <span id="sw-stat-best" class="font-mono">--:--.--</span>
+                            </div>
+                            <div class="px-3 py-1.5 rounded-xl border-2 border-[#1e293b] dark:border-slate-600 bg-blue/10 text-blue flex justify-between items-center">
+                                <span>Average</span>
+                                <span id="sw-stat-avg" class="font-mono">--:--.--</span>
+                            </div>
+                        </div>
+
+                        <div id="sw-laps-box" class="inset-surface w-full border-[3px] border-[#1e293b] dark:border-slate-600 rounded-2xl p-3.5 overflow-y-auto custom-scrollbar text-left">
+                            <div id="sw-laps" class="space-y-1.5 h-full">
+                                <div class="flex flex-col items-center justify-center h-full gap-1.5 opacity-55 text-slate-500 dark:text-slate-400">
+                                    <i data-lucide="flag" class="w-5 h-5"></i>
+                                    <span class="text-xs font-heading font-bold uppercase tracking-wider">Press Flag or L to mark a lap</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================
+             3. TIMER SECTION (Zen, Playful Quest & Traffic Light)
+             ======================================================== -->
+        <section id="tool-timer" class="tool-section w-full max-w-4xl flex-col items-center animate-pop-in">
+            <div id="timer-card" class="tool-card w-full p-4 sm:p-6 md:p-7 text-center flex flex-col items-center gap-2.5 sm:gap-3 relative overflow-hidden">
+
+                <!-- Top Row: Mode Switcher + Options + Focus Stage -->
+                <div class="focus-hide w-full flex flex-wrap items-center justify-between gap-2 z-10">
+                    <div class="flex gap-1.5 p-1 border-2 border-[#1e293b] dark:border-slate-600 rounded-xl bg-slate-100 dark:bg-slate-800">
+                        <button onclick="timerSetMode('calm')" id="btn-mode-calm"
+                            class="btn-chunky px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-heading font-bold uppercase gap-1.5 bg-green text-white">
+                            <i data-lucide="leaf" class="w-4 h-4"></i> Zen
+                        </button>
+                        <button onclick="timerSetMode('bomb')" id="btn-mode-bomb"
+                            class="btn-chunky px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-heading font-bold uppercase gap-1.5 bg-white dark:bg-slate-800 text-dark dark:text-white">
+                            <i data-lucide="rocket" class="w-4 h-4"></i> Play
+                        </button>
+                        <button onclick="timerSetMode('traffic')" id="btn-mode-traffic"
+                            class="btn-chunky px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-heading font-bold uppercase gap-1.5 bg-white dark:bg-slate-800 text-dark dark:text-white">
+                            <i data-lucide="traffic-cone" class="w-4 h-4"></i> Traffic
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span id="timer-round-badge" class="pro-only is-hidden px-2.5 py-1 rounded-xl border-2 border-[#1e293b] bg-orange text-white font-heading font-bold text-xs uppercase">Round 1</span>
+                        <button type="button" onclick="timerToggleOptions()" id="timer-btn-options"
+                            class="pro-only btn-chunky px-3 py-2 rounded-xl text-xs sm:text-sm bg-white dark:bg-slate-800 text-dark dark:text-white gap-1.5"
+                            aria-expanded="false" aria-controls="timer-options-drawer" title="Timer Settings & Activity Label">
+                            <i data-lucide="settings-2" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Options</span>
+                        </button>
+                        <button onclick="toggleFocusStage('timer')" id="timer-btn-focus"
+                            class="btn-chunky w-10 h-10 rounded-xl bg-green text-white" title="Fullscreen Focus Mode (Z)">
+                            <i data-lucide="maximize-2" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Collapsible Timer Options Drawer (Closed by default so Timer Stage stays huge) -->
+                <div id="timer-options-drawer" class="pro-only focus-hide is-hidden w-full rounded-2xl border-2 border-[#1e293b] dark:border-slate-600 bg-slate-50/90 dark:bg-slate-800/80 p-3 flex flex-col gap-2.5 z-10">
+                    <!-- Activity Label & Chips -->
+                    <div id="timer-task-row" class="w-full flex flex-wrap items-center justify-center gap-2">
+                        <input type="text" id="timer-task-input" maxlength="32"
+                            placeholder="Activity label (e.g., Pair Speaking)"
+                            class="empty-in-focus px-3 py-1.5 rounded-xl border-2 border-[#1e293b] dark:border-slate-600 bg-white dark:bg-slate-800 text-center font-heading font-bold text-xs sm:text-sm text-dark dark:text-white w-56 focus:outline-none focus:border-green">
+                        <div class="flex flex-wrap gap-1.5 justify-center">
+                            <button onclick="timerSetTask('Reading')" class="chip-pill px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Reading</button>
+                            <button onclick="timerSetTask('Speaking')" class="chip-pill px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Speaking</button>
+                            <button onclick="timerSetTask('Writing')" class="chip-pill px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Writing</button>
+                            <button onclick="timerSetTask('Clean Up')" class="chip-pill px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Clean Up</button>
+                        </div>
+                    </div>
+
+                    <!-- Audio, Tick & Station Loop -->
+                    <div id="timer-audio-controls" class="w-full flex flex-wrap items-center justify-center gap-2">
+                        <select id="timer-sound-select" onchange="timerSetSound(this.value)"
+                            class="px-3 py-1.5 rounded-xl border-2 border-[#1e293b] dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-heading font-bold text-dark dark:text-white"
+                            title="Timer Finish Sound">
+                            <option value="chime">Chime</option>
+                            <option value="bell">School Bell</option>
+                            <option value="fanfare">Fanfare</option>
+                            <option value="bomb">Boom</option>
+                        </select>
+                        <button onclick="timerPreviewSound()" id="timer-sound-test"
+                            class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white"
+                            title="Preview Timer Sound">
+                            <i data-lucide="play" class="w-4 h-4 text-blue"></i>
+                        </button>
+                        <button onclick="timerToggleTick()" id="timer-tick-btn"
+                            class="btn-chunky px-3 py-1.5 rounded-xl text-xs bg-blue text-white"
+                            title="Toggle 1-Second Tick Sound">TICK: ON</button>
+                        <button onclick="timerToggleRepeat()" id="timer-repeat-btn"
+                            class="btn-chunky px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-slate-800 text-dark dark:text-white gap-1.5"
+                            title="Station Auto-Repeat Loop">
+                            <i data-lucide="repeat" class="w-3.5 h-3.5 text-slate-400"></i>
+                            <span>Station Loop</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Active Activity Label on Stage (shown only when set) -->
+                <div id="timer-stage-task" class="is-hidden font-heading font-bold text-sm sm:text-base uppercase tracking-widest text-blue dark:text-sky-300 z-10"></div>
+
+                <!-- Timer Visual Stage -->
+                <div id="timer-visual-stage" class="relative w-full flex items-center justify-center">
+
+                    <!-- 3A. ZEN VISUAL -->
+                    <div id="timer-visual-zen" class="timer-visual-pane active absolute inset-0 flex-col items-center justify-center">
+                        <div id="timer-zen-ring-wrap" class="relative flex items-center justify-center">
+                            <svg class="absolute inset-0 w-full h-full -rotate-90 transform" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="45" fill="none" stroke-width="5" style="stroke: var(--ring-track);" />
+                                <circle id="timer-ring-zen" cx="50" cy="50" r="45" fill="none" stroke="#00d063"
+                                    stroke-width="5" stroke-dasharray="283" stroke-dashoffset="0" stroke-linecap="round" />
+                            </svg>
+                            <div class="relative flex items-start justify-center gap-0.5 z-10">
+                                <label class="timer-unit">
+                                    <input type="number" id="t-min" value="05" min="0" max="99" inputmode="numeric"
+                                        class="text-center font-mono font-bold bg-transparent focus:outline-none focus:text-green placeholder-slate-300 p-0 text-dark dark:text-white"
+                                        placeholder="00" onfocus="timerStop(); this.select();" aria-describedby="timer-zen-hint">
+                                    <span>Minutes</span>
+                                </label>
+                                <span id="timer-zen-colon" class="font-mono font-black -mt-1.5 text-slate-400">:</span>
+                                <label class="timer-unit">
+                                    <input type="number" id="t-sec" value="00" min="0" max="59" inputmode="numeric"
+                                        class="text-center font-mono font-bold bg-transparent focus:outline-none focus:text-green placeholder-slate-300 p-0 text-dark dark:text-white"
+                                        placeholder="00" onfocus="timerStop(); this.select();" aria-describedby="timer-zen-hint">
+                                    <span>Seconds</span>
+                                </label>
+                            </div>
+                        </div>
+                        <p id="timer-zen-hint" class="focus-hide font-heading font-bold text-[10px] tracking-widest mt-1 uppercase text-slate-400 dark:text-slate-500">
+                            Type minutes (0–99) &amp; seconds (0–59) or click Set Time
+                        </p>
+                    </div>
+
+                    <!-- 3B. PLAYFUL CARTOON VISUAL (Rocket / Balloon / Classic Fuse) -->
+                    <div id="timer-visual-rush" class="timer-visual-pane absolute inset-0 flex-col items-center justify-center">
+                        <!-- Play Theme Picker -->
+                        <div class="focus-hide play-theme-switcher" role="group" aria-label="Play timer character">
+                            <button type="button" onclick="timerSetRushTheme('rocket')" id="btn-rush-rocket" class="play-theme-pill active">
+                                <span aria-hidden="true">🚀</span> Rocket
+                            </button>
+                            <button type="button" onclick="timerSetRushTheme('balloon')" id="btn-rush-balloon" class="play-theme-pill">
+                                <span aria-hidden="true">🎈</span> Balloon
+                            </button>
+                            <button type="button" onclick="timerSetRushTheme('bomb')" id="btn-rush-bomb" class="play-theme-pill">
+                                <span aria-hidden="true">💣</span> Fuse
+                            </button>
+                        </div>
+
+                        <!-- Cartoon Character Stage -->
+                        <div class="rush-character-stage">
+                            <!-- 1) CARTOON ROCKET -->
+                            <svg id="timer-rocket-svg" viewBox="0 0 220 170" class="rush-cartoon-svg active overflow-visible" aria-hidden="true">
+                                <!-- Background Twinkle Stars -->
+                                <g class="rocket-stars">
+                                    <path d="M28,34 L31,40 L37,43 L31,46 L28,52 L25,46 L19,43 L25,40 Z" fill="#facc15" />
+                                    <path d="M188,26 L190,31 L195,33 L190,35 L188,40 L186,35 L181,33 L186,31 Z" fill="#38bdf8" />
+                                    <circle cx="44" cy="94" r="3" fill="#a78bfa" />
+                                    <circle cx="176" cy="82" r="3.5" fill="#fb923c" />
+                                </g>
+                                <!-- Launchpad -->
+                                <rect x="52" y="148" width="116" height="10" rx="5" fill="#94a3b8" stroke="#1e293b" stroke-width="3" />
+                                <path d="M74,148 L84,136 L136,136 L146,148 Z" fill="#cbd5e1" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" />
+                                <!-- Fuel Gauge Bar (Left Side) -->
+                                <rect x="18" y="42" width="14" height="92" rx="7" fill="#e2e8f0" stroke="#1e293b" stroke-width="3" />
+                                <rect id="rocket-fuel-fill" x="21" y="45" width="8" height="86" rx="4" fill="#22c55e" />
+                                <!-- Smoke Puffs -->
+                                <g class="rocket-smoke">
+                                    <circle cx="88" cy="142" r="10" fill="#e2e8f0" stroke="#1e293b" stroke-width="2.5" />
+                                    <circle cx="132" cy="142" r="10" fill="#e2e8f0" stroke="#1e293b" stroke-width="2.5" />
+                                    <circle cx="110" cy="146" r="12" fill="#f1f5f9" stroke="#1e293b" stroke-width="2.5" />
+                                </g>
+                                <!-- Rocket Ship Group -->
+                                <g id="rocket-ship-body" class="rocket-ship">
+                                    <!-- Exhaust Flame -->
+                                    <g class="rocket-flame">
+                                        <path d="M95,116 Q110,158 125,116 Z" fill="#f97316" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" />
+                                        <path d="M101,116 Q110,144 119,116 Z" fill="#facc15" />
+                                    </g>
+                                    <!-- Side Fins -->
+                                    <path d="M84,92 L62,118 L86,114 Z" fill="#ff7e33" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round" />
+                                    <path d="M136,92 L158,118 L134,114 Z" fill="#ff7e33" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round" />
+                                    <!-- Thruster Nozzle -->
+                                    <path d="M96,112 L92,122 L128,122 L124,112 Z" fill="#475569" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" />
+                                    <!-- Main Fuselage -->
+                                    <path d="M110,18 C88,38 82,74 86,112 L134,112 C138,74 132,38 110,18 Z" fill="#ffffff" stroke="#1e293b" stroke-width="4" stroke-linejoin="round" />
+                                    <!-- Red/Orange Nose Cone -->
+                                    <path d="M110,18 C98,30 92,42 89,52 L131,52 C128,42 122,30 110,18 Z" fill="#ff4785" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round" />
+                                    <!-- Glossy Highlight -->
+                                    <path d="M95,62 Q94,82 96,100" fill="none" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round" />
+                                    <!-- Porthole Window -->
+                                    <circle cx="110" cy="76" r="14" fill="#38bdf8" stroke="#1e293b" stroke-width="3.5" />
+                                    <circle cx="105" cy="71" r="4" fill="#ffffff" opacity="0.7" />
+                                    <!-- Cute Star inside Window -->
+                                    <circle cx="106" cy="77" r="1.8" fill="#1e293b" />
+                                    <circle cx="114" cy="77" r="1.8" fill="#1e293b" />
+                                    <path d="M107,81 Q110,84 113,81" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round" />
+                                </g>
+                            </svg>
+
+                            <!-- 2) CARTOON SILLY BALLOON -->
+                            <svg id="timer-balloon-svg" viewBox="0 0 220 170" class="rush-cartoon-svg overflow-visible" aria-hidden="true">
+                                <!-- Confetti Sparks (shown on finish) -->
+                                <g class="balloon-confetti">
+                                    <circle cx="48" cy="40" r="5" fill="#facc15" stroke="#1e293b" stroke-width="2" />
+                                    <rect x="164" y="34" width="10" height="10" rx="2" fill="#38bdf8" stroke="#1e293b" stroke-width="2" transform="rotate(20 169 39)" />
+                                    <circle cx="174" cy="108" r="5" fill="#4ade80" stroke="#1e293b" stroke-width="2" />
+                                    <rect x="42" y="102" width="9" height="9" rx="2" fill="#fb923c" stroke="#1e293b" stroke-width="2" transform="rotate(-18 46 106)" />
+                                </g>
+                                <!-- Curly String -->
+                                <path d="M110,126 Q102,140 112,150 Q120,158 108,166" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+                                <!-- Scalable Balloon Body -->
+                                <g id="balloon-body-group" class="balloon-body" transform="translate(110, 74) scale(0.82)">
+                                    <!-- Knot -->
+                                    <path d="M-7,46 L7,46 L3,54 L-3,54 Z" fill="#ff4785" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" />
+                                    <!-- Balloon Shape -->
+                                    <ellipse cx="0" cy="0" rx="46" ry="52" fill="#ff4785" stroke="#1e293b" stroke-width="4" />
+                                    <!-- Glossy Cartoon Highlight -->
+                                    <ellipse cx="-18" cy="-22" rx="9" ry="15" fill="#ffffff" opacity="0.55" transform="rotate(-24 -18 -22)" />
+                                    <circle cx="-24" cy="-5" r="3.5" fill="#ffffff" opacity="0.55" />
+                                    <!-- Cute Face -->
+                                    <circle cx="-14" cy="-4" r="5" fill="#1e293b" />
+                                    <circle cx="14" cy="-4" r="5" fill="#1e293b" />
+                                    <circle cx="-16" cy="-6" r="1.8" fill="#ffffff" />
+                                    <circle cx="12" cy="-6" r="1.8" fill="#ffffff" />
+                                    <!-- Rosy Cheeks -->
+                                    <ellipse cx="-24" cy="7" rx="6" ry="3.5" fill="#fda4af" opacity="0.85" />
+                                    <ellipse cx="24" cy="7" rx="6" ry="3.5" fill="#fda4af" opacity="0.85" />
+                                    <!-- Dynamic Mouth -->
+                                    <path id="balloon-mouth" d="M-10,10 Q0,20 10,10" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+                                </g>
+                            </svg>
+
+                            <!-- 3) CARTOON CLASSIC FUSE BOMB (Optional) -->
+                            <svg id="timer-bomb-svg" viewBox="0 0 220 170" class="rush-cartoon-svg overflow-visible" aria-hidden="true">
+                                <!-- Bomb Cap -->
+                                <rect x="86" y="44" width="24" height="16" fill="#475569" rx="4" stroke="#1e293b" stroke-width="3.5" />
+                                <!-- Bomb Body -->
+                                <circle cx="98" cy="106" r="49" fill="#334155" stroke="#1e293b" stroke-width="4.5" />
+                                <!-- Glossy Cartoon Highlight -->
+                                <ellipse cx="75" cy="82" rx="9" ry="15" fill="#64748b" opacity="0.7" transform="rotate(-25 75 82)" />
+                                <!-- Cute Expressive Eyes -->
+                                <circle cx="84" cy="102" r="7" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" />
+                                <circle cx="112" cy="102" r="7" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" />
+                                <circle cx="85" cy="102" r="3" fill="#1e293b" />
+                                <circle cx="113" cy="102" r="3" fill="#1e293b" />
+                                <path id="bomb-mouth" d="M90,118 Q98,124 106,118" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+                                <!-- Fuse Track + Burning Rope -->
+                                <path id="timer-fuse-track" d="M98,44 C98,16 142,10 172,28" fill="none" stroke="#94a3b8" stroke-width="4" stroke-dasharray="2 6" stroke-linecap="round" />
+                                <path id="timer-fuse-rush" pathLength="100" d="M98,44 C98,16 142,10 172,28" fill="none" stroke="#ff9b39" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="0" />
+                                <!-- Moving Cartoon Starburst Spark -->
+                                <g id="timer-spark" transform="translate(172, 28)">
+                                    <g class="spark-inner">
+                                        <circle cx="0" cy="0" r="11" fill="#f97316" opacity="0.4" />
+                                        <path d="M0,-12 L2.5,-3.5 L10,-8 L4.5,0 L12,3.5 L3.5,3.5 L4.5,11 L0,4.5 L-6.5,10 L-3.5,2.5 L-11,0 L-3.5,-2.5 L-5.5,-9 L-1,-4.5 Z" fill="#facc15" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+                                        <circle cx="0" cy="0" r="3.2" fill="#fff7c2" />
+                                    </g>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <button type="button" onclick="timerOpenSetupModal()" id="t-rush-display"
+                            class="px-7 py-1.5 rounded-2xl border-[3px] border-[#1e293b] dark:border-slate-600 text-4xl sm:text-5xl font-mono font-bold shadow-[3px_3px_0px_0px_#1e293b] dark:shadow-[3px_3px_0px_0px_#000] bg-white dark:bg-slate-800 text-dark dark:text-white hover:border-orange transition-colors"
+                            aria-label="Set timer duration" title="Click to set timer duration">05:00</button>
+                        <p id="timer-rush-status" class="timer-rush-status">Ready · Rocket on launchpad</p>
+                    </div>
+
+                    <!-- 3C. TRAFFIC LIGHT VISUAL -->
+                    <div id="timer-visual-traffic" class="timer-visual-pane absolute inset-0 flex-col items-center justify-center gap-3 px-4">
+                        <div class="flex items-center gap-4 px-5 py-2.5 rounded-2xl border-[3px] border-[#1e293b] dark:border-slate-600 bg-slate-900 shadow-[4px_4px_0px_0px_#1e293b]">
+                            <div id="traffic-lamp-green" class="traffic-lamp traffic-signal-green lit w-11 h-11 sm:w-14 sm:h-14 rounded-full border-2 border-white/40"></div>
+                            <div id="traffic-lamp-yellow" class="traffic-lamp traffic-signal-yellow dim w-11 h-11 sm:w-14 sm:h-14 rounded-full border-2 border-white/40"></div>
+                            <div id="traffic-lamp-red" class="traffic-lamp traffic-signal-red dim w-11 h-11 sm:w-14 sm:h-14 rounded-full border-2 border-white/40"></div>
+                        </div>
+
+                        <button type="button" onclick="timerOpenSetupModal()" id="t-traffic-display"
+                            class="font-mono font-bold tracking-tight text-dark dark:text-white leading-none hover:text-blue transition-colors"
+                            aria-label="Set timer duration" title="Click to set timer duration">05:00</button>
+
+                        <div id="timer-traffic-bar-wrap" class="w-full max-w-xl flex flex-col gap-1.5">
+                            <div id="timer-traffic-track" class="w-full h-5 rounded-full border-2 border-[#1e293b] dark:border-slate-600 bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                                <div id="timer-traffic-fill" class="traffic-bar-fill traffic-signal-green h-full" style="width: 100%"></div>
+                            </div>
+                            <div id="timer-traffic-status" class="traffic-status-green font-heading font-bold text-xs sm:text-sm uppercase tracking-widest">
+                                WORK TIME
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compact Controls Bar (Quick Set + Start/Pause + Adjust) -->
+                <div id="timer-controls-bar" class="w-full flex flex-col items-center gap-2.5 pt-1 z-10">
+                    <div id="timer-controls-group" class="flex items-center gap-2 justify-center">
+                        <div class="flex flex-col gap-1.5">
+                            <button onclick="timerAdjust(60)" class="btn-chunky px-3.5 py-1.5 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" title="Add 1 minute">+1m</button>
+                            <button onclick="timerAdjust(-60)" class="btn-chunky px-3.5 py-1.5 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" title="Subtract 1 minute">-1m</button>
+                        </div>
+
+                        <button onclick="timerToggle()" id="timer-btn-start"
+                            class="btn-chunky w-20 h-20 rounded-3xl bg-green text-white mx-1"
+                            aria-label="Start timer" title="Start / Pause (Space)">
+                            <i data-lucide="play" class="w-9 h-9 fill-current ml-0.5"></i>
+                        </button>
+
+                        <div class="flex flex-col gap-1.5">
+                            <button onclick="timerAdjust(30)" class="btn-chunky px-3.5 py-1.5 text-xs sm:text-sm rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" title="Add 30 seconds">+30s</button>
+                            <button onclick="timerReset()" class="btn-chunky px-3.5 py-1.5 text-xs sm:text-sm rounded-xl bg-slate-200 dark:bg-slate-700 text-dark dark:text-white" title="Reset Timer (R)">RESET</button>
+                        </div>
+                    </div>
+
+                    <div class="focus-hide flex flex-wrap items-center justify-center gap-1.5 w-full" aria-label="Quick timer durations">
+                        <button onclick="timerSetPreset(60)" class="chip-pill px-3 py-1 text-xs rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white font-heading font-bold">1m</button>
+                        <button onclick="timerSetPreset(180)" class="chip-pill px-3 py-1 text-xs rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white font-heading font-bold">3m</button>
+                        <button onclick="timerSetPreset(300)" class="chip-pill px-3 py-1 text-xs rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white font-heading font-bold">5m</button>
+                        <button onclick="timerSetPreset(600)" class="chip-pill px-3 py-1 text-xs rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white font-heading font-bold">10m</button>
+                        <button onclick="timerSetPreset(900)" class="chip-pill px-3 py-1 text-xs rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white font-heading font-bold">15m</button>
+                        <button onclick="timerOpenSetupModal()" id="timer-btn-edit"
+                            class="chip-pill px-3 py-1 text-xs rounded-xl bg-blue text-white font-heading font-bold inline-flex items-center gap-1"
+                            title="Open comprehensive duration picker">
+                            <i data-lucide="sliders-horizontal" class="w-3 h-3"></i> Set Time
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================
+             4. ALARM SECTION
+             ======================================================== -->
+        <section id="tool-alarm" class="tool-section w-full max-w-4xl flex-col items-center animate-pop-in">
+            <div id="alarm-card" class="tool-card w-full p-5 sm:p-8 text-center flex flex-col items-center gap-4 relative overflow-hidden">
+                <!-- Title Row -->
+                <div class="w-full flex flex-wrap justify-between items-center gap-2 border-b-2 border-[#1e293b]/20 dark:border-slate-700 pb-3 z-10">
+                    <div class="flex items-center gap-2.5">
+                        <h2 class="text-xl sm:text-2xl font-heading font-bold flex items-center gap-2 tracking-wide uppercase text-dark dark:text-white">
+                            <i data-lucide="bell" class="text-pink w-6 h-6"></i> ALARMS
+                        </h2>
+                        <span id="alarm-next-summary"
+                            class="px-3.5 py-1 rounded-full border-2 border-[#1e293b] dark:border-slate-600 bg-pink/10 text-pink font-heading font-bold text-xs uppercase">
+                            No active alarms
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="clockToggleFormat()" id="alarm-btn-format"
+                            class="btn-chunky text-xs sm:text-sm px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white"
+                            title="Toggle 12H / 24H Format (F)">12H</button>
+                        <button onclick="alarmOpenAddForm()" id="alarm-btn-new"
+                            class="btn-chunky px-4 py-2 bg-pink text-white rounded-xl text-xs sm:text-sm gap-1.5">
+                            <i data-lucide="plus" class="w-4 h-4"></i> NEW ALARM
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Alarm List Container -->
+                <div id="alarm-list-container"
+                    class="w-full flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-3 pr-1 z-10">
+                </div>
+
+                <!-- Empty State -->
+                <div id="alarm-empty-state"
+                    class="alarm-empty flex-col items-center justify-center flex-1 py-8 opacity-65 text-slate-500 dark:text-slate-400 z-10">
+                    <i data-lucide="bell-off" class="w-12 h-12 mb-2 text-pink"></i>
+                    <p class="font-heading font-bold text-sm uppercase tracking-wider">No alarms set</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Add reminders for lesson transitions, bells, or clean up</p>
+                </div>
+
+                <!-- Add / Edit Alarm Drawer Overlay -->
+                <div id="alarm-add-form" class="alarm-drawer" aria-hidden="true">
+                    <div class="w-full max-w-lg flex flex-col gap-4 items-center">
+                        <h3 id="alarm-form-title" class="text-xl sm:text-2xl font-heading font-bold text-dark dark:text-white uppercase tracking-tight">
+                            New Alarm
+                        </h3>
+
+                        <!-- Quick Offset Chips -->
+                        <div class="pro-only flex flex-wrap gap-2 justify-center">
+                            <button type="button" onclick="alarmApplyQuick('5m')" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">+5m</button>
+                            <button type="button" onclick="alarmApplyQuick('10m')" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">+10m</button>
+                            <button type="button" onclick="alarmApplyQuick('next00')" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Next :00</button>
+                            <button type="button" onclick="alarmApplyQuick('next30')" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Next :30</button>
+                        </div>
+
+                        <!-- Time Picker -->
+                        <div class="flex items-center justify-center gap-2 p-4 rounded-2xl border-[3px] border-[#1e293b] dark:border-slate-600 bg-slate-50 dark:bg-slate-800">
+                            <input type="number" id="alarm-hour" value="07" min="1" max="12"
+                                class="w-20 text-center text-5xl sm:text-6xl font-mono font-bold bg-transparent focus:outline-none focus:text-pink placeholder-slate-300 p-0 text-dark dark:text-white"
+                                placeholder="07">
+                            <span class="text-4xl font-mono font-black -mt-1 text-slate-400">:</span>
+                            <input type="number" id="alarm-min" value="00" min="0" max="59"
+                                class="w-20 text-center text-5xl sm:text-6xl font-mono font-bold bg-transparent focus:outline-none focus:text-pink placeholder-slate-300 p-0 text-dark dark:text-white"
+                                placeholder="00">
+                            <div id="alarm-ampm-group" role="group" aria-label="AM or PM"
+                                class="ml-2 inline-flex items-center gap-1 p-1 rounded-xl border-2 border-[#1e293b] dark:border-slate-600 bg-white dark:bg-slate-900">
+                                <button type="button" onclick="alarm.setAmPm('AM')" id="alarm-am-btn" aria-pressed="true"
+                                    class="px-3.5 py-2 rounded-lg font-heading font-bold text-base sm:text-lg transition-colors bg-pink text-white">
+                                    AM
+                                </button>
+                                <button type="button" onclick="alarm.setAmPm('PM')" id="alarm-pm-btn" aria-pressed="false"
+                                    class="px-3.5 py-2 rounded-lg font-heading font-bold text-base sm:text-lg transition-colors text-slate-500 dark:text-slate-400">
+                                    PM
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Label -->
+                        <input type="text" id="alarm-label" placeholder="Alarm Label (e.g., Clean Desks)" maxlength="30"
+                            class="w-full text-center px-4 py-2.5 rounded-xl border-[3px] border-[#1e293b] dark:border-slate-600 font-heading font-bold text-sm sm:text-base bg-slate-50 dark:bg-slate-800 text-dark dark:text-white focus:outline-none focus:border-pink">
+
+                        <!-- Repeat & Sound Row -->
+                        <div class="pro-only w-full flex flex-wrap items-center justify-between gap-2">
+                            <div id="alarm-repeat-group" class="flex gap-1.5">
+                                <button type="button" data-repeat="once" onclick="alarmSetRepeat('once')" class="chip-pill px-3 py-1.5 rounded-lg bg-pink text-white text-xs font-heading font-bold uppercase">Once</button>
+                                <button type="button" data-repeat="daily" onclick="alarmSetRepeat('daily')" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-dark dark:text-white text-xs font-heading font-bold uppercase">Daily</button>
+                                <button type="button" data-repeat="weekdays" onclick="alarmSetRepeat('weekdays')" class="chip-pill px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-dark dark:text-white text-xs font-heading font-bold uppercase">Weekdays</button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <select id="alarm-sound-select"
+                                    class="px-3 py-1.5 rounded-xl border-2 border-[#1e293b] dark:border-slate-600 bg-white dark:bg-slate-800 text-xs sm:text-sm font-heading font-bold text-dark dark:text-white">
+                                    <option value="bell">Bell</option>
+                                    <option value="chime">Chime</option>
+                                    <option value="fanfare">Fanfare</option>
+                                </select>
+                                <button type="button" onclick="alarmPreviewSound()" class="chip-pill w-9 h-9 rounded-xl flex items-center justify-center bg-white dark:bg-slate-800 text-blue" title="Test Sound">
+                                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="flex gap-3 w-full mt-1">
+                            <button type="button" onclick="alarmCloseAddForm()"
+                                class="btn-chunky flex-1 py-3 rounded-xl text-sm sm:text-base bg-white dark:bg-slate-800 text-dark dark:text-white">CANCEL</button>
+                            <button type="button" onclick="alarmSaveNew()"
+                                class="btn-chunky flex-1 py-3 bg-pink text-white rounded-xl text-sm sm:text-base">SAVE ALARM</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================
+             5. COUNTDOWN SECTION (Target Clock Time)
+             ======================================================== -->
+        <section id="tool-countdown" class="tool-section w-full max-w-4xl flex-col items-center animate-pop-in">
+            <div class="tool-card w-full p-5 sm:p-8 md:p-10 text-center flex flex-col items-center gap-5 relative overflow-hidden">
+                <!-- Title Row -->
+                <div class="focus-hide w-full flex justify-between items-center border-b-2 border-[#1e293b]/20 dark:border-slate-700 pb-3 z-10">
+                    <h2 class="text-xl sm:text-2xl font-heading font-bold flex items-center gap-2 tracking-wide uppercase text-dark dark:text-white">
+                        <i data-lucide="timer-reset" class="text-blue w-6 h-6"></i> COUNTDOWN
+                    </h2>
+                    <div class="flex items-center gap-2">
+                        <button onclick="clockToggleFormat()" id="cd-btn-format"
+                            class="btn-chunky text-xs sm:text-sm px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white"
+                            title="Toggle 12H / 24H Format (F)">12H</button>
+                        <button onclick="countdown.reset()" id="cd-btn-reset"
+                            class="btn-chunky text-xs sm:text-sm px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-dark dark:text-white"
+                            title="Reset Countdown (R)">RESET</button>
+                        <button onclick="toggleFocusStage('countdown')" id="cd-btn-focus"
+                            class="btn-chunky w-10 h-10 rounded-xl bg-blue text-white" title="Fullscreen Focus Mode (Z)">
+                            <i data-lucide="maximize-2" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Setup Phase -->
+                <div id="countdown-setup" class="cd-phase active flex-col items-center gap-4 w-full py-1">
+                    <div class="flex flex-col gap-0.5">
+                        <h3 class="text-lg sm:text-xl font-heading font-bold text-dark dark:text-white uppercase tracking-tight">Count Down To Clock Time</h3>
+                        <p class="text-xs font-heading font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Automatically rolls to tomorrow if time has passed today</p>
+                    </div>
+
+                    <!-- Quick Target Chips -->
+                    <div class="pro-only flex flex-wrap gap-2 justify-center">
+                        <button onclick="countdownApplyQuick('15m')" class="chip-pill px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs sm:text-sm font-heading font-bold">+15m</button>
+                        <button onclick="countdownApplyQuick('30m')" class="chip-pill px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs sm:text-sm font-heading font-bold">+30m</button>
+                        <button onclick="countdownApplyQuick('45m')" class="chip-pill px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs sm:text-sm font-heading font-bold">+45m</button>
+                        <button onclick="countdownApplyQuick('60m')" class="chip-pill px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs sm:text-sm font-heading font-bold">+1h</button>
+                        <button onclick="countdownApplyQuick('next00')" class="chip-pill px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs sm:text-sm font-heading font-bold">Next :00</button>
+                        <button onclick="countdownApplyQuick('next30')" class="chip-pill px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs sm:text-sm font-heading font-bold">Next :30</button>
+                    </div>
+
+                    <!-- Time Inputs -->
+                    <div class="flex items-center justify-center gap-2 p-4 sm:p-5 rounded-2xl border-[3px] border-[#1e293b] dark:border-slate-600 bg-slate-50 dark:bg-slate-800">
+                        <input type="number" id="countdown-hour" value="12" min="1" max="12"
+                            class="w-24 text-center text-6xl sm:text-7xl font-mono font-bold bg-transparent focus:outline-none focus:text-blue placeholder-slate-300 p-0 text-dark dark:text-white"
+                            placeholder="12">
+                        <span class="text-5xl font-mono font-black -mt-2 text-slate-400">:</span>
+                        <input type="number" id="countdown-min" value="00" min="0" max="59"
+                            class="w-24 text-center text-6xl sm:text-7xl font-mono font-bold bg-transparent focus:outline-none focus:text-blue placeholder-slate-300 p-0 text-dark dark:text-white"
+                            placeholder="00">
+                        <div id="countdown-ampm-group" role="group" aria-label="AM or PM"
+                            class="ml-2 inline-flex items-center gap-1 p-1 rounded-xl border-2 border-[#1e293b] dark:border-slate-600 bg-white dark:bg-slate-900">
+                            <button type="button" onclick="countdown.setAmPm('AM')" id="countdown-am-btn" aria-pressed="false"
+                                class="px-3.5 py-2 rounded-lg font-heading font-bold text-base sm:text-lg transition-colors text-slate-500 dark:text-slate-400">
+                                AM
+                            </button>
+                            <button type="button" onclick="countdown.setAmPm('PM')" id="countdown-pm-btn" aria-pressed="true"
+                                class="px-3.5 py-2 rounded-lg font-heading font-bold text-base sm:text-lg transition-colors bg-blue text-white">
+                                PM
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Live Preview Pill -->
+                    <div id="countdown-preview-badge"
+                        class="px-4 py-1.5 rounded-full border-2 border-[#1e293b] dark:border-slate-600 bg-blue/10 text-blue font-heading font-bold text-xs sm:text-sm uppercase tracking-wider">
+                        Target preview...
+                    </div>
+
+                    <!-- Label & Presets -->
+                    <div class="w-full max-w-md flex flex-col gap-2 items-center">
+                        <input type="text" id="countdown-label" placeholder="Event label (e.g. End of Class)" maxlength="30"
+                            class="w-full px-4 py-2.5 rounded-xl border-[3px] border-[#1e293b] dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-center font-heading font-bold text-sm sm:text-base text-dark dark:text-white focus:outline-none focus:border-blue">
+                        <div class="pro-only flex flex-wrap gap-2 justify-center">
+                            <button onclick="countdownSetLabel('End of Class')" class="chip-pill px-3 py-1 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">End of Class</button>
+                            <button onclick="countdownSetLabel('Exam Ends')" class="chip-pill px-3 py-1 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Exam Ends</button>
+                            <button onclick="countdownSetLabel('Break Time')" class="chip-pill px-3 py-1 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">Break Time</button>
+                        </div>
+                    </div>
+
+                    <button onclick="countdown.start()"
+                        class="btn-chunky w-full max-w-md py-3.5 bg-blue text-white rounded-2xl text-lg sm:text-xl">
+                        START COUNTDOWN
+                    </button>
+                </div>
+
+                <!-- Running Phase -->
+                <div id="countdown-running" class="cd-phase flex-col items-center gap-5 w-full py-6">
+                    <div class="flex items-center gap-2 flex-wrap justify-center">
+                        <div class="bg-blue/15 text-blue px-5 py-1.5 rounded-full border-2 border-blue/40">
+                            <span id="countdown-active-label" class="font-heading font-bold text-xs sm:text-sm tracking-widest uppercase">END OF CLASS</span>
+                        </div>
+                        <span id="countdown-tomorrow-badge"
+                            class="is-hidden px-3 py-1 rounded-full border-2 border-[#1e293b] bg-orange text-white font-heading font-bold text-[11px] uppercase tracking-wider">
+                            TOMORROW
+                        </span>
+                    </div>
+
+                    <div id="countdown-time-display"
+                        class="font-mono leading-none font-bold tracking-tight text-blue drop-shadow-sm my-1">
+                        00:00:00
+                    </div>
+
+                    <div id="countdown-progress-wrap" class="w-full max-w-xl flex flex-col gap-2">
+                        <div class="w-full h-5 rounded-full border-2 border-[#1e293b] dark:border-slate-600 bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                            <div id="countdown-progress-fill" class="traffic-bar-fill h-full bg-blue" style="width: 0%"></div>
+                        </div>
+                        <div class="flex justify-between items-center text-xs sm:text-sm font-heading font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            <span>Now: <strong id="countdown-now-display" class="text-dark dark:text-white">--:--</strong></span>
+                            <span id="countdown-progress-pct" class="text-blue">0% elapsed</span>
+                            <span>Target: <strong id="countdown-target-display" class="text-dark dark:text-white">12:00 PM</strong></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================
+             6. CALENDAR SECTION
+             ======================================================== -->
+        <section id="tool-calendar" class="tool-section w-full max-w-5xl flex-col items-center animate-pop-in">
+            <div class="tool-card w-full p-5 sm:p-8 flex flex-col gap-4">
+                <!-- Navigation Row -->
+                <div class="flex items-center justify-between gap-2">
+                    <button onclick="calNav(-1)"
+                        class="btn-chunky w-11 h-11 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white"
+                        title="Previous Month / Year">
+                        <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                    </button>
+
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <button onclick="calGoToday()"
+                            class="btn-chunky px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-white dark:bg-slate-800 text-dark dark:text-white">
+                            Today
+                        </button>
+                        <button onclick="calToggleViewMode()"
+                            class="flex flex-col items-center cursor-pointer group px-2 py-0.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                            title="Toggle Month / Year View">
+                            <h2 id="cal-month-year"
+                                class="text-2xl sm:text-3xl font-heading font-bold text-center uppercase tracking-tight text-dark dark:text-white group-hover:text-blue transition-colors leading-none">
+                                MONTH YEAR
+                            </h2>
+                            <span class="text-[10px] font-heading font-bold uppercase tracking-widest text-slate-400 mt-0.5">
+                                Tap for Year View
+                            </span>
+                        </button>
+                        <button onclick="calToggleWeekStart()" id="cal-weekstart-btn"
+                            class="pro-only btn-chunky px-3.5 py-2 rounded-xl text-xs sm:text-sm bg-white dark:bg-slate-800 text-dark dark:text-white"
+                            title="Switch Week Start (Mon / Sun)">MON</button>
+                    </div>
+
+                    <button onclick="calNav(1)"
+                        class="btn-chunky w-11 h-11 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white"
+                        title="Next Month / Year">
+                        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- MONTH VIEW CONTAINER -->
+                <div id="cal-month-view" class="cal-pane active w-full">
+                    <div id="cal-weekdays" class="grid grid-cols-7 gap-1 sm:gap-2 mb-1.5 text-center font-heading font-bold text-xs text-slate-500 dark:text-slate-400">
+                    </div>
+                    <div id="cal-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2 w-full"></div>
+                </div>
+
+                <!-- YEAR VIEW CONTAINER -->
+                <div id="cal-year-view"
+                    class="cal-pane cal-year-pane grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 w-full overflow-y-auto custom-scrollbar p-1">
+                </div>
+
+                <!-- Selected Day Inspector & Note Bar -->
+                <div id="cal-counter-display"
+                    class="w-full rounded-2xl border-2 border-[#1e293b] dark:border-slate-600 bg-slate-50/90 dark:bg-slate-800/80 p-4 flex flex-col gap-2.5 shadow-[2px_2px_0px_0px_#1e293b] dark:shadow-[2px_2px_0px_0px_#000]">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-heading font-bold">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span id="cal-selected-title" class="text-blue uppercase tracking-wider">SELECT A DATE</span>
+                            <span id="cal-relative-badge" class="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-dark dark:text-white text-[10px] uppercase">TODAY</span>
+                            <span id="cal-weekdays-badge" class="pro-only is-hidden px-2 py-0.5 rounded-lg bg-green/15 text-green text-[10px] uppercase">0 school days</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="cal-marked-count" class="text-pink text-[11px] uppercase">0 marked</span>
+                            <span id="cal-alt-hint" class="pro-only hidden sm:inline text-[10px] text-slate-400 uppercase">Alt+Click quick-mark</span>
+                        </div>
+                    </div>
+
+                    <div id="cal-inspector" class="pro-only flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-2" role="group" aria-label="Tag color">
+                            <button type="button" data-cal-color="pink" onclick="calSetTagColor('pink')" class="w-7 h-7 rounded-full bg-pink border-2 border-[#1e293b] ring-2 ring-offset-1 ring-blue transition-transform hover:scale-110" title="Pink Tag"></button>
+                            <button type="button" data-cal-color="orange" onclick="calSetTagColor('orange')" class="w-7 h-7 rounded-full bg-orange border-2 border-[#1e293b] transition-transform hover:scale-110" title="Orange Tag"></button>
+                            <button type="button" data-cal-color="green" onclick="calSetTagColor('green')" class="w-7 h-7 rounded-full bg-green border-2 border-[#1e293b] transition-transform hover:scale-110" title="Green Tag"></button>
+                            <button type="button" data-cal-color="blue" onclick="calSetTagColor('blue')" class="w-7 h-7 rounded-full bg-blue border-2 border-[#1e293b] transition-transform hover:scale-110" title="Blue Tag"></button>
+                        </div>
+                        <input type="text" id="cal-note-input" maxlength="40"
+                            placeholder="Short event note (e.g. Unit 4 Quiz)"
+                            class="flex-1 min-w-[160px] px-3.5 py-2 rounded-xl border-2 border-[#1e293b] dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-heading font-bold text-dark dark:text-white focus:outline-none focus:border-blue">
+                        <button type="button" id="cal-save-note-btn" onclick="calSaveNote()"
+                            class="btn-chunky px-4 py-2 rounded-xl bg-blue text-white text-xs sm:text-sm gap-1.5">
+                            <i data-lucide="bookmark-plus" class="w-4 h-4"></i> Save Mark
+                        </button>
+                        <button type="button" id="cal-clear-note-btn" onclick="calClearDay()"
+                            class="btn-chunky w-10 h-10 rounded-xl bg-white dark:bg-slate-700 text-pink text-xs"
+                            title="Clear Mark on Selected Day">
+                            <i data-lucide="eraser" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================
+         MODAL OVERLAYS (Unified .modal-overlay / .open)
+         ======================================================== -->
+
+    <!-- SET TIMER DURATION MODAL -->
+    <div id="timer-setup-modal" class="modal-overlay" onclick="if (event.target === this) timerCloseSetupModal()" aria-hidden="true">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-5 sm:p-6 animate-pop-in text-left">
+            <div class="flex items-center justify-between border-b-2 border-[#1e293b]/20 dark:border-slate-700 pb-3 mb-4">
+                <h3 class="font-heading font-bold text-xl uppercase text-dark dark:text-white flex items-center gap-2">
+                    <i data-lucide="timer" class="w-5 h-5 text-blue"></i> Set Timer Duration
+                </h3>
+                <button type="button" onclick="timerCloseSetupModal()" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" aria-label="Close duration picker" title="Close">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Minutes & Seconds Stepper Cards -->
+            <div class="grid grid-cols-2 gap-3 mb-3">
+                <div class="timer-stepper-card inset-surface rounded-2xl p-3 border-2 border-[#1e293b] dark:border-slate-600 text-center">
+                    <label for="timer-modal-min" class="block font-heading font-bold text-xs uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1">Minutes (0–99)</label>
+                    <input type="number" id="timer-modal-min" min="0" max="99" value="05" inputmode="numeric"
+                        class="w-full text-center font-mono text-4xl font-bold bg-transparent text-dark dark:text-white focus:outline-none focus:text-blue">
+                    <div class="grid grid-cols-4 gap-1 mt-2">
+                        <button type="button" onclick="timerModalStep('min', -5)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">-5</button>
+                        <button type="button" onclick="timerModalStep('min', -1)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">-1</button>
+                        <button type="button" onclick="timerModalStep('min', 1)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">+1</button>
+                        <button type="button" onclick="timerModalStep('min', 5)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">+5</button>
+                    </div>
+                </div>
+
+                <div class="timer-stepper-card inset-surface rounded-2xl p-3 border-2 border-[#1e293b] dark:border-slate-600 text-center">
+                    <label for="timer-modal-sec" class="block font-heading font-bold text-xs uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1">Seconds (0–59)</label>
+                    <input type="number" id="timer-modal-sec" min="0" max="59" value="00" inputmode="numeric"
+                        class="w-full text-center font-mono text-4xl font-bold bg-transparent text-dark dark:text-white focus:outline-none focus:text-blue">
+                    <div class="grid grid-cols-4 gap-1 mt-2">
+                        <button type="button" onclick="timerModalStep('sec', -15)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">-15</button>
+                        <button type="button" onclick="timerModalStep('sec', -5)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">-5</button>
+                        <button type="button" onclick="timerModalStep('sec', 5)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">+5</button>
+                        <button type="button" onclick="timerModalStep('sec', 15)" class="chip-pill py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-heading font-bold">+15</button>
+                    </div>
+                </div>
+            </div>
+
+            <p id="timer-modal-summary" class="text-center font-heading font-bold text-xs uppercase tracking-wider text-blue mb-3">Total: 5 minutes</p>
+
+            <!-- Quick Duration Grid -->
+            <div class="mb-4">
+                <span class="block font-heading font-bold text-[11px] uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5">Quick Pick</span>
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" onclick="timerModalPreset(15)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">15s</button>
+                    <button type="button" onclick="timerModalPreset(30)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">30s</button>
+                    <button type="button" onclick="timerModalPreset(45)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">45s</button>
+                    <button type="button" onclick="timerModalPreset(60)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">1m</button>
+                    <button type="button" onclick="timerModalPreset(120)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">2m</button>
+                    <button type="button" onclick="timerModalPreset(180)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">3m</button>
+                    <button type="button" onclick="timerModalPreset(300)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">5m</button>
+                    <button type="button" onclick="timerModalPreset(600)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">10m</button>
+                    <button type="button" onclick="timerModalPreset(900)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">15m</button>
+                    <button type="button" onclick="timerModalPreset(1200)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">20m</button>
+                    <button type="button" onclick="timerModalPreset(1800)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">30m</button>
+                    <button type="button" onclick="timerModalPreset(2700)" class="chip-pill py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold">45m</button>
+                </div>
+            </div>
+
+            <div class="flex gap-2 justify-end">
+                <button type="button" onclick="timerCloseSetupModal()" class="btn-chunky px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-dark dark:text-white text-xs sm:text-sm">Cancel</button>
+                <button type="button" onclick="timerApplySetupModal(false)" class="btn-chunky px-4 py-2.5 rounded-xl bg-blue text-white text-xs sm:text-sm">Set Time</button>
+                <button type="button" onclick="timerApplySetupModal(true)" class="btn-chunky px-4 py-2.5 rounded-xl bg-green text-white text-xs sm:text-sm">Set &amp; Start</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TIMER DONE OVERLAY -->
+    <div id="timer-done-overlay" class="modal-overlay" aria-hidden="true">
+        <div class="text-center animate-pop-in max-w-lg w-full">
+            <div id="timer-done-icon-wrap" class="w-24 h-24 rounded-3xl border-4 border-white/40 bg-green text-white mx-auto mb-4 flex items-center justify-center shadow-xl animate-bounce">
+                <i data-lucide="bell" class="w-12 h-12"></i>
+            </div>
+            <h1 id="timer-done-title" class="text-6xl sm:text-8xl font-heading font-bold text-green leading-none mb-2 uppercase">DONE!</h1>
+            <p id="timer-done-subtitle" class="text-lg sm:text-2xl font-heading font-bold uppercase tracking-widest text-white mb-8">Time Is Up</p>
+            <div class="flex flex-wrap gap-3 justify-center">
+                <button onclick="timerAddExtraFromOverlay(60)" class="btn-chunky px-6 py-3.5 bg-blue text-white rounded-2xl text-base border-white/40">
+                    +1 MIN EXTRA
+                </button>
+                <button onclick="resetTimerOverlay()" class="btn-chunky px-7 py-3.5 bg-green text-white rounded-2xl text-base border-white/40">
+                    RESET TIMER
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ALARM RINGING OVERLAY -->
+    <div id="alarm-overlay" class="modal-overlay" aria-hidden="true">
+        <div class="text-center animate-pop-in max-w-lg w-full">
+            <div class="w-24 h-24 rounded-3xl border-4 border-white/40 bg-pink text-white mx-auto mb-4 flex items-center justify-center shadow-xl animate-pulse">
+                <i data-lucide="bell-ring" class="w-12 h-12"></i>
+            </div>
+            <h1 class="text-5xl sm:text-7xl font-heading font-bold text-pink leading-none mb-2 uppercase">ALARM!</h1>
+            <p id="alarm-overlay-label" class="text-xl sm:text-2xl font-heading font-bold uppercase tracking-widest text-white mb-1">Wake Up!</p>
+            <p id="alarm-overlay-time" class="font-mono text-3xl sm:text-4xl font-bold text-pink mb-8">07:00 AM</p>
+            <div class="flex flex-wrap gap-3 justify-center">
+                <button onclick="alarmSnooze()" class="btn-chunky px-6 py-3.5 bg-orange text-white rounded-2xl text-base border-white/40">
+                    SNOOZE +5M
+                </button>
+                <button onclick="alarmDismiss()" class="btn-chunky px-8 py-3.5 bg-pink text-white rounded-2xl text-base border-white/40">
+                    DISMISS
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- COUNTDOWN DONE OVERLAY -->
+    <div id="countdown-overlay" class="modal-overlay" aria-hidden="true">
+        <div class="text-center animate-pop-in max-w-lg w-full">
+            <div class="w-24 h-24 rounded-3xl border-4 border-white/40 bg-blue text-white mx-auto mb-4 flex items-center justify-center shadow-xl animate-pulse">
+                <i data-lucide="timer-reset" class="w-12 h-12"></i>
+            </div>
+            <h1 class="text-5xl sm:text-7xl font-heading font-bold text-blue leading-none mb-2 uppercase">TIME'S UP!</h1>
+            <p id="countdown-overlay-label" class="text-2xl sm:text-3xl font-heading font-bold uppercase tracking-widest text-white mb-8">TARGET REACHED</p>
+            <button onclick="countdown.dismissOverlay()" class="btn-chunky px-8 py-3.5 bg-blue text-white rounded-2xl text-base border-white/40">
+                CLOSE
+            </button>
+        </div>
+    </div>
+
+    <!-- KEYBOARD SHORTCUTS MODAL -->
+    <div id="shortcuts-modal" class="modal-overlay" onclick="if (event.target === this) closeShortcutsModal()" aria-hidden="true">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 animate-pop-in text-left">
+            <div class="flex items-center justify-between border-b-2 border-[#1e293b]/20 dark:border-slate-700 pb-3 mb-4">
+                <h3 class="font-heading font-bold text-xl uppercase text-dark dark:text-white flex items-center gap-2">
+                    <i data-lucide="keyboard" class="w-5 h-5 text-blue"></i> Keyboard Shortcuts
+                </h3>
+                <button onclick="closeShortcutsModal()" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" title="Close">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-heading font-bold">
+                <div class="flex items-center justify-between p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <span>Switch Tool</span>
+                    <kbd class="px-2 py-0.5 rounded border border-[#1e293b] bg-white dark:bg-slate-700">1 - 6</kbd>
+                </div>
+                <div class="flex items-center justify-between p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <span>Start / Pause</span>
+                    <kbd class="px-2 py-0.5 rounded border border-[#1e293b] bg-white dark:bg-slate-700">Space</kbd>
+                </div>
+                <div class="flex items-center justify-between p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <span>Reset Tool</span>
+                    <kbd class="px-2 py-0.5 rounded border border-[#1e293b] bg-white dark:bg-slate-700">R</kbd>
+                </div>
+                <div class="flex items-center justify-between p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <span>Record Lap</span>
+                    <kbd class="px-2 py-0.5 rounded border border-[#1e293b] bg-white dark:bg-slate-700">L</kbd>
+                </div>
+                <div class="flex items-center justify-between p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <span>Focus Fullscreen</span>
+                    <kbd class="px-2 py-0.5 rounded border border-[#1e293b] bg-white dark:bg-slate-700">Z</kbd>
+                </div>
+                <div class="flex items-center justify-between p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <span>12H / 24H</span>
+                    <kbd class="px-2 py-0.5 rounded border border-[#1e293b] bg-white dark:bg-slate-700">F</kbd>
+                </div>
+                <div class="flex items-center justify-between p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <span>Analog / Digital</span>
+                    <kbd class="px-2 py-0.5 rounded border border-[#1e293b] bg-white dark:bg-slate-700">V</kbd>
+                </div>
+                <div class="flex items-center justify-between p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <span>Words Readout</span>
+                    <kbd class="px-2 py-0.5 rounded border border-[#1e293b] bg-white dark:bg-slate-700">W</kbd>
+                </div>
+                <div class="flex items-center justify-between p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <span>Mute Audio</span>
+                    <kbd class="px-2 py-0.5 rounded border border-[#1e293b] bg-white dark:bg-slate-700">M</kbd>
+                </div>
+                <div class="flex items-center justify-between p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <span>Exit / Close</span>
+                    <kbd class="px-2 py-0.5 rounded-xl border border-[#1e293b] bg-white dark:bg-slate-700">Esc</kbd>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST STACK -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Application Script (?v=3 cache-busting) -->
+    <script src="./script.js?v=3"></script>
+</body>
+
+</html>

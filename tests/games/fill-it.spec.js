@@ -13,7 +13,7 @@ test.describe('Fill in The Blank (fill-it)', () => {
     });
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/games/fill-it/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/fillit/index.html', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#sentenceContainer .answer-input')).toHaveCount(1);
 
     await assertModernGameChrome(page, expect, {

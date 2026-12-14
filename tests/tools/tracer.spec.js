@@ -7,7 +7,7 @@ test.describe('Tracer Whiteboard (tracer)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/tools/tracer/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/tracer-whiteboard/index.html', { waitUntil: 'domcontentloaded' });
 
     await expect(page.locator('#template-canvas')).toBeVisible();
     await expect(page.locator('#drawing-canvas')).toBeVisible();

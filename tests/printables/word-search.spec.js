@@ -11,8 +11,8 @@ test.describe('Word Search Clue Image Support', () => {
     const hostErrors = trackErrors(hostPage);
     const studentErrors = trackErrors(studentPage);
 
-    await hostPage.goto('/apps/printables/word-search/index.html', { waitUntil: 'domcontentloaded' });
-    await studentPage.goto('/apps/printables/word-search/index.html?player=1', { waitUntil: 'domcontentloaded' });
+    await hostPage.goto('/apps/printables/wordsearch/index.html', { waitUntil: 'domcontentloaded' });
+    await studentPage.goto('/apps/printables/wordsearch/index.html?player=1', { waitUntil: 'domcontentloaded' });
 
     // Defaults to Quick mode; verify Quick -> Custom handoff & Worksheet dock
     await expect(hostPage.locator('#btn-qc-quick')).toHaveClass(/active/);

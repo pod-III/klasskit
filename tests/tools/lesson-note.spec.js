@@ -6,7 +6,7 @@ test.describe('Lesson Note Smoke Tests (Sandbox Mode)', () => {
     const errors = trackErrors(page);
     await setupTestEnv(page);
 
-    const response = await page.goto('/apps/tools/lesson-note/index.html', { waitUntil: 'domcontentloaded' });
+    const response = await page.goto('/apps/tools/lessonnotes/index.html', { waitUntil: 'domcontentloaded' });
     expect(response?.status()).toBe(200);
 
     await expect(page.locator('#topBar')).toBeVisible({ timeout: 15000 });
@@ -32,7 +32,7 @@ test.describe('Lesson Note Smoke Tests (Sandbox Mode)', () => {
     const errors = trackErrors(page);
     await setupTestEnv(page);
 
-    await page.goto('/apps/tools/lesson-note/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/lessonnotes/index.html', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#editor-container .ql-editor')).toBeVisible({ timeout: 15000 });
     await expect(page.locator('#notesCountBadge')).toHaveText('1', { timeout: 15000 });
 
@@ -117,7 +117,7 @@ test.describe('Lesson Note Smoke Tests (Sandbox Mode)', () => {
     const errors = trackErrors(page);
     await setupTestEnv(page);
 
-    await page.goto('/apps/tools/lesson-note/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/lessonnotes/index.html', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#editor-container .ql-editor')).toBeVisible({ timeout: 15000 });
     await expect(page.locator('#notesCountBadge')).toHaveText('1', { timeout: 15000 });
 

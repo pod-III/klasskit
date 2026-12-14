@@ -12,7 +12,7 @@ test.describe('Word Animator', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await playerPage.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/games/word-animator/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/wordanimator/index.html', { waitUntil: 'domcontentloaded' });
 
     // Check modern theme chrome & dark mode toggle
     await assertModernGameChrome(page, expect, {
@@ -31,7 +31,7 @@ test.describe('Word Animator', () => {
     await expect(page.locator('#round-counter')).toContainText('1 / 3');
 
     // Open Student View and verify sync
-    await playerPage.goto('/apps/games/word-animator/index.html?player=1', { waitUntil: 'domcontentloaded' });
+    await playerPage.goto('/apps/games/wordanimator/index.html?player=1', { waitUntil: 'domcontentloaded' });
     await expect(playerPage.locator('#word-display .moving-word')).toHaveCount(5, { timeout: 6000 });
     await expect(playerPage.locator('#student-round-display')).toContainText('Round 1 / 3');
 

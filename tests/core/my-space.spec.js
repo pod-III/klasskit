@@ -10,7 +10,7 @@ test.describe('My Space & My Class Smoke Tests (Sandbox Mode)', () => {
     expect(response?.status()).toBe(200);
 
     await expect(page.locator('header h1')).toBeVisible({ timeout: 15000 });
-    await expect(page.locator('header h1')).toContainText('My Space Dashboard');
+    await expect(page.locator('header h1')).toContainText('My Space');
     await expect(page.locator('#sync-badge')).toBeVisible({ timeout: 15000 });
     await expect(page.locator('#schedule-widget-content')).toBeVisible({ timeout: 15000 });
     await expect(page.locator('#admin-widget-content')).toBeVisible({ timeout: 15000 });

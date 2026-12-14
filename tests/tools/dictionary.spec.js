@@ -31,7 +31,7 @@ test.describe('Smart Dictionary (dictionary)', () => {
     });
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/tools/dictionary/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/tools/smart-dictionary/index.html', { waitUntil: 'domcontentloaded' });
 
     await page.click('#themeToggle');
     await expect(page.locator('html')).toHaveClass(/dark/);
