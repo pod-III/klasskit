@@ -149,7 +149,7 @@
             } catch (e) {
                 if (!this._quotaWarned) {
                     this._quotaWarned = true;
-                    this.showToast('Browser storage full — changes kept in memory only', 'warning');
+                    this.showToast('Device storage is full — changes only stay until you refresh', 'warning');
                 }
                 return false;
             }
@@ -1564,7 +1564,7 @@
             if (!file) return;
             try {
                 const parsed = JSON.parse(await file.text());
-                if (!Array.isArray(parsed)) throw new Error('Expected a JSON array');
+                if (!Array.isArray(parsed)) throw new Error('This backup file format is not valid');
                 const { thirdPersonSingular, presentParticiple, isRegularVerb } = getData();
                 const cleanEntries = [];
                 let count = 0;
@@ -1608,7 +1608,7 @@
                 this.showToast(`${count} verb${count === 1 ? '' : 's'} imported`, 'success');
             } catch (e) {
                 console.warn('Word bank import failed:', e);
-                this.showToast('Could not import that JSON file', 'warning');
+                this.showToast('Could not load that backup file', 'warning');
             } finally {
                 input.value = '';
             }

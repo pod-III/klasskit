@@ -8,7 +8,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Guess the Emoji — Free ESL Classroom Game | KlassKit</title>
-    <meta name="description" content="A visual logic game where students decode phrases from emoji sequences. Free, ad-free ESL classroom game for teachers — projector-ready with no login.">
+    <meta name="description" content="A picture-clue game where students guess words and phrases from emoji clues. Free, ad-free ESL classroom game for teachers — projector-ready with no sign-in.">
     <link rel="canonical" href="https://klasskit.fun/apps/games/guessemoji/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -501,8 +501,8 @@
                             </button>
                             <button onclick="openImportModal()"
                                 class="px-3.5 py-2 bg-orange text-white rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-1.5 border-2 border-dark dark:border-slate-500 shadow-hard-sm dark:shadow-[2px_2px_0px_0px_#000000] hover:brightness-110 transition"
-                                title="Bulk import questions">
-                                <i data-lucide="file-up" class="w-4 h-4"></i> IMPORT
+                                title="Paste questions">
+                                <i data-lucide="file-up" class="w-4 h-4"></i> PASTE LIST
                             </button>
                         </div>
 
@@ -938,7 +938,7 @@
         let emojiBulkModal = null;
 
         const EMOJI_IMPORT_TEMPLATE = `// ============================================================
-//  KLASSKIT GUESS THE EMOJI BULK IMPORT TEMPLATE
+//  KLASSKIT GUESS THE EMOJI TEMPLATE
 //  Classroom riddle game: students guess the word/phrase from emoji clues.
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
@@ -1008,7 +1008,7 @@ Dog | 🐶🦴🎾`;
                         warnings.push(`Line ${i + 1}: Missing answer or emojis.`);
                     }
                 } else {
-                    warnings.push(`Line ${i + 1}: Could not parse "${line.slice(0, 32)}". Use "Category | Answer | Emojis" or "[Category]" then "Answer | Emojis".`);
+                    warnings.push(`Line ${i + 1}: Could not read "${line.slice(0, 32)}". Use "Category | Answer | Emojis" or "[Category]" then "Answer | Emojis".`);
                 }
             }
 
@@ -1027,7 +1027,7 @@ Dog | 🐶🦴🎾`;
             if (emojiBulkModal || !window.KlassKitBulkImport) return emojiBulkModal;
             emojiBulkModal = window.KlassKitBulkImport.create({
                 id: 'emoji-bulk-import-overlay',
-                title: 'Guess the Emoji Bulk Import',
+                title: 'Paste Emoji Questions',
                 subtitle: 'Emoji clue riddles — copy AI template or paste below',
                 accentColor: 'orange',
                 unitLabel: 'question',

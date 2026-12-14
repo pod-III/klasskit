@@ -753,7 +753,7 @@
 
     if (list) {
       if (options.length === 0) {
-        list.innerHTML = `<p class="text-xs text-ink-muted italic text-center py-6">No slices yet. Add text, images, or Bulk Import.</p>`;
+        list.innerHTML = `<p class="text-xs text-ink-muted italic text-center py-6">No slices yet. Add text, images, or paste a list.</p>`;
       } else {
         list.innerHTML = options
           .map((opt, i) => {
@@ -967,7 +967,7 @@
   function setupBulkImport() {
     if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
     bulkModal = window.KlassKitBulkImport.create({
-      title: 'Bulk Import Wheel Slices',
+      title: 'Paste Wheel Slices',
       subtitle: 'Paste items for the active wheel, or use ## Headings for multiple wheels',
       accentColor: 'blue',
       unitLabel: 'slice',

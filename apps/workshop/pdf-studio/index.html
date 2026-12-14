@@ -6,8 +6,8 @@
     <script src="/supabase.js"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PDF Studio — Free Teacher Prep Utility | KlassKit</title>
-    <meta name="description" content="A 100% local PDF utility suite — no uploads, everything runs in your browser. Free browser-based teacher prep utility — private, fast, and no login required.">
+    <title>PDF Studio — Free Teacher Prep Tool | KlassKit</title>
+    <meta name="description" content="A private classroom PDF tool — no uploads, everything runs safely in your browser. Free teacher tool on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/workshop/pdf-studio/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -713,7 +713,7 @@
               <!-- Quick bulk input -->
               <div class="space-y-1">
                 <label for="splitBulkRangesInput" class="block text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
-                  Quick Split Expression (comma / semicolon / newline)
+                  Page Ranges (separate with commas or new lines)
                 </label>
                 <div class="flex gap-2">
                   <input
@@ -723,7 +723,7 @@
                     class="flex-1 min-w-0 px-3 py-1.5 text-xs font-bold brutal-input"
                   />
                   <button id="btnApplyBulkRanges" type="button" class="px-3 py-1.5 text-xs brutal-btn brutal-btn-sm accent-sky shrink-0">
-                    Parse
+                    Apply Ranges
                   </button>
                 </div>
               </div>
@@ -983,7 +983,7 @@
       <div class="w-8 h-8 border-4 border-[var(--border)] border-t-[var(--color-orange)] rounded-full animate-spin shrink-0"></div>
       <div>
         <div id="loadingText" class="font-display font-bold text-base">Processing PDF...</div>
-        <div class="text-xs font-bold text-[var(--text-muted)]">100% local in your browser</div>
+        <div class="text-xs font-bold text-[var(--text-muted)]">Private · stays on your device</div>
       </div>
     </div>
   </div>
@@ -1205,7 +1205,7 @@
           }
           for (let p = a; p <= b; p++) pages.push(p);
         } else {
-          return { valid: false, pages: [], error: `Invalid syntax "${seg}" (use e.g. 1-2, 4)` };
+          return { valid: false, pages: [], error: `Couldn't read "${seg}" (try e.g. 1-2, 4)` };
         }
       }
 
@@ -1478,9 +1478,9 @@
                 subtitle: 'File 1 • Page 2 of 2 — Key Objectives',
                 accent: rgb(0.98, 0.44, 0.52),
                 lines: [
-                  '1. Merge multiple PDFs seamlessly in browser memory.',
-                  '2. Keep 100% of sensitive data local with zero server uploads.',
-                  '3. Hand off merged output directly to Organizer, Splitter & Sign.',
+                  '1. Combine multiple handouts seamlessly right in your browser.',
+                  '2. Keep school documents private with no server uploads.',
+                  '3. Send the combined packet straight to Organize, Split & Sign.',
                 ],
               },
             ],
@@ -1781,59 +1781,59 @@
       try {
         const pages = [
           {
-            title: 'PROJECT LAUNCH BRIEF',
-            subtitle: 'Page 1 — Executive Summary',
+            title: 'GRADE 5 UNIT 4 — CLASS PACKET',
+            subtitle: 'Page 1 — Welcome & Overview',
             accent: rgb(0.98, 0.80, 0.08),
             lines: [
               'Welcome to KLASSKIT PDF STUDIO!',
-              'This 5-page sample document was generated 100% locally in your browser.',
+              'This 5-page sample classroom packet was created safely right on your device.',
               '',
-              'Try switching across all Studio tools:',
-              '  • PDF Organizer: Drag-and-drop, rotate, duplicate, undo, or delete.',
-              '  • PDF Splitter: Shift+Click thumbnails, extract, split groups, or burst.',
-              '  • Sign PDF: Jump to Page 5 and drop your signature & date stamp!',
+              'Try switching across all Studio tabs:',
+              '  • Organize Pages: Drag, rotate, duplicate, undo, or remove pages.',
+              '  • Split PDF: Shift+Click pages to pull out handouts or split into packets.',
+              '  • Sign PDF: Jump to Page 5 and add your signature & date stamp!',
             ],
           },
           {
-            title: 'ROADMAP & MILESTONES',
-            subtitle: 'Page 2 — Quarterly Delivery Plan',
+            title: 'WEEKLY READING SCHEDULE',
+            subtitle: 'Page 2 — Lesson Plan & Stations',
             accent: rgb(0.22, 0.74, 0.97),
             lines: [
-              'Q1: Multi-file PDF Merge & Page Range Filters',
-              'Q2: Visual Page Organizer with Undo History',
-              'Q3: Smart Range Splitter & JSZip Burst Export',
-              'Q4: Interactive Signature Studio & Rotation-Aware Embedding',
+              'Monday: Unit Vocabulary Warm-Up & Picture Walk',
+              'Tuesday: Paired Reading Stations (Worksheets A & B)',
+              'Wednesday: Grammar Review & Sentence Building Game',
+              'Friday: Mini Quiz & Teacher Feedback Checklist',
             ],
           },
           {
-            title: 'BUDGET & PRIVACY AUDIT',
-            subtitle: 'Page 3 — Zero-Upload Architecture',
+            title: 'PRIVACY FOR YOUR CLASSROOM',
+            subtitle: 'Page 3 — Nothing Ever Leaves Your Device',
             accent: rgb(0.20, 0.83, 0.60),
             lines: [
-              'Cloud Upload Bandwidth:  $0.00 (100% Client-Side)',
-              'Server Storage Costs:    $0.00 (Nothing Leaves Your Device)',
-              'Data Privacy Score:      100% Local Memory Execution',
+              'Files Uploaded:    None (works right inside your browser)',
+              'Student Privacy:   Protected (rosters & tests stay on your screen)',
+              'Prep Cost:         $0.00 — Free for every teacher',
             ],
           },
           {
-            title: 'STANDARD TERMS',
-            subtitle: 'Page 4 — Usage Guidelines',
+            title: 'PRINT & PAGE NOTES',
+            subtitle: 'Page 4 — Classroom Guidelines',
             accent: rgb(0.65, 0.55, 0.98),
             lines: [
-              '1. Vector text and original page geometry remain intact.',
-              '2. Page rotations (0°, 90°, 180°, 270°) are accurately preserved.',
-              '3. Signatures are embedded as crisp transparent PNG overlays.',
+              '1. Crisp text and original worksheet page sizes stay intact.',
+              '2. Rotated or scanned pages keep their exact orientation.',
+              '3. Signatures and stamps sit cleanly on top without shifting layout.',
             ],
           },
           {
-            title: 'APPROVAL & SIGNATURE SHEET',
+            title: 'PERMISSION SLIP & SIGN-OFF',
             subtitle: 'Page 5 — Sign Below in the Sign PDF Tab',
             accent: rgb(0.98, 0.44, 0.52),
             lines: [
-              'By signing below, you confirm that KLASSKIT PDF STUDIO handles',
-              'merging, organizing, splitting, and signing smoothly.',
+              'By signing below, you confirm this classroom packet is ready',
+              'for printing, splitting, or sharing with your students.',
               '',
-              'Authorized Signer:',
+              'Teacher Signature:',
             ],
             isSignaturePage: true,
           },
@@ -2457,7 +2457,7 @@
     function openPdfStudioDb() {
       return new Promise((resolve, reject) => {
         if (typeof indexedDB === 'undefined') {
-          reject(new Error('IndexedDB unavailable'));
+          reject(new Error('Device storage is unavailable'));
           return;
         }
         const req = indexedDB.open(PDF_STUDIO_DB_NAME, 1);

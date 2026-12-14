@@ -303,7 +303,7 @@
     if (!list) return;
 
     if (appState.data.players.length === 0) {
-      list.innerHTML = `<p class="text-xs text-ink-muted italic text-center py-6">No students yet. Add names or use Bulk Import.</p>`;
+      list.innerHTML = `<p class="text-xs text-ink-muted italic text-center py-6">No students yet. Add names or paste a list.</p>`;
       return;
     }
 
@@ -437,7 +437,7 @@
   function setupBulkImport() {
     if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
     bulkModal = window.KlassKitBulkImport.create({
-      title: 'Bulk Import Students / Items',
+      title: 'Paste Student or Item List',
       subtitle: 'Paste one student or prompt per line (or comma-separated)',
       accentColor: 'blue',
       unitLabel: 'item',

@@ -438,7 +438,7 @@
         if (!window.KlassKitBulkImport) return null;
         return window.KlassKitBulkImport.create({
             id: 'uc-bulk-students',
-            title: 'Bulk Import Students',
+            title: 'Paste Student Names',
             subtitle: 'Paste a class roster (one per line or comma-separated)',
             accentColor: 'blue',
             unitLabel: 'student',
@@ -689,7 +689,7 @@
                             <button type="button" id="bulkStudentsBtn" onclick="App.openBulkStudents()"
                                 class="btn-chunky bg-card text-ink rounded-xl px-2.5 py-1.5 text-xs flex items-center gap-1.5">
                                 <i data-lucide="list-plus" class="w-3.5 h-3.5 text-blue-ink"></i>
-                                <span>Bulk Add</span>
+                                <span>Add Many</span>
                             </button>
                             ${state.config.playerNames.length === 0 ? `
                                 <button type="button" id="demoRosterBtn" onclick="App.addDemoStudents()"

@@ -506,7 +506,7 @@
     if (!list) return;
 
     if (!appState.data.players.length) {
-      list.innerHTML = `<p class="text-xs text-ink-muted italic text-center py-6">No items yet. Add items or use Bulk Import.</p>`;
+      list.innerHTML = `<p class="text-xs text-ink-muted italic text-center py-6">No items yet. Add items or paste a list.</p>`;
       return;
     }
 
@@ -694,7 +694,7 @@
   function setupBulkImport() {
     if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
     bulkModal = window.KlassKitBulkImport.create({
-      title: 'Bulk Import Weighted Items',
+      title: 'Paste Weighted Items',
       subtitle: 'Format: "Item, Weight" or "Item: Weight" (defaults to weight 1)',
       accentColor: 'orange',
       unitLabel: 'item',

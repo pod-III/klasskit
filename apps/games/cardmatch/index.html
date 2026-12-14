@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Card Match — Free ESL Classroom Game | KlassKit</title>
-    <meta name="description" content="A high-stakes memory matching game to reinforce vocabulary recognition. Free, ad-free ESL classroom game for teachers — projector-ready with no login.">
+    <meta name="description" content="A lively memory matching game to reinforce vocabulary recognition. Free, ad-free ESL classroom game for teachers — projector-ready with no sign-in.">
     <link rel="canonical" href="https://klasskit.fun/apps/games/cardmatch/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -392,7 +392,7 @@
                         </div>
                         <button type="button" onclick="app.openBulkImport()" class="btn-chunky bg-orange text-on-orange px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 mb-1.5 shrink-0">
                             <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
-                            <span>Bulk Import</span>
+                            <span>Paste List</span>
                         </button>
                     </div>
 
@@ -434,7 +434,7 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="app.pickMixedImageUrl()" class="btn-chunky bg-card text-ink py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
                                     <i data-lucide="link" class="w-3.5 h-3.5 text-blue-ink"></i>
-                                    <span>Use Image URL</span>
+                                    <span>Use Image Link</span>
                                 </button>
                                 <button type="button" id="add-mixed-btn" onclick="app.addMixedPair()" class="btn-chunky bg-blue text-on-blue py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
                                     <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
@@ -456,7 +456,7 @@
                                     </div>
                                     <button type="button" onclick="app.pickDualImageUrl(1)" class="btn-chunky bg-card text-ink w-full py-1.5 rounded-lg text-[11px] flex items-center justify-center gap-1">
                                         <i data-lucide="link" class="w-3 h-3 text-blue-ink"></i>
-                                        <span>URL 1</span>
+                                        <span>Link 1</span>
                                     </button>
                                 </div>
                                 <div class="space-y-1.5">
@@ -467,7 +467,7 @@
                                     </div>
                                     <button type="button" onclick="app.pickDualImageUrl(2)" class="btn-chunky bg-card text-ink w-full py-1.5 rounded-lg text-[11px] flex items-center justify-center gap-1">
                                         <i data-lucide="link" class="w-3 h-3 text-blue-ink"></i>
-                                        <span>URL 2</span>
+                                        <span>Link 2</span>
                                     </button>
                                 </div>
                             </div>
@@ -486,7 +486,7 @@
                                 <span>Active Deck</span>
                             </span>
                             <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="app.dedupePairs()" class="btn-chunky bg-card text-ink px-2.5 py-1 rounded-lg text-[11px]">Dedupe</button>
+                                <button type="button" onclick="app.dedupePairs()" class="btn-chunky bg-card text-ink px-2.5 py-1 rounded-lg text-[11px]" title="Remove duplicate pairs">No Repeats</button>
                                 <button type="button" onclick="app.clearPairs()" class="btn-chunky bg-card text-pink-ink px-2.5 py-1 rounded-lg text-[11px]">Clear</button>
                             </div>
                         </div>

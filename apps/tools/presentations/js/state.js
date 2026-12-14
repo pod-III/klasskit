@@ -171,7 +171,7 @@
 
     const BULK_IMPORT_TEMPLATE = [
         '// ============================================================',
-        '//  KLASSKIT SLIDES (PRESENTATION MAKER) BULK IMPORT TEMPLATE',
+        '//  KLASSKIT SLIDES (PRESENTATION MAKER) TEMPLATE',
         '//  Builds a full classroom slide deck for smartboard presentation.',
         '//  Lines starting with // or single # are ignored comments.',
         '// ============================================================',
@@ -375,7 +375,7 @@
                 });
 
                 if (rest.includes('IMG:') && !image) {
-                    warnings.push(`Line ${lineIdx + 1}: put "IMG: ..." on its own line in block mode, or use "|" followed by the image URL.`);
+                    warnings.push(`Line ${lineIdx + 1}: put "IMG: ..." on its own line in block mode, or use "|" followed by the image link.`);
                 }
             });
         } else {
@@ -425,7 +425,7 @@
                         if (validUrl) {
                             image = validUrl;
                         } else {
-                            warnings.push(`Slide ${blockIdx + 1}: skipped invalid or unsupported image URL.`);
+                            warnings.push(`Slide ${blockIdx + 1}: skipped invalid or unsupported image link.`);
                         }
                         return;
                     }

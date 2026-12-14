@@ -305,7 +305,7 @@ const App = {
 
         const templateText = [
             '// ============================================================',
-            '//  KLASSKIT POSTER STUDIO (CLASSROOM ANCHOR CHART) BULK IMPORT TEMPLATE',
+            '//  KLASSKIT POSTER STUDIO (CLASSROOM ANCHOR CHART) TEMPLATE',
             '//  Builds a multi-block printable classroom anchor chart & study poster.',
             '//  Lines starting with // are ignored comments.',
             '// ============================================================',
@@ -420,7 +420,7 @@ const App = {
 
         App.bulkImportModal = window.KlassKitBulkImport.create({
             id: 'poster-bulk-import',
-            title: 'Poster Studio Bulk Import',
+            title: 'Paste Poster Outline',
             subtitle: 'Printable classroom anchor chart — copy AI template or paste blocks',
             accentColor: 'pink',
             unitLabel: 'block',
@@ -559,7 +559,7 @@ const App = {
     openBulkImport() {
         const modal = App.initBulkImport();
         if (!modal) {
-            showToast('Bulk Import is unavailable in this session.', 'error');
+            showToast('Paste Outline is unavailable in this session.', 'error');
             return;
         }
         modal.open('');
@@ -1010,7 +1010,7 @@ const App = {
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast('Exported poster JSON!', 'success');
+        showToast('Poster file saved!', 'success');
     },
 
     handleFileImport(input) {
@@ -1036,9 +1036,9 @@ const App = {
                 showToast('Imported poster (save to keep in Library)!', 'success');
             } catch (_) {
                 if (typeof showAlertModal === 'function') {
-                    await showAlertModal('Invalid poster JSON file.', { title: 'Error', icon: 'x-octagon', iconColor: 'red' });
+                    await showAlertModal('This poster file is not valid.', { title: 'Error', icon: 'x-octagon', iconColor: 'red' });
                 } else {
-                    showToast('Invalid poster JSON file.', 'error');
+                    showToast('This poster file is not valid.', 'error');
                 }
             } finally {
                 input.value = '';

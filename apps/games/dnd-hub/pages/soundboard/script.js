@@ -481,12 +481,12 @@ function updateSfxMuteUI() {
 
     if (state.sfxMuted) {
         icon.setAttribute('data-lucide', 'bell-off');
-        text.innerText = "UNMUTE SFX";
+        text.innerText = "UNMUTE EFFECTS";
         btn.classList.add('bg-red-950/40', 'border-red-900', 'text-red-400');
         btn.classList.remove('bg-stone-800', 'border-stone-700', 'text-stone-300');
     } else {
         icon.setAttribute('data-lucide', 'bell-ring');
-        text.innerText = "MUTE SFX";
+        text.innerText = "MUTE EFFECTS";
         btn.classList.remove('bg-red-950/40', 'border-red-900', 'text-red-400');
         btn.classList.add('bg-stone-800', 'border-stone-700', 'text-stone-300');
     }
@@ -527,7 +527,7 @@ function openConfigModal(slotId) {
     } else {
         // SFX pad setup
         const pad = state.sfxPads.find(p => p.id === slotId);
-        $('modal-slot-desc').innerText = `Configure SFX button trigger (${slotId.toUpperCase()})`;
+        $('modal-slot-desc').innerText = `Edit sound effect trigger (${slotId.toUpperCase()})`;
         $('config-name').value = pad.name;
         $('config-url').value = pad.url.startsWith('blob:') ? '' : pad.url;
         $('config-hotkey-container').classList.remove('hidden');
@@ -582,7 +582,7 @@ function handleLocalAudioFile(e) {
     state.editingLocalFileUrl = URL.createObjectURL(file);
     $('file-upload-label').innerText = `${file.name} (${Math.round(file.size / 1024)} KB)`;
     $('btn-clear-file').classList.remove('hidden');
-    $('upload-status-text').innerHTML = `<span class="text-green-500">Local audio parsed successfully. Ready to apply!</span>`;
+    $('upload-status-text').innerHTML = `<span class="text-green-500">Audio file loaded. Ready to apply!</span>`;
 
     // Overwrite fields
     $('config-name').value = file.name.replace(/\.[^/.]+$/, "").replace(/_/g, ' ');
@@ -757,7 +757,7 @@ async function loadScenes() {
 
     // Setup visual status
     if (state.isSandbox || !state.user) {
-        setSyncStatus('local', 'Offline Sandbox. Local storage active.');
+        setSyncStatus('local', 'Guest Mode · Saved on this device.');
     } else {
         setSyncStatus('success', 'Synced with Arcane Cloud');
     }

@@ -381,7 +381,7 @@ function initDB() {
         // Background cloud sync — merges cloud data silently after UI is ready
         syncFromCloud();
     };
-    request.onerror = () => showAlert('Database Error', 'Failed to open IndexedDB');
+    request.onerror = () => showAlert('Storage Error', 'Could not open device storage');
 }
 
 function saveCurrentMap() {

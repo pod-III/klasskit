@@ -329,7 +329,7 @@
         <div class="neo-card bg-stone-900 border border-amber-900/50 rounded-2xl p-12 text-center">
             <i data-lucide="scroll-text" class="w-16 h-16 text-amber-600 mx-auto mb-6"></i>
             <h2 class="text-2xl font-bold font-title text-stone-300 mb-2">No Campaigns Yet</h2>
-            <p class="text-stone-400 mb-8 max-w-md mx-auto">Create a new campaign or import an existing one from a JSON file.</p>
+            <p class="text-stone-400 mb-8 max-w-md mx-auto">Create a new campaign or import an existing one from a backup file.</p>
             <div class="flex flex-col sm:flex-row gap-4 justify-center">
                 <button onclick="createCampaign()"
                     class="neo-button neo-card px-6 py-3 bg-amber-700 hover:bg-amber-600 text-stone-100 border border-amber-900/50 rounded-xl font-bold font-title transition-colors flex items-center justify-center gap-2">
@@ -726,7 +726,7 @@
                         // Single campaign object without wrapper
                         importedCampaigns = [{ id: data.id || `import_${Date.now()}`, name: data.name || 'Imported Campaign', characters: data.characters }];
                     } else {
-                        showModal('Import Failed', 'Unrecognized JSON format. Expected { campaigns: [...] } or an array of characters.');
+                        showModal('Import Failed', 'This campaign backup file format is not recognized.');
                         return;
                     }
 
@@ -755,7 +755,7 @@
                     showModal('Import Complete', `${importedCampaigns.length} campaign(s) imported successfully.`);
                 } catch (err) {
                     console.error('Import error:', err);
-                    showModal('Import Failed', 'Could not parse JSON file. Make sure it is valid.');
+                    showModal('Import Failed', 'Could not open this backup file. Please check that it is valid.');
                 }
             };
             reader.readAsText(file);

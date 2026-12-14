@@ -310,7 +310,7 @@ Object.assign(app, {
             } catch (e) {
                 if (!this._quotaWarned) {
                     this._quotaWarned = true;
-                    this.showToast('Browser storage is full — clear old buffer notes or export JSON.', 'error');
+                    this.showToast('Device storage is full — clear old scratchpad notes or save a backup.', 'error');
                     setTimeout(() => { this._quotaWarned = false; }, 10000);
                 }
                 return false;

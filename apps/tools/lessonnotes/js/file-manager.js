@@ -203,7 +203,7 @@ Object.assign(app, {
 
             const summaryEl = document.getElementById('fmSummaryMeta');
             if (summaryEl) {
-                summaryEl.textContent = `${activeNotesCount} notes · ${this.folders.length} folders · ${bufferCount} buffer · ${trashCount} trash`;
+                summaryEl.textContent = `${activeNotesCount} notes · ${this.folders.length} folders · ${bufferCount} scratchpad · ${trashCount} trash`;
             }
 
             this.renderFileManagerSidebar();
@@ -239,7 +239,7 @@ Object.assign(app, {
                 const locations = [
                     { key: 'root', label: 'My Files', icon: 'hard-drive', tone: 'text-blue', activeClass: 'is-active', count: activeNotes.length, isDropRoot: true },
                     { key: 'all', label: 'All Notes', icon: 'folders', tone: 'text-slate-500', activeClass: 'is-active', count: activeNotes.length },
-                    { key: 'buffer', label: '3-Day Buffer', icon: 'hourglass', tone: 'text-orange', activeClass: 'is-active-buffer', count: bufferCount },
+                    { key: 'buffer', label: '3-Day Scratchpad', icon: 'hourglass', tone: 'text-orange', activeClass: 'is-active-buffer', count: bufferCount },
                     { key: 'trash', label: 'Trash', icon: 'trash-2', tone: 'text-pink', activeClass: 'is-active-trash', count: trashCount }
                 ];
 
@@ -432,8 +432,8 @@ Object.assign(app, {
 
                 const delBtn = document.createElement('button');
                 delBtn.type = 'button';
-                delBtn.title = 'Delete Buffer Note';
-                delBtn.setAttribute('aria-label', 'Delete Buffer Note');
+                delBtn.title = 'Delete Scratchpad Note';
+                delBtn.setAttribute('aria-label', 'Delete Scratchpad Note');
                 delBtn.className = 'p-1 rounded-lg border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:border-pink text-pink cursor-pointer transition-colors';
                 delBtn.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>';
                 delBtn.onclick = (ev) => {
@@ -534,7 +534,7 @@ Object.assign(app, {
                     root: { icon: 'hard-drive', tone: 'text-blue', label: 'My Files' },
                     all: { icon: 'folders', tone: 'text-blue', label: 'All Notes' },
                     unfiled: { icon: 'inbox', tone: 'text-slate-500', label: 'Unfiled Notes' },
-                    buffer: { icon: 'hourglass', tone: 'text-orange', label: '3-Day Buffer' },
+                    buffer: { icon: 'hourglass', tone: 'text-orange', label: '3-Day Scratchpad' },
                     trash: { icon: 'trash-2', tone: 'text-pink', label: 'Trash' }
                 };
                 const info = metaMap[view] || metaMap.root;
@@ -863,7 +863,7 @@ Object.assign(app, {
                     const msg = search
                         ? 'No files or folders match your filter.'
                         : (view === 'buffer'
-                            ? 'No temporary 3-day buffer notes.'
+                            ? 'No temporary 3-day scratchpad notes.'
                             : (view === 'trash'
                                 ? 'Trash is empty.'
                                 : (view.startsWith('folder:') ? 'This folder is empty.' : 'No notes in this view yet.')));
@@ -1465,7 +1465,7 @@ Object.assign(app, {
             if (!targets.length) return;
 
             const ok = await this.showModal(
-                `Delete ${targets.length} Buffer Note${targets.length === 1 ? '' : 's'}?`,
+                `Delete ${targets.length} Scratchpad Note${targets.length === 1 ? '' : 's'}?`,
                 'Selected 3-day scratchpad notes will be deleted permanently.',
                 'Delete Selected',
                 'trash-2'
@@ -1497,7 +1497,7 @@ Object.assign(app, {
             this.updateHeaderAndModeUI();
             this.renderNotesList();
             this.refreshFileManagerIfOpen();
-            this.showToast(`Deleted ${targets.length} buffer note${targets.length === 1 ? '' : 's'}`, 'info');
+            this.showToast(`Deleted ${targets.length} scratchpad note${targets.length === 1 ? '' : 's'}`, 'info');
         },
 
         async bulkPromoteSelectedBuffers(explicitTargetFolderId, explicitIds) {
@@ -1518,7 +1518,7 @@ Object.assign(app, {
                 const buf = targets[i];
                 const newNote = {
                     id: `${baseNow}_${i}_${Math.random().toString(36).slice(2, 6)}`,
-                    title: buf.title || 'Promoted Buffer Note',
+                    title: buf.title || 'Saved Scratchpad Note',
                     content: buf.content || '',
                     updatedAt: baseNow + i,
                     deleted: false,

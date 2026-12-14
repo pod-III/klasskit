@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Media Deck — Free English Teaching Tool | KlassKit</title>
-  <meta name="description" content="Present videos, images, ESL audio drills with A-B looping, PDFs, YouTube embeds, and prompt cards in one unified classroom deck — Free English teaching tool…">
+  <meta name="description" content="Present videos, images, ESL audio drills with A-B looping, PDFs, YouTube embeds, and prompt cards in one unified classroom deck. Free on KlassKit.">
   <link rel="canonical" href="https://klasskit.fun/apps/tools/media-deck/index.html">
   <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
   <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -414,7 +414,7 @@
       <!-- Mode Tabs -->
       <div class="grid grid-cols-2 gap-2 p-1 rounded-xl border-2 border-line bg-surface-muted">
         <button type="button" id="tab-mode-link" class="py-1.5 rounded-lg font-display text-sm font-bold uppercase bg-card border-2 border-line shadow-[2px_2px_0_var(--line)] cursor-pointer">
-          YouTube / Media URL
+          YouTube or Media Link
         </button>
         <button type="button" id="tab-mode-note" class="py-1.5 rounded-lg font-display text-sm font-bold uppercase text-ink-muted cursor-pointer">
           Prompt / Title Card
@@ -428,8 +428,8 @@
         </div>
 
         <div id="modal-url-group">
-          <label class="block font-display text-xs font-bold uppercase mb-1">YouTube or Direct Media URL</label>
-          <input id="modal-slide-url" type="url" placeholder="https://www.youtube.com/watch?v=... or direct .mp4/.png/.mp3/.pdf URL" class="w-full px-3 py-2 rounded-xl border-2 border-line bg-canvas font-mono text-xs focus:outline-none" />
+          <label class="block font-display text-xs font-bold uppercase mb-1">YouTube or Direct Media Link</label>
+          <input id="modal-slide-url" type="url" placeholder="https://www.youtube.com/watch?v=... or direct video, image, audio, or PDF link" class="w-full px-3 py-2 rounded-xl border-2 border-line bg-canvas font-mono text-xs focus:outline-none" />
           <p class="text-[11px] text-ink-muted mt-1">Automatically detects YouTube embeds, direct images, videos, audio, or web pages.</p>
         </div>
 
@@ -1072,7 +1072,7 @@
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-1.5 mb-0.5">
               <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded border border-line" style="background:${badge.bg}; color:${badge.fg}">${badge.label}</span>
-              ${slide.wasLocalFile && !slide.url ? '<span class="text-[10px] font-bold text-amber-600" title="Local file session expired — re-drop file">Re-link</span>' : ''}
+              ${slide.wasLocalFile && !slide.url ? '<span class="text-[10px] font-bold text-amber-600" title="This file needs to be added again">Re-link</span>' : ''}
             </div>
             <p class="font-display text-sm font-semibold truncate text-ink" title="${escapeHtml(slide.title)}">${escapeHtml(slide.title)}</p>
           </div>
@@ -1154,8 +1154,8 @@
             <div class="w-12 h-12 rounded-xl border-2 border-line bg-orange text-on-orange mx-auto flex items-center justify-center">
               <i data-lucide="file-warning" class="w-6 h-6"></i>
             </div>
-            <h3 class="font-display text-lg font-bold uppercase">Local File Needs Re-Selection</h3>
-            <p class="text-xs text-ink-muted">Browser security clears local file blobs after a page refresh. Drop the file onto this slide to restore it instantly.</p>
+            <h3 class="font-display text-lg font-bold uppercase">File Needs Re-Selection</h3>
+            <p class="text-xs text-ink-muted">Your browser clears temporary local files when a page refreshes. Drop the file onto this slide to restore it right away.</p>
             <button type="button" onclick="document.getElementById('file-picker').click()" class="btn-chunky px-4 py-2 bg-blue text-on-blue text-xs">
               Choose File
             </button>

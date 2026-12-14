@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Notes — Free Classroom Teaching Tool | KlassKit</title>
-    <meta name="description" content="A streamlined digital notebook for drafting and archiving your lesson plans. Free classroom tool for teachers — ad-free, offline-friendly, no login.">
+    <meta name="description" content="A clean digital notebook for drafting and organizing your lesson plans. Free classroom tool for teachers — ad-free, offline-friendly, no sign-in.">
     <link rel="canonical" href="https://klasskit.fun/apps/tools/lessonnotes/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -120,7 +120,7 @@
                 <button type="button" id="syncBadge" onclick="app.syncCloudMetadataInBackground({ force: true })" data-tooltip="Click to sync with cloud now"
                     class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 border-2 border-slate-300 dark:border-slate-600 text-[11px] font-extrabold text-slate-600 dark:text-slate-300 cursor-pointer hover:border-blue transition-colors">
                     <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-blue"></i>
-                    <span>Local Ready</span>
+                    <span>Saved on Device</span>
                 </button>
 
                 <button type="button" id="openFileManagerBtn" onclick="app.openFileManager()"
@@ -132,9 +132,9 @@
 
                 <button type="button" id="quickBufferBtn" onclick="app.createBufferNote()"
                     class="btn-chunky bg-orange text-white px-2.5 sm:px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1.5"
-                    data-tooltip="New 3-Day Temporary Buffer Note" data-tooltip-shortcut="Ctrl+Shift+B">
+                    data-tooltip="New 3-Day Temporary Scratchpad Note" data-tooltip-shortcut="Ctrl+Shift+B">
                     <i data-lucide="hourglass" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">+ 3d Buffer</span>
+                    <span class="hidden sm:inline">+ 3d Scratchpad</span>
                 </button>
 
                 <button type="button" id="darkModeBtn" onclick="app.toggleDarkMode()" aria-label="Toggle Light or Dark Mode"
@@ -164,13 +164,13 @@
 
                 <div class="hidden sm:block w-[2px] h-5 bg-slate-200 dark:bg-slate-700 mx-0.5 rounded-full"></div>
 
-                <button type="button" onclick="app.exportJSON()" aria-label="Export JSON Backup"
+                <button type="button" onclick="app.exportJSON()" aria-label="Save Backup File"
                     class="btn-chunky hidden sm:inline-flex bg-white dark:bg-slate-800 text-dark dark:text-white w-9 h-9 p-0"
-                    data-tooltip="Backup All Notes (JSON)">
+                    data-tooltip="Save Backup of All Notes">
                     <i data-lucide="save" class="w-4 h-4 text-green"></i>
                 </button>
 
-                <button type="button" onclick="app.triggerImport()" aria-label="Restore JSON Backup"
+                <button type="button" onclick="app.triggerImport()" aria-label="Restore Backup File"
                     class="btn-chunky hidden sm:inline-flex bg-white dark:bg-slate-800 text-dark dark:text-white w-9 h-9 p-0"
                     data-tooltip="Restore Backup">
                     <i data-lucide="cloud-upload" class="w-4 h-4 text-blue"></i>
@@ -182,15 +182,15 @@
                     <i data-lucide="download" class="w-4 h-4 text-pink"></i>
                 </button>
 
-                <button type="button" onclick="app.exportMarkdown()" aria-label="Export Current Note to Markdown"
+                <button type="button" onclick="app.exportMarkdown()" aria-label="Save Current Note as Text File"
                     class="btn-chunky hidden sm:inline-flex bg-white dark:bg-slate-800 text-dark dark:text-white w-9 h-9 p-0"
-                    data-tooltip="Export Markdown">
+                    data-tooltip="Save Note File">
                     <i data-lucide="file-text" class="w-4 h-4 text-orange"></i>
                 </button>
 
                 <button type="button" id="helpBtn" onclick="app.toggleHelp(true)" aria-label="Shortcuts & Guide"
                     class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white w-9 h-9 p-0"
-                    data-tooltip="Shortcuts & Buffer Guide">
+                    data-tooltip="Shortcuts & Scratchpad Guide">
                     <i data-lucide="keyboard" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -312,7 +312,7 @@
                     </div>
                     <button type="button" onclick="app.clearAllBufferNotes()"
                         class="text-[11px] font-black uppercase tracking-wide text-pink hover:underline flex-shrink-0 cursor-pointer"
-                        data-tooltip="Delete all temporary buffer notes">
+                        data-tooltip="Delete all quick scratchpad notes">
                         Clear All
                     </button>
                 </div>
@@ -321,7 +321,7 @@
                 <div id="trashHeader" class="is-hidden px-3 py-2 bg-pink/10 border-b-2 border-pink/25 flex items-center justify-between gap-2 flex-none">
                     <div class="flex items-center gap-1.5 text-[11px] font-extrabold text-pink min-w-0">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5 flex-shrink-0"></i>
-                        <span class="truncate">Auto-purges after 14 days</span>
+                        <span class="truncate">Deleted automatically after 14 days</span>
                     </div>
                     <button type="button" onclick="app.emptyTrash()"
                         class="text-[11px] font-black uppercase tracking-wide text-pink hover:underline flex-shrink-0 cursor-pointer"
@@ -353,7 +353,7 @@
 
                 <!-- Markdown Toolbar (shown when editorMode === 'md') -->
                 <div id="md-toolbar" class="is-hidden flex-1 min-w-0 flex items-center gap-1 flex-wrap">
-                    <span class="px-2 py-0.5 rounded-lg bg-purple/15 text-purple text-[10px] font-black uppercase tracking-wider mr-1">Markdown</span>
+                    <span class="px-2 py-0.5 rounded-lg bg-purple/15 text-purple text-[10px] font-black uppercase tracking-wider mr-1">Simple Formatting</span>
                     <button type="button" onclick="app.insertMdSnippet('# ', '')" class="md-fmt-btn" data-tooltip="Heading 1">H1</button>
                     <button type="button" onclick="app.insertMdSnippet('## ', '')" class="md-fmt-btn" data-tooltip="Heading 2">H2</button>
                     <button type="button" onclick="app.insertMdSnippet('**', '**')" class="md-fmt-btn" data-tooltip="Bold">B</button>
@@ -362,12 +362,12 @@
                         <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
                     </button>
                     <button type="button" onclick="app.insertMdSnippet('`', '`')" class="md-fmt-btn font-mono" data-tooltip="Inline Code">&lt;/&gt;</button>
-                    <button type="button" onclick="app.insertMdTableSnippet()" class="md-fmt-btn" data-tooltip="Insert Markdown Table">
+                    <button type="button" onclick="app.insertMdTableSnippet()" class="md-fmt-btn" data-tooltip="Insert Table">
                         <i data-lucide="table" class="w-3.5 h-3.5"></i>
                     </button>
-                    <button type="button" onclick="app.triggerImportMarkdown()" class="md-fmt-btn gap-1 px-2" data-tooltip="Load .md File into Note">
+                    <button type="button" onclick="app.triggerImportMarkdown()" class="md-fmt-btn gap-1 px-2" data-tooltip="Open Text Note File">
                         <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
-                        <span class="hidden sm:inline text-[11px]">Import .md</span>
+                        <span class="hidden sm:inline text-[11px]">Import File</span>
                     </button>
                     <button type="button" id="mdPreviewToggleBtn" onclick="app.toggleMdPreview()" class="md-fmt-btn gap-1 px-2 ml-auto" data-tooltip="Toggle Live Preview">
                         <i data-lucide="eye" class="w-3.5 h-3.5"></i>
@@ -383,8 +383,8 @@
                             Rich
                         </button>
                         <button type="button" id="modeMdBtn" onclick="app.setEditorMode('md')"
-                            class="editor-mode-pill" data-tooltip="Markdown (.md) Editor">
-                            .md
+                            class="editor-mode-pill" data-tooltip="Simple Formatting Editor">
+                            Plain
                         </button>
                     </div>
 
@@ -407,9 +407,9 @@
                             <i data-lucide="bookmark-check" class="w-3.5 h-3.5"></i>
                             <span class="hidden sm:inline">Keep Forever</span>
                         </button>
-                        <button type="button" onclick="app.deleteCurrentBuffer()" aria-label="Delete temporary buffer note"
+                        <button type="button" onclick="app.deleteCurrentBuffer()" aria-label="Delete temporary scratchpad note"
                             class="btn-chunky bg-pink text-white w-8 h-8 p-0"
-                            data-tooltip="Delete Buffer Note">
+                            data-tooltip="Delete Scratchpad Note">
                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
@@ -444,10 +444,10 @@
                                 </div>
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-2 flex-wrap">
-                                        <span class="font-heading font-bold text-xs uppercase tracking-wider text-orange">3-Day Temporary Buffer</span>
+                                        <span class="font-heading font-bold text-xs uppercase tracking-wider text-orange">3-Day Temporary Scratchpad</span>
                                         <span id="bufferCountdownBadge" class="buffer-countdown-pill">2d 23h left</span>
                                     </div>
-                                    <p id="bufferExpiryText" class="text-[11px] font-bold text-slate-600 dark:text-slate-300 mt-0.5 truncate">Stored locally in browser buffer only.</p>
+                                    <p id="bufferExpiryText" class="text-[11px] font-bold text-slate-600 dark:text-slate-300 mt-0.5 truncate">Saved on this device only.</p>
                                 </div>
                             </div>
 
@@ -498,7 +498,7 @@
                     <!-- On-Demand Single-Note Fetch Indicator -->
                     <div id="noteLoadingOverlay" class="is-hidden mb-4 px-3.5 py-2.5 rounded-xl bg-blue/10 border-2 border-blue/30 flex items-center gap-2 text-xs font-extrabold text-blue">
                         <i data-lucide="loader-circle" class="w-4 h-4 animate-spin flex-shrink-0"></i>
-                        <span>Loading note content on demand...</span>
+                        <span>Opening your note...</span>
                     </div>
 
                     <!-- Document Title & Quill / Markdown Editor -->
@@ -508,7 +508,7 @@
                         <div id="editor-container" class="min-h-[55vh]"></div>
                         <div id="mdEditorWrap" class="is-hidden min-h-[55vh] flex flex-col lg:flex-row gap-4">
                             <textarea id="mdEditorTextarea" spellcheck="true"
-                                placeholder="# Lesson Title&#10;&#10;Write in Markdown...&#10;- [ ] Warm-up activity&#10;- [ ] Main task"
+                                placeholder="# Lesson Title&#10;&#10;Write your lesson notes here...&#10;- [ ] Warm-up activity&#10;- [ ] Main task"
                                 class="flex-1 min-h-[55vh] w-full resize-none bg-slate-50/70 dark:bg-slate-900/60 border-2 border-slate-200 dark:border-slate-700 focus:border-blue rounded-2xl p-4 font-mono text-sm leading-relaxed text-dark dark:text-slate-100 placeholder-slate-400 outline-none select-text"></textarea>
                             <div id="mdPreviewPane" class="is-hidden flex-1 min-h-[55vh] border-2 border-slate-200 dark:border-slate-700 rounded-2xl p-4 bg-white/60 dark:bg-slate-900/40 ql-editor overflow-y-auto"></div>
                         </div>
@@ -519,12 +519,12 @@
                         <div id="editorEmptyIconWrap" class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-orange/15 text-orange border-3 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center -rotate-3">
                             <i data-lucide="hourglass" class="w-8 h-8"></i>
                         </div>
-                        <h2 id="editorEmptyTitle" class="font-heading font-bold text-2xl uppercase tracking-tight text-dark dark:text-white mb-2">No Buffer Notes</h2>
-                        <p id="editorEmptyDesc" class="text-sm font-semibold text-slate-500 dark:text-slate-300 mb-5">Create a temporary scratchpad note that automatically clears itself after 3 days.</p>
+                        <h2 id="editorEmptyTitle" class="font-heading font-bold text-2xl uppercase tracking-tight text-dark dark:text-white mb-2">No Scratchpad Notes</h2>
+                        <p id="editorEmptyDesc" class="text-sm font-semibold text-slate-500 dark:text-slate-300 mb-5">Create a quick temporary note that automatically clears itself after 3 days.</p>
                         <button type="button" id="editorEmptyActionBtn" onclick="app.handleEmptyStateAction()"
                             class="btn-chunky bg-orange text-white px-5 py-2.5 text-xs font-heading font-bold uppercase tracking-wider gap-2">
                             <i data-lucide="plus" class="w-4 h-4"></i>
-                            <span>New 3-Day Buffer Note</span>
+                            <span>New 3-Day Scratchpad Note</span>
                         </button>
                     </div>
                 </div>
@@ -566,7 +566,7 @@
                 </div>
                 <div class="flex items-center gap-3 flex-shrink-0">
                     <span id="wordCountText">0 words</span>
-                    <span id="cacheStatsText" class="hidden sm:inline text-slate-400 dark:text-slate-500">On-demand cache</span>
+                    <span id="cacheStatsText" class="hidden sm:inline text-slate-400 dark:text-slate-500">Fast-load ready</span>
                 </div>
             </footer>
         </main>
@@ -821,8 +821,8 @@
                         <i data-lucide="keyboard" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 id="helpModalTitle" class="font-heading font-bold text-lg uppercase tracking-tight text-dark dark:text-white leading-none">Shortcuts &amp; Buffer Guide</h3>
-                        <p class="text-[11px] font-bold text-slate-500 dark:text-slate-300 mt-1">Instant loading + 3-Day Temporary Buffer</p>
+                        <h3 id="helpModalTitle" class="font-heading font-bold text-lg uppercase tracking-tight text-dark dark:text-white leading-none">Shortcuts &amp; Scratchpad Guide</h3>
+                        <p class="text-[11px] font-bold text-slate-500 dark:text-slate-300 mt-1">Instant loading + 3-Day Temporary Scratchpad</p>
                     </div>
                 </div>
                 <button type="button" onclick="app.toggleHelp(false)" aria-label="Close help modal"
@@ -835,7 +835,7 @@
                 <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border-2 border-slate-200 dark:border-slate-700 space-y-2.5">
                     <h4 class="font-heading font-bold uppercase text-blue tracking-wider text-[11px]">Keyboard Shortcuts</h4>
                     <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">New Note</span><span class="key-badge">Ctrl + N</span></div>
-                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">New 3d Buffer</span><span class="key-badge">Ctrl + Shift + B</span></div>
+                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">New 3d Scratchpad</span><span class="key-badge">Ctrl + Shift + B</span></div>
                     <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">File &amp; Folder Manager</span><span class="key-badge">Ctrl + Shift + M</span></div>
                     <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Search Notes</span><span class="key-badge">Ctrl + K</span></div>
                     <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Toggle Outline</span><span class="key-badge">Ctrl + Shift + O</span></div>
@@ -846,10 +846,10 @@
                 <div class="p-4 rounded-2xl bg-orange/5 dark:bg-orange/10 border-2 border-orange/30 space-y-2.5">
                     <h4 class="font-heading font-bold uppercase text-orange tracking-wider text-[11px] flex items-center gap-1.5">
                         <i data-lucide="hourglass" class="w-3.5 h-3.5"></i>
-                        <span>3-Day Buffer &amp; Fast Load</span>
+                        <span>3-Day Scratchpad &amp; Fast Load</span>
                     </h4>
                     <p class="font-semibold text-slate-600 dark:text-slate-300 leading-relaxed">
-                        <strong>3-Day Buffer</strong> notes are lightweight scratchpads saved locally in your browser. They automatically expire and clear after <strong>72 hours</strong> unless you click <strong>+3 Days</strong> or <strong>Keep Forever</strong>.
+                        <strong>3-Day Scratchpad</strong> notes are quick temporary notes saved on this device. They automatically expire and clear after <strong>72 hours</strong> unless you click <strong>+3 Days</strong> or <strong>Keep Forever</strong>.
                     </p>
                     <p class="font-semibold text-slate-600 dark:text-slate-300 leading-relaxed">
                         Only the note you open loads its full body &amp; images, keeping startup instant even with large notebooks.

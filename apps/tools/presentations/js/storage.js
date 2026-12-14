@@ -9,7 +9,7 @@ Object.assign(app, {
             } catch (e) {
                 if (!this._quotaWarned) {
                     this._quotaWarned = true;
-                    this.showToast('Local storage is full — export JSON or remove unused decks/images.', 'triangle-alert', 'orange');
+                    this.showToast('Device storage is full — save a backup or remove unused decks/images.', 'triangle-alert', 'orange');
                     setTimeout(() => { this._quotaWarned = false; }, 10000);
                 }
                 return false;
@@ -108,7 +108,7 @@ Object.assign(app, {
                     this.hasUnsavedChanges = Boolean(hasUnsavedChanges);
                     const badge = document.getElementById('sync-badge');
                     if (badge) {
-                        badge.textContent = syncStatusText === 'Cloud' ? 'Cloud Synced' : (syncStatusText || 'Local');
+                        badge.textContent = syncStatusText === 'Cloud' ? 'Cloud Synced' : (syncStatusText || 'This Device');
                     }
                     this.updateDeckHeaderUI();
                 },
@@ -226,7 +226,7 @@ Object.assign(app, {
                             ? parsed.slides
                             : (parsed && parsed.data && Array.isArray(parsed.data.slides) ? parsed.data.slides : null));
                     if (!rawSlides) {
-                        this.showToast('Invalid deck JSON structure.', 'triangle-alert', 'orange');
+                        this.showToast('This deck file is not valid.', 'triangle-alert', 'orange');
                         return false;
                     }
                     this._applyingSetsWorkspace = true;
@@ -1257,7 +1257,7 @@ Object.assign(app, {
                 if (statusEl) statusEl.textContent = `Staged ${this.bulkImageQueue.length} image${this.bulkImageQueue.length === 1 ? '' : 's'} ready to import.`;
             }
             if (invalidCount > 0) {
-                this.showToast(`Skipped ${invalidCount} invalid or unsupported URL(s).`, 'triangle-alert', 'orange');
+                this.showToast(`Skipped ${invalidCount} invalid or unsupported link(s).`, 'triangle-alert', 'orange');
             } else if (skippedLimit > 0) {
                 this.showToast(`Queue limit reached (${MAX_BATCH} images max).`, 'triangle-alert', 'orange');
             } else if (added === 0) {
@@ -1330,7 +1330,7 @@ Object.assign(app, {
             if (!count) {
                 queueEl.innerHTML = `
                     <div class="col-span-full p-5 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-center text-xs font-bold text-slate-400">
-                        No images queued yet. Drop files above or paste URLs to stage them for upload.
+                        No images queued yet. Drop files above or paste image links to stage them for upload.
                     </div>
                 `;
                 this.safeCreateIcons();

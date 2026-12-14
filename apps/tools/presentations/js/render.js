@@ -246,7 +246,7 @@ Object.assign(app, {
                                         </button>
                                         <button type="button" data-action="url-img"
                                             class="px-2.5 py-1 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-pink hover:text-white text-[10px] font-black uppercase tracking-wide transition-colors cursor-pointer">
-                                            URL
+                                            Link
                                         </button>
                                     </div>
                                 </div>

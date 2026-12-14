@@ -868,7 +868,7 @@
         if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
         bulkImportModal = window.KlassKitBulkImport.create({
             id: 'ftb-bulk-import',
-            title: 'Bulk Import Prompts',
+            title: 'Paste Prompts',
             subtitle: 'Add questions or speaking tasks revealed under cups',
             accentColor: 'orange',
             unitLabel: 'prompt',

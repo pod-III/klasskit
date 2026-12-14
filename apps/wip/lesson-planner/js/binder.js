@@ -255,7 +255,7 @@
   function parseImportedJSON(rawText) {
     var parsed = JSON.parse(rawText);
     var list = Array.isArray(parsed) ? parsed : (parsed && typeof parsed === 'object' ? [parsed] : null);
-    if (!list) throw new Error('Expected a JSON array of lessons or a lesson object.');
+    if (!list) throw new Error('This lesson backup file is not valid.');
     var normalize = global.LPData ? global.LPData.normalizePlan : function (x) { return x; };
     return list.map(function (item) {
       var normalized = normalize(item);

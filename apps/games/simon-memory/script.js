@@ -1006,7 +1006,7 @@
                     <button type="button" data-url-pad="${key}"
                         class="btn-chunky bg-card text-ink rounded-xl px-2.5 py-1.5 text-xs flex-1 flex items-center justify-center gap-1">
                         <i data-lucide="link" class="w-3.5 h-3.5 text-blue-ink"></i>
-                        <span>URL</span>
+                        <span>Link</span>
                     </button>
                     <div class="file-input-wrapper flex-1">
                         <button type="button" class="btn-chunky bg-card text-ink w-full rounded-xl px-2.5 py-1.5 text-xs flex items-center justify-center gap-1">
@@ -1220,7 +1220,7 @@
         if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
         bulkImportModal = window.KlassKitBulkImport.create({
             id: 'mb-bulk-import',
-            title: 'Bulk Import Pad Labels',
+            title: 'Paste Pad Labels',
             subtitle: 'Assign one label per pad in grid order',
             accentColor: 'blue',
             unitLabel: 'label',

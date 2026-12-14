@@ -10,7 +10,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Class Tally — Free Classroom Teaching Tool | KlassKit</title>
-    <meta name="description" content="Boost classroom morale by tracking positive behaviors and participation. Free classroom tool for teachers — ad-free, offline-friendly, no login.">
+    <meta name="description" content="Boost classroom morale by tracking positive behaviors and participation. Free classroom tool for teachers — ad-free, offline-friendly, no sign-in.">
     <link rel="canonical" href="https://klasskit.fun/apps/tools/classtally/index.html">
   <script>if(localStorage.getItem("theme_class-tally")==="dark"||(!localStorage.getItem("theme_class-tally")&&window.matchMedia("(prefers-color-scheme:dark)").matches)){document.documentElement.classList.add("dark")}</script>
 
@@ -199,7 +199,7 @@
                     <div id="sets-library-slot" class="shrink-0"></div>
 
                     <button onclick="ClassTallyApp.UI.showBulkImportModal()"
-                        class="p-2 text-slate-400 hover:text-brand-green hover:bg-green-50 dark:hover:bg-green-900/20 rounded-xl transition-colors active:scale-95" title="Bulk Import Students" aria-label="Bulk Import Students">
+                        class="p-2 text-slate-400 hover:text-brand-green hover:bg-green-50 dark:hover:bg-green-900/20 rounded-xl transition-colors active:scale-95" title="Paste Student List" aria-label="Paste Student List">
                         <i data-lucide="upload" class="w-5 h-5"></i>
                     </button>
                     
@@ -447,11 +447,11 @@
                 <div class="flex items-center gap-3">
                     <span class="bg-brand-green/10 text-brand-green p-2 rounded-xl"><i data-lucide="users" class="w-6 h-6"></i></span>
                     <div>
-                        <h3 class="text-2xl font-black text-slate-800 dark:text-white tracking-tight leading-tight">Bulk Import Students</h3>
+                        <h3 class="text-2xl font-black text-slate-800 dark:text-white tracking-tight leading-tight">Paste Student List</h3>
                         <p class="text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-wider">Paste lines or comma-separated names</p>
                     </div>
                 </div>
-                <button onclick="ClassTallyApp.UI.hideBulkImportModal()" aria-label="Close bulk import modal"
+                <button onclick="ClassTallyApp.UI.hideBulkImportModal()" aria-label="Close paste list"
                     class="w-9 h-9 flex items-center justify-center rounded-xl bg-white dark:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors shadow-sm border border-slate-100 dark:border-slate-600">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>

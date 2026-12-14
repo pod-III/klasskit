@@ -844,7 +844,7 @@
 
         const { id, startTime: urlStart } = extractVideoInfo(rawUrl);
         if (!id) {
-            await showAlertModal('Please enter a valid YouTube URL or 11-character video ID.', { title: 'Invalid Video URL', icon: 'alert-circle', iconColor: 'orange' });
+            await showAlertModal('Please enter a valid YouTube link or 11-character video ID.', { title: 'Invalid YouTube Link', icon: 'alert-circle', iconColor: 'orange' });
             return;
         }
         if (library.some(v => v.id === id)) {
@@ -2098,7 +2098,7 @@
             tag.src = 'https://www.youtube.com/iframe_api';
             tag.onerror = () => {
                 apiReady = false;
-                showToast('Could not load YouTube API — check connection', 'warning');
+                showToast('Could not connect to YouTube — check your internet', 'warning');
             };
             const first = document.getElementsByTagName('script')[0];
             first.parentNode.insertBefore(tag, first);
@@ -2163,32 +2163,32 @@
         // Bulk Import Modal
         const ytBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
             id: 'yt-bulk-import-overlay',
-            title: 'Video Library Bulk Import',
-            subtitle: 'YouTube classroom links — copy AI template or paste URLs below',
+            title: 'Paste Video Links',
+            subtitle: 'YouTube classroom links — copy AI template or paste links below',
             accentColor: 'pink',
             unitLabel: 'video',
             unitLabelPlural: 'videos',
-            confirmText: 'Import Videos',
+            confirmText: 'Add Videos',
             guideItems: [
-                { label: 'URL Only', syntax: 'https://youtu.be/dQw4w9WgXcQ', color: 'pink', desc: 'Auto-extracts video ID and ?t= start time.' },
-                { label: 'With Title & Cat', syntax: 'URL | Lesson Intro | Grammar', color: 'blue', desc: 'Optional custom title and category separated by |.' },
+                { label: 'Link Only', syntax: 'https://youtu.be/dQw4w9WgXcQ', color: 'pink', desc: 'Auto-extracts video ID and start time.' },
+                { label: 'With Title & Cat', syntax: 'Link | Lesson Intro | Grammar', color: 'blue', desc: 'Optional custom title and category separated by |.' },
                 { label: 'Comments', syntax: '// or # Listening Unit', color: 'orange', desc: 'Lines starting with // or # are ignored.' }
             ],
             tips: [
-                '<strong>Timestamps:</strong> Include <code>?t=45</code> or <code>&amp;t=1m30s</code> in any URL to start playback at that exact moment.',
+                '<strong>Timestamps:</strong> Include <code>?t=45</code> or <code>&amp;t=1m30s</code> in any link to start playback at that exact moment.',
                 '<strong>Duplicate Guard:</strong> Videos already in your library are skipped automatically.'
             ],
             placeholder: 'https://youtu.be/VIDEO_ID_1 | Past Simple Song | Grammar\nhttps://www.youtube.com/watch?v=VIDEO_ID_2?t=30 | Phonics Chant | Listening',
             template: `// ============================================================
-//  KLASSKIT VIDEO LIBRARY (YOUTUBE) BULK IMPORT TEMPLATE
+//  KLASSKIT VIDEO LIBRARY (YOUTUBE) TEMPLATE
 //  Adds distraction-free YouTube videos to your KlassKit Video Library.
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
 //
 // Format (one video per line):
-// YouTube_URL_or_ID | Custom Title | Category Name
+// YouTube_Link | Custom Title | Category Name
 // - Custom Title and Category Name are both optional.
-// - Supports ?t= seconds in URLs (e.g. ?t=15) for exact start timestamps.
+// - Supports ?t= seconds in links (e.g. ?t=15) for exact start timestamps.
 
 https://youtu.be/dQw4w9WgXcQ?t=15 | Sample Warm-Up Song | Listening
 https://www.youtube.com/watch?v=M7lc1UVf-VE | Classroom Demo Clip | Speaking`,
@@ -2209,7 +2209,7 @@ https://www.youtube.com/watch?v=M7lc1UVf-VE | Classroom Demo Clip | Speaking`,
                     const parts = line.split('|').map(s => s.trim());
                     const { id, startTime } = extractVideoInfo(parts[0]);
                     if (!id) {
-                        warnings.push(`Line ${idx + 1}: invalid YouTube URL or ID`);
+                        warnings.push(`Line ${idx + 1}: invalid YouTube link or video ID`);
                         return;
                     }
                     if (seenIds.has(id)) {

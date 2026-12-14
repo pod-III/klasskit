@@ -316,7 +316,7 @@
                                 </button>
                                 <button type="button" onclick="promptQuestionImageUrl(${idx})"
                                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border-2 border-dark/15 dark:border-slate-600 bg-white dark:bg-slate-900 hover:border-blue text-[11px] font-extrabold text-slate-600 dark:text-slate-300 transition-colors">
-                                    <i data-lucide="link" class="w-3.5 h-3.5 text-slate-400"></i> Image URL
+                                    <i data-lucide="link" class="w-3.5 h-3.5 text-slate-400"></i> Image Link
                                 </button>
                             `}
                         </div>
@@ -383,7 +383,7 @@
             const currentImg = currentQuestions[idx].img || '';
             const activeSetId = setsLib?.getActiveId ? setsLib.getActiveId() : null;
             const result = await window.KlassKitMediaInput.promptImageUrl({
-                title: 'Question Image URL',
+                title: 'Question Image Link',
                 currentUrl: currentImg,
                 toolId: 'quiz_maker',
                 setId: activeSetId
@@ -649,7 +649,7 @@
         const MAX_OPTIONS = 4;
 
         const QUIZ_IMPORT_TEMPLATE = `// ============================================================
-//  KLASSKIT QUIZ MAKER (CLASSROOM BATTLE) BULK IMPORT TEMPLATE
+//  KLASSKIT QUIZ MAKER (CLASSROOM BATTLE) TEMPLATE
 //  Interactive whole-class quiz game with 5 question types.
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
@@ -856,7 +856,7 @@ What is the capital of France?
             if (quizBulkModal || !window.KlassKitBulkImport) return quizBulkModal;
             quizBulkModal = window.KlassKitBulkImport.create({
                 id: 'quiz-bulk-import-overlay',
-                title: 'Quiz Maker Bulk Import',
+                title: 'Paste Quiz Questions',
                 subtitle: 'Classroom Battle Quiz (MC, T/F, Text, Fill, Order) — copy AI template or paste below',
                 accentColor: 'orange',
                 unitLabel: 'question',

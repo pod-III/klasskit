@@ -831,7 +831,7 @@
         if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
         bulkImportModal = window.KlassKitBulkImport.create({
             id: 'stb-bulk-import',
-            title: 'Bulk Import Categories',
+            title: 'Paste Categories',
             subtitle: 'Paste one category per line or comma-separated',
             accentColor: 'orange',
             unitLabel: 'category',

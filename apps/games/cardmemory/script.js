@@ -471,7 +471,7 @@
             if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
             bulkImportModal = window.KlassKitBulkImport.create({
                 id: 'cm-bulk-import',
-                title: 'Bulk Import Cards',
+                title: 'Paste Card List',
                 subtitle: 'Import word cards or matching pairs',
                 accentColor: 'blue',
                 unitLabel: 'card',

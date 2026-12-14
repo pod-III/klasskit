@@ -490,7 +490,7 @@
         if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
         bulkImportModal = window.KlassKitBulkImport.create({
             id: 'wr-bulk-import',
-            title: 'Bulk Import Category Playlist',
+            title: 'Paste Category Playlist',
             subtitle: 'Paste one category per line or comma-separated',
             accentColor: 'pink',
             unitLabel: 'category',

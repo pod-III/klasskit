@@ -385,7 +385,7 @@ const VALID_LEVELS = ['A1', 'A2', 'B1', 'B1+', 'B2', 'B2+', 'C1', 'C2'];
 let fixEmBulkModal = null;
 
 const FIXEM_IMPORT_TEMPLATE = `// ============================================================
-//  KLASSKIT FIX-EM (GRAMMAR ERROR HUNT) BULK IMPORT TEMPLATE
+//  KLASSKIT FIX-EM (GRAMMAR ERROR HUNT) TEMPLATE
 //  Classroom error-spotting game: students tap grammar mistakes in a passage.
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
@@ -549,7 +549,7 @@ function ensureFixEmBulkModal() {
     if (fixEmBulkModal || !window.KlassKitBulkImport) return fixEmBulkModal;
     fixEmBulkModal = window.KlassKitBulkImport.create({
         id: 'fixem-bulk-import-overlay',
-        title: 'Fix-Em Bulk Import',
+        title: 'Paste Passages',
         subtitle: 'Grammar error-hunt passages — copy AI template or paste below',
         accentColor: 'orange',
         unitLabel: 'passage',

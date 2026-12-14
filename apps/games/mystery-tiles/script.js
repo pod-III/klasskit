@@ -1105,12 +1105,12 @@
                     </button>
                     <button type="button" data-card-img-url="${idx}"
                         class="p-1.5 rounded-lg border-2 border-dark dark:border-slate-600 bg-white dark:bg-slate-900 hover:bg-slate-100"
-                        title="Paste image URL">
+                        title="Paste image link">
                         <i data-lucide="link" class="w-3.5 h-3.5"></i>
                     </button>
                     <button type="button" data-card-img-lib="${idx}"
                         class="p-1.5 rounded-lg border-2 border-dark dark:border-slate-600 bg-white dark:bg-slate-900 hover:bg-slate-100"
-                        title="Pick from Media Library">
+                        title="Pick from Picture Library">
                         <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
                     </button>
                     <button type="button" data-card-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''}
@@ -2000,7 +2000,7 @@
        BULK IMPORT INTEGRATION (KlassKitBulkImport)
     ========================================================================= */
     const BULK_TEMPLATE = `// ============================================================
-//  KLASSKIT MYSTERY TILES (CLASSROOM BOARD GAME) BULK IMPORT TEMPLATE
+//  KLASSKIT MYSTERY TILES (CLASSROOM BOARD GAME) TEMPLATE
 //  Interactive mystery-tile game: teams uncover questions & hidden surprises.
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
@@ -2138,13 +2138,13 @@ Describe your favorite weekend activity.`;
 
     function openBulkImportModal() {
         if (!window.KlassKitBulkImport) {
-            showToast('Bulk importer unavailable.', 'bg-pink text-white');
+            showToast('Paste List is unavailable.', 'bg-pink text-white');
             return;
         }
         if (!state.bulkImportModal) {
             state.bulkImportModal = window.KlassKitBulkImport.create({
                 id: 'mt-bulk-import-overlay',
-                title: 'Mystery Tiles Bulk Import',
+                title: 'Paste Questions',
                 subtitle: 'Board game questions — copy AI template or paste below',
                 accentColor: 'orange',
                 unitLabel: 'question',
@@ -2514,7 +2514,7 @@ Describe your favorite weekend activity.`;
                 const rows = getSetupQuestions();
                 const currentImg = rows[idx]?.img || '';
                 const result = await window.KlassKitMediaInput.promptImageUrl({
-                    title: 'Question Image URL',
+                    title: 'Question Image Link',
                     currentUrl: currentImg,
                     toolId: 'mystery_tiles',
                     setId: state.activeSetId || null

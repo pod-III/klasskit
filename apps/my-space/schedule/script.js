@@ -1344,7 +1344,7 @@ function openEventModal(eventObj = null, dateStr = null, timeStr = null, typeId 
             <i data-lucide="${isEdit ? 'edit' : 'plus-circle'}" class="w-5 h-5 text-blue-ink"></i>
             <span>${isEdit ? 'Edit Event' : 'New Event'}</span>
           </h2>
-          <button type="button" onclick="closeEventModal()" class="ms-icon-btn w-8 h-8" aria-label="Close Event Modal">
+          <button type="button" onclick="closeEventModal()" class="ms-icon-btn w-8 h-8" aria-label="Close Event Window">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>

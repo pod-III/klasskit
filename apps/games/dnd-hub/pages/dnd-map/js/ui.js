@@ -979,7 +979,7 @@ function initUI() {
                     loadMapList();
                 };
             } catch {
-                showAlert('Error', 'Failed to parse campaign file.');
+                showAlert('Error', 'Could not open this campaign file.');
             }
         };
         reader.readAsText(file);

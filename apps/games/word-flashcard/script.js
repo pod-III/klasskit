@@ -307,7 +307,7 @@
     function initDB() {
         return new Promise(function (resolve, reject) {
             if (typeof window.indexedDB === 'undefined') {
-                reject(new Error('No IDB'));
+                reject(new Error('Device storage unavailable'));
                 return;
             }
             var req = window.indexedDB.open(DB_NAME, DB_VER);
@@ -554,7 +554,7 @@
                 '<button type="button" data-wf-img-upload="' + idx + '" class="p-1 rounded border border-line-muted bg-surface-muted hover:border-blue text-ink" title="Upload image">' +
                     '<i data-lucide="image-plus" class="w-3.5 h-3.5"></i>' +
                 '</button>' +
-                '<button type="button" data-wf-img-url="' + idx + '" class="p-1 rounded border border-line-muted bg-surface-muted hover:border-blue text-ink" title="Paste image URL or Ctrl+V">' +
+                '<button type="button" data-wf-img-url="' + idx + '" class="p-1 rounded border border-line-muted bg-surface-muted hover:border-blue text-ink" title="Paste image link or Ctrl+V">' +
                     '<i data-lucide="link" class="w-3.5 h-3.5"></i>' +
                 '</button>' +
             '</div>';
@@ -684,7 +684,7 @@
         if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
         bulkImportModal = window.KlassKitBulkImport.create({
             id: 'wf-bulk-import',
-            title: 'Bulk Import Flashcards',
+            title: 'Paste Flashcards',
             subtitle: 'Paste Front | Back pairs or plain word lists',
             accentColor: 'blue',
             unitLabel: 'card',

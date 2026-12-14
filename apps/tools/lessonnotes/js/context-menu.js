@@ -253,7 +253,7 @@ Object.assign(app, {
                 }));
                 menu.appendChild(this.createCtxDivider());
                 menu.appendChild(this.createCtxButton({
-                    label: 'Delete Buffer Note',
+                    label: 'Delete Scratchpad Note',
                     icon: 'trash-2',
                     toneClass: 'font-extrabold text-pink',
                     hoverClass: 'hover:bg-pink/10',
@@ -535,7 +535,7 @@ Object.assign(app, {
 
             if (view !== 'trash') {
                 menu.appendChild(this.createCtxButton({
-                    label: view === 'buffer' ? 'New 3d Buffer Note' : 'New Note Here',
+                    label: view === 'buffer' ? 'New 3d Scratchpad Note' : 'New Note Here',
                     icon: 'plus',
                     toneClass: 'font-extrabold text-blue',
                     onClick: () => this.fmCreateNoteInCurrentView()

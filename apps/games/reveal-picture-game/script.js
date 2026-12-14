@@ -595,7 +595,7 @@ function createRevealSetsLibrary() {
         },
         importSetPayload: (parsed) => {
             if (!parsed || typeof parsed !== 'object') {
-                UI.showToast('Invalid JSON backup file', 'error');
+                UI.showToast('This backup file is not valid', 'error');
                 return false;
             }
             const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.images) ? parsed.images : null);
@@ -643,7 +643,7 @@ function createRevealSetsLibrary() {
                     if (!delMap[mbId] && !existing.some((cs) => cs.id === mbId)) {
                         imported.push({
                             id: mbId,
-                            title: 'Migrated Offline DB',
+                            title: 'Saved Set',
                             images: externalizeRvImages(legacyImgs),
                             currentIndex: 0,
                             gridSize: 4,
@@ -1698,12 +1698,12 @@ const app = {
         let url = '';
         if (window.KlassKitInputModal && typeof window.KlassKitInputModal.prompt === 'function') {
             url = await window.KlassKitInputModal.prompt({
-                title: 'Add Image by URL',
-                label: 'Paste an image URL (https://...)',
+                title: 'Add Image Link',
+                label: 'Paste an image link (https://...)',
                 placeholder: 'https://example.com/picture.jpg'
             });
         } else {
-            url = window.prompt('Paste an image URL:');
+            url = window.prompt('Paste an image link:');
         }
         if (!url || !url.trim()) return;
         const cleanUrl = url.trim();
@@ -1715,7 +1715,7 @@ const app = {
         if (!document.getElementById('image-manager-modal')?.classList.contains('hidden')) {
             this.renderImageManagerList();
         }
-        UI.showToast('Image URL added!', 'success');
+        UI.showToast('Image link added!', 'success');
     },
 
     openImageManager() {

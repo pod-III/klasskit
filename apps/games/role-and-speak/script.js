@@ -862,7 +862,7 @@
 
     function parseBulkRounds(rawText) {
         if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.splitImportBlocks !== 'function') {
-            return { items: [], warnings: ['Bulk Import module not loaded.'], badges: [] };
+            return { items: [], warnings: ['Paste List is not ready yet.'], badges: [] };
         }
         var blocks = window.KlassKitBulkImport.splitImportBlocks(rawText);
         var items = [];
@@ -939,7 +939,7 @@
         if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
         bulkImportModal = window.KlassKitBulkImport.create({
             id: 'rs-bulk-import',
-            title: 'Bulk Import Dice Rounds',
+            title: 'Paste Dice Rounds',
             subtitle: 'Use Die 1/2/3 sections or Item1 | Item2 | Item3 rows',
             accentColor: 'blue',
             unitLabel: 'round',

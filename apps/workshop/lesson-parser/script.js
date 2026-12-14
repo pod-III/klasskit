@@ -638,7 +638,7 @@ async function initializeData() {
 
         if (error) {
           if (error.code === "42703" || error.code === "PGRST204") {
-            showToast("Run phase5_lesson_parser_normalization.sql in Supabase", "warn");
+            showToast("Could not save due to a site configuration issue. Please ask your KlassKit administrator for help.", "warn");
             return null;
           }
           throw error;
@@ -3012,7 +3012,7 @@ function renderModules(modules) {
           <i data-lucide="file-scan" class="w-10 h-10 text-blue-ink"></i>
         </div>
         <div class="space-y-2 max-w-lg">
-          <h3 class="font-heading text-2xl sm:text-3xl uppercase tracking-tight text-ink">Ready to Parse Teacher Notes</h3>
+          <h3 class="font-heading text-2xl sm:text-3xl uppercase tracking-tight text-ink">Ready to Extract Your Lesson Notes</h3>
           <p class="text-ink-muted text-sm sm:text-base font-bold leading-relaxed">
             Drop a Teacher Notes PDF or paste notes text in the left panel to extract modules, target language, grammar, slides, and book pages.
           </p>
@@ -3255,7 +3255,7 @@ function renderOverview(modules) {
               <i data-lucide="copy" class="w-3.5 h-3.5 text-blue"></i> Copy Overview
             </button>
             <button type="button" onclick="copyOverview('md')" class="btn-chunky py-2 px-3.5 bg-surface-muted text-ink border-3 border-line rounded-xl text-xs flex items-center gap-1.5">
-              <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-green"></i> Markdown
+              <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-green"></i> Formatted Text
             </button>
           </div>
         </div>
@@ -3478,7 +3478,7 @@ function copyOverview(format = "text") {
   }
 
   navigator.clipboard?.writeText(lines.join("\n")).then(() => {
-    showToast(format === "md" ? "Markdown overview copied!" : "Full overview copied!");
+    showToast(format === "md" ? "Formatted overview copied!" : "Full overview copied!");
   });
 }
 

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tense Diver — Free English Teaching Tool | KlassKit</title>
-    <meta name="description" content="Interactive English tense explorer with animated timelines, formulas, usage rules, and a hands-on Timeline Builder — Free English teaching tool for ESL/EFL…">
+    <meta name="description" content="Interactive English tense explorer with animated timelines, formulas, usage rules, and a hands-on Timeline Builder. Free English teaching tool on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/tools/tenses-101/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -228,7 +228,7 @@
 
                         <div class="mt-4 pt-4 border-t-2 border-slate-200 dark:border-slate-700 space-y-2.5">
                             <div>
-                                <h3 class="font-heading font-bold text-sm uppercase text-dark dark:text-white">Bulk Import</h3>
+                                <h3 class="font-heading font-bold text-sm uppercase text-dark dark:text-white">Paste List</h3>
                                 <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400">One verb per line: infinitive, past, past participle (comma, tab, or |)</p>
                             </div>
                             <textarea id="bulkVerbInput" rows="6"
@@ -251,10 +251,10 @@
                             <div class="flex items-center gap-2">
                                 <input id="wordBankSearchInput" type="search" placeholder="Search..."
                                     class="w-full sm:w-44 px-3 py-2 text-xs font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 rounded-xl outline-none">
-                                <button type="button" onclick="App.exportWordBank()" class="btn-chunky bg-orange text-white w-9 h-9 p-0" title="Export JSON">
+                                <button type="button" onclick="App.exportWordBank()" class="btn-chunky bg-orange text-white w-9 h-9 p-0" title="Save Backup">
                                     <i data-lucide="download" class="w-4 h-4"></i>
                                 </button>
-                                <button type="button" onclick="App.triggerWordBankImport()" class="btn-chunky bg-blue text-white w-9 h-9 p-0" title="Import JSON">
+                                <button type="button" onclick="App.triggerWordBankImport()" class="btn-chunky bg-blue text-white w-9 h-9 p-0" title="Load Backup">
                                     <i data-lucide="upload" class="w-4 h-4"></i>
                                 </button>
                                 <input id="wordBankFileInput" type="file" accept=".json,application/json" class="is-hidden">
@@ -522,7 +522,7 @@
                             <div class="flex items-center justify-between gap-2">
                                 <label for="customExampleInput" class="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-300 flex items-center gap-1.5">
                                     <i data-lucide="pencil" class="w-3.5 h-3.5 text-blue"></i>
-                                    <span>My Class Example (Saved Locally)</span>
+                                    <span>My Class Example (Saved on Device)</span>
                                 </label>
                                 <span id="customExampleStatus" class="text-[10px] font-extrabold text-slate-400">Auto-saves</span>
                             </div>

@@ -549,12 +549,12 @@ function renderStarterPacks() {
 
 function openBulkImportModal() {
     if (!window.KlassKitBulkImport) {
-        showToast("Bulk import modal unavailable", "error");
+        showToast("Paste List is unavailable", "error");
         return;
     }
     const modal = window.KlassKitBulkImport.create({
         id: "word-sort-bulk-import",
-        title: "Bulk Import Word Sort",
+        title: "Paste Word Categories",
         subtitle: "Paste categories and comma-separated words",
         accentColor: "orange",
         unitLabel: "category",

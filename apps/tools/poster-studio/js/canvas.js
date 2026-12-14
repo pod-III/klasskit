@@ -76,7 +76,7 @@ const Renderer = {
                 <div class="poster-empty-box pointer-events-auto border-[6px] border-dashed rounded-[2.5rem] p-16 text-center bg-white/80 dark:bg-slate-900/75" style="border-color: var(--ps-border)">
                     <i data-lucide="layout-template" class="poster-board-title w-28 h-28 mx-auto mb-5 opacity-70"></i>
                     <h3 class="poster-board-title font-heading font-bold text-5xl uppercase tracking-tight">Empty Poster</h3>
-                    <p class="poster-board-subtitle font-body font-bold text-3xl mt-3 mb-8">Pick a ready classroom template, bulk import a lesson, or add blocks below</p>
+                    <p class="poster-board-subtitle font-body font-bold text-3xl mt-3 mb-8">Pick a ready classroom template, paste an outline, or add blocks below</p>
                     <div class="flex flex-wrap items-center justify-center gap-6">
                         <button type="button" onclick="App.openTemplatesModal()"
                             class="px-8 py-4 rounded-2xl bg-brand-orange text-white border-4 border-[#1e293b] shadow-[6px_6px_0px_0px_#1e293b] font-heading font-bold text-3xl uppercase flex items-center gap-3 cursor-pointer">
@@ -84,7 +84,7 @@ const Renderer = {
                         </button>
                         <button type="button" onclick="App.openBulkImport()"
                             class="px-8 py-4 rounded-2xl bg-brand-pink text-white border-4 border-[#1e293b] shadow-[6px_6px_0px_0px_#1e293b] font-heading font-bold text-3xl uppercase flex items-center gap-3 cursor-pointer">
-                            <i data-lucide="file-up" class="w-8 h-8"></i> Bulk Import
+                            <i data-lucide="file-up" class="w-8 h-8"></i> Paste Outline
                         </button>
                         <button type="button" onclick="App.addModule('vocab')"
                             class="px-8 py-4 rounded-2xl bg-brand-blue text-white border-4 border-[#1e293b] shadow-[6px_6px_0px_0px_#1e293b] font-heading font-bold text-3xl uppercase flex items-center gap-3 cursor-pointer">

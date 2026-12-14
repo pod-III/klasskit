@@ -705,7 +705,7 @@
                     for (const char of chars) await dbSaveCharacter(char);
                     renderCards();
                 } catch (err) {
-                    alert('Failed to import file. Ensure it is valid JSON.');
+                    alert('Could not read that file. Please make sure it is a valid backup file.');
                     console.error(err);
                 }
             };

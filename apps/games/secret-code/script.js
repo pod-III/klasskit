@@ -310,12 +310,12 @@
 
     window.openBulkImportModal = function () {
         if (!window.KlassKitBulkImport) {
-            showToast('Bulk import modal unavailable', 'error');
+            showToast('Paste List is unavailable', 'error');
             return;
         }
         const modal = window.KlassKitBulkImport.create({
             id: 'secret-code-bulk-import',
-            title: 'Bulk Import Secret Messages',
+            title: 'Paste Secret Messages',
             subtitle: 'Paste one secret word or phrase per line',
             accentColor: 'orange',
             unitLabel: 'message',

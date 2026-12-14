@@ -1943,7 +1943,7 @@
     a.download = `klasskit-deck-${Date.now()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Downloaded deck .JSON');
+    showToast('Downloaded board backup file');
   });
 
   document.getElementById('input-load-json').addEventListener('change', (e) => {
@@ -1953,9 +1953,9 @@
     reader.onload = (ev) => {
       try {
         loadDeckObject(ev.target.result, { recordHistory: true });
-        showToast('Deck loaded successfully!');
+        showToast('Board loaded successfully!');
       } catch (_) {
-        showToast('Invalid KlassKit JSON file', 'error');
+        showToast('This file is not a valid Classroom Studio board', 'error');
       }
     };
     reader.readAsText(file);

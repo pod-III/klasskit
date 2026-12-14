@@ -800,7 +800,7 @@ const ModuleRegistry = {
                     d.rows = [['Header 1', 'Header 2'], ['Row 1 Col 1', 'Row 1 Col 2']];
                 }
             }
-            const header = ModuleEditors.modeHeader(safeId, mode, 'Interactive Table Editor', 'Paste from Sheets, Excel, Markdown, or CSV');
+            const header = ModuleEditors.modeHeader(safeId, mode, 'Interactive Table Editor', 'Paste from Sheets, Excel, or text lists');
             if (mode === 'paste') {
                 const rawTable = d.rows.map(r => r.join(' | ')).join('\n');
                 return `
@@ -865,7 +865,7 @@ const ModuleRegistry = {
     },
     image: {
         icon: 'image', color: 'teal', label: 'Image', tier: 'core',
-        desc: 'Uploaded photo, diagram, or external image URL.',
+        desc: 'Uploaded photo, diagram, or image link.',
         default: { url: '', imageId: null, fit: 'cover', caption: '' },
         inputs: (id, d) => {
             const safeId = escapeJsAttr(id);
@@ -883,7 +883,7 @@ const ModuleRegistry = {
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                     <div>
-                        <label class="l">External URL</label>
+                        <label class="l">Image Link</label>
                         <input class="inp text-xs" placeholder="https://..." value="${escapeHTML(d.url || '')}" oninput="ModuleEditors.setImageUrl('${safeId}',this.value)">
                     </div>
                     <div>

@@ -834,7 +834,7 @@
 
     var srcBadge = $('resSourceBadge');
     if (srcBadge) {
-      srcBadge.textContent = state.lookupData.source === 'offline' ? 'Offline Library' : 'Live API';
+      srcBadge.textContent = state.lookupData.source === 'offline' ? 'Offline Library' : 'Online';
       srcBadge.className = 'text-[10px] font-heading font-bold uppercase px-2 py-0.5 rounded-full border border-dark dark:border-slate-500 ' +
         (state.lookupData.source === 'offline' ? 'dict-solid-green' : 'dict-solid-blue');
     }

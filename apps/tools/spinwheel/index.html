@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Spin Wheel — Free English Teaching Tool | KlassKit</title>
-  <meta name="description" content="A 4-mode classroom randomizer suite (Multi-Spin Wheel, Class Spinner, Weighted Odds, and Elimination Grid) with presets, bulk import, cloud sets, and…">
+  <meta name="description" content="4-mode classroom spin wheel &amp; picker (Multi-Spin, Class Spinner, Weighted Odds, Elimination Grid) with Student View. Free ESL tool on KlassKit.">
   <link rel="canonical" href="https://klasskit.fun/apps/tools/spinwheel/index.html">
   <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
   <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -194,9 +194,9 @@
     <aside id="config-panel" class="ss-sidebar ss-sidebar-right">
       <header class="ss-panel-header p-3.5 flex items-center justify-between shrink-0">
         <h2 class="text-sm font-heading font-bold text-ink tracking-wide uppercase">
-          Wheel <span class="text-green-ink">Config</span>
+          Wheel <span class="text-green-ink">Setup</span>
         </h2>
-        <button type="button" onclick="toggleRightPanel(false)" class="ss-icon-btn w-8 h-8 md:hidden" aria-label="Close Config Panel">
+        <button type="button" onclick="toggleRightPanel(false)" class="ss-icon-btn w-8 h-8 md:hidden" aria-label="Close Setup Panel">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </header>
@@ -217,9 +217,9 @@
 
         <!-- Bulk Import / Images / Shuffle -->
         <div class="grid grid-cols-3 gap-1.5 shrink-0">
-          <button id="btn-bulk-import" type="button" class="btn-chunky bg-orange text-on-orange py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1" title="Bulk Import Items">
+          <button id="btn-bulk-import" type="button" class="btn-chunky bg-orange text-on-orange py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1" title="Paste List">
             <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-            <span>Bulk</span>
+            <span>Paste</span>
           </button>
           <button id="btn-add-images" type="button" onclick="document.getElementById('img-upload-input').click()"
             class="btn-chunky bg-blue text-on-blue py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1" title="Add Image Slices">
@@ -283,7 +283,7 @@
             <i data-lucide="maximize-2" class="w-4 h-4"></i>
           </button>
           <button id="right-toggle-btn" type="button" onclick="toggleRightPanel()"
-            class="ss-icon-btn w-9 h-9" title="Toggle Items Config Panel">
+            class="ss-icon-btn w-9 h-9" title="Toggle Wheel Setup Panel">
             <i data-lucide="panel-right-close" class="w-4 h-4" id="right-toggle-icon"></i>
           </button>
         </div>

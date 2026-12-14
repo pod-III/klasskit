@@ -1178,7 +1178,7 @@
         try {
             var response = await fetch('./cases.json');
             if (!response.ok) {
-                throw new Error('Could not load cases.json (HTTP ' + response.status + ')');
+                throw new Error('Could not load cases (HTTP ' + response.status + ')');
             }
             var data = await response.json();
             state.caseData = Array.isArray(data) ? data : [];
@@ -1192,8 +1192,8 @@
                         '<div class="w-12 h-12 rounded-xl bg-pink text-white border-2 border-dark mx-auto flex items-center justify-center">' +
                             '<i data-lucide="triangle-alert" class="w-6 h-6"></i>' +
                         '</div>' +
-                        '<p class="font-heading text-lg font-bold uppercase text-dark dark:text-white">Failed to load case files</p>' +
-                        '<p class="text-sm font-bold text-slate-600 dark:text-slate-300">Ensure KlassKit is served via a local web server so cases.json can be fetched cleanly.</p>' +
+                        '<p class="font-heading text-lg font-bold uppercase text-dark dark:text-white">Could not load detective cases</p>' +
+                        '<p class="text-sm font-bold text-slate-600 dark:text-slate-300">Could not load detective cases right now. Please refresh the page and try again.</p>' +
                         '<button type="button" onclick="App.loadCases()" class="btn-chunky bg-blue text-white rounded-xl px-5 py-2 text-sm">Retry Loading</button>' +
                     '</div>';
                 refreshIcons();

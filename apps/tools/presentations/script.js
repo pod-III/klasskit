@@ -363,7 +363,7 @@ Object.assign(app, {
 
             this.bulkImportModal = window.KlassKitBulkImport.create({
                 id: 'slides-bulk-import',
-                title: 'Bulk Import Slides',
+                title: 'Paste Slides',
                 subtitle: 'Paste slide lines or --- blocks to build your deck fast',
                 accentColor: 'pink',
                 unitLabel: 'slide',
@@ -373,7 +373,7 @@ Object.assign(app, {
                     { label: 'Divider', syntax: '---', color: 'pink', desc: 'Separates multi-line slide blocks.' },
                     { label: 'Layout Tag', syntax: '[HERO] / [BULLETS] / [SPLIT]', color: 'blue', desc: 'Optional: [CAPTION] and [FULL] also work.' },
                     { label: 'Slide Theme', syntax: '(blue) / (pink) / (green)', color: 'orange', desc: 'Place right after the layout tag.' },
-                    { label: 'Media & Note', syntax: 'IMG: url  |  NOTE: text', color: 'green', desc: 'Add image URL or teacher notes inside a block.' }
+                    { label: 'Media & Note', syntax: 'IMG: url  |  NOTE: text', color: 'green', desc: 'Add an image link or teacher notes inside a block.' }
                 ],
                 tips: [
                     '<b>Quick List:</b> Without <code>---</code> or tags, every non-empty line becomes its own Hero slide!',
@@ -425,7 +425,7 @@ Object.assign(app, {
 
         openBulkImport() {
             if (!this.bulkImportModal) {
-                this.showToast('Bulk import component unavailable.', 'triangle-alert', 'orange');
+                this.showToast('Paste Slides is unavailable right now.', 'triangle-alert', 'orange');
                 return;
             }
             const appendBox = this.bulkImportModal.overlay.querySelector('[data-import-opt="appendToDeck"]');

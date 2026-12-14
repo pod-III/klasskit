@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Word Sort — Free ESL Classroom Game | KlassKit</title>
-    <meta name="description" content="Test student logic by sorting vocabulary into their correct semantic zones. Free, ad-free ESL classroom game for teachers — projector-ready with no login.">
+    <meta name="description" content="Challenge students to sort vocabulary into matching category columns. Free, ad-free ESL classroom game for teachers — projector-ready with no sign-in.">
     <link rel="canonical" href="https://klasskit.fun/apps/games/word-sort/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -166,15 +166,15 @@
                     <div id="starter-packs-pills" class="flex flex-wrap gap-1.5"></div>
                 </div>
 
-                <!-- 3. Batch Input & Bulk Import -->
+                <!-- 3. Quick Paste List -->
                 <div class="space-y-2.5 pb-4 border-b-2 border-dashed border-line-muted">
                     <div class="flex items-center justify-between gap-2">
                         <label for="batch-input" class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
-                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue"></i> Batch Input
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue"></i> Paste Words
                         </label>
                         <button type="button" onclick="openBulkImportModal()"
                             class="btn-chunky bg-orange text-on-orange rounded-lg px-2.5 py-1 text-[11px] flex items-center gap-1">
-                            <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i> Bulk Import
+                            <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i> Paste List
                         </button>
                     </div>
                     <p class="text-[11px] text-ink-muted">Format: <code class="font-mono font-bold">category: word1, word2, word3</code></p>
@@ -183,7 +183,7 @@
                         placeholder="fruit: apple, banana, kiwi&#10;animal: dog, tiger, cat&#10;city: Jakarta, Tokyo, Paris"></textarea>
                     <button type="button" onclick="parseBatchInput()"
                         class="w-full btn-chunky bg-green text-on-green py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
-                        <i data-lucide="zap" class="w-4 h-4"></i> PARSE &amp; LOAD
+                        <i data-lucide="zap" class="w-4 h-4"></i> Load Words
                     </button>
                 </div>
 

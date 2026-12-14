@@ -271,7 +271,7 @@
                         this.db = e.target.result;
                         resolve(this.db);
                     };
-                    req.onerror = (e) => reject(e.target?.error || new Error('IndexedDB open failed'));
+                    req.onerror = (e) => reject(e.target?.error || new Error('Device storage could not open'));
                 } catch (err) {
                     reject(err);
                 }

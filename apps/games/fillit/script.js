@@ -1414,7 +1414,7 @@
 
     function parseBulkClozeText(rawText) {
         if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.splitImportBlocks !== 'function') {
-            return { items: [], warnings: ['Bulk Import module not loaded.'], badges: [] };
+            return { items: [], warnings: ['Paste List is not ready yet.'], badges: [] };
         }
         var rawBlocks = window.KlassKitBulkImport.splitImportBlocks(rawText);
         var expanded = [];
@@ -1460,7 +1460,7 @@
         if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
         bulkImportModal = window.KlassKitBulkImport.create({
             id: 'fill-it-bulk-import',
-            title: 'Bulk Import Cloze Passages',
+            title: 'Paste Cloze Passages',
             subtitle: 'Mark blanks with [word] or [answer|clue] or [ans1/ans2|clue]',
             accentColor: 'blue',
             unitLabel: 'passage',
@@ -1549,7 +1549,7 @@
         listContainer.innerHTML = '';
 
         if (state.editorQuestions.length === 0) {
-            listContainer.innerHTML = '<div class="rounded-2xl border-2 border-dashed border-line-muted p-8 text-center font-bold text-ink-muted">No passages yet. Click Add Passage, pick a Quick Pack, or use Bulk Import!</div>';
+            listContainer.innerHTML = '<div class="rounded-2xl border-2 border-dashed border-line-muted p-8 text-center font-bold text-ink-muted">No passages yet. Click Add Passage, pick a Quick Pack, or use Paste List!</div>';
             return;
         }
 
@@ -1755,7 +1755,7 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast('Exported JSON file', 'download');
+        showToast('Backup file saved', 'download');
     }
 
     function importJSON(event) {
@@ -1768,14 +1768,14 @@
             try {
                 var parsed = JSON.parse(e.target.result);
                 if (!Array.isArray(parsed)) {
-                    showToast('JSON must contain an array of passages', 'triangle-alert');
+                    showToast('This backup file must contain a list of passages', 'triangle-alert');
                     return;
                 }
                 var migrated = [];
                 for (var i = 0; i < parsed.length; i++) {
                     var item = migrateOldQuestion(parsed[i]);
                     if (!item) {
-                        showToast('Invalid passage format inside JSON file', 'triangle-alert');
+                        showToast('Invalid passage format inside this backup file', 'triangle-alert');
                         return;
                     }
                     migrated.push(item);
@@ -1791,7 +1791,7 @@
                 renderQuestionAtIndex(state.orderQueue[0] || 0);
                 showToast('Imported ' + migrated.length + ' passages!', 'circle-check');
             } catch (err) {
-                showToast('Could not parse JSON file', 'circle-x');
+                showToast('Could not open this backup file', 'circle-x');
             } finally {
                 if (input) input.value = '';
             }

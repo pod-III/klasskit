@@ -9,7 +9,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>This or That — Free ESL Classroom Game | KlassKit</title>
-    <meta name="description" content="A high-movement icebreaker that gets students moving and speaking. Free, ad-free ESL classroom game for teachers — projector-ready with no login.">
+    <meta name="description" content="A high-movement icebreaker that gets students moving and speaking. Free, ad-free ESL classroom game for teachers — projector-ready with no sign-in.">
     <link rel="canonical" href="https://klasskit.fun/apps/games/this-or-that/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -438,10 +438,10 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button onclick="openBulkImportModal()" title="Bulk Import Slides"
+                    <button onclick="openBulkImportModal()" title="Paste Slide List"
                         class="btn-chunky px-3.5 py-2 bg-kkblue text-white border-4 border-kkdark dark:border-slate-500 rounded-xl flex items-center gap-2 font-display font-bold text-xs md:text-sm uppercase tracking-wide shadow-hard-sm hover:brightness-110">
                         <i data-lucide="file-up" class="w-4 h-4"></i>
-                        <span>Bulk Import</span>
+                        <span>Paste List</span>
                     </button>
                     <button onclick="closeSetupModal()" title="Close (Esc)" aria-label="Close Game Builder"
                         class="btn-chunky w-10 h-10 bg-white dark:bg-slate-700 text-kkdark dark:text-white border-4 border-kkdark dark:border-slate-500 rounded-xl flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-900/40 hover:text-red-500 shadow-hard-sm">
@@ -900,7 +900,7 @@
                 },
                 importSetPayload: (parsed) => {
                     if (!parsed || typeof parsed !== "object") {
-                        showToast("Invalid JSON backup file");
+                        showToast("This backup file is not valid");
                         return false;
                     }
                     const rawSlides = Array.isArray(parsed)
@@ -1914,7 +1914,7 @@
             if (totBulkModal || !window.KlassKitBulkImport) return totBulkModal;
             totBulkModal = window.KlassKitBulkImport.create({
                 id: "tot-bulk-import-overlay",
-                title: "This or That Bulk Import",
+                title: "Paste Slide List",
                 subtitle: "Paste pipe-separated slides or ## Question blocks",
                 accentColor: "blue",
                 unitLabel: "slide",

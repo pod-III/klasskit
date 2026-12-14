@@ -131,16 +131,16 @@ Object.assign(app, {
             }
 
             if (kind === 'buffer') {
-                if (headerTitle) headerTitle.textContent = '3-Day Buffer';
+                if (headerTitle) headerTitle.textContent = '3-Day Scratchpad';
                 if (emptyIconWrap) {
                     emptyIconWrap.className = 'w-16 h-16 mx-auto mb-4 rounded-2xl bg-orange/15 text-orange border-3 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center -rotate-3';
                     emptyIconWrap.innerHTML = '<i data-lucide="hourglass" class="w-8 h-8"></i>';
                 }
-                if (emptyTitle) emptyTitle.textContent = 'No Temporary Buffer Notes';
-                if (emptyDesc) emptyDesc.textContent = 'Jot quick scratchpad ideas here. Every buffer note clears itself automatically after 3 days unless saved permanently.';
+                if (emptyTitle) emptyTitle.textContent = 'No Temporary Scratchpad Notes';
+                if (emptyDesc) emptyDesc.textContent = 'Jot quick ideas here. Every temporary note clears itself automatically after 3 days unless saved permanently.';
                 if (emptyBtn) {
                     emptyBtn.className = 'btn-chunky bg-orange text-white px-5 py-2.5 text-xs font-heading font-bold uppercase tracking-wider gap-2';
-                    emptyBtn.innerHTML = '<i data-lucide="plus" class="w-4 h-4"></i><span>New 3-Day Buffer Note</span>';
+                    emptyBtn.innerHTML = '<i data-lucide="plus" class="w-4 h-4"></i><span>New 3-Day Scratchpad Note</span>';
                     emptyBtn.classList.remove('is-hidden');
                 }
             } else {
@@ -194,7 +194,7 @@ Object.assign(app, {
 
             if (pill) {
                 if (this.mode === 'buffer') {
-                    pill.textContent = '3-Day Buffer';
+                    pill.textContent = '3-Day Scratchpad';
                     pill.className = 'px-2 py-0.5 rounded-lg bg-orange/15 text-orange text-[10px] font-black uppercase tracking-wider flex-shrink-0';
                 } else if (this.mode === 'trash') {
                     pill.textContent = 'Trash';
@@ -241,7 +241,7 @@ Object.assign(app, {
                 label.textContent = customText || 'Deleted Note (Read-Only)';
             } else if (state === 'buffer') {
                 dot.className = 'w-2.5 h-2.5 rounded-full bg-orange border border-dark/40 dark:border-white/20 flex-shrink-0';
-                label.textContent = customText || 'Local 3-Day Buffer';
+                label.textContent = customText || '3-Day Scratchpad';
             } else if (state === 'error') {
                 dot.className = 'w-2.5 h-2.5 rounded-full bg-pink border border-dark/40 dark:border-white/20 flex-shrink-0';
                 label.textContent = customText || 'Sync Warning';
@@ -336,7 +336,7 @@ Object.assign(app, {
         updateCacheStatusLabel() {
             const el = document.getElementById('cacheStatsText');
             if (!el) return;
-            el.textContent = `${this.noteBodyCache.size}/${MAX_BODY_CACHE} cached in RAM`;
+            el.textContent = `${this.noteBodyCache.size}/${MAX_BODY_CACHE} notes loaded`;
         },
 
         async flushPendingSave() {
@@ -437,7 +437,7 @@ Object.assign(app, {
             if (trashBanner) trashBanner.classList.toggle('is-hidden', !meta.deleted);
             if (trashInfoText && meta.deleted) {
                 const daysLeft = Math.max(0, Math.ceil((meta.updatedAt + TRASH_TTL_MS - Date.now()) / (24 * 60 * 60 * 1000)));
-                trashInfoText.textContent = `In Trash (${daysLeft}d left before permanent auto-purge). Read-only until restored.`;
+                trashInfoText.textContent = `In Trash (${daysLeft}d left before permanent deletion). Read-only until restored.`;
             }
 
             const titleEl = document.getElementById('noteTitle');
@@ -672,7 +672,7 @@ Object.assign(app, {
             this.refreshFileManagerIfOpen();
 
             if (showNotice) {
-                this.showToast(`Removed ${expired.length} expired 3-day buffer note${expired.length === 1 ? '' : 's'}.`, 'info');
+                this.showToast(`Removed ${expired.length} expired 3-day scratchpad note${expired.length === 1 ? '' : 's'}.`, 'info');
             }
             return expired.length;
         },
@@ -695,7 +695,7 @@ Object.assign(app, {
             this.bufferNotes.unshift(buf);
             this.saveBufferNotesLocal();
             await this.loadBufferNote(buf.id, { skipFlush: true });
-            this.showToast('Created 3-day temporary buffer note', 'info');
+            this.showToast('Created 3-day scratchpad note', 'info');
 
             if (typeof window !== 'undefined' && window.innerWidth < 768) {
                 this.toggleSidebar(false);
@@ -774,7 +774,7 @@ Object.assign(app, {
                     hour: '2-digit',
                     minute: '2-digit'
                 });
-                expText.textContent = `Auto-deletes ${expDate} (local scratchpad — never clutters permanent Notes).`;
+                expText.textContent = `Auto-deletes ${expDate} (saved only on this device).`;
             }
         },
 
@@ -810,7 +810,7 @@ Object.assign(app, {
             this.saveBufferNotesLocal();
             this.updateBufferBanner(buf);
             this.renderNotesList();
-            this.showToast('Buffer timer reset to +3 days!', 'success');
+            this.showToast('Scratchpad timer reset to +3 days!', 'success');
         },
 
         async promoteCurrentBuffer() {
@@ -825,7 +825,7 @@ Object.assign(app, {
 
             const newNote = {
                 id: Date.now().toString(),
-                title: buf.title || 'Promoted Buffer Note',
+                title: buf.title || 'Saved Scratchpad Note',
                 content: buf.content || '',
                 updatedAt: Date.now(),
                 deleted: false,
@@ -872,15 +872,15 @@ Object.assign(app, {
             this.updateHeaderAndModeUI();
             this.renderNotesList();
             this.refreshFileManagerIfOpen();
-            this.showToast('Deleted buffer note', 'info');
+            this.showToast('Deleted scratchpad note', 'info');
         },
 
         async clearAllBufferNotes() {
             if (!this.bufferNotes.length) return;
             const ok = await this.showModal(
-                'Clear All Buffer Notes?',
+                'Clear All Scratchpad Notes?',
                 `Delete all ${this.bufferNotes.length} temporary 3-day note(s)?`,
-                'Clear Buffer',
+                'Clear Scratchpad',
                 'trash-2'
             );
             if (!ok) return;
@@ -901,7 +901,7 @@ Object.assign(app, {
             this.updateHeaderAndModeUI();
             this.renderNotesList();
             this.refreshFileManagerIfOpen();
-            this.showToast('Cleared temporary buffer notes', 'info');
+            this.showToast('Cleared temporary scratchpad notes', 'info');
         },
 
         refreshBufferCountdowns() {
@@ -1633,7 +1633,7 @@ Object.assign(app, {
 
         async exportJSON() {
             await this.flushPendingSave();
-            this.showToast('Preparing JSON backup...', 'info');
+            this.showToast('Preparing backup file...', 'info');
             const exportedNotes = [];
             await LessonDB.iterateAllNotesForExport((note) => exportedNotes.push(note));
 
@@ -1682,7 +1682,7 @@ Object.assign(app, {
                         : (parsed && Array.isArray(parsed.notes) ? parsed.notes : null);
 
                     if (!incomingNotes) {
-                        this.showToast('Invalid backup JSON format', 'error');
+                        this.showToast('This backup file is not valid', 'error');
                         return;
                     }
 
@@ -1761,7 +1761,7 @@ Object.assign(app, {
                     this.showToast(`Restored ${this.noteIndex.length} note(s)!`, 'success');
                 } catch (err) {
                     console.error('Import error:', err);
-                    this.showToast('Could not parse backup file', 'error');
+                    this.showToast('Could not open this backup file', 'error');
                 }
             };
             reader.readAsText(file);
@@ -1941,10 +1941,10 @@ Object.assign(app, {
                 const frontmatter = `---\ntitle: ${note.title || 'Untitled'}\ndate: ${new Date(note.updatedAt || Date.now()).toISOString()}\n---\n\n`;
                 const filename = `${(note.title || 'note').replace(/\s+/g, '_')}.md`;
                 this.downloadFile(filename, frontmatter + md, 'text/markdown;charset=utf-8');
-                this.showToast('Markdown exported!', 'success');
+                this.showToast('Note file saved!', 'success');
             } catch (e) {
                 console.error('Markdown export failed:', e);
-                this.showToast('Markdown export failed', 'error');
+                this.showToast('Could not save note file', 'error');
             }
         },
 

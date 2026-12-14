@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Freeze Dance — Free Classroom Game | KlassKit</title>
-    <meta name="description" content="Perfect for brain breaks: a rhythm-based movement challenge. Free, ad-free interactive classroom game — projector-ready with no login.">
+    <meta name="description" content="Perfect for brain breaks: a rhythm-based movement challenge. Free, ad-free interactive classroom game — projector-ready with no sign-in.">
     <link rel="canonical" href="https://klasskit.fun/apps/games/freezedance/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -107,7 +107,7 @@
                 <button type="button" id="sfxToggleBtn" onclick="App.toggleSfx()" aria-label="Toggle sound effects"
                     class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
                     <span id="sfxIconSlot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green"></i></span>
-                    <span id="sfxLabel" class="hidden sm:inline">SFX: ON</span>
+                    <span id="sfxLabel" class="hidden sm:inline">Sound: ON</span>
                 </button>
 
                 <button type="button" id="themeToggleBtn" onclick="App.toggleTheme()" aria-label="Toggle dark mode"
@@ -153,7 +153,7 @@
                         <button type="button" id="srcUrlBtn" onclick="App.setAudioSource('url')"
                             class="source-pill px-2 py-2 flex items-center justify-center gap-1 bg-white dark:bg-slate-900 text-dark dark:text-white">
                             <i data-lucide="link" class="w-3.5 h-3.5 flex-shrink-0"></i>
-                            <span class="truncate">YT / URL</span>
+                            <span class="truncate">YT / Link</span>
                         </button>
                     </div>
 
@@ -175,7 +175,7 @@
 
                     <div id="urlZone" class="is-hidden space-y-2">
                         <div class="flex gap-1.5">
-                            <input type="url" id="mediaUrlInput" placeholder="YouTube or audio/video URL..."
+                            <input type="url" id="mediaUrlInput" placeholder="YouTube or audio/video link..."
                                 onkeydown="App.handleUrlKeydown(event)"
                                 class="flex-1 min-w-0 px-3 py-2 rounded-xl border-2 border-dark dark:border-slate-500 bg-slate-50 dark:bg-slate-900 text-dark dark:text-white font-bold text-xs placeholder:text-slate-400" />
                             <button type="button" id="loadUrlBtn" onclick="App.loadMediaUrl()"
@@ -190,7 +190,7 @@
                                 <span id="urlKindBadge" class="text-[10px] font-heading font-bold uppercase px-1.5 py-0.5 rounded-md bg-pink text-white flex-shrink-0">YouTube</span>
                                 <span id="urlLabelDisplay" class="text-xs font-extrabold text-dark dark:text-slate-200 truncate">Linked Track</span>
                             </div>
-                            <button type="button" onclick="App.clearMediaUrl()" aria-label="Clear linked URL"
+                            <button type="button" onclick="App.clearMediaUrl()" aria-label="Clear linked track"
                                 class="text-pink hover:bg-pink hover:text-white rounded-full p-0.5 transition-colors flex-shrink-0">
                                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
                             </button>

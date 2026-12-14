@@ -605,7 +605,7 @@ async function readCmLegacyUnified() {
     } catch (_) {}
     (await getAllLegacyPresets()).forEach(add);
     const v2 = await readLegacyV2ReadOnly();
-    if (v2 && v2.length > 0) add({ id: 'legacy_cm_v2_pairs', title: 'Migrated Pairs', pairs: v2 });
+    if (v2 && v2.length > 0) add({ id: 'legacy_cm_v2_pairs', title: 'Imported Pairs', pairs: v2 });
     return Array.from(byId.values());
 }
 
@@ -705,7 +705,7 @@ function createCmSetsLibrary(mode, entry) {
         },
         importSetPayload: (parsed) => {
             if (!parsed || typeof parsed !== 'object') {
-                app.toast('Invalid JSON backup file', 'error');
+                app.toast('This backup file is not valid', 'error');
                 return false;
             }
             const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.pairs) ? parsed.pairs : null);
@@ -1656,13 +1656,13 @@ const app = {
 
     openBulkImport: function () {
         if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') {
-            this.toast('Bulk Import is loading...', 'info');
+            this.toast('Paste List is loading...', 'info');
             return;
         }
         const isSingle = this.currentMode === 'text-text' || Boolean(document.getElementById('single-word-mode')?.checked);
         if (!this.bulkImportModal) {
             this.bulkImportModal = window.KlassKitBulkImport.create({
-                title: 'Bulk Import Pairs',
+                title: 'Paste Matching Pairs',
                 subtitle: 'Paste vocabulary pairs or single words',
                 accentColor: 'orange',
                 unitLabel: 'pair',
@@ -1722,7 +1722,7 @@ const app = {
     pickMixedImageUrl: async function () {
         if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.promptImageUrl !== 'function') return;
         const url = await window.KlassKitMediaInput.promptImageUrl({
-            title: 'Card Image URL',
+            title: 'Card Image Link',
             currentUrl: this.pendingMixedUrl || '',
             toolId: 'card_match',
             setId: this.activePresetId
@@ -1731,13 +1731,13 @@ const app = {
         this.pendingMixedUrl = url;
         const fileInput = document.getElementById('mixed-file');
         if (fileInput) fileInput.value = '';
-        this.markDropZoneUrl('mixed-drop', 'Image URL ready');
+        this.markDropZoneUrl('mixed-drop', 'Image link ready');
     },
 
     pickDualImageUrl: async function (slotNum) {
         if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.promptImageUrl !== 'function') return;
         const url = await window.KlassKitMediaInput.promptImageUrl({
-            title: `Card ${slotNum} Image URL`,
+            title: `Card ${slotNum} Image Link`,
             currentUrl: this.pendingDualUrls[slotNum] || '',
             toolId: 'card_match',
             setId: this.activePresetId
@@ -1885,7 +1885,7 @@ const app = {
     },
 
     dedupePairs: function () {
-        if (this.pairs.length < 2) return this.toast('Nothing to dedupe.');
+        if (this.pairs.length < 2) return this.toast('No duplicate pairs to remove.');
         const seen = new Set();
         const unique = [];
         let removed = 0;

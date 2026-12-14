@@ -1779,7 +1779,7 @@ const QuizBlock = (function() {
         const normalized = window.KlassKitMediaInput?.normalizeImageUrl(val) || '';
         if (!normalized) {
             if (els.inputs.imgError) {
-                els.inputs.imgError.textContent = 'Enter a valid http(s):// or data:image/ URL.';
+                els.inputs.imgError.textContent = 'Enter a valid http(s):// image link.';
                 els.inputs.imgError.classList.remove('hidden');
             }
             els.inputs.imgUrl.focus();
@@ -1842,8 +1842,8 @@ const QuizBlock = (function() {
         if (els.inputs.imgUrl && syncUrlInput) {
             els.inputs.imgUrl.value = clean.startsWith('data:') ? '' : clean;
             els.inputs.imgUrl.placeholder = clean.startsWith('data:')
-                ? 'Uploaded image attached (paste URL to replace)'
-                : 'Or paste an image URL (https://...)...';
+                ? 'Uploaded image attached (paste a link to replace)'
+                : 'Or paste an image link (https://...)...';
         }
         if (els.inputs.imgClearBtn) {
             els.inputs.imgClearBtn.classList.toggle('hidden', !clean);
@@ -1916,7 +1916,7 @@ const QuizBlock = (function() {
                 if (normalized) {
                     setEditImage(normalized, { syncUrlInput: false });
                 } else if (els.inputs.imgError) {
-                    els.inputs.imgError.textContent = 'Enter a valid http(s):// or data:image/ URL.';
+                    els.inputs.imgError.textContent = 'Enter a valid http(s):// image link.';
                     els.inputs.imgError.classList.remove('hidden');
                 }
             });
@@ -2215,7 +2215,7 @@ const QuizBlock = (function() {
 
     const QUIZ_BLOCK_IMPORT_TEMPLATE = [
         '// ============================================================',
-        '//  KLASSKIT QUIZ BLOCK (JEOPARDY-STYLE CATEGORY BOARD) BULK IMPORT TEMPLATE',
+        '//  KLASSKIT QUIZ BLOCK (JEOPARDY-STYLE CATEGORY BOARD) TEMPLATE',
         '//  Interactive Jeopardy-style team quiz board with categories & point tiles.',
         '//  Lines starting with // or single # are ignored comments.',
         '// ============================================================',
@@ -2557,7 +2557,7 @@ const QuizBlock = (function() {
         if (bulkImportModal || !window.KlassKitBulkImport) return bulkImportModal;
         bulkImportModal = window.KlassKitBulkImport.create({
             id: 'qb-bulk-import-overlay',
-            title: 'BULK IMPORT QUIZ BOARD',
+            title: 'PASTE QUIZ BOARD',
             subtitle: 'Paste plain text or AI-generated categories & Q/A pairs to build a full Quiz Block board instantly.',
             accentColor: 'pink',
             unitLabel: 'tile',
@@ -2623,7 +2623,7 @@ const QuizBlock = (function() {
         bulkImportSource = source;
         const modal = ensureBulkImportModal();
         if (!modal) {
-            showToast('Bulk Import module not loaded.', 'bg-brand-pink');
+            showToast('Paste Board is not ready yet.', 'bg-brand-pink');
             return;
         }
         modal.open();

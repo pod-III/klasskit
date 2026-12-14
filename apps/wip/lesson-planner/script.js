@@ -2215,11 +2215,11 @@
     if (global.navigator && global.navigator.clipboard && typeof global.navigator.clipboard.writeText === 'function') {
       try {
         await global.navigator.clipboard.writeText(md);
-        showToast('Copied Markdown lesson plan!', 'clipboard-copy');
+        showToast('Copied formatted lesson plan!', 'clipboard-copy');
         return;
       } catch (e) { /* fallback */ }
     }
-    showToast('Markdown generated (' + md.length + ' chars).', 'clipboard-list');
+    showToast('Formatted text ready (' + md.length + ' chars).', 'clipboard-list');
   }
 
   function triggerBlobDownload(filename, content, mimeType) {
@@ -2245,13 +2245,13 @@
     var md = B().planToMarkdown(plan);
     var slug = sanitizeFilename(plan.title || plan.classCode || 'lesson-plan');
     triggerBlobDownload(slug + '.md', md, 'text/markdown;charset=utf-8');
-    showToast('Downloaded ' + slug + '.md!', 'file-down');
+    showToast('Downloaded ' + slug + ' notes!', 'file-down');
   }
 
   function exportCurrentPlanJson() {
     var slug = sanitizeFilename(plan.title || plan.classCode || 'lesson-plan');
     triggerBlobDownload(slug + '.json', JSON.stringify(plan, null, 2), 'application/json');
-    showToast('Exported ' + slug + '.json!', 'braces');
+    showToast('Saved backup file!', 'braces');
   }
 
   function openLiveTeach() {

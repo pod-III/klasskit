@@ -6,7 +6,7 @@
     <script src="/supabase.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="A high-stakes block selection game that turns quizzes into a tactical battle. Free, ad-free ESL classroom game for teachers — projector-ready with no login.">
+    <meta name="description" content="A high-stakes block selection game that turns quizzes into a tactical battle. Free, ad-free ESL classroom game for teachers — projector-ready with no sign-in.">
     <link rel="canonical" href="https://klasskit.fun/apps/games/quizblock/index.html">
     <title>Quiz Block — Free ESL Classroom Game | KlassKit</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
@@ -49,11 +49,11 @@
             <div class="flex justify-between items-center mb-2 relative z-10">
                 <span id="landing-sync-badge" class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-2 border-brand-dark">
                     <span class="w-2 h-2 rounded-full bg-brand-green"></span>
-                    Local + Cloud Ready
+                    Device + Cloud Ready
                 </span>
                 <div class="flex items-center gap-2">
-                    <button onclick="QuizBlock.openBulkImport('landing')" class="btn-chunky px-3 py-1.5 bg-brand-pink text-white rounded-xl border-2 border-brand-dark font-heading font-bold text-xs flex items-center gap-1.5" title="Bulk Import Board from Plain Text">
-                        <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Bulk Import
+                    <button onclick="QuizBlock.openBulkImport('landing')" class="btn-chunky px-3 py-1.5 bg-brand-pink text-white rounded-xl border-2 border-brand-dark font-heading font-bold text-xs flex items-center gap-1.5" title="Paste Quiz Board from Text">
+                        <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Paste Board
                     </button>
                     <button onclick="QuizBlock.toggleTheme()" class="btn-chunky p-1.5 bg-brand-dark dark:bg-slate-700 text-white rounded-xl border-2 border-brand-dark dark:border-slate-500" title="Toggle Dark Mode">
                         <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
@@ -233,7 +233,7 @@
                     25 / 25 Tiles Ready
                 </span>
                 <span class="text-xs font-bold text-brand-dark/70 dark:text-slate-300 hidden md:inline">
-                    Click any category or tile to edit • Auto-saves to Local &amp; Cloud
+                    Click any category or tile to edit • Auto-saves on Device &amp; Cloud
                 </span>
             </div>
 
@@ -254,8 +254,8 @@
                     <button onclick="QuizBlock.resizeBoard('rows', 1)" class="px-2 py-0.5 bg-slate-100 dark:bg-slate-600 hover:bg-brand-green hover:text-white font-black text-xs border-l-2 border-brand-dark transition-colors" title="Add question row">+</button>
                 </div>
 
-                <button onclick="QuizBlock.openBulkImport('design')" class="btn-chunky px-2.5 py-0.5 bg-brand-pink text-white rounded-lg border-2 border-brand-dark font-heading font-bold text-xs flex items-center gap-1" title="Bulk Import Board from Plain Text">
-                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Bulk Import
+                <button onclick="QuizBlock.openBulkImport('design')" class="btn-chunky px-2.5 py-0.5 bg-brand-pink text-white rounded-lg border-2 border-brand-dark font-heading font-bold text-xs flex items-center gap-1" title="Paste Quiz Board from Text">
+                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Paste Board
                 </button>
                 <button onclick="QuizBlock.toggleEditMode()" class="btn-chunky px-3 py-0.5 bg-brand-green text-white rounded-lg border-2 border-brand-dark font-heading font-bold text-xs flex items-center gap-1">
                     <i data-lucide="check" class="w-3.5 h-3.5"></i> Done Editing
@@ -418,7 +418,7 @@
                         <div id="edit-img-preview-wrap" class="hidden shrink-0">
                             <img id="edit-img-preview" alt="Preview" class="w-14 h-14 rounded-lg border-2 border-brand-dark object-cover bg-white dark:bg-slate-900">
                         </div>
-                        <input type="url" id="edit-img-url" placeholder="Or paste an image URL (https://...)..."
+                        <input type="url" id="edit-img-url" placeholder="Or paste an image link (https://...)..."
                             class="flex-1 border-2 border-brand-dark rounded-lg px-2.5 py-1.5 font-sans font-semibold text-xs sm:text-sm dark:bg-slate-800 dark:text-white focus:outline-none focus:border-brand-blue">
                     </div>
                     <p id="edit-img-error" class="hidden text-[11px] font-extrabold text-brand-pink"></p>

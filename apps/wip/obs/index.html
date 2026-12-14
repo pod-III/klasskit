@@ -907,7 +907,7 @@
             reader.onload = async function(e) {
                 try {
                     const data = JSON.parse(e.target.result);
-                    if (!data || typeof data !== 'object') throw new Error('Not a valid JSON file.');
+                    if (!data || typeof data !== 'object') throw new Error('This backup file is not valid.');
                     // Normalise: ensure both keys exist
                     if (!data.staticFields) data.staticFields = {};
                     if (!data.rows) data.rows = [];

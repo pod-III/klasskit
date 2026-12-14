@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Poster Studio — Free English Teaching Tool | KlassKit</title>
-    <meta name="description" content="Design custom educational posters with modular, easy-to-use templates. Free English teaching tool for ESL/EFL classrooms — projector-ready, no login.">
+    <meta name="description" content="Design custom classroom posters with ready-made layouts and easy editing. Free English teaching tool for ESL/EFL classrooms — projector-ready, no sign-in.">
     <link rel="canonical" href="https://klasskit.fun/apps/tools/poster-studio/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -127,9 +127,9 @@
 
                 <button type="button" onclick="App.openBulkImport()"
                     class="btn-chunky bg-pink text-white px-2.5 sm:px-3 py-1.5 rounded-xl text-xs gap-1.5 flex-shrink-0"
-                    title="Bulk Import Lesson Outline">
+                    title="Paste Lesson Outline">
                     <i data-lucide="file-up" class="w-4 h-4"></i>
-                    <span class="hidden lg:inline">Bulk Import</span>
+                    <span class="hidden lg:inline">Paste Outline</span>
                 </button>
             </div>
 
@@ -170,7 +170,7 @@
                         </button>
                         <button onclick="App.openBulkImport(); App.closeSettingsMenu()" type="button"
                             class="w-full text-left px-4 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 font-heading font-bold text-xs uppercase flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-700 text-dark dark:text-white">
-                            <i data-lucide="file-up" class="w-4 h-4 text-pink"></i> Bulk Import
+                            <i data-lucide="file-up" class="w-4 h-4 text-pink"></i> Paste Outline
                         </button>
                         <button onclick="App.openLibrary(); App.closeSettingsMenu()" type="button"
                             class="w-full text-left px-4 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 font-heading font-bold text-xs uppercase flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-700 text-dark dark:text-white">
@@ -178,15 +178,15 @@
                         </button>
                         <button onclick="App.openImageSelector(null); App.closeSettingsMenu()" type="button"
                             class="w-full text-left px-4 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 font-heading font-bold text-xs uppercase flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-700 text-dark dark:text-white">
-                            <i data-lucide="image" class="w-4 h-4 text-pink"></i> Image Assets
+                            <i data-lucide="image" class="w-4 h-4 text-pink"></i> My Pictures
                         </button>
                         <button onclick="document.getElementById('import-file').click(); App.closeSettingsMenu()" type="button"
                             class="w-full text-left px-4 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 font-heading font-bold text-xs uppercase flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-700 text-dark dark:text-white">
-                            <i data-lucide="upload" class="w-4 h-4 text-slate-500"></i> Import JSON
+                            <i data-lucide="upload" class="w-4 h-4 text-slate-500"></i> Import File
                         </button>
                         <button onclick="App.exportPoster(); App.closeSettingsMenu()" type="button"
                             class="w-full text-left px-4 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 font-heading font-bold text-xs uppercase flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-700 text-dark dark:text-white">
-                            <i data-lucide="download" class="w-4 h-4 text-slate-500"></i> Export JSON
+                            <i data-lucide="download" class="w-4 h-4 text-slate-500"></i> Export File
                         </button>
                         <button onclick="App.toggleFullScreen(); App.closeSettingsMenu()" type="button"
                             class="w-full text-left px-4 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 font-heading font-bold text-xs uppercase flex items-center gap-2.5 text-dark dark:text-white">
@@ -397,7 +397,7 @@
                 <span class="text-xs font-bold text-slate-500 dark:text-slate-300">Building an entire lesson chart at once?</span>
                 <button onclick="App.closeBlocksModal(); App.openBulkImport()" type="button"
                     class="btn-chunky bg-pink text-white px-4 py-2 rounded-xl text-xs gap-1.5">
-                    <i data-lucide="file-up" class="w-4 h-4"></i> Bulk Import Full Outline
+                    <i data-lucide="file-up" class="w-4 h-4"></i> Paste Full Outline
                 </button>
             </div>
         </div>
@@ -409,9 +409,9 @@
             <div class="px-6 py-4 bg-pink text-white flex justify-between items-center border-b-2 border-[#1e293b]">
                 <div class="flex items-center gap-3">
                     <i data-lucide="images" class="w-6 h-6"></i>
-                    <h2 class="font-heading font-bold text-xl uppercase">Image Assets</h2>
+                    <h2 class="font-heading font-bold text-xl uppercase">My Pictures</h2>
                 </div>
-                <button onclick="App.closeImageLibrary()" type="button" aria-label="Close image assets"
+                <button onclick="App.closeImageLibrary()" type="button" aria-label="Close my pictures"
                     class="btn-chunky w-9 h-9 rounded-xl bg-white text-dark">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
@@ -425,9 +425,9 @@
                 <button type="button" onclick="App.pickFromCloudLibrary()"
                     class="btn-chunky bg-blue text-white py-2.5 px-4 rounded-xl text-xs gap-2 flex items-center">
                     <i data-lucide="folder-open" class="w-4 h-4"></i>
-                    <span>Media Library</span>
+                    <span>Picture Library</span>
                 </button>
-                <div class="text-[11px] font-heading font-bold text-slate-400 uppercase tracking-wider">Stored locally in IndexedDB + Cloud</div>
+                <div class="text-[11px] font-heading font-bold text-slate-400 uppercase tracking-wider">Saved on your device &amp; synced to Cloud</div>
             </div>
             <div id="image-grid"
                 class="flex-1 overflow-y-auto p-5 custom-scrollbar grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5 content-start">
@@ -455,9 +455,9 @@
                     </div>
                     <div class="bg-pink/10 border-2 border-pink rounded-2xl p-4">
                         <div class="flex items-center gap-2 mb-1.5 text-pink font-heading font-bold text-sm uppercase">
-                            <i data-lucide="file-up" class="w-4 h-4"></i> 2. Bulk Import &amp; Quick Paste
+                            <i data-lucide="file-up" class="w-4 h-4"></i> 2. Paste Outline &amp; Quick Paste
                         </div>
-                        <p class="text-xs font-bold text-slate-600 dark:text-slate-300">Use <strong>Bulk Import</strong> in the top bar to copy an AI-ready outline template and generate a full poster in seconds. Inside block editors, use interactive row builders or switch to <strong>Quick Paste</strong> (even TSV/CSV tables!).</p>
+                        <p class="text-xs font-bold text-slate-600 dark:text-slate-300">Use <strong>Paste Outline</strong> in the top bar to copy an AI-ready outline template and create a full poster in seconds. Inside block editors, use interactive row builders or switch to <strong>Quick Paste</strong> (even spreadsheet tables!).</p>
                     </div>
                     <div class="bg-orange/10 border-2 border-orange rounded-2xl p-4">
                         <div class="flex items-center gap-2 mb-1.5 text-orange font-heading font-bold text-sm uppercase">

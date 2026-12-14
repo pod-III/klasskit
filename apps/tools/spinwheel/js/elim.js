@@ -275,7 +275,7 @@
     if (!list) return;
     const participants = appState.data.participants || [];
     if (!participants.length) {
-      list.innerHTML = `<p class="text-xs text-ink-muted italic text-center py-6">No contenders yet. Add names or use Bulk Import.</p>`;
+      list.innerHTML = `<p class="text-xs text-ink-muted italic text-center py-6">No contenders yet. Add names or paste a list.</p>`;
       return;
     }
 
@@ -487,7 +487,7 @@
   function setupBulkImport() {
     if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
     bulkModal = window.KlassKitBulkImport.create({
-      title: 'Bulk Import Contenders',
+      title: 'Paste Contenders',
       subtitle: 'Paste one contender per line (or comma-separated)',
       accentColor: 'pink',
       unitLabel: 'contender',

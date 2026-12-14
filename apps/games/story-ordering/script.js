@@ -792,7 +792,7 @@
         if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
         bulkImportModal = window.KlassKitBulkImport.create({
             id: 'so-bulk-import',
-            title: 'Bulk Import Stories',
+            title: 'Paste Stories',
             subtitle: 'Import one or multiple stories at once',
             accentColor: 'orange',
             unitLabel: 'story',

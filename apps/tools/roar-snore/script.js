@@ -292,7 +292,7 @@
     const playVfx = options.forceVfx || (options.vfx !== false && state.bellVfxEnabled);
 
     if (!playSound && !playVfx) {
-      showToast('Bell Sound & VFX are both off in Tools', 'warning');
+      showToast('Bell sound & visual effect are both off in Tools', 'warning');
       return { soundPlayed: false, vfxPlayed: false };
     }
 
@@ -306,13 +306,13 @@
     }
 
     if (options.forceVfx && !playSound) {
-      showToast('Bell VFX previewed', 'info');
+      showToast('Bell visual effect previewed', 'info');
     } else if (playSound && playVfx) {
       showToast('Attention Bell rung!', 'info');
     } else if (playSound) {
-      showToast('Bell sound rung (VFX off)', 'info');
+      showToast('Bell sound rung (visual off)', 'info');
     } else if (playVfx) {
-      showToast('Bell VFX triggered (Sound off)', 'info');
+      showToast('Bell visual effect shown (sound off)', 'info');
     }
 
     return { soundPlayed: playSound, vfxPlayed: playVfx };

@@ -29,7 +29,7 @@
                 <h1 class="text-xl font-bold text-amber-500 flex items-center gap-2.5 font-cinzel tracking-wider">
                     <i data-lucide="music" class="w-5 h-5 text-amber-500"></i> Arcane Soundboard
                 </h1>
-                <p class="text-[11px] text-stone-500 font-cinzel tracking-widest mt-0.5">Epic Audio Mixer & SFX Hotkeys</p>
+                <p class="text-[11px] text-stone-500 font-cinzel tracking-widest mt-0.5">Epic Audio Mixer &amp; Sound Effects</p>
             </div>
         </div>
 
@@ -42,7 +42,7 @@
 
             <button id="btn-mute-sfx" title="Mute/unmute all sound effects"
                 class="px-3 py-2 bg-stone-800 hover:bg-stone-700 text-stone-300 rounded-lg text-xs font-bold font-cinzel tracking-wider transition-all flex items-center gap-1.5 border border-stone-700">
-                <i data-lucide="bell-ring" class="w-4 h-4" id="sfx-mute-icon"></i> <span id="sfx-mute-text">MUTE SFX</span>
+                <i data-lucide="bell-ring" class="w-4 h-4" id="sfx-mute-icon"></i> <span id="sfx-mute-text">MUTE EFFECTS</span>
             </button>
 
             <!-- Master Volume -->
@@ -82,7 +82,7 @@
                     <h3 class="text-sm font-bold font-cinzel text-amber-500 flex items-center gap-2 tracking-wide">
                         <i data-lucide="library" class="w-4 h-4"></i> Saved Scenes & Presets
                     </h3>
-                    <p class="text-[11px] text-stone-500">Save your custom ambient and SFX configurations</p>
+                    <p class="text-[11px] text-stone-500">Save your custom ambient and sound settings</p>
                 </div>
 
                 <!-- Scene select/list -->
@@ -113,12 +113,12 @@
             <div class="bg-stone-900 border-2 border-stone-800 rounded-xl p-5 shadow-hard space-y-4">
                 <div class="flex items-center justify-between border-b border-stone-800 pb-2">
                     <h3 class="text-sm font-bold font-cinzel text-amber-500 flex items-center gap-2 tracking-wide">
-                        <i data-lucide="sparkles" class="w-4 h-4"></i> Interactive SFX Pads
+                        <i data-lucide="sparkles" class="w-4 h-4"></i> Sound Effect Pads
                     </h3>
                     <div class="flex items-center gap-2">
                         <label class="text-[10px] text-stone-400 font-cinzel flex items-center gap-1 cursor-pointer">
                             <input type="checkbox" id="toggle-hotkeys" checked class="rounded border-stone-800 text-amber-500 bg-stone-950 focus:ring-0 accent-amber-500">
-                            Hotkeys
+                            Shortcut Keys
                         </label>
                     </div>
                 </div>
@@ -129,7 +129,7 @@
                 </div>
 
                 <div class="text-[10px] text-stone-500 italic text-center">
-                    Click a pad to trigger SFX. Press bound hotkey on keyboard. Right-click or press "Edit" gear to configure sound source, trigger, or volume.
+                    Click a pad to play a sound effect. Press its shortcut key on your keyboard, or edit to change sound source or volume.
                 </div>
             </div>
 
@@ -146,9 +146,9 @@
 
             <div>
                 <h3 class="font-cinzel font-bold text-lg text-amber-500 tracking-wide flex items-center gap-2">
-                    <i data-lucide="settings" class="w-5 h-5"></i> Configure Audio Slot
+                    <i data-lucide="settings" class="w-5 h-5"></i> Edit Sound Slot
                 </h3>
-                <p id="modal-slot-desc" class="text-xs text-stone-500">Customize loop or SFX trigger</p>
+                <p id="modal-slot-desc" class="text-xs text-stone-500">Customize loop or sound effect</p>
             </div>
 
             <!-- Settings Form -->
@@ -171,7 +171,7 @@
 
                 <!-- Custom URL -->
                 <div class="space-y-1">
-                    <label class="block text-xs font-bold text-stone-400 font-cinzel">Or Direct Audio URL (MP3/OGG/WAV)</label>
+                    <label class="block text-xs font-bold text-stone-400 font-cinzel">Or Direct Audio Link (MP3/OGG/WAV)</label>
                     <input type="text" id="config-url" placeholder="https://example.com/audio.mp3"
                         class="w-full bg-stone-950 border border-stone-800 rounded-lg px-3 py-2 text-stone-300 focus:outline-none focus:border-amber-500">
                 </div>
@@ -194,10 +194,10 @@
 
                 <!-- Slot Hotkey (SFX only) -->
                 <div class="space-y-1 hidden" id="config-hotkey-container">
-                    <label class="block text-xs font-bold text-stone-400 font-cinzel">Trigger Hotkey</label>
+                    <label class="block text-xs font-bold text-stone-400 font-cinzel">Shortcut Key</label>
                     <input type="text" id="config-hotkey" maxlength="1" placeholder="e.g. Q"
                         class="w-24 bg-stone-950 border border-stone-800 rounded-lg px-3 py-2 text-center text-stone-300 font-bold font-cinzel focus:outline-none focus:border-amber-500 uppercase">
-                    <p class="text-[10px] text-stone-500">Single character key to trigger SFX when soundboard window is active</p>
+                    <p class="text-[10px] text-stone-500">Single key on your keyboard to trigger this sound effect</p>
                 </div>
             </div>
 

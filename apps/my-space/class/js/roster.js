@@ -27,7 +27,7 @@ const StudentManager = {
       .join(',');
 
     navigator.clipboard.writeText(namesString).then(() => {
-      UI.showToast('Student names copied as CSV!', 'success');
+      UI.showToast('Student names copied for spreadsheets!', 'success');
     }).catch(err => {
       console.error('Failed to copy text: ', err);
       UI.showToast('Failed to copy to clipboard', 'error');

@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Smart Dictionary — Free English Teaching Tool | KlassKit</title>
-  <meta name="description" content="Look up words online or offline, build and edit custom vocabulary banks, run Classroom Spotlight flashcards, and print A4 study sheets or student worksheets …">
+  <meta name="description" content="Look up English words online or offline, build custom vocabulary banks, run Classroom Spotlight flashcards, and print A4 study sheets. Free on KlassKit.">
   <link rel="canonical" href="https://klasskit.fun/apps/tools/smart-dictionary/index.html">
   <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
   <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -66,13 +66,13 @@
           <span class="hidden sm:inline">Custom Word</span>
         </button>
 
-        <button id="btnImport" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl dict-solid-blue border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider" title="Import word bank JSON" aria-label="Import word bank">
+        <button id="btnImport" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl dict-solid-blue border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider" title="Import word bank file" aria-label="Import word bank">
           <i data-lucide="upload" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Import</span>
         </button>
         <input type="file" id="fileInput" accept=".json,application/json" class="hidden" />
 
-        <button id="btnExport" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl dict-solid-orange border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider" title="Export word bank as JSON" aria-label="Export word bank">
+        <button id="btnExport" type="button" class="btn-chunky inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl dict-solid-orange border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider" title="Save word bank backup" aria-label="Export word bank">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Export</span>
         </button>
@@ -137,7 +137,7 @@
             </div>
             <div class="flex items-center gap-1.5">
               <span id="resPosBadge" class="pos-badge is-hidden">noun</span>
-              <span id="resSourceBadge" class="text-[10px] font-heading font-bold uppercase px-2 py-0.5 rounded-full border border-dark dark:border-slate-500 dict-solid-blue">Live API</span>
+              <span id="resSourceBadge" class="text-[10px] font-heading font-bold uppercase px-2 py-0.5 rounded-full border border-dark dark:border-slate-500 dict-solid-blue">Online</span>
             </div>
           </div>
 
@@ -252,7 +252,7 @@
           <i data-lucide="arrow-up-down" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
         </div>
 
-        <button id="btnBulkMode" type="button" title="Toggle Bulk Select Mode"
+        <button id="btnBulkMode" type="button" title="Toggle Select Multiple Mode"
           class="btn-chunky inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider">
           <i data-lucide="list-checks" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Select</span>

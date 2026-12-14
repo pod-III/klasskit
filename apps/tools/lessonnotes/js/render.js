@@ -403,7 +403,7 @@ Object.assign(app, {
                     list.innerHTML = `
                         <div class="p-6 text-center space-y-2">
                             <i data-lucide="hourglass" class="w-8 h-8 text-orange/60 mx-auto"></i>
-                            <p class="text-xs font-extrabold text-slate-400">${search ? 'No matching buffer notes.' : 'No temporary notes right now. Click 3d to start one!'}</p>
+                            <p class="text-xs font-extrabold text-slate-400">${search ? 'No matching scratchpad notes.' : 'No temporary notes right now. Click 3d to start one!'}</p>
                         </div>
                     `;
                     this.safeCreateIcons(list);
@@ -647,7 +647,7 @@ Object.assign(app, {
                         </div>
                         <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(buf.preview || 'Empty temporary scratchpad...')}</p>
                     </div>
-                    <button type="button" class="buffer-del-btn opacity-0 group-hover/note:opacity-100 text-slate-400 hover:text-pink p-1 rounded-lg transition-all flex-none cursor-pointer" title="Delete buffer note">
+                    <button type="button" class="buffer-del-btn opacity-0 group-hover/note:opacity-100 text-slate-400 hover:text-pink p-1 rounded-lg transition-all flex-none cursor-pointer" title="Delete scratchpad note">
                         <i data-lucide="x" class="w-3.5 h-3.5 pointer-events-none"></i>
                     </button>
                 </div>

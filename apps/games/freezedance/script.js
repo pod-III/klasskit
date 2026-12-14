@@ -324,7 +324,7 @@
 
     function syncSfxUI() {
         var label = $('sfxLabel');
-        if (label) label.textContent = state.sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+        if (label) label.textContent = state.sfxEnabled ? 'Sound: ON' : 'Sound: OFF';
         var iconName = state.sfxEnabled ? 'volume-2' : 'volume-x';
         var iconCls = state.sfxEnabled ? 'w-4 h-4 text-green' : 'w-4 h-4 text-slate-400';
         setSlotIcon('sfxIconSlot', iconName, iconCls);
@@ -623,7 +623,7 @@
             if (label) label.textContent = 'youtu.be/' + state.urlVideoId;
         } else {
             if (badge) {
-                badge.textContent = state.urlIsVideo ? 'Video URL' : 'Audio URL';
+                badge.textContent = state.urlIsVideo ? 'Video Link' : 'Audio Link';
                 badge.className = 'text-[10px] font-heading font-bold uppercase px-1.5 py-0.5 rounded-md bg-blue text-white flex-shrink-0';
             }
             if (label) {
@@ -651,7 +651,7 @@
         var normalized = normalizeInternetUrl(raw);
 
         if (!normalized) {
-            if (!silent) showToast('Enter a valid YouTube or http(s) media URL', 'triangle-alert');
+            if (!silent) showToast('Enter a valid YouTube or web media link', 'triangle-alert');
             return;
         }
 
@@ -697,12 +697,12 @@
                 };
                 player.onerror = function () {
                     if (state.audioSource === 'url' && state.urlKind === 'direct') {
-                        showToast('Cannot play URL directly — use a YouTube or direct audio/video link', 'triangle-alert');
+                        showToast('Cannot play this link directly — use a YouTube or direct audio/video link', 'triangle-alert');
                     }
                 };
                 if (typeof player.load === 'function') player.load();
             }
-            if (!silent) showToast('Internet media URL linked', 'link');
+            if (!silent) showToast('Media link added', 'link');
         }
 
         syncUrlMetaUI();
@@ -727,7 +727,7 @@
         syncUrlMetaUI();
         syncAudioSourceUI();
         saveSettings();
-        showToast('Cleared linked URL', 'trash-2');
+        showToast('Cleared linked track', 'trash-2');
     }
 
     function handleFileUpload(e) {
@@ -938,7 +938,7 @@
 
     function start() {
         if (!isSourceReady()) {
-            showToast(state.audioSource === 'url' ? 'Link a YouTube or media URL first' : 'Upload a song or switch to Built-In Beat first', 'triangle-alert');
+            showToast(state.audioSource === 'url' ? 'Add a YouTube or media link first' : 'Upload a song or switch to Built-In Beat first', 'triangle-alert');
             return;
         }
 
