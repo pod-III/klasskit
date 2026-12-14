@@ -239,6 +239,8 @@ Object.assign(app, {
                 });
             }
 
+            this.setupContextMenus?.();
+
             document.addEventListener('click', (e) => {
                 if (!e.target.closest('.note-ctx-menu') && !e.target.closest('.note-ctx-trigger') && !e.target.closest('.folder-menu-btn')) {
                     document.querySelectorAll('.note-ctx-menu').forEach((m) => m.remove());
@@ -823,114 +825,6 @@ Object.assign(app, {
             this.renderNotesList();
             this.refreshFileManagerIfOpen();
         },
-
-        showNoteContextMenu(e, noteId) {
-            document.querySelectorAll('.note-ctx-menu').forEach((m) => m.remove());
-            const meta = this.noteIndex.find((n) => n.id === noteId);
-            const isPinned = Boolean(meta?.pinned);
-
-            const menu = document.createElement('div');
-            menu.className = 'note-ctx-menu fixed z-50 py-1.5 min-w-[185px]';
-
-            const pinBtn = document.createElement('button');
-            pinBtn.type = 'button';
-            pinBtn.className = 'w-full text-left px-3 py-1.5 text-xs font-extrabold text-orange hover:bg-orange/10 flex items-center gap-2 transition-colors cursor-pointer';
-            pinBtn.innerHTML = `<i data-lucide="${isPinned ? 'pin-off' : 'pin'}" class="w-3.5 h-3.5 flex-none"></i><span>${isPinned ? 'Unpin Note' : 'Pin Note'}</span>`;
-            pinBtn.onclick = () => {
-                menu.remove();
-                this.togglePinNote(noteId);
-            };
-            menu.appendChild(pinBtn);
-
-            const pinDivider = document.createElement('div');
-            pinDivider.className = 'border-t border-slate-200 dark:border-slate-700 my-1 mx-2';
-            menu.appendChild(pinDivider);
-
-            if (this.folders.length > 0) {
-                const hdr = document.createElement('div');
-                hdr.className = 'text-[10px] font-black text-slate-400 uppercase tracking-wider px-3 py-1';
-                hdr.textContent = 'Move to';
-                menu.appendChild(hdr);
-
-                this.folders.forEach((f) => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'w-full text-left px-3 py-1.5 text-xs font-bold text-dark dark:text-slate-200 hover:bg-blue/10 flex items-center gap-2 transition-colors cursor-pointer';
-                    btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full flex-none" style="background:${escapeHtml(f.color)}"></span><span class="truncate">${escapeHtml(f.name)}</span>`;
-                    btn.onclick = () => {
-                        menu.remove();
-                        this.moveNoteToFolder(noteId, f.id);
-                    };
-                    menu.appendChild(btn);
-                });
-
-                const unfiledBtn = document.createElement('button');
-                unfiledBtn.type = 'button';
-                unfiledBtn.className = 'w-full text-left px-3 py-1.5 text-xs font-bold text-slate-500 dark:text-slate-300 hover:bg-blue/10 flex items-center gap-2 transition-colors cursor-pointer';
-                unfiledBtn.innerHTML = '<i data-lucide="inbox" class="w-3.5 h-3.5 flex-none"></i><span>Unfiled</span>';
-                unfiledBtn.onclick = () => {
-                    menu.remove();
-                    this.moveNoteToFolder(noteId, null);
-                };
-                menu.appendChild(unfiledBtn);
-
-                const divider = document.createElement('div');
-                divider.className = 'border-t border-slate-200 dark:border-slate-700 my-1 mx-2';
-                menu.appendChild(divider);
-            }
-
-            const delBtn = document.createElement('button');
-            delBtn.type = 'button';
-            delBtn.className = 'w-full text-left px-3 py-1.5 text-xs font-extrabold text-pink hover:bg-pink/10 flex items-center gap-2 transition-colors cursor-pointer';
-            delBtn.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5 flex-none"></i><span>Move to Trash</span>';
-            delBtn.onclick = () => {
-                menu.remove();
-                this.softDeleteNote(noteId);
-            };
-            menu.appendChild(delBtn);
-
-            const rect = e.target.closest('.note-ctx-trigger')?.getBoundingClientRect() || { bottom: 80, left: 160 };
-            menu.style.top = `${Math.min(rect.bottom + 4, (window.innerHeight || 700) - 240)}px`;
-            menu.style.left = `${Math.max(8, Math.min(rect.left - 130, (window.innerWidth || 900) - 200))}px`;
-
-            document.body.appendChild(menu);
-            this.safeCreateIcons(menu);
-        },
-
-        showFolderMenu(e, folderId) {
-            document.querySelectorAll('.note-ctx-menu').forEach((m) => m.remove());
-            const menu = document.createElement('div');
-            menu.className = 'note-ctx-menu fixed z-50 py-1.5 min-w-[180px]';
-            menu.innerHTML = `
-                <button type="button" data-f-action="manage" class="w-full text-left px-3 py-1.5 text-xs font-extrabold text-blue hover:bg-blue/10 flex items-center gap-2 cursor-pointer">
-                    <i data-lucide="folder-tree" class="w-3.5 h-3.5 flex-none"></i><span>Manage in Files</span>
-                </button>
-                <div class="border-t border-slate-200 dark:border-slate-700 my-1 mx-2"></div>
-                <button type="button" data-f-action="rename" class="w-full text-left px-3 py-1.5 text-xs font-bold text-dark dark:text-slate-200 hover:bg-blue/10 flex items-center gap-2 cursor-pointer">
-                    <i data-lucide="pencil" class="w-3.5 h-3.5 flex-none"></i><span>Rename</span>
-                </button>
-                <button type="button" data-f-action="color" class="w-full text-left px-3 py-1.5 text-xs font-bold text-dark dark:text-slate-200 hover:bg-blue/10 flex items-center gap-2 cursor-pointer">
-                    <i data-lucide="palette" class="w-3.5 h-3.5 flex-none"></i><span>Change Color</span>
-                </button>
-                <div class="border-t border-slate-200 dark:border-slate-700 my-1 mx-2"></div>
-                <button type="button" data-f-action="delete" class="w-full text-left px-3 py-1.5 text-xs font-extrabold text-pink hover:bg-pink/10 flex items-center gap-2 cursor-pointer">
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5 flex-none"></i><span>Delete Folder</span>
-                </button>
-            `;
-
-            menu.querySelector('[data-f-action="manage"]').onclick = () => { menu.remove(); this.openFileManager(`folder:${folderId}`); };
-            menu.querySelector('[data-f-action="rename"]').onclick = () => { menu.remove(); this.renameFolder(folderId); };
-            menu.querySelector('[data-f-action="color"]').onclick = () => { menu.remove(); this.changeFolderColor(folderId); };
-            menu.querySelector('[data-f-action="delete"]').onclick = () => { menu.remove(); this.deleteUserFolder(folderId); };
-
-            const rect = e.target.closest('.folder-menu-btn')?.getBoundingClientRect() || { bottom: 80, left: 160 };
-            menu.style.top = `${rect.bottom + 4}px`;
-            menu.style.left = `${Math.max(8, rect.left - 110)}px`;
-
-            document.body.appendChild(menu);
-            this.safeCreateIcons(menu);
-        },
-
 
         /* ========================================================
            TOOLTIPS, TOASTS & SCOPED ICONS

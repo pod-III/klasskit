@@ -112,4 +112,62 @@ test.describe('Lesson Note Smoke Tests (Sandbox Mode)', () => {
 
     errors.assertClean(expect, { console: true });
   });
+
+  test('supports right-click context menus in sidebar and File & Folder Manager', async ({ page }) => {
+    const errors = trackErrors(page);
+    await setupTestEnv(page);
+
+    await page.goto('/apps/tools/lesson-note/index.html', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#editor-container .ql-editor')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('#notesCountBadge')).toHaveText('1', { timeout: 15000 });
+
+    await page.locator('#noteTitle').fill('Context Menu Note');
+    await page.evaluate(async () => {
+      window.app.folders.push({ id: 'folder_ctx_1', name: 'Ctx Folder', color: '#1ea7fd', collapsed: false });
+      await window.app.saveFolders();
+      window.app.renderNotesList();
+    });
+
+    // 1. Sidebar right-click on note -> Pin Note
+    const sidebarNote = page.locator('#notesList .note-item').first();
+    await sidebarNote.click({ button: 'right' });
+    await expect(page.locator('.note-ctx-menu')).toBeVisible();
+    await page.locator('.note-ctx-menu button', { hasText: 'Pin Note' }).click();
+    await expect(page.locator('.note-ctx-menu')).toBeHidden();
+    await expect(page.locator('#pinNoteBtn')).toHaveAttribute('aria-pressed', 'true');
+
+    // 2. Sidebar right-click on folder
+    const sidebarFolder = page.locator('#notesList .folder-header[data-folder-id="folder_ctx_1"]');
+    await sidebarFolder.click({ button: 'right' });
+    await expect(page.locator('.note-ctx-menu')).toBeVisible();
+    await expect(page.locator('.note-ctx-menu button', { hasText: 'Manage in Files' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.note-ctx-menu')).toBeHidden();
+
+    // 3. File & Folder Manager: right-click file card to unpin & pin
+    await page.locator('#openFileManagerBtn').click();
+    await expect(page.locator('#fileManagerModal')).toHaveClass(/open/);
+
+    const fmFileCard = page.locator('#fmFileList .fm-file-card').first();
+    await expect(fmFileCard).toBeVisible();
+    await fmFileCard.click({ button: 'right' });
+    await expect(page.locator('.note-ctx-menu')).toBeVisible();
+    await page.locator('.note-ctx-menu button', { hasText: 'Unpin Note' }).click();
+    await expect(page.locator('#pinNoteBtn')).toHaveAttribute('aria-pressed', 'false');
+
+    await fmFileCard.click({ button: 'right' });
+    await expect(page.locator('.note-ctx-menu')).toBeVisible();
+    await page.locator('.note-ctx-menu button', { hasText: 'Pin Note' }).click();
+    await expect(page.locator('#pinNoteBtn')).toHaveAttribute('aria-pressed', 'true');
+
+    // 4. File & Folder Manager: right-click folder card -> Open Folder
+    const fmFolderCard = page.locator('#fmFileList .fm-folder-card[data-fm-folder-card-id="folder_ctx_1"]');
+    await expect(fmFolderCard).toBeVisible();
+    await fmFolderCard.click({ button: 'right' });
+    await expect(page.locator('.note-ctx-menu')).toBeVisible();
+    await page.locator('.note-ctx-menu button', { hasText: 'Open Folder' }).click();
+    await expect(page.locator('#fmBreadcrumb')).toContainText('Ctx Folder');
+
+    errors.assertClean(expect, { console: true });
+  });
 });

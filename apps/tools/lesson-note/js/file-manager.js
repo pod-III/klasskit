@@ -60,6 +60,7 @@ Object.assign(app, {
         },
 
         closeFileManager() {
+            this.closeContextMenus?.();
             this.fmState.isOpen = false;
             this.fmState.selectedNoteIds.clear();
             this.fmState.selectedFolderIds.clear();
@@ -700,6 +701,7 @@ Object.assign(app, {
             mid.className = 'min-w-0 flex-1';
             mid.innerHTML = `
                 <div class="flex items-center gap-1.5 min-w-0">
+                    ${!isBuffer && !isTrash && item.pinned ? '<i data-lucide="pin" class="w-3 h-3 text-orange flex-none" title="Pinned"></i>' : ''}
                     ${!isBuffer && item.needsCloudFetch ? '<span class="cloud-pending-dot flex-none" title="Loads content on click"></span>' : ''}
                     <h5 class="font-extrabold text-xs text-dark dark:text-slate-100 truncate">${escapeHtml(title)}</h5>
                 </div>
@@ -757,6 +759,7 @@ Object.assign(app, {
 
             body.innerHTML = `
                 <div class="flex items-center gap-2 min-w-0">
+                    ${!isBuffer && !isTrash && item.pinned ? '<i data-lucide="pin" class="w-3 h-3 text-orange flex-none" title="Pinned"></i>' : ''}
                     ${!isBuffer && item.needsCloudFetch ? '<span class="cloud-pending-dot flex-none" title="Loads content on click"></span>' : ''}
                     <span class="font-extrabold text-xs text-dark dark:text-slate-100 truncate">${escapeHtml(title)}</span>
                     ${pillHtml}

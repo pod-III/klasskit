@@ -1011,6 +1011,7 @@ html.dark .ql-editor td {
 }
 
 .note-ctx-menu {
+    z-index: 550;
     background: var(--ln-surface);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
