@@ -29,6 +29,13 @@ Compact reference for `components/*.js` so you do not need to read full componen
 - `showInputModal({ title, description, placeholder, confirmText, cancelText, icon, iconColor, defaultValue, validation, onConfirm, onCancel })`
 - `hideInputModal()`, `quickPrompt(...)`, `showAlertModal(...)`, `showConfirmModal(...)` (returns `Promise<boolean>`).
 
+## `components/modal-toast.js` (`window.KlassKitModalToast`)
+- Standardized Soft Brutalism toast notifications, promise-based confirm dialog, and generic modal shell using 10-theme semantic tokens (auto-injects `#kk-modal-toast-styles`, `#toast-container`, and `#kk-confirm-modal`).
+- `toast(message, type = 'info', { duration, icon })` (alias `showToast`) → `{ el, dismiss }`.
+- `confirm(title, message, { variant: 'danger'|'primary', confirmText, cancelText, icon })` (alias `showConfirm`) → `Promise<boolean>`.
+- `openModal(targetOrOptions, extraOptions)`, `closeModal(target)`, `createModal({ id, title, subtitle, icon, accent, maxWidth, body, actions, onOpen, onClose, closeOnBackdrop })`.
+- Conditionally aliases `window.showToast` and `window.showConfirm` if not already defined.
+
 ## `components/app-bootstrap.js` (`window.KlassKitBootstrap`)
 - `BRAND_COLORS`, `readStoredTheme(key)`, `resolveIsDark(toolKey)`, `applyTheme(...)`, `syncTheme(...)`, `configureTailwind(...)`, `ensureAuth()`, `refreshIcons()`.
 
