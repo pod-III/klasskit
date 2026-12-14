@@ -24,6 +24,9 @@
   <script defer src="/supabase.js"></script>
   <script defer src="https://unpkg.com/lucide@1.16.0"></script>
   <script defer src="/js/analytics.js"></script>
+  <script defer src="../../../components/modal-toast.js"></script>
+  <script defer src="../../../components/input-modal.js"></script>
+  <script defer src="../../../components/sets-library.js"></script>
 
   <style>
     /* Map this design's local token names onto KlassKit semantic tokens.
@@ -448,6 +451,7 @@
 
       <!-- MODE 4: CUSTOM LIST -->
       <div id="panel-custom" class="mode-panel hidden space-y-2.5">
+        <div id="sets-library-slot"></div>
         <div class="flex items-center justify-between">
           <label class="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">Paste Items (1 per line)</label>
           <div class="flex gap-1">
@@ -589,6 +593,8 @@
     // =========================================================
 
     const STORAGE_KEY = 'klasskit_instant-list_v1';
+    const HANDOFF_STORAGE_KEY = 'klasskit_instant_list_handoff_v1';
+    let setsLib = null;
 
     // =========================================================
     // BUILT-IN ESL & CLASSROOM DATA BANKS
@@ -719,6 +725,9 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
         console.warn('Could not save state:', e);
+      }
+      if (setsLib && typeof setsLib.markDirty === 'function') {
+        setsLib.markDirty();
       }
     }
 
@@ -912,7 +921,8 @@
       }
 
       else if (state.activeTab === 'custom') {
-        title = 'Custom Classroom List';
+        const activeTitle = setsLib && typeof setsLib.getActiveTitle === 'function' ? setsLib.getActiveTitle() : '';
+        title = activeTitle || (state.customTitle && state.customTitle.trim()) || 'Custom Classroom List';
         const rawLines = (state.customText || '')
           .split(/[\n,]+/)
           .map(s => s.trim())
@@ -1392,17 +1402,150 @@
     }
 
     // =========================================================
+    // SETS LIBRARY & CROSS-APP HANDOFF
+    // =========================================================
+    function initSetsLibrary() {
+      if (!window.KlassKitSets || typeof window.KlassKitSets.create !== 'function') return;
+      setsLib = window.KlassKitSets.create({
+        id: 'instant-list-sets',
+        appId: 'instant-list',
+        title: 'Saved Lists',
+        accentColor: 'orange',
+        unitLabel: 'list',
+        unitLabelPlural: 'lists',
+        untitledLabel: 'Untitled List',
+        unsavedSessionLabel: 'Unsaved custom list',
+        mountBar: '#sets-library-slot',
+        barVariant: 'compact',
+        enableCtrlS: true,
+        storageKey: 'klasskit_instant_list_ws_v1',
+        libraryKey: 'klasskit_instant_list_sets_v1',
+        metaKey: 'klasskit_instant_list_meta_v1',
+        cloudToolKey: 'instant-list',
+        useToolSetsTable: true,
+        onToast: (msg) => showToast(msg),
+        getWorkspace: () => ({
+          title: state.listTitle || 'Custom Classroom List',
+          customText: state.customText || '',
+          items: Array.isArray(state.items) ? state.items : [],
+          prefixStyle: state.prefixStyle,
+          columns: state.columns,
+          textSize: state.textSize,
+          hideAll: !!state.hideAll
+        }),
+        applyWorkspace: (data) => {
+          if (!data) return;
+          state.activeTab = 'custom';
+          if (typeof data.title === 'string' && data.title.trim()) {
+            state.customTitle = data.title.trim();
+            state.listTitle = data.title.trim();
+          }
+          if (typeof data.customText === 'string') {
+            state.customText = data.customText;
+          } else if (Array.isArray(data.items)) {
+            state.customText = data.items.map(it => typeof it === 'string' ? it : it.text).filter(Boolean).join('\n');
+          }
+          if (data.prefixStyle) state.prefixStyle = data.prefixStyle;
+          if (data.columns) state.columns = Number(data.columns) || 2;
+          if (data.textSize) state.textSize = data.textSize;
+          if (typeof data.hideAll === 'boolean') state.hideAll = data.hideAll;
+          if (Array.isArray(data.items) && data.items.length > 0) {
+            state.items = data.items.map(it => typeof it === 'string' ? makeItem(it) : { ...makeItem(it.text || ''), ...it });
+          } else {
+            const lines = (state.customText || '').split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+            state.items = lines.map(makeItem);
+          }
+          saveState();
+          syncControlsUI();
+          renderList();
+        },
+        createBlankWorkspace: () => {
+          state.activeTab = 'custom';
+          state.customTitle = 'Untitled List';
+          state.listTitle = 'Untitled List';
+          state.customText = '';
+          state.items = [];
+          saveState();
+          syncControlsUI();
+          renderList();
+        },
+        isWorkspacePristine: (ws) => !(ws?.customText || '').trim() && !(ws?.items?.length),
+        serializeSet: (ws) => ({
+          title: ws.title || 'Custom Classroom List',
+          customText: ws.customText || '',
+          items: Array.isArray(ws.items) ? ws.items : [],
+          prefixStyle: ws.prefixStyle || 'number',
+          columns: ws.columns || 2,
+          textSize: ws.textSize || 'md',
+          hideAll: !!ws.hideAll
+        }),
+        deserializeSet: (rec) => ({
+          title: rec?.title || rec?.name || 'Custom Classroom List',
+          customText: typeof rec?.customText === 'string'
+            ? rec.customText
+            : (Array.isArray(rec?.items) ? rec.items.map(it => typeof it === 'string' ? it : it.text).filter(Boolean).join('\n') : ''),
+          items: Array.isArray(rec?.items) ? rec.items : [],
+          prefixStyle: rec?.prefixStyle || 'number',
+          columns: rec?.columns || 2,
+          textSize: rec?.textSize || 'md',
+          hideAll: !!rec?.hideAll
+        }),
+        getSetMeta: (s) => {
+          const count = Array.isArray(s?.items) && s.items.length
+            ? s.items.length
+            : (s?.customText ? s.customText.split(/[\n,]+/).filter(l => l.trim()).length : 0);
+          return `${count} ${count === 1 ? 'item' : 'items'}`;
+        }
+      });
+
+      setsLib.initLocal();
+      if (typeof setsLib.syncFromCloud === 'function') {
+        setsLib.syncFromCloud().catch(() => {});
+      }
+    }
+
+    function consumeCrossAppHandoff() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const raw = localStorage.getItem(HANDOFF_STORAGE_KEY);
+        if (!raw && params.get('import') !== 'handoff') return false;
+        if (!raw) return false;
+        const payload = JSON.parse(raw);
+        localStorage.removeItem(HANDOFF_STORAGE_KEY);
+        if (!payload || typeof payload.text !== 'string' || !payload.text.trim()) return false;
+
+        if (setsLib && typeof setsLib.detachActiveSet === 'function') {
+          setsLib.detachActiveSet();
+        }
+        state.activeTab = 'custom';
+        state.customText = payload.text.trim();
+        state.customTitle = (payload.title && payload.title.trim()) || 'From Text Workshop';
+        syncControlsUI();
+        generateList();
+        showToast(`Imported ${state.items.length} items from ${payload.source === 'text-workshop' ? 'Text Workshop' : 'workshop'}!`);
+        return true;
+      } catch (e) {
+        console.warn('Could not consume cross-app handoff:', e);
+        return false;
+      }
+    }
+
+    // =========================================================
     // INIT
     // =========================================================
     function init() {
       applyThemeAndMode();
+      initSetsLibrary();
       syncControlsUI();
       bindEvents();
 
-      if (!state.items || state.items.length === 0) {
-        generateList();
-      } else {
-        renderList();
+      const imported = consumeCrossAppHandoff();
+      if (!imported) {
+        if (!state.items || state.items.length === 0) {
+          generateList();
+        } else {
+          renderList();
+        }
       }
     }
 

@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="../../../css/base.css" />
     <link rel="stylesheet" href="../../../css/components.css" />
     <script src="../../../components/input-modal.js"></script>
+    <script src="../../../components/modal-toast.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -191,6 +192,12 @@
                         Source Text
                     </label>
                     <div class="flex items-center gap-2">
+                        <button id="importInstantListBtn" onclick="openInstantListImportModal()"
+                            title="Import a saved or active list from Instant List"
+                            class="px-3 py-1 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-xs font-extrabold uppercase tracking-wide text-orange hover:bg-orange/10 dark:hover:bg-slate-700 transition-colors flex items-center gap-1 shadow-hard-sm">
+                            <i data-lucide="list-plus" class="w-3.5 h-3.5 text-orange"></i>
+                            Import List
+                        </button>
                         <button onclick="pasteFromClipboard()"
                             class="px-3 py-1 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-xs font-extrabold uppercase tracking-wide hover:bg-blue/10 dark:hover:bg-slate-700 transition-colors flex items-center gap-1 shadow-hard-sm">
                             <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-blue"></i>
@@ -680,6 +687,13 @@
                                 <span>Save .CSV</span>
                             </button>
                         </div>
+
+                        <button id="sendInstantListBtn" onclick="sendOutputToInstantList()" disabled
+                            title="Open Result in Instant List (Custom Mode)"
+                            class="btn-chunky w-full py-2.5 px-3 bg-pink text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>Send to Instant List</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -766,6 +780,11 @@
                                 <i data-lucide="list-ordered" class="w-4 h-4"></i>
                                 <span>Send Vocab to Formatter</span>
                             </button>
+                            <button id="sendVocabInstantListBtn" onclick="sendVocabToInstantList()" disabled
+                                class="btn-chunky py-2 px-3.5 bg-pink text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center gap-1.5">
+                                <i data-lucide="send" class="w-4 h-4"></i>
+                                <span>Send to Instant List</span>
+                            </button>
                         </div>
                     </div>
 
@@ -842,7 +861,9 @@
         const copyBtn = document.getElementById('copyBtn');
         const downloadTxtBtn = document.getElementById('downloadTxtBtn');
         const downloadCsvBtn = document.getElementById('downloadCsvBtn');
+        const sendInstantListBtn = document.getElementById('sendInstantListBtn');
         const sendVocabBtn = document.getElementById('sendVocabBtn');
+        const sendVocabInstantListBtn = document.getElementById('sendVocabInstantListBtn');
 
         // --- THEME ---
         function toggleTheme() {
@@ -1046,6 +1067,7 @@
             copyBtn.disabled = disabled;
             downloadTxtBtn.disabled = disabled;
             downloadCsvBtn.disabled = disabled;
+            if (sendInstantListBtn) sendInstantListBtn.disabled = disabled;
         }
 
         function updateOutputStats() {
@@ -1059,6 +1081,7 @@
             copyBtn.disabled = !hasContent;
             downloadTxtBtn.disabled = !hasContent;
             downloadCsvBtn.disabled = !hasContent;
+            if (sendInstantListBtn) sendInstantListBtn.disabled = !hasContent;
         }
 
         function swapInputOutput() {
@@ -1660,6 +1683,7 @@
             if (cleanWords.length === 0) {
                 latestTopWords = [];
                 sendVocabBtn.disabled = true;
+                if (sendVocabInstantListBtn) sendVocabInstantListBtn.disabled = true;
                 wordFreqEl.innerHTML = '<p class="text-slate-500 dark:text-slate-400 italic text-sm font-semibold">Analysis results will appear as you type...</p>';
                 return;
             }
@@ -1673,6 +1697,7 @@
             const sorted = Object.entries(freq).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 20);
             latestTopWords = sorted.map(([word]) => word);
             sendVocabBtn.disabled = latestTopWords.length === 0;
+            if (sendVocabInstantListBtn) sendVocabInstantListBtn.disabled = latestTopWords.length === 0;
 
             wordFreqEl.innerHTML = '';
             if (sorted.length === 0) {
@@ -1728,6 +1753,152 @@
             switchTab('formatter');
             setOutput(vocabText, `Extracted Vocab (${latestTopWords.length})`);
             showToast(`Sent ${latestTopWords.length} vocab words to Result — click "Use as Input" to format!`, 'success');
+        }
+
+        // --- CROSS-APP SUPPORT: INSTANT LIST ---
+        const INSTANT_LIST_HANDOFF_KEY = 'klasskit_instant_list_handoff_v1';
+        const INSTANT_LIST_SETS_KEY = 'klasskit_instant_list_sets_v1';
+        const INSTANT_LIST_STATE_KEY = 'klasskit_instant-list_v1';
+
+        function handoffToInstantList(text, title = 'From Text Workshop') {
+            const cleanText = String(text || '').trim();
+            if (!cleanText) {
+                showToast('Nothing to send to Instant List', 'warning');
+                return;
+            }
+            try {
+                localStorage.setItem(INSTANT_LIST_HANDOFF_KEY, JSON.stringify({
+                    text: cleanText,
+                    title,
+                    source: 'text-workshop',
+                    ts: Date.now()
+                }));
+            } catch (e) {
+                showToast('Could not prepare Instant List handoff', 'error');
+                return;
+            }
+            const targetUrl = '../../tools/instant-list/index.html?import=handoff';
+            const opened = window.open(targetUrl, '_blank');
+            if (!opened) {
+                window.location.href = targetUrl;
+            } else {
+                showToast('Opened in Instant List!', 'success');
+            }
+        }
+
+        function sendOutputToInstantList() {
+            handoffToInstantList(outputEl.value, currentOutputState || 'From Text Workshop');
+        }
+
+        function sendVocabToInstantList() {
+            if (latestTopWords.length === 0) return;
+            handoffToInstantList(latestTopWords.join('\n'), `Extracted Vocab (${latestTopWords.length})`);
+        }
+
+        function getAvailableInstantLists() {
+            const lists = [];
+            try {
+                const rawSets = localStorage.getItem(INSTANT_LIST_SETS_KEY);
+                const parsedSets = rawSets ? JSON.parse(rawSets) : [];
+                if (Array.isArray(parsedSets)) {
+                    parsedSets.forEach((s, idx) => {
+                        const items = Array.isArray(s.items) && s.items.length
+                            ? s.items.map(it => typeof it === 'string' ? it : it.text).filter(Boolean)
+                            : (typeof s.customText === 'string' ? s.customText.split(/[\n,]+/).map(x => x.trim()).filter(Boolean) : []);
+                        if (items.length > 0) {
+                            lists.push({
+                                id: s.id || `set_${idx}`,
+                                title: s.title || s.name || 'Saved List',
+                                badge: 'Saved Set',
+                                text: items.join('\n'),
+                                count: items.length
+                            });
+                        }
+                    });
+                }
+            } catch (_) {}
+
+            try {
+                const rawActive = localStorage.getItem(INSTANT_LIST_STATE_KEY);
+                if (rawActive) {
+                    const active = JSON.parse(rawActive);
+                    const items = Array.isArray(active.items) && active.items.length
+                        ? active.items.map(it => typeof it === 'string' ? it : it.text).filter(Boolean)
+                        : (typeof active.customText === 'string' ? active.customText.split(/[\n,]+/).map(x => x.trim()).filter(Boolean) : []);
+                    if (items.length > 0) {
+                        lists.unshift({
+                            id: '__active__',
+                            title: active.listTitle || 'Current Instant List',
+                            badge: 'Active Board',
+                            text: items.join('\n'),
+                            count: items.length
+                        });
+                    }
+                }
+            } catch (_) {}
+
+            return lists;
+        }
+
+        function openInstantListImportModal() {
+            const lists = getAvailableInstantLists();
+            if (lists.length === 0) {
+                showToast('No saved or active Instant Lists found yet', 'info');
+                return;
+            }
+            if (lists.length === 1) {
+                recordHistory(inputEl.value);
+                inputEl.value = lists[0].text;
+                handleInputChange(false);
+                showToast(`Imported "${lists[0].title}" (${lists[0].count} items)`, 'success');
+                return;
+            }
+
+            const escapeHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const body = document.createElement('div');
+            body.className = 'flex flex-col gap-2 max-h-[55vh] overflow-y-auto pr-1';
+            lists.forEach((item) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-left p-3 rounded-xl border-3 border-dark dark:border-slate-500 bg-white dark:bg-slate-800 hover:bg-orange/10 transition-colors flex items-center justify-between gap-3 cursor-pointer';
+                btn.innerHTML = `
+                    <div class="min-w-0">
+                        <div class="font-heading font-bold text-sm text-dark dark:text-white truncate">${escapeHtml(item.title)}</div>
+                        <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${escapeHtml(item.badge)} · ${item.count} items</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-orange text-white text-[11px] font-extrabold uppercase shrink-0">Import</span>
+                `;
+                btn.onclick = () => {
+                    recordHistory(inputEl.value);
+                    inputEl.value = item.text;
+                    handleInputChange(false);
+                    if (window.KlassKitModalToast) {
+                        window.KlassKitModalToast.closeModal('kk-import-instant-list-modal');
+                    }
+                    showToast(`Imported "${item.title}" (${item.count} items)`, 'success');
+                };
+                body.appendChild(btn);
+            });
+
+            if (window.KlassKitModalToast && typeof window.KlassKitModalToast.createModal === 'function') {
+                const existing = document.getElementById('kk-import-instant-list-modal');
+                if (existing) existing.remove();
+                const modal = window.KlassKitModalToast.createModal({
+                    id: 'kk-import-instant-list-modal',
+                    title: 'Import from Instant List',
+                    subtitle: 'Choose a saved set or active board',
+                    icon: 'list-plus',
+                    accent: 'orange',
+                    maxWidth: 'max-w-lg',
+                    body
+                });
+                window.KlassKitModalToast.openModal(modal);
+            } else {
+                recordHistory(inputEl.value);
+                inputEl.value = lists[0].text;
+                handleInputChange(false);
+                showToast(`Imported "${lists[0].title}"`, 'success');
+            }
         }
 
         // --- PERSISTENCE (LocalStorage + Cloud Sync) ---
