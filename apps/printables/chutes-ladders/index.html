@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Slides &amp; Ladders — Free Printable ESL Worksheet Maker | KlassKit</title>
-    <meta name="description" content="Build custom 25–48 square Slides &amp; Ladders or Snakes &amp; Ladders boards with interactive link editing and live team play — Free printable A4 ESL worksheet…">
+    <meta name="description" content="Build custom 25–48 square Slides &amp; Ladders or Snakes &amp; Ladders boards with interactive link editing and live team play. Free on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/printables/chutes-ladders/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -62,6 +62,9 @@
                 <div class="kk-qp-card">
                     <div class="kk-qp-bar">
                         <div class="kk-qp-actions">
+                            <button type="button" id="ws-quick-new-btn" onclick="createNewQuickSet()" class="kk-qp-action-btn" title="Start a new blank set">
+                                <i data-lucide="plus" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
+                            </button>
                             <button type="button" id="ws-quick-library-btn" onclick="openQuickSetsLibrary()" class="kk-qp-action-btn" title="Open Saved Sets Library">
                                 <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
                             </button>
@@ -185,9 +188,9 @@
                                 class="px-2.5 py-1 bg-card border-2 border-line rounded-lg text-[10px] font-title font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
                                 <i data-lucide="wand-2" class="w-3 h-3 text-pink-ink"></i> Clean
                             </button>
-                            <button type="button" id="bulk-import-btn" title="Paste formatted prompts &amp; answers"
+                            <button type="button" id="bulk-import-btn" title="Paste prompts &amp; answers"
                                 class="px-2.5 py-1 bg-orange text-on-orange border-2 border-line rounded-lg text-[10px] font-title font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
-                                <i data-lucide="file-up" class="w-3 h-3"></i> Import
+                                <i data-lucide="file-up" class="w-3 h-3"></i> Paste List
                             </button>
                             <div class="flex items-center gap-1 bg-surface-muted px-1.5 py-0.5 rounded-lg border border-line-muted" title="Click to insert a special square tag on the current line">
                                 <span class="text-[9px] font-extrabold uppercase text-ink-muted">Tag:</span>
@@ -361,7 +364,7 @@
                     <button id="export-png-btn" type="button" class="btn-chunky bg-green text-on-green px-2.5 py-2 rounded-xl text-xs" title="Download Hi-Res PNG Image" aria-label="Download PNG image">
                         <i data-lucide="image-down" class="w-4 h-4"></i>
                     </button>
-                    <button id="export-svg-btn" type="button" class="btn-chunky bg-card text-ink px-2.5 py-2 rounded-xl text-xs" title="Download Vector SVG" aria-label="Download SVG file">
+                    <button id="export-svg-btn" type="button" class="btn-chunky bg-card text-ink px-2.5 py-2 rounded-xl text-xs" title="Save Scalable Image" aria-label="Save scalable image">
                         <i data-lucide="file-code" class="w-4 h-4 text-pink-ink"></i>
                     </button>
                 </div>

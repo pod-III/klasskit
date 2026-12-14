@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Path Board — Free Printable ESL Worksheet Maker | KlassKit</title>
-    <meta name="description" content="Turn any speaking prompt or Q&amp;A list into a printable Winding, Spiral, or Zig-Zag board game with live team dice play — Free printable A4 ESL worksheet…">
+    <meta name="description" content="Turn any speaking prompt or Q&amp;A list into a printable Winding, Spiral, or Zig-Zag board game with live team dice play. Free printable ESL worksheet on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/printables/path-board/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -610,6 +610,9 @@
                 <div class="kk-qp-card">
                     <div class="kk-qp-bar">
                         <div class="kk-qp-actions">
+                            <button type="button" id="ws-quick-new-btn" class="kk-qp-action-btn" title="Start a new blank set">
+                                <i data-lucide="plus" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
+                            </button>
                             <button type="button" id="ws-quick-library-btn" class="kk-qp-action-btn" title="Open Saved Sets Library">
                                 <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
                             </button>
@@ -720,7 +723,7 @@
                                     <i data-lucide="sparkles" class="w-3 h-3 text-blue-ink"></i> Tidy
                                 </button>
                                 <button type="button" id="bulk-import-btn" class="px-2.5 py-0.5 bg-orange text-on-orange border-2 border-line rounded-full text-[10px] font-heading font-bold uppercase tracking-wider shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
-                                    <i data-lucide="file-up" class="w-3 h-3"></i> Bulk
+                                    <i data-lucide="file-up" class="w-3 h-3"></i> Paste
                                 </button>
                                 <button type="button" id="clear-prompts-btn" class="text-[11px] font-extrabold text-pink-ink hover:underline">Clear</button>
                             </div>
@@ -735,9 +738,9 @@
                     <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
                         <label class="text-xs font-bold text-ink-muted uppercase tracking-widest block">Worksheet Header</label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <input id="custom-title" type="text" value="Speaking Race" placeholder="Board Game Title"
+                            <input id="custom-title" type="text" value="Path Board Game" placeholder="Board Game Title"
                                 class="w-full p-2 bg-surface-muted border-2 border-line rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
-                            <input id="custom-subtitle" type="text" value="Roll the die, move your token, and answer the prompt in a complete sentence!" placeholder="Student instructions..."
+                            <input id="custom-subtitle" type="text" value="Roll the die, move your token, and answer the prompt on each space!" placeholder="Student instructions..."
                                 class="w-full p-2 bg-surface-muted border-2 border-line rounded-lg text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
                         </div>
                     </div>
@@ -1732,9 +1735,9 @@
                         generate(false, { skipPersist: true });
                     },
                     createBlankWorkspace() {
-                        el.input.value = PRESETS.speaking.prompts;
-                        el.customTitle.value = PRESETS.speaking.title;
-                        el.customSubtitle.value = PRESETS.speaking.subtitle;
+                        el.input.value = '';
+                        el.customTitle.value = 'Path Board Game';
+                        el.customSubtitle.value = 'Roll the die, move your token, and answer the prompt on each space!';
                         setRadio('shape', 'winding');
                         el.slider.value = '20';
                         setRadio('action-mode', 'balanced');
@@ -1745,7 +1748,8 @@
                         applyPage();
                         updateSizeLabel();
                         updateCapacity();
-                        generate(false, { skipPersist: true });
+                        generate(true, { skipPersist: true });
+                        window.__kkSyncQuick?.();
                     },
                     onToast: (msg, type) => showToast(msg, type)
                 });
@@ -2195,8 +2199,6 @@
                     if (!preset) return;
                     if (pbSetsLib) pbSetsLib.detachActiveSet();
                     el.input.value = preset.prompts;
-                    el.customTitle.value = preset.title;
-                    el.customSubtitle.value = preset.subtitle;
                     updateCapacity();
                     generate(false);
                     showToast(`Loaded "${preset.title}"`, 'info');
@@ -2241,7 +2243,7 @@
             // ----- Bulk Import -----
             const pathBoardBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
                 id: 'pathboard-bulk-import-overlay',
-                title: 'Path Board Bulk Import',
+                title: 'Paste Board Prompts',
                 subtitle: 'Printable snaking board game — copy AI template or paste prompts',
                 accentColor: 'green',
                 unitLabel: 'prompt',
@@ -2258,7 +2260,7 @@
                 ],
                 placeholder: '## Conversation Path Game\n? Roll the die and answer using a complete sentence!\nWhat is your favorite season?\nDescribe your best friend.\nPast tense of BUY | bought',
                 template: `// ============================================================
-//  KLASSKIT PATH BOARD MAKER (PRINTABLE SNAKING BOARD GAME) BULK IMPORT TEMPLATE
+//  KLASSKIT PATH BOARD MAKER (PRINTABLE SNAKING BOARD GAME) TEMPLATE
 //  Generates a printable snaking board game with spaces & optional Teacher Key.
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
@@ -2380,8 +2382,6 @@ Past tense of MAKE | made`,
                     applyWorkspaceData(boot.workspace);
                 } else {
                     el.input.value = PRESETS.speaking.prompts;
-                    el.customTitle.value = PRESETS.speaking.title;
-                    el.customSubtitle.value = PRESETS.speaking.subtitle;
                 }
 
                 syncTeamCount();
@@ -2540,8 +2540,11 @@ Past tense of MAKE | made`,
             document.getElementById('ws-quick-build-btn')?.addEventListener('click', build);
             document.getElementById('ws-quick-collapse-btn')?.addEventListener('click', () => setCollapsed(true));
             document.getElementById('ws-dock-edit-quick')?.addEventListener('click', () => { setMode('quick', true); setCollapsed(false); pullFromSource(); qInput.focus(); });
+            document.getElementById('ws-quick-new-btn')?.addEventListener('click', () => {
+                document.querySelector('#sets-library-slot [data-kk-bar="new-set"], #sets-library-slot [data-kk-inline-action="new"]')?.click();
+            });
             document.getElementById('ws-quick-library-btn')?.addEventListener('click', () => {
-                document.querySelector('#sets-library-slot [data-kk-bar="library"], #sets-library-slot [data-kk-inline-action="library"], #sets-library-slot button')?.click();
+                document.querySelector('#sets-library-slot [data-kk-bar="open-library"], #sets-library-slot [data-kk-inline-action="manage"]')?.click();
             });
             document.getElementById('ws-quick-example-btn')?.addEventListener('click', async () => {
                 if (qInput.value.trim() && !(await confirmReplace())) return;

@@ -193,8 +193,8 @@
         ladderCount: 4,
         chuteCount: 4,
         orient: 'portrait',
-        title: PRESETS.past_simple.title,
-        subtitle: PRESETS.past_simple.subtitle,
+        title: 'Slides & Ladders',
+        subtitle: 'Roll the die, move your counter, and complete each square!',
         prompts: [],               // [{ prompt, answer, special, raw }]
         links: [],                 // [{ from, to, type: 'ladder'|'chute', variant: 'chute'|'snake' }]
         bonusTiles: {},            // { [tileNum]: 'plus2' | 'back2' | 'roll_again' | 'skip' }
@@ -2169,9 +2169,13 @@
                 state.savedPlayerNames = null;
                 hasSavedLinks = false;
                 hasSavedBonusTiles = false;
-                document.getElementById('custom-title').value = 'New Slides & Ladders';
+                document.getElementById('custom-title').value = 'Slides & Ladders';
                 document.getElementById('custom-subtitle').value = 'Roll the die, move your counter, and complete each square!';
                 document.getElementById('prompt-input').value = '';
+                const qInput = document.getElementById('ws-quick-input');
+                if (qInput) qInput.value = '';
+                const qCount = document.getElementById('ws-quick-count');
+                if (qCount) qCount.textContent = '0 items';
                 updatePromptCountPill();
                 buildBoard({ keepLinks: false, skipPersist: true });
             },
@@ -2233,9 +2237,9 @@
     function loadPreset(key) {
         const p = PRESETS[key];
         if (!p) return;
-        document.getElementById('custom-title').value = p.title;
-        document.getElementById('custom-subtitle').value = p.subtitle;
         document.getElementById('prompt-input').value = p.prompts.join('\n');
+        const qInput = document.getElementById('ws-quick-input');
+        if (qInput) qInput.value = p.prompts.join('\n');
         state.activeSetId = null;
         if (chutesSetsLib) chutesSetsLib.detachActiveSet();
         buildBoard({ keepLinks: false });
@@ -2380,7 +2384,7 @@
         a.download = `${getSafeExportBase()}.svg`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 500);
-        showToast('Downloaded SVG board!', 'success');
+        showToast('Saved game board image!', 'success');
     }
 
     function exportBoardPNG() {
@@ -2600,11 +2604,19 @@
         else window.openCustomSettings();
     };
 
+    window.createNewQuickSet = function () {
+        if (chutesSetsLib && typeof chutesSetsLib.createNew === 'function') {
+            chutesSetsLib.createNew();
+        } else {
+            document.querySelector('#sets-library-slot [data-kk-bar="new-set"], #sets-library-slot [data-kk-inline-action="new"]')?.click();
+        }
+    };
+
     window.openQuickSetsLibrary = function () {
         if (chutesSetsLib && typeof chutesSetsLib.openLibrary === 'function') {
             chutesSetsLib.openLibrary();
         } else {
-            document.querySelector('#sets-library-slot [data-kk-bar="library"], #sets-library-slot button')?.click();
+            document.querySelector('#sets-library-slot [data-kk-bar="open-library"], #sets-library-slot [data-kk-inline-action="manage"]')?.click();
         }
     };
 
@@ -2715,8 +2727,6 @@
             applyWorkspaceData(bootData.workspace);
             state.activeSetId = chutesSetsLib.getActiveId();
         } else {
-            document.getElementById('custom-title').value = PRESETS.past_simple.title;
-            document.getElementById('custom-subtitle').value = PRESETS.past_simple.subtitle;
             document.getElementById('prompt-input').value = PRESETS.past_simple.prompts.join('\n');
         }
 
@@ -3117,7 +3127,7 @@
         // Bulk Import Modal
         const chutesBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
             id: 'chutes-bulk-import-overlay',
-            title: 'Slides & Ladders Bulk Import',
+            title: 'Paste Board Prompts',
             subtitle: 'Printable & interactive board game — copy AI template or paste prompts',
             accentColor: 'blue',
             unitLabel: 'prompt',
@@ -3134,7 +3144,7 @@
             ],
             placeholder: '## Irregular Past Race\n? Say the past tense of the verb before moving on!\ngo | went\neat | ate\nsee | saw\n[+2] take | took\nbuy | bought',
             template: `// ============================================================
-//  KLASSKIT SLIDES & LADDERS BOARD GAME BULK IMPORT TEMPLATE
+//  KLASSKIT SLIDES & LADDERS BOARD GAME TEMPLATE
 //  Generates a printable & smartboard Snakes/Slides & Ladders game board.
 //  Lines starting with // or single # are ignored comments.
 // ============================================================

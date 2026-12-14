@@ -629,6 +629,13 @@ function initWsSetsLib() {
             activePrintTitle = '';
             currentSavedPuzzleId = null;
             if (els.input) els.input.value = '';
+            const titleEl = document.getElementById('custom-title');
+            if (titleEl) titleEl.value = '';
+            const subEl = document.getElementById('custom-subtitle');
+            if (subEl) subEl.value = '';
+            const qInput = document.getElementById('ws-quick-input');
+            if (qInput) qInput.value = '';
+            if (typeof updateQuickWordCount === 'function') updateQuickWordCount();
             wordImages = {};
             if (typeof renderWordImagesPanel === 'function') renderWordImagesPanel();
             if (els.savedPuzzleNameInput) els.savedPuzzleNameInput.value = '';
@@ -1586,7 +1593,6 @@ window.onload = async () => {
                 if (!ok) return;
             }
             wsSetsLib?.detachActiveSet();
-            activePrintTitle = btn.dataset.title || '';
             if (els.input) els.input.value = btn.dataset.words || '';
             wordImages = {};
             renderWordImagesPanel();
@@ -1617,7 +1623,7 @@ function initWsBulkImportAndPresets() {
     if (wsBulkModalInstance || !window.KlassKitBulkImport) return;
     wsBulkModalInstance = window.KlassKitBulkImport.create({
         id: 'ws-bulk-import-overlay',
-        title: 'Word Search Bulk Import',
+        title: 'Paste Word List',
         subtitle: 'Printable word-search puzzle — copy AI template or paste word list',
         accentColor: 'orange',
         unitLabel: 'word',
@@ -1635,7 +1641,7 @@ function initWsBulkImportAndPresets() {
         ],
         placeholder: '## Science Vocabulary\nGRAVITY\nECLIPSE, ORBIT\n1. GALAXY : Spiral star system\n2. COMET',
         template: `// ============================================================
-//  KLASSKIT WORD SEARCH MAKER (PRINTABLE GRID PUZZLE) BULK IMPORT TEMPLATE
+//  KLASSKIT WORD SEARCH MAKER (PRINTABLE GRID PUZZLE) TEMPLATE
 //  Generates a printable & interactive Word Search puzzle + answer key.
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
@@ -1750,7 +1756,6 @@ TELESCOPE`,
                 .filter(Boolean);
             if (!words.length) return;
             wsSetsLib?.detachActiveSet();
-            activePrintTitle = preset.title || '';
             els.input.value = words.join(', ');
             wordImages = {};
             renderWordImagesPanel();
@@ -2383,11 +2388,19 @@ window.toggleDockQuickCustom = function () {
     else window.openCustomSettings();
 };
 
+window.createNewQuickSet = function () {
+    if (wsSetsLib && typeof wsSetsLib.createNew === 'function') {
+        wsSetsLib.createNew();
+    } else {
+        document.querySelector('#sets-library-slot [data-kk-bar="new-set"], #sets-library-slot [data-kk-inline-action="new"]')?.click();
+    }
+};
+
 window.openQuickSetsLibrary = function () {
     if (wsSetsLib && typeof wsSetsLib.openLibrary === 'function') {
         wsSetsLib.openLibrary();
     } else {
-        document.querySelector('#sets-library-slot [data-kk-bar="library"], #sets-library-slot button')?.click();
+        document.querySelector('#sets-library-slot [data-kk-bar="open-library"], #sets-library-slot [data-kk-inline-action="manage"]')?.click();
     }
 };
 
@@ -2444,7 +2457,6 @@ window.loadQuickExample = async function () {
         if (!ok) return;
     }
     const exampleWords = 'RED, BLUE, GREEN, PINK, ORANGE, BLACK, WHITE';
-    activePrintTitle = 'Colors';
     if (qInput) qInput.value = exampleWords;
     if (els.input) els.input.value = exampleWords;
     wordImages = {};
@@ -2542,8 +2554,6 @@ function initQuickCustomAndWorksheetDock() {
     document.querySelectorAll('.ws-quick-chip').forEach((chip) => {
         chip.addEventListener('click', () => {
             const words = chip.dataset.words || '';
-            const title = chip.dataset.title || '';
-            activePrintTitle = title;
             if (qInput) qInput.value = words;
             if (els.input) els.input.value = words;
             wordImages = {};

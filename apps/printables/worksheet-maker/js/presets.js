@@ -7,7 +7,7 @@
 
     const WORKSHEET_IMPORT_TEMPLATE = [
       '// ============================================================',
-      '//  KLASSKIT WORKSHEET MAKER (PRINTABLE EXAM / HANDOUT) BULK IMPORT TEMPLATE',
+      '//  KLASSKIT WORKSHEET MAKER (PRINTABLE EXAM / HANDOUT) TEMPLATE',
       '//  Builds a formatted A4 printable worksheet & teacher answer key.',
       '//  Lines starting with // or single # are ignored comments.',
       '// ============================================================',
@@ -499,7 +499,7 @@
       if (!worksheetBulkModal) {
         worksheetBulkModal = window.KlassKitBulkImport.create({
           id: 'ws-bulk-import-overlay',
-          title: 'BULK IMPORT WORKSHEET',
+          title: 'PASTE WORKSHEET TEXT',
           subtitle: 'Paste plain text or AI-generated questions (MCQ, Fill-in-Blank, T/F, Matching, Short Answer, Essay).',
           accentColor: 'pink',
           unitLabel: 'question',

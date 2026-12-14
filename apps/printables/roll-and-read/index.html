@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Roll &amp; Read — Free Printable ESL Worksheet Maker | KlassKit</title>
-    <meta name="description" content="Create printable 1-die and 2-dice Roll &amp; Read or Roll &amp; Speak grids with words, sentences, and picture clues — Free printable A4 ESL worksheet generator for…">
+    <meta name="description" content="Create printable 1-die and 2-dice Roll &amp; Read or Roll &amp; Speak grids with words, sentences, and picture clues. Free printable ESL worksheet on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/printables/roll-and-read/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -611,6 +611,9 @@
                 <div class="kk-qp-card">
                     <div class="kk-qp-bar">
                         <div class="kk-qp-actions">
+                            <button type="button" id="ws-quick-new-btn" class="kk-qp-action-btn" title="Start a new blank set">
+                                <i data-lucide="plus" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
+                            </button>
                             <button type="button" id="ws-quick-library-btn" class="kk-qp-action-btn" title="Open Saved Sets Library">
                                 <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
                             </button>
@@ -714,8 +717,8 @@
                                 </button>
                                 <button type="button" id="bulk-import-btn"
                                     class="btn-chunky bg-orange text-ink px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
-                                    title="Copy AI template or bulk-paste words or speaking prompts">
-                                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> IMPORT
+                                    title="Copy AI template or paste words or speaking prompts">
+                                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> PASTE LIST
                                 </button>
                             </div>
                         </div>
@@ -859,9 +862,9 @@ van</textarea>
                     <div class="space-y-2 pt-3 border-t-2 border-dashed border-line">
                         <label for="custom-title" class="text-xs font-bold text-ink-muted uppercase tracking-widest block">Handout Header</label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <input id="custom-title" type="text" value="Roll & Read — Short 'a' Phonics" placeholder="Worksheet Title"
+                            <input id="custom-title" type="text" value="Roll & Read" placeholder="Worksheet Title"
                                 class="w-full px-3 py-2 bg-card/60 border border-line rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
-                            <input id="custom-subtitle" type="text" value="Roll two dice for a column and row, read the word aloud, and color it. First to get 4 in a row wins!" placeholder="Student instructions..."
+                            <input id="custom-subtitle" type="text" value="Roll a die, read the lowest open word in that column, and color it." placeholder="Student instructions..."
                                 class="w-full px-3 py-2 bg-card/60 border border-line rounded-lg text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
                         </div>
                     </div>
@@ -1805,22 +1808,22 @@ van</textarea>
                         buildGrid(true, false);
                     },
                     async createBlankWorkspace() {
-                        const p = PRESETS.phonics;
-                        setRadio('dice-mode', p.diceMode);
-                        setRadio('row-count', String(p.rows));
-                        setRadio('letter-case', p.letterCase);
+                        setRadio('dice-mode', '2dice');
+                        setRadio('row-count', '6');
+                        setRadio('letter-case', 'preserve');
                         setRadio('image-mode', 'both');
-                        setRadio('page-orient', p.orient);
+                        setRadio('page-orient', 'portrait');
                         el.paperDieCheck.checked = false;
-                        el.customTitle.value = p.title;
-                        el.customSubtitle.value = p.subtitle;
-                        el.wordsInput.value = itemsToText(p.words);
+                        el.customTitle.value = 'Roll & Read';
+                        el.customSubtitle.value = 'Roll a die, read the lowest open word in that column, and color it.';
+                        el.wordsInput.value = '';
                         cardImages = {};
                         resolvedImageUrls = {};
                         renderCardImagesPanel();
                         updateBadgesAndDiceUI();
                         applyPageOrientation();
                         buildGrid(true, false);
+                        window.__kkSyncQuick?.();
                     },
                     onToast: (msg, type) => showToast(msg, type)
                 });
@@ -2341,8 +2344,6 @@ van</textarea>
                     setRadio('row-count', String(p.rows));
                     setRadio('letter-case', p.letterCase);
                     setRadio('page-orient', p.orient);
-                    el.customTitle.value = p.title;
-                    el.customSubtitle.value = p.subtitle;
                     el.wordsInput.value = itemsToText(p.words);
                     cardImages = {};
                     resolvedImageUrls = {};
@@ -2357,7 +2358,7 @@ van</textarea>
             // ----- Bulk Import & CEFR Presets (KlassKitBulkImport) --------------
             const rrBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
                 id: 'rollread-bulk-import-overlay',
-                title: 'Roll & Read Bulk Import',
+                title: 'Paste Word List',
                 subtitle: 'Phonics words, sight words, or speaking prompts — copy AI template or paste list',
                 accentColor: 'green',
                 unitLabel: 'item',
@@ -2374,7 +2375,7 @@ van</textarea>
                 ],
                 placeholder: '## Digraph sh & ch\n? Roll two dice, read the word at that column & row, and color it!\nship\nshop\nshell\nfish\ndish\nwish\nchip\nchop\nchat\nchin\nrich\nmuch',
                 template: `// ============================================================
-//  KLASSKIT ROLL & READ MAKER BULK IMPORT TEMPLATE
+//  KLASSKIT ROLL & READ MAKER TEMPLATE
 //  Generates a printable 6x6 dice-grid worksheet for phonics, vocab, or speaking.
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
@@ -2496,8 +2497,6 @@ much`,
                         cardImages = {};
                         resolvedImageUrls = {};
                         renderCardImagesPanel();
-                        if (preset.title) el.customTitle.value = preset.title;
-                        if (preset.subtitle) el.customSubtitle.value = preset.subtitle;
                         updateBadgesAndDiceUI();
                         applyPageOrientation();
                         buildGrid(false, false);
@@ -2730,8 +2729,11 @@ much`,
             document.getElementById('ws-quick-build-btn')?.addEventListener('click', build);
             document.getElementById('ws-quick-collapse-btn')?.addEventListener('click', () => setCollapsed(true));
             document.getElementById('ws-dock-edit-quick')?.addEventListener('click', () => { setMode('quick', true); setCollapsed(false); pullFromSource(); qInput.focus(); });
+            document.getElementById('ws-quick-new-btn')?.addEventListener('click', () => {
+                document.querySelector('#sets-library-slot [data-kk-bar="new-set"], #sets-library-slot [data-kk-inline-action="new"]')?.click();
+            });
             document.getElementById('ws-quick-library-btn')?.addEventListener('click', () => {
-                document.querySelector('#sets-library-slot [data-kk-bar="library"], #sets-library-slot [data-kk-inline-action="library"], #sets-library-slot button')?.click();
+                document.querySelector('#sets-library-slot [data-kk-bar="open-library"], #sets-library-slot [data-kk-inline-action="manage"]')?.click();
             });
             document.getElementById('ws-quick-example-btn')?.addEventListener('click', async () => {
                 if (qInput.value.trim() && !(await confirmReplace())) return;

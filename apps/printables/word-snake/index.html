@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Word Snake — Free Printable ESL Worksheet Maker | KlassKit</title>
-    <meta name="description" content="Hide vocabulary words inside coiled, serpentine, or randomly winding snake puzzles ready for A4 printing — Free printable A4 ESL worksheet generator for…">
+    <meta name="description" content="Hide vocabulary words inside coiled, serpentine, or randomly winding snake puzzles ready for A4 printing. Free printable ESL worksheet on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/printables/word-snake/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -1059,6 +1059,9 @@
                 <div class="kk-qp-card">
                     <div class="kk-qp-bar">
                         <div class="kk-qp-actions">
+                            <button type="button" id="ws-quick-new-btn" class="kk-qp-action-btn" title="Start a new blank set">
+                                <i data-lucide="plus" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
+                            </button>
                             <button type="button" id="ws-quick-library-btn" class="kk-qp-action-btn" title="Open Saved Sets Library">
                                 <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
                             </button>
@@ -1138,13 +1141,13 @@
                                 <span id="capacity" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-card/80 border border-line" aria-live="polite"></span>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
-                                <button type="button" id="tidy-btn" title="Uppercase, strip non-letters, and deduplicate"
+                                <button type="button" id="tidy-btn" title="Uppercase, strip non-letters, and remove duplicates"
                                     class="text-[10px] bg-card hover:bg-surface-muted text-ink-muted px-2 py-0.5 rounded border border-line font-bold transition-colors flex items-center gap-1">
                                     <i data-lucide="sparkles" class="w-3 h-3"></i> Tidy
                                 </button>
                                 <button type="button" id="dedupe-btn" title="Remove duplicate words"
                                     class="text-[10px] bg-card hover:bg-surface-muted text-ink-muted px-2 py-0.5 rounded border border-line font-bold transition-colors">
-                                    Dedupe
+                                    No Repeats
                                 </button>
                                 <button type="button" id="clear-words-btn"
                                     class="text-[10px] bg-card hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-line font-bold transition-colors">
@@ -1152,8 +1155,8 @@
                                 </button>
                                 <button type="button" id="bulk-import-btn"
                                     class="btn-chunky bg-orange text-ink px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
-                                    title="Copy AI template or bulk-paste word lists">
-                                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> IMPORT
+                                    title="Copy AI template or paste word lists">
+                                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> PASTE LIST
                                 </button>
                             </div>
                         </div>
@@ -2171,7 +2174,7 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                         generate(false);
                     },
                     createBlankWorkspace() {
-                        el.input.value = PRESETS.fruits;
+                        el.input.value = '';
                         wordImages = {};
                         if (typeof renderWordImagesPanel === 'function') renderWordImagesPanel();
                         setRadio('shape', 'circle');
@@ -2186,7 +2189,8 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                         applyPage();
                         updateSizeLabel();
                         updateCapacity();
-                        generate(false);
+                        generate(true);
+                        window.__kkSyncQuick?.();
                     },
                     onToast: (msg, type) => showToast(msg, type)
                 });
@@ -2830,7 +2834,6 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                     const title = btn.getAttribute('data-title') || '';
                     if (PRESETS[key]) {
                         wsSetsLib?.detachActiveSet();
-                        if (title && el.customTitle) el.customTitle.value = title;
                         el.input.value = PRESETS[key];
                         wordImages = {};
                         renderWordImagesPanel();
@@ -2855,7 +2858,7 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
             // ----- Bulk Import & CEFR Starter Presets -----
             const wsnakeBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
                 id: 'wsnake-bulk-import-overlay',
-                title: 'Word Snake Bulk Import',
+                title: 'Paste Word List',
                 subtitle: 'Printable hidden-word snake — copy AI template or paste words',
                 accentColor: 'green',
                 unitLabel: 'word',
@@ -2872,7 +2875,7 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 ],
                 placeholder: '## Safari Animals\n? Circle the hidden words along the snake.\nELEPHANT\nGIRAFFE | Tall spotted animal\nPENGUIN, KANGAROO, DOLPHIN',
                 template: `// ============================================================
-//  KLASSKIT WORD SNAKE MAKER (PRINTABLE HIDDEN-WORD SNAKE) BULK IMPORT TEMPLATE
+//  KLASSKIT WORD SNAKE MAKER (PRINTABLE HIDDEN-WORD SNAKE) TEMPLATE
 //  Generates a printable snaking letter chain where students spot & circle hidden words.
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
@@ -2987,9 +2990,6 @@ CRAYON`,
                         el.input.value = words.join(', ');
                         wordImages = {};
                         renderWordImagesPanel();
-                        if (preset.title) {
-                            el.customTitle.value = preset.title;
-                        }
                         updateCapacity();
                         generate(false);
                         if (window.innerWidth < 768) window.toggleControlPanel(true);
@@ -3210,8 +3210,11 @@ CRAYON`,
             document.getElementById('ws-quick-build-btn')?.addEventListener('click', build);
             document.getElementById('ws-quick-collapse-btn')?.addEventListener('click', () => setCollapsed(true));
             document.getElementById('ws-dock-edit-quick')?.addEventListener('click', () => { setMode('quick', true); setCollapsed(false); pullFromSource(); qInput.focus(); });
+            document.getElementById('ws-quick-new-btn')?.addEventListener('click', () => {
+                document.querySelector('#sets-library-slot [data-kk-bar="new-set"], #sets-library-slot [data-kk-inline-action="new"]')?.click();
+            });
             document.getElementById('ws-quick-library-btn')?.addEventListener('click', () => {
-                document.querySelector('#sets-library-slot [data-kk-bar="library"], #sets-library-slot [data-kk-inline-action="library"], #sets-library-slot button')?.click();
+                document.querySelector('#sets-library-slot [data-kk-bar="open-library"], #sets-library-slot [data-kk-inline-action="manage"]')?.click();
             });
             document.getElementById('ws-quick-example-btn')?.addEventListener('click', async () => {
                 if (qInput.value.trim() && !(await confirmReplace())) return;

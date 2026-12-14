@@ -2230,7 +2230,7 @@ function initCrosswordImportAndPresets() {
     if (IS_PLAYER_WINDOW || !window.KlassKitBulkImport) return;
 
     const CW_TEMPLATE = `// ============================================================
-//  KLASSKIT CROSSWORD BULK IMPORT TEMPLATE
+//  KLASSKIT CROSSWORD TEMPLATE
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
 //
@@ -2261,7 +2261,7 @@ SUNSHINE : Warm bright light coming from the sun`;
 
     const importModal = window.KlassKitBulkImport.create({
         id: 'cw-import-overlay',
-        title: 'Bulk Import Word Sets',
+        title: 'Paste Word Sets',
         subtitle: 'Copy AI template or paste WORD : Clue lists',
         accentColor: 'blue',
         unitLabel: 'word set',

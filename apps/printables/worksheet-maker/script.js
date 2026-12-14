@@ -208,7 +208,7 @@
         await importWorksheetJsonObject(parsed, { confirmEmpty: true });
       } catch (err) {
         console.error('[WorksheetImportJSON] Failed:', err);
-        alert('Could not read that JSON file. Please make sure it is a valid Worksheet Maker JSON export.');
+        alert('Could not read that backup file. Please make sure it is a valid Worksheet Maker backup file.');
       }
     }
 

@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Labyrinth Quest — Free Printable ESL Worksheet Maker | KlassKit</title>
-    <meta name="description" content="Turn classic or multi-path labyrinths into point-hunting classroom quests with numbered star challenges — Free printable A4 ESL worksheet generator for…">
+    <meta name="description" content="Turn classic or multi-path labyrinths into point-hunting classroom quests with numbered star challenges. Free printable ESL worksheet on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/printables/labyrinth-quest/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -640,6 +640,9 @@
                 <div class="kk-qp-card">
                     <div class="kk-qp-bar">
                         <div class="kk-qp-actions">
+                            <button type="button" id="ws-quick-new-btn" class="kk-qp-action-btn" title="Start a new blank set">
+                                <i data-lucide="plus" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
+                            </button>
                             <button type="button" id="ws-quick-library-btn" class="kk-qp-action-btn" title="Open Saved Sets Library">
                                 <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
                             </button>
@@ -765,7 +768,7 @@
                 <!-- Worksheet Header -->
                 <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
                     <label class="text-[11px] font-bold text-ink-muted uppercase tracking-widest block">Handout Header</label>
-                    <input id="custom-title" type="text" value="Speaking Labyrinth Quest" placeholder="Worksheet Title"
+                    <input id="custom-title" type="text" value="Labyrinth Quest" placeholder="Worksheet Title"
                         class="w-full p-2 bg-surface-muted border-2 border-line rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
                     <input id="custom-subtitle" type="text" value="Find your way from START to EXIT! Visit numbered stars in the maze and complete the matching prompt to earn points." placeholder="Student instructions..."
                         class="w-full p-2 bg-surface-muted border-2 border-line rounded-lg text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
@@ -793,7 +796,7 @@
                         <div class="flex items-center gap-1.5">
                             <span id="prompt-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-ink border-2 border-line">0</span>
                             <button type="button" id="bulk-import-btn" class="px-2 py-0.5 bg-orange text-on-orange border-2 border-line rounded-full text-[10px] font-heading font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
-                                <i data-lucide="file-up" class="w-3 h-3"></i> Bulk
+                                <i data-lucide="file-up" class="w-3 h-3"></i> Paste
                             </button>
                         </div>
                     </div>
@@ -1711,6 +1714,16 @@ Act out a job and let your partner guess it! | 50</textarea>
                         el.status.textContent = 'Add at least one prompt line to place in the labyrinth.';
                         el.status.classList.remove('hidden');
                     }
+                    currentMaze = null;
+                    collectedIds.clear();
+                    spotlightId = null;
+                    escapeClaimed = false;
+                    el.wrapper.innerHTML = '';
+                    el.printSvg.innerHTML = '';
+                    if (el.canvasStatsPill) el.canvasStatsPill.textContent = '0 quests';
+                    renderPromptCards();
+                    renderPrintPrompts(false);
+                    preparePrint(false);
                     return;
                 }
                 el.status.classList.add('hidden');
@@ -1818,9 +1831,20 @@ Act out a job and let your partner guess it! | 50</textarea>
                         }
                     },
                     createBlankWorkspace() {
-                        applyWorkspaceData({ ...PRESETS.speaking, fullBoardPrint: false, activeSetId: null });
+                        applyWorkspaceData({
+                            style: 'classic',
+                            placement: 'treasure',
+                            size: 10,
+                            title: 'Labyrinth Quest',
+                            subtitle: 'Find your way from START to EXIT! Visit numbered stars in the maze and complete the matching prompt to earn points.',
+                            prompts: '',
+                            orient: 'portrait',
+                            fullBoardPrint: false,
+                            activeSetId: null
+                        });
                         applyPage();
-                        generate(false, { skipPersist: true });
+                        generate(true, { skipPersist: true });
+                        window.__kkSyncQuick?.();
                     },
                     onToast: (msg, type) => showToast(msg, type)
                 });
@@ -2045,7 +2069,8 @@ Act out a job and let your partner guess it! | 50</textarea>
                     const p = PRESETS[btn.getAttribute('data-preset')];
                     if (!p) return;
                     if (lqSetsLib) lqSetsLib.detachActiveSet();
-                    applyWorkspaceData({ ...p, activeSetId: null });
+                    const { title: _t, subtitle: _s, ...presetRest } = p;
+                    applyWorkspaceData({ ...presetRest, activeSetId: null });
                     generate(false);
                     playSound('pop');
                     showToast(`Loaded "${p.title}"`, 'info');
@@ -2055,7 +2080,7 @@ Act out a job and let your partner guess it! | 50</textarea>
             // Bulk Import Modal
             const lqBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
                 id: 'lq-bulk-import-overlay',
-                title: 'Labyrinth Quest Bulk Import',
+                title: 'Paste Maze Prompts',
                 subtitle: 'Printable point-hunting maze — copy AI template or paste prompts',
                 accentColor: 'blue',
                 unitLabel: 'prompt',
@@ -2073,7 +2098,7 @@ Act out a job and let your partner guess it! | 50</textarea>
                 ],
                 placeholder: '## Past Tense Dungeon\n? Escape the labyrinth and earn points at every star!\nChange to past: go -> ___ | 10 | went\nFix: She don\'t like tea. | 20 | She doesn\'t like tea.\nTell a 3-sentence past story | 50',
                 template: `// ============================================================
-//  KLASSKIT LABYRINTH QUEST (PRINTABLE MAZE) BULK IMPORT TEMPLATE
+//  KLASSKIT LABYRINTH QUEST (PRINTABLE MAZE) TEMPLATE
 //  Printable wall-maze worksheet: students escape the labyrinth while
 //  collecting star prompts worth different point values.
 //  Lines starting with // or single # are ignored comments.
@@ -2357,8 +2382,11 @@ Tell a 3-sentence past story using "suddenly" | 50`,
             document.getElementById('ws-quick-collapse-btn')?.addEventListener('click', () => setCollapsed(true));
             document.getElementById('ws-quick-edit-btn')?.addEventListener('click', openEditor);
             document.getElementById('ws-dock-edit-quick')?.addEventListener('click', openEditor);
+            document.getElementById('ws-quick-new-btn')?.addEventListener('click', () => {
+                document.querySelector('#sets-library-slot [data-kk-bar="new-set"], #sets-library-slot [data-kk-inline-action="new"]')?.click();
+            });
             document.getElementById('ws-quick-library-btn')?.addEventListener('click', () => {
-                document.querySelector('#sets-library-slot [data-kk-bar="library"], #sets-library-slot [data-kk-inline-action="library"], #sets-library-slot button')?.click();
+                document.querySelector('#sets-library-slot [data-kk-bar="open-library"], #sets-library-slot [data-kk-inline-action="manage"]')?.click();
             });
             document.getElementById('ws-quick-example-btn')?.addEventListener('click', async () => {
                 if (qInput.value.trim() && !(await confirmReplace())) return;

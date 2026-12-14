@@ -762,7 +762,7 @@ function renderTextCardToDataUrl({ emoji = '', title = '', subtitle = '', idx = 
 
 const puzzleBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
   id: 'puzzle-bulk-import-overlay',
-  title: 'Puzzle Maker Bulk Import',
+  title: 'Paste Puzzle Cards',
   subtitle: 'Printable jigsaw puzzle pages — copy AI template or paste 1 item per line',
   accentColor: 'pink',
   unitLabel: 'puzzle page',
@@ -771,7 +771,7 @@ const puzzleBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.cr
   guideItems: [
     { label: 'Emoji Vocab Card', syntax: '🦁 | LION | King of the savanna', color: 'pink', desc: 'Renders a chunky poster card puzzle (Emoji | Title | Optional Clue).' },
     { label: 'Text Card (1 or 2 Parts)', syntax: 'LION | King of the savanna\nThe quick brown fox jumps.', color: 'blue', desc: 'Title | Subtitle or single phrase turns into a jigsaw page.' },
-    { label: 'Image URL', syntax: 'Space | https://example.com/img.png', color: 'green', desc: 'Paste direct image URLs (with optional title before |).' }
+    { label: 'Image Link', syntax: 'Space | https://example.com/img.png', color: 'green', desc: 'Paste direct image links (with optional title before |).' }
   ],
   tips: [
     '<strong>Printable Pages:</strong> Each line creates one full jigsaw puzzle page ready to cut out.',
@@ -779,7 +779,7 @@ const puzzleBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.cr
   ],
   placeholder: '🦁 | LION | King of the savanna\n🐘 | ELEPHANT | Biggest land animal\n🚀 | BLAST OFF! | Count down 3-2-1',
   template: `// ============================================================
-//  KLASSKIT PUZZLE MAKER (PRINTABLE JIGSAW PUZZLE PAGES) BULK IMPORT TEMPLATE
+//  KLASSKIT PUZZLE MAKER (PRINTABLE JIGSAW PUZZLE PAGES) TEMPLATE
 //  Generates printable jigsaw-cut classroom puzzle cards (1 page per line).
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
@@ -787,7 +787,7 @@ const puzzleBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.cr
 // Supported Line Formats (one puzzle page per line):
 // 1) Emoji | Title | Optional Clue   -> 🦁 | LION | King of the savanna
 // 2) Title | Subtitle  (or plain text) -> APPLE | Crunchy red fruit
-// 3) Title | Image URL                 -> Space | https://example.com/img.png
+// 3) Title | Image Link                -> Space | https://example.com/img.png
 
 🍎 | APPLE | Crunchy red fruit
 🍌 | BANANA | Yellow monkey snack
@@ -847,7 +847,7 @@ const puzzleBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.cr
       }
     }
 
-    if (items.length > 20) warnings.push(`${items.length} puzzle pages will take a moment to save in IndexedDB.`);
+    if (items.length > 20) warnings.push(`${items.length} puzzle pages will take a moment to save on this device.`);
     return {
       items,
       warnings,

@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Note Maker — Free Printable ESL Worksheet Maker | KlassKit</title>
-    <meta name="description" content="Generate precision vector A4 lined, Cornell, dot grid, square grid, primary 3-line, music staff, or blank sheets — Free printable A4 ESL worksheet generator…">
+    <meta name="description" content="Create clean A4 lined, Cornell, dot grid, square grid, primary 3-line, music staff, or blank sheets. Free printable ESL worksheet on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/printables/note-maker/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -536,11 +536,11 @@
             <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="exportPNG()" class="btn-chunky py-2 px-3 bg-card text-ink rounded-xl text-xs flex items-center justify-center gap-1.5">
                     <i data-lucide="image" class="w-3.5 h-3.5 text-pink-ink"></i>
-                    <span>PNG (300 DPI)</span>
+                    <span>Print-Ready Image (PNG)</span>
                 </button>
                 <button type="button" onclick="exportSVG()" class="btn-chunky py-2 px-3 bg-card text-ink rounded-xl text-xs flex items-center justify-center gap-1.5">
                     <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-orange-ink"></i>
-                    <span>Vector SVG</span>
+                    <span>Scalable Image (SVG)</span>
                 </button>
             </div>
         </div>
@@ -1221,7 +1221,7 @@
             const url = URL.createObjectURL(blob);
 
             triggerDownload(url, `A4-${state.style}-paper.svg`);
-            showToast('Downloaded A4 Vector SVG');
+            showToast('Saved A4 scalable image!');
         }
 
         function exportPNG() {
@@ -1249,7 +1249,7 @@
                 canvas.toBlob(function (blob) {
                     const pngUrl = URL.createObjectURL(blob);
                     triggerDownload(pngUrl, `A4-${state.style}-300dpi.png`);
-                    showToast('Downloaded 300 DPI A4 PNG');
+                    showToast('Saved print-ready A4 image!');
                 }, 'image/png');
             };
             img.src = url;

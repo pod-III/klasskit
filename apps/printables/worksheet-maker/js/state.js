@@ -877,8 +877,8 @@
       const normalized = normalizeWorksheetState(candidate, { forceNewIds: true });
       if ((!normalized.worksheet || normalized.worksheet.questions.length === 0) && confirmEmpty && typeof showConfirmModal === 'function') {
         const ok = await showConfirmModal(
-          'No questions were found inside this JSON file. Load its title and instructions anyway?',
-          { title: 'Empty Worksheet JSON', confirmText: 'Load Anyway', cancelText: 'Cancel', icon: 'alert-circle', iconColor: 'orange' }
+          'No questions were found inside this file. Load its title and instructions anyway?',
+          { title: 'Empty Worksheet File', confirmText: 'Load Anyway', cancelText: 'Cancel', icon: 'alert-circle', iconColor: 'orange' }
         );
         if (!ok) return false;
       }

@@ -683,3 +683,39 @@ select:focus-visible {
         print-color-adjust: exact !important;
     }
 }
+
+/* Quick Panel Action Bar */
+.kk-qp-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+.kk-qp-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+}
+.kk-qp-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 0.75rem;
+    border: 2px solid var(--border-primary);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font-family: "Fredoka", sans-serif;
+    font-weight: 700;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--shadow-color);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+.kk-qp-action-btn:hover { transform: translateY(-1px); box-shadow: 3px 3px 0 var(--shadow-color); }
+.kk-qp-action-btn:active { transform: translate(1px, 1px); box-shadow: none; }
+.kk-qp-action-btn:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 1px; }

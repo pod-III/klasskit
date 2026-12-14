@@ -9,7 +9,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Cards Maker — Free Printable ESL Worksheet Maker | KlassKit</title>
-    <meta name="description" content="Create stunning, ready-to-print flashcards with customizable layouts. Free printable A4 ESL worksheet generator for English teachers — no login required.">
+    <meta name="description" content="Create clear, ready-to-print flashcards with customizable page layouts. Free printable A4 ESL worksheet maker for English teachers — no sign-in required.">
     <link rel="canonical" href="https://klasskit.fun/apps/printables/card-maker/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -154,19 +154,19 @@
                 </div>
             </section>
 
-            <!-- Bulk Actions -->
+            <!-- Quick Add -->
             <section>
-                <label class="section-label">Bulk Actions</label>
+                <label class="section-label">Quick Add</label>
                 <div class="grid grid-cols-2 gap-2">
                     <button onclick="openBulkTextModal()"
                         class="btn-chunky bg-card py-2 rounded-xl text-xs flex items-center justify-center gap-1 "
-                        title="Import a list of names/words">
-                        <i data-lucide="align-left" class="w-3 h-3"></i> Bulk Text
+                        title="Paste a list of names or words">
+                        <i data-lucide="align-left" class="w-3 h-3"></i> Paste Text
                     </button>
                     <button onclick="document.getElementById('bulkImageInput').click()"
                         class="btn-chunky bg-card py-2 rounded-xl text-xs flex items-center justify-center gap-1 "
-                        title="Select multiple images to create cards">
-                        <i data-lucide="images" class="w-3 h-3"></i> Bulk Images
+                        title="Select multiple pictures to create cards">
+                        <i data-lucide="images" class="w-3 h-3"></i> Add Many Pictures
                     </button>
                 </div>
                 <input type="file" id="bulkImageInput" multiple accept="image/*" class="hidden"
@@ -266,7 +266,7 @@
                             <option value="nunito">Nunito (Clean)</option>
                             <option value="patrick">Patrick Hand (Script)</option>
                             <option value="serif">Georgia (Serif)</option>
-                            <option value="mono">Monospace</option>
+                            <option value="mono">Typewriter</option>
                         </select>
                     </div>
                     <div class="flex gap-1">
@@ -374,7 +374,7 @@
                         <h2 id="right-panel-title" class="text-sm font-heading font-bold text-ink uppercase tracking-wide leading-none">
                             Images &amp; Saves
                         </h2>
-                        <p id="right-panel-subtitle" class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-0.5">IndexedDB Vault</p>
+                        <p id="right-panel-subtitle" class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-0.5">Saved on Device</p>
                     </div>
                 </div>
                 <button onclick="toggleRightPanel()" class="lg:hidden p-1.5 bg-surface-muted text-ink-muted rounded-lg border-2 border-ink" aria-label="Close right panel">

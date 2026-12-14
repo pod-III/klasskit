@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Interview Maker — Free Printable ESL Worksheet Maker | KlassKit</title>
-    <meta name="description" content="Design and print structured classroom interview and mingle survey sheets directly on an editable A4 page — Free printable A4 ESL worksheet generator for…">
+    <meta name="description" content="Design and print structured classroom interview and mingle survey sheets directly on an editable A4 page. Free printable ESL worksheet on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/printables/interview-maker/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -764,7 +764,7 @@
             <section class="border-t-2 border-line-muted pt-4">
                 <label class="section-label">Starter Templates</label>
                 <button id="bulk-import-btn" type="button" class="btn-chunky w-full bg-orange text-on-orange py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 mb-3">
-                    <i data-lucide="file-up" class="w-4 h-4"></i> Bulk Import Questions / Table
+                    <i data-lucide="file-up" class="w-4 h-4"></i> Paste Questions or Table
                 </button>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" data-template="fsw" class="tpl-btn"><i data-lucide="search" class="w-3.5 h-3.5 shrink-0 text-pink-ink"></i><span class="truncate">Find Someone Who</span></button>
@@ -1695,7 +1695,7 @@
             // ----- Bulk Import -----
             const interviewBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
                 id: 'interview-bulk-import-overlay',
-                title: 'Interview Maker Bulk Import',
+                title: 'Paste Interview Questions',
                 subtitle: 'Printable A4 classroom survey / Find Someone Who — copy AI template or paste below',
                 accentColor: 'blue',
                 unitLabel: 'item',
@@ -1712,7 +1712,7 @@
                 ],
                 placeholder: '## Weekend Survey\n? Interview 5 classmates about their weekend.\nAsk: What did you do on Saturday?\nAnswer: On Saturday, I...\n\nName | Saturday Activity | Favorite Food | Notes\nLeo (e.g.) | Visited grandma | Pizza | Fun!',
                 template: `// ============================================================
-//  KLASSKIT INTERVIEW MAKER (CLASSROOM SURVEY / FIND SOMEONE WHO) BULK IMPORT TEMPLATE
+//  KLASSKIT INTERVIEW MAKER (CLASSROOM SURVEY / FIND SOMEONE WHO) TEMPLATE
 //  Generates printable A4 classmate interview tables & Find-Someone-Who sheets.
 //  Lines starting with // or single # are ignored comments.
 // ============================================================

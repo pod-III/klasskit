@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tracing Maker — Free Printable ESL Worksheet Maker | KlassKit</title>
-    <meta name="description" content="Design A4 handwriting rows, pre-writing motor-skill paths, stepping clouds, and jumbo rainbow tracing sheets — Free printable A4 ESL worksheet generator for…">
+    <meta name="description" content="Design A4 handwriting rows, pre-writing motor-skill paths, stepping clouds, and jumbo rainbow tracing sheets. Free printable ESL worksheet on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/printables/tracing-maker/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -440,7 +440,7 @@
                     <textarea id="trace-input" spellcheck="false" class="input-chunky h-28 p-3 font-mono text-xs resize-none custom-scrollbar" placeholder="One word, letter, or sentence per line..."></textarea>
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button" id="bulk-import-btn" class="btn-chunky bg-surface-muted py-2 rounded-xl text-xs flex items-center justify-center gap-1 text-ink">
-                            <i data-lucide="file-up" class="w-3.5 h-3.5 text-orange-ink"></i> Bulk Import
+                            <i data-lucide="file-up" class="w-3.5 h-3.5 text-orange-ink"></i> Paste List
                         </button>
                         <button id="rebuild-btn" type="button" class="btn-chunky bg-blue text-on-blue py-2 rounded-xl text-xs flex items-center justify-center gap-1">
                             <i data-lucide="wand-sparkles" class="w-3.5 h-3.5"></i> Update
@@ -603,8 +603,8 @@
                 <button id="print-btn" type="button" class="btn-chunky bg-green text-on-green py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Print Crisp A4 Worksheet">
                     <i data-lucide="printer" class="w-4 h-4"></i> PRINT
                 </button>
-                <button id="download-svg-btn" type="button" class="btn-chunky bg-orange text-on-orange py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Download Vector SVG">
-                    <i data-lucide="download" class="w-4 h-4"></i> SAVE SVG
+                <button id="download-svg-btn" type="button" class="btn-chunky bg-orange text-on-orange py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Save Scalable Image">
+                    <i data-lucide="download" class="w-4 h-4"></i> SAVE IMAGE
                 </button>
             </div>
         </div>
@@ -1608,7 +1608,7 @@
             a.remove();
             URL.revokeObjectURL(url);
             playPop();
-            showToast('Downloaded crisp vector SVG!', 'success');
+            showToast('Saved crisp image!', 'success');
         }
 
         function loadPreset(key) {
@@ -1829,7 +1829,7 @@
             // Bulk Import
             const tracingBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
                 id: 'tracing-bulk-import-overlay',
-                title: 'Tracing Sheet Bulk Import',
+                title: 'Paste Tracing Lines',
                 subtitle: 'Printable dotted handwriting worksheet — copy AI template or paste lines',
                 accentColor: 'orange',
                 unitLabel: 'line',
@@ -1846,7 +1846,7 @@
                 ],
                 placeholder: '## CVC Short Vowel Practice\n? Start at the green dot and trace each word neatly!\ncat\nhat\nbat\nsun\nrun\nbus',
                 template: `// ============================================================
-//  KLASSKIT TRACING SHEET MAKER (PRINTABLE HANDWRITING PRACTICE) BULK IMPORT TEMPLATE
+//  KLASSKIT TRACING SHEET MAKER (PRINTABLE HANDWRITING PRACTICE) TEMPLATE
 //  Generates printable A4 dotted-letter handwriting & penmanship sheets.
 //  Lines starting with // or single # are ignored comments.
 // ============================================================

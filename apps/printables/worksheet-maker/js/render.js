@@ -167,7 +167,7 @@
                   <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> New
                 </button>
                 <button type="button" data-action="open-bulk-import" class="btn-chunky bg-pink text-on-pink py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
-                  <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Bulk Import
+                  <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Paste List
                 </button>
               </div>
             </section>
@@ -283,7 +283,7 @@
                     <option value="sans" ${settings.fontFamily === 'sans' ? 'selected' : ''}>Nunito Sans</option>
                     <option value="serif" ${settings.fontFamily === 'serif' ? 'selected' : ''}>Classic Serif</option>
                     <option value="rounded" ${settings.fontFamily === 'rounded' ? 'selected' : ''}>Playful Rounded</option>
-                    <option value="mono" ${settings.fontFamily === 'mono' ? 'selected' : ''}>Monospace</option>
+                    <option value="mono" ${settings.fontFamily === 'mono' ? 'selected' : ''}>Typewriter</option>
                   </select>
                 </div>
                 <div>
@@ -753,10 +753,10 @@
         <div class="text-center py-12 px-5 text-ink-muted border-[3px] border-dashed border-ink/50  rounded-2xl bg-card/90 shadow-neo  animate-pop-in">
           <i data-lucide="file-edit" class="w-12 h-12 mx-auto mb-3 text-ink-muted"></i>
           <p class="text-xl font-bold font-heading text-ink uppercase tracking-wide">Your worksheet is empty</p>
-          <p class="text-sm mt-1.5 font-medium max-w-md mx-auto">Add a question block below, choose a Starter Preset in the left panel, or paste formatted text in Bulk Import.</p>
+          <p class="text-sm mt-1.5 font-medium max-w-md mx-auto">Add a question block below, choose a Starter Preset in the left panel, or paste formatted text in Paste List.</p>
           <div class="mt-5 flex flex-wrap justify-center gap-2">
             <button type="button" data-action="open-bulk-import" class="btn-chunky bg-pink text-on-pink px-5 py-2.5 rounded-xl text-xs flex items-center gap-2">
-              <i data-lucide="file-up" class="w-4 h-4"></i> Bulk Import Text
+              <i data-lucide="file-up" class="w-4 h-4"></i> Paste Worksheet Text
             </button>
             <button type="button" data-action="add-question" data-type="mcq" class="btn-chunky bg-blue text-on-blue px-5 py-2.5 rounded-xl text-xs flex items-center gap-2">
               <i data-lucide="plus-circle" class="w-4 h-4"></i> Add First MCQ

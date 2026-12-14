@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Dice Maker — Free Printable ESL Worksheet Maker | KlassKit</title>
-    <meta name="description" content="Customize all six faces of printable 3D cube nets with emojis, prompts, and colors, complete with a live 3D test roller — Free printable A4 ESL worksheet…">
+    <meta name="description" content="Customize all six faces of printable 3D cube nets with emojis, prompts, and colors, complete with a live 3D test roller. Free on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/printables/dice-maker/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -443,10 +443,10 @@
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <button id="bulk-images-btn" type="button" class="btn-chunky bg-surface-muted py-2 rounded-xl text-xs flex items-center justify-center gap-1 text-ink" title="Upload 1–6 images for active die (or 7–12 for Die A + B)">
-                        <i data-lucide="images" class="w-3.5 h-3.5 text-blue-ink"></i> Bulk Images
+                        <i data-lucide="images" class="w-3.5 h-3.5 text-blue-ink"></i> Add Many Pictures
                     </button>
                     <button id="bulk-import-btn" type="button" class="btn-chunky bg-surface-muted py-2 rounded-xl text-xs flex items-center justify-center gap-1 text-ink">
-                        <i data-lucide="file-up" class="w-3.5 h-3.5 text-orange-ink"></i> Bulk Text
+                        <i data-lucide="file-up" class="w-3.5 h-3.5 text-orange-ink"></i> Paste List
                     </button>
                 </div>
                 <p class="text-[10px] font-bold text-ink-muted">Add an emoji, custom uploaded image (or drop on row), label, and color.</p>
@@ -544,8 +544,8 @@
                 <button id="print-btn" type="button" class="btn-chunky bg-green text-on-green py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Print Crisp A4 Cut-Out Sheet">
                     <i data-lucide="printer" class="w-4 h-4"></i> PRINT
                 </button>
-                <button id="download-svg-btn" type="button" class="btn-chunky bg-orange text-on-orange py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Download Vector SVG">
-                    <i data-lucide="download" class="w-4 h-4"></i> SAVE SVG
+                <button id="download-svg-btn" type="button" class="btn-chunky bg-orange text-on-orange py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Save Scalable Image">
+                    <i data-lucide="download" class="w-4 h-4"></i> SAVE IMAGE
                 </button>
             </div>
         </div>
@@ -1655,7 +1655,7 @@
             a.remove();
             URL.revokeObjectURL(url);
             playSound('pop');
-            showToast('Downloaded crisp vector SVG!', 'success');
+            showToast('Saved crisp image!', 'success');
         }
 
         function loadPreset(key, opts = {}) {
@@ -1960,7 +1960,7 @@
             // Bulk Import
             const diceBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
                 id: 'dice-bulk-import-overlay',
-                title: 'Printable Dice Bulk Import',
+                title: 'Paste Dice Faces',
                 subtitle: 'Foldable paper cube nets — copy AI template or paste 1–12 faces',
                 accentColor: 'orange',
                 unitLabel: 'face',
@@ -1977,7 +1977,7 @@
                 ],
                 placeholder: '## Sentence Builder Dice (A + B)\n? Roll both cubes and build a complete sentence!\n🙋 | I\n👉 | You\n👦 | He\n👧 | She\n👫 | We\n👥 | They\n⚽ | play\n🍕 | eat\n📚 | read\n🍳 | cook\n🏃 | run\n🎬 | watch',
                 template: `// ============================================================
-//  KLASSKIT PRINTABLE DICE MAKER (PAPER CUBE NETS) BULK IMPORT TEMPLATE
+//  KLASSKIT PRINTABLE DICE MAKER (PAPER CUBE NETS) TEMPLATE
 //  Generates printable foldable paper cube nets (1 die or Die A + Die B pair).
 //  Lines starting with // or single # are ignored comments.
 // ============================================================

@@ -118,8 +118,8 @@ async function writeStateSnapshot(key, data) {
             const tx = db.transaction(STATE_STORE, 'readwrite');
             tx.objectStore(STATE_STORE).put(data, key);
             tx.oncomplete = resolve;
-            tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
-            tx.onerror = () => reject(tx.error || new Error('IndexedDB transaction failed'));
+            tx.onabort = () => reject(tx.error || new Error('Device storage save was cancelled'));
+            tx.onerror = () => reject(tx.error || new Error('Device storage save failed'));
         });
         return true;
     } catch (e) {
@@ -193,7 +193,7 @@ async function storeImageFile(file) {
     const dataUrl = await fileToDataUrl(file);
     const id = `cm-img://${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     if (!await dbPutImage(id, dataUrl, file.name || '')) {
-        throw new Error('Could not save picture to IndexedDB');
+        throw new Error('Could not save picture on this device');
     }
     return id;
 }
@@ -733,7 +733,7 @@ function initCardSetsLib() {
                 ? parsed.data
                 : (parsed && parsed.stateData && typeof parsed.stateData === 'object' ? parsed.stateData : parsed);
             if (!candidate || typeof candidate !== 'object' || !Array.isArray(candidate.pages)) {
-                showToast("Error loading file. Check JSON format.", "error");
+                showToast("Could not load this file. Please choose a valid backup file.", "error");
                 return false;
             }
             await applyCmWorkspaceData(candidate, { source: 'import-json' });
@@ -897,14 +897,14 @@ function ensureCardBulkImportModal() {
     if (!cardBulkImportModal) {
         cardBulkImportModal = window.KlassKitBulkImport.create({
             id: "cm-bulk-import-overlay",
-            title: "Cards Maker Bulk Import",
+            title: "Paste Card List",
             subtitle: "Printable flashcard decks — copy AI template or paste below",
             accentColor: "blue",
             unitLabel: "card",
             unitLabelPlural: "cards",
             confirmText: "Import Cards",
             guideItems: [
-                { label: "Simple Words / CSV", syntax: "Apple, Banana, Cherry\nDragonfruit", color: "green", desc: "Comma or newline separated terms create one card each." },
+                { label: "Simple Word List", syntax: "Apple, Banana, Cherry\nDragonfruit", color: "green", desc: "Comma or newline separated terms create one card each." },
                 { label: "Text + Badge Label", syntax: "Jacket | Winter\nUmbrella | Rainy", color: "blue", desc: "Optional label after | adds a corner tag to the card." },
                 { label: "Comments", syntax: "// or # Unit 5 Clothes", color: "orange", desc: "Lines starting with // or # are ignored." }
             ],
@@ -914,7 +914,7 @@ function ensureCardBulkImportModal() {
             ],
             placeholder: "# Feelings Deck\nHappy | A1\nExcited | A1\nCurious, Brave, Patient",
             template: `// ============================================================
-//  KLASSKIT CARDS MAKER (PRINTABLE FLASHCARDS) BULK IMPORT TEMPLATE
+//  KLASSKIT CARDS MAKER (PRINTABLE FLASHCARDS) TEMPLATE
 //  Generates printable A4 grid flashcards & game card decks.
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
@@ -1200,7 +1200,7 @@ function setRightPanelTab(tab) {
     if (mediaBtn) mediaBtn.classList.toggle('active', isMedia);
     if (styleBtn) styleBtn.classList.toggle('active', !isMedia);
     if (titleEl) titleEl.innerText = isMedia ? 'Images & Saves' : 'Style & Lines';
-    if (subEl) subEl.innerText = isMedia ? 'IndexedDB Vault' : 'Card & Print Presets';
+    if (subEl) subEl.innerText = isMedia ? 'Saved on Device' : 'Card & Print Presets';
 }
 
 function syncAllDesignUI() {

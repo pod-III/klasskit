@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Domino Maker — Free Printable ESL Worksheet Maker | KlassKit</title>
-  <meta name="description" content="Paste a word list and generate a printable set of matching domino tiles. Free printable A4 ESL worksheet generator for English teachers — no login required.">
+  <meta name="description" content="Paste a word list and generate a printable set of matching domino tiles. Free printable A4 ESL worksheet maker for English teachers — no sign-in required.">
   <link rel="canonical" href="https://klasskit.fun/apps/printables/domino-maker/index.html">
 <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
 <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -141,6 +141,42 @@
     border-color: var(--border-primary);
     box-shadow: 2px 2px 0 var(--shadow-color);
   }
+
+  /* Quick Panel Action Bar */
+  .kk-qp-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .kk-qp-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+  .kk-qp-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 0.75rem;
+    border: 2px solid var(--border-primary);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--shadow-color);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+  }
+  .kk-qp-action-btn:hover { transform: translateY(-1px); box-shadow: 3px 3px 0 var(--shadow-color); }
+  .kk-qp-action-btn:active { transform: translate(1px, 1px); box-shadow: none; }
+  .kk-qp-action-btn:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 1px; }
 
   /* Card Maker Chunky Controls */
   .section-label {
@@ -446,11 +482,11 @@
           <label class="section-label mb-0">Word List</label>
           <button id="openBulkImportBtn" type="button"
             class="btn-chunky bg-card text-ink px-2.5 py-1 rounded-lg text-[10px] flex items-center gap-1">
-            <i data-lucide="file-up" class="w-3 h-3"></i> Bulk Import
+            <i data-lucide="file-up" class="w-3 h-3"></i> Paste List
           </button>
         </div>
         <textarea id="wordList" rows="7"
-          placeholder="One word per line, or separate with commas.&#10;I'll automatically link them into a matching chain.&#10;Image URLs (.jpg/.png/.svg) work too."
+          placeholder="One word per line, or separate with commas.&#10;I'll automatically link them into a matching chain.&#10;Image links (.jpg/.png/.svg) work too."
           class="input-chunky w-full p-3 text-sm resize-none custom-scrollbar"></textarea>
         <div id="dupWarning" class="hidden mt-2 text-xs font-bold text-orange"></div>
         <div class="flex items-center justify-between mt-2">
@@ -525,7 +561,7 @@
   </div>
 
   <!-- QUICK MODE RECTANGULAR INPUT CARD (side-by-side next to worksheet) -->
-  <aside id="dm-quick-panel" class="no-print hidden w-[calc(100%-2rem)] md:w-[380px] lg:w-[420px] shrink-0 self-start mt-16 md:ml-6 mx-auto md:mx-0 md:sticky md:top-16 z-40 bg-card border-2 border-line rounded-3xl shadow-hard p-6 flex flex-col gap-4">
+  <aside id="dm-quick-panel" class="no-print hidden w-[calc(100%-2rem)] md:w-[460px] lg:w-[540px] shrink-0 self-start mt-16 md:ml-6 mx-auto md:mx-0 md:sticky md:top-16 z-40 bg-card border-2 border-line rounded-3xl shadow-hard p-6 flex flex-col gap-4">
     <div class="border-b-2 border-line-muted pb-3 flex items-center justify-between gap-2">
       <div>
         <h2 class="font-heading text-xl font-bold text-ink flex items-center gap-2">
@@ -539,14 +575,28 @@
       </button>
     </div>
 
+    <div class="kk-qp-bar">
+      <div class="kk-qp-actions">
+        <button type="button" id="ws-quick-new-btn" onclick="createNewQuickSet()" class="kk-qp-action-btn" title="Start a new blank set">
+          <i data-lucide="plus" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
+        </button>
+        <button type="button" id="ws-quick-library-btn" onclick="openQuickSetsLibrary()" class="kk-qp-action-btn" title="Open Saved Sets Library">
+          <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
+        </button>
+        <button type="button" id="ws-quick-example-btn" onclick="loadQuickExample()" class="kk-qp-action-btn" title="Load an example preset">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
+        </button>
+      </div>
+    </div>
+
     <div>
       <div class="flex items-center justify-between mb-1.5">
         <label for="quickWordList" class="text-[11px] font-bold text-ink-muted uppercase tracking-widest">Word List</label>
         <span id="quickItemCount" class="text-[11px] font-bold text-ink-muted">0 words entered</span>
       </div>
-      <textarea id="quickWordList" rows="8"
+      <textarea id="quickWordList" rows="12"
         placeholder="One word per line, or separate with commas..."
-        class="input-chunky w-full p-3 text-sm resize-none custom-scrollbar"></textarea>
+        class="input-chunky w-full min-h-[240px] p-3 text-sm resize-none custom-scrollbar"></textarea>
     </div>
 
     <div class="space-y-3 pt-2 border-t-2 border-line-muted">
@@ -1098,6 +1148,58 @@ FALL`;
     generate();
   }
 
+  function createNewQuickSet() {
+    if (dmSetsLib && typeof dmSetsLib.createNew === 'function') {
+      dmSetsLib.createNew();
+    } else {
+      document.querySelector('#sets-library-slot [data-kk-bar="new-set"], #sets-library-slot [data-kk-inline-action="new"]')?.click();
+    }
+  }
+
+  function openQuickSetsLibrary() {
+    if (dmSetsLib && typeof dmSetsLib.openLibrary === 'function') {
+      dmSetsLib.openLibrary();
+    } else {
+      document.querySelector('#sets-library-slot [data-kk-bar="open-library"], #sets-library-slot [data-kk-inline-action="manage"]')?.click();
+    }
+  }
+
+  let quickDominoPresetsCache = null;
+  let quickDominoExampleIdx = 0;
+
+  async function loadQuickExample() {
+    const quickWordEl = document.getElementById('quickWordList');
+    if (quickWordEl && quickWordEl.value.trim() && dmSetsLib && typeof dmSetsLib.confirm === 'function') {
+      const ok = await dmSetsLib.confirm('Load Example?', 'Loading an example preset will replace your current word list. Continue?', {
+        confirmText: 'Load Example',
+        cancelText: 'Cancel'
+      });
+      if (!ok) return;
+    }
+    if (!quickDominoPresetsCache) {
+      try {
+        const res = await fetch('presets.json');
+        if (res.ok) quickDominoPresetsCache = await res.json();
+      } catch (e) {}
+    }
+    const presets = Array.isArray(quickDominoPresetsCache) && quickDominoPresetsCache.length
+      ? quickDominoPresetsCache
+      : [{
+          title: 'Common Verbs',
+          level: 'A1',
+          words: ['GO', 'COME', 'EAT', 'DRINK', 'READ', 'WRITE', 'SPEAK', 'LISTEN', 'RUN', 'WALK', 'PLAY', 'SLEEP', 'OPEN', 'CLOSE', 'WATCH', 'LEARN']
+        }];
+    const preset = presets[quickDominoExampleIdx % presets.length];
+    quickDominoExampleIdx += 1;
+
+    dmSetsLib?.detachActiveSet();
+    const listText = (preset.words || []).join('\n');
+    wordListEl.value = listText;
+    if (quickWordEl) quickWordEl.value = listText;
+    updateCount();
+    generate();
+  }
+
   // Auto-save triggers
   [wordListEl, setSizeEl, tilesPerPageEl].forEach(el => {
     el.addEventListener('input', () => autoSaveIfActive());
@@ -1143,14 +1245,14 @@ FALL`;
     if (window.KlassKitBulkImport) {
       const dominoBulkModal = window.KlassKitBulkImport.create({
         id: 'dm-bulk-import-overlay',
-        title: 'Domino Maker Bulk Import',
+        title: 'Paste Domino Words',
         subtitle: 'Printable word-chain dominoes — copy AI template or paste below',
         accentColor: 'blue',
         unitLabel: 'item',
         unitLabelPlural: 'items',
         confirmText: 'Import & Generate',
         guideItems: [
-          { label: 'One Per Line / CSV', syntax: 'APPLE\nBANANA, CHERRY', color: 'green', desc: 'Supports commas, newlines, numbered lists, or image URLs.' },
+          { label: 'One Per Line or Commas', syntax: 'APPLE\nBANANA, CHERRY', color: 'green', desc: 'Supports commas, newlines, numbered lists, or image links.' },
           { label: 'Comments', syntax: '// or # Unit 3 Kitchen', color: 'orange', desc: 'Lines starting with // or single # are ignored.' }
         ],
         tips: [
@@ -1159,13 +1261,13 @@ FALL`;
         ],
         placeholder: '# Domino Vocabulary\nKITCHEN\nBEDROOM, SOFA\n1. TABLE\n2. CHAIR',
         template: `// ============================================================
-//  KLASSKIT DOMINO MAKER (PRINTABLE DOMINO CHAIN) BULK IMPORT TEMPLATE
+//  KLASSKIT DOMINO MAKER (PRINTABLE DOMINO CHAIN) TEMPLATE
 //  Builds a circular matching domino tile chain (A|B -> B|C -> C|A).
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
 //
 // Format:
-// Paste one unique word, short phrase, or image URL per line (or comma-separated).
+// Paste one unique word, short phrase, or image link per line (or comma-separated).
 // Recommended: 8–20 unique terms for a complete classroom domino set.
 
 KITCHEN

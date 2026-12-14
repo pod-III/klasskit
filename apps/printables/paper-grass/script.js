@@ -1211,7 +1211,7 @@ function ensureBulkImportModal() {
     if (!bulkImportModal) {
         bulkImportModal = window.KlassKitBulkImport.create({
             id: "pg-bulk-import-overlay",
-            title: "Paper Grass Bulk Import",
+            title: "Paste Sentences",
             subtitle: "Printable tear-off sentence puzzle strips — copy AI template or paste below",
             accentColor: "green",
             unitLabel: "sentence",
@@ -1228,7 +1228,7 @@ function ensureBulkImportModal() {
             ],
             placeholder: "## Past Simple Fix Error\n!fix\nYesterday, we went to the zoo. | Yesterday, we go to the zoo.\nShe bought a blue jacket. | She buyed a blue jacket.",
             template: `// ============================================================
-//  KLASSKIT PAPER GRASS (CUT-AND-PULL SENTENCE STRIPS) BULK IMPORT TEMPLATE
+//  KLASSKIT PAPER GRASS (CUT-AND-PULL SENTENCE STRIPS) TEMPLATE
 //  Generates printable tear-off classroom strips with a spine title.
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
@@ -1467,6 +1467,55 @@ function quickBuildPaperGrass() {
     } else {
         generateFromSentences(true);
     }
+}
+
+function createNewQuickSet() {
+    if (pgSetsLib && typeof pgSetsLib.createNew === "function") {
+        pgSetsLib.createNew();
+    } else {
+        document.querySelector('#sets-library-slot [data-kk-bar="new-set"], #sets-library-slot [data-kk-inline-action="new"]')?.click();
+    }
+}
+
+function openQuickSetsLibrary() {
+    if (pgSetsLib && typeof pgSetsLib.openLibrary === "function") {
+        pgSetsLib.openLibrary();
+    } else {
+        document.querySelector('#sets-library-slot [data-kk-bar="open-library"], #sets-library-slot [data-kk-inline-action="manage"]')?.click();
+    }
+}
+
+let quickPgPresetsCache = null;
+let quickPgExampleIdx = 0;
+
+async function loadQuickExample() {
+    const quickInput = document.getElementById("quickSentencesInput");
+    if (quickInput && quickInput.value.trim()) {
+        const ok = await showConfirm("Load Example?", "Loading an example preset will replace your current sentences. Continue?");
+        if (!ok) return;
+    }
+    if (!quickPgPresetsCache) {
+        try {
+            const res = await fetch("presets.json");
+            if (res.ok) quickPgPresetsCache = await res.json();
+        } catch (e) {}
+    }
+    const presets = Array.isArray(quickPgPresetsCache) && quickPgPresetsCache.length
+        ? quickPgPresetsCache
+        : [{ title: "PAPER GRASS", level: "A1", mode: "mixed", sentences: EXAMPLE_SENTENCES.split("\n") }];
+    const preset = presets[quickPgExampleIdx % presets.length];
+    quickPgExampleIdx += 1;
+
+    pgSetsLib?.detachActiveSet();
+    const text = (preset.sentences || []).join("\n");
+    if (sentencesInput) sentencesInput.value = text;
+    if (quickInput) quickInput.value = text;
+    if (preset.mode) setPuzzleMode(preset.mode, false, false);
+    state.spineTitle = preset.title || "PAPER GRASS";
+    const spineInput = document.getElementById("spineTitleInput");
+    if (spineInput) spineInput.value = state.spineTitle;
+    generateFromSentences(true);
+    showToast(`Loaded "${preset.title}"${preset.level ? ` (${preset.level})` : ""}`, "success");
 }
 
 // --- Help Modal ---

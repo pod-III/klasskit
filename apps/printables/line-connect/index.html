@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Line Connect — Free Printable ESL Worksheet Maker | KlassKit</title>
-    <meta name="description" content="Build 2-column, triple, quadruple, or up-to-6-column line-matching worksheets with text and picture clues — Free printable A4 ESL worksheet generator for…">
+    <meta name="description" content="Build 2-column, triple, quadruple, or up-to-6-column line-matching worksheets with text and picture clues. Free printable ESL worksheet on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/printables/line-connect/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -558,6 +558,9 @@
                             <button type="button" id="lc-qtab-cols" class="kk-qp-tab">Columns</button>
                         </div>
                         <div class="kk-qp-actions">
+                            <button type="button" id="ws-quick-new-btn" class="kk-qp-action-btn" title="Start a new blank set">
+                                <i data-lucide="plus" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
+                            </button>
                             <button type="button" id="ws-quick-library-btn" class="kk-qp-action-btn" title="Open Saved Sets Library">
                                 <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
                             </button>
@@ -710,8 +713,8 @@
                                 </button>
                                 <button type="button" id="bulk-import-btn"
                                     class="btn-chunky bg-orange text-ink px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
-                                    title="Copy AI template or bulk-paste multi-column chains">
-                                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> IMPORT
+                                    title="Copy AI template or paste multi-column chains">
+                                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> PASTE LIST
                                 </button>
                             </div>
                         </div>
@@ -839,7 +842,7 @@ buy | bought | bought | membeli</textarea>
                             <i data-lucide="pen-line" class="w-3.5 h-3.5 text-blue"></i> Handout Text
                         </label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <input id="custom-title" type="text" value="Unit 10 - Irregular Verbs" placeholder="Worksheet Title"
+                            <input id="custom-title" type="text" value="Line Connect" placeholder="Worksheet Title"
                                 class="w-full px-3 py-1.5 bg-card/60 border border-line-muted rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
                             <input id="custom-subtitle" type="text" value="Draw lines from dot to dot to connect the matching forms across each column." placeholder="Student instructions..."
                                 class="w-full px-3 py-1.5 bg-card/60 border border-line-muted rounded-lg text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
@@ -1029,9 +1032,9 @@ buy | bought | bought | membeli</textarea>
                 </div>
                 <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
-                        <i data-lucide="image" class="w-4 h-4 text-pink"></i> 2. Picture Clues &amp; Bulk Import
+                        <i data-lucide="image" class="w-4 h-4 text-pink"></i> 2. Picture Clues &amp; Paste List
                     </h4>
-                    <p class="text-xs leading-relaxed">Type each chain into the <b>grid editor</b> (one row per chain, <kbd class="px-1 rounded bg-surface-muted font-mono text-[10px]">Enter</kbd> jumps to the next row), paste <code>a | b | c</code> lines straight into a cell, open <b>Raw text</b> for pipe-separated editing, attach pictures via <b>Card Images</b> (switch between <b>Img + Text</b> or <b>Image Only</b> for A0/young learners), or click <b>IMPORT</b> for AI-generated lists.</p>
+                    <p class="text-xs leading-relaxed">Type each chain into the <b>grid editor</b> (one row per chain, <kbd class="px-1 rounded bg-surface-muted font-mono text-[10px]">Enter</kbd> jumps to the next row), paste <code>a | b | c</code> lines straight into a cell, open <b>Raw text</b> for pipe-separated editing, attach pictures via <b>Card Images</b> (switch between <b>Img + Text</b> or <b>Image Only</b> for A0/young learners), or click <b>PASTE LIST</b> for AI-generated lists.</p>
                 </div>
                 <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
@@ -1697,18 +1700,17 @@ buy | bought | bought | membeli</textarea>
                         buildHandout(true, false);
                     },
                     async createBlankWorkspace() {
-                        const p = PRESETS.verbs2;
-                        setRadio('col-count', String(p.cols));
-                        setRadio('page-orient', p.orient);
+                        setRadio('col-count', '2');
+                        setRadio('page-orient', 'portrait');
                         setRadio('card-style', 'handout');
                         setRadio('letter-case', 'preserve');
                         setRadio('image-mode', 'both');
                         el.showHeaders.checked = false;
                         el.headersInput?.classList.add('hidden');
-                        el.customTitle.value = p.title;
-                        el.customSubtitle.value = p.subtitle;
-                        el.headersInput.value = p.headers;
-                        el.chainsInput.value = p.chains;
+                        el.customTitle.value = 'Line Connect';
+                        el.customSubtitle.value = 'Draw lines from dot to dot to connect the matching forms across each column.';
+                        el.headersInput.value = '';
+                        el.chainsInput.value = '';
                         cardImages = {};
                         resolvedImageUrls = {};
                         renderCardImagesPanel();
@@ -1716,6 +1718,7 @@ buy | bought | bought | membeli</textarea>
                         updateRowBadge();
                         applyPageOrientation();
                         buildHandout(true, false);
+                        window.__kkSyncQuick?.();
                     },
                     onToast: (msg, type) => showToast(msg, type)
                 });
@@ -2414,9 +2417,6 @@ buy | bought | bought | membeli</textarea>
                     lcSetsLib?.detachActiveSet();
                     setRadio('col-count', String(p.cols));
                     setRadio('page-orient', p.orient);
-                    el.customTitle.value = p.title;
-                    el.customSubtitle.value = p.subtitle;
-                    el.headersInput.value = p.headers;
                     el.chainsInput.value = p.chains;
                     cardImages = {};
                     resolvedImageUrls = {};
@@ -2432,7 +2432,7 @@ buy | bought | bought | membeli</textarea>
             // ----- Bulk Import & CEFR Presets (KlassKitBulkImport) --------------
             const lcBulkModal = window.KlassKitBulkImport ? window.KlassKitBulkImport.create({
                 id: 'lineconnect-bulk-import-overlay',
-                title: 'Line Connect Bulk Import',
+                title: 'Paste Matching Rows',
                 subtitle: 'Multi-column matching chains — copy AI template or paste pipe-separated rows',
                 accentColor: 'green',
                 unitLabel: 'chain',
@@ -2449,7 +2449,7 @@ buy | bought | bought | membeli</textarea>
                 ],
                 placeholder: '## Irregular Verbs\n? Draw lines to connect all three forms.\neat | ate | eaten\ngo | went | gone\nsee | saw | seen\ntake | took | taken',
                 template: `// ============================================================
-//  KLASSKIT LINE CONNECT MAKER BULK IMPORT TEMPLATE
+//  KLASSKIT LINE CONNECT MAKER TEMPLATE
 //  Generates a printable 2, 3, 4, 5, or 6-column line-matching worksheet.
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
@@ -2569,8 +2569,6 @@ speak | spoke | spoken`,
                         cardImages = {};
                         resolvedImageUrls = {};
                         renderCardImagesPanel();
-                        if (preset.title) el.customTitle.value = preset.title;
-                        if (preset.subtitle) el.customSubtitle.value = preset.subtitle;
                         updateColBadge();
                         updateRowBadge();
                         applyPageOrientation();
@@ -2896,16 +2894,17 @@ speak | spoke | spoken`,
             document.getElementById('ws-quick-build-btn')?.addEventListener('click', build);
             document.getElementById('ws-quick-collapse-btn')?.addEventListener('click', () => setCollapsed(true));
             document.getElementById('ws-dock-edit-quick')?.addEventListener('click', () => { setMode('quick', true); setCollapsed(false); pullFromSource(); setTimeout(() => qInput.focus(), 40); });
+            document.getElementById('ws-quick-new-btn')?.addEventListener('click', () => {
+                document.querySelector('#sets-library-slot [data-kk-bar="new-set"], #sets-library-slot [data-kk-inline-action="new"]')?.click();
+            });
             document.getElementById('ws-quick-library-btn')?.addEventListener('click', () => {
-                document.querySelector('#sets-library-slot [data-kk-bar="library"], #sets-library-slot [data-kk-inline-action="library"], #sets-library-slot button')?.click();
+                document.querySelector('#sets-library-slot [data-kk-bar="open-library"], #sets-library-slot [data-kk-inline-action="manage"]')?.click();
             });
             document.getElementById('ws-quick-example-btn')?.addEventListener('click', async () => {
                 if (qInput.value.trim() && !(await confirmReplace())) return;
                 qInput.value = EXAMPLE_TEXT;
                 pushToSource();
                 updateCount();
-                const t = document.getElementById('custom-title');
-                if (t) { t.value = 'Irregular Verbs'; t.dispatchEvent(new Event('input', { bubbles: true })); }
                 if (tabMode === 'cols') renderCols();
                 build();
             });

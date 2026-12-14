@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Paper Grass — Free Printable ESL Worksheet Maker | KlassKit</title>
-    <meta name="description" content="Turn target sentences into tear-off puzzle strips that hang like blades of grass for kinetic classroom practice — Free printable A4 ESL worksheet generator…">
+    <meta name="description" content="Turn target sentences into tear-off puzzle strips that hang like blades of grass for kinetic classroom practice. Free printable ESL worksheet on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/printables/paper-grass/index.html">
 
     <!-- Supabase -->
@@ -106,7 +106,7 @@
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" onclick="openBulkModal()" class="btn-chunky bg-surface-muted py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 text-ink">
-                        <i data-lucide="list-plus" class="w-3.5 h-3.5"></i> Bulk Import
+                        <i data-lucide="list-plus" class="w-3.5 h-3.5"></i> Paste List
                     </button>
                     <button type="button" onclick="rerollAllStrips()" class="btn-chunky bg-surface-muted py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 text-ink" title="Remix all strip puzzles">
                         <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Remix All
@@ -332,7 +332,7 @@
     </div>
 
     <!-- QUICK MODE RECTANGULAR INPUT CARD (side-by-side next to worksheet) -->
-    <aside id="pg-quick-panel" class="no-print hidden w-[calc(100%-2rem)] md:w-[380px] lg:w-[420px] shrink-0 self-start mt-16 md:ml-6 mx-auto md:mx-0 md:sticky md:top-16 z-40 bg-card border-2 border-line rounded-3xl shadow-hard p-6 flex flex-col gap-4">
+    <aside id="pg-quick-panel" class="no-print hidden w-[calc(100%-2rem)] md:w-[460px] lg:w-[540px] shrink-0 self-start mt-16 md:ml-6 mx-auto md:mx-0 md:sticky md:top-16 z-40 bg-card border-2 border-line rounded-3xl shadow-hard p-6 flex flex-col gap-4">
         <div class="border-b-2 border-line-muted pb-3 flex items-center justify-between gap-2">
             <div>
                 <h2 class="font-heading text-xl font-bold text-ink flex items-center gap-2">
@@ -346,14 +346,28 @@
             </button>
         </div>
 
+        <div class="kk-qp-bar">
+            <div class="kk-qp-actions">
+                <button type="button" id="ws-quick-new-btn" onclick="createNewQuickSet()" class="kk-qp-action-btn" title="Start a new blank set">
+                    <i data-lucide="plus" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
+                </button>
+                <button type="button" id="ws-quick-library-btn" onclick="openQuickSetsLibrary()" class="kk-qp-action-btn" title="Open Saved Sets Library">
+                    <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
+                </button>
+                <button type="button" id="ws-quick-example-btn" onclick="loadQuickExample()" class="kk-qp-action-btn" title="Load an example preset">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
+                </button>
+            </div>
+        </div>
+
         <div>
             <div class="flex items-center justify-between mb-1.5">
                 <label for="quickSentencesInput" class="text-[11px] font-bold text-ink-muted uppercase tracking-widest">Sentences (1 / Row)</label>
                 <span id="quickSentenceCountPill" class="px-2 py-0.5 rounded-full bg-green/15 text-ink border border-green/40 text-[10px] font-extrabold">8 strips · 1p</span>
             </div>
-            <textarea id="quickSentencesInput" rows="8"
+            <textarea id="quickSentencesInput" rows="12"
                 placeholder="One sentence per line...&#10;I wake up at seven o'clock.&#10;She walks to school with her friend."
-                class="input-chunky w-full text-xs leading-relaxed resize-none custom-scrollbar"></textarea>
+                class="input-chunky w-full min-h-[240px] text-sm leading-relaxed resize-none custom-scrollbar"></textarea>
         </div>
 
         <div class="space-y-3 pt-2 border-t-2 border-line-muted">
