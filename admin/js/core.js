@@ -428,9 +428,12 @@ function syncAutoRefreshUI() {
 
 function syncHashForView(view) {
     try {
-        const nextHash = view === 'profile' && selectedProfileId
-            ? `#profile/${encodeURIComponent(selectedProfileId)}`
-            : `#${view}`
+        let nextHash = `#${view}`
+        if (view === 'profile' && selectedProfileId) {
+            nextHash = `#profile/${encodeURIComponent(selectedProfileId)}`
+        } else if (view === 'app' && typeof selectedAppId !== 'undefined' && selectedAppId) {
+            nextHash = `#app/${encodeURIComponent(selectedAppId)}`
+        }
         if (window.location.hash !== nextHash) {
             history.replaceState(null, '', nextHash)
         }
@@ -439,13 +442,17 @@ function syncHashForView(view) {
 
 function getInitialRouteFromHash() {
     const raw = String(window.location.hash || '').replace(/^#/, '').trim()
-    if (!raw) return { view: 'dashboard', profileId: null }
+    if (!raw) return { view: 'dashboard', profileId: null, appId: null }
     if (raw.startsWith('profile/')) {
         const pid = decodeURIComponent(raw.slice('profile/'.length))
-        return { view: 'profile', profileId: pid || null }
+        return { view: 'profile', profileId: pid || null, appId: null }
     }
-    const validViews = new Set(['dashboard', 'users', 'profile', 'data-details', 'logs', 'announcements', 'cloud', 'settings'])
-    return { view: validViews.has(raw) ? raw : 'dashboard', profileId: null }
+    if (raw.startsWith('app/')) {
+        const aid = decodeURIComponent(raw.slice('app/'.length))
+        return { view: 'app', profileId: null, appId: aid || null }
+    }
+    const validViews = new Set(['dashboard', 'users', 'profile', 'app', 'data-details', 'logs', 'announcements', 'cloud', 'settings'])
+    return { view: validViews.has(raw) ? raw : 'dashboard', profileId: null, appId: null }
 }
 
 // ── INIT ──
@@ -468,6 +475,11 @@ async function init() {
         if (initialRoute.view === 'profile' && initialRoute.profileId && typeof viewUser === 'function') {
             await loadDashboardSummary()
             await viewUser(initialRoute.profileId)
+            return
+        }
+        if (initialRoute.view === 'app' && initialRoute.appId && typeof viewApp === 'function') {
+            await loadDashboardSummary()
+            await viewApp(initialRoute.appId)
             return
         }
         setView(initialRoute.view, { skipHash: true })
@@ -650,6 +662,11 @@ async function refreshCurrentView() {
         await loadUsersView()
     } else if (currentView === 'profile' && selectedProfileId) {
         await viewUser(selectedProfileId)
+    } else if (currentView === 'app') {
+        if (typeof renderAppCatalogPicker === 'function') renderAppCatalogPicker()
+        if (typeof selectedAppId !== 'undefined' && selectedAppId && typeof viewApp === 'function') {
+            await viewApp(selectedAppId)
+        }
     } else if (currentView === 'data-details' && typeof loadDataDetailsTab === 'function') {
         await loadDataDetailsTab(true)
     } else if (currentView === 'cloud' && typeof renderCloudTable === 'function') {

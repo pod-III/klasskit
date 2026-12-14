@@ -367,7 +367,8 @@ document.addEventListener('keydown', e => {
         '5': 'cloud',
         '6': 'logs',
         '7': 'announcements',
-        '8': 'settings'
+        '8': 'settings',
+        '9': 'app'
     }
     if (viewKeys[e.key] && typeof setView === 'function') {
         setView(viewKeys[e.key])

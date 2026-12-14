@@ -219,6 +219,7 @@ function getAdminChartColors() {
 
 function refreshAdminChartsTheme() {
     if (typeof renderProfileCharts === 'function' && currentView === 'profile') renderProfileCharts()
+    if (typeof renderAppCharts === 'function' && currentView === 'app') renderAppCharts()
     if (currentView !== 'dashboard') {
         _chartsThemeDirty = true
         return
