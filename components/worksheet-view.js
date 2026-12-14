@@ -28,7 +28,7 @@
 
     // Everything else directly inside <main> is interactive "game" chrome.
     Array.prototype.forEach.call(main.children, function (el) {
-        if (el.id === 'worksheet-view' || el.id === 'view-switch' || el.id === 'kk-ws-toolbar') return;
+        if (el.id === 'worksheet-view' || el.id === 'view-switch' || el.id === 'kk-ws-toolbar' || el.id === 'ws-qc-pill') return;
         el.classList.add('game-chrome');
     });
 

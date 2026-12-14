@@ -1065,10 +1065,11 @@ FALL`;
 
     const quickWordEl = document.getElementById('quickWordList');
     const quickSetSizeEl = document.getElementById('quickSetSize');
-    if (prevMode === 'quick' && nextMode === 'custom') {
+    if (shouldPersist && prevMode === 'quick' && nextMode === 'custom') {
       if (quickWordEl) wordListEl.value = quickWordEl.value;
       if (quickSetSizeEl) setSizeEl.value = quickSetSizeEl.value;
       updateCount();
+      autoSaveIfActive();
     } else {
       if (quickWordEl) quickWordEl.value = wordListEl.value;
       if (quickSetSizeEl) quickSetSizeEl.value = setSizeEl.value;
@@ -1108,14 +1109,20 @@ FALL`;
 
   // Local-first startup + background legacy IDB & cloud sync
   (async function init() {
+    let quickLiveTimer = null;
     document.getElementById('quickWordList')?.addEventListener('input', (e) => {
       wordListEl.value = e.target.value;
       updateCount();
       autoSaveIfActive();
+      clearTimeout(quickLiveTimer);
+      quickLiveTimer = setTimeout(() => {
+        if (parseList(wordListEl.value).length > 0) generate();
+      }, 320);
     });
     document.getElementById('quickSetSize')?.addEventListener('change', (e) => {
       setSizeEl.value = e.target.value;
       autoSaveIfActive();
+      if (parseList(wordListEl.value).length > 0) generate();
     });
 
     dmSetsLib = initDominoSetsLibrary();

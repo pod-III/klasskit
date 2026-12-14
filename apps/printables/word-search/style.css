@@ -1497,29 +1497,6 @@ textarea {
     box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
-/* Quick mode: hide advanced sidebar & show Quick Setup Card when editing */
-.game-console.ws-qc-custom #ws-game-settings-btn {
-    display: none !important;
-}
-.game-console.ws-qc-quick #controls {
-    display: none !important;
-}
-.game-console.ws-qc-quick #toggle-sidebar-btn {
-    display: none !important;
-}
-.game-console.ws-qc-quick:not(.ws-quick-editing) #ws-quick-edit-btn,
-.game-console.ws-qc-quick:not(.ws-quick-editing) #ws-dock-edit-quick {
-    display: inline-flex !important;
-}
-.game-console.ws-qc-quick.ws-quick-editing main > #ws-quick-panel {
-    display: flex !important;
-}
-.game-console.ws-qc-quick.ws-quick-editing #worksheet-view #sheet-viewport,
-.game-console.ws-qc-quick.ws-quick-editing #ws-sheet-dock {
-    opacity: 0;
-    pointer-events: none;
-}
-
 /* Position #view-switch at top-right so #ws-qc-pill owns top-center cleanly */
 #view-switch {
     left: auto !important;

@@ -43,9 +43,10 @@ Compact reference for `components/*.js` so you do not need to read full componen
 - Auto-wires `#view-switch[data-app]`, `#worksheet-view`, `#sheet-viewport`, `#sheet-scaled`, and `#print-area`.
 - Exposes `window.__kkWorksheetView.fit()` to re-fit after regenerating worksheet content.
 
-## `components/quick-custom.js` (`window.KlassKitQuickCustom`)
-- Quick / Custom dual mode + live Worksheet Control Dock for worksheet printables. Load after `worksheet-view.js`; auto-mounts on `load` (skipped in `?player`).
-- Opt in with data attributes on `.game-console`: `data-qc-app` (slug), `data-qc-input` (source textarea), `data-qc-build` (build button) — required; optional `data-qc-title`, `-hint`, `-label`, `-placeholder`, `-cta`, `-print`, `-print2`, `-key` (button selectors proxied by the dock).
-- Injects `#ws-qc-pill`, `#ws-quick-panel` (in `<main>`), `#ws-sheet-dock` (in `#worksheet-view`); toggles `.kk-qc-quick/.kk-qc-custom/.kk-quick-editing` on the console. Styles live in `css/klasskit-print.css`. Mode persists in `localStorage['kk_qc_mode_<slug>']` (default `quick`).
-- `mount(el)` → `{ setMode(mode), getMode(), openEditor(), build(), sync(), destroy() }`; `get(slug)`.
+## Quick / Custom Mode Pattern (Per-App, Category-Specific)
+- Quick / Custom is implemented per-app rather than via a shared UI injector, so each app tailors its Quick input and layout to its own mechanic and category:
+  - **Printables WITH Game Mode** (`worksheet-view.js` apps): Owns `#ws-qc-pill`, `#ws-quick-panel` (side-by-side dock or centered setup screen depending on the app), `#ws-sheet-dock`, and Game `Settings` / `Edit Board`.
+  - **Printables WITHOUT Game Mode**: Top-center `#ws-qc-pill` + compact Quick setup tailored to the printable (no `#view-switch` or Game toolbar).
+  - **Games & Tools**: Live stage-first Quick Dock (like `apps/tools/spin-the-wheel`) or compact Quick setup tailored to live play (no print dock).
+- Shared styles for `#ws-qc-pill`, `#ws-sheet-dock`, and `.kk-qp-*` live in `css/klasskit-print.css`.
 - Sidebar convention: `#controls`/`#sidebar` uses `md:w-[380px] lg:w-[400px]` with `.hidden-panel-desktop { margin-left: -380px / -400px }` so it never stretches in Game view.

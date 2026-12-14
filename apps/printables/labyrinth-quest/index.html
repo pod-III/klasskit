@@ -623,12 +623,43 @@
     <div id="toast-container" class="print:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[600] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- MAIN CONSOLE -->
-    <div data-qc-app="labyrinth-quest" data-qc-input="#prompts-input" data-qc-live-key="true" data-qc-build="#generate-btn"
-        data-qc-title="Labyrinth Quest" data-qc-hint="Paste quest prompts (one per line), then build your labyrinth!"
-        data-qc-label="Quest Prompts" data-qc-placeholder="Describe your favorite animal! | 20\nName 3 things in your bag. | 30"
-        data-qc-example="Describe your favorite animal! | 20\nName 3 things in your bag. | 30\nSay 3 past-tense verbs. | 40\nAct out a job for your partner! | 50"
-        data-qc-cta="Build Labyrinth" data-qc-print="#print-btn" data-qc-key="#print-key-btn"
-        class="game-console print:hidden w-full h-full relative flex flex-col md:flex-row overflow-hidden bg-card">
+    <div id="game-console" class="game-console kk-has-qc kk-has-dock print:hidden w-full h-full relative flex flex-col md:flex-row overflow-hidden bg-card">
+
+        <!-- QUICK DOCK (Side-by-side with live labyrinth / worksheet) -->
+        <aside id="ws-quick-panel" class="no-print" aria-label="Quick Setup">
+            <div class="kk-qp-wrap">
+                <div class="kk-qp-head">
+                    <div class="kk-qp-head-row">
+                        <h2 class="kk-qp-title">Labyrinth Quest</h2>
+                        <button type="button" id="ws-quick-collapse-btn" class="kk-qp-collapse-btn" title="Hide Quick Dock">
+                            <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p class="kk-qp-hint">Paste quest prompts (one per line, optional | points), then build your labyrinth!</p>
+                </div>
+                <div class="kk-qp-card">
+                    <div class="kk-qp-bar">
+                        <div class="kk-qp-actions">
+                            <button type="button" id="ws-quick-library-btn" class="kk-qp-action-btn" title="Open Saved Sets Library">
+                                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
+                            </button>
+                            <button type="button" id="ws-quick-example-btn" class="kk-qp-action-btn" title="Load an example set">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="ws-quick-body">
+                        <div class="kk-qp-field kk-qp-field-grow">
+                            <label for="ws-quick-input" class="kk-qp-label">Quest Prompts <span id="ws-quick-count" class="kk-qp-count">0 items</span></label>
+                            <textarea id="ws-quick-input" spellcheck="false" rows="7" class="kk-qp-input custom-scrollbar mt-1.5" placeholder="Describe your favorite animal! | 20&#10;Name 3 things in your bag. | 30"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build (Ctrl+Enter)">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i> <span>Build Labyrinth</span>
+                </button>
+            </div>
+        </aside>
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
@@ -856,6 +887,14 @@ Act out a job and let your partner guess it! | 50</textarea>
                         title="Clear traced path &amp; collected points">
                         <i data-lucide="eraser" class="w-5 h-5"></i>
                     </button>
+                    <button type="button" id="ws-game-settings-btn" title="Open Custom Settings &amp; Control Panel"
+                        class="px-3 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-ink"></i><span class="hidden sm:inline">Settings</span>
+                    </button>
+                    <button type="button" id="ws-inline-edit-btn" aria-pressed="false" title="Edit Directly on Board"
+                        class="px-3 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
+                        <i data-lucide="pen-line" class="w-4 h-4 text-orange-ink"></i><span class="hidden sm:inline">Edit Board</span>
+                    </button>
                 </div>
 
                 <!-- Mode / Stats Pill (top-right of canvas) -->
@@ -926,6 +965,12 @@ Act out a job and let your partner guess it! | 50</textarea>
                 </div>
             </div>
 
+            <!-- QUICK / CUSTOM MODE PILL -->
+            <div id="ws-qc-pill" class="no-print" role="group" aria-label="Quick or Custom mode">
+                <button type="button" id="btn-qc-quick" class="ws-qc-btn" data-qc-mode="quick"><i data-lucide="zap"></i><span>Quick</span></button>
+                <button type="button" id="btn-qc-custom" class="ws-qc-btn" data-qc-mode="custom"><i data-lucide="sliders-horizontal"></i><span>Custom</span></button>
+            </div>
+
             <!-- WORKSHEET / GAME VIEW SWITCH -->
             <div id="view-switch" data-app="labyrinth-quest" role="group" aria-label="Worksheet or Game view">
                 <button type="button" data-view="worksheet" class="vs-btn" aria-pressed="true"><i data-lucide="file-text"></i> Worksheet</button>
@@ -935,6 +980,14 @@ Act out a job and let your partner guess it! | 50</textarea>
             <!-- A4 WORKSHEET PREVIEW (live print layout) -->
             <div id="worksheet-view" class="kk-sheet-screen">
                 <div id="sheet-viewport"><div id="sheet-scaled"></div></div>
+                <div id="ws-sheet-dock" class="no-print" role="toolbar" aria-label="Worksheet controls">
+                    <button type="button" id="ws-dock-edit-quick" class="ws-dock-btn hidden" title="Show Quick Dock"><i data-lucide="zap" class="w-3.5 h-3.5"></i><span>Quick</span></button>
+                    <button type="button" id="ws-dock-custom" class="ws-dock-btn" title="Open Custom settings &amp; control panel"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i><span>Settings</span></button>
+                    <div class="ws-dock-sep"></div>
+                    <button type="button" id="ws-dock-key" class="ws-dock-btn ws-dock-key-btn" aria-pressed="false" title="Toggle Answer Key Preview"><i data-lucide="key-round" class="w-3.5 h-3.5"></i><span>Key</span></button>
+                    <div class="ws-dock-sep"></div>
+                    <button type="button" id="ws-dock-print" class="btn-chunky bg-blue text-on-blue px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Print</span></button>
+                </div>
             </div>
         </main>
     </div>
@@ -1720,6 +1773,7 @@ Act out a job and let your partner guess it! | 50</textarea>
                     el.boardBackground.value = d.boardBackground;
                 }
                 updatePromptBadge();
+                window.__kkSyncQuick?.();
             }
 
             function persistState() {
@@ -2161,26 +2215,203 @@ Tell a 3-sentence past story using "suddenly" | 50`,
         })();
     </script>
     <script src="../../../components/worksheet-view.js"></script>
-    <script src="../../../components/quick-custom.js"></script>
     <script>
         window.addEventListener('load', () => {
+            if (new URLSearchParams(location.search).has('player')) return;
+            const consoleEl = document.getElementById('game-console');
+            const source = document.getElementById('prompts-input');
+            const buildBtn = document.getElementById('generate-btn');
+            const printBtn = document.getElementById('print-btn');
+            const qInput = document.getElementById('ws-quick-input');
+            const qCount = document.getElementById('ws-quick-count');
+            const pill = document.getElementById('ws-qc-pill');
+            const inlineEditBtn = document.getElementById('ws-inline-edit-btn');
+            const dockKeyBtn = document.getElementById('ws-dock-key');
+            const STORAGE_KEY = 'kk_qc_mode_labyrinth-quest';
+            const EXAMPLE_TEXT = 'Describe your favorite animal! | 20\nName 3 things in your bag. | 30\nSay 3 past-tense verbs. | 40\nAct out a job for your partner! | 50';
+            let mode = 'quick';
+            let liveKeyOn = false;
+            let inlineEditOn = false;
+
+            const refit = () => setTimeout(() => window.__kkWorksheetView?.fit?.(), 60);
+            let liveBuildTimer = null;
+            const updateCount = () => {
+                const n = String(qInput.value || '').split(/[\n,]+/).map(s => s.trim()).filter(Boolean).length;
+                qCount.textContent = n + (n === 1 ? ' item' : ' items');
+            };
+            const pushToSource = () => {
+                if (source.value !== qInput.value) {
+                    source.value = qInput.value;
+                    source.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            };
+            const pullFromSource = () => {
+                qInput.value = source.value;
+                updateCount();
+            };
+            window.__kkSyncQuick = pullFromSource;
+            const setCollapsed = (collapsed) => {
+                consoleEl.classList.toggle('kk-quick-collapsed', Boolean(collapsed));
+                refit();
+            };
+            const setMode = (next, persist = true) => {
+                mode = next === 'custom' ? 'custom' : 'quick';
+                consoleEl.classList.toggle('kk-qc-quick', mode === 'quick');
+                consoleEl.classList.toggle('kk-qc-custom', mode === 'custom');
+                pill.querySelectorAll('[data-qc-mode]').forEach((b) => {
+                    const on = b.getAttribute('data-qc-mode') === mode;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                if (mode === 'custom') {
+                    if (persist && qInput.value.trim()) pushToSource();
+                    consoleEl.classList.remove('kk-quick-collapsed');
+                } else {
+                    pullFromSource();
+                    setCollapsed(false);
+                }
+                if (persist) { try { localStorage.setItem(STORAGE_KEY, mode); } catch (_) {} }
+                const dockCustom = document.getElementById('ws-dock-custom');
+                if (dockCustom) {
+                    const isCustom = mode === 'custom';
+                    dockCustom.title = isCustom ? 'Switch to Quick mode' : 'Open Custom settings & control panel';
+                    dockCustom.innerHTML = isCustom
+                        ? '<i data-lucide="zap" class="w-3.5 h-3.5"></i><span>Quick</span>'
+                        : '<i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i><span>Settings</span>';
+                    window.lucide?.createIcons?.({ root: dockCustom });
+                }
+                refit();
+            };
+            const openCustomSettings = () => {
+                setMode('custom', true);
+                document.getElementById('sidebar')?.classList.remove('hidden-panel-mobile', 'hidden-panel-desktop');
+                refit();
+            };
+            const build = () => {
+                pushToSource();
+                if (buildBtn && !buildBtn.disabled) buildBtn.click();
+                refit();
+            };
+            const scheduleLiveBuild = () => {
+                clearTimeout(liveBuildTimer);
+                liveBuildTimer = setTimeout(() => {
+                    if (mode === 'quick' && qInput.value.trim() && buildBtn && !buildBtn.disabled) {
+                        buildBtn.click();
+                        refit();
+                    }
+                }, 380);
+            };
+            const openEditor = () => {
+                setMode('quick', true);
+                setCollapsed(false);
+                pullFromSource();
+                setTimeout(() => qInput.focus(), 40);
+            };
+            const confirmReplace = () => {
+                if (typeof window.showConfirmModal === 'function') {
+                    return window.showConfirmModal({
+                        title: 'Load Example?',
+                        message: 'Loading an example will replace your current items. Continue?',
+                        confirmText: 'Load Example',
+                        cancelText: 'Cancel',
+                        icon: 'alert-triangle',
+                        iconColor: 'pink'
+                    });
+                }
+                return new Promise((resolve) => {
+                    let modal = document.getElementById('kk-qc-confirm-modal');
+                    if (!modal) {
+                        modal = document.createElement('div');
+                        modal.id = 'kk-qc-confirm-modal';
+                        modal.className = 'no-print hidden fixed inset-0 bg-oled/65 backdrop-blur-md z-[550] items-center justify-center p-4';
+                        modal.innerHTML = '<div class="bg-card w-full max-w-sm rounded-[2rem] border-4 border-line shadow-hard animate-pop-in overflow-hidden"><div class="p-6 text-center"><div class="w-16 h-16 rounded-2xl bg-pink/15 flex items-center justify-center border-[3px] border-line mx-auto mb-4"><i data-lucide="alert-triangle" class="w-8 h-8 text-pink-ink"></i></div><h3 class="text-xl font-heading font-bold text-ink mb-2">Load Example?</h3><p class="text-sm text-ink-muted mb-6">Loading an example will replace your current items. Continue?</p><div class="flex gap-3"><button type="button" data-kk-cm="yes" class="flex-1 btn-chunky bg-pink text-on-pink py-3 rounded-2xl font-heading font-bold uppercase tracking-wide">Load Example</button><button type="button" data-kk-cm="no" class="flex-1 btn-chunky bg-surface-muted text-ink py-3 rounded-2xl font-heading font-bold uppercase tracking-wide">Cancel</button></div></div></div>';
+                        document.body.appendChild(modal);
+                        window.lucide?.createIcons({ root: modal });
+                    }
+                    const yesBtn = modal.querySelector('[data-kk-cm="yes"]');
+                    const noBtn = modal.querySelector('[data-kk-cm="no"]');
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                    const done = (val) => {
+                        modal.classList.add('hidden');
+                        modal.classList.remove('flex');
+                        yesBtn.onclick = noBtn.onclick = modal.onclick = null;
+                        resolve(val);
+                    };
+                    yesBtn.onclick = () => done(true);
+                    noBtn.onclick = () => done(false);
+                    modal.onclick = (e) => { if (e.target === modal) done(false); };
+                });
+            };
+
+            pill.addEventListener('click', (e) => {
+                const b = e.target.closest('[data-qc-mode]');
+                if (b) setMode(b.getAttribute('data-qc-mode'));
+            });
+            qInput.addEventListener('input', () => { pushToSource(); updateCount(); scheduleLiveBuild(); });
+            source.addEventListener('input', () => { if (document.activeElement !== qInput) pullFromSource(); });
+            qInput.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); build(); }
+            });
+            document.getElementById('ws-quick-build-btn')?.addEventListener('click', build);
+            document.getElementById('ws-quick-collapse-btn')?.addEventListener('click', () => setCollapsed(true));
+            document.getElementById('ws-quick-edit-btn')?.addEventListener('click', openEditor);
+            document.getElementById('ws-dock-edit-quick')?.addEventListener('click', openEditor);
+            document.getElementById('ws-quick-library-btn')?.addEventListener('click', () => {
+                document.querySelector('#sets-library-slot [data-kk-bar="library"], #sets-library-slot [data-kk-inline-action="library"], #sets-library-slot button')?.click();
+            });
+            document.getElementById('ws-quick-example-btn')?.addEventListener('click', async () => {
+                if (qInput.value.trim() && !(await confirmReplace())) return;
+                qInput.value = EXAMPLE_TEXT;
+                pushToSource();
+                updateCount();
+                build();
+            });
+            document.getElementById('ws-dock-custom')?.addEventListener('click', () => {
+                if (mode === 'custom') setMode('quick', true);
+                else openCustomSettings();
+            });
+            document.getElementById('ws-game-settings-btn')?.addEventListener('click', openCustomSettings);
+            document.getElementById('ws-dock-print')?.addEventListener('click', () => {
+                if (typeof window.__kkPrintWorksheet === 'function') window.__kkPrintWorksheet(liveKeyOn);
+                else if (printBtn?.disabled) window.showToast?.('Build first before printing!', 'warning');
+                else printBtn?.click();
+            });
+            dockKeyBtn?.addEventListener('click', () => {
+                liveKeyOn = !liveKeyOn;
+                dockKeyBtn.classList.toggle('is-active', liveKeyOn);
+                dockKeyBtn.setAttribute('aria-pressed', liveKeyOn ? 'true' : 'false');
+                window.__kkToggleWorksheetKey?.(liveKeyOn);
+                refit();
+            });
+            inlineEditBtn?.addEventListener('click', () => {
+                inlineEditOn = !inlineEditOn;
+                inlineEditBtn.classList.toggle('is-active', inlineEditOn);
+                inlineEditBtn.setAttribute('aria-pressed', inlineEditOn ? 'true' : 'false');
+                consoleEl.classList.toggle('kk-inline-editing', inlineEditOn);
+            });
+
+            if (window.lucide) window.lucide.createIcons();
+            let saved = null;
+            try { saved = localStorage.getItem(STORAGE_KEY); } catch (_) {}
+            setMode(saved === 'custom' ? 'custom' : 'quick', false);
+            setTimeout(() => { if (!qInput.value.trim() && source.value.trim()) pullFromSource(); }, 500);
+
             document.getElementById('prompts-list')?.addEventListener('click', (e) => {
-                if (!window.KlassKitQuickCustom?.isInlineEditing('labyrinth-quest')) return;
+                if (!inlineEditOn) return;
                 const card = e.target.closest('[data-node-id], .prompt-card');
                 if (!card) return;
                 e.stopImmediatePropagation();
                 e.preventDefault();
                 const idx = Math.max(0, (parseInt(card.dataset.nodeId || '1', 10) || 1) - 1);
-                const inp = document.getElementById('prompts-input');
-                if (!inp) return;
-                const lines = inp.value.split('\n');
+                const lines = source.value.split('\n');
                 const cur = lines[idx] || '';
                 const next = window.prompt(`Edit Quest #${idx + 1}:`, cur);
                 if (next === null) return;
                 lines[idx] = next.trim();
-                inp.value = lines.join('\n');
-                inp.dispatchEvent(new Event('input', { bubbles: true }));
-                document.getElementById('generate-btn')?.click();
+                source.value = lines.join('\n');
+                source.dispatchEvent(new Event('input', { bubbles: true }));
+                buildBtn?.click();
             }, true);
         });
     </script>

@@ -275,8 +275,16 @@ const State = {
 
 const Settings = {
     bankMode: 'full',
-    letterCase: 'upper'
+    letterCase: 'upper',
+    gridSize: 10
 };
+
+function parseWsWordsList(raw = els.input?.value || '') {
+    return String(raw)
+        .split(/[,\n]+/)
+        .map(w => w.trim().toUpperCase().replace(/[^A-Z]/g, ''))
+        .filter(w => w.length > 0);
+}
 
 function getCurrentGameSnapshot() {
     return {
@@ -329,7 +337,6 @@ function restoreCurrentGame(game) {
         getCell(r, c)?.classList.add('revealed');
     });
     fitGridToDisplay();
-    setQuickEditing(false);
     preparePrintVersion(WorksheetPreview.asKey);
     broadcastFullState();
     return true;
@@ -346,6 +353,10 @@ function loadLocalPrefs() {
         if (parsed.letterCase && ['upper', 'lower'].includes(parsed.letterCase)) {
             Settings.letterCase = parsed.letterCase;
         }
+        const parsedSize = parseInt(parsed.gridSize, 10);
+        if (Number.isFinite(parsedSize) && parsedSize >= 6 && parsedSize <= 20) {
+            Settings.gridSize = parsedSize;
+        }
     } catch (e) { /* ignore */ }
 }
 
@@ -360,6 +371,11 @@ function applyPrefsToControls() {
     document.querySelectorAll('input[name="ws-letter-case"]').forEach((r) => {
         r.checked = r.value === Settings.letterCase;
     });
+    const sizeVal = parseInt(Settings.gridSize, 10);
+    if (Number.isFinite(sizeVal) && sizeVal >= 6 && sizeVal <= 20) {
+        if (els.sizeSlider) els.sizeSlider.value = String(sizeVal);
+        if (els.sizeDisplay) els.sizeDisplay.innerText = `${sizeVal}x${sizeVal}`;
+    }
 }
 
 function formatWordDisplay(word, mode, letterCase) {
@@ -539,8 +555,9 @@ function applyWsWorkspaceData(data, ctx = {}) {
         wordImages = normalizeWordImagesMap(src.wordImages);
         if (typeof renderWordImagesPanel === 'function') renderWordImagesPanel();
         const sizeVal = parseInt(src.size, 10);
-        if (Number.isFinite(sizeVal) && sizeVal >= 6 && sizeVal <= 20 && els.sizeSlider) {
-            els.sizeSlider.value = String(sizeVal);
+        if (Number.isFinite(sizeVal) && sizeVal >= 6 && sizeVal <= 20) {
+            Settings.gridSize = sizeVal;
+            if (els.sizeSlider) els.sizeSlider.value = String(sizeVal);
             if (els.sizeDisplay) els.sizeDisplay.innerText = `${sizeVal}x${sizeVal}`;
         }
         if (src.allowBackwards !== undefined) {
@@ -575,6 +592,12 @@ function applyWsWorkspaceData(data, ctx = {}) {
         if (src.currentGame && Array.isArray(src.currentGame.grid) && src.currentGame.grid.length > 0) {
             restoreCurrentGame(src.currentGame);
         }
+        const qInput = document.getElementById('ws-quick-input');
+        if (qInput && els.input) {
+            qInput.value = els.input.value;
+            if (typeof updateQuickWordCount === 'function') updateQuickWordCount();
+        }
+        if (typeof syncQuickControlsUI === 'function') syncQuickControlsUI();
     } finally {
         wsInitializing = prevInit;
     }
@@ -1018,7 +1041,7 @@ function clearCurrentGame() {
 }
 
 // --- GAME LOGIC ---
-async function initGame(size, words) {
+async function initGame(size, words, { silent = false } = {}) {
     GRID_SIZE = size;
     State.grid = Array(size).fill(null).map(() => Array(size).fill(''));
     State.solutions.clear();
@@ -1057,11 +1080,12 @@ async function initGame(size, words) {
     renderWordBank(placed);
     updateHUD();
     fitGridToDisplay();
-    setQuickEditing(false);
     preparePrintVersion(WorksheetPreview.asKey);
-    Sound.success();
-    if (typeof confetti === 'function') {
-        confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+    if (!silent) {
+        Sound.success();
+        if (typeof confetti === 'function') {
+            confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+        }
     }
     broadcastFullState();
 }
@@ -1438,8 +1462,12 @@ window.onload = async () => {
 
     if (els.sizeSlider) {
         els.sizeSlider.oninput = (e) => {
-            if (els.sizeDisplay) els.sizeDisplay.innerText = `${e.target.value}x${e.target.value}`;
+            const val = parseInt(e.target.value, 10) || 10;
+            Settings.gridSize = val;
+            if (els.sizeDisplay) els.sizeDisplay.innerText = `${val}x${val}`;
+            saveLocalPrefs();
             markWsDirty();
+            syncQuickControlsUI();
         };
     }
 
@@ -1478,10 +1506,7 @@ window.onload = async () => {
 
     if (els.generateBtn) {
         els.generateBtn.onclick = async () => {
-            const words = (els.input?.value || '')
-                .split(/[,\n]+/)
-                .map(w => w.trim().toUpperCase().replace(/[^A-Z]/g, ''))
-                .filter(w => w.length > 0);
+            const words = parseWsWordsList();
             if (words.length < 1) return showToast('Enter some words!', 'error');
 
             currentSavedPuzzleId = null;
@@ -2207,36 +2232,43 @@ function renderCustomPrintWords({ baseTitle, wordsList }) {
 // ============================================================================
 const WS_QC_MODE_KEY = 'kk_ws_qc_mode';
 let currentUiMode = 'quick';
+let wsLiveBuildTimer = null;
 const WorksheetPreview = {
     layout: 'combined', // 'combined' | 'separate'
     asKey: false
 };
 
-function setQuickEditing(isEditing) {
+function setQuickCollapsed(collapsed) {
     const consoleEl = document.getElementById('game-console');
     if (!consoleEl) return;
-    consoleEl.classList.toggle('ws-quick-editing', Boolean(isEditing));
-    if (!isEditing) {
-        setTimeout(() => {
-            window.__kkWorksheetView?.fit?.();
-            fitGridToDisplay();
-        }, 60);
-    }
+    consoleEl.classList.toggle('kk-quick-collapsed', Boolean(collapsed));
+    setTimeout(() => {
+        window.__kkWorksheetView?.fit?.();
+        fitGridToDisplay();
+    }, 60);
+}
+
+function scheduleWsQuickLiveBuild() {
+    clearTimeout(wsLiveBuildTimer);
+    wsLiveBuildTimer = setTimeout(() => {
+        if (currentUiMode !== 'quick') return;
+        const words = parseWsWordsList();
+        if (words.length >= 1) {
+            initGame(parseInt(els.sizeSlider?.value || Settings.gridSize || '10', 10) || 10, words, { silent: true });
+        }
+    }, 380);
 }
 
 function updateQuickWordCount() {
     const qInput = document.getElementById('ws-quick-input');
     const qBadge = document.getElementById('ws-quick-count');
     if (!qInput || !qBadge) return;
-    const count = qInput.value
-        .split(/[,\n]+/)
-        .map(w => w.trim().replace(/[^A-Za-z]/g, ''))
-        .filter(Boolean).length;
+    const count = parseWsWordsList(qInput.value).length;
     qBadge.textContent = `${count} ${count === 1 ? 'word' : 'words'}`;
 }
 
 function syncQuickControlsUI() {
-    const sizeVal = parseInt(els.sizeSlider?.value || '10', 10);
+    const sizeVal = parseInt(els.sizeSlider?.value || Settings.gridSize || '10', 10);
     document.querySelectorAll('.ws-quick-size-btn').forEach((btn) => {
         btn.classList.toggle('active', parseInt(btn.dataset.quickSize, 10) === sizeVal);
     });
@@ -2250,11 +2282,18 @@ function syncQuickControlsUI() {
 }
 
 window.setQuickSize = function (size) {
-    if (els.sizeSlider) els.sizeSlider.value = String(size);
-    if (els.sizeDisplay) els.sizeDisplay.innerText = `${size}x${size}`;
+    const parsed = parseInt(size, 10) || 10;
+    Settings.gridSize = parsed;
+    if (els.sizeSlider) els.sizeSlider.value = String(parsed);
+    if (els.sizeDisplay) els.sizeDisplay.innerText = `${parsed}x${parsed}`;
+    saveLocalPrefs();
     markWsDirty();
     syncQuickControlsUI();
     Sound.click();
+    const words = parseWsWordsList();
+    if (words.length >= 1) {
+        initGame(parsed, words, { silent: true });
+    }
 };
 
 window.setQuickCase = function (letterCase) {
@@ -2275,13 +2314,9 @@ window.setQuickCase = function (letterCase) {
 };
 
 window.openQuickEditor = function () {
+    window.setUiMode('quick', true);
+    setQuickCollapsed(false);
     const qInput = document.getElementById('ws-quick-input');
-    if (qInput && els.input) {
-        qInput.value = els.input.value;
-        updateQuickWordCount();
-    }
-    syncQuickControlsUI();
-    setQuickEditing(true);
     setTimeout(() => qInput?.focus(), 40);
     Sound.click();
 };
@@ -2290,6 +2325,8 @@ window.setUiMode = function (mode, persist = true) {
     currentUiMode = mode === 'custom' ? 'custom' : 'quick';
     const consoleEl = document.getElementById('game-console');
     if (consoleEl) {
+        consoleEl.classList.toggle('kk-qc-quick', currentUiMode === 'quick');
+        consoleEl.classList.toggle('kk-qc-custom', currentUiMode === 'custom');
         consoleEl.classList.toggle('ws-qc-quick', currentUiMode === 'quick');
         consoleEl.classList.toggle('ws-qc-custom', currentUiMode === 'custom');
     }
@@ -2298,23 +2335,33 @@ window.setUiMode = function (mode, persist = true) {
 
     const qInput = document.getElementById('ws-quick-input');
     if (currentUiMode === 'custom') {
-        if (qInput && els.input && qInput.value.trim() && qInput.value !== els.input.value) {
+        if (persist && qInput && els.input && qInput.value.trim() && qInput.value !== els.input.value) {
             els.input.value = qInput.value;
             updateWordCountBadge();
             renderWordImagesPanel();
+            markWsDirty();
         }
-        setQuickEditing(false);
+        consoleEl?.classList.remove('kk-quick-collapsed');
     } else {
         if (qInput && els.input) {
             qInput.value = els.input.value;
             updateQuickWordCount();
         }
         syncQuickControlsUI();
-        setQuickEditing(true);
+        setQuickCollapsed(false);
     }
 
     if (persist) {
         try { localStorage.setItem(WS_QC_MODE_KEY, currentUiMode); } catch (e) { /* ignore */ }
+    }
+    const dockCustom = document.getElementById('ws-dock-custom');
+    if (dockCustom) {
+        const isCustom = currentUiMode === 'custom';
+        dockCustom.title = isCustom ? 'Switch to Quick mode' : 'Open Custom settings & control panel';
+        dockCustom.innerHTML = isCustom
+            ? '<i data-lucide="zap" class="w-3.5 h-3.5"></i><span>Quick</span>'
+            : '<i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i><span>Settings</span>';
+        window.lucide?.createIcons?.({ root: dockCustom });
     }
     setTimeout(() => {
         fitGridToDisplay();
@@ -2329,6 +2376,11 @@ window.openCustomSettings = function () {
         fitGridToDisplay();
         window.__kkWorksheetView?.fit?.();
     }, 80);
+};
+
+window.toggleDockQuickCustom = function () {
+    if (currentUiMode === 'custom') window.setUiMode('quick', true);
+    else window.openCustomSettings();
 };
 
 window.openQuickSetsLibrary = function () {
@@ -2401,6 +2453,10 @@ window.loadQuickExample = async function () {
     renderWordImagesPanel();
     markWsDirty();
     Sound.click();
+    const words = parseWsWordsList(exampleWords);
+    if (words.length >= 1) {
+        initGame(parseInt(els.sizeSlider?.value || Settings.gridSize || '10', 10) || 10, words, { silent: true });
+    }
 };
 
 let wsInlineEditMode = false;
@@ -2465,7 +2521,16 @@ function initQuickCustomAndWorksheetDock() {
             markWsDirty();
         }
         updateQuickWordCount();
+        scheduleWsQuickLiveBuild();
     });
+    qInput?.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('ws-quick-build-btn')?.click();
+        }
+    });
+
+    document.getElementById('ws-quick-collapse-btn')?.addEventListener('click', () => setQuickCollapsed(true));
 
     els.input?.addEventListener('input', () => {
         if (qInput) {
@@ -2487,6 +2552,10 @@ function initQuickCustomAndWorksheetDock() {
             renderWordImagesPanel();
             markWsDirty();
             Sound.click();
+            const parsedWords = parseWsWordsList(words);
+            if (parsedWords.length >= 1) {
+                initGame(parseInt(els.sizeSlider?.value || Settings.gridSize || '10', 10) || 10, parsedWords, { silent: true });
+            }
         });
     });
 

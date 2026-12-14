@@ -39,12 +39,56 @@
     <!-- MAIN CONSOLE -->
     <div id="game-console" class="game-console kk-has-qc kk-has-dock w-full h-full relative flex-col md:flex-row">
 
-        <!-- TOP-CENTER QUICK / CUSTOM MODE PILL -->
-        <div id="ws-qc-pill" class="no-print">
-            <button type="button" id="btn-qc-quick" onclick="setUiMode('quick')" class="ws-qc-btn">Quick</button>
-            <button type="button" id="btn-qc-custom" onclick="setUiMode('custom')" class="ws-qc-btn">Custom</button>
-        </div>
-        
+        <!-- QUICK DOCK (Side-by-side with live puzzle / worksheet) -->
+        <aside id="ws-quick-panel" class="no-print" aria-label="Quick Setup">
+            <div class="kk-qp-wrap">
+                <div class="kk-qp-head">
+                    <div class="kk-qp-head-row">
+                        <h2 class="kk-qp-title">Crossword</h2>
+                        <button type="button" id="ws-quick-collapse-btn" class="kk-qp-collapse-btn" title="Hide Quick Dock">
+                            <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p class="kk-qp-hint">Enter words and clues (one per line) and build!</p>
+                </div>
+                <div class="kk-qp-card">
+                    <div class="kk-qp-bar">
+                        <div class="kk-qp-tabs" role="tablist" aria-label="Input view">
+                            <button type="button" id="cw-qtab-text" onclick="setCwQuickTab('text')" class="kk-qp-tab active">Text</button>
+                            <button type="button" id="cw-qtab-table" onclick="setCwQuickTab('table')" class="kk-qp-tab">2-Col Table</button>
+                        </div>
+                        <div class="kk-qp-actions">
+                            <button type="button" id="ws-quick-library-btn" onclick="openQuickSetsLibrary()" class="kk-qp-action-btn" title="Open Saved Sets Library">
+                                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
+                            </button>
+                            <button type="button" id="ws-quick-example-btn" onclick="loadQuickExample()" class="kk-qp-action-btn" title="Load an example crossword">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="ws-quick-body">
+                        <label for="ws-quick-input" class="kk-qp-label shrink-0">Words &amp; Clues <span id="ws-quick-count" class="kk-qp-count">0 words</span></label>
+                        <textarea id="ws-quick-input" spellcheck="false" rows="7" class="kk-qp-input custom-scrollbar mt-1.5" placeholder="APPLE : A red or green fruit&#10;BANANA : A long yellow fruit&#10;CHERRY : Small red fruit"></textarea>
+                        <div id="cw-quick-table-wrap" class="hidden gap-2 mt-1.5">
+                            <div class="shrink-0 grid grid-cols-[1fr_1.4fr_auto] gap-2 px-1 text-[10px] font-extrabold uppercase tracking-widest text-ink-muted">
+                                <span>Word</span>
+                                <span>Clue</span>
+                                <span class="w-7"></span>
+                            </div>
+                            <div id="cw-quick-rows" class="kk-qp-table-wrap custom-scrollbar"></div>
+                            <button type="button" id="cw-quick-add-row" onclick="addCwQuickRow()"
+                                class="shrink-0 w-full py-2 rounded-xl border-2 border-dashed border-line hover:border-blue text-xs font-heading font-bold uppercase tracking-wider text-ink-muted hover:text-blue flex items-center justify-center gap-1.5 transition-colors">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Row
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build (Ctrl+Enter)">
+                    <i data-lucide="layout-grid" class="w-5 h-5"></i> <span>Build Puzzle</span>
+                </button>
+            </div>
+        </aside>
+
         <!-- SIDEBAR: CONTROLS (Setup) -->
         <aside id="controls" class="w-full md:w-[380px] lg:w-[400px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
 
@@ -294,58 +338,10 @@
             </div>
 
         
-        <!-- QUICK MODE PANEL (Punch in & go) -->
-        <div id="ws-quick-panel" class="no-print hidden absolute inset-0 z-20 flex flex-col items-center justify-center p-4 pt-16 md:p-8 md:pt-16 overflow-y-auto bg-canvas/85 backdrop-blur-sm">
-            <div class="w-full max-w-2xl flex flex-col gap-4">
-                <div class="text-center">
-                    <h2 class="font-heading text-3xl md:text-4xl font-bold text-ink tracking-wide">CROSS<span class="text-blue">WORD</span></h2>
-                    <p class="text-ink-muted text-sm font-bold mt-1">Enter words and clues (one per line) and build!</p>
-                </div>
-
-                <div class="bg-card border-2 border-line rounded-3xl p-5 md:p-6 shadow-hard space-y-3">
-                    <div class="kk-qp-bar">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <div class="kk-qp-tabs" role="tablist" aria-label="Input view">
-                                <button type="button" id="cw-qtab-text" onclick="setCwQuickTab('text')" class="kk-qp-tab active">Text</button>
-                                <button type="button" id="cw-qtab-table" onclick="setCwQuickTab('table')" class="kk-qp-tab">2-Col Table</button>
-                            </div>
-                            <span id="ws-quick-count" class="px-2 py-0.5 rounded-full bg-blue/15 text-blue text-[11px] font-extrabold">0 words</span>
-                        </div>
-                        <div class="kk-qp-actions">
-                            <button type="button" id="ws-quick-library-btn" onclick="openQuickSetsLibrary()" class="kk-qp-action-btn" title="Open Saved Sets Library">
-                                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue"></i>
-                                <span>Sets Library</span>
-                            </button>
-                            <button type="button" id="ws-quick-example-btn" onclick="loadQuickExample()" class="kk-qp-action-btn" title="Load an example crossword">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange"></i>
-                                <span>Example</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <textarea id="ws-quick-input" spellcheck="false" rows="6"
-                        class="w-full p-4 bg-surface-muted/60 text-ink font-mono text-sm md:text-base border-2 border-line rounded-2xl focus:border-blue focus:ring-2 focus:ring-blue/30 outline-none resize-none custom-scrollbar transition-colors"
-                        placeholder="APPLE : A red or green fruit&#10;BANANA : A long yellow fruit&#10;CHERRY : Small red fruit"></textarea>
-
-                    <div id="cw-quick-table-wrap" class="hidden space-y-2">
-                        <div class="grid grid-cols-[1fr_1.4fr_auto] gap-2 px-1 text-[10px] font-extrabold uppercase tracking-widest text-ink-muted">
-                            <span>Word</span>
-                            <span>Clue</span>
-                            <span class="w-7"></span>
-                        </div>
-                        <div id="cw-quick-rows" class="kk-qp-table-wrap custom-scrollbar"></div>
-                        <button type="button" id="cw-quick-add-row" onclick="addCwQuickRow()"
-                            class="w-full py-2 rounded-xl border-2 border-dashed border-line hover:border-blue text-xs font-heading font-bold uppercase tracking-wider text-ink-muted hover:text-blue flex items-center justify-center gap-1.5 transition-colors">
-                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Row
-                        </button>
-                    </div>
-                </div>
-
-                <button type="button" id="ws-quick-build-btn"
-                    class="btn-chunky bg-green text-on-green py-4 px-12 rounded-2xl text-xl font-black tracking-wider shadow-hard self-center flex items-center gap-2.5">
-                    <i data-lucide="layout-grid" class="w-5 h-5"></i> BUILD PUZZLE
-                </button>
-            </div>
+        <!-- TOP-CENTER QUICK / CUSTOM MODE PILL -->
+        <div id="ws-qc-pill" class="no-print" role="group" aria-label="Quick or Custom mode">
+            <button type="button" id="btn-qc-quick" onclick="setUiMode('quick')" class="ws-qc-btn"><i data-lucide="zap"></i><span>Quick</span></button>
+            <button type="button" id="btn-qc-custom" onclick="setUiMode('custom')" class="ws-qc-btn"><i data-lucide="sliders-horizontal"></i><span>Custom</span></button>
         </div>
 
         <!-- WORKSHEET / GAME VIEW SWITCH -->
@@ -360,11 +356,11 @@
 
             <!-- LIVE WORKSHEET CONTROL DOCK -->
             <div id="ws-sheet-dock" class="no-print" role="toolbar" aria-label="Worksheet layout and print controls">
-                <button type="button" id="ws-dock-edit-quick" onclick="openQuickEditor()" class="ws-dock-btn hidden" title="Edit Quick Word List">
-                    <i data-lucide="pencil" class="w-3.5 h-3.5 text-blue"></i>
-                    <span>Edit</span>
+                <button type="button" id="ws-dock-edit-quick" onclick="openQuickEditor()" class="ws-dock-btn hidden" title="Show Quick Dock">
+                    <i data-lucide="zap" class="w-3.5 h-3.5 text-blue"></i>
+                    <span>Quick</span>
                 </button>
-                <button type="button" id="ws-dock-custom" onclick="openCustomSettings()" class="ws-dock-btn" title="Open Custom settings &amp; control panel">
+                <button type="button" id="ws-dock-custom" onclick="toggleDockQuickCustom()" class="ws-dock-btn" title="Open Custom settings &amp; control panel">
                     <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
                     <span>Settings</span>
                 </button>

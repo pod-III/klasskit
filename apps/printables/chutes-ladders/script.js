@@ -2078,6 +2078,10 @@
         if (Array.isArray(data.playerNames)) state.savedPlayerNames = data.playerNames.slice();
         if (data.activeSetId !== undefined) state.activeSetId = data.activeSetId;
         updateRulesUI();
+        const qInput = document.getElementById('ws-quick-input');
+        const pInput = document.getElementById('prompt-input');
+        if (qInput && pInput) qInput.value = pInput.value;
+        updatePromptCountPill();
     }
 
     function persistState() {
@@ -2181,7 +2185,9 @@
     function updatePromptCountPill() {
         const parsed = parsePromptsInput();
         const pill = document.getElementById('prompt-count-pill');
-        pill.textContent = parsed.length === 0 ? 'Classic (blank)' : `${parsed.length} prompt${parsed.length === 1 ? '' : 's'}`;
+        if (pill) pill.textContent = parsed.length === 0 ? 'Classic (blank)' : `${parsed.length} prompt${parsed.length === 1 ? '' : 's'}`;
+        const qCount = document.getElementById('ws-quick-count');
+        if (qCount) qCount.textContent = `${parsed.length} item${parsed.length === 1 ? '' : 's'}`;
     }
 
     function buildBoard({ keepLinks = false, preserveBonus = false, skipPersist = false } = {}) {
@@ -2531,18 +2537,17 @@
     let clUiMode = 'quick';
     let clPreviewAsKey = false;
 
-    function setClQuickEditing(isEditing) {
+    function setClQuickCollapsed(collapsed) {
         const consoleEl = document.getElementById('main-console');
         if (!consoleEl) return;
-        consoleEl.classList.toggle('kk-quick-editing', Boolean(isEditing));
-        if (!isEditing) setTimeout(() => window.__kkWorksheetView?.fit?.(), 60);
+        consoleEl.classList.toggle('kk-quick-collapsed', Boolean(collapsed));
+        setTimeout(() => window.__kkWorksheetView?.fit?.(), 60);
     }
 
     window.openQuickEditor = function () {
+        window.setUiMode('quick', true);
+        setClQuickCollapsed(false);
         const qInput = document.getElementById('ws-quick-input');
-        const pInput = document.getElementById('prompt-input');
-        if (qInput && pInput) qInput.value = pInput.value;
-        setClQuickEditing(true);
         setTimeout(() => qInput?.focus(), 40);
     };
 
@@ -2559,17 +2564,27 @@
         const qInput = document.getElementById('ws-quick-input');
         const pInput = document.getElementById('prompt-input');
         if (clUiMode === 'custom') {
-            if (qInput && pInput && qInput.value.trim() && qInput.value !== pInput.value) {
+            if (persist && qInput && pInput && qInput.value.trim() && qInput.value !== pInput.value) {
                 pInput.value = qInput.value;
                 pInput.dispatchEvent(new Event('input'));
             }
-            setClQuickEditing(false);
+            consoleEl?.classList.remove('kk-quick-collapsed');
         } else {
             if (qInput && pInput) qInput.value = pInput.value;
-            setClQuickEditing(true);
+            updatePromptCountPill();
+            setClQuickCollapsed(false);
         }
         if (persist) {
             try { localStorage.setItem(CL_QC_MODE_KEY, clUiMode); } catch (e) { /* ignore */ }
+        }
+        const dockCustom = document.getElementById('ws-dock-custom');
+        if (dockCustom) {
+            const isCustom = clUiMode === 'custom';
+            dockCustom.title = isCustom ? 'Switch to Quick mode' : 'Open Custom settings & control panel';
+            dockCustom.innerHTML = isCustom
+                ? '<i data-lucide="zap" class="w-3.5 h-3.5"></i><span>Quick</span>'
+                : '<i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i><span>Settings</span>';
+            window.lucide?.createIcons?.({ root: dockCustom });
         }
         setTimeout(() => window.__kkWorksheetView?.fit?.(), 60);
     };
@@ -2578,6 +2593,11 @@
         window.setUiMode('custom', true);
         document.getElementById('sidebar')?.classList.remove('hidden-panel-mobile', 'hidden-panel-desktop');
         setTimeout(() => window.__kkWorksheetView?.fit?.(), 80);
+    };
+
+    window.toggleDockQuickCustom = function () {
+        if (clUiMode === 'custom') window.setUiMode('quick', true);
+        else window.openCustomSettings();
     };
 
     window.openQuickSetsLibrary = function () {
@@ -2717,6 +2737,13 @@
                 pInput.dispatchEvent(new Event('input'));
             }
         });
+        qInput?.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                document.getElementById('ws-quick-build-btn')?.click();
+            }
+        });
+        document.getElementById('ws-quick-collapse-btn')?.addEventListener('click', () => setClQuickCollapsed(true));
         document.getElementById('ws-quick-build-btn')?.addEventListener('click', () => {
             if (qInput && pInput) {
                 pInput.value = qInput.value;
@@ -2724,7 +2751,7 @@
             }
             buildBoard({ keepLinks: false, preserveBonus: false });
             preparePrint(clPreviewAsKey);
-            setClQuickEditing(false);
+            setTimeout(() => window.__kkWorksheetView?.fit?.(), 60);
         });
         document.getElementById('ws-dock-portrait')?.classList.toggle('is-active', state.orient === 'portrait');
         document.getElementById('ws-dock-landscape')?.classList.toggle('is-active', state.orient === 'landscape');
@@ -2975,7 +3002,11 @@
             preparePrint(false);
         });
         document.getElementById('prompt-input').addEventListener('input', () => {
+            const qEl = document.getElementById('ws-quick-input');
+            const pEl = document.getElementById('prompt-input');
+            if (qEl && pEl && document.activeElement !== qEl) qEl.value = pEl.value;
             updatePromptCountPill();
+            persistState();
             clearTimeout(liveInputTimer);
             liveInputTimer = setTimeout(() => {
                 buildBoard({ keepLinks: true, preserveBonus: true });

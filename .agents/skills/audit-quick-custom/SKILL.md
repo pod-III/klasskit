@@ -20,9 +20,12 @@ Inspect only the target app's `index.html`, `style.css`, and mode-switching/stat
 - **Mode Pill & Semantic 10-Theme Tokens:**
   - Top-center `Quick` | `Custom` toggle pill is visible in both modes.
   - Uses current semantic tokens (`bg-canvas`, `bg-card`, `bg-surface-muted`, `text-ink`, `text-ink-muted`, `border-line`, `shadow-hard*`, `.btn-chunky`, `--on-*` / `--*-ink`) — zero hardcoded `bg-slate-*`, `text-white`, `dark:bg-slate-*`, or raw hex chrome.
-- **Quick Mode Ergonomics (Desktop / Projector / TV):**
+- **Category-Specific Quick Mode Ergonomics (Desktop / Projector / TV):**
   - Advanced sidebars/panels collapse or hide cleanly in `Quick` mode.
-  - Compact "punch in & go" flow: one forgiving input, minimal controls (≤2), and one prominent CTA fitting `1366×768` without awkward scrolling, with high-contrast projector/TV readability.
+  - **Printables WITH Game Mode:** App-owned Quick UI tailored to its input model (e.g., table, dual list, or side-by-side Quick Dock / centered setup), paired with `#view-switch`, `#ws-sheet-dock`, and Game `Edit Board` / `Settings`.
+  - **Printables WITHOUT Game Mode:** Compact Quick setup tailored to the printable + live preview; no `#view-switch` or Game toolbar.
+  - **Games & Tools:** Live stage-first Quick Dock (like `apps/tools/spin-the-wheel`) or compact Quick setup tailored to live play; no print/worksheet dock.
+  - Fits `1366×768` without awkward scrolling, with high-contrast projector/TV readability.
 - **State Handoff:**
   - Switching `Quick` → `Custom` transfers/syncs the user's entered items or configuration into `Custom` mode (no lost input).
 

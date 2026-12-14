@@ -611,6 +611,10 @@
 }
 
 /* Quick-mode visibility rules when .kk-qc-quick + .kk-quick-editing are on the console */
+.kk-qc-custom #ws-quick-edit-btn,
+.kk-qc-custom #ws-dock-edit-quick {
+    display: none !important;
+}
 .kk-qc-quick #controls,
 .kk-qc-quick #sidebar,
 .kk-qc-quick #toggle-sidebar-btn {
@@ -618,6 +622,14 @@
 }
 .kk-qc-quick:not(.kk-quick-editing) #ws-quick-edit-btn,
 .kk-qc-quick:not(.kk-quick-editing) #ws-dock-edit-quick {
+    display: inline-flex !important;
+}
+.kk-qc-quick:has(> #ws-quick-panel):not(.kk-quick-collapsed) #ws-quick-edit-btn,
+.kk-qc-quick:has(> #ws-quick-panel):not(.kk-quick-collapsed) #ws-dock-edit-quick {
+    display: none !important;
+}
+.kk-qc-quick.kk-quick-collapsed #ws-quick-edit-btn,
+.kk-qc-quick.kk-quick-collapsed #ws-dock-edit-quick {
     display: inline-flex !important;
 }
 .kk-qc-quick.kk-quick-editing main > #ws-quick-panel {
@@ -632,10 +644,41 @@
     padding: 4.5rem 1rem 5.25rem;
 }
 
-/* Quick panel injected by components/quick-custom.js (apps with inline
-   Tailwind panels keep their own utility classes; these are equivalent). */
+/* Quick panel: side-by-side dock (.game-console > #ws-quick-panel)
+   and centered setup overlay (main > #ws-quick-panel). */
 #ws-quick-panel {
     display: none;
+}
+.game-console > #ws-quick-panel {
+    width: 100%;
+    max-height: 46vh;
+    flex-direction: column;
+    flex-shrink: 0;
+    padding: 0.85rem 1rem;
+    overflow-y: auto;
+    background: var(--surface-card);
+    border-bottom: 4px solid var(--border-primary);
+    z-index: 30;
+}
+.kk-qc-quick:not(.kk-quick-collapsed) > #ws-quick-panel {
+    display: flex;
+}
+@media (min-width: 768px) {
+    .game-console > #ws-quick-panel {
+        width: 22.5rem;
+        height: 100%;
+        max-height: none;
+        padding: 1rem;
+        border-bottom: 0;
+        border-right: 4px solid var(--border-primary);
+    }
+}
+@media (min-width: 1024px) {
+    .game-console > #ws-quick-panel {
+        width: 24.5rem;
+    }
+}
+main > #ws-quick-panel {
     position: absolute;
     inset: 0;
     z-index: 20;
@@ -649,7 +692,36 @@
     -webkit-backdrop-filter: blur(4px);
 }
 .kk-qp-wrap { width: 100%; max-width: 42rem; display: flex; flex-direction: column; gap: 1rem; }
+.game-console > #ws-quick-panel .kk-qp-wrap {
+    max-width: none;
+    height: 100%;
+    gap: 0.75rem;
+}
 .kk-qp-head { text-align: center; }
+.game-console > #ws-quick-panel .kk-qp-head { text-align: left; flex-shrink: 0; }
+.kk-qp-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.kk-qp-collapse-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.65rem;
+    border: 2px solid var(--border-primary);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 2px 2px 0 var(--shadow-color);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.kk-qp-collapse-btn:hover { transform: translateY(-1px); box-shadow: 3px 3px 0 var(--shadow-color); }
+.kk-qp-collapse-btn:active { transform: translate(1px, 1px); box-shadow: none; }
 .kk-qp-title {
     font-family: 'Fredoka', sans-serif;
     font-weight: 700;
@@ -659,7 +731,11 @@
     color: var(--text-primary);
     line-height: 1.1;
 }
+.game-console > #ws-quick-panel .kk-qp-title {
+    font-size: 1.35rem;
+}
 .kk-qp-hint { margin-top: 0.25rem; font-size: 0.875rem; font-weight: 700; color: var(--text-secondary); }
+.game-console > #ws-quick-panel .kk-qp-hint { font-size: 0.78rem; }
 .kk-qp-card {
     background: var(--surface-card);
     border: 3px solid var(--border-primary);
@@ -669,6 +745,34 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+}
+.game-console > #ws-quick-panel .kk-qp-card {
+    flex: 1 1 0%;
+    min-height: 0;
+    padding: 0.9rem;
+    border-radius: 1.25rem;
+    box-shadow: 4px 4px 0 var(--shadow-color);
+    gap: 0.65rem;
+}
+.game-console > #ws-quick-panel #ws-quick-body {
+    flex: 1 1 0%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+.kk-qp-field {
+    display: flex;
+    flex-direction: column;
+}
+.kk-qp-field-grow {
+    flex: 1 1 0%;
+    min-height: 0;
+}
+.game-console > #ws-quick-panel .kk-qp-input {
+    flex: 1 1 0%;
+    min-height: 7.5rem;
+    padding: 0.85rem;
+    font-size: 0.9rem;
 }
 .kk-qp-label {
     display: flex;
@@ -720,9 +824,16 @@
     background: var(--color-green);
     color: var(--on-green);
 }
+.game-console > #ws-quick-panel .kk-qp-cta {
+    width: 100%;
+    justify-content: center;
+    padding: 0.8rem 1.25rem;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
 @media (max-height: 700px) {
-    .kk-qp-input { min-height: 0; height: 8.5rem; }
-    .kk-qp-cta { padding: 0.75rem 2.25rem; font-size: 1.05rem; }
+    main > #ws-quick-panel .kk-qp-input { min-height: 0; height: 8.5rem; }
+    main > #ws-quick-panel .kk-qp-cta { padding: 0.75rem 2.25rem; font-size: 1.05rem; }
 }
 
 .kk-qp-bar {
@@ -793,8 +904,25 @@
     grid-template-columns: 1fr;
     gap: 0.75rem;
 }
+.game-console > #ws-quick-panel .kk-qp-dual {
+    flex: 1 1 0%;
+    min-height: 0;
+    grid-template-rows: 1fr 1fr;
+}
+.game-console > #ws-quick-panel .kk-qp-dual > div {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+.game-console > #ws-quick-panel .kk-qp-dual .kk-qp-input {
+    min-height: 5.5rem;
+}
 @media (min-width: 640px) {
-    .kk-qp-dual { grid-template-columns: 1fr 1fr; }
+    main > #ws-quick-panel .kk-qp-dual { grid-template-columns: 1fr 1fr; }
+}
+
+.kk-qp-controls {
+    flex-shrink: 0;
 }
 
 .kk-qp-table-wrap {
@@ -804,6 +932,11 @@
     flex-direction: column;
     gap: 0.4rem;
     padding-right: 0.25rem;
+}
+.game-console > #ws-quick-panel .kk-qp-table-wrap {
+    flex: 1 1 0%;
+    max-height: none;
+    min-height: 0;
 }
 .kk-qp-row {
     display: flex;

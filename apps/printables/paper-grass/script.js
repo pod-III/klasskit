@@ -1430,7 +1430,7 @@ function setUiMode(mode, shouldPersist = true) {
 
     const quickInput = document.getElementById("quickSentencesInput");
     const quickMode = document.getElementById("quickPuzzleMode");
-    if (prevMode === "quick" && nextMode === "custom") {
+    if (shouldPersist && prevMode === "quick" && nextMode === "custom") {
         if (quickInput && sentencesInput) sentencesInput.value = quickInput.value;
         if (quickMode && quickMode.value !== state.puzzleMode) {
             setPuzzleMode(quickMode.value, true, false);

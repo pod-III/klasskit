@@ -1301,10 +1301,10 @@ Tomato`,
             const quickWordEl = document.getElementById('quickWordInput');
             const quickGridEl = document.getElementById('quickGridSize');
 
-            if (prevMode === 'quick' && nextMode === 'custom') {
+            if (shouldPersist && prevMode === 'quick' && nextMode === 'custom') {
                 if (quickWordEl && wordEl) wordEl.value = quickWordEl.value;
                 if (quickGridEl && gridEl) gridEl.value = quickGridEl.value;
-                updateStateFromInputs(false);
+                updateStateFromInputs(true);
             } else {
                 if (wordEl && quickWordEl) quickWordEl.value = wordEl.value;
                 if (gridEl && quickGridEl) quickGridEl.value = gridEl.value;

@@ -594,7 +594,43 @@
     <div id="toast-container" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-[400] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- MAIN CONSOLE -->
-    <div data-qc-app="roll-and-read" data-qc-input="#words-input" data-qc-build="#generate-btn" data-qc-print="#print-btn" data-qc-title="Roll &amp; Read" data-qc-hint="Paste words or phrases, then build your dice board!" data-qc-label="Words / Phrases" data-qc-example="cat, bat, hat, mat, sat, rat\ndog, log, fog, frog\npig, big, dig, wig" data-qc-cta="Build Board" class="game-console no-print w-full h-full relative flex-col md:flex-row">
+    <div id="game-console" class="game-console kk-has-qc kk-has-dock no-print w-full h-full relative flex-col md:flex-row">
+
+        <!-- QUICK DOCK (Side-by-side with live board / worksheet) -->
+        <aside id="ws-quick-panel" class="no-print" aria-label="Quick Setup">
+            <div class="kk-qp-wrap">
+                <div class="kk-qp-head">
+                    <div class="kk-qp-head-row">
+                        <h2 class="kk-qp-title">Roll &amp; Read</h2>
+                        <button type="button" id="ws-quick-collapse-btn" class="kk-qp-collapse-btn" title="Hide Quick Dock">
+                            <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p class="kk-qp-hint">Paste words or phrases, then build your dice board!</p>
+                </div>
+                <div class="kk-qp-card">
+                    <div class="kk-qp-bar">
+                        <div class="kk-qp-actions">
+                            <button type="button" id="ws-quick-library-btn" class="kk-qp-action-btn" title="Open Saved Sets Library">
+                                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
+                            </button>
+                            <button type="button" id="ws-quick-example-btn" class="kk-qp-action-btn" title="Load an example set">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="ws-quick-body">
+                        <div class="kk-qp-field kk-qp-field-grow">
+                            <label for="ws-quick-input" class="kk-qp-label">Words / Phrases <span id="ws-quick-count" class="kk-qp-count">0 items</span></label>
+                            <textarea id="ws-quick-input" spellcheck="false" rows="8" class="kk-qp-input custom-scrollbar mt-1" placeholder="cat, bat, hat, mat, sat, rat&#10;dog, log, fog, frog"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build (Ctrl+Enter)">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i> <span>Build Board</span>
+                </button>
+            </div>
+        </aside>
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
@@ -882,6 +918,14 @@ van</textarea>
                     class="hidden lg:flex p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-ink ">
                     <i data-lucide="list" class="w-5 h-5"></i>
                 </button>
+                <button type="button" id="ws-game-settings-btn" title="Open Custom Settings &amp; Control Panel"
+                    class="px-3 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-ink"></i><span class="hidden sm:inline">Settings</span>
+                </button>
+                <button type="button" id="ws-inline-edit-btn" aria-pressed="false" title="Edit Directly on Board"
+                    class="px-3 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
+                    <i data-lucide="pen-line" class="w-4 h-4 text-orange-ink"></i><span class="hidden sm:inline">Edit Board</span>
+                </button>
             </div>
 
             <!-- Puzzle Canvas Area -->
@@ -948,6 +992,12 @@ van</textarea>
             </div>
 
         
+        <!-- QUICK / CUSTOM MODE PILL -->
+        <div id="ws-qc-pill" class="no-print" role="group" aria-label="Quick or Custom mode">
+            <button type="button" id="btn-qc-quick" class="ws-qc-btn" data-qc-mode="quick"><i data-lucide="zap"></i><span>Quick</span></button>
+            <button type="button" id="btn-qc-custom" class="ws-qc-btn" data-qc-mode="custom"><i data-lucide="sliders-horizontal"></i><span>Custom</span></button>
+        </div>
+
         <!-- WORKSHEET / GAME VIEW SWITCH -->
         <div id="view-switch" data-app="roll-and-read" role="group" aria-label="Worksheet or Game view">
             <button type="button" data-view="worksheet" class="vs-btn" aria-pressed="true"><i data-lucide="file-text"></i> Worksheet</button>
@@ -957,6 +1007,12 @@ van</textarea>
         <!-- A4 WORKSHEET PREVIEW (live print layout) -->
         <div id="worksheet-view" class="kk-sheet-screen">
             <div id="sheet-viewport"><div id="sheet-scaled"></div></div>
+            <div id="ws-sheet-dock" class="no-print" role="toolbar" aria-label="Worksheet controls">
+                <button type="button" id="ws-dock-edit-quick" class="ws-dock-btn hidden" title="Show Quick Dock"><i data-lucide="zap" class="w-3.5 h-3.5"></i><span>Quick</span></button>
+                <button type="button" id="ws-dock-custom" class="ws-dock-btn" title="Open Custom settings &amp; control panel"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i><span>Settings</span></button>
+                <div class="ws-dock-sep"></div>
+                <button type="button" id="ws-dock-print" class="btn-chunky bg-blue text-on-blue px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Print</span></button>
+            </div>
         </div>
     </main>
     </div>
@@ -1711,6 +1767,7 @@ van</textarea>
                 if (typeof data.customSubtitle === 'string') el.customSubtitle.value = data.customSubtitle;
                 if (data.orient) setRadio('page-orient', data.orient);
                 renderCardImagesPanel();
+                window.__kkSyncQuick?.();
             }
 
             function persistState() {
@@ -2540,11 +2597,173 @@ much`,
         })();
     </script>
     <script src="../../../components/worksheet-view.js"></script>
-    <script src="../../../components/quick-custom.js"></script>
     <script>
         window.addEventListener('load', () => {
+            if (new URLSearchParams(location.search).has('player')) return;
+            const consoleEl = document.getElementById('game-console');
+            const source = document.getElementById('words-input');
+            const buildBtn = document.getElementById('generate-btn');
+            const printBtn = document.getElementById('print-btn');
+            const qInput = document.getElementById('ws-quick-input');
+            const qCount = document.getElementById('ws-quick-count');
+            const pill = document.getElementById('ws-qc-pill');
+            const inlineEditBtn = document.getElementById('ws-inline-edit-btn');
+            const STORAGE_KEY = 'kk_qc_mode_roll-and-read';
+            const EXAMPLE_TEXT = 'cat, bat, hat, mat, sat, rat\ndog, log, fog, frog\npig, big, dig, wig';
+            let mode = 'quick';
+            let inlineEditOn = false;
+            let liveBuildTimer = null;
+
+            const refit = () => setTimeout(() => window.__kkWorksheetView?.fit?.(), 60);
+            const updateCount = () => {
+                const n = String(qInput.value || '').split(/[\n,]+/).map(s => s.trim()).filter(Boolean).length;
+                qCount.textContent = n + (n === 1 ? ' item' : ' items');
+            };
+            const pushToSource = () => {
+                if (source.value !== qInput.value) {
+                    source.value = qInput.value;
+                    source.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            };
+            const pullFromSource = () => {
+                qInput.value = source.value;
+                updateCount();
+            };
+            window.__kkSyncQuick = pullFromSource;
+            const setCollapsed = (collapsed) => {
+                consoleEl.classList.toggle('kk-quick-collapsed', Boolean(collapsed));
+                refit();
+            };
+            const setMode = (next, persist = true) => {
+                mode = next === 'custom' ? 'custom' : 'quick';
+                consoleEl.classList.toggle('kk-qc-quick', mode === 'quick');
+                consoleEl.classList.toggle('kk-qc-custom', mode === 'custom');
+                pill.querySelectorAll('[data-qc-mode]').forEach((b) => {
+                    const on = b.getAttribute('data-qc-mode') === mode;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                if (mode === 'custom') {
+                    if (persist && qInput.value.trim()) pushToSource();
+                    consoleEl.classList.remove('kk-quick-collapsed');
+                } else {
+                    pullFromSource();
+                    setCollapsed(false);
+                }
+                if (persist) { try { localStorage.setItem(STORAGE_KEY, mode); } catch (_) {} }
+                const dockCustom = document.getElementById('ws-dock-custom');
+                if (dockCustom) {
+                    const isCustom = mode === 'custom';
+                    dockCustom.title = isCustom ? 'Switch to Quick mode' : 'Open Custom settings & control panel';
+                    dockCustom.innerHTML = isCustom
+                        ? '<i data-lucide="zap" class="w-3.5 h-3.5"></i><span>Quick</span>'
+                        : '<i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i><span>Settings</span>';
+                    window.lucide?.createIcons?.({ root: dockCustom });
+                }
+                refit();
+            };
+            const openCustomSettings = () => {
+                setMode('custom', true);
+                document.getElementById('sidebar')?.classList.remove('hidden-panel-mobile', 'hidden-panel-desktop');
+                refit();
+            };
+            const build = () => {
+                pushToSource();
+                if (buildBtn && !buildBtn.disabled) buildBtn.click();
+                refit();
+            };
+            const scheduleLiveBuild = () => {
+                clearTimeout(liveBuildTimer);
+                liveBuildTimer = setTimeout(() => {
+                    if (mode === 'quick' && qInput.value.trim() && buildBtn && !buildBtn.disabled) {
+                        buildBtn.click();
+                        refit();
+                    }
+                }, 380);
+            };
+            const confirmReplace = () => {
+                if (typeof window.showConfirmModal === 'function') {
+                    return window.showConfirmModal({
+                        title: 'Load Example?',
+                        message: 'Loading an example will replace your current items. Continue?',
+                        confirmText: 'Load Example',
+                        cancelText: 'Cancel',
+                        icon: 'alert-triangle',
+                        iconColor: 'pink'
+                    });
+                }
+                return new Promise((resolve) => {
+                    let modal = document.getElementById('kk-qc-confirm-modal');
+                    if (!modal) {
+                        modal = document.createElement('div');
+                        modal.id = 'kk-qc-confirm-modal';
+                        modal.className = 'no-print hidden fixed inset-0 bg-oled/65 backdrop-blur-md z-[550] items-center justify-center p-4';
+                        modal.innerHTML = '<div class="bg-card w-full max-w-sm rounded-[2rem] border-4 border-line shadow-hard animate-pop-in overflow-hidden"><div class="p-6 text-center"><div class="w-16 h-16 rounded-2xl bg-pink/15 flex items-center justify-center border-[3px] border-line mx-auto mb-4"><i data-lucide="alert-triangle" class="w-8 h-8 text-pink-ink"></i></div><h3 class="text-xl font-heading font-bold text-ink mb-2">Load Example?</h3><p class="text-sm text-ink-muted mb-6">Loading an example will replace your current items. Continue?</p><div class="flex gap-3"><button type="button" data-kk-cm="yes" class="flex-1 btn-chunky bg-pink text-on-pink py-3 rounded-2xl font-heading font-bold uppercase tracking-wide">Load Example</button><button type="button" data-kk-cm="no" class="flex-1 btn-chunky bg-surface-muted text-ink py-3 rounded-2xl font-heading font-bold uppercase tracking-wide">Cancel</button></div></div></div>';
+                        document.body.appendChild(modal);
+                        window.lucide?.createIcons({ root: modal });
+                    }
+                    const yesBtn = modal.querySelector('[data-kk-cm="yes"]');
+                    const noBtn = modal.querySelector('[data-kk-cm="no"]');
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                    const done = (val) => {
+                        modal.classList.add('hidden');
+                        modal.classList.remove('flex');
+                        yesBtn.onclick = noBtn.onclick = modal.onclick = null;
+                        resolve(val);
+                    };
+                    yesBtn.onclick = () => done(true);
+                    noBtn.onclick = () => done(false);
+                    modal.onclick = (e) => { if (e.target === modal) done(false); };
+                });
+            };
+
+            pill.addEventListener('click', (e) => {
+                const b = e.target.closest('[data-qc-mode]');
+                if (b) setMode(b.getAttribute('data-qc-mode'));
+            });
+            qInput.addEventListener('input', () => { pushToSource(); updateCount(); scheduleLiveBuild(); });
+            source.addEventListener('input', () => { if (document.activeElement !== qInput) pullFromSource(); });
+            qInput.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); build(); }
+            });
+            document.getElementById('ws-quick-build-btn')?.addEventListener('click', build);
+            document.getElementById('ws-quick-collapse-btn')?.addEventListener('click', () => setCollapsed(true));
+            document.getElementById('ws-dock-edit-quick')?.addEventListener('click', () => { setMode('quick', true); setCollapsed(false); pullFromSource(); qInput.focus(); });
+            document.getElementById('ws-quick-library-btn')?.addEventListener('click', () => {
+                document.querySelector('#sets-library-slot [data-kk-bar="library"], #sets-library-slot [data-kk-inline-action="library"], #sets-library-slot button')?.click();
+            });
+            document.getElementById('ws-quick-example-btn')?.addEventListener('click', async () => {
+                if (qInput.value.trim() && !(await confirmReplace())) return;
+                qInput.value = EXAMPLE_TEXT;
+                pushToSource();
+                updateCount();
+                build();
+            });
+            document.getElementById('ws-dock-custom')?.addEventListener('click', () => {
+                if (mode === 'custom') setMode('quick', true);
+                else openCustomSettings();
+            });
+            document.getElementById('ws-game-settings-btn')?.addEventListener('click', openCustomSettings);
+            document.getElementById('ws-dock-print')?.addEventListener('click', () => {
+                if (printBtn?.disabled) window.showToast?.('Build first before printing!', 'warning');
+                else printBtn?.click();
+            });
+            inlineEditBtn?.addEventListener('click', () => {
+                inlineEditOn = !inlineEditOn;
+                inlineEditBtn.classList.toggle('is-active', inlineEditOn);
+                inlineEditBtn.setAttribute('aria-pressed', inlineEditOn ? 'true' : 'false');
+                consoleEl.classList.toggle('kk-inline-editing', inlineEditOn);
+            });
+
+            if (window.lucide) window.lucide.createIcons();
+            let saved = null;
+            try { saved = localStorage.getItem(STORAGE_KEY); } catch (_) {}
+            setMode(saved === 'custom' ? 'custom' : 'quick', false);
+            setTimeout(() => { if (!qInput.value.trim() && source.value.trim()) pullFromSource(); }, 500);
+
             document.getElementById('board-grid')?.addEventListener('click', (e) => {
-                if (!window.KlassKitQuickCustom?.isInlineEditing('roll-and-read')) return;
+                if (!inlineEditOn) return;
                 const cell = e.target.closest('.rr-cell, [data-cell-idx]');
                 if (!cell) return;
                 const oldText = (cell.querySelector('.rr-word, span')?.textContent || cell.textContent || '').trim();
@@ -2553,11 +2772,9 @@ much`,
                 e.preventDefault();
                 const nextText = window.prompt(`Edit "${oldText}":`, oldText);
                 if (!nextText || nextText.trim() === oldText) return;
-                const inp = document.getElementById('words-input');
-                if (!inp) return;
-                inp.value = inp.value.split(oldText).join(nextText.trim());
-                inp.dispatchEvent(new Event('input', { bubbles: true }));
-                document.getElementById('generate-btn')?.click();
+                source.value = source.value.split(oldText).join(nextText.trim());
+                source.dispatchEvent(new Event('input', { bubbles: true }));
+                buildBtn?.click();
             }, true);
         });
     </script>
