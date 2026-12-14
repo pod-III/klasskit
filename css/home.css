@@ -637,8 +637,14 @@
 
 .games-grid.view-list .category-grid .hub-card > div:first-child > div:last-child i,
 .games-grid.view-list .category-grid .hub-card > div:first-child > div:last-child svg {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+.games-grid.view-list .category-grid .hub-card > div:first-child > div:last-child img {
+    width: 2.25rem;
+    height: 2.25rem;
+    object-fit: contain;
 }
 
 /* Compact body in list view */

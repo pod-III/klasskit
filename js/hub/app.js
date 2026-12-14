@@ -99,7 +99,7 @@ const GameModal = {
 
     if (iconEl) {
       iconEl.className = `w-24 h-24 rounded-2xl border-4 border-line flex items-center justify-center shadow-hard shrink-0 ${bgClass} ${fgClass}`;
-      iconEl.innerHTML = `<i data-lucide="${game.icon}" class="w-12 h-12"></i>`;
+      iconEl.innerHTML = Utils.renderAppIcon(game, game.iconImage ? 'w-16 h-16' : 'w-12 h-12');
     }
     if (titleEl) titleEl.textContent = game.title.toUpperCase();
     if (categoryEl) categoryEl.textContent = game.category.toUpperCase();

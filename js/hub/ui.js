@@ -813,8 +813,8 @@ const RecentGames = {
         <button data-action="openGame" data-param="${safeId}"
           class="recent-pill bg-card flex items-center gap-2 px-2 py-1.5 rounded-xl shrink-0 min-w-[120px] group hover:bg-surface-muted border-2 border-line shadow-hard-sm animate-pop-in"
           aria-label="Resume ${safeTitle}">
-          <div class="w-8 h-8 rounded-lg ${Utils.getColorClass(game.color)} flex items-center justify-center text-white border-2 border-line shadow-sm">
-            <i data-lucide="${Utils.escapeHtml(game.icon)}" class="w-4 h-4"></i>
+          <div class="w-9 h-9 rounded-lg ${Utils.getColorClass(game.color)} flex items-center justify-center text-white border-2 border-line shadow-sm">
+            ${Utils.renderAppIcon(game, game.iconImage ? 'w-7 h-7' : 'w-5 h-5')}
           </div>
           <div class="text-left">
             <div class="text-[10px] font-black text-ink truncate w-20 leading-tight">${safeTitle}</div>
@@ -1013,8 +1013,8 @@ const HistoryManager = {
            role="button" tabindex="0" data-game-id="${safeId}" aria-label="Open ${safeTitle} (${this.formatTimeAgo(timeStr)})"
            onclick="HistoryManager.togglePanel(false, false); GameModal.open('${safeId}')">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl ${Utils.getColorClass(game.color)} flex items-center justify-center text-white border-2 border-line shadow-sm shrink-0 group-hover:scale-110 transition-transform">
-            <i data-lucide="${Utils.escapeHtml(game.icon)}" class="w-5 h-5" aria-hidden="true"></i>
+          <div class="w-11 h-11 rounded-xl ${Utils.getColorClass(game.color)} flex items-center justify-center text-white border-2 border-line shadow-sm shrink-0 group-hover:scale-110 transition-transform">
+            ${Utils.renderAppIcon(game, game.iconImage ? 'w-8 h-8' : 'w-6 h-6')}
           </div>
           <div class="min-w-0 text-left">
             <div class="flex items-center gap-1.5">
@@ -1095,8 +1095,8 @@ const PinnedGames = {
         <article class="pinned-card group relative bg-card hover:-translate-y-1 active:translate-y-[2px] active:shadow-none cursor-pointer transition-all duration-200 animate-pop-in overflow-hidden"
           data-action="openGame" data-param="${safeId}" role="button" tabindex="0" aria-label="Open ${safeTitle}">
           <div class="flex items-center gap-3 p-3">
-            <div class="w-10 h-10 rounded-xl ${Utils.getColorClass(game.color)} flex items-center justify-center text-white border-2 border-line shadow-sm shrink-0">
-              <i data-lucide="${Utils.escapeHtml(game.icon)}" class="w-5 h-5" aria-hidden="true"></i>
+            <div class="w-11 h-11 rounded-xl ${Utils.getColorClass(game.color)} flex items-center justify-center text-white border-2 border-line shadow-sm shrink-0">
+              ${Utils.renderAppIcon(game, game.iconImage ? 'w-8 h-8' : 'w-6 h-6')}
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-1.5 min-w-0">

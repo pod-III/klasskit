@@ -161,9 +161,9 @@ const GameGrid = {
             <i data-lucide="${pinIcon}" class="w-4 h-4" aria-hidden="true"></i>
           </button>
           <div class="absolute inset-0 text-ink opacity-[0.07]" style="background-image:radial-gradient(currentColor 1.5px,transparent 1.5px);background-size:12px 12px"></div>
-          <i data-lucide="${game.icon}" class="absolute -right-6 -bottom-6 w-36 h-36 ${game.color} opacity-20 rotate-12 group-hover:scale-110 group-hover:rotate-6 transition-all duration-300"></i>
-          <div class="bg-card p-4 rounded-2xl border-2 border-line shadow-hard relative z-10 group-hover:scale-110 transition-transform duration-300">
-            <i data-lucide="${game.icon}" class="w-10 h-10 ${iconColorClass}"></i>
+          ${Utils.renderAppIcon(game, `absolute -right-6 -bottom-6 w-36 h-36 ${game.color} opacity-20 rotate-12 group-hover:scale-110 group-hover:rotate-6 transition-all duration-300`)}
+          <div class="bg-card ${game.iconImage ? 'p-3' : 'p-4'} rounded-2xl border-2 border-line shadow-hard relative z-10 group-hover:scale-110 transition-transform duration-300">
+            ${Utils.renderAppIcon(game, `${game.iconImage ? 'w-16 h-16' : 'w-12 h-12'} ${iconColorClass}`)}
           </div>
         </div>
         <div class="p-6 flex-1 flex flex-col bg-card">

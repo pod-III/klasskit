@@ -70,6 +70,23 @@ const Utils = {
     return colorMap[baseColor] || `${prefix}-dark dark:${prefix}-slate-700`;
   },
 
+  renderAppIcon(gameOrIcon, className = 'w-5 h-5', { alt = '', decorative = true } = {}) {
+    const iconVal = typeof gameOrIcon === 'string'
+      ? gameOrIcon
+      : (gameOrIcon?.iconImage || gameOrIcon?.icon || 'box');
+    const isImage = /^(?:\.?\/|https?:\/\/|data:image\/)/.test(iconVal)
+      || /\.(?:webp|png|jpe?g|svg|gif)$/i.test(iconVal);
+    if (isImage) {
+      const safeSrc = this.escapeHtml(iconVal);
+      const safeAlt = decorative ? '' : this.escapeHtml(alt || gameOrIcon?.title || '');
+      const aria = decorative ? 'aria-hidden="true"' : '';
+      return `<img src="${safeSrc}" alt="${safeAlt}" class="${className} object-contain select-none pointer-events-none" loading="lazy" decoding="async" draggable="false" ${aria}>`;
+    }
+    const safeIcon = this.escapeHtml(iconVal);
+    const aria = decorative ? 'aria-hidden="true"' : '';
+    return `<i data-lucide="${safeIcon}" class="${className}" ${aria}></i>`;
+  },
+
   _iconRefreshPending: false,
   _pendingContainers: new Set(),
   refreshIcons(container) {

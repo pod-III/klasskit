@@ -1,6 +1,6 @@
 {
-  "version": "1.9.24",
-  "lastUpdated": "2026-12-14",
+  "version": "1.9.25",
+  "lastUpdated": "2026-12-15",
   "metadata": {
     "totalGames": 89,
     "categories": [
@@ -104,7 +104,8 @@
           "Trace directly on the interactive whiteboard using a touchscreen or mouse.",
           "Navigate using the on-screen arrows to wipe the board and move to the next template instantly."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/tracer-whiteboard.webp"
     },
     {
       "id": "tasks",
@@ -218,7 +219,8 @@
           "Build and reorder multi-plan Lesson Flows, load starter templates, or spin Surprise Me when you need a fast idea.",
           "Launch Live Teach Mode for full-screen step spotlighting, projectable board prompts, and a built-in classroom timer—or print clean activity packets."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/actbank.webp"
     },
     {
       "id": "bingomaker",
@@ -245,7 +247,8 @@
           "Generate beautiful cards ready for high-quality printing or digital play.",
           "Launch 'Caller Mode' to randomly draw and track words for the whole class."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/bingomaker.webp"
     },
     {
       "id": "cardmatch",
@@ -271,7 +274,8 @@
           "Flip tiles to discover matching pairs while the clock ticks.",
           "Remember tile positions to clear the board with top points."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/cardmatch.webp"
     },
     {
       "id": "card-maker",
@@ -299,7 +303,8 @@
           "Match your classroom style with custom colors and fonts.",
           "Print to A4 with helpful cutting guides for fast prep."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/card-maker.webp"
     },
     {
       "id": "domino-maker",
@@ -327,7 +332,8 @@
           "Hit Generate to build a self-linking matching chain, then Reshuffle if needed.",
           "Print to A4 or save as PDF for classroom cut-outs."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/domino-maker.webp"
     },
     {
       "id": "classtally",
@@ -352,7 +358,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/classtally.webp"
     },
     {
       "id": "clockcalendar",
@@ -377,7 +384,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/clockcalendar.webp"
     },
     {
       "id": "connect-four",
@@ -404,7 +412,8 @@
           "Teams take turns strategically dropping pieces into the vertical grid.",
           "The first team to align four pieces—horizontally, vertically, or diagonally—claims victory."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/connect-four.webp"
     },
     {
       "id": "crossword",
@@ -430,7 +439,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/crossword.webp"
     },
     {
       "id": "fillit",
@@ -455,7 +465,8 @@
           "Save your set and start playing interactively with the class.",
           "Challenge students to complete the blanks and practice grammar rules."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/fillit.webp"
     },
     {
       "id": "word-flashcard",
@@ -480,7 +491,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/word-flashcard.webp"
     },
     {
       "id": "freezedance",
@@ -506,7 +518,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/freezedance.webp"
     },
     {
       "id": "guessemoji",
@@ -532,7 +545,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/guessemoji.webp"
     },
     {
       "id": "guesswho",
@@ -560,7 +574,8 @@
           "Eliminate candidates by flipping cards until only the target remains.",
           "Announce your final deduction to claim the win!"
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/guesswho.webp"
     },
     {
       "id": "hangman",
@@ -586,7 +601,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/hangman.webp"
     },
     {
       "id": "hotseat",
@@ -612,7 +628,8 @@
           "The class gives creative spoken clues without saying the target word.",
           "The seated student puts the clues together to guess the word correctly."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/hotseat.webp"
     },
     {
       "id": "findball",
@@ -637,7 +654,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/findball.webp"
     },
     {
       "id": "puzzle-maker",
@@ -664,7 +682,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/puzzle-maker.webp"
     },
     {
       "id": "simon-memory",
@@ -691,7 +710,8 @@
           "Replicate the pattern perfectly by clicking the correct colored pads.",
           "Customize with vocabulary in Setup to add a linguistic layer to the game."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/simon-memory.webp"
     },
     {
       "id": "cardmemory",
@@ -715,7 +735,8 @@
           "Display the cards briefly, giving students a window to memorize the set.",
           "Hide the cards and challenge students to recall every item from the deck."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/cardmemory.webp"
     },
     {
       "id": "lessonnotes",
@@ -740,7 +761,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/lessonnotes.webp"
     },
     {
       "id": "poster-studio",
@@ -766,7 +788,8 @@
           "Edit text, pictures, and colors to match your lesson goal.",
           "Print to A4 or save your poster for classroom or screen display."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/poster-studio.webp"
     },
     {
       "id": "quizblock",
@@ -792,7 +815,8 @@
           "Students choose blocks strategically and race against the 15-second clock.",
           "Track scores in real-time to see which team masters the block grid."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/quizblock.webp"
     },
     {
       "id": "quiz",
@@ -820,7 +844,8 @@
           "Start a live team quiz game and let students compete for the top spot.",
           "Reveal answers with sound effects and built-in score controls."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/quiz.webp"
     },
     {
       "id": "fixem",
@@ -848,7 +873,8 @@
           "Hit CHECK to reveal which errors you caught and which you missed.",
           "Study the explanations to understand the grammar rules behind each error."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/fixem.webp"
     },
     {
       "id": "reveal-picture-game",
@@ -873,7 +899,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/reveal-picture-game.webp"
     },
     {
       "id": "role-and-speak",
@@ -900,7 +927,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/role-and-speak.webp"
     },
     {
       "id": "scoreboard",
@@ -925,7 +953,8 @@
           "Update scores instantly with large, tactile touch controls.",
           "Reset or archive scores to mark the end of an epic session."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/scoreboard.webp"
     },
     {
       "id": "scrambler",
@@ -951,7 +980,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/scrambler.webp"
     },
     {
       "id": "secret-code",
@@ -977,7 +1007,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/secret-code.webp"
     },
     {
       "id": "sentence-unscrambler",
@@ -1003,7 +1034,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/sentence-unscrambler.webp"
     },
     {
       "id": "presentations",
@@ -1028,7 +1060,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/presentations.webp"
     },
     {
       "id": "smart-dictionary",
@@ -1055,7 +1088,8 @@
           "Add or edit custom words, organize categories, and manage multiple saved cards in Select Multiple mode.",
           "Launch Classroom Spotlight flashcards for whole-class recall practice or print A4 Study Sheets & Worksheets."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/smart-dictionary.webp"
     },
     {
       "id": "speedyslides",
@@ -1080,7 +1114,8 @@
           "Choose between sequential or randomized shuffle-play modes.",
           "Navigate your deck seamlessly using touch or keyboard controls."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/speedyslides.webp"
     },
     {
       "id": "spellit",
@@ -1106,7 +1141,8 @@
           "Securely save your lists for recurring classroom use.",
           "Students interactively select letters to assemble words correctly."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/spellit.webp"
     },
     {
       "id": "spinwheel",
@@ -1134,7 +1170,8 @@
           "Add lists with Paste List, attach photos, adjust chance weights, or load built-in ELT classroom presets and cloud sets.",
           "Project cleanly with Focus Mode (F) or Open Student View, and send active lists between modes anytime."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/spinwheel.webp"
     },
     {
       "id": "stopthebus",
@@ -1160,7 +1197,8 @@
           "Students race against the customizable timer to populate categories.",
           "Review and score unique words for an ultimate vocab showdown."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/stopthebus.webp"
     },
     {
       "id": "storydice",
@@ -1186,7 +1224,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/storydice.webp"
     },
     {
       "id": "story-ordering",
@@ -1212,7 +1251,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/story-ordering.webp"
     },
     {
       "id": "taskassigner",
@@ -1237,7 +1277,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/taskassigner.webp"
     },
     {
       "id": "teampicker",
@@ -1262,7 +1303,8 @@
           "Set how many teams or how many students per group you need.",
           "Click Generate to make balanced, random teams."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/teampicker.webp"
     },
     {
       "id": "this-or-that",
@@ -1288,7 +1330,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/this-or-that.webp"
     },
     {
       "id": "tictactoe",
@@ -1313,7 +1356,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/tictactoe.webp"
     },
     {
       "id": "undercover",
@@ -1341,7 +1385,8 @@
           "Engage in rounds of debate and voting to identify the 'Undercover' student.",
           "Victory depends on the 'Impostors' blending in or the class spotting the lies."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/undercover.webp"
     },
     {
       "id": "unscramble",
@@ -1366,7 +1411,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/unscramble.webp"
     },
     {
       "id": "whiteboard",
@@ -1392,7 +1438,8 @@
           "Use the undo/redo controls to refine your drawings in real-time.",
           "Clear the board instantly with the one-tap trash control for a fresh start."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/whiteboard.webp"
     },
     {
       "id": "wordanimator",
@@ -1417,7 +1464,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/wordanimator.webp"
     },
     {
       "id": "wordlist",
@@ -1442,7 +1490,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/wordlist.webp"
     },
     {
       "id": "word-rush",
@@ -1469,7 +1518,8 @@
           "Students must call out a matching word and tap the letter to stop their clock.",
           "The last student standing before the timer hits zero wins the round."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/word-rush.webp"
     },
     {
       "id": "word-sort",
@@ -1495,7 +1545,8 @@
           "Drag and drop words into the matching category columns.",
           "Check answers right away to review word groups together."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/word-sort.webp"
     },
     {
       "id": "wordsearch",
@@ -1521,7 +1572,8 @@
           "Automatically hide your words inside a letter grid.",
           "Students use the highlighter on the board or solve printed handouts."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/wordsearch.webp"
     },
     {
       "id": "text-workshop",
@@ -1547,7 +1599,8 @@
           "Paste your word list, worksheet draft, or paragraph into the editor.",
           "Sort lists, remove duplicates, clean formatting, or check word counts in seconds."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/text-workshop.webp"
     },
     {
       "id": "image-workshop",
@@ -1573,7 +1626,8 @@
           "Upload or drag and drop your pictures to edit them right away.",
           "Remove backgrounds, resize, or tidy up images for flashcards and handouts."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/image-workshop.webp"
     },
     {
       "id": "lesson-parser",
@@ -1601,7 +1655,8 @@
           "Select the words and grammar items you want to organize.",
           "Send your selected word lists straight into KlassKit games and printables."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/lesson-parser.webp"
     },
     {
       "id": "pdf-studio",
@@ -1627,7 +1682,8 @@
           "Drop your PDF files into the workspace and arrange pages as needed.",
           "Download the finished PDF — your files never leave your device."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/pdf-studio.webp"
     },
     {
       "id": "admin-tracker",
@@ -1680,7 +1736,8 @@
         ]
       },
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/worksheet-maker.webp"
     },
     {
       "id": "youtube",
@@ -1707,7 +1764,8 @@
           "Organize your collection for instant, distraction-free playback.",
           "Manage your resources by archiving or updating unit-specific videos."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/youtube.webp"
     },
     {
       "id": "dg",
@@ -1736,7 +1794,8 @@
           "Move the flashlight over the crime scene photo to uncover hidden hotspots and collect evidence.",
           "Review case briefs, evidence deductions, and suspect profiles before issuing a warrant."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/dg.webp"
     },
     {
       "id": "library",
@@ -1765,7 +1824,8 @@
           "Click Open Reader to open the multi-chapter reading window.",
           "Navigate across chapters using the table of contents or Previous/Next controls."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/library.webp"
     },
     {
       "id": "obs",
@@ -1822,7 +1882,8 @@
           "Review the formula, animated Past-Now-Future timeline visualization, and key usage notes.",
           "Practice placing pins, ranges, and time markers on the interactive Timeline Builder and check your answer."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/tenses-101.webp"
     },
     {
       "id": "lesson-planner",
@@ -1881,7 +1942,8 @@
           "Choose Quiet Beast (6 guardian beasts), Roar Battle (12 bosses with Arcade Burst or 1–5 Min Speech durations), Voice Gauge (sound meter for older learners), or Bouncy Lab bouncing shapes; press F for fullscreen.",
           "Open Tools (S) for separate Attention Bell Sound & Screen Flash styles (hotkey B), voice presets, mic adjustment, class timer, and customizable star rewards."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/roar-snore.webp"
     },
     {
       "id": "fc-play",
@@ -1908,7 +1970,8 @@
           "Shuffle, sort, or rearrange cards using spread or grid view modes.",
           "Hide and reveal cards on demand to create engaging classroom reveal moments."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/fc-play.webp"
     },
     {
       "id": "dnd-hub",
@@ -1929,7 +1992,8 @@
       "difficulty": "medium",
       "ageRange": "10+",
       "featured": false,
-      "active": true
+      "active": true,
+      "iconImage": "./media/app-icons/dnd-hub.webp"
     },
     {
       "id": "word-snake",
@@ -1958,7 +2022,8 @@
           "Click Generate Snake to coil your words with filler letters, and use Reveal Answers to check placement.",
           "Print a crisp A4 student handout with tick-box word bank or print the Teacher Answer Key."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/word-snake.webp"
     },
     {
       "id": "info-gap",
@@ -1988,7 +2053,8 @@
           "Add optional Question Helpers for each student (include '(Answer: ...)' for the teacher key).",
           "Print individual sheets for Student A, Student B, and the Teacher Answer Key, or print all three at once."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/info-gap.webp"
     },
     {
       "id": "running-dictation",
@@ -2019,7 +2085,8 @@
           "Optionally enable the Word Bank box for extra student scaffolding.",
           "Print the auto-fitted Wall Reading Page and the Student Worksheet (or both together)."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/running-dictation.webp"
     },
     {
       "id": "interview-maker",
@@ -2049,7 +2116,8 @@
           "Switch between Portrait and Landscape or pick a Starter Template to get going fast.",
           "Save your custom handouts to the library and print clean A4 worksheets."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/interview-maker.webp"
     },
     {
       "id": "mystery-tiles",
@@ -2078,7 +2146,8 @@
           "Teams take turns picking tile numbers—answer correctly for points, steal answers, or trigger random trap and gift power-ups.",
           "Use the Undo button for instant misclick recovery, adjust scores live, and celebrate the final podium leaderboard."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/mystery-tiles.webp"
     },
     {
       "id": "paper-grass",
@@ -2106,7 +2175,8 @@
           "Customize strip rows per page, portrait or landscape layout, and the uncut vertical spine margin.",
           "Print, cut along the dashed row lines up to the spine, tape the sheet up, and let students rip off and solve each strip."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/paper-grass.webp"
     },
     {
       "id": "path-board",
@@ -2135,7 +2205,8 @@
           "Click Build Board to generate the path with optional Roll Again, +2 Boost, Go Back, and Miss a Turn action spaces.",
           "Print crisp A4 student handouts with cut-out tokens and Teacher Answer Keys, or roll the built-in live team die on a smartboard."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/path-board.webp"
     },
     {
       "id": "chutes-ladders",
@@ -2164,7 +2235,8 @@
           "Click New Links to auto-place balanced paths or toggle Edit Links to draw and remove custom ladders and slides directly on the grid.",
           "Print A4 handouts and Teacher Answer Keys, or play live on the projector with 2–4 animated team counters and a built-in die."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/chutes-ladders.webp"
     },
     {
       "id": "tracing-maker",
@@ -2193,7 +2265,8 @@
           "Customize font size, Print/Bubble/Cursive typeface, Dashed/Dotted/Hollow/Fade Scaffold trace style, and 3-line, 4-line, or letter-box guides.",
           "Use the Smartboard Pen to demonstrate letter strokes live on screen, or print crisp A4 handouts and save sharp print-ready files."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/tracing-maker.webp"
     },
     {
       "id": "dice-maker",
@@ -2222,7 +2295,8 @@
           "Spin and roll the interactive 3D cube in the right panel to test prompts live on the classroom screen.",
           "Print crisp A4 cut-out nets with fold lines and glue tabs or save sharp print-ready templates."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/dice-maker.webp"
     },
     {
       "id": "maze-maker",
@@ -2251,7 +2325,8 @@
           "Enter target words and decoy traps manually, load an ELT preset, or paste them with Paste List.",
           "Tap tiles directly on the smartboard to solve together, or print crisp A4 Student Handouts and Teacher Answer Keys."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/maze-maker.webp"
     },
     {
       "id": "labyrinth-quest",
@@ -2280,7 +2355,8 @@
           "Enter prompts with point values and optional teacher keys (Prompt | Points | Key) or load a quick ELT preset.",
           "Print A4 Student Handouts (with prompt checklist and score box) and Teacher Keys, or track live points on screen."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/labyrinth-quest.webp"
     },
     {
       "id": "note-maker",
@@ -2308,7 +2384,8 @@
           "Optionally add a custom Title/Date header block or page number footer.",
           "Print directly to A4 PDF or download a sharp vector (SVG) or print-ready image (PNG)."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/note-maker.webp"
     },
     {
       "id": "line-connect",
@@ -2338,7 +2415,8 @@
           "Attach picture clues per card, load a CEFR preset, or paste rows with Paste List.",
           "Solve live on the classroom screen with Student View, or print crisp A4 handouts plus a Teacher Answer Key."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/line-connect.webp"
     },
     {
       "id": "cryptogram",
@@ -2368,7 +2446,8 @@
           "Load a CEFR preset, attach picture clues, or paste lines with Paste List.",
           "Decode live with Student View on the smartboard, or print A4 handouts plus a Teacher Cipher Key."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/cryptogram.webp"
     },
     {
       "id": "roll-and-read",
@@ -2398,7 +2477,8 @@
           "Load a CEFR preset, attach picture clues, or paste a list of items.",
           "Roll live with Student View or print crisp A4 grids with an optional paper die net."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/roll-and-read.webp"
     },
     {
       "id": "happy-house",
@@ -2426,7 +2506,8 @@
           "Tap students in The Yard to invite them inside, or use All Home to celebrate the whole class.",
           "Switch Sunny, Breezy, or Rainy weather for a gentle attention cue, and send anyone to the Recharge Pit Stop for a 60-second reset."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/happy-house.webp"
     },
     {
       "id": "instant-list",
@@ -2455,7 +2536,8 @@
           "Set list length, prefix style, columns, and board text size, then Generate Instant List.",
           "Use Pick Random, Hide All, Shuffle, check-off, Copy, or Print for classroom and worksheet use."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/instant-list.webp"
     },
     {
       "id": "classroom-studio",
@@ -2485,7 +2567,8 @@
           "Add text, shapes, stickers, uploaded/pasted images, or Picture Library images, and manage slides in the bottom filmstrip.",
           "Click Present (F5) to teach fullscreen with slide transitions, laser pointer, live chalk, and speaker notes, or export PNG and multi-page PDF."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/classroom-studio.webp"
     },
     {
       "id": "csv-studio",
@@ -2543,7 +2626,8 @@
           "Drag slides in the left strip to reorder, edit titles and teacher notes inline, and use 0.75x-1.25x speed or A-B loop on audio drills.",
           "Press F for Projector Fullscreen Mode, B for the Blackout Curtain, Space to play/pause, and arrow keys to switch slides."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/media-deck.webp"
     }
   ]
 }
