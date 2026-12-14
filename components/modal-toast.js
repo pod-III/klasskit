@@ -591,7 +591,7 @@
                             ${subtitleHtml}
                         </div>
                     </div>
-                    <button type="button" class="kk-modal-close-btn" data-kk-modal-close aria-label="Close modal">
+                    <button type="button" class="kk-modal-close-btn" data-kk-modal-close aria-label="Close dialog">
                         <i data-lucide="x" style="width: 1.1rem; height: 1.1rem;"></i>
                     </button>
                 </div>

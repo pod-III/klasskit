@@ -462,7 +462,7 @@ const ViewManager = {
       printable: 'Printables',
       game: 'Classroom Games',
       workshop: 'Workshop Tools',
-      'under-construction': 'WIP Lab'
+      'under-construction': 'In Progress'
     };
     const categoryPill = categoryPills[category] || 'Library';
     const headingClass = category === 'all' ? 'greeting-display ' : '';

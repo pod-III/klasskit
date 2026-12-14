@@ -299,7 +299,7 @@
         } else if (!activeSession && code && typeof db.auth.exchangeCodeForSession === 'function') {
           const { data, error } = await db.auth.exchangeCodeForSession(code);
           if (error) {
-            showErrorState(error.message || 'Invalid or expired verification code. Please sign in again.');
+            showErrorState(error.message || 'Invalid or expired verification link. Please sign in again.');
             scrubAuthUrl();
             return;
           }
@@ -311,7 +311,7 @@
             type: otpType
           });
           if (error) {
-            showErrorState(error.message || 'Invalid or expired verification token. Please sign in again.');
+            showErrorState(error.message || 'Invalid or expired verification link. Please sign in again.');
             scrubAuthUrl();
             return;
           }

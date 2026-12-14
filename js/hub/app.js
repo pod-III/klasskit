@@ -306,7 +306,7 @@ const App = {
           RecentGames.render();
           Hero.updateStats();
           ViewManager.renderAllGrids();
-          UI.showToast('Sandbox data imported to your Cloud account!', 'success');
+          UI.showToast('Guest activities moved to your Cloud account!', 'success');
         }
       }
 
@@ -894,12 +894,12 @@ async function initAuthIndicator(resolvedUser = null, resolvedProfile = null, { 
       if (editPencil) editPencil.classList.add('hidden');
       if (editNameBtn) {
         editNameBtn.disabled = true;
-        editNameBtn.title = 'Offline Sandbox Mode';
+        editNameBtn.title = 'Offline Guest Mode';
         editNameBtn.classList.remove('hover:bg-surface-muted');
         editNameBtn.classList.add('cursor-default');
       }
       if (usernameEl) {
-        usernameEl.innerHTML = '<span class="flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-green-ink" aria-hidden="true"></i> Sandbox Mode</span>';
+        usernameEl.innerHTML = '<span class="flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-green-ink" aria-hidden="true"></i> Guest Mode</span>';
         Utils.refreshIcons(usernameEl);
       }
       return;

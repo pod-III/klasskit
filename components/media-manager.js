@@ -53,26 +53,26 @@ const MediaManager = {
         { name: 'PresentationDB', label: 'Speedy Slides', store: 'images' },
         { name: 'KlassKit_Resources', label: 'Poster Display', store: 'posters' },
         { name: 'KlassKitRevealDB', label: 'Reveal Picture', store: 'Presets' },
-        { name: 'KlassKitMemoryDB_V3', label: 'Card Match (V3)', store: 'Presets' },
-        { name: 'KlassKitMemoryDB_V2', label: 'Card Match (V2)', store: 'Configs' },
+        { name: 'KlassKitMemoryDB_V3', label: 'Card Match (Recent)', store: 'Presets' },
+        { name: 'KlassKitMemoryDB_V2', label: 'Card Match (Earlier)', store: 'Configs' },
         { name: 'KKThisOrThatDB', label: 'This or That', store: 'image_cache' },
         { name: 'MemoryBlockKlassKitDB_V2', label: 'Memory Block', store: 'image_cache' },
         { name: 'FlashcardDB', label: 'Word Flashcards', store: 'flashcards' },
-        { name: 'MysteryBoxDB', label: 'Mystery Box (Legacy)', store: 'images' },
+        { name: 'MysteryBoxDB', label: 'Mystery Box (Earlier)', store: 'images' },
         { name: 'WordSearchDB', label: 'Word Search', store: 'games' },
         { name: 'WordSortDB', label: 'Word Sort', store: 'sets' },
         { name: 'CrosswordDB', label: 'Crossword', store: 'puzzles' },
         { name: 'HangmanDB', label: 'Hangman', store: 'games' },
         { name: 'BingoDB', label: 'Bingo', store: 'sets' },
-        { name: 'CardMakerDB', label: 'Card Maker', store: 'game_state' },
+        { name: 'CardMakerDB', label: 'Cards Maker', store: 'game_state' },
         { name: 'KlassKit_ImageWorkshop_DB', label: 'Image Workshop', store: 'assets' },
     ],
 
     KNOWN_LS_KEYS: [
-        { key: 'kk_rapid_slides_v4', label: 'Speedy Slides (Legacy)' },
-        { key: 'flashcard_klasskit_state_v5', label: 'Card Maker (Legacy)' },
+        { key: 'kk_rapid_slides_v4', label: 'Speedy Slides (Earlier)' },
+        { key: 'flashcard_klasskit_state_v5', label: 'Cards Maker (Earlier)' },
         { key: 'prog_presentation_data', label: 'Slides Data' },
-        { key: 'prog_card_maker_state', label: 'Card Maker Data' }
+        { key: 'prog_card_maker_state', label: 'Cards Maker Data' }
     ],
     
     ensureModal() {
@@ -89,7 +89,7 @@ const MediaManager = {
           <i data-lucide="images" class="w-5 h-5"></i>
         </div>
         <div class="min-w-0">
-          <h3 id="media-manager-title" class="font-heading font-black text-xl uppercase tracking-tight truncate">Media Library</h3>
+          <h3 id="media-manager-title" class="font-heading font-black text-xl uppercase tracking-tight truncate">Picture Library</h3>
           <p id="media-manager-usage" class="text-xs font-bold text-ink-muted">Loading storage usage...</p>
         </div>
       </div>
@@ -103,11 +103,11 @@ const MediaManager = {
           <i data-lucide="check-circle-2" class="w-4 h-4"></i>
           <span data-pick-label>Add Selected (0)</span>
         </button>
-        <button type="button" id="media-manager-refresh-btn" aria-label="Refresh Media" title="Refresh & Reconcile"
+        <button type="button" id="media-manager-refresh-btn" aria-label="Refresh Pictures" title="Refresh Library"
           class="w-10 h-10 rounded-xl bg-surface-muted border-3 border-line shadow-hard-sm flex items-center justify-center hover:bg-card transition-all cursor-pointer">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
         </button>
-        <button type="button" data-action="closeMediaManager" aria-label="Close Media Manager"
+        <button type="button" data-action="closeMediaManager" aria-label="Close Picture Library"
           class="w-10 h-10 rounded-xl bg-surface-muted border-3 border-line shadow-hard-sm flex items-center justify-center hover:bg-pink hover:text-white transition-all cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
@@ -115,7 +115,7 @@ const MediaManager = {
     </div>
 
     <div class="px-6 py-3 bg-surface-muted border-b-3 border-line flex flex-wrap items-center justify-between gap-3 shrink-0">
-      <div id="media-breadcrumbs" class="text-xs font-bold text-ink-muted truncate">My Media Library</div>
+      <div id="media-breadcrumbs" class="text-xs font-bold text-ink-muted truncate">My Picture Library</div>
       <div class="flex items-center gap-2 flex-wrap">
         <div id="media-selection-actions" class="hidden items-center gap-2">
           <span id="media-selection-count" class="text-xs font-black px-2 py-1 rounded-lg bg-card border-2 border-line">0 selected</span>
@@ -124,9 +124,9 @@ const MediaManager = {
           <button type="button" id="media-manager-cancel-select-btn" class="px-3 py-1.5 rounded-xl bg-card border-2 border-line text-xs font-bold hover:bg-surface transition-all cursor-pointer">Cancel</button>
         </div>
         <button type="button" id="media-manager-select-btn" class="px-3 py-1.5 rounded-xl bg-card border-2 border-line text-xs font-bold hover:bg-surface transition-all cursor-pointer">Select</button>
-        <input type="text" id="media-manager-filter" placeholder="Filter media..."
+        <input type="text" id="media-manager-filter" placeholder="Search pictures..."
           class="px-3 py-1.5 rounded-xl bg-card border-2 border-line text-xs font-bold text-ink focus:outline-none focus:ring-2 focus:ring-blue w-44" />
-        <select id="media-manager-sort" aria-label="Sort media"
+        <select id="media-manager-sort" aria-label="Sort pictures"
           class="px-3 py-1.5 rounded-xl bg-card border-2 border-line text-xs font-bold text-ink focus:outline-none cursor-pointer">
           <option value="date-desc">Newest First</option>
           <option value="date-asc">Oldest First</option>
@@ -140,14 +140,14 @@ const MediaManager = {
     <div class="relative flex-1 overflow-hidden">
       <div id="media-manager-loader" class="hidden absolute inset-0 bg-surface/80 backdrop-blur-xs z-20 flex flex-col items-center justify-center gap-3">
         <div class="w-10 h-10 border-4 border-line border-t-blue rounded-full animate-spin"></div>
-        <p class="font-bold text-sm text-ink-muted">Loading your media library...</p>
+        <p class="font-bold text-sm text-ink-muted">Loading your pictures...</p>
       </div>
       <div id="media-manager-empty" class="hidden absolute inset-0 flex-col items-center justify-center gap-3 z-10 p-6 text-center">
         <div class="w-16 h-16 rounded-2xl bg-card border-3 border-line shadow-hard flex items-center justify-center text-ink-muted">
           <i data-lucide="image-off" class="w-8 h-8"></i>
         </div>
-        <h4 class="font-heading font-black text-lg uppercase">No Media Found</h4>
-        <p class="text-sm font-bold text-ink-muted max-w-sm">Upload an image to store it once in your library and reuse it across any KlassKit activity.</p>
+        <h4 class="font-heading font-black text-lg uppercase">No Pictures Found</h4>
+        <p class="text-sm font-bold text-ink-muted max-w-sm">Upload an image once to save it to your Picture Library and reuse it in any KlassKit activity.</p>
       </div>
       <div id="media-manager-grid" class="h-full overflow-y-auto p-6 flex flex-col gap-8 custom-scrollbar"></div>
     </div>
@@ -300,8 +300,8 @@ const MediaManager = {
         const titleEl = document.getElementById('media-manager-title');
         if (titleEl) {
             titleEl.textContent = options.title || (this.pickerMode
-                ? (this.pickerMultiple ? 'Select Images from Library' : 'Choose Image from Library')
-                : 'Media Manager');
+                ? (this.pickerMultiple ? 'Select Pictures from Library' : 'Choose Picture from Library')
+                : 'Picture Library');
         }
 
         if (typeof UI !== 'undefined' && UI.rememberFocus) UI.rememberFocus('media-manager-modal');
@@ -351,7 +351,7 @@ const MediaManager = {
         const files = (Array.isArray(filesInput) ? filesInput : [filesInput]).filter(f => f && f.type && f.type.startsWith('image/'));
         if (files.length === 0) return;
         if (isSandbox()) {
-            this.showToast('Sign in to upload to your cloud media library.', 'warning');
+            this.showToast('Sign in to upload to your Cloud Picture Library.', 'warning');
             return;
         }
         try {
@@ -373,16 +373,16 @@ const MediaManager = {
             if (uploadedEntries.length === 1) {
                 this.showToast(
                     dedupCount === 1
-                        ? 'Reused existing image from your library (0 B used)'
-                        : 'Image uploaded to your library',
+                        ? 'Already in your Picture Library — reused with no extra space used!'
+                        : 'Picture saved to your library',
                     dedupCount === 1 ? 'info' : 'success'
                 );
             } else {
                 const newCount = uploadedEntries.length - dedupCount;
                 this.showToast(
                     dedupCount > 0
-                        ? `Uploaded ${newCount}, reused ${dedupCount} existing (0 B)`
-                        : `Uploaded ${uploadedEntries.length} images to your library`,
+                        ? `Uploaded ${newCount} new, reused ${dedupCount} already in library`
+                        : `Uploaded ${uploadedEntries.length} pictures to your library`,
                     'success'
                 );
             }
@@ -459,7 +459,7 @@ const MediaManager = {
         const limitNum = (usage.limit || 2621440) / (1024 * 1024);
         const mbLimit = Number.isInteger(limitNum) ? String(limitNum) : limitNum.toFixed(1);
         if (usage.isSandbox) {
-            this.usageText.innerText = `Used: ${mbUsed} MB (Local)`;
+            this.usageText.innerText = `Used: ${mbUsed} MB (On This Device)`;
         } else {
             this.usageText.innerText = `${mbUsed} / ${mbLimit} MB Used (${usage.percent}%)`;
         }
@@ -566,7 +566,7 @@ const MediaManager = {
         if (!user) return;
 
         this.grid.className = 'h-full overflow-y-auto p-6 flex flex-col gap-8 custom-scrollbar';
-        this.breadcrumbs.innerHTML = '<span class="text-ink font-bold">All Cloud Media (Grouped by Tool/Set)</span>';
+        this.breadcrumbs.innerHTML = '<span class="text-ink font-bold">All Cloud Pictures (By Activity)</span>';
 
         let allFiles = (typeof listUserMediaFiles === 'function')
             ? await listUserMediaFiles()
@@ -668,7 +668,7 @@ const MediaManager = {
 
             if (!groups[groupKey]) {
                 const label = groupKey === 'library'
-                    ? 'My Media Library'
+                    ? 'My Picture Library'
                     : groupKey.split('/').map(p => p.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')).join(' > ');
                 groups[groupKey] = { key: groupKey, label, items: [] };
             }
@@ -800,9 +800,9 @@ const MediaManager = {
         } catch (error) {
             console.error('Cloud delete failed:', error);
             cardEl.classList.remove('opacity-50', 'pointer-events-none');
-            const msg = error.message?.includes('database trigger')
-                ? 'Delete blocked by a server config issue. Ask the admin to run phase4_storage_and_db_hardening.sql in Supabase.'
-                : 'Failed to delete file';
+            const msg = error.message?.includes('database trigger') || error.message?.includes('configuration issue')
+                ? 'Could not delete this picture right now. Please contact your KlassKit administrator.'
+                : 'Failed to delete picture';
             this.showToast(msg, 'error');
         }
     },
@@ -828,7 +828,7 @@ const MediaManager = {
     // ---------------------------------------------------------
     async loadSandboxData() {
         this.grid.className = 'h-full overflow-y-auto p-6 flex flex-col gap-8 custom-scrollbar';
-        this.breadcrumbs.innerHTML = '<span class="text-ink font-bold">All Local Media (Grouped by Tool)</span>';
+        this.breadcrumbs.innerHTML = '<span class="text-ink font-bold">All Device Pictures (By Activity)</span>';
 
         const groups = [];
 
@@ -1287,9 +1287,9 @@ const MediaManager = {
             this.showToast(`${toDelete.length} file(s) deleted from cloud`, 'success');
         } catch (error) {
             console.error('Batch cloud delete failed:', error);
-            const msg = error.message?.includes('database trigger')
-                ? 'Delete blocked by a server config issue. Ask the admin to run phase4_storage_and_db_hardening.sql in Supabase.'
-                : 'Failed to delete some files';
+            const msg = error.message?.includes('database trigger') || error.message?.includes('configuration issue')
+                ? 'Could not delete these pictures right now. Please contact your KlassKit administrator.'
+                : 'Failed to delete some pictures';
             this.showToast(msg, 'error');
             await this.loadData(); // Refresh to restore accurate state
         } finally {
@@ -1514,8 +1514,8 @@ const MediaManager = {
                     emptyTitle.innerText = 'No Matches Found';
                     emptyText.innerText = 'Try a different search term or clear the filter.';
                 } else {
-                    emptyTitle.innerText = 'No Media Found';
-                    emptyText.innerText = 'Your storage is completely clean.';
+                    emptyTitle.innerText = 'No Pictures Found';
+                    emptyText.innerText = 'No saved pictures yet.';
                 }
             }
             return;
@@ -1540,11 +1540,11 @@ const MediaManager = {
             banner.className = 'order-first bg-orange/15 border-3 border-line rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-hard-sm';
             banner.innerHTML = `
                 <div class="min-w-0">
-                    <p class="font-heading font-black text-sm uppercase text-ink">${this.legacyCount} Legacy Folder Image${this.legacyCount > 1 ? 's' : ''} Found</p>
-                    <p class="text-xs font-bold text-ink-muted">Flatten into your ID-based library &amp; deduplicate duplicates to free quota. Existing saved sets will keep working.</p>
+                    <p class="font-heading font-black text-sm uppercase text-ink">${this.legacyCount} Older Saved Picture${this.legacyCount > 1 ? 's' : ''} Found</p>
+                    <p class="text-xs font-bold text-ink-muted">Organize your older pictures into Picture Library and remove duplicates to free up space. Your saved sets will keep working.</p>
                 </div>
                 <button type="button" id="media-migrate-legacy-btn" class="px-4 py-2 rounded-xl bg-orange text-slate-900 border-3 border-line shadow-hard-sm font-heading font-bold text-xs uppercase hover:brightness-105 transition-all cursor-pointer shrink-0">
-                    Migrate to Flat Library
+                    Organize Pictures
                 </button>
             `;
             const btn = banner.querySelector('#media-migrate-legacy-btn');
@@ -1553,17 +1553,17 @@ const MediaManager = {
                 try {
                     const res = await migrateLegacyMedia({
                         onProgress: ({ current, total }) => {
-                            btn.textContent = `Migrating ${current}/${total}...`;
+                            btn.textContent = `Organizing ${current}/${total}...`;
                         }
                     });
                     const freedKb = Math.round((res.freedBytes || 0) / 1024);
-                    this.showToast(`Migrated ${res.migrated}, deduplicated ${res.deduplicated}${freedKb ? ` (freed ${freedKb} KB)` : ''}`, 'success');
+                    this.showToast(`Organized ${res.migrated} pictures, removed ${res.deduplicated} duplicates${freedKb ? ` (freed ${freedKb} KB)` : ''}`, 'success');
                     await this.loadData();
                     if (typeof StorageManager !== 'undefined') await StorageManager.update();
                 } catch (err) {
-                    this.showToast(err?.message || 'Legacy migration failed', 'error');
+                    this.showToast(err?.message || 'Could not organize older pictures', 'error');
                     btn.disabled = false;
-                    btn.textContent = 'Migrate to Flat Library';
+                    btn.textContent = 'Organize Pictures';
                 }
             });
             this.grid.prepend(banner);

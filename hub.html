@@ -9,7 +9,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KlassKit Hub — Browse 75+ Free English Teaching Tools &amp; ESL Games</title>
-  <meta name="description" content="Explore KlassKit Hub: 75+ free ESL games, classroom timers, team pickers, and printable worksheet generators with split-screen workspace support.">
+  <meta name="description" content="Explore KlassKit Hub: 75+ free ESL games, classroom timers, team pickers, and printable worksheet makers with split-screen lesson view.">
   <link rel="canonical" href="https://klasskit.fun/hub.html">
   <link rel="icon" type="image/x-icon" href="./media/icon.ico" />
   <link rel="icon" type="image/webp" href="./media/icon.webp" />
@@ -179,9 +179,9 @@
 
       <div class="w-full h-[2px] bg-line-muted rounded-full"></div>
 
-      <!-- System -->
+      <!-- More -->
       <div class="space-y-1">
-        <h3 class="text-xs font-black text-ink-muted uppercase tracking-widest px-3 mb-3">System</h3>
+        <h3 class="text-xs font-black text-ink-muted uppercase tracking-widest px-3 mb-3">More</h3>
         <button id="nav-wip-btn" data-action="filterGames" data-param="under-construction"
           data-category="under-construction" aria-pressed="false"
           class="filter-btn hidden w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-transparent font-bold text-left transition-colors text-ink-muted hover:bg-surface-muted">
@@ -196,7 +196,7 @@
         <button onclick="switchMode()"
           class="filter-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-transparent font-bold text-left transition-colors text-ink-muted hover:bg-surface-muted">
           <i data-lucide="refresh-cw" class="w-5 h-5 text-ink-muted icon-base"></i>
-          <span>Switch Mode</span>
+          <span>Switch Account</span>
         </button>
       </div>
 
@@ -225,7 +225,7 @@
         </button>
         <button data-action="openBugReport" class="btn-chunky w-full py-3 bg-orange text-on-orange rounded-xl text-xs gap-2">
           <i data-lucide="bug" class="w-4 h-4"></i>
-          Report Bug
+          Send Feedback
         </button>
       </div>
     </nav>
@@ -340,7 +340,7 @@
             class="hidden absolute right-0 mt-2.5 w-64 max-w-[calc(100vw-1.5rem)] p-2.5 bg-card/95 backdrop-blur-lg hub-modal-shell z-50 animate-slide-down">
             <div class="px-2 pt-0.5 pb-2 mb-1.5 border-b-2 border-line-muted flex items-center justify-between">
               <span class="font-heading font-bold text-xs uppercase tracking-wider text-ink">Color Theme</span>
-              <span id="hub-palette-count" class="text-[10px] font-extrabold uppercase tracking-wider text-ink-muted">10 Palettes</span>
+              <span id="hub-palette-count" class="text-[10px] font-extrabold uppercase tracking-wider text-ink-muted">10 Themes</span>
             </div>
             <div id="hub-palette-menu-list" class="space-y-1.5 max-h-[70vh] overflow-y-auto custom-scrollbar pr-0.5"></div>
           </div>
@@ -366,9 +366,9 @@
           title="Hub Settings">
           <i data-lucide="sliders-horizontal" class="w-5 h-5 text-ink-muted group-hover:text-blue-ink transition-colors" aria-hidden="true"></i>
         </button>
-        <button data-action="openBugReport" aria-label="Report a Bug"
+        <button data-action="openBugReport" aria-label="Send Feedback"
           class="hidden md:flex w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line group"
-          title="Report a Bug">
+          title="Send Feedback">
           <i data-lucide="bug" class="w-5 h-5 text-ink-muted group-hover:text-orange-ink group-hover:animate-bounce transition-colors" aria-hidden="true"></i>
         </button>
         <button onclick="HistoryManager.openUI()" id="history-btn" aria-label="View Tab History"
@@ -869,7 +869,7 @@
                     <i data-lucide="settings" class="w-4 h-4"></i>
                   </div>
                   <h3>Built-in superpowers</h3>
-                  <span class="lp-card-badge">Platform</span>
+                  <span class="lp-card-badge">KlassKit</span>
                 </div>
                 <div class="lp-card-body">
                   <div class="lp-features">
@@ -883,8 +883,8 @@
                     <div class="lp-feature">
                       <div class="lp-feature-icon bg-blue/15 text-blue-ink"><i data-lucide="image" class="w-4 h-4"></i></div>
                       <div>
-                        <div class="lp-feature-title">Media Manager</div>
-                        <div class="lp-feature-desc">Cloud-synced assets.</div>
+                        <div class="lp-feature-title">Picture Library</div>
+                        <div class="lp-feature-desc">Cloud-synced pictures.</div>
                       </div>
                     </div>
                     <div class="lp-feature">
@@ -911,7 +911,7 @@
                     <i data-lucide="keyboard" class="w-4 h-4"></i>
                   </div>
                   <h3>Keyboard shortcuts</h3>
-                  <span class="lp-card-badge">Power users</span>
+                  <span class="lp-card-badge">Quick Tips</span>
                 </div>
                 <div class="lp-card-body">
                   <div class="lp-shortcuts">
@@ -995,7 +995,7 @@
               <button onclick="MySpace.toggleFullscreen()" 
                 id="myspace-fullscreen-btn"
                 class="btn-chunky bg-card/90 p-3 rounded-xl border-2 border-line shadow-hard-sm transition-transform hover:scale-110 active:scale-95"
-                title="Fullscreen Iframe (F)" aria-label="Toggle My Space Fullscreen">
+                title="Fullscreen Activity (F)" aria-label="Toggle My Space Fullscreen">
                 <i id="myspace-fs-icon" data-lucide="maximize" class="w-5 h-5 text-blue-ink"></i>
               </button>
             </div>
@@ -1137,7 +1137,7 @@
       <!-- Empty Workspace State -->
       <div id="workspace-empty-state" class="side-panel-empty hidden">
         <i data-lucide="layout-template"></i>
-        <div class="empty-title">WORKSPACE EMPTY</div>
+        <div class="empty-title">NO ACTIVITY OPEN</div>
         <div class="empty-text mb-4">Select an activity from the Hub to begin.</div>
         <button data-action="returnToHome"
           class="btn-chunky hub-cta-btn px-8 py-3 rounded-xl border-3 border-line shadow-hard flex items-center gap-2">
@@ -1321,13 +1321,13 @@
             <i data-lucide="bug" class="w-6 h-6" aria-hidden="true"></i>
           </div>
           <div>
-            <h3 id="bug-report-title" class="font-heading font-black text-2xl uppercase tracking-tight">Report a Bug
+            <h3 id="bug-report-title" class="font-heading font-black text-2xl uppercase tracking-tight">Send Feedback
             </h3>
             <p class="text-xs font-bold opacity-80 uppercase tracking-widest">Help improve
               KlassKit</p>
           </div>
         </div>
-        <button data-action="closeBugReport" aria-label="Close Bug Report" class="stick-btn hub-modal-close !shadow-none">
+        <button data-action="closeBugReport" aria-label="Close Feedback" class="stick-btn hub-modal-close !shadow-none">
           <i data-lucide="x" class="w-6 h-6" aria-hidden="true"></i>
         </button>
       </div>
@@ -1369,8 +1369,8 @@
             <i data-lucide="folder-kanban" class="w-6 h-6" aria-hidden="true"></i>
           </div>
           <div>
-            <h3 id="media-manager-title" class="font-heading font-black text-2xl uppercase tracking-tight">Media
-              Manager</h3>
+            <h3 id="media-manager-title" class="font-heading font-black text-2xl uppercase tracking-tight">Picture
+              Library</h3>
             <p id="media-manager-usage"
               class="text-xs font-bold opacity-80 uppercase tracking-widest font-mono">
               Calculating usage...</p>
@@ -1388,11 +1388,11 @@
             <i data-lucide="check-circle-2" class="w-4 h-4" aria-hidden="true"></i>
             <span data-pick-label>Add Selected (0)</span>
           </button>
-          <button id="media-manager-refresh-btn" aria-label="Refresh Media"
+          <button id="media-manager-refresh-btn" aria-label="Refresh Pictures"
             class="stick-btn hub-modal-close !shadow-none" title="Refresh">
             <i data-lucide="rotate-cw" class="w-6 h-6" aria-hidden="true"></i>
           </button>
-          <button data-action="closeMediaManager" aria-label="Close Media Manager" class="stick-btn hub-modal-close !shadow-none">
+          <button data-action="closeMediaManager" aria-label="Close Picture Library" class="stick-btn hub-modal-close !shadow-none">
             <i data-lucide="x" class="w-6 h-6" aria-hidden="true"></i>
           </button>
         </div>
@@ -1436,7 +1436,7 @@
           <div class="relative">
             <i data-lucide="search"
               class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted pointer-events-none"></i>
-            <input type="text" id="media-manager-filter" placeholder="Filter media..."
+            <input type="text" id="media-manager-filter" placeholder="Search pictures..."
               class="w-full sm:w-48 bg-card outline-none border-2 border-line-muted focus:border-blue pl-9 pr-3 py-2 rounded-xl text-xs font-bold text-ink placeholder:text-ink-muted transition-all">
           </div>
           <select id="media-manager-sort"
@@ -1457,15 +1457,15 @@
         <div id="media-manager-loader"
           class="hidden absolute inset-0 flex-col items-center justify-center gap-4 z-20 bg-canvas/80 backdrop-blur-sm">
           <div class="w-12 h-12 border-4 border-blue border-t-transparent rounded-full animate-spin"></div>
-          <p class="font-heading font-bold text-ink-muted uppercase tracking-widest text-sm">Loading Media...</p>
+          <p class="font-heading font-bold text-ink-muted uppercase tracking-widest text-sm">Loading Pictures...</p>
         </div>
 
         <div id="media-manager-empty" class="hidden absolute inset-0 flex-col items-center justify-center gap-4 z-10">
           <div class="w-20 h-20 bg-surface-muted rounded-full flex items-center justify-center mb-2">
             <i data-lucide="folder-open" class="w-10 h-10 text-ink-muted"></i>
           </div>
-          <h4 class="font-heading font-black text-xl text-ink-muted">No Media Found</h4>
-          <p class="text-sm font-bold text-ink-muted">Your storage is completely clean.</p>
+          <h4 class="font-heading font-black text-xl text-ink-muted">No Pictures Found</h4>
+          <p class="text-sm font-bold text-ink-muted">No saved pictures yet.</p>
         </div>
 
         <!-- Grid Container -->

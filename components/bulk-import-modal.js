@@ -261,10 +261,10 @@
                         <i data-lucide="file-up" class="w-5 h-5 text-white"></i>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <h2 id="${modalId}-title" class="text-xl font-heading font-bold uppercase tracking-tight leading-none text-ink">${escapeHtml(config.title || 'BULK IMPORT')}</h2>
+                        <h2 id="${modalId}-title" class="text-xl font-heading font-bold uppercase tracking-tight leading-none text-ink">${escapeHtml(config.title || 'PASTE LIST')}</h2>
                         <p class="text-[10px] font-black tracking-[0.2em] uppercase mt-1 ${accent.subtitle}">${escapeHtml(config.subtitle || 'Copy template or paste content below')}</p>
                     </div>
-                    <button type="button" data-role="close" aria-label="Close bulk import modal" class="kk-import-btn bg-canvas text-ink w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+                    <button type="button" data-role="close" aria-label="Close Paste List" class="kk-import-btn bg-canvas text-ink w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
                         <i data-lucide="x" class="w-5 h-5"></i>
                     </button>
                 </div>
@@ -274,7 +274,7 @@
                     <div class="lg:w-72 shrink-0 p-4 sm:p-5 border-b-3 lg:border-b-0 lg:border-r-3 border-line-muted overflow-y-auto custom-scrollbar bg-surface-muted/80 space-y-3">
                         <div class="flex items-center justify-between">
                             <p class="text-[10px] font-black text-ink-muted uppercase tracking-[0.2em]">Format Guide</p>
-                            <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-surface-muted text-ink border border-line-muted">AI-Ready</span>
+                            <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-surface-muted text-ink border border-line-muted">Easy Format</span>
                         </div>
                         <div class="space-y-2">${guideHtml}</div>
                         ${tipsHtml ? `

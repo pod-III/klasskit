@@ -48,7 +48,7 @@
         if (user && !user.is_sandbox && typeof global.uploadMediaWithMeta === 'function') {
             const meta = await global.uploadMediaWithMeta(file, toolId, setId || null);
             if (meta.deduplicated) {
-                onToast?.('Reused existing image from your library (0 B used)', 'info');
+                onToast?.('Already in your Picture Library — reused with no extra space used!', 'info');
             }
             return meta.ref || meta.url;
         }
@@ -89,7 +89,7 @@
         const {
             toolId = 'klasskit',
             title = 'Picture Bank',
-            hint = 'Click a thumb to place (or drag onto a slot)',
+            hint = 'Click a picture to place (or drag onto a slot)',
             getSetId = () => null,
             getPool = () => [],
             setPool = () => {},

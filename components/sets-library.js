@@ -445,7 +445,7 @@
         let deletedIds = {};
         let sortMode = 'recent';
         let syncStatusText = 'Local';
-        let cloudPillText = 'Local Storage Ready';
+        let cloudPillText = 'Saved Locally';
         let quotaWarned = false;
         let workspaceTimer = null;
         let cloudTimer = null;
@@ -516,7 +516,7 @@
             } catch (_) {
                 if (!quotaWarned) {
                     quotaWarned = true;
-                    notify('Local storage is full — remove unused sets to free up space.', 'warning');
+                    notify('Device storage is full — remove unused sets to free up space.', 'warning');
                     setTimeout(() => { quotaWarned = false; }, 10000);
                 }
                 return false;
@@ -581,11 +581,11 @@
             if (cloudConnected) {
                 cloudPillText = 'Synced to KlassKit Cloud';
             } else if (sandbox && typeof global.promptSignInForCloud === 'function') {
-                cloudPillText = 'Sandbox Mode · Sign in to sync';
+                cloudPillText = 'Guest Mode · Sign in to sync';
             } else if (typeof global.loadProgress === 'function') {
-                cloudPillText = 'Local Storage Ready';
+                cloudPillText = 'Saved Locally';
             } else {
-                cloudPillText = 'Offline / Local Storage';
+                cloudPillText = 'Offline · Saved Locally';
             }
 
             if (cloudPillEl) {
@@ -599,7 +599,7 @@
                 miniSync.textContent = syncStatusText;
                 miniSync.classList.toggle('cursor-pointer', !cloudConnected && sandbox);
                 miniSync.classList.toggle('hover:text-blue', !cloudConnected && sandbox);
-                miniSync.title = (!cloudConnected && sandbox) ? 'Sandbox Mode · Click to sign in and sync' : '';
+                miniSync.title = (!cloudConnected && sandbox) ? 'Guest Mode · Click to sign in and save to cloud' : '';
             }
             notifyStateChange();
         }
@@ -827,7 +827,7 @@
                             <span data-role="cloud-pill" class="text-[10px] font-extrabold uppercase tracking-wider text-ink-muted block mt-0.5">${escapeHtml(cloudPillText)}</span>
                         </div>
                     </div>
-                    <button type="button" data-role="close-drawer" aria-label="Close library drawer"
+                    <button type="button" data-role="close-drawer" aria-label="Close My Library"
                         class="kk-sets-btn bg-canvas text-ink w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
@@ -1121,7 +1121,7 @@
                             <span class="text-xs font-extrabold truncate text-ink group-hover:text-blue transition-colors">${escapeHtml(displayTitle)}</span>
                         </button>
                         <span data-kk-sets-sync="${instanceId}" class="hidden xl:inline-block px-1.5 py-0.5 rounded-md bg-surface-muted border border-line-muted text-[9px] font-black uppercase tracking-wider text-ink-muted shrink-0">${escapeHtml(syncStatusText)}</span>
-                        <button type="button" data-kk-bar="open-library" title="Open My Library drawer"
+                        <button type="button" data-kk-bar="open-library" title="Open My Library"
                             class="kk-sets-btn bg-canvas text-ink py-1 px-2 rounded-lg text-[11px] flex items-center gap-1 shrink-0">
                             <i data-lucide="library" class="w-3.5 h-3.5 text-blue shrink-0"></i>
                             <span class="hidden sm:inline">My Library</span>
@@ -1153,7 +1153,7 @@
                             <span data-kk-sets-sync="${instanceId}" class="px-1.5 py-0.5 rounded-md bg-surface-muted border border-line-muted text-[9px] font-black uppercase tracking-wider text-ink-muted shrink-0">${escapeHtml(syncStatusText)}</span>
                         </div>
                         <div class="flex items-center gap-1.5">
-                            <button type="button" data-kk-bar="open-library" title="Open My Library drawer"
+                            <button type="button" data-kk-bar="open-library" title="Open My Library"
                                 class="kk-sets-btn flex-1 bg-canvas text-ink py-1.5 px-2.5 rounded-xl text-[11px] flex items-center justify-center gap-1.5 min-w-0">
                                 <i data-lucide="library" class="w-3.5 h-3.5 text-blue shrink-0"></i>
                                 <span class="truncate">My Library</span>
@@ -1880,7 +1880,7 @@
             if (objUrl && typeof URL.revokeObjectURL === 'function') {
                 setTimeout(() => { try { URL.revokeObjectURL(objUrl); } catch (_) {} }, 1000);
             }
-            notify('JSON backup exported!', 'success');
+            notify('Backup file downloaded!', 'success');
         }
 
         function triggerImportJSON() {
@@ -1891,8 +1891,8 @@
         async function handleImportFileChange(file) {
             if (!file) return;
             const confirmed = await showConfirm(
-                `Restore JSON ${capUnit}?`,
-                'This will replace your active workspace with the backup file.',
+                `Restore backup ${capUnit}?`,
+                'This will replace your active activity with the backup file.',
                 'Yes, Replace',
                 'upload',
                 'blue'
@@ -1915,7 +1915,7 @@
                         notify(`Restored "${currentTitle}"`, 'success');
                     }
                 } catch (_) {
-                    notify('Could not read JSON backup file.', 'error');
+                    notify('Could not read that backup file.', 'error');
                 }
                 return;
             }
@@ -1924,7 +1924,7 @@
                 const text = await file.text();
                 const parsed = JSON.parse(text);
                 if (!parsed || typeof parsed !== 'object') {
-                    notify('Invalid JSON backup file.', 'error');
+                    notify("That doesn't look like a valid backup file.", 'error');
                     return;
                 }
                 const restoredTitle = String(parsed.title || parsed.name || untitledLabel).trim().slice(0, 80);
@@ -1944,7 +1944,7 @@
                 syncToCloud({ immediate: false });
                 notify(`Restored "${currentTitle}" (save to keep in Library)`, 'success');
             } catch (_) {
-                notify('Could not read JSON backup file.', 'error');
+                notify('Could not read that backup file.', 'error');
             }
         }
 

@@ -453,7 +453,7 @@ const StorageManager = {
         const now = Date.now();
         // Warn once every 24h
         if (!lastWarned || (now - parseInt(lastWarned)) > 24 * 60 * 60 * 1000) {
-          UI.showToast(`Storage Quota: ${usage.percent}% used. Consider cleaning up old images.`, 'warning', 5000);
+          UI.showToast(`Picture storage is ${usage.percent}% full. Try removing old pictures you no longer need.`, 'warning', 5000);
           localStorage.setItem('kk_quota_warned_at', now.toString());
         }
       }
@@ -470,7 +470,7 @@ const StorageManager = {
     const usedMB = (usage.used / (1024 * 1024)).toFixed(1);
     
     if (usage.isSandbox) {
-        textEl.textContent = `${usedMB} MB Used (Local)`;
+        textEl.textContent = `${usedMB} MB used on this device`;
         barEl.style.width = `${usage.percent}%`;
         barEl.classList.remove('bg-blue', 'bg-orange', 'bg-red-500');
         barEl.classList.add('bg-line-muted');
@@ -1085,7 +1085,7 @@ const PinnedGames = {
 
     if (visibleGames.length === 0) return;
 
-    const categoryLabels = { tool: 'Tool', printable: 'Printable', game: 'Game', workshop: 'Workshop', myspace: 'My Space', 'under-construction': 'WIP' };
+    const categoryLabels = { tool: 'Tool', printable: 'Printable', game: 'Game', workshop: 'Workshop', myspace: 'My Space', 'under-construction': 'In Progress' };
 
     container.innerHTML = visibleGames.map(game => {
       const catLabel = Utils.escapeHtml(categoryLabels[game.category] || game.category);

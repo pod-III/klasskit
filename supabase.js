@@ -245,7 +245,7 @@ function clearSupabaseAuthTokens() {
 function _openSandboxVault() {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined' || !_nativeIdbOpen) {
-      return reject(new Error('IndexedDB unavailable'));
+      return reject(new Error('Device storage is unavailable in this browser'));
     }
     try {
       const req = _nativeIdbOpen.call(indexedDB, SANDBOX_VAULT_DB, 1);
@@ -686,7 +686,7 @@ async function promptSignInForCloud(featureName = 'cloud sync') {
     confirmed = await showConfirmModal(message, {
       title: 'Sign In to Save to Cloud',
       confirmText: 'Sign In',
-      cancelText: 'Stay in Sandbox',
+      cancelText: 'Stay as Guest',
       icon: 'cloud',
       iconColor: 'blue'
     });
@@ -718,7 +718,7 @@ async function promptSignInForCloud(featureName = 'cloud sync') {
         <h3 style="margin:0 0 8px;font-family:Fredoka,system-ui,sans-serif;font-size:18px;font-weight:700;">Sign In to Save to Cloud</h3>
         <p style="margin:0 0 18px;font-size:13px;line-height:1.5;opacity:0.85;"></p>
         <div style="display:flex;gap:10px;justify-content:flex-end;">
-          <button type="button" data-kk-prompt="cancel" style="padding:8px 14px;border-radius:12px;border:2px solid currentColor;background:transparent;color:inherit;font-weight:800;font-size:12px;cursor:pointer;">Stay in Sandbox</button>
+          <button type="button" data-kk-prompt="cancel" style="padding:8px 14px;border-radius:12px;border:2px solid currentColor;background:transparent;color:inherit;font-weight:800;font-size:12px;cursor:pointer;">Stay as Guest</button>
           <button type="button" data-kk-prompt="confirm" style="padding:8px 16px;border-radius:12px;border:2px solid #1e293b;background:#1ea7fd;color:#ffffff;font-weight:800;font-size:12px;cursor:pointer;">Sign In</button>
         </div>
       `;
@@ -878,9 +878,9 @@ async function switchMode() {
   }
   if (typeof showConfirmModal === 'function') {
     const confirmed = await showConfirmModal(
-      'Switching mode will sign you out and clear cached cloud data from this browser. Your data stays safe in the cloud.',
+      'Switching accounts will sign you out and clear saved cloud copies from this browser. Your work stays safe in the cloud.',
       {
-        title: 'Switch Mode?',
+        title: 'Switch Account?',
         confirmText: 'Sign Out & Switch',
         cancelText: 'Cancel',
         icon: 'log-out',
@@ -942,7 +942,7 @@ function sanitizeCloudPayload(data) {
 }
 
 async function sendPasswordReset(email) {
-  if (isSandbox()) return { error: "Reset not available in Sandbox." };
+  if (isSandbox()) return { error: "Password reset isn't available in Guest Mode." };
 
   const resetUrl = 'https://klasskit.fun/api/reset-password.html';
 
@@ -1373,10 +1373,10 @@ async function checkAndOfferSandboxImport() {
   if (typeof showConfirmModal !== 'function') return false;
 
   const confirmed = await showConfirmModal(
-    'Your Cloud account is empty, and you have saved Sandbox data on this device. Would you like to copy it to your Cloud account? Your local Sandbox copy will stay safe.',
+    'Your Cloud account is empty, and you have saved Guest Mode activities on this device. Would you like to copy them to your Cloud account? Your local copy will stay safe.',
     {
-      title: 'Import Sandbox Data?',
-      confirmText: 'Import to Cloud',
+      title: 'Move Your Guest Work to Your Account?',
+      confirmText: 'Save to Cloud',
       cancelText: 'Start Fresh',
       icon: 'cloud-upload',
       iconColor: 'blue'
@@ -1539,10 +1539,10 @@ async function _signSinglePath(filePath) {
  * Returns metadata: { id, ref, path, url, deduplicated, sizeBytes }.
  */
 async function uploadMediaWithMeta(file, toolId = 'klasskit', setId = null) {
-  if (isSandbox()) throw new Error('Storage not available in Sandbox.');
+  if (isSandbox()) throw new Error('Cloud picture storage requires signing in.');
 
   const user = await getUser();
-  if (!user || user.is_sandbox) throw new Error('Not authenticated');
+  if (!user || user.is_sandbox) throw new Error('Please sign in first');
 
   // 1. Compress first so identical images in different formats/names hash identically
   const compressedFile = await compressImage(file);
@@ -1603,7 +1603,7 @@ async function uploadMediaWithMeta(file, toolId = 'klasskit', setId = null) {
   const usage = await getUserStorageUsage();
   if (usage.used + fileSize > usage.limit) {
     const limitMb = (usage.limit / (1024 * 1024)).toFixed(usage.limit % (1024 * 1024) === 0 ? 0 : 1);
-    throw new Error(`Storage quota exceeded (${limitMb} MB limit). Reuse or delete unused images in Media Manager.`);
+    throw new Error(`Your picture storage is full (${limitMb} MB limit). Reuse or remove old pictures in Picture Library.`);
   }
 
   // 4. Upload to flat per-user folder: {user.id}/{mediaId}.{ext}
@@ -1620,7 +1620,7 @@ async function uploadMediaWithMeta(file, toolId = 'klasskit', setId = null) {
 
   if (uploadError) {
     if (uploadError.message?.toLowerCase().includes('storage quota exceeded')) {
-      throw new Error('Storage quota exceeded');
+      throw new Error('Your picture storage is full');
     }
     throw uploadError;
   }
@@ -1977,7 +1977,7 @@ async function deleteMedia(filePath) {
   if (error) {
     if (error.message?.includes('sync_storage_on_delete') || error.message?.includes('schema mismatch')) {
       const fix = new Error(
-        'Storage delete blocked by an outdated database trigger. Run supabase/sql/phase1_scale_hygiene.sql in the Supabase SQL Editor.'
+        'Account setup couldn\'t finish removing this picture due to a site configuration issue. Please contact your KlassKit administrator.'
       );
       fix.cause = error;
       throw fix;
@@ -2129,7 +2129,7 @@ async function deleteMediaFiles(filePaths) {
 async function migrateLegacyMedia({ onProgress } = {}) {
   if (isSandbox()) return { migrated: 0, deduplicated: 0, freedBytes: 0, failed: 0 };
   const user = await getCloudUser();
-  if (!user) throw new Error('Not authenticated');
+  if (!user) throw new Error('Please sign in first');
 
   const allFiles = await listUserMediaFiles();
   if (!Array.isArray(allFiles)) return { migrated: 0, deduplicated: 0, freedBytes: 0, failed: 0 };
@@ -2325,7 +2325,7 @@ async function vttSaveCampaign(campaign) {
     return { id: campaign.id, success: true };
   }
   const user = await getUser();
-  if (!user) return { error: 'Not authenticated' };
+  if (!user) return { error: 'Please sign in first' };
   if (campaign.id && isValidUuid(campaign.id)) {
     const { error } = await db.from('vtt_campaigns')
       .update({ name: campaign.name })
@@ -2347,7 +2347,7 @@ async function vttDeleteCampaign(id) {
     return { success: true };
   }
   const user = await getUser();
-  if (!user) return { error: 'Not authenticated' };
+  if (!user) return { error: 'Please sign in first' };
   const { error } = await db.from('vtt_campaigns').delete().eq('id', id).eq('user_id', user.id);
   if (error) { console.error('[VTT] deleteCampaign:', error); return { error }; }
   return { success: true };
@@ -2386,7 +2386,7 @@ async function vttSaveMap(map) {
     return { id, success: true };
   }
   const user = await getUser();
-  if (!user) return { error: 'Not authenticated' };
+  if (!user) return { error: 'Please sign in first' };
 
   const payload = { name, campaign_id: campaign_id || null, grid_cols, grid_rows, grid_size,
     grid_metres_per_square, is_grid_visible, los_enabled, los_dark_map, los_view_distance,
@@ -2410,7 +2410,7 @@ async function vttDeleteMap(id) {
     return { success: true };
   }
   const user = await getUser();
-  if (!user) return { error: 'Not authenticated' };
+  if (!user) return { error: 'Please sign in first' };
   const { error } = await db.from('vtt_maps').delete().eq('id', id).eq('user_id', user.id);
   if (error) { console.error('[VTT] deleteMap:', error); return { error }; }
   return { success: true };
@@ -2454,7 +2454,7 @@ async function vttSaveWalls(mapId, payload) {
     return { success: true };
   }
   const user = await getUser();
-  if (!user) return { error: 'Not authenticated' };
+  if (!user) return { error: 'Please sign in first' };
   const { error } = await db.from('vtt_wall_data')
     .upsert({ map_id: mapId, user_id: user.id, segments }, { onConflict: 'map_id' });
   if (error) { console.error('[VTT] saveWalls:', error); return { error }; }
@@ -2493,7 +2493,7 @@ async function vttSaveTokens(mapId, tokens) {
     return { success: true };
   }
   const user = await getUser();
-  if (!user || user.is_sandbox) return { error: 'Not authenticated' };
+  if (!user || user.is_sandbox) return { error: 'Please sign in first' };
 
   if (!Array.isArray(tokens) || tokens.length === 0) {
     const { error } = await db.from('vtt_tokens')
@@ -2569,7 +2569,7 @@ async function vttSaveTokenLibraryEntry(entry) {
     return { id: entry.id, success: true };
   }
   const user = await getUser();
-  if (!user) return { error: 'Not authenticated' };
+  if (!user) return { error: 'Please sign in first' };
   const { data, error } = await db.from('vtt_token_library')
     .insert({ user_id: user.id, name: entry.name, image_url: stripSignedMediaTokens(entry.image_url), image_path: entry.image_path })
     .select('id').single();
@@ -2584,7 +2584,7 @@ async function vttDeleteTokenLibraryEntry(id) {
     return { success: true };
   }
   const user = await getUser();
-  if (!user) return { error: 'Not authenticated' };
+  if (!user) return { error: 'Please sign in first' };
   const { error } = await db.from('vtt_token_library').delete().eq('id', id).eq('user_id', user.id);
   if (error) { console.error('[VTT] deleteTokenLibraryEntry:', error); return { error }; }
   return { success: true };
@@ -2718,7 +2718,7 @@ function renderStandaloneNavBar() {
   authLink.className = 'kk-sb-auth';
   authLink.setAttribute('data-kk-standalone-auth', '1');
   authLink.href = getLoginUrlWithReturnTo();
-  authLink.textContent = 'Sandbox Mode · Sign in to save';
+  authLink.textContent = 'Guest Mode · Sign in to save';
   authLink.style.display = isSandbox() ? 'inline-flex' : 'none';
 
   const closeBtn = document.createElement('button');

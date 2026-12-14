@@ -281,7 +281,7 @@
       </div>
     </div>
 
-    <div id="auth-tabs" role="tablist" aria-label="Authentication mode" class="auth-tabs-track flex gap-1.5 p-1.5 rounded-2xl mb-6">
+    <div id="auth-tabs" role="tablist" aria-label="Sign-in options" class="auth-tabs-track flex gap-1.5 p-1.5 rounded-2xl mb-6">
       <button type="button" id="tab-signin" role="tab" aria-selected="true" aria-controls="content-signin"
         class="tab-btn active" onclick="switchTab('signin')">
         <i data-lucide="log-in" class="w-4 h-4" aria-hidden="true"></i>
@@ -669,7 +669,7 @@
       setLoading(btn, true, "Let's Go!");
       try {
         if (typeof signIn !== 'function') {
-          throw new Error('Authentication service unavailable. Please refresh and try again.');
+          throw new Error('Sign-in is temporarily unavailable. Please refresh and try again.');
         }
         const { data, error } = await signIn(email, pass);
 
@@ -736,7 +736,7 @@
       setLoading(btn, true, 'Create Account');
       try {
         if (typeof signUp !== 'function') {
-          throw new Error('Authentication service unavailable. Please refresh and try again.');
+          throw new Error('Sign-in is temporarily unavailable. Please refresh and try again.');
         }
         const { data, error } = await signUp(email, pass, displayName);
         setLoading(btn, false, 'Create Account');
@@ -771,7 +771,7 @@
       setLoading(btn, true, 'Send Reset Link');
       try {
         if (typeof sendPasswordReset !== 'function') {
-          throw new Error('Authentication service unavailable. Please refresh and try again.');
+          throw new Error('Sign-in is temporarily unavailable. Please refresh and try again.');
         }
         const { error } = await sendPasswordReset(email);
         setLoading(btn, false, 'Send Reset Link');

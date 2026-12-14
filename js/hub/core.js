@@ -406,7 +406,7 @@ const Theme = {
     {
       id: 'cobalt-lime',
       label: 'Cobalt & Lime',
-      tagline: 'Fresh Modern SaaS',
+      tagline: 'Crisp & Modern',
       swatches: ['#a3e635', '#0f294a', '#38bdf8', '#f4f8fb']
     },
     {
@@ -480,7 +480,7 @@ const Theme = {
     const swatchesEl = document.getElementById('hub-theme-loader-swatches');
 
     if (titleEl) titleEl.textContent = `Applying ${meta.label}…`;
-    if (subtitleEl) subtitleEl.textContent = `${meta.modeLabel} · Syncing workspace`;
+    if (subtitleEl) subtitleEl.textContent = `${meta.modeLabel} · Loading your activities`;
     if (swatchesEl) {
       swatchesEl.innerHTML = '';
       (meta.swatches || []).forEach((hex) => {
@@ -762,13 +762,13 @@ const HubSettings = {
       label: 'Appearance',
       icon: 'sun',
       color: 'blue',
-      description: 'Customize theme, grid density, and motion preferences.',
+      description: 'Customize colors, card layout, and animations.',
       controls: [
         {
           id: 'dark-mode',
           type: 'toggle',
           label: 'Blackboard Dark Mode',
-          description: 'High-contrast OLED slate theme designed for projectors and low-light rooms.',
+          description: 'High-contrast dark mode designed for projectors and dim classrooms.',
           get: () => document.documentElement.classList.contains('dark'),
           set: (val) => Theme.setDark(Boolean(val))
         },
@@ -776,7 +776,7 @@ const HubSettings = {
           id: 'color-theme',
           type: 'palette',
           label: 'Color Theme',
-          description: 'Switch the accent palette, surface tints, and logo across KlassKit.',
+          description: 'Pick a color theme for buttons, backgrounds, and logos across KlassKit.',
           options: Theme.colorThemes,
           get: () => Theme.getColorTheme(),
           set: (val) => Theme.setColorTheme(val)
@@ -907,13 +907,13 @@ const HubSettings = {
       label: 'Data & Controls',
       icon: 'database',
       color: 'pink',
-      description: 'Manage media storage, workspace tab groups, and Hub preferences.',
+      description: 'Manage your saved pictures, open activity tabs, and Hub preferences.',
       controls: [
         {
           id: 'manage-media',
           type: 'action',
-          label: 'Media & Cloud Storage',
-          description: 'Inspect or clean up uploaded images and local assets.',
+          label: 'Picture Library & Storage',
+          description: 'Browse or tidy up your saved pictures.',
           buttonLabel: 'Manage',
           icon: 'folder-kanban',
           tone: 'blue',

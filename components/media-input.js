@@ -306,7 +306,7 @@
      * Returns: string (normalized URL), '' (cleared), or null (cancelled/unchanged).
      */
     function promptImageUrl({
-        title = 'Clue Image URL',
+        title = 'Clue Image Link',
         description = '',
         currentUrl = '',
         placeholder = 'https://example.com/picture.jpg',
@@ -320,10 +320,10 @@
 
             const hasUploadedDataUrl = Boolean(currentUrl && currentUrl.startsWith('data:'));
             const resolvedDesc = description || (toolId
-                ? 'Paste a direct image link (https://...) or Ctrl+V an image.'
+                ? 'Paste a direct image link (https://...) or press Ctrl+V.'
                 : 'Paste a direct image link (https://...) or leave empty to clear.');
             const resolvedPlaceholder = hasUploadedDataUrl
-                ? 'Uploaded image attached — paste a URL to replace'
+                ? 'Picture attached — paste a web link to replace'
                 : placeholder;
 
             const overlay = document.createElement('div');
@@ -428,7 +428,7 @@
                 }
                 const norm = normalizeImageUrl(raw);
                 if (!norm) {
-                    errEl.textContent = 'Please enter a valid http(s):// or data:image/ URL.';
+                    errEl.textContent = 'Please enter a valid web link (starting with https://).';
                     errEl.classList.remove('hidden');
                     inputEl.focus();
                     return;
@@ -495,7 +495,7 @@
                         cleanup(picked);
                     }
                 } catch (err) {
-                    errEl.textContent = err?.message || 'Could not open Media Library.';
+                    errEl.textContent = err?.message || 'Could not open Picture Library.';
                     errEl.classList.remove('hidden');
                 }
             });
@@ -559,7 +559,7 @@
                         <button type="button" data-${prefix}-img-upload="${safeW}" class="p-1 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 hover:border-blue text-slate-600 dark:text-slate-200" title="Upload or drop image">
                             <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
                         </button>
-                        <button type="button" data-${prefix}-img-url="${safeW}" class="p-1 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 hover:border-blue text-slate-600 dark:text-slate-200" title="Paste image URL or Ctrl+V image">
+                        <button type="button" data-${prefix}-img-url="${safeW}" class="p-1 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 hover:border-blue text-slate-600 dark:text-slate-200" title="Paste an image link or press Ctrl+V">
                             <i data-lucide="link" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
@@ -679,7 +679,7 @@
                 const images = (typeof getImages === 'function' ? getImages() : null) || {};
                 const current = images[word] || '';
                 const result = await promptImageUrl({
-                    title: `Image URL — ${word}`,
+                    title: `Image Link — ${word}`,
                     currentUrl: current,
                     toolId,
                     setId: typeof getSetId === 'function' ? getSetId() : null

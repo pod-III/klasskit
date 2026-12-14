@@ -79,7 +79,7 @@
 
     <div class="mb-3">
       <span id="auth-status-pill" class="api-status-pill bg-orange/15 border-orange text-orange-ink">
-        403 &bull; Access Restricted
+        Access Restricted
       </span>
     </div>
 
@@ -174,11 +174,11 @@
 
         if (user && user.is_sandbox) {
           if (subtitle) {
-            subtitle.textContent = "You're currently in Sandbox Mode. Sign in with an authorized KlassKit account to access this feature.";
+            subtitle.textContent = "You're currently in Guest Mode. Sign in with an authorized KlassKit account to access this feature.";
           }
           if (chip && nameEl && roleEl) {
             nameEl.textContent = 'Guest Teacher';
-            roleEl.textContent = 'SANDBOX';
+            roleEl.textContent = 'GUEST';
             chip.classList.remove('hidden');
             chip.classList.add('inline-flex');
           }
@@ -198,7 +198,7 @@
           }
 
           if (subtitle) {
-            subtitle.textContent = "You're signed in, but this area requires additional permissions (Pro or Admin).";
+            subtitle.textContent = "You're signed in, but this area requires a Teacher Pro or Admin account.";
           }
 
           if (primaryCta) {

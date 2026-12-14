@@ -182,7 +182,7 @@
     {
       id: 'cobalt-lime',
       label: 'Cobalt & Lime',
-      tagline: 'Fresh Modern SaaS',
+      tagline: 'Crisp & Modern',
       swatches: ['#a3e635', '#0f294a', '#38bdf8', '#f4f8fb'],
       light: {
         bg: '#0F294A',

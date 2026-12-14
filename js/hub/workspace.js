@@ -1240,11 +1240,10 @@ const TabManager = {
       tab.loading = false;
       const loadingDiv = tab.panel.querySelector('.tab-loading');
       if (loadingDiv) {
-        const safePath = this.escapeHtml(path);
         loadingDiv.innerHTML = `
           <i data-lucide="alert-circle" style="width:4rem;height:4rem;color:#ef4444"></i>
-          <div class="loading-text" style="color:#ef4444">FAILED TO LOAD</div>
-          <p style="color:#ef4444;font-size:0.875rem;margin-top:1rem">Path: ${safePath}</p>
+          <div class="loading-text" style="color:#ef4444">COULDN'T OPEN ACTIVITY</div>
+          <p style="color:#ef4444;font-size:0.875rem;margin-top:1rem">We couldn't open this activity. Try refreshing or reopening it from the Hub.</p>
           <button type="button" class="tab-retry-btn btn-chunky bg-blue text-on-blue px-6 py-3 rounded-xl mt-4">
             <i data-lucide="rotate-cw" class="w-5 h-5 inline mr-2"></i>RETRY
           </button>

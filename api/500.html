@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>500 Server Error | KlassKit</title>
+  <title>Something Went Wrong | KlassKit</title>
   <link rel="icon" type="image/x-icon" href="../media/icon.ico" />
   <link rel="icon" type="image/webp" href="../media/icon.webp" />
   <link rel="icon" type="image/svg+xml" href="../media/icon.svg" />
@@ -77,7 +77,7 @@
 
     <div class="mb-3">
       <span class="api-status-pill bg-pink/15 border-pink text-pink-ink">
-        Error 500 &bull; Server Issue
+        Something Went Wrong
       </span>
     </div>
 
@@ -167,20 +167,20 @@
       dot.className = online
         ? 'w-2.5 h-2.5 rounded-full bg-green shrink-0'
         : 'w-2.5 h-2.5 rounded-full bg-pink shrink-0';
-      status.textContent = online ? 'Online — server unavailable' : 'Offline — check internet';
+      status.textContent = online ? 'Connected — KlassKit is having trouble right now' : 'Offline — check internet';
     }
 
     let copyResetTimer = null;
     async function copyDiagnostics() {
       const btn = document.getElementById('copy-details-btn');
       const online = navigator.onLine !== false ? 'Online' : 'Offline';
-      const summary = `Error 500 | Path: ${window.location.pathname} | Time: ${new Date().toISOString()} | Network: ${online}`;
+      const summary = `Issue Details | Page: ${window.location.pathname} | Time: ${new Date().toISOString()} | Connection: ${online}`;
 
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(summary);
         } else {
-          throw new Error('Clipboard API unavailable');
+          throw new Error('Could not copy automatically');
         }
       } catch (e) {
         const ta = document.createElement('textarea');
