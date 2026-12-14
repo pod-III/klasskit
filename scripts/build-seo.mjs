@@ -70,14 +70,80 @@ const CATEGORY_LABELS = {
   game: 'ESL Classroom Game',
   tool: 'English Teaching Tool',
   printable: 'Printable ESL Worksheet Maker',
-  workshop: 'Teacher Prep Utility',
+  workshop: 'Teacher Prep Tool',
 };
 
 const GENERAL_CATEGORY_LABELS = {
   game: 'Classroom Game',
   tool: 'Classroom Teaching Tool',
-  printable: 'Printable Classroom Generator',
-  workshop: 'Teacher Prep Utility',
+  printable: 'Printable Classroom Activity Maker',
+  workshop: 'Teacher Prep Tool',
+};
+
+const APP_META_OVERRIDES = {
+  'roar-snore':
+    'Interactive classroom sound monitor with animated Quiet Beast, Roar Battle boss mode, Studio Voice Gauge, and Bouncy Lab physics. Free ESL tool on KlassKit.',
+  'instant-list':
+    'Generate projector-ready ESL vocabulary, phonics, number, or custom lists with random picker, memory hide, shuffle, and A4 printouts. Free on KlassKit.',
+  'classroom-studio':
+    'Browser-based classroom design studio for multi-slide ESL decks, flashcards, A4 worksheets, and posters with live chalk & laser pointer. Free on KlassKit.',
+  'spinwheel':
+    '4-mode classroom spin wheel & picker (Multi-Spin, Class Spinner, Weighted Odds, Elimination Grid) with Student View. Free ESL tool on KlassKit.',
+  'happy-house':
+    'Cozy animated classroom behavior tracker where students move from The Yard into the Happy House, with weather moods & Recharge Pit Stop. Free on KlassKit.',
+  'smart-dictionary':
+    'Look up English words online or offline, build custom vocabulary banks, run Classroom Spotlight flashcards, and print A4 study sheets. Free on KlassKit.',
+};
+
+const DESCRIPTION_SUFFIXES = {
+  printable: {
+    lang: [
+      'Free printable A4 ESL worksheet maker for English teachers — no sign-in required.',
+      'Free printable ESL worksheet on KlassKit.',
+      'Free on KlassKit.',
+    ],
+    general: [
+      'Free printable A4 classroom activity maker — no ads or sign-in required.',
+      'Free printable classroom tool on KlassKit.',
+      'Free on KlassKit.',
+    ],
+  },
+  game: {
+    lang: [
+      'Free, ad-free ESL classroom game for teachers — projector-ready with no sign-in.',
+      'Free ESL classroom game on KlassKit.',
+      'Free on KlassKit.',
+    ],
+    general: [
+      'Free, ad-free interactive classroom game — projector-ready with no sign-in.',
+      'Free interactive classroom game on KlassKit.',
+      'Free on KlassKit.',
+    ],
+  },
+  workshop: {
+    lang: [
+      'Free ESL lesson prep tool working privately in your browser — no sign-in required.',
+      'Free ESL prep tool on KlassKit.',
+      'Free on KlassKit.',
+    ],
+    general: [
+      'Free browser-based teacher prep tool — private, fast, and no sign-in required.',
+      'Free teacher tool on KlassKit.',
+      'Free on KlassKit.',
+    ],
+  },
+  tool: {
+    lang: [
+      'Free English teaching tool for ESL/EFL classrooms — projector-ready, no sign-in.',
+      'Free English teaching tool on KlassKit.',
+      'Free on KlassKit.',
+    ],
+    general: [
+      'Free classroom tool for teachers — ad-free, offline-friendly, no sign-in.',
+      'Free classroom tool on KlassKit.',
+      'Free on KlassKit.',
+    ],
+  },
 };
 
 function escapeHtmlAttr(str) {
@@ -121,40 +187,61 @@ function buildAppTitle(app) {
   return `${app.title} — Free ${label} | KlassKit`;
 }
 
-function clampDescription(text, maxLen = 158) {
+function trimToCleanClause(text, maxLen = 141) {
   const clean = text.replace(/\s+/g, ' ').trim();
-  if (clean.length <= maxLen) return clean;
-  const cut = clean.slice(0, maxLen - 1);
-  const lastSpace = cut.lastIndexOf(' ');
-  return (lastSpace > 90 ? cut.slice(0, lastSpace) : cut).replace(/[.,;:—-]+$/, '') + '…';
+  if (clean.length <= maxLen) return clean.replace(/[.!?,;:\s]+$/, '');
+
+  const slice = clean.slice(0, maxLen + 1);
+  const boundaryPatterns = ['. ', '; ', ', '];
+  let cutIndex = -1;
+
+  for (const sep of boundaryPatterns) {
+    const idx = slice.lastIndexOf(sep);
+    if (idx >= 60) {
+      cutIndex = idx;
+      break;
+    }
+  }
+
+  if (cutIndex === -1) {
+    const lastSpace = slice.lastIndexOf(' ');
+    cutIndex = lastSpace >= 60 ? lastSpace : maxLen;
+  }
+
+  return slice
+    .slice(0, cutIndex)
+    .replace(/\b(?:and|or|with|for|to|of|in|on)\s*$/i, '')
+    .replace(/[.,;:—\-\s]+$/, '');
 }
 
 function buildAppDescription(app) {
-  const base = (app.guide?.short || app.description || app.title).replace(/\s+/g, ' ').trim().replace(/\.$/, '');
-  const isLang = isLanguageFocused(app);
-
-  let suffix = '';
-  if (app.category === 'printable') {
-    suffix = isLang
-      ? 'Free printable A4 ESL worksheet generator for English teachers — no login required.'
-      : 'Free printable A4 classroom generator — no ads or login required.';
-  } else if (app.category === 'game') {
-    suffix = isLang
-      ? 'Free, ad-free ESL classroom game for teachers — projector-ready with no login.'
-      : 'Free, ad-free interactive classroom game — projector-ready with no login.';
-  } else if (app.category === 'workshop') {
-    suffix = isLang
-      ? 'Free ESL lesson prep utility running locally in your browser — no login required.'
-      : 'Free browser-based teacher prep utility — private, fast, and no login required.';
-  } else {
-    suffix = isLang
-      ? 'Free English teaching tool for ESL/EFL classrooms — projector-ready, no login.'
-      : 'Free classroom tool for teachers — ad-free, offline-friendly, no login.';
+  const explicitOverride = app.seo?.description || APP_META_OVERRIDES[app.id];
+  if (explicitOverride) {
+    const cleanOverride = explicitOverride.replace(/\s+/g, ' ').trim();
+    return /[.!?]$/.test(cleanOverride) ? cleanOverride : `${cleanOverride}.`;
   }
 
-  const combined = `${base}. ${suffix}`;
-  if (combined.length <= 160) return combined;
-  return clampDescription(`${base} — ${suffix}`, 160);
+  const base = (app.guide?.short || app.description || app.title)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.!?]+$/, '');
+  const isLang = isLanguageFocused(app);
+  const tier = DESCRIPTION_SUFFIXES[app.category] || DESCRIPTION_SUFFIXES.tool;
+  const suffixes = isLang ? tier.lang : tier.general;
+
+  for (const suffix of suffixes) {
+    const combined = `${base}. ${suffix}`;
+    if (combined.length <= 160) return combined;
+  }
+
+  if (base.length + 1 <= 160) {
+    return `${base}.`;
+  }
+
+  const shortSuffix = 'Free on KlassKit.';
+  const maxBaseLen = 160 - shortSuffix.length - 2; // accounts for ". "
+  const trimmed = trimToCleanClause(base, maxBaseLen);
+  return `${trimmed}. ${shortSuffix}`;
 }
 
 function upsertHeadMeta(html, { title, description, canonicalUrl }) {
@@ -223,7 +310,7 @@ function main() {
     const hubHtml = fs.readFileSync(hubPath, 'utf8');
     const hubRes = upsertHeadMeta(hubHtml, {
       title: 'KlassKit Hub — Browse 75+ Free English Teaching Tools & ESL Games',
-      description: 'Explore KlassKit Hub: 75+ free ESL games, classroom timers, team pickers, and printable worksheet generators with split-screen workspace support.',
+      description: 'Explore KlassKit Hub: 75+ free ESL games, classroom timers, team pickers, and printable worksheet makers with split-screen lesson view.',
       canonicalUrl: `${SITE_ORIGIN}/hub.html`,
     });
     if (hubRes.changed) {

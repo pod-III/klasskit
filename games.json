@@ -57,7 +57,7 @@
       "path": "./apps/my-space/index.html",
       "icon": "layout-dashboard",
       "color": "text-blue",
-      "description": "Your Personal Workspace Dashboard",
+      "description": "Your Teacher Dashboard",
       "tags": [
         "teacher",
         "dashboard",
@@ -72,8 +72,8 @@
         "short": "A unified teacher command center connecting your Timetable, Lesson & Unit Prep, Class Rosters, and Priority Task List.",
         "steps": [
           "Review Today's Schedule, Lesson Prep readiness, My Classes, and urgent My Tasks from the live Dashboard.",
-          "Switch seamlessly between Dashboard, Schedule, Admin, Class, and Tasks via the unified top bar in any theme or viewport.",
-          "Manage your timetable in Schedule first so Admin Tracker and My Class automatically reflect all recurring sessions."
+          "Switch easily between Dashboard, Schedule, Admin, Class, and Tasks via the top bar on any screen or projector.",
+          "Manage your timetable in Schedule first so Admin Tracker and My Class automatically stay up to date."
         ]
       }
     },
@@ -113,7 +113,7 @@
       "path": "./apps/my-space/tasks/index.html",
       "icon": "check-square",
       "color": "text-orange",
-      "description": "Smart Productivity Hub",
+      "description": "Classroom Task List",
       "tags": [
         "teacher",
         "classroom-management",
@@ -124,12 +124,12 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Stay ahead of your workload with a sleek, personalized task management system.",
+        "short": "Stay ahead of your teaching to-dos with a clear, personalized task checklist.",
         "steps": [
           "Quick-add tasks by typing and pressing Enter.",
           "Organize by Priority and Type to focus on what matters most.",
-          "Check off completed tasks with satisfying visual feedback.",
-          "Securely export your task list as JSON for backup and portability."
+          "Check off completed tasks cleanly.",
+          "Save a backup copy of your task list anytime."
         ]
       },
       "pro": true
@@ -141,7 +141,7 @@
       "path": "./apps/my-space/schedule/index.html",
       "icon": "calendar-days",
       "color": "text-orange",
-      "description": "Professional Weekly Planner",
+      "description": "Weekly Lesson Schedule",
       "tags": [
         "teacher",
         "classroom-management",
@@ -169,7 +169,7 @@
       "path": "./apps/my-space/class/index.html",
       "icon": "users",
       "color": "text-orange",
-      "description": "Advanced Classroom Manager",
+      "description": "Class Roster & Student Progress",
       "pro": true,
       "tags": [
         "teacher",
@@ -182,12 +182,12 @@
       "featured": true,
       "active": true,
       "guide": {
-        "short": "A comprehensive hub for student success tracking and pedagogical reflection.",
+        "short": "An all-in-one place to track student progress and jot down lesson reflections.",
         "steps": [
-          "Select a class from your schedule to enter the dedicated management view.",
-          "Onboard students and track individual progress milestones in real-time.",
-          "Document professional reflections to refine your teaching strategies.",
-          "Generate visual progress reports and manage attendance with a single click."
+          "Select a class from your schedule to open its class page.",
+          "Add students and track individual progress notes in real time.",
+          "Write down lesson reflections to keep teaching notes organized.",
+          "Create visual progress summaries and record attendance with a single click."
         ]
       }
     },
@@ -265,11 +265,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "A high-stakes memory matching game to reinforce vocabulary recognition.",
+        "short": "A lively memory matching game to reinforce vocabulary recognition.",
         "steps": [
-          "Set up custom word or image pairs in the configuration menu.",
+          "Set up custom word or picture pairs in Setup.",
           "Flip tiles to discover matching pairs while the clock ticks.",
-          "Master the board by remembering positions to achieve the high score."
+          "Remember tile positions to clear the board with top points."
         ]
       }
     },
@@ -280,7 +280,7 @@
       "path": "./apps/printables/card-maker/index.html",
       "icon": "layout",
       "color": "text-orange",
-      "description": "Flashcard Generator",
+      "description": "Printable Flashcard Maker",
       "tags": [
         "vocabulary",
         "reading",
@@ -292,12 +292,12 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Create stunning, ready-to-print flashcards with customizable layouts.",
+        "short": "Create clear, ready-to-print flashcards with customizable page layouts.",
         "steps": [
-          "Choose your preferred grid density for optimal paper usage.",
-          "Personalize with high-res images or crisp vocabulary text.",
-          "Match your classroom aesthetic with curated theme colors and fonts.",
-          "Print to A4 with professional-grade cutting guides for easy prep."
+          "Choose how many cards fit on each page to save paper.",
+          "Personalize with clear pictures or crisp vocabulary words.",
+          "Match your classroom style with custom colors and fonts.",
+          "Print to A4 with helpful cutting guides for fast prep."
         ]
       }
     },
@@ -322,7 +322,7 @@
       "guide": {
         "short": "Paste a word list and generate a printable set of matching domino tiles.",
         "steps": [
-          "Paste a word list (one per line or comma-separated); image URLs work too.",
+          "Paste a word list (one per line or comma-separated); image links work too.",
           "Set the set size, tiles per page, text size, and casing.",
           "Hit Generate to build a self-linking matching chain, then Reshuffle if needed.",
           "Print to A4 or save as PDF for classroom cut-outs."
@@ -346,9 +346,9 @@
       "guide": {
         "short": "Boost classroom morale by tracking positive behaviors and participation.",
         "steps": [
-          "Sync your student roster instantly from the settings panel.",
-          "Award Stars for participation or issue soft Warnings for redirection.",
-          "Monitor engagement trends to provide data-driven feedback."
+          "Import your class list from the Settings panel.",
+          "Award Stars for participation or issue gentle Reminders for redirection.",
+          "Review participation totals to share helpful feedback."
         ]
       },
       "featured": false,
@@ -361,7 +361,7 @@
       "path": "./apps/tools/clockcalendar/index.html",
       "icon": "clock",
       "color": "text-blue",
-      "description": "Precision Time Management",
+      "description": "Classroom Clock & Timer",
       "tags": [
         "classroom-management",
         "time"
@@ -369,11 +369,11 @@
       "difficulty": "easy",
       "ageRange": "6+",
       "guide": {
-        "short": "Keep your lessons on track with a multi-functional clock and timer suite.",
+        "short": "Keep your lessons on track with a clean classroom clock, timer, and stopwatch.",
         "steps": [
-          "Toggle between analog/digital clocks, timers, and stopwatches.",
-          "Set precise durations for activities to maintain lesson momentum.",
-          "Use Full Screen mode for maximum classroom visibility and focus."
+          "Switch between analog/digital clocks, timers, and stopwatches.",
+          "Set exact times for activities to keep lessons moving smoothly.",
+          "Use Full Screen mode for easy visibility at the front of the room."
         ]
       },
       "featured": false,
@@ -413,7 +413,7 @@
       "path": "./apps/printables/crossword/index.html",
       "icon": "pencil",
       "color": "text-orange",
-      "description": "Dynamic Puzzle Studio",
+      "description": "Printable Crossword Maker",
       "tags": [
         "vocabulary",
         "spelling",
@@ -422,11 +422,11 @@
       "difficulty": "hard",
       "ageRange": "10+",
       "guide": {
-        "short": "Instantly generate and solve professional crossword puzzles for any topic.",
+        "short": "Quickly build and solve custom crossword puzzles for any lesson topic.",
         "steps": [
-          "Input your target vocabulary and clues into the smart editor.",
-          "Watch the engine auto-generate a perfectly balanced puzzle grid.",
-          "Challenge students to solve digitally or print for a classroom activity."
+          "Enter your vocabulary words and clues in the setup editor.",
+          "Build a balanced puzzle grid automatically in one click.",
+          "Challenge students to solve on the board or print worksheets for class."
         ]
       },
       "featured": false,
@@ -439,7 +439,7 @@
       "path": "./apps/games/fillit/index.html",
       "icon": "edit-3",
       "color": "text-green",
-      "description": "Grammar Mastery Tool",
+      "description": "Fill-in-the-Blank Grammar Game",
       "tags": [
         "vocabulary",
         "grammar"
@@ -449,11 +449,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Create custom Cloze-test style challenges to reinforce sentence structure.",
+        "short": "Create custom fill-in-the-blank challenges to reinforce sentence structure.",
         "steps": [
-          "Input your sentences and select which words to hide in the settings.",
-          "Save your custom set and launch the interactive game mode.",
-          "Challenge students to fill the gaps and test their grammar proficiency."
+          "Paste your sentences and click which words to hide in Setup.",
+          "Save your set and start playing interactively with the class.",
+          "Challenge students to complete the blanks and practice grammar rules."
         ]
       }
     },
@@ -515,7 +515,7 @@
       "path": "./apps/games/guessemoji/index.html",
       "icon": "smile",
       "color": "text-green",
-      "description": "Emoji Decryption Quiz",
+      "description": "Guess the Phrase from Emojis",
       "tags": [
         "vocabulary",
         "creative",
@@ -524,11 +524,11 @@
       "difficulty": "medium",
       "ageRange": "8+",
       "guide": {
-        "short": "A visual logic game where students decode phrases from emoji sequences.",
+        "short": "A picture-clue game where students guess words and phrases from emoji clues.",
         "steps": [
-          "Analyze the displayed emoji sequence for semantic clues.",
-          "Brainstorm the phrase, idiom, or vocabulary word represented.",
-          "Enter the answer to receive instant feedback and unlock the next level."
+          "Look closely at the displayed emoji clues.",
+          "Brainstorm the phrase, idiom, or vocabulary word it represents.",
+          "Reveal or check the answer and move to the next round."
         ]
       },
       "featured": false,
@@ -609,8 +609,8 @@
         "short": "A fast-paced verbal challenge where students describe words under pressure.",
         "steps": [
           "Place one student in the 'Hot Seat' facing away from the screen.",
-          "The class provides creative verbal clues without saying the target word.",
-          "The seated student must synthesize the clues to guess the word correctly."
+          "The class gives creative spoken clues without saying the target word.",
+          "The seated student puts the clues together to guess the word correctly."
         ]
       }
     },
@@ -724,7 +724,7 @@
       "path": "./apps/tools/lessonnotes/index.html",
       "icon": "notebook-pen",
       "color": "text-blue",
-      "description": "Smart Pedagogical Journal",
+      "description": "Lesson Notebook",
       "tags": [
         "classroom-management",
         "planning"
@@ -732,11 +732,11 @@
       "difficulty": "easy",
       "ageRange": "teacher",
       "guide": {
-        "short": "A streamlined digital notebook for drafting and archiving your lesson plans.",
+        "short": "A clean digital notebook for drafting and organizing your lesson plans.",
         "steps": [
-          "Draft your lesson notes and pedagogical ideas in the rich text editor.",
-          "Enjoy peace of mind with automatic browser-side persistence.",
-          "Access and edit your archive anytime to refine your teaching flow."
+          "Write your lesson notes and teaching ideas in the rich text editor.",
+          "Enjoy peace of mind with automatic saving right as you type.",
+          "Reopen and edit your saved notes anytime to refine your teaching flow."
         ]
       },
       "featured": false,
@@ -749,7 +749,7 @@
       "path": "./apps/tools/poster-studio/index.html",
       "icon": "brush",
       "color": "text-blue",
-      "description": "Creative Poster Lab",
+      "description": "Classroom Poster Maker",
       "tags": [
         "vocabulary",
         "creative",
@@ -760,11 +760,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Design custom educational posters with modular, easy-to-use templates.",
+        "short": "Design custom classroom posters with ready-made layouts and easy editing.",
         "steps": [
-          "Select from a variety of layout modules to structure your information.",
-          "Edit content and styling to match your specific lesson objectives.",
-          "Print or save your custom creations for physical or digital display."
+          "Choose from ready-made page sections to structure your poster.",
+          "Edit text, pictures, and colors to match your lesson goal.",
+          "Print to A4 or save your poster for classroom or screen display."
         ]
       }
     },
@@ -801,7 +801,7 @@
       "path": "./apps/games/quiz/index.html",
       "icon": "help-circle",
       "color": "text-green",
-      "description": "Pro Quiz Creation Engine",
+      "description": "Interactive Classroom Quiz Builder",
       "tags": [
         "vocabulary",
         "grammar",
@@ -813,12 +813,12 @@
       "featured": true,
       "active": true,
       "guide": {
-        "short": "The ultimate tool for building and hosting epic classroom quiz battles.",
+        "short": "Build and host lively classroom quiz games in minutes.",
         "steps": [
-          "Enter SETUP to build from scratch or load premium quiz collections.",
-          "Configure challenging questions with multiple choice or open answers.",
-          "Initiate the 'Classroom Battle' and let students compete for the top spot.",
-          "Reveal answers with dramatic flair using the integrated feedback tools."
+          "Open Setup to write your own questions or load a ready-made quiz.",
+          "Add multiple-choice or open-answer questions with optional pictures.",
+          "Start a live team quiz game and let students compete for the top spot.",
+          "Reveal answers with sound effects and built-in score controls."
         ]
       }
     },
@@ -960,7 +960,7 @@
       "path": "./apps/games/secret-code/index.html",
       "icon": "lock-keyhole",
       "color": "text-green",
-      "description": "Crypto-Linguistic Challenge",
+      "description": "Secret Code Word Puzzle",
       "tags": [
         "spelling",
         "reading",
@@ -969,11 +969,11 @@
       "difficulty": "medium",
       "ageRange": "8+",
       "guide": {
-        "short": "Engage students with secret messages and cryptographic puzzles.",
+        "short": "Engage students with secret messages and letter-code puzzles.",
         "steps": [
-          "Draft your secret message using the secure encoding tool.",
-          "Present the generated cipher key to your class of cryptographers.",
-          "Watch students apply logic and spelling to decode the hidden text."
+          "Type your secret word or sentence in the setup panel.",
+          "Show the symbol or number code key to your class of code breakers.",
+          "Students use logic and spelling to crack the hidden message."
         ]
       },
       "featured": false,
@@ -986,7 +986,7 @@
       "path": "./apps/games/sentence-unscrambler/index.html",
       "icon": "align-left",
       "color": "text-green",
-      "description": "Grammar Flow Engine",
+      "description": "Sentence Order Practice",
       "tags": [
         "grammar",
         "reading",
@@ -995,11 +995,11 @@
       "difficulty": "medium",
       "ageRange": "8+",
       "guide": {
-        "short": "A tactile approach to mastering syntax and sentence construction.",
+        "short": "A hands-on way to practice word order and natural sentence building.",
         "steps": [
-          "Input any sentence to be broken down and shuffled.",
-          "Watch as the system randomizes word positions for the challenge.",
-          "Students drag and drop blocks to restore perfect grammatical order."
+          "Enter any sentence to break it down and mix up the words.",
+          "Shuffle the words into movable tiles for your class challenge.",
+          "Students drag and drop tiles back into the right sentence order."
         ]
       },
       "featured": false,
@@ -1012,7 +1012,7 @@
       "path": "./apps/tools/presentations/index.html",
       "icon": "monitor-play",
       "color": "text-blue",
-      "description": "Dynamic Slide Engine",
+      "description": "Quick Classroom Slides",
       "tags": [
         "presentation",
         "teaching"
@@ -1020,11 +1020,11 @@
       "difficulty": "easy",
       "ageRange": "teacher",
       "guide": {
-        "short": "Build and present sleek, text-based slides with a streamlined workflow.",
+        "short": "Build and present clean, text-based lesson slides in minutes.",
         "steps": [
-          "Input your presentation content using our intuitive syntax.",
-          "Use the ':' separator to instantly create new slide breaks.",
-          "Launch Full Screen mode for a professional, high-impact presentation."
+          "Type or paste your lesson notes to build slides quickly.",
+          "Use the ':' separator to start a new slide right away.",
+          "Launch Full Screen mode for a clean classroom presentation."
         ]
       },
       "featured": false,
@@ -1052,7 +1052,7 @@
         "short": "Look up words online or offline, build and edit custom vocabulary banks, run Classroom Spotlight flashcards, and print A4 study sheets or student worksheets.",
         "steps": [
           "Search live or offline word definitions, phonetics, parts of speech, and synonyms, or browse 32 built-in Word Sets.",
-          "Add or edit custom words, organize categories, and manage multiple saved cards in Bulk Select mode.",
+          "Add or edit custom words, organize categories, and manage multiple saved cards in Select Multiple mode.",
           "Launch Classroom Spotlight flashcards for whole-class recall practice or print A4 Study Sheets & Worksheets."
         ]
       }
@@ -1064,7 +1064,7 @@
       "path": "./apps/tools/presentations/simple/index.html",
       "icon": "monitor",
       "color": "text-blue",
-      "description": "Rapid Slide Generator",
+      "description": "Quick Slide Maker",
       "tags": [
         "presentation",
         "teacher"
@@ -1115,7 +1115,7 @@
       "path": "./apps/tools/spinwheel/index.html",
       "icon": "pie-chart",
       "color": "text-blue",
-      "description": "4-in-1 classroom randomizer suite: Multi-Spin Wheel, Class Pointer Spinner, Weighted Odds & Elimination Grid with Student View.",
+      "description": "4-in-1 classroom picker & spinner: Multi-Spin Wheel, Class Pointer Spinner, Weighted Odds & Elimination Grid with Student View.",
       "tags": [
         "randomizer",
         "interactive",
@@ -1128,10 +1128,10 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "A 4-mode classroom randomizer suite (Multi-Spin Wheel, Class Spinner, Weighted Odds, and Elimination Grid) with presets, bulk import, cloud sets, and dual-window Student View.",
+        "short": "A 4-mode classroom picker & spinner (Multi-Spin Wheel, Class Spinner, Weighted Odds, and Elimination Grid) with presets, Paste List, cloud sets, and dual-window Student View.",
         "steps": [
           "Land directly on the Multi-Spin Wheel (1–3 wheels) or click Modes to switch between Class Spinner, Weighted Odds, and Elimination Grid.",
-          "Import lists via Bulk Import, attach photos, tune weights, or load built-in ELT classroom presets and cloud sets.",
+          "Add lists with Paste List, attach photos, adjust chance weights, or load built-in ELT classroom presets and cloud sets.",
           "Project cleanly with Focus Mode (F) or Open Student View, and send active lists between modes anytime."
         ]
       }
@@ -1195,7 +1195,7 @@
       "path": "./apps/games/story-ordering/index.html",
       "icon": "book-open",
       "color": "text-green",
-      "description": "Narrative Logic Studio",
+      "description": "Story Sequencing Game",
       "tags": [
         "reading",
         "grammar",
@@ -1204,11 +1204,11 @@
       "difficulty": "hard",
       "ageRange": "10+",
       "guide": {
-        "short": "Challenge students to reconstruct scrambled narratives through logic and context.",
+        "short": "Challenge students to put mixed-up stories back into the right order.",
         "steps": [
-          "Input a complete story or set of instructions into the editor.",
-          "Watch the system break and shuffle the narrative into random segments.",
-          "Students drag and drop blocks to restore the logical flow of the story."
+          "Type or paste a story or set of instructions into the editor.",
+          "Shuffle the story into movable sentence cards.",
+          "Students drag and drop cards to put the story back in order."
         ]
       },
       "featured": false,
@@ -1221,7 +1221,7 @@
       "path": "./apps/tools/taskassigner/index.html",
       "icon": "clipboard-list",
       "color": "text-blue",
-      "description": "Smart Responsibility Assigner",
+      "description": "Classroom Jobs & Role Picker",
       "tags": [
         "classroom-management",
         "randomizer"
@@ -1246,7 +1246,7 @@
       "path": "./apps/tools/teampicker/index.html",
       "icon": "users",
       "color": "text-blue",
-      "description": "Instant Group Generator",
+      "description": "Instant Team & Group Maker",
       "tags": [
         "classroom-management",
         "randomizer"
@@ -1256,11 +1256,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Break the ice and randomize teams with a professional group generator.",
+        "short": "Break the ice and sort students into fair teams in one click.",
         "steps": [
-          "Paste your student list or use a pre-saved class roster.",
-          "Specify the number of teams or students per group needed.",
-          "Launch the picker to generate balanced, randomized team lists."
+          "Paste your student list or choose a saved class roster.",
+          "Set how many teams or how many students per group you need.",
+          "Click Generate to make balanced, random teams."
         ]
       }
     },
@@ -1278,7 +1278,7 @@
         "icebreaker",
         "warm-up"
       ],
-      "description": "Dynamic Opinion Poll",
+      "description": "Classroom Choice & Opinion Game",
       "guide": {
         "short": "A high-movement icebreaker that gets students moving and speaking.",
         "steps": [
@@ -1334,7 +1334,7 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "A thrilling game of undercover roles and linguistic deception.",
+        "short": "A thrilling game of secret roles and clever one-sentence clues.",
         "steps": [
           "Set up the player count and distribute secret roles digitally.",
           "Students secretly reveal their word and prepare their one-sentence clue.",
@@ -1350,7 +1350,7 @@
       "path": "./apps/games/unscramble/index.html",
       "icon": "type",
       "color": "text-green",
-      "description": "Precision Spelling Challenge",
+      "description": "Word Spelling Challenge",
       "tags": [
         "spelling",
         "vocabulary"
@@ -1358,11 +1358,11 @@
       "difficulty": "medium",
       "ageRange": "8+",
       "guide": {
-        "short": "Test and improve spelling accuracy with high-speed unscrambling rounds.",
+        "short": "Test and improve spelling accuracy with quick letter-unscrambling rounds.",
         "steps": [
-          "Build a custom list of target vocabulary for the round.",
-          "Watch as words appear in a complex, randomized scrambled state.",
-          "Students race to type the correct spelling and clear the board."
+          "Build a custom list of vocabulary words for the round.",
+          "Each word appears on screen with mixed-up letters.",
+          "Students race to spell the word correctly and clear the board."
         ]
       },
       "featured": false,
@@ -1401,7 +1401,7 @@
       "path": "./apps/games/wordanimator/index.html",
       "icon": "tv",
       "color": "text-green",
-      "description": "High-Speed Flash Words",
+      "description": "Animated Flash Words",
       "tags": [
         "vocabulary",
         "reading"
@@ -1409,11 +1409,11 @@
       "difficulty": "easy",
       "ageRange": "6+",
       "guide": {
-        "short": "Rapid-fire vocabulary display for high-intensity reading practice.",
+        "short": "Rapid-fire vocabulary display for lively reading practice.",
         "steps": [
-          "Paste or type your word bank into the animator engine.",
-          "Words flash across the screen at a customizable tempo.",
-          "Use for automated flashcard drills or 'speed reading' challenges."
+          "Paste or type your word bank into the activity.",
+          "Words move across the screen at your chosen speed.",
+          "Use for fast word drills or speed-reading challenges."
         ]
       },
       "featured": false,
@@ -1426,7 +1426,7 @@
       "path": "./apps/tools/wordlist/index.html",
       "icon": "list",
       "color": "text-blue",
-      "description": "Precision Word Selector",
+      "description": "Random Word & Name Picker",
       "tags": [
         "vocabulary",
         "randomizer"
@@ -1489,11 +1489,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Test student logic by sorting vocabulary into their correct semantic zones.",
+        "short": "Challenge students to sort vocabulary into matching category columns.",
         "steps": [
-          "Launch the game to reveal the scrambled word bank.",
-          "Drag and drop words into their corresponding category columns.",
-          "Check accuracy instantly to reinforce correct linguistic grouping."
+          "Start the game to reveal the mixed-up word bank.",
+          "Drag and drop words into the matching category columns.",
+          "Check answers right away to review word groups together."
         ]
       }
     },
@@ -1515,11 +1515,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Generate custom, high-density word search puzzles for your classroom.",
+        "short": "Create custom printable word search puzzles for any topic.",
         "steps": [
-          "Input your target vocabulary set into the generator.",
-          "Watch as the system hides your words within a complex letter grid.",
-          "Students use the digital highlighter to find and claim words."
+          "Enter your vocabulary words in the puzzle setup.",
+          "Automatically hide your words inside a letter grid.",
+          "Students use the highlighter on the board or solve printed handouts."
         ]
       }
     },
@@ -1530,7 +1530,7 @@
       "path": "./apps/workshop/text-workshop/index.html",
       "icon": "file-text",
       "color": "text-pink",
-      "description": "Pro Text Processing Suite",
+      "description": "Classroom Text Prep Studio",
       "tags": [
         "workshop",
         "text",
@@ -1541,11 +1541,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "A powerful suite of utilities for transforming and analyzing educational text.",
+        "short": "Handy tools for cleaning, sorting, formatting, and checking classroom word lists or reading texts.",
         "steps": [
-          "Choose from a selection of specialized text transformation tools.",
-          "Paste your raw content into the high-performance editor.",
-          "Apply smart filters to extract keywords, clean formatting, or analyze sentiment."
+          "Choose from four quick text tools: List Formatter, Text Cleaner, Case Converter, and Vocab Analyzer.",
+          "Paste your word list, worksheet draft, or paragraph into the editor.",
+          "Sort lists, remove duplicates, clean formatting, or check word counts in seconds."
         ]
       }
     },
@@ -1556,7 +1556,7 @@
       "path": "./apps/workshop/image-workshop/index.html",
       "icon": "image",
       "color": "text-pink",
-      "description": "Advanced Image Utility Lab",
+      "description": "Classroom Picture Prep Studio",
       "tags": [
         "workshop",
         "image",
@@ -1567,11 +1567,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "A professional lab for prepping and optimizing classroom visual assets.",
+        "short": "An easy studio for cropping, resizing, and prepping classroom pictures and printable pages.",
         "steps": [
-          "Select an image tool from our curated workshop catalog.",
-          "Upload or drag-and-drop your visual assets for instant processing.",
-          "Apply professional filters, cropping, and optimizations with ease."
+          "Choose a picture tool such as Cutout, Crop, Resize, or PDF to Images.",
+          "Upload or drag and drop your pictures to edit them right away.",
+          "Remove backgrounds, resize, or tidy up images for flashcards and handouts."
         ]
       }
     },
@@ -1582,7 +1582,7 @@
       "path": "./apps/workshop/lesson-parser/index.html",
       "icon": "file-search",
       "color": "text-pink",
-      "description": "Smart Lesson Content Parser",
+      "description": "Lesson Vocabulary & Grammar Extractor",
       "pro": true,
       "tags": [
         "workshop",
@@ -1595,11 +1595,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Automatically extract core vocabulary and grammar from any lesson plan text.",
+        "short": "Pull key vocabulary, grammar points, and teaching notes out of any lesson text.",
         "steps": [
-          "Paste your raw lesson plan or unit text into the smart parser.",
-          "Select the specific items you wish to extract and organize.",
-          "Seamlessly export your curated content directly into other KlassKit games."
+          "Paste your lesson plan or textbook passage into the box.",
+          "Select the words and grammar items you want to organize.",
+          "Send your selected word lists straight into KlassKit games and printables."
         ]
       }
     },
@@ -1621,7 +1621,7 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "A 100% local PDF utility suite — no uploads, everything runs in your browser.",
+        "short": "A private classroom PDF tool — no uploads, everything runs safely in your browser.",
         "steps": [
           "Choose Merge, Organizer, Splitter, or Sign from the tab bar.",
           "Drop your PDF files into the workspace and arrange pages as needed.",
@@ -1636,7 +1636,7 @@
       "path": "./apps/my-space/admin-tracker/index.html",
       "icon": "clipboard-check",
       "color": "text-orange",
-      "description": "Strategic Admin & Planning Hub",
+      "description": "Unit & Lesson Progress Tracker",
       "tags": [
         "teacher",
         "admin",
@@ -1663,7 +1663,7 @@
       "path": "./apps/printables/worksheet-maker/index.html",
       "icon": "file-text",
       "color": "text-orange",
-      "description": "Universal Worksheet Generator",
+      "description": "Printable Worksheet Maker",
       "tags": [
         "materials",
         "printable",
@@ -1672,7 +1672,7 @@
       "difficulty": "easy",
       "ageRange": "Teacher",
       "guide": {
-        "short": "A comprehensive printable worksheet maker for creating homework and quizzes.",
+        "short": "An easy printable worksheet maker for building homework and class quizzes.",
         "steps": [
           "Choose a question type from the bottom menu to add it to your worksheet.",
           "Draft questions, answers, points, and options directly in the editor.",
@@ -1703,7 +1703,7 @@
       "guide": {
         "short": "Build and host a professional library of classroom video resources for your lessons.",
         "steps": [
-          "Add videos via URL or ID to your dedicated classroom library.",
+          "Add videos with a YouTube link to build your classroom video collection.",
           "Organize your collection for instant, distraction-free playback.",
           "Manage your resources by archiving or updating unit-specific videos."
         ]
@@ -1730,7 +1730,7 @@
       "active": true,
       "pro": true,
       "guide": {
-        "short": "Forensics crime-scene deduction game where classes scan darkened scenes, collect clues, and issue a warrant.",
+        "short": "Mystery crime-scene deduction game where classes scan darkened scenes, collect clues, and issue a warrant.",
         "steps": [
           "Select a mystery case file from the case board and click Start Investigation.",
           "Move the flashlight over the crime scene photo to uncover hidden hotspots and collect evidence.",
@@ -1759,10 +1759,10 @@
       "active": true,
       "pro": true,
       "guide": {
-        "short": "Curated pedagogical reading library with chapter navigation and searchable teaching guides.",
+        "short": "Curated teaching reading library with chapter navigation and searchable teaching guides.",
         "steps": [
           "Browse or search books by title or author from the Teacher Library shelf.",
-          "Click Open Reader to launch the multi-chapter reading modal.",
+          "Click Open Reader to open the multi-chapter reading window.",
           "Navigate across chapters using the table of contents or Previous/Next controls."
         ]
       }
@@ -1788,11 +1788,11 @@
       "pro": true,
       "adminOnly": true,
       "guide": {
-        "short": "Structured classroom observation record with timed lesson flow rows, Keep/Start/Avoid feedback, and print/JSON export.",
+        "short": "Structured classroom observation record with timed lesson flow rows, Keep/Start/Avoid feedback, and print or backup exports.",
         "steps": [
           "Fill in class details and start time, then log lesson stages and durations in the resizable Lesson Flow table.",
           "Record Keep Doing, Start Doing, and Avoid Doing feedback with automatic local saving.",
-          "Switch between portrait and landscape print layouts or export and import observation records as JSON."
+          "Switch between portrait and landscape print layouts or save and load observation backup files."
         ]
       }
     },
@@ -1850,7 +1850,7 @@
         "steps": [
           "Link a previous lesson, choose CEFR level & methodology, and craft a measurable SWBAT aim using Bloom's Taxonomy.",
           "Drag, time, and auto-fit stages while wrapping props in [brackets] to auto-build your Materials Prep Checklist and CCQs/ICQs.",
-          "Review the 8-point Smart Pedagogy Coach, launch Live Teach Mode in class, or print/export single or multi-lesson Course Binders and Markdown."
+          "Review the 8-point Smart Pedagogy Coach, launch Live Teach Mode in class, or print/save single or multi-lesson Course Binders and formatted text."
         ]
       }
     },
@@ -1875,11 +1875,11 @@
       "active": true,
       "new": true,
       "guide": {
-        "short": "Interactive classroom sound monitor featuring 6 animated guardian beasts (Quiet Beast), a 12-stage Roar Battle boss mode with both quick burst and 1–5 minute speech endurance durations, a teenager-friendly Studio Voice Gauge with FFT spectrum, Bouncy Lab rigid-body physics, fullscreen stage, class timer, star rewards, and an attention bell with separated sound and VFX settings.",
+        "short": "Interactive classroom sound monitor featuring 6 animated guardian beasts (Quiet Beast), a 12-stage Roar Battle boss mode with both quick burst and 1–5 minute speech endurance durations, a teen-friendly Studio Voice Gauge, Bouncy Lab bouncing shapes, fullscreen stage, class timer, star rewards, and an attention bell with separate sound and screen-flash settings.",
         "steps": [
           "Click Start Mic (or Demo to test without a microphone) and drag the sound meter line to set your room's Limit or Projection Target.",
-          "Choose Quiet Beast (6 guardian beasts), Roar Battle (12 bosses with Arcade Burst or 1–5 Min Speech durations), Voice Gauge (Studio VU arc + spectrum for older learners), or Bouncy Lab rigid-body physics; press F for fullscreen.",
-          "Open Tools (S) for separated Attention Bell Sound & Bell VFX styles (hotkey B), voice presets, mic calibration, class timer, and customizable star earn duration & streak-break rules."
+          "Choose Quiet Beast (6 guardian beasts), Roar Battle (12 bosses with Arcade Burst or 1–5 Min Speech durations), Voice Gauge (sound meter for older learners), or Bouncy Lab bouncing shapes; press F for fullscreen.",
+          "Open Tools (S) for separate Attention Bell Sound & Screen Flash styles (hotkey B), voice presets, mic adjustment, class timer, and customizable star rewards."
         ]
       }
     },
@@ -1902,7 +1902,7 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "A dynamic digital board for displaying and manipulating word and image flashcards.",
+        "short": "A clean digital board for arranging and displaying word and picture flashcards.",
         "steps": [
           "Add word cards or upload images to populate your interactive display board.",
           "Shuffle, sort, or rearrange cards using spread or grid view modes.",
@@ -1917,7 +1917,7 @@
       "path": "./apps/games/dnd-hub/index.html",
       "icon": "swords",
       "color": "text-green",
-      "description": "Fantasy RPG toolkit with character roster, arcane tabletop VTT, and dungeon printer.",
+      "description": "Fantasy RPG toolkit with character roster, interactive tabletop map, and dungeon printer.",
       "pro": true,
       "tags": [
         "game",
@@ -1997,7 +1997,7 @@
       "path": "./apps/printables/running-dictation/index.html",
       "icon": "footprints",
       "color": "text-orange",
-      "description": "Wall Reading & Cloze Worksheet Generator",
+      "description": "Wall Reading & Fill-in-the-Blank Sheet Maker",
       "tags": [
         "reading",
         "writing",
@@ -2102,7 +2102,7 @@
       "guide": {
         "short": "Turn target sentences into tear-off puzzle strips that hang like blades of grass for kinetic classroom practice.",
         "steps": [
-          "Paste sentences, pick a CEFR starter pack, or bulk import prompts, then choose Word Scramble, Caesar Cipher, Fix Error, Missing Vowels, Letter Jumble, Word Glue, or Mixed.",
+          "Paste sentences, pick a CEFR starter pack, or paste a list of prompts, then choose Word Scramble, Caesar Cipher, Fix Error, Missing Vowels, Letter Jumble, Word Glue, or Mixed.",
           "Customize strip rows per page, portrait or landscape layout, and the uncut vertical spine margin.",
           "Print, cut along the dashed row lines up to the spine, tape the sheet up, and let students rip off and solve each strip."
         ]
@@ -2191,7 +2191,7 @@
         "steps": [
           "Select Rows, Fun (Paths, Clouds, or Jumbo Rainbow), or Combo mode and enter letters, CVC words, numbers, or short sentences.",
           "Customize font size, Print/Bubble/Cursive typeface, Dashed/Dotted/Hollow/Fade Scaffold trace style, and 3-line, 4-line, or letter-box guides.",
-          "Use the Smartboard Pen to demonstrate letter strokes live on screen, or print crisp A4 handouts and export vector SVG files."
+          "Use the Smartboard Pen to demonstrate letter strokes live on screen, or print crisp A4 handouts and save sharp print-ready files."
         ]
       }
     },
@@ -2220,7 +2220,7 @@
         "steps": [
           "Choose 1 Jumbo, 2 Medium (Same ×2 or Die A + Die B pair), or 4 Mini dice per A4 sheet and customize each face's emoji, text, and color.",
           "Spin and roll the interactive 3D cube in the right panel to test prompts live on the classroom screen.",
-          "Print crisp A4 cut-out nets with fold lines and glue tabs or export vector SVG templates."
+          "Print crisp A4 cut-out nets with fold lines and glue tabs or save sharp print-ready templates."
         ]
       }
     },
@@ -2248,7 +2248,7 @@
         "short": "Generate Word Path sorting grids and classic walled checkpoint labyrinths for interactive board play or A4 handouts.",
         "steps": [
           "Switch between Word Path (non-touching target path through decoy traps) and Wall Maze (checkpoint labyrinth).",
-          "Enter target words and decoy traps manually, load an ELT preset, or paste them with Bulk Import.",
+          "Enter target words and decoy traps manually, load an ELT preset, or paste them with Paste List.",
           "Tap tiles directly on the smartboard to solve together, or print crisp A4 Student Handouts and Teacher Answer Keys."
         ]
       }
@@ -2289,7 +2289,7 @@
       "path": "./apps/printables/note-maker/index.html",
       "icon": "file-spreadsheet",
       "color": "text-orange",
-      "description": "Precision Vector A4 Note Paper Generator",
+      "description": "Printable A4 Note Paper Maker",
       "tags": [
         "writing",
         "materials",
@@ -2302,11 +2302,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Generate precision vector A4 lined, Cornell, dot grid, square grid, primary 3-line, music staff, or blank sheets.",
+        "short": "Create clean A4 lined, Cornell, dot grid, square grid, primary 3-line, music staff, or blank sheets.",
         "steps": [
           "Pick a Quick Preset or select a note paper style and tune spacing, margins, paper tint, and ink opacity.",
           "Optionally add a custom Title/Date header block or page number footer.",
-          "Print directly to A4 PDF or download a vector SVG or 300 DPI PNG."
+          "Print directly to A4 PDF or download a sharp vector (SVG) or print-ready image (PNG)."
         ]
       }
     },
@@ -2335,7 +2335,7 @@
         "short": "Build 2-column, triple, quadruple, or up-to-6-column line-matching worksheets with text and picture clues.",
         "steps": [
           "Pick 2–6 connection columns, set portrait or landscape orientation, and enter rows as Cell A | Cell B | Cell C.",
-          "Attach picture clues per card, load a CEFR preset, or paste rows with Bulk Import.",
+          "Attach picture clues per card, load a CEFR preset, or paste rows with Paste List.",
           "Solve live on the classroom screen with Student View, or print crisp A4 handouts plus a Teacher Answer Key."
         ]
       }
@@ -2365,7 +2365,7 @@
         "short": "Build printable A–Z number cryptograms, secret messages, and picture-clue vocabulary decoders.",
         "steps": [
           "Choose Words or Secret Message mode, paste your vocabulary or phrase, and tune hint letters and key visibility.",
-          "Load a CEFR preset, attach picture clues, or paste lines with Bulk Import.",
+          "Load a CEFR preset, attach picture clues, or paste lines with Paste List.",
           "Decode live with Student View on the smartboard, or print A4 handouts plus a Teacher Cipher Key."
         ]
       }
@@ -2395,7 +2395,7 @@
         "short": "Create printable 1-die and 2-dice Roll & Read or Roll & Speak grids with words, sentences, and picture clues.",
         "steps": [
           "Pick 1-Dice columns or 2-Dice coordinates, choose 4–6 rows, and paste words or comma-separated prompts.",
-          "Load a CEFR preset, attach picture clues, or bulk import items.",
+          "Load a CEFR preset, attach picture clues, or paste a list of items.",
           "Roll live with Student View or print crisp A4 grids with an optional paper die net."
         ]
       }
@@ -2482,7 +2482,7 @@
         "short": "A native Canva-like classroom design and presentation studio. Build multi-slide lesson decks, flashcards, A4 worksheets, and posters, then present fullscreen with laser pointer & live chalk.",
         "steps": [
           "Start with the 4-Slide Lesson Deck or pick a slide, flashcard, A4 worksheet, or poster layout from the Decks tab.",
-          "Add text, shapes, stickers, uploaded/pasted images, or Media Library assets, and manage slides in the bottom filmstrip.",
+          "Add text, shapes, stickers, uploaded/pasted images, or Picture Library images, and manage slides in the bottom filmstrip.",
           "Click Present (F5) to teach fullscreen with slide transitions, laser pointer, live chalk, and speaker notes, or export PNG and multi-page PDF."
         ]
       }
@@ -2510,9 +2510,9 @@
       "guide": {
         "short": "A fast, offline-friendly CSV spreadsheet editor, lesson plan card reader, and A4 sheet printer built for teachers.",
         "steps": [
-          "Open or drag-and-drop any .csv file, paste raw CSV text, or explore the preloaded lesson plan.",
+          "Open or drag-and-drop any .csv file, paste a spreadsheet table, or explore the preloaded lesson plan.",
           "Edit cells inline in the Grid Editor, trim empty trailing columns, filter rows, or switch to Lesson Reader for projector-friendly cards.",
-          "Export clean RFC 4180 .CSV files with UTF-8 BOM or print directly to A4."
+          "Save clean, spreadsheet-ready .CSV files or print directly to A4."
         ]
       }
     },

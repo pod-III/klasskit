@@ -214,7 +214,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | :--- | :--- | :--- |
 | **Bingo Maker** | `bingomaker` · [`apps/printables/bingomaker/`](./apps/printables/bingomaker/index.html) | Interactive Bingo Studio |
 | **Cards Maker** | `card-maker` · [`apps/printables/card-maker/`](./apps/printables/card-maker/index.html) | Flashcard generator; smaller grids move overflow cards to additional pages, and replacing cards or removing pictures requires confirmation. Removing pictures from a workspace leaves saved-set images intact. |
-| **Crossword** `?player` | `crossword` · [`apps/printables/crossword/`](./apps/printables/crossword/index.html) | Dynamic Puzzle Studio |
+| **Crossword** `?player` | `crossword` · [`apps/printables/crossword/`](./apps/printables/crossword/index.html) | Printable Crossword Maker |
 | **Cryptogram** `?player` | `cryptogram` · [`apps/printables/cryptogram/`](./apps/printables/cryptogram/index.html) | Number Cipher Secret Code & Vocabulary Decoder Maker |
 | **Dice Maker** | `dice-maker` · [`apps/printables/dice-maker/`](./apps/printables/dice-maker/index.html) | Printable 3D Paper Dice & Cube Net Maker |
 | **Domino Maker** | `domino-maker` · [`apps/printables/domino-maker/`](./apps/printables/domino-maker/index.html) | Printable Domino Card Maker |
@@ -223,17 +223,17 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Labyrinth Quest** | `labyrinth-quest` · [`apps/printables/labyrinth-quest/`](./apps/printables/labyrinth-quest/index.html) | Point-Hunting Classroom Maze & Prompt Maker |
 | **Line Connect** `?player` | `line-connect` · [`apps/printables/line-connect/`](./apps/printables/line-connect/index.html) | Multi-Column Line Matching Worksheet Maker |
 | **Maze Maker** | `maze-maker` · [`apps/printables/maze-maker/`](./apps/printables/maze-maker/index.html) | Word Path & Wall Maze Handout Generator |
-| **Note Maker** | `note-maker` · [`apps/printables/note-maker/`](./apps/printables/note-maker/index.html) | Precision Vector A4 Note Paper Generator |
+| **Note Maker** | `note-maker` · [`apps/printables/note-maker/`](./apps/printables/note-maker/index.html) | Printable A4 Note Paper Maker |
 | **Paper Grass** | `paper-grass` · [`apps/printables/paper-grass/`](./apps/printables/paper-grass/index.html) | Tear-Strip Sentence Puzzles |
 | **Path Board** | `path-board` · [`apps/printables/path-board/`](./apps/printables/path-board/index.html) | Printable Path Board Game Maker |
 | **Puzzle Maker** | `puzzle-maker` · [`apps/printables/puzzle-maker/`](./apps/printables/puzzle-maker/index.html) | Printable Puzzle Line Maker |
 | **Roll & Read** `?player` | `roll-and-read` · [`apps/printables/roll-and-read/`](./apps/printables/roll-and-read/index.html) | 1 & 2 Dice Roll & Read / Roll & Speak 6×6 ESL Grid Maker |
-| **Running Dictation** | `running-dictation` · [`apps/printables/running-dictation/`](./apps/printables/running-dictation/index.html) | Wall Reading & Cloze Worksheet Generator |
+| **Running Dictation** | `running-dictation` · [`apps/printables/running-dictation/`](./apps/printables/running-dictation/index.html) | Wall Reading & Fill-in-the-Blank Sheet Maker |
 | **Slides & Ladders** | `chutes-ladders` · [`apps/printables/chutes-ladders/`](./apps/printables/chutes-ladders/index.html) | Printable Slides & Ladders Board Maker |
 | **Tracing Maker** | `tracing-maker` · [`apps/printables/tracing-maker/`](./apps/printables/tracing-maker/index.html) | Handwriting & Fun Path Tracing Sheet Maker |
 | **Word Search** `?player` | `wordsearch` · [`apps/printables/wordsearch/`](./apps/printables/wordsearch/index.html) | The Hidden Word Quest |
 | **Word Snake** `?player` | `word-snake` · [`apps/printables/word-snake/`](./apps/printables/word-snake/index.html) | Printable Word Snake Puzzle Maker |
-| **Worksheet Maker** | `worksheet-maker` · [`apps/printables/worksheet-maker/`](./apps/printables/worksheet-maker/index.html) | Universal Worksheet Generator |
+| **Worksheet Maker** | `worksheet-maker` · [`apps/printables/worksheet-maker/`](./apps/printables/worksheet-maker/index.html) | Printable Worksheet Maker |
 
 ### 🧰 Teaching Tools (24)
 
@@ -243,24 +243,24 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | :--- | :--- | :--- |
 | **Activity Bank** | `actbank` · [`apps/tools/actbank/`](./apps/tools/actbank/index.html) | 140+ Curated Activities, Lesson Flow Builder & Live Teach Mode |
 | **Class Tally** | `classtally` · [`apps/tools/classtally/`](./apps/tools/classtally/index.html) | Positive Engagement Tracker |
-| **Clock** | `clockcalendar` · [`apps/tools/clockcalendar/`](./apps/tools/clockcalendar/index.html) | Precision Time Management |
-| **Notes** | `lessonnotes` · [`apps/tools/lessonnotes/`](./apps/tools/lessonnotes/index.html) | Smart Pedagogical Journal |
-| **Poster Studio** | `poster-studio` · [`apps/tools/poster-studio/`](./apps/tools/poster-studio/index.html) | Creative Poster Lab |
+| **Clock** | `clockcalendar` · [`apps/tools/clockcalendar/`](./apps/tools/clockcalendar/index.html) | Classroom Clock & Timer |
+| **Notes** | `lessonnotes` · [`apps/tools/lessonnotes/`](./apps/tools/lessonnotes/index.html) | Lesson Notebook |
+| **Poster Studio** | `poster-studio` · [`apps/tools/poster-studio/`](./apps/tools/poster-studio/index.html) | Classroom Poster Maker |
 | **Voice Meter** | `roar-snore` · [`apps/tools/roar-snore/`](./apps/tools/roar-snore/index.html) | Classroom Sound Monitor, Quiet Beast, Roar Battle & Bouncy Lab |
 | **Scoreboard** | `scoreboard` · [`apps/tools/scoreboard/`](./apps/tools/scoreboard/index.html) | High-Visibility Score Hub |
 | **Scrambler** | `scrambler` · [`apps/tools/scrambler/`](./apps/tools/scrambler/index.html) | Word & Sentence Scramble Studio |
-| **Slides** | `presentations` · [`apps/tools/presentations/`](./apps/tools/presentations/index.html) | Dynamic Slide Engine |
+| **Slides** | `presentations` · [`apps/tools/presentations/`](./apps/tools/presentations/index.html) | Quick Classroom Slides |
 | **Smart Dictionary** | `smart-dictionary` · [`apps/tools/smart-dictionary/`](./apps/tools/smart-dictionary/index.html) | Interactive Vocabulary Builder, Spotlight Cards & Word Bank |
-| **Speedy Slides** | `speedyslides` · [`apps/tools/presentations/simple/`](./apps/tools/presentations/simple/index.html) | Rapid Slide Generator |
-| **Spin Wheel** `?player` | `spinwheel` · [`apps/tools/spinwheel/`](./apps/tools/spinwheel/index.html) | 4-in-1 classroom randomizer suite: Multi-Spin Wheel, Class Pointer Spinner, Weighted Odds & Elimination Grid with Student View. |
-| **Task Assigner** | `taskassigner` · [`apps/tools/taskassigner/`](./apps/tools/taskassigner/index.html) | Smart Responsibility Assigner |
+| **Speedy Slides** | `speedyslides` · [`apps/tools/presentations/simple/`](./apps/tools/presentations/simple/index.html) | Quick Slide Maker |
+| **Spin Wheel** `?player` | `spinwheel` · [`apps/tools/spinwheel/`](./apps/tools/spinwheel/index.html) | 4-in-1 classroom picker & spinner: Multi-Spin Wheel, Class Pointer Spinner, Weighted Odds & Elimination Grid with Student View. |
+| **Task Assigner** | `taskassigner` · [`apps/tools/taskassigner/`](./apps/tools/taskassigner/index.html) | Classroom Jobs & Role Picker |
 | **Teacher Library** `PRO` | `library` · [`apps/tools/library/`](./apps/tools/library/index.html) | Teacher’s Resource Library |
-| **Team Picker** | `teampicker` · [`apps/tools/teampicker/`](./apps/tools/teampicker/index.html) | Instant Group Generator |
+| **Team Picker** | `teampicker` · [`apps/tools/teampicker/`](./apps/tools/teampicker/index.html) | Instant Team & Group Maker |
 | **Tense Diver** | `tenses-101` · [`apps/tools/tenses-101/`](./apps/tools/tenses-101/index.html) | Grammar Tense Exploration |
 | **Tracer Whiteboard** | `tracer-whiteboard` · [`apps/tools/tracer-whiteboard/`](./apps/tools/tracer-whiteboard/index.html) | Interactive Handwriting & Shape Tracing Studio |
 | **Video Library** | `youtube` · [`apps/tools/youtube/`](./apps/tools/youtube/index.html) | Curated Video Resource Library |
 | **Whiteboard** | `whiteboard` · [`apps/tools/whiteboard/`](./apps/tools/whiteboard/index.html) | Infinite Canvas for Ideas |
-| **Word List** | `wordlist` · [`apps/tools/wordlist/`](./apps/tools/wordlist/index.html) | Precision Word Selector |
+| **Word List** | `wordlist` · [`apps/tools/wordlist/`](./apps/tools/wordlist/index.html) | Random Word & Name Picker |
 | **Classroom Studio** | `classroom-studio` · [`apps/tools/classroom-studio/`](./apps/tools/classroom-studio/index.html) | Design Multi-Slide Presentations, Flashcards, Worksheets & Posters |
 | **Happy House** | `happy-house` · [`apps/tools/happy-house/`](./apps/tools/happy-house/index.html) | Positive Classroom Community World |
 | **Instant List** | `instant-list` · [`apps/tools/instant-list/`](./apps/tools/instant-list/index.html) | Projector-Ready Classroom List Generator |
@@ -274,13 +274,13 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | :--- | :--- | :--- |
 | **Card Match** | `cardmatch` · [`apps/games/cardmatch/`](./apps/games/cardmatch/index.html) | Visual Memory Challenge |
 | **Detective Game** `PRO` | `dg` · [`apps/games/dg/`](./apps/games/dg/index.html) | Narrative Deduction Game |
-| **Fill in The Blank** | `fillit` · [`apps/games/fillit/`](./apps/games/fillit/index.html) | Grammar Mastery Tool |
+| **Fill in The Blank** | `fillit` · [`apps/games/fillit/`](./apps/games/fillit/index.html) | Fill-in-the-Blank Grammar Game |
 | **Fix-Em** `?player` | `fixem` · [`apps/games/fixem/`](./apps/games/fixem/index.html) | Grammar Error Detective |
 | **Flashcard Displayer** `?player` | `fc-play` · [`apps/games/fc-play/`](./apps/games/fc-play/index.html) | Interactive Flashcard Display Board |
 | **Flashcards** `?player` | `word-flashcard` · [`apps/games/word-flashcard/`](./apps/games/word-flashcard/index.html) | Digital Flashcard Suite |
 | **Four in a Row** | `connect-four` · [`apps/games/connect-four/`](./apps/games/connect-four/index.html) | Strategic Team Battle |
 | **Freeze Dance** | `freezedance` · [`apps/games/freezedance/`](./apps/games/freezedance/index.html) | High-Energy Movement Game |
-| **Guess the Emoji** | `guessemoji` · [`apps/games/guessemoji/`](./apps/games/guessemoji/index.html) | Emoji Decryption Quiz |
+| **Guess the Emoji** | `guessemoji` · [`apps/games/guessemoji/`](./apps/games/guessemoji/index.html) | Guess the Phrase from Emojis |
 | **Hangman** `?player` | `hangman` · [`apps/games/hangman/`](./apps/games/hangman/index.html) | The Ultimate Word Rescue |
 | **Hot Seat** | `hotseat` · [`apps/games/hotseat/`](./apps/games/hotseat/index.html) | The Pressure Guessing Game |
 | **Magic Cups** `?player` | `findball` · [`apps/games/findball/`](./apps/games/findball/index.html) | The Great Cup Shuffle |
@@ -288,22 +288,22 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Memory Card** | `cardmemory` · [`apps/games/cardmemory/`](./apps/games/cardmemory/index.html) | The Memory Blitz |
 | **Mystery Tiles** `?player` | `mystery-tiles` · [`apps/games/mystery-tiles/`](./apps/games/mystery-tiles/index.html) | Surprise Tile Quiz & Power-Up Team Battle |
 | **Quiz Block** `?player` | `quizblock` · [`apps/games/quizblock/`](./apps/games/quizblock/index.html) | Block-Based Quiz Battle |
-| **Quiz Maker** `?player` | `quiz` · [`apps/games/quiz/`](./apps/games/quiz/index.html) | Pro Quiz Creation Engine |
+| **Quiz Maker** `?player` | `quiz` · [`apps/games/quiz/`](./apps/games/quiz/index.html) | Interactive Classroom Quiz Builder |
 | **Reveal Pic** `?player` | `reveal-picture-game` · [`apps/games/reveal-picture-game/`](./apps/games/reveal-picture-game/index.html) | The Tile Reveal Mystery |
 | **Role & Speak** | `role-and-speak` · [`apps/games/role-and-speak/`](./apps/games/role-and-speak/index.html) | Dice-Powered Grammar Jam |
 | **RPG Hub** `PRO` `?player` | `dnd-hub` · [`apps/games/dnd-hub/`](./apps/games/dnd-hub/index.html) | Fantasy RPG toolkit with character roster, arcane tabletop VTT (`dnd-map`), and dungeon printer |
-| **Secret Code** | `secret-code` · [`apps/games/secret-code/`](./apps/games/secret-code/index.html) | Crypto-Linguistic Challenge |
+| **Secret Code** | `secret-code` · [`apps/games/secret-code/`](./apps/games/secret-code/index.html) | Secret Code Word Puzzle |
 | **Spell It** `?player` | `spellit` · [`apps/games/spellit/`](./apps/games/spellit/index.html) | Phonics Spelling Arena |
 | **Stop the Bus** | `stopthebus` · [`apps/games/stopthebus/`](./apps/games/stopthebus/index.html) | High-Speed Vocabulary Race |
 | **Story Dice** | `storydice` · [`apps/games/storydice/`](./apps/games/storydice/index.html) | Creative Story Catalyst |
-| **Story Order** | `story-ordering` · [`apps/games/story-ordering/`](./apps/games/story-ordering/index.html) | Narrative Logic Studio |
-| **This or That** | `this-or-that` · [`apps/games/this-or-that/`](./apps/games/this-or-that/index.html) | Dynamic Opinion Poll |
+| **Story Order** | `story-ordering` · [`apps/games/story-ordering/`](./apps/games/story-ordering/index.html) | Story Sequencing Game |
+| **This or That** | `this-or-that` · [`apps/games/this-or-that/`](./apps/games/this-or-that/index.html) | Classroom Choice & Opinion Game |
 | **Tic-Tac-Toe** | `tictactoe` · [`apps/games/tictactoe/`](./apps/games/tictactoe/index.html) | Classic Grid Strategy |
 | **Undercover** | `undercover` · [`apps/games/undercover/`](./apps/games/undercover/index.html) | Social Deduction Mystery |
-| **Unscramble Sentence** | `sentence-unscrambler` · [`apps/games/sentence-unscrambler/`](./apps/games/sentence-unscrambler/index.html) | Grammar Flow Engine |
-| **Unscramble Word** `?player` | `unscramble` · [`apps/games/unscramble/`](./apps/games/unscramble/index.html) | Precision Spelling Challenge |
+| **Unscramble Sentence** | `sentence-unscrambler` · [`apps/games/sentence-unscrambler/`](./apps/games/sentence-unscrambler/index.html) | Sentence Order Practice |
+| **Unscramble Word** `?player` | `unscramble` · [`apps/games/unscramble/`](./apps/games/unscramble/index.html) | Word Spelling Challenge |
 | **Who Is It?** | `guesswho` · [`apps/games/guesswho/`](./apps/games/guesswho/index.html) | Character Deduction Battle |
-| **Word Animator** `?player` | `wordanimator` · [`apps/games/wordanimator/`](./apps/games/wordanimator/index.html) | High-Speed Flash Words |
+| **Word Animator** `?player` | `wordanimator` · [`apps/games/wordanimator/`](./apps/games/wordanimator/index.html) | Animated Flash Words |
 | **Word Rush** `?player` | `word-rush` · [`apps/games/word-rush/`](./apps/games/word-rush/index.html) | The Final Countdown Race |
 | **Word Sort** `?player` | `word-sort` · [`apps/games/word-sort/`](./apps/games/word-sort/index.html) | Strategic Categorization Battle |
 
@@ -313,10 +313,10 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 
 | Tool | ID & Path | Description |
 | :--- | :--- | :--- |
-| **Image Workshop** | `image-workshop` · [`apps/workshop/image-workshop/`](./apps/workshop/image-workshop/index.html) | Advanced Image Utility Lab |
-| **Lesson Extractor** `PRO` | `lesson-parser` · [`apps/workshop/lesson-parser/`](./apps/workshop/lesson-parser/index.html) | Smart Lesson Content Parser |
+| **Image Workshop** | `image-workshop` · [`apps/workshop/image-workshop/`](./apps/workshop/image-workshop/index.html) | Classroom Picture Prep Studio |
+| **Lesson Extractor** `PRO` | `lesson-parser` · [`apps/workshop/lesson-parser/`](./apps/workshop/lesson-parser/index.html) | Lesson Vocabulary & Grammar Extractor |
 | **PDF Studio** | `pdf-studio` · [`apps/workshop/pdf-studio/`](./apps/workshop/pdf-studio/index.html) | Merge, Organize, Split & Sign PDFs Locally |
-| **Text Workshop** | `text-workshop` · [`apps/workshop/text-workshop/`](./apps/workshop/text-workshop/index.html) | Pro Text Processing Suite |
+| **Text Workshop** | `text-workshop` · [`apps/workshop/text-workshop/`](./apps/workshop/text-workshop/index.html) | Classroom Text Prep Studio |
 
 ### 🏡 My Space (5 — Pro / Admin)
 
@@ -324,11 +324,11 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 
 | App | ID & Path | Description |
 | :--- | :--- | :--- |
-| **My Admin** `PRO` | `admin-tracker` · [`apps/my-space/admin-tracker/`](./apps/my-space/admin-tracker/index.html) | Strategic Admin & Planning Hub |
-| **My Class** `PRO` | `my-class` · [`apps/my-space/class/`](./apps/my-space/class/index.html) | Advanced Classroom Manager |
-| **My Schedule** `PRO` | `schedule` · [`apps/my-space/schedule/`](./apps/my-space/schedule/index.html) | Professional Weekly Planner |
-| **My Space** `PRO` | `myspace-home` · [`apps/my-space/`](./apps/my-space/index.html) | Your Personal Workspace Dashboard |
-| **My Task** `PRO` | `tasks` · [`apps/my-space/tasks/`](./apps/my-space/tasks/index.html) | Smart Productivity Hub |
+| **My Admin** `PRO` | `admin-tracker` · [`apps/my-space/admin-tracker/`](./apps/my-space/admin-tracker/index.html) | Unit & Lesson Progress Tracker |
+| **My Class** `PRO` | `my-class` · [`apps/my-space/class/`](./apps/my-space/class/index.html) | Class Roster & Student Progress |
+| **My Schedule** `PRO` | `schedule` · [`apps/my-space/schedule/`](./apps/my-space/schedule/index.html) | Weekly Lesson Schedule |
+| **My Space** `PRO` | `myspace-home` · [`apps/my-space/`](./apps/my-space/index.html) | Your Teacher Dashboard |
+| **My Task** `PRO` | `tasks` · [`apps/my-space/tasks/`](./apps/my-space/tasks/index.html) | Classroom Task List |
 
 ### 🚧 Work in Progress (3)
 

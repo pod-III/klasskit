@@ -7,6 +7,7 @@
     "css:build": "tailwindcss -i ./css/tailwind.input.css -o ./css/tailwind.generated.css --minify",
     "css:watch": "tailwindcss -i ./css/tailwind.input.css -o ./css/tailwind.generated.css --watch",
     "docs:build": "node scripts/build-readme-library.mjs",
+    "seo:build": "node scripts/build-seo.mjs",
     "app:find": "node scripts/find-app.mjs",
     "check": "node scripts/verify-fast.mjs",
     "test": "playwright test",
