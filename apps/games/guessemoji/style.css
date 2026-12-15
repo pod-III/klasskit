@@ -1,0 +1,180 @@
+/* ============================================================================
+   GUESS THE EMOJI — Soft Brutalism & 10-Theme Semantic Styles
+   ============================================================================ */
+
+body {
+    font-family: 'Nunito', sans-serif;
+    overflow: hidden;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+}
+
+:focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+button,
+input,
+select {
+    font-family: 'Fredoka', sans-serif;
+}
+
+.glass-topbar {
+    background: var(--bg-secondary);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 3px solid var(--border-primary);
+}
+
+.stage-grid-bg {
+    background-image:
+        linear-gradient(color-mix(in srgb, var(--text-primary) 7%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in srgb, var(--text-primary) 7%, transparent) 1px, transparent 1px);
+    background-size: 36px 36px;
+}
+
+/* --- Physical Soft-Brutalist Card --- */
+.neo-card {
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    border: 3px solid var(--border-ink);
+    box-shadow: 6px 6px 0px var(--shadow-ink);
+    border-radius: 1.5rem;
+    transition: transform 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+/* --- Primary Action Button --- */
+.btn-primary {
+    background-color: var(--color-blue);
+    color: var(--on-blue);
+    border: 3px solid var(--border-ink);
+    box-shadow: 4px 4px 0px var(--shadow-ink);
+}
+
+.btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translate(-1px, -1px);
+    box-shadow: 6px 6px 0px var(--shadow-ink);
+}
+
+/* --- 3D Click Effect --- */
+.btn-click-anim {
+    transition: transform 0.1s, box-shadow 0.1s, filter 0.15s;
+    transform: translateY(0);
+}
+
+.btn-click-anim:active:not(:disabled),
+.btn-click-anim.active-press {
+    transform: translateY(3px);
+    box-shadow: 1px 1px 0px var(--shadow-ink) !important;
+}
+
+/* --- Secondary / Icon Button --- */
+.btn-icon {
+    background: var(--bg-surface);
+    border: 2px solid var(--border-ink);
+    box-shadow: 3px 3px 0px var(--shadow-ink);
+    color: var(--ink-primary);
+    transition: background-color 0.15s, transform 0.1s, box-shadow 0.1s;
+}
+
+.btn-icon:hover:not(:disabled) {
+    background-color: var(--bg-tertiary);
+}
+
+.btn-icon:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 1px 1px 0px var(--shadow-ink);
+}
+
+/* --- Editor Input Focus --- */
+.editor-input {
+    transition: all 0.2s ease;
+}
+
+.editor-input:focus {
+    transform: translateY(-1px);
+    box-shadow: 4px 4px 0px 0px var(--shadow-ink);
+}
+
+/* --- Typography Helpers --- */
+.emoji-font {
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    filter: drop-shadow(3px 3px 0px rgba(0, 0, 0, 0.12));
+    line-height: 1.12;
+}
+
+/* --- Scrollbars --- */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--border-secondary);
+    border: 3px solid var(--bg-surface);
+    border-radius: 20px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: var(--ink-muted);
+}
+
+/* --- Emoji Picker Popover --- */
+#emoji-picker-container {
+    position: fixed;
+    z-index: 150;
+    box-shadow: 8px 8px 0px var(--shadow-ink);
+    border-radius: 1rem;
+    border: 3px solid var(--border-ink);
+    overflow: hidden;
+    display: none;
+}
+
+emoji-picker {
+    width: 320px;
+    height: 400px;
+    --background: var(--bg-surface);
+    --border-color: var(--border-secondary);
+    --text-color: var(--ink-primary);
+    --secondary-text-color: var(--ink-muted);
+    --input-border-color: var(--border-secondary);
+    --input-font-color: var(--ink-primary);
+    --button-hover-background: var(--bg-tertiary);
+}
+
+/* --- Hint Letter Tiles --- */
+.hint-pill {
+    background: var(--bg-tertiary);
+    border: 2px solid var(--border-ink);
+    box-shadow: 3px 3px 0px var(--shadow-ink);
+    color: var(--ink-primary);
+    letter-spacing: 0.16em;
+}
+
+/* --- Timer Bar --- */
+#timer-bar {
+    background-color: var(--color-green);
+}
+
+#timer-bar.timer-warn {
+    background-color: var(--color-orange);
+}
+
+#timer-bar.timer-danger {
+    background-color: var(--color-pink);
+}
+
+/* --- Projector 1366x768 Stage Ergonomics --- */
+@media (min-width: 1024px) {
+    #game-card {
+        height: clamp(290px, 52vh, 440px);
+    }
+}
