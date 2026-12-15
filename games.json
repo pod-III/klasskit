@@ -1460,11 +1460,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "A professional digital canvas for sketching, explaining, and brainstorming.",
+        "short": "A digital classroom whiteboard with pen, highlighter, shapes, laser pointer, text, images, and switchable board backgrounds.",
         "steps": [
-          "Select from a curated palette of vibrant colors and brush sizes.",
-          "Use the undo/redo controls to refine your drawings in real-time.",
-          "Clear the board instantly with the one-tap trash control for a fresh start."
+          "Pick from pen, highlighter, line, arrow, rectangle, circle, text, image drop, eraser, or laser pointer.",
+          "Switch board backgrounds between Grid, Lined, Dots, or Blank, and pan or zoom freely.",
+          "Use Undo/Redo, save to the cloud automatically, or export your board as a PNG."
         ]
       },
       "iconImage": "./media/app-icons/whiteboard.webp"
@@ -1601,7 +1601,8 @@
           "Customize sheet title, blank style, text size, word bank, clues, and Teacher Answer Key.",
           "Print directly to A4 or switch to Word Sort Game using your shared saved sets."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/word-sort.webp"
     },
     {
       "id": "wordsearch",
