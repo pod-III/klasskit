@@ -18,7 +18,7 @@ KlassKit is a curated, **no-build ecosystem of 89 active interactive tools, prin
 - [🛡️ Operating Modes: Sandbox vs. Cloud & Storage Isolation](#️-operating-modes-sandbox-vs-cloud--storage-isolation)
 - [🎨 Design System: Soft Brutalism & 10-Theme Engine](#-design-system-soft-brutalism--10-theme-engine)
 - [🏗️ System Architecture & Core Subsystems](#️-system-architecture--core-subsystems)
-- [🧩 The KlassKit Library (92 Active Modules)](#-the-klasskit-library)
+- [🧩 The KlassKit Library (93 Active Modules)](#-the-klasskit-library)
 - [🛡️ Admin Panel](#️-admin-panel)
 - [📁 Repository Structure](#-repository-structure)
 - [🤖 Developer Reference](./docs/DEVELOPMENT.md)
@@ -200,13 +200,13 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **92 active modules** into five core zones, plus **3 Work in Progress** modules:
+The catalog in `games.json` organizes **93 active modules** into five core zones, plus **3 Work in Progress** modules:
 
 <!-- BEGIN GENERATED LIBRARY: npm run docs:build -->
 
 > **Legend:** `PRO` = Requires `pro` or `admin` role in Cloud mode · `?player` = Supports Dual-Window `BroadcastChannel` Student View
 
-### 🖨️ Printables (22)
+### 🖨️ Printables (23)
 
 *Ready-to-print A4 worksheets, handouts, flashcards, and classroom board puzzles.*
 
@@ -234,6 +234,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Word Search** `?player` | `wordsearch` · [`apps/printables/wordsearch/`](./apps/printables/wordsearch/index.html) | The Hidden Word Quest |
 | **Word Snake** `?player` | `word-snake` · [`apps/printables/word-snake/`](./apps/printables/word-snake/index.html) | Printable Word Snake Puzzle Maker |
 | **Worksheet Maker** | `worksheet-maker` · [`apps/printables/worksheet-maker/`](./apps/printables/worksheet-maker/index.html) | Printable Worksheet Maker |
+| **Fill in The Blank** | `fillit-printable` · [`apps/printables/fillit/`](./apps/printables/fillit/index.html) | Printable Cloze Worksheet Maker |
 
 ### 🧰 Teaching Tools (24)
 
@@ -272,9 +273,9 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 
 | Game | ID & Path | Description |
 | :--- | :--- | :--- |
+| **Fill It** | `fillit` · [`apps/games/fillit/`](./apps/games/fillit/index.html) | Fill-in-the-Blank Grammar Game |
 | **Card Match** | `cardmatch` · [`apps/games/cardmatch/`](./apps/games/cardmatch/index.html) | Visual Memory Challenge |
 | **Detective Game** `PRO` | `dg` · [`apps/games/dg/`](./apps/games/dg/index.html) | Narrative Deduction Game |
-| **Fill in The Blank** | `fillit` · [`apps/games/fillit/`](./apps/games/fillit/index.html) | Fill-in-the-Blank Grammar Game |
 | **Fix-Em** `?player` | `fixem` · [`apps/games/fixem/`](./apps/games/fixem/index.html) | Grammar Error Detective |
 | **Flashcard Displayer** `?player` | `fc-play` · [`apps/games/fc-play/`](./apps/games/fc-play/index.html) | Interactive Flashcard Display Board |
 | **Flashcards** `?player` | `word-flashcard` · [`apps/games/word-flashcard/`](./apps/games/word-flashcard/index.html) | Digital Flashcard Suite |
@@ -391,7 +392,7 @@ klasskit/
 │   ├── analytics.js              # Cookieless Cloudflare Web Analytics loader
 │   └── hub/                      # Hub modules (core, ui, views, workspace, timer, app)
 │
-├── apps/                         # Self-contained activity modules (92 active)
+├── apps/                         # Self-contained activity modules (93 active)
 │   ├── printables/               # A4 printable generators & word puzzle makers (22)
 │   ├── tools/                    # Live teaching tools & classroom utilities (24)
 │   ├── games/                    # Interactive classroom games (34)

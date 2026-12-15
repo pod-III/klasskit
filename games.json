@@ -2,7 +2,7 @@
   "version": "1.9.25",
   "lastUpdated": "2026-12-15",
   "metadata": {
-    "totalGames": 89,
+    "totalGames": 90,
     "categories": [
       "printable",
       "tool",
@@ -444,7 +444,7 @@
     },
     {
       "id": "fillit",
-      "title": "Fill in The Blank",
+      "title": "Fill It",
       "category": "game",
       "path": "./apps/games/fillit/index.html",
       "icon": "edit-3",
@@ -464,6 +464,34 @@
           "Paste your sentences and click which words to hide in Setup.",
           "Save your set and start playing interactively with the class.",
           "Challenge students to complete the blanks and practice grammar rules."
+        ]
+      },
+      "iconImage": "./media/app-icons/fillit.webp"
+    },
+    {
+      "id": "fillit-printable",
+      "title": "Fill in The Blank",
+      "category": "printable",
+      "path": "./apps/printables/fillit/index.html",
+      "icon": "file-text",
+      "color": "text-orange",
+      "description": "Printable Cloze Worksheet Maker",
+      "tags": [
+        "vocabulary",
+        "grammar",
+        "worksheet"
+      ],
+      "difficulty": "easy",
+      "ageRange": "6+",
+      "featured": false,
+      "new": true,
+      "active": true,
+      "guide": {
+        "short": "Create printable A4 cloze worksheets with word banks, clues, and teacher answer keys — sharing your Fill It sets.",
+        "steps": [
+          "Type or paste passages with [bracketed] blanks in Quick mode, or click words in Custom mode.",
+          "Customize blank style, text size, Word Bank, Clues, and Teacher Answer Key.",
+          "Print clean A4 handouts or share sets seamlessly with the Fill It game."
         ]
       },
       "iconImage": "./media/app-icons/fillit.webp"
@@ -539,9 +567,9 @@
       "guide": {
         "short": "A picture-clue game where students guess words and phrases from emoji clues.",
         "steps": [
-          "Look closely at the displayed emoji clues.",
-          "Brainstorm the phrase, idiom, or vocabulary word it represents.",
-          "Reveal or check the answer and move to the next round."
+          "Look closely at the displayed emoji clues and optional countdown timer.",
+          "Use the progressive letter hint (H) if students need scaffolding.",
+          "Reveal the answer, award team points, or trigger the bonus sentence challenge."
         ]
       },
       "featured": false,
