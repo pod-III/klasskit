@@ -3,9 +3,18 @@
 
 <head>
     <script>
-        if (localStorage.getItem("theme_whiteboard") === "dark" || (!localStorage.getItem("theme_whiteboard") && window.matchMedia("(prefers-color-scheme:dark)").matches)) {
-            document.documentElement.classList.add("dark")
-        }
+        (function () {
+            try {
+                var t = localStorage.getItem("theme_whiteboard") || localStorage.getItem("theme_hub");
+                if (t === "dark" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+                    document.documentElement.classList.add("dark");
+                }
+                var ct = localStorage.getItem("klasskit_colorTheme");
+                if (ct && ct !== "nusantara") {
+                    document.documentElement.setAttribute("data-theme", ct);
+                }
+            } catch (_) {}
+        })();
     </script>
     <!-- Supabase Auth -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -13,159 +22,195 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Whiteboard — Free Classroom Teaching Tool | KlassKit</title>
-    <meta name="description" content="A professional digital canvas for sketching, explaining, and brainstorming. Free classroom tool for teachers — ad-free, offline-friendly, no sign-in.">
+    <meta name="description" content="A digital classroom whiteboard with pen, highlighter, shapes, laser pointer, text, images, and switchable board backgrounds. Free classroom tool on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/tools/whiteboard/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
     <script src="https://unpkg.com/lucide@1.16.0"></script>
+    <script src="https://unpkg.com/konva@9.3.18/konva.min.js"></script>
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap"
         rel="stylesheet" />
 
     <link rel="stylesheet" href="../../../css/base.css" />
     <link rel="stylesheet" href="../../../css/components.css" />
     <link rel="stylesheet" href="style.css" />
-    
-  <script defer src="/js/analytics.js"></script>
+
+    <script src="../../../components/app-bootstrap.js"></script>
+    <script src="../../../components/modal-toast.js"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="flex h-screen w-screen bg-grid" id="body-bg">
+<body class="flex h-screen w-screen bg-grid bg-canvas text-ink overflow-hidden" id="body-bg">
     <input type="file" id="image-upload" accept="image/*" class="hidden" onchange="handleImageUpload(this)">
 
-    <aside class="sidebar">
-        <div class="mb-3 group">
+    <aside class="sidebar" aria-label="Whiteboard tools">
+        <a href="../../../hub.html" class="mb-2.5 group block" title="Back to KlassKit Hub" aria-label="Back to KlassKit Hub">
             <div
-                class="w-10 h-10 bg-dark rounded-xl border-3 border-dark dark:border-slate-500 flex items-center justify-center shadow-neo-sm group-hover:shadow-neo group-hover:-translate-y-0.5 transition-all">
-                <span class="font-heading font-bold text-white text-lg">KK</span>
+                class="w-10 h-10 bg-ink text-canvas rounded-xl border-2 border-line flex items-center justify-center shadow-hard-sm group-hover:shadow-hard group-hover:-translate-y-0.5 transition-all">
+                <span class="font-heading font-bold text-base tracking-tight">KK</span>
             </div>
-        </div>
+        </a>
 
-        <button type="button" class="btn-tool active" onclick="setTool('pen')" id="tool-pen" data-tool="pen" title="Freehand Pen" aria-label="Freehand Pen" aria-pressed="true">
-            <i data-lucide="pencil" class="w-5 h-5"></i>
+        <button type="button" class="btn-tool" onclick="setTool('select')" id="tool-select" data-tool="select" title="Select / Move (S)" aria-label="Select or Move (S)" aria-pressed="false">
+            <i data-lucide="mouse-pointer" class="w-4 h-4"></i>
         </button>
-
-        <div class="w-9 h-[2px] bg-slate-200 dark:bg-slate-600 my-1"></div>
-
-        <button type="button" class="btn-tool" onclick="setTool('line')" id="tool-line" data-type="shape" title="Straight Line" aria-label="Straight Line" aria-pressed="false">
-            <i data-lucide="minus" class="w-5 h-5 transform -rotate-45"></i>
+        <button type="button" class="btn-tool active" onclick="setTool('pen')" id="tool-pen" data-tool="pen" title="Pen (P)" aria-label="Freehand Pen (P)" aria-pressed="true">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
         </button>
-        <button type="button" class="btn-tool" onclick="setTool('rect')" id="tool-rect" data-type="shape" title="Rectangle" aria-label="Rectangle" aria-pressed="false">
-            <i data-lucide="square" class="w-5 h-5"></i>
-        </button>
-        <button type="button" class="btn-tool" onclick="setTool('circle')" id="tool-circle" data-type="shape" title="Circle" aria-label="Circle" aria-pressed="false">
-            <i data-lucide="circle" class="w-5 h-5"></i>
+        <button type="button" class="btn-tool" onclick="setTool('highlighter')" id="tool-highlighter" data-tool="highlighter" title="Highlighter (H)" aria-label="Highlighter (H)" aria-pressed="false">
+            <i data-lucide="highlighter" class="w-4 h-4"></i>
         </button>
 
-        <div class="w-9 h-[2px] bg-slate-200 dark:bg-slate-600 my-1"></div>
+        <div class="w-8 h-[2px] bg-line-muted my-1 rounded-full shrink-0"></div>
 
-        <button type="button" class="btn-tool" onclick="setTool('text')" id="tool-text" data-tool="text" title="Type Text" aria-label="Type Text" aria-pressed="false">
-            <i data-lucide="type" class="w-5 h-5"></i>
+        <button type="button" class="btn-tool" onclick="setTool('line')" id="tool-line" data-type="shape" title="Line (L)" aria-label="Straight Line (L)" aria-pressed="false">
+            <i data-lucide="minus" class="w-4 h-4 transform -rotate-45"></i>
         </button>
-        <button type="button" class="btn-tool" onclick="setTool('image')" id="tool-image" data-tool="image" title="Insert Image" aria-label="Insert Image" aria-pressed="false">
-            <i data-lucide="image" class="w-5 h-5"></i>
+        <button type="button" class="btn-tool" onclick="setTool('arrow')" id="tool-arrow" data-type="shape" title="Arrow (A)" aria-label="Arrow (A)" aria-pressed="false">
+            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
         </button>
-        <button type="button" class="btn-tool" onclick="setTool('eraser')" id="tool-eraser" data-tool="eraser" title="Eraser" aria-label="Eraser" aria-pressed="false">
-            <i data-lucide="eraser" class="w-5 h-5"></i>
+        <button type="button" class="btn-tool" onclick="setTool('rect')" id="tool-rect" data-type="shape" title="Rectangle (R)" aria-label="Rectangle (R)" aria-pressed="false">
+            <i data-lucide="square" class="w-4 h-4"></i>
+        </button>
+        <button type="button" class="btn-tool" onclick="setTool('circle')" id="tool-circle" data-type="shape" title="Circle (C)" aria-label="Circle (C)" aria-pressed="false">
+            <i data-lucide="circle" class="w-4 h-4"></i>
         </button>
 
-        <div class="mt-auto flex flex-col items-center w-full gap-1.5">
+        <div class="w-8 h-[2px] bg-line-muted my-1 rounded-full shrink-0"></div>
+
+        <button type="button" class="btn-tool" onclick="setTool('text')" id="tool-text" data-tool="text" title="Add Text (T)" aria-label="Add Text (T)" aria-pressed="false">
+            <i data-lucide="type" class="w-4 h-4"></i>
+        </button>
+        <button type="button" class="btn-tool" onclick="setTool('image')" id="tool-image" data-tool="image" title="Insert Image (I)" aria-label="Insert Image (I)" aria-pressed="false">
+            <i data-lucide="image" class="w-4 h-4"></i>
+        </button>
+        <button type="button" class="btn-tool" onclick="setTool('eraser')" id="tool-eraser" data-tool="eraser" title="Eraser (E)" aria-label="Eraser (E)" aria-pressed="false">
+            <i data-lucide="eraser" class="w-4 h-4"></i>
+        </button>
+        <button type="button" class="btn-tool" onclick="setTool('laser')" id="tool-laser" data-tool="laser" title="Laser Pointer (Z)" aria-label="Laser Pointer (Z)" aria-pressed="false">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+        </button>
+
+        <div class="mt-auto pt-2 flex flex-col items-center w-full gap-1 shrink-0">
             <button type="button" class="btn-tool" onclick="setTool('hand')" id="tool-hand" data-tool="hand"
                 title="Pan / Move (Space)" aria-label="Pan or Move (Space)" aria-pressed="false">
-                <i data-lucide="hand" class="w-5 h-5"></i>
+                <i data-lucide="hand" class="w-4 h-4"></i>
             </button>
-            <button type="button" id="btn-undo"
-                class="btn-tool text-slate-500 dark:text-slate-300 border-slate-300 dark:border-slate-500 shadow-none hover:shadow-none hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-400"
-                onclick="undo()" title="Undo (Ctrl+Z)" aria-label="Undo">
-                <i data-lucide="undo-2" class="w-5 h-5"></i>
-            </button>
+            <div class="flex flex-col items-center w-full gap-1">
+                <button type="button" id="btn-undo"
+                    class="btn-tool btn-history"
+                    onclick="undo()" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)" disabled>
+                    <i data-lucide="undo-2" class="w-4 h-4"></i>
+                </button>
+                <button type="button" id="btn-redo"
+                    class="btn-tool btn-history"
+                    onclick="redo()" title="Redo (Ctrl+Y)" aria-label="Redo (Ctrl+Y)" disabled>
+                    <i data-lucide="redo-2" class="w-4 h-4"></i>
+                </button>
+            </div>
         </div>
     </aside>
 
-    <div class="flex flex-col flex-grow h-full relative">
+    <div class="flex flex-col flex-grow h-full min-w-0 relative">
         <header class="top-bar">
-            <div class="flex items-center gap-5">
+            <div class="flex items-center gap-4 min-w-0">
                 <div class="flex flex-col gap-0.5">
-                    <span
-                        class="text-[10px] font-heading font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider">Ink
-                        Color</span>
-                    <div class="flex items-center gap-2.5 px-1.5 py-0.5 rounded-xl">
-                        <div role="button" tabindex="0" aria-label="Default dark/light ink" aria-pressed="true" class="color-dot bg-dark dark:bg-white selected" id="dot-dark"
-                            onclick="setDarkLightColor(this)"></div>
-                        <div role="button" tabindex="0" aria-label="Blue ink" aria-pressed="false" class="color-dot bg-blue" data-color="#1ea7fd" onclick="setColor('#1ea7fd', this)"></div>
-                        <div role="button" tabindex="0" aria-label="Green ink" aria-pressed="false" class="color-dot bg-green" data-color="#00d063" onclick="setColor('#00d063', this)"></div>
-                        <div role="button" tabindex="0" aria-label="Orange ink" aria-pressed="false" class="color-dot bg-orange" data-color="#ff7e33" onclick="setColor('#ff7e33', this)"></div>
-                        <div role="button" tabindex="0" aria-label="Pink ink" aria-pressed="false" class="color-dot bg-pink" data-color="#ff4785" onclick="setColor('#ff4785', this)"></div>
+                    <span class="text-[10px] font-heading font-bold text-ink-muted uppercase tracking-wider">Ink Color</span>
+                    <div class="flex items-center gap-2 px-1 py-0.5 rounded-xl">
+                        <div role="button" tabindex="0" aria-label="Default dark/light ink" aria-pressed="true"
+                            class="color-dot bg-ink selected" id="dot-dark" onclick="setDarkLightColor(this)" title="Auto Ink"></div>
+                        <div role="button" tabindex="0" aria-label="Blue ink" aria-pressed="false"
+                            class="color-dot" style="background-color: #1ea7fd;" data-color="#1ea7fd" onclick="setColor('#1ea7fd', this)" title="Blue"></div>
+                        <div role="button" tabindex="0" aria-label="Green ink" aria-pressed="false"
+                            class="color-dot" style="background-color: #00d063;" data-color="#00d063" onclick="setColor('#00d063', this)" title="Green"></div>
+                        <div role="button" tabindex="0" aria-label="Orange ink" aria-pressed="false"
+                            class="color-dot" style="background-color: #ff7e33;" data-color="#ff7e33" onclick="setColor('#ff7e33', this)" title="Orange"></div>
+                        <div role="button" tabindex="0" aria-label="Pink ink" aria-pressed="false"
+                            class="color-dot" style="background-color: #ff4785;" data-color="#ff4785" onclick="setColor('#ff4785', this)" title="Pink"></div>
+                        <div role="button" tabindex="0" aria-label="Yellow ink" aria-pressed="false"
+                            class="color-dot" style="background-color: #facc15;" data-color="#facc15" onclick="setColor('#facc15', this)" title="Yellow"></div>
+                        <div role="button" tabindex="0" aria-label="Purple ink" aria-pressed="false"
+                            class="color-dot" style="background-color: #8b5cf6;" data-color="#8b5cf6" onclick="setColor('#8b5cf6', this)" title="Purple"></div>
                     </div>
                 </div>
 
-                <div class="w-[2px] h-9 bg-slate-200 dark:bg-slate-600 rounded-full"></div>
+                <div class="w-[2px] h-8 bg-line-muted rounded-full hidden sm:block"></div>
 
                 <div class="flex flex-col gap-0.5">
-                    <label for="size-slider"
-                        class="text-[10px] font-heading font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider">Stroke
-                        Width</label>
-                    <div class="flex items-center gap-2.5">
-                        <i data-lucide="circle" class="w-2 h-2 fill-slate-300 text-slate-300 dark:fill-slate-500 dark:text-slate-500"></i>
-                        <input type="range" id="size-slider" min="2" max="40" value="4"
-                            oninput="updateSize(this.value)" />
-                        <i data-lucide="circle" class="w-5 h-5 fill-slate-800 text-slate-800 dark:fill-slate-200 dark:text-slate-200"></i>
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="size-slider" class="text-[10px] font-heading font-bold text-ink-muted uppercase tracking-wider">Stroke</label>
+                        <span id="size-display" class="font-mono font-bold text-[10px] text-ink bg-surface-muted px-1.5 py-0.5 rounded border border-line-muted">4px</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="circle" class="w-2 h-2 fill-ink-muted text-ink-muted"></i>
+                        <input type="range" id="size-slider" min="2" max="40" value="4" oninput="updateSize(this.value)" />
+                        <i data-lucide="circle" class="w-4 h-4 fill-ink text-ink"></i>
                     </div>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2.5">
-                <button type="button" onclick="toggleTheme()" id="theme-toggle" aria-label="Toggle dark mode" aria-pressed="false"
-                    class="group flex items-center justify-center w-10 h-10 rounded-xl font-heading font-bold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 border-3 border-transparent hover:border-slate-200 dark:hover:border-slate-600 transition-all active:scale-95"
-                    title="Toggle Dark Mode">
-                    <i data-lucide="sun" id="theme-icon-sun" class="w-5 h-5 hidden dark:block"></i>
-                    <i data-lucide="moon" id="theme-icon-moon" class="w-5 h-5 block dark:hidden"></i>
+            <div class="flex items-center gap-2 shrink-0">
+                <div id="cloud-status"
+                    class="hidden items-center gap-1.5 px-2.5 py-1 rounded-xl bg-green/15 border-2 border-green/40 text-green-ink text-xs font-heading font-bold">
+                    <span class="w-2 h-2 bg-green rounded-full animate-pulse"></span>
+                    <span id="cloud-status-text">Saved</span>
+                </div>
+
+                <div class="flex items-center gap-0.5 bg-surface-muted border-2 border-line-muted p-0.5 rounded-xl">
+                    <button type="button" onclick="changeZoom(-0.1)" aria-label="Zoom out"
+                        class="p-1.5 hover:bg-card rounded-lg transition-colors text-ink"
+                        title="Zoom Out (-)">
+                        <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" id="zoom-display" onclick="resetView()"
+                        class="w-12 text-center font-mono font-bold text-xs text-ink hover:bg-card py-1 rounded-lg transition-colors"
+                        title="Reset View (0)" aria-label="Reset zoom and center board">100%</button>
+                    <button type="button" onclick="changeZoom(0.1)" aria-label="Zoom in"
+                        class="p-1.5 hover:bg-card rounded-lg transition-colors text-ink"
+                        title="Zoom In (+)">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <button type="button" id="grid-toggle" onclick="cycleBgPattern()" aria-pressed="true" aria-label="Board background style"
+                    title="Switch Board Background (Grid, Lined, Dots, Blank)"
+                    class="flex items-center gap-1.5 px-2.5 h-9 rounded-xl font-heading font-bold text-xs text-ink bg-card border-2 border-line-muted hover:border-line transition-all active:scale-95">
+                    <i data-lucide="grid-3x3" id="bg-pattern-icon" class="w-4 h-4 text-blue"></i>
+                    <span id="bg-pattern-label">Grid</span>
                 </button>
 
-                <div id="cloud-status"
-                    class="hidden items-center gap-2 px-3 py-1 rounded-xl bg-green/10 border border-green/30 text-green text-xs font-heading font-bold">
-                    <span class="w-2 h-2 bg-green rounded-full animate-pulse"></span>
-                    <span id="cloud-status-text">Synced</span>
-                </div>
+                <button type="button" onclick="toggleTheme()" id="theme-toggle" aria-label="Toggle dark mode" aria-pressed="false"
+                    class="flex items-center justify-center w-9 h-9 rounded-xl font-heading font-bold text-ink-muted hover:text-ink hover:bg-surface-muted border-2 border-transparent hover:border-line-muted transition-all active:scale-95"
+                    title="Toggle Dark Mode">
+                    <i data-lucide="sun" id="theme-icon-sun" class="w-4 h-4 hidden dark:block"></i>
+                    <i data-lucide="moon" id="theme-icon-moon" class="w-4 h-4 block dark:hidden"></i>
+                </button>
 
-                <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-700 border-3 border-slate-200 dark:border-slate-500 p-0.5 rounded-xl">
-                    <button type="button" onclick="changeZoom(-0.1)" aria-label="Zoom out"
-                        class="p-1.5 hover:bg-white dark:hover:bg-slate-600 rounded-lg transition-colors active:bg-slate-200 dark:active:bg-slate-500"
-                        title="Zoom Out">
-                        <i data-lucide="minus" class="w-4 h-4 text-slate-600 dark:text-slate-300"></i>
-                    </button>
-                    <span id="zoom-display" class="w-11 text-center font-heading font-bold text-xs text-slate-700 dark:text-slate-200">100%</span>
-                    <button type="button" onclick="changeZoom(0.1)" aria-label="Zoom in"
-                        class="p-1.5 hover:bg-white dark:hover:bg-slate-600 rounded-lg transition-colors active:bg-slate-200 dark:active:bg-slate-500"
-                        title="Zoom In">
-                        <i data-lucide="plus" class="w-4 h-4 text-slate-600 dark:text-slate-300"></i>
-                    </button>
-                </div>
-
-                <button type="button" id="grid-toggle" onclick="toggleGrid()" aria-pressed="true" aria-label="Toggle background grid"
-                    class="group flex items-center gap-1.5 px-3 py-1.5 h-10 rounded-xl font-heading font-bold text-sm text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 border-3 border-transparent hover:border-slate-200 dark:hover:border-slate-600 transition-all active:scale-95">
-                    <i data-lucide="grid-3x3" class="w-4 h-4 group-hover:text-blue transition-colors"></i>
-                    <span>Grid</span>
+                <button type="button" onclick="openShortcutsModal()" aria-label="Keyboard shortcuts"
+                    class="flex items-center justify-center w-9 h-9 rounded-xl font-heading font-bold text-ink-muted hover:text-ink hover:bg-surface-muted border-2 border-transparent hover:border-line-muted transition-all active:scale-95"
+                    title="Keyboard Shortcuts (?)">
+                    <i data-lucide="keyboard" class="w-4 h-4"></i>
                 </button>
 
                 <button type="button" onclick="showClearModal()" aria-label="Clear board"
-                    class="flex items-center justify-center w-10 h-10 rounded-xl border-3 border-red-200 dark:border-red-400/30 text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 hover:text-red-500 hover:border-red-300 dark:hover:border-red-400/50 transition-all active:translate-y-1"
+                    class="flex items-center justify-center w-9 h-9 rounded-xl border-2 border-pink/40 text-pink-ink bg-pink/10 hover:bg-pink/20 hover:border-pink transition-all active:translate-y-0.5"
                     title="Clear Board">
-                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
 
-                <button type="button" onclick="saveBoardCloud()" aria-label="Sync to cloud"
-                    class="flex items-center gap-1.5 px-4 h-10 bg-blue text-white rounded-xl border-3 border-dark dark:border-slate-500 shadow-hard hover:shadow-hard-hover hover:-translate-y-0.5 transition-all active:translate-y-1 active:shadow-none font-heading font-bold text-sm">
-                    <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-                    <span>Sync</span>
+                <button type="button" onclick="saveBoardCloud()" aria-label="Save board to cloud"
+                    class="flex items-center gap-1.5 px-3.5 h-9 bg-blue text-on-blue rounded-xl border-2 border-line shadow-hard-sm hover:shadow-hard hover:-translate-y-0.5 transition-all active:translate-y-0.5 active:shadow-none font-heading font-bold text-xs">
+                    <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+                    <span>Save</span>
                 </button>
                 <button type="button" onclick="downloadBoard()" aria-label="Export whiteboard as PNG"
-                    class="flex items-center gap-1.5 px-4 h-10 bg-green text-dark rounded-xl border-3 border-dark dark:border-slate-500 shadow-hard hover:shadow-hard-hover hover:-translate-y-0.5 transition-all active:translate-y-1 active:shadow-none font-heading font-bold text-sm">
+                    class="flex items-center gap-1.5 px-3.5 h-9 bg-green text-on-green rounded-xl border-2 border-line shadow-hard-sm hover:shadow-hard hover:-translate-y-0.5 transition-all active:translate-y-0.5 active:shadow-none font-heading font-bold text-xs">
                     <i data-lucide="download" class="w-4 h-4"></i>
                     <span>Export</span>
                 </button>
@@ -173,78 +218,114 @@
         </header>
 
         <main id="canvas-wrapper">
-            <canvas id="canvas-main" width="3000" height="3000"></canvas>
-            <canvas id="canvas-temp" width="3000" height="3000"></canvas>
+            <div id="konva-container" class="w-full h-full"></div>
         </main>
-
     </div>
 
+    <!-- Clear Board Modal -->
     <div id="clear-modal" onclick="if(event.target === this) closeClearModal()"
-        class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/70 backdrop-blur-sm opacity-0 transition-opacity duration-200">
-        <div class="bg-white dark:bg-slate-800 border-3 border-dark dark:border-slate-500 p-8 rounded-3xl shadow-neo text-center max-w-sm w-full mx-4 transform scale-90 transition-transform duration-200"
+        class="hidden fixed inset-0 z-50 flex items-center justify-center bg-oled/60 backdrop-blur-sm opacity-0 transition-opacity duration-200">
+        <div class="bg-card border-3 border-line p-7 rounded-3xl shadow-hard text-center max-w-sm w-full mx-4 transform scale-90 transition-transform duration-200"
             id="modal-box">
             <div
-                class="w-20 h-20 bg-red-50 dark:bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-6 border-3 border-red-200 dark:border-red-400/30">
-                <i data-lucide="eraser" class="w-10 h-10 text-red-500"></i>
+                class="w-16 h-16 bg-pink/10 rounded-full flex items-center justify-center mx-auto mb-5 border-2 border-pink/40">
+                <i data-lucide="eraser" class="w-8 h-8 text-pink-ink"></i>
             </div>
-            <h2 class="font-heading font-bold text-3xl mb-3">
-                Wipe it clean?
+            <h2 class="font-heading font-bold text-2xl text-ink mb-2">
+                Clear the board?
             </h2>
-            <p class="font-body text-lg text-slate-500 dark:text-slate-400 mb-8 leading-tight">
-                You're about to delete everything. This cannot be undone!
+            <p class="font-body text-base text-ink-muted mb-6 leading-snug">
+                This will erase everything on the board so you can start fresh.
             </p>
-            <div class="flex gap-4">
+            <div class="flex gap-3">
                 <button type="button" onclick="closeClearModal()"
-                    class="flex-1 py-3 rounded-xl border-3 border-slate-300 dark:border-slate-500 font-heading font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-400 dark:hover:border-slate-400 transition-all">
-                    No, Keep
+                    class="flex-1 py-2.5 rounded-xl border-2 border-line-muted font-heading font-bold text-ink-muted hover:text-ink hover:bg-surface-muted hover:border-line transition-all">
+                    Keep Drawing
                 </button>
                 <button type="button" onclick="confirmClear()"
-                    class="flex-1 py-3 rounded-xl border-3 border-dark dark:border-slate-500 bg-pink text-white font-heading font-bold shadow-hard hover:shadow-hard-hover hover:-translate-y-0.5 active:translate-y-1 active:shadow-none transition-all">
-                    Yes, Wipe
+                    class="flex-1 py-2.5 rounded-xl border-2 border-line bg-pink text-on-pink font-heading font-bold shadow-hard-sm hover:shadow-hard hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
+                    Start Fresh
                 </button>
             </div>
         </div>
     </div>
 
+    <!-- Add Text Modal -->
     <div id="text-modal" onclick="if(event.target === this) closeTextModal()"
-        class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/70 backdrop-blur-sm opacity-0 transition-opacity duration-200">
-        <div class="bg-white dark:bg-slate-800 border-3 border-dark dark:border-slate-500 p-6 rounded-3xl shadow-neo max-w-md w-full mx-4 transform scale-90 transition-transform duration-200"
+        class="hidden fixed inset-0 z-50 flex items-center justify-center bg-oled/60 backdrop-blur-sm opacity-0 transition-opacity duration-200">
+        <div class="bg-card border-3 border-line p-6 rounded-3xl shadow-hard max-w-md w-full mx-4 transform scale-90 transition-transform duration-200"
             id="text-modal-box">
-            <h2 class="font-heading font-bold text-2xl mb-4 text-center text-slate-800 dark:text-white">
-                Add Text
+            <h2 class="font-heading font-bold text-2xl mb-4 text-center text-ink">
+                Add Text to Board
             </h2>
             <textarea id="text-modal-input" rows="3"
-                class="w-full p-3 bg-slate-50 dark:bg-slate-700 border-2 border-slate-200 dark:border-slate-500 rounded-xl font-heading text-lg text-slate-800 dark:text-white outline-none focus:border-blue resize-none mb-4"
-                placeholder="Type your text here..."></textarea>
+                class="w-full p-3 bg-surface-muted border-2 border-line-muted rounded-xl font-heading text-lg text-ink outline-none focus:border-blue resize-none mb-4"
+                placeholder="Type your note or word here..."></textarea>
             <div class="flex items-center justify-between mb-4 px-1">
                 <div class="flex items-center gap-2">
-                    <span class="text-[10px] font-heading font-bold text-slate-400 uppercase tracking-wider">Color</span>
-                    <div class="w-6 h-6 rounded-full border-2 border-slate-300 dark:border-slate-500" id="text-modal-color-preview"
-                        style="background-color: #1e293b;"></div>
+                    <span class="text-[10px] font-heading font-bold text-ink-muted uppercase tracking-wider">Color</span>
+                    <div class="w-6 h-6 rounded-full border-2 border-line-muted" id="text-modal-color-preview"></div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="text-[10px] font-heading font-bold text-slate-400 uppercase tracking-wider">Size</span>
-                    <span id="text-modal-size-display" class="font-heading font-bold text-sm text-slate-700 dark:text-slate-200">4</span>
+                    <span class="text-[10px] font-heading font-bold text-ink-muted uppercase tracking-wider">Size</span>
+                    <span id="text-modal-size-display" class="font-mono font-bold text-xs text-ink bg-surface-muted px-2 py-0.5 rounded border border-line-muted">4</span>
                 </div>
             </div>
             <div class="flex gap-3">
                 <button type="button" onclick="closeTextModal()"
-                    class="flex-1 py-3 rounded-xl border-3 border-slate-300 dark:border-slate-500 font-heading font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-400 dark:hover:border-slate-400 transition-all">
+                    class="flex-1 py-2.5 rounded-xl border-2 border-line-muted font-heading font-bold text-ink-muted hover:text-ink hover:bg-surface-muted hover:border-line transition-all">
                     Cancel
                 </button>
                 <button type="button" onclick="commitTextFromModal()"
-                    class="flex-1 py-3 rounded-xl border-3 border-dark dark:border-slate-500 bg-blue text-white font-heading font-bold shadow-hard hover:shadow-hard-hover hover:-translate-y-0.5 active:translate-y-1 active:shadow-none transition-all">
+                    class="flex-1 py-2.5 rounded-xl border-2 border-line bg-blue text-on-blue font-heading font-bold shadow-hard-sm hover:shadow-hard hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
                     Place Text
                 </button>
             </div>
         </div>
     </div>
 
+    <!-- Keyboard Shortcuts Modal -->
+    <div id="shortcuts-modal" onclick="if(event.target === this) closeShortcutsModal()"
+        class="hidden fixed inset-0 z-50 flex items-center justify-center bg-oled/60 backdrop-blur-sm opacity-0 transition-opacity duration-200">
+        <div class="bg-card border-3 border-line p-6 rounded-3xl shadow-hard max-w-md w-full mx-4 transform scale-90 transition-transform duration-200"
+            id="shortcuts-modal-box">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="font-heading font-bold text-xl text-ink flex items-center gap-2">
+                    <i data-lucide="keyboard" class="w-5 h-5 text-blue"></i>
+                    <span>Quick Shortcuts</span>
+                </h2>
+                <button type="button" onclick="closeShortcutsModal()" aria-label="Close shortcuts"
+                    class="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs font-body text-ink mb-5">
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Select / Move</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">S</kbd></div>
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Pen</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">P</kbd></div>
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Highlighter</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">H</kbd></div>
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Line</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">L</kbd></div>
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Arrow</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">A</kbd></div>
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Rectangle</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">R</kbd></div>
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Circle</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">C</kbd></div>
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Text</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">T</kbd></div>
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Image</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">I</kbd></div>
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Eraser</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">E</kbd></div>
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Laser Pointer</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">Z</kbd></div>
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Hold to Pan</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">Space</kbd></div>
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Delete Selected</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">Del</kbd></div>
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Reset View</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">0</kbd></div>
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Undo</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">Ctrl+Z</kbd></div>
+                <div class="flex items-center justify-between bg-surface-muted px-3 py-2 rounded-xl border border-line-muted"><span>Redo</span><kbd class="font-mono font-bold px-1.5 py-0.5 bg-card rounded border border-line-muted">Ctrl+Y</kbd></div>
+            </div>
+            <p class="text-xs text-ink-muted text-center font-body">Tip: Drag &amp; drop any image directly onto the board.</p>
+        </div>
+    </div>
+
     <div id="auth-overlay"
-        class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[var(--bg-primary)] transition-opacity duration-300">
+        class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-canvas transition-opacity duration-300">
         <div class="flex flex-col items-center gap-4">
-            <div class="w-16 h-16 border-4 border-[var(--color-blue)] border-t-transparent rounded-full animate-spin"></div>
-            <p class="font-heading font-bold text-xl text-[var(--text-primary)]">Loading Whiteboard...</p>
+            <div class="w-16 h-16 border-4 border-blue border-t-transparent rounded-full animate-spin"></div>
+            <p class="font-heading font-bold text-xl text-ink">Loading Whiteboard...</p>
         </div>
     </div>
 

@@ -1,68 +1,8 @@
 /* ============================================
-   CSS CUSTOM PROPERTIES (from Design System)
+   WHITEBOARD — Semantic 10-Theme Soft Brutalism
+   Tokens inherited from css/base.css
    ============================================ */
-:root {
-    --color-pink: #ff4785;
-    --color-orange: #ff7e33;
-    --color-green: #00d063;
-    --color-blue: #1ea7fd;
-    --color-dark: #1e293b;
-    --color-chalk: #f8fafc;
 
-    --bg-primary: #f8fafc;
-    --bg-secondary: rgba(255, 255, 255, 0.85);
-    --bg-tertiary: #e2e8f0;
-
-    --text-primary: #1e293b;
-    --text-secondary: #475569;
-    --text-tertiary: #94a3b8;
-
-    --border-primary: #1e293b;
-    --border-secondary: #cbd5e1;
-
-    --surface-card: #ffffff;
-
-    --grid-color: #e2e8f0;
-    --grid-size: 32px;
-
-    --shadow-color: #1e293b;
-    --shadow-hard-sm: 2px 3px 0px 0px var(--shadow-color);
-    --shadow-hard-md: 4px 5px 0px 0px var(--shadow-color);
-
-    --radius-md: 0.75rem;
-    --radius-lg: 1rem;
-    --radius-xl: 1.5rem;
-    --radius-2xl: 2rem;
-
-    --transition-fast: 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
-    --transition-base: 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-/* --- Dark Mode Overrides (OLED Modern) --- */
-.dark {
-    --bg-primary: #020617;
-    --bg-secondary: rgba(15, 23, 42, 0.82);
-    --bg-tertiary: #1e293b;
-
-    --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --text-tertiary: #64748b;
-
-    --border-primary: #64748b;
-    --border-secondary: #334155;
-
-    --surface-card: #0f172a;
-
-    --grid-color: rgba(255, 255, 255, 0.04);
-
-    --shadow-color: #000000;
-    --shadow-hard-sm: 2px 3px 0px 0px #000000;
-    --shadow-hard-md: 4px 5px 0px 0px #000000;
-}
-
-/* ============================================
-   BASE STYLES
-   ============================================ */
 body {
     font-family: "Nunito", sans-serif;
     background-color: var(--bg-primary);
@@ -71,8 +11,8 @@ body {
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
     transition:
-        background-color 0.5s ease,
-        color 0.5s ease;
+        background-color 0.35s ease,
+        color 0.35s ease;
 }
 
 :focus-visible {
@@ -80,16 +20,28 @@ body {
     outline-offset: 2px;
 }
 
+/* ============================================
+   BOARD BACKGROUND PATTERNS
+   ============================================ */
 .bg-grid {
     background-image:
         linear-gradient(var(--grid-color) 1px, transparent 1px),
-        linear-gradient(90deg,
-            var(--grid-color) 1px,
-            transparent 1px);
+        linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
     background-size: var(--grid-size) var(--grid-size);
 }
 
-body:not(.bg-grid) {
+.bg-lined {
+    background-image: linear-gradient(transparent calc(100% - 1.5px), var(--grid-color) 1.5px);
+    background-size: 100% 44px;
+}
+
+.bg-dots {
+    background-image: radial-gradient(var(--text-tertiary) 1.5px, transparent 1.5px);
+    background-size: 28px 28px;
+}
+
+.bg-blank,
+body:not(.bg-grid):not(.bg-lined):not(.bg-dots) {
     background-image: none !important;
 }
 
@@ -99,7 +51,7 @@ body:not(.bg-grid) {
 input[type="range"] {
     -webkit-appearance: none;
     appearance: none;
-    width: 120px;
+    width: 104px;
     background: transparent;
 }
 
@@ -115,13 +67,13 @@ input[type="range"]:focus-visible {
 
 input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none;
-    height: 24px;
-    width: 24px;
+    height: 20px;
+    width: 20px;
     border-radius: 50%;
     background: var(--color-orange);
     cursor: pointer;
-    margin-top: -10px;
-    border: 3px solid var(--border-primary);
+    margin-top: -8px;
+    border: 2.5px solid var(--border-primary);
     box-shadow: var(--shadow-hard-sm);
     transition: transform 0.15s;
 }
@@ -132,18 +84,18 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
 input[type="range"]::-webkit-slider-runnable-track {
     width: 100%;
-    height: 8px;
+    height: 7px;
     cursor: pointer;
-    background: var(--border-secondary);
+    background: var(--bg-tertiary);
     border-radius: 4px;
-    border: 2px solid var(--text-tertiary);
+    border: 1.5px solid var(--border-secondary);
 }
 
 /* ============================================
-   SIDEBAR — Glassmorphism
+   SIDEBAR
    ============================================ */
 .sidebar {
-    width: 74px;
+    width: 68px;
     background: var(--bg-secondary);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -151,18 +103,24 @@ input[type="range"]::-webkit-slider-runnable-track {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 0.75rem 0;
+    padding: 0.6rem 0;
     z-index: 50;
+    overflow-y: auto;
+    scrollbar-width: none;
     transition:
-        background-color var(--transition-base),
-        border-color var(--transition-base);
+        background-color var(--transition-base, 0.3s ease),
+        border-color var(--transition-base, 0.3s ease);
+}
+
+.sidebar::-webkit-scrollbar {
+    display: none;
 }
 
 /* ============================================
-   TOP BAR — Glassmorphism
+   TOP BAR
    ============================================ */
 .top-bar {
-    height: 64px;
+    height: 60px;
     background: var(--bg-secondary);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -172,64 +130,94 @@ input[type="range"]::-webkit-slider-runnable-track {
     padding: 0 1rem;
     z-index: 40;
     justify-content: space-between;
+    gap: 0.75rem;
     transition:
-        background-color var(--transition-base),
-        border-color var(--transition-base);
+        background-color var(--transition-base, 0.3s ease),
+        border-color var(--transition-base, 0.3s ease);
 }
 
 /* ============================================
-   TOOL BUTTONS — Chunky Pattern
+   TOOL BUTTONS — Soft Brutalism
    ============================================ */
 .btn-tool {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 3px solid var(--border-primary);
-    border-radius: var(--radius-lg);
+    border: 2.5px solid var(--border-primary);
+    border-radius: 0.85rem;
     background-color: var(--surface-card);
     color: var(--text-primary);
-    margin-bottom: 0.45rem;
-    box-shadow: 0 4px 0 var(--shadow-color);
-    transition: all var(--transition-fast);
+    margin-bottom: 0.3rem;
+    box-shadow: 0 3px 0 var(--shadow-color);
+    transition: all 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
     position: relative;
     cursor: pointer;
     transform: translateY(0);
 }
 
-.btn-tool:hover {
+.btn-tool:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 6px 0 var(--shadow-color);
+    box-shadow: 0 5px 0 var(--shadow-color);
 }
 
-.btn-tool:active {
-    transform: translateY(4px);
-    box-shadow: 0 0px 0 var(--shadow-color);
-}
-
-.btn-tool:focus-visible {
-    outline: 3px solid var(--color-blue);
-    outline-offset: 2px;
+.btn-tool:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 var(--shadow-color);
 }
 
 .btn-tool.active {
-    transform: translateY(4px);
-    box-shadow: 0 0px 0 var(--shadow-color);
-    color: white;
+    transform: translateY(3px);
+    box-shadow: 0 0 0 var(--shadow-color);
     border-color: var(--border-primary);
+}
+
+.btn-tool.btn-history {
+    border-color: var(--border-secondary);
+    color: var(--text-secondary);
+    box-shadow: none;
+}
+
+.btn-tool.btn-history:hover:not(:disabled) {
+    background-color: var(--bg-tertiary);
+    border-color: var(--border-primary);
+    color: var(--text-primary);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 0 var(--shadow-color);
+}
+
+.btn-tool:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.btn-tool[data-tool="select"].active {
+    background-color: var(--color-blue);
+    color: var(--on-blue);
 }
 
 .btn-tool[data-tool="pen"].active {
     background-color: var(--color-blue);
+    color: var(--on-blue);
+}
+
+.btn-tool[data-tool="highlighter"].active {
+    background-color: #facc15;
+    color: #1e293b;
 }
 
 .btn-tool[data-tool="eraser"].active {
     background-color: var(--color-pink);
+    color: var(--on-pink);
 }
 
 .btn-tool[data-tool="text"].active {
     background-color: var(--color-green);
+    color: var(--on-green);
 }
 
 .btn-tool[data-tool="hand"].active {
@@ -242,8 +230,14 @@ input[type="range"]::-webkit-slider-runnable-track {
     color: #ffffff;
 }
 
+.btn-tool[data-tool="laser"].active {
+    background-color: #ef4444;
+    color: #ffffff;
+}
+
 .btn-tool[data-type="shape"].active {
     background-color: var(--color-orange);
+    color: var(--on-orange);
 }
 
 /* Tooltip */
@@ -251,35 +245,30 @@ input[type="range"]::-webkit-slider-runnable-track {
     content: attr(title);
     position: absolute;
     left: 130%;
-    background: #1e293b;
-    color: #f8fafc;
-    padding: 6px 12px;
-    border-radius: var(--radius-md);
+    background: var(--text-primary);
+    color: var(--bg-primary);
+    padding: 5px 10px;
+    border-radius: 0.6rem;
     border: 2px solid var(--border-primary);
     font-family: "Fredoka", sans-serif;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
     pointer-events: none;
     z-index: 100;
     box-shadow: var(--shadow-hard-sm);
     opacity: 0;
-    animation: fadeIn 0.2s forwards 0.3s;
+    animation: fadeIn 0.18s forwards 0.25s;
 }
 
-.dark .btn-tool:hover::after {
-    background: #0f172a;
-    color: #f8fafc;
-}
-
-@media (max-height: 600px) {
+@media (max-height: 700px) {
     .sidebar {
         padding: 0.4rem 0;
     }
     .btn-tool {
-        width: 38px;
-        height: 38px;
-        margin-bottom: 0.25rem;
+        width: 36px;
+        height: 36px;
+        margin-bottom: 0.2rem;
     }
 }
 
@@ -292,40 +281,16 @@ input[type="range"]::-webkit-slider-runnable-track {
     }
 }
 
-@keyframes pop-in {
-    0% {
-        opacity: 0;
-        transform: scale(0.9);
-    }
-
-    100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
-
-@keyframes float-icon-1 {
-
-    0%,
-    100% {
-        transform: translateY(0) rotate(-5deg);
-    }
-
-    50% {
-        transform: translateY(-15px) rotate(5deg);
-    }
-}
-
 /* ============================================
    COLOR DOTS
    ============================================ */
 .color-dot {
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
-    border: 3px solid transparent;
+    border: 2.5px solid transparent;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: transform 0.18s ease, border-color 0.18s ease;
     position: relative;
 }
 
@@ -341,10 +306,10 @@ input[type="range"]::-webkit-slider-runnable-track {
 .color-dot.selected::after {
     content: "";
     position: absolute;
-    top: -6px;
-    left: -6px;
-    right: -6px;
-    bottom: -6px;
+    top: -5px;
+    left: -5px;
+    right: -5px;
+    bottom: -5px;
     border: 2px solid var(--border-secondary);
     border-radius: 50%;
 }
@@ -360,53 +325,22 @@ input[type="range"]::-webkit-slider-runnable-track {
     cursor: crosshair;
 }
 
-canvas {
-    position: absolute;
-    top: 0;
-    left: 0;
+#konva-container {
+    width: 100%;
+    height: 100%;
     touch-action: none;
 }
 
-#canvas-temp {
-    z-index: 10;
-    pointer-events: none;
+#konva-container .konvajs-content {
+    touch-action: none;
 }
 
-#canvas-main {
-    z-index: 5;
-}
-
-/* ============================================
-   TEXT MODAL
-   ============================================ */
 #text-modal-input {
     font-family: "Fredoka", sans-serif;
     line-height: 1.3;
 }
 
-/* ============================================
-   DRAG & DROP
-   ============================================ */
 #canvas-wrapper.drag-over {
     outline: 3px dashed var(--color-blue);
     outline-offset: -6px;
-}
-
-/* ============================================
-   PERFORMANCE BADGE
-   ============================================ */
-.perf-badge {
-    position: fixed;
-    top: 90px;
-    right: 20px;
-    background: var(--color-green);
-    color: white;
-    padding: 8px 16px;
-    border-radius: var(--radius-lg);
-    font-family: "Fredoka", sans-serif;
-    font-size: 12px;
-    font-weight: bold;
-    border: 3px solid var(--border-primary);
-    box-shadow: var(--shadow-hard-md);
-    z-index: 60;
 }
