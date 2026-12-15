@@ -110,7 +110,9 @@ let stage = null;
 let drawLayer = null;
 let uiLayer = null;
 let transformer = null;
-let activeShapeNode = null;
+const activeStrokes = new Map();
+let panPointerId = null;
+let hasPendingStrokeSave = false;
 let editingTextNode = null;
 let legacyBitmapSrc = null;
 
@@ -129,7 +131,7 @@ let hasUserModifiedCanvas = false;
 
 // Laser pointer state (ephemeral, never saved)
 let laserStrokes = [];
-let activeLaserLine = null;
+const activeLaserLines = new Map();
 let laserRafId = null;
 const LASER_TTL_MS = 1000;
 
@@ -651,21 +653,19 @@ function animateLaser() {
     }
 }
 
+function getPointerId(evt) {
+    return evt && evt.pointerId !== undefined ? evt.pointerId : "mouse";
+}
+
+function getWorldPosFromEvent(evt) {
+    if (evt && typeof evt.clientX === "number" && typeof evt.clientY === "number") {
+        return screenToWorld(evt.clientX, evt.clientY);
+    }
+    return getWorldPointerPos();
+}
+
 function bindStageEvents() {
     stage.on("mousedown touchstart", (e) => {
-        const evt = e.evt;
-        const isMiddleOrAlt = evt && (evt.button === 1 || (evt.buttons === 1 && evt.altKey));
-
-        if (state.tool === "hand" || isSpacePressed || isMiddleOrAlt) {
-            state.isPanning = true;
-            const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
-            const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
-            state.panStartX = clientX - state.panX;
-            state.panStartY = clientY - state.panY;
-            wrapper.style.cursor = "grabbing";
-            return;
-        }
-
         if (state.tool === "select") {
             if (e.target === stage) {
                 transformer.nodes([]);
@@ -680,14 +680,6 @@ function bindStageEvents() {
             return;
         }
 
-        if (state.tool === "laser") {
-            const pt = getWorldPointerPos();
-            activeLaserLine = { points: [pt.x, pt.y], t: performance.now() };
-            laserStrokes.push(activeLaserLine);
-            if (!laserRafId) laserRafId = requestAnimationFrame(animateLaser);
-            return;
-        }
-
         if (state.tool === "text") {
             if (e.target && e.target.name() === "wb-item" && e.target.getAttr("wbType") === "text") {
                 openTextModalForEdit(e.target);
@@ -695,27 +687,55 @@ function bindStageEvents() {
             }
             const pt = getWorldPointerPos();
             openTextModal(pt.x, pt.y);
+        }
+    });
+
+    const pointerTarget = stage.content || document.getElementById("konva-container") || wrapper;
+    pointerTarget.addEventListener("pointerdown", (evt) => {
+        const pointerId = getPointerId(evt);
+        const isMiddleOrAlt = evt && (evt.button === 1 || (evt.buttons === 1 && evt.altKey));
+
+        if (state.tool === "hand" || isSpacePressed || isMiddleOrAlt) {
+            if (state.isPanning) return;
+            state.isPanning = true;
+            panPointerId = pointerId;
+            state.panStartX = evt.clientX - state.panX;
+            state.panStartY = evt.clientY - state.panY;
+            wrapper.style.cursor = "grabbing";
+            return;
+        }
+
+        if (state.tool === "select" || state.tool === "text") {
+            return;
+        }
+
+        if (state.tool === "laser") {
+            const pt = getWorldPosFromEvent(evt);
+            const laserLine = { points: [pt.x, pt.y], t: performance.now() };
+            activeLaserLines.set(pointerId, laserLine);
+            laserStrokes.push(laserLine);
+            if (!laserRafId) laserRafId = requestAnimationFrame(animateLaser);
             return;
         }
 
         if (state.tool === "image") {
-            const pt = getWorldPointerPos();
+            if (evt && evt.isPrimary === false) return;
+            const pt = getWorldPosFromEvent(evt);
             state.imageClickX = pt.x;
             state.imageClickY = pt.y;
             document.getElementById("image-upload").click();
             return;
         }
 
-        const pt = getWorldPointerPos();
+        const pt = getWorldPosFromEvent(evt);
         state.isDrawing = true;
-        state.startX = pt.x;
-        state.startY = pt.y;
+        let shapeNode = null;
 
         if (state.tool === "pen" || state.tool === "highlighter" || state.tool === "eraser") {
             const isEraser = state.tool === "eraser";
             const isHighlighter = state.tool === "highlighter";
 
-            activeShapeNode = new Konva.Line({
+            shapeNode = new Konva.Line({
                 points: [pt.x, pt.y, pt.x + 0.01, pt.y],
                 stroke: isEraser ? "#000000" : state.color,
                 strokeWidth: isEraser ? state.size * 5 : isHighlighter ? state.size * 3 : state.size,
@@ -729,13 +749,13 @@ function bindStageEvents() {
                 name: isEraser ? "wb-eraser" : "wb-item",
                 hitStrokeWidth: 16,
             });
-            activeShapeNode.setAttr("wbType", state.tool);
-            activeShapeNode.setAttr("wbSize", state.size);
-            activeShapeNode.setAttr("wbColor", state.color);
-            drawLayer.add(activeShapeNode);
+            shapeNode.setAttr("wbType", state.tool);
+            shapeNode.setAttr("wbSize", state.size);
+            shapeNode.setAttr("wbColor", state.color);
+            drawLayer.add(shapeNode);
             drawLayer.batchDraw();
         } else if (state.tool === "line" || state.tool === "arrow") {
-            activeShapeNode =
+            shapeNode =
                 state.tool === "arrow"
                     ? new Konva.Arrow({
                           points: [pt.x, pt.y, pt.x, pt.y],
@@ -759,12 +779,12 @@ function bindStageEvents() {
                           name: "wb-item",
                           hitStrokeWidth: 16,
                       });
-            activeShapeNode.setAttr("wbType", state.tool);
-            activeShapeNode.setAttr("wbSize", state.size);
-            activeShapeNode.setAttr("wbColor", state.color);
-            drawLayer.add(activeShapeNode);
+            shapeNode.setAttr("wbType", state.tool);
+            shapeNode.setAttr("wbSize", state.size);
+            shapeNode.setAttr("wbColor", state.color);
+            drawLayer.add(shapeNode);
         } else if (state.tool === "rect") {
-            activeShapeNode = new Konva.Rect({
+            shapeNode = new Konva.Rect({
                 x: pt.x,
                 y: pt.y,
                 width: 0,
@@ -776,12 +796,12 @@ function bindStageEvents() {
                 name: "wb-item",
                 hitStrokeWidth: 16,
             });
-            activeShapeNode.setAttr("wbType", "rect");
-            activeShapeNode.setAttr("wbSize", state.size);
-            activeShapeNode.setAttr("wbColor", state.color);
-            drawLayer.add(activeShapeNode);
+            shapeNode.setAttr("wbType", "rect");
+            shapeNode.setAttr("wbSize", state.size);
+            shapeNode.setAttr("wbColor", state.color);
+            drawLayer.add(shapeNode);
         } else if (state.tool === "circle") {
-            activeShapeNode = new Konva.Ellipse({
+            shapeNode = new Konva.Ellipse({
                 x: pt.x,
                 y: pt.y,
                 radiusX: 0,
@@ -793,95 +813,124 @@ function bindStageEvents() {
                 name: "wb-item",
                 hitStrokeWidth: 16,
             });
-            activeShapeNode.setAttr("wbType", "circle");
-            activeShapeNode.setAttr("wbSize", state.size);
-            activeShapeNode.setAttr("wbColor", state.color);
-            drawLayer.add(activeShapeNode);
+            shapeNode.setAttr("wbType", "circle");
+            shapeNode.setAttr("wbSize", state.size);
+            shapeNode.setAttr("wbColor", state.color);
+            drawLayer.add(shapeNode);
+        }
+
+        if (shapeNode) {
+            activeStrokes.set(pointerId, {
+                tool: state.tool,
+                node: shapeNode,
+                startX: pt.x,
+                startY: pt.y,
+            });
+        } else if (activeStrokes.size === 0) {
+            state.isDrawing = false;
         }
     });
 
-    stage.on("mousemove touchmove", (e) => {
-        const evt = e.evt;
+    window.addEventListener("pointermove", (evt) => {
+        const pointerId = getPointerId(evt);
+        const isTrackingPointer =
+            (state.isPanning && pointerId === panPointerId) ||
+            activeLaserLines.has(pointerId) ||
+            activeStrokes.has(pointerId);
+        if (!isTrackingPointer) return;
         if (evt && evt.cancelable) evt.preventDefault();
 
-        if (state.isPanning) {
-            const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
-            const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
-            state.panX = clientX - state.panStartX;
-            state.panY = clientY - state.panStartY;
+        if (state.isPanning && pointerId === panPointerId) {
+            state.panX = evt.clientX - state.panStartX;
+            state.panY = evt.clientY - state.panStartY;
             updateView();
             return;
         }
 
-        if (state.tool === "laser" && activeLaserLine) {
-            const pt = getWorldPointerPos();
-            activeLaserLine.points.push(pt.x, pt.y);
-            activeLaserLine.t = performance.now();
+        const laserLine = activeLaserLines.get(pointerId);
+        if (state.tool === "laser" && laserLine) {
+            const pt = getWorldPosFromEvent(evt);
+            laserLine.points.push(pt.x, pt.y);
+            laserLine.t = performance.now();
             if (!laserRafId) laserRafId = requestAnimationFrame(animateLaser);
             return;
         }
 
-        if (!state.isDrawing || !activeShapeNode) return;
-        const pt = getWorldPointerPos();
+        const stroke = activeStrokes.get(pointerId);
+        if (!stroke) return;
+        const pt = getWorldPosFromEvent(evt);
 
-        if (state.tool === "pen" || state.tool === "highlighter" || state.tool === "eraser") {
-            const pts = activeShapeNode.points();
-            activeShapeNode.points(pts.concat([pt.x, pt.y]));
+        if (stroke.tool === "pen" || stroke.tool === "highlighter" || stroke.tool === "eraser") {
+            const pts = stroke.node.points();
+            stroke.node.points(pts.concat([pt.x, pt.y]));
             drawLayer.batchDraw();
-        } else if (state.tool === "line" || state.tool === "arrow") {
-            activeShapeNode.points([state.startX, state.startY, pt.x, pt.y]);
+        } else if (stroke.tool === "line" || stroke.tool === "arrow") {
+            stroke.node.points([stroke.startX, stroke.startY, pt.x, pt.y]);
             drawLayer.batchDraw();
-        } else if (state.tool === "rect") {
-            activeShapeNode.x(Math.min(state.startX, pt.x));
-            activeShapeNode.y(Math.min(state.startY, pt.y));
-            activeShapeNode.width(Math.abs(pt.x - state.startX));
-            activeShapeNode.height(Math.abs(pt.y - state.startY));
+        } else if (stroke.tool === "rect") {
+            stroke.node.x(Math.min(stroke.startX, pt.x));
+            stroke.node.y(Math.min(stroke.startY, pt.y));
+            stroke.node.width(Math.abs(pt.x - stroke.startX));
+            stroke.node.height(Math.abs(pt.y - stroke.startY));
             drawLayer.batchDraw();
-        } else if (state.tool === "circle") {
-            activeShapeNode.x((state.startX + pt.x) / 2);
-            activeShapeNode.y((state.startY + pt.y) / 2);
-            activeShapeNode.radiusX(Math.abs(pt.x - state.startX) / 2);
-            activeShapeNode.radiusY(Math.abs(pt.y - state.startY) / 2);
+        } else if (stroke.tool === "circle") {
+            stroke.node.x((stroke.startX + pt.x) / 2);
+            stroke.node.y((stroke.startY + pt.y) / 2);
+            stroke.node.radiusX(Math.abs(pt.x - stroke.startX) / 2);
+            stroke.node.radiusY(Math.abs(pt.y - stroke.startY) / 2);
             drawLayer.batchDraw();
         }
     });
 
-    stage.on("mouseup touchend", () => {
-        if (state.isPanning) {
+    const handlePointerEnd = (evt) => {
+        const pointerId = getPointerId(evt);
+
+        if (state.isPanning && pointerId === panPointerId) {
             state.isPanning = false;
+            panPointerId = null;
             wrapper.style.cursor = isSpacePressed && state.tool !== "text" ? "grab" : undefined;
             if (!isSpacePressed || state.tool === "text") updateCursorForTool();
             return;
         }
 
-        if (activeLaserLine) {
-            activeLaserLine = null;
+        if (activeLaserLines.has(pointerId)) {
+            activeLaserLines.delete(pointerId);
             return;
         }
 
-        if (!state.isDrawing) return;
-        state.isDrawing = false;
+        const stroke = activeStrokes.get(pointerId);
+        if (!stroke) return;
+        activeStrokes.delete(pointerId);
 
-        if (activeShapeNode) {
-            const wbType = activeShapeNode.getAttr("wbType");
-            let keep = true;
-            if (wbType === "rect" && activeShapeNode.width() < 1 && activeShapeNode.height() < 1) keep = false;
-            if (wbType === "circle" && activeShapeNode.radiusX() < 1 && activeShapeNode.radiusY() < 1) keep = false;
-            if ((wbType === "line" || wbType === "arrow")) {
-                const pts = activeShapeNode.points();
-                if (Math.hypot((pts[2] || 0) - (pts[0] || 0), (pts[3] || 0) - (pts[1] || 0)) < 1) keep = false;
-            }
+        const shapeNode = stroke.node;
+        const wbType = shapeNode.getAttr("wbType");
+        let keep = true;
+        if (wbType === "rect" && shapeNode.width() < 1 && shapeNode.height() < 1) keep = false;
+        if (wbType === "circle" && shapeNode.radiusX() < 1 && shapeNode.radiusY() < 1) keep = false;
+        if (wbType === "line" || wbType === "arrow") {
+            const pts = shapeNode.points();
+            if (Math.hypot((pts[2] || 0) - (pts[0] || 0), (pts[3] || 0) - (pts[1] || 0)) < 1) keep = false;
+        }
 
-            if (!keep) {
-                activeShapeNode.destroy();
-                drawLayer.batchDraw();
-            } else {
+        if (!keep) {
+            shapeNode.destroy();
+            drawLayer.batchDraw();
+        } else {
+            hasPendingStrokeSave = true;
+        }
+
+        if (activeStrokes.size === 0) {
+            state.isDrawing = false;
+            if (hasPendingStrokeSave) {
+                hasPendingStrokeSave = false;
                 syncBoardPathsFromLayer();
                 saveState();
             }
-            activeShapeNode = null;
         }
-    });
+    };
+
+    window.addEventListener("pointerup", handlePointerEnd);
+    window.addEventListener("pointercancel", handlePointerEnd);
 
     stage.on("dblclick dbltap", (e) => {
         if (e.target && e.target.name() === "wb-item" && e.target.getAttr("wbType") === "text") {
@@ -1761,9 +1810,11 @@ window.addEventListener("keyup", (e) => {
 window.addEventListener("blur", () => {
     isSpacePressed = false;
     state.isPanning = false;
+    panPointerId = null;
     state.isDrawing = false;
-    activeShapeNode = null;
-    activeLaserLine = null;
+    hasPendingStrokeSave = false;
+    activeStrokes.clear();
+    activeLaserLines.clear();
     updateCursorForTool();
 });
 
