@@ -2,7 +2,7 @@
   "version": "1.9.25",
   "lastUpdated": "2026-12-15",
   "metadata": {
-    "totalGames": 90,
+    "totalGames": 91,
     "categories": [
       "printable",
       "tool",
@@ -1575,6 +1575,33 @@
         ]
       },
       "iconImage": "./media/app-icons/word-sort.webp"
+    },
+    {
+      "id": "word-sort-printable",
+      "title": "Word Sort Worksheet",
+      "category": "printable",
+      "path": "./apps/printables/word-sort/index.html",
+      "icon": "columns-2",
+      "color": "text-orange",
+      "description": "Printable Category Sorting Worksheet Maker",
+      "tags": [
+        "vocabulary",
+        "logic",
+        "worksheet"
+      ],
+      "difficulty": "medium",
+      "ageRange": "6+",
+      "featured": false,
+      "new": true,
+      "active": true,
+      "guide": {
+        "short": "Create printable A4 word sort worksheets with category boxes, word banks, clues, and teacher answer keys — sharing your Word Sort sets.",
+        "steps": [
+          "Paste categories and words in Quick Mode, or paste plain text to pick items in the Interactive Editor.",
+          "Customize sheet title, blank style, text size, word bank, clues, and Teacher Answer Key.",
+          "Print directly to A4 or switch to Word Sort Game using your shared saved sets."
+        ]
+      }
     },
     {
       "id": "wordsearch",

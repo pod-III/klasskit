@@ -1,0 +1,588 @@
+/* ============================================
+   WORD SORT WORKSHEET - Printable Maker
+   KlassKit Soft Brutalism + Glassmorphism
+   ============================================ */
+
+.is-hidden {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+/* --- Custom Rounded Scrollbars --- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-secondary);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-tertiary);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* --- Game Console & Sidebar Offsets --- */
+.game-console {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 2px solid var(--border-secondary);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-hard-md);
+  display: flex;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+@media (min-width: 768px) {
+  .hidden-panel-desktop {
+    margin-left: -380px;
+    border-right-width: 0 !important;
+  }
+  .game-console > #ws-quick-panel {
+    width: 24.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hidden-panel-desktop {
+    margin-left: -400px;
+  }
+  .game-console > #ws-quick-panel {
+    width: 26rem;
+  }
+}
+
+/* --- Studio Sub-Tabs & Option Pills --- */
+.ws-studio-tab {
+  color: var(--text-secondary);
+  background: transparent;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.ws-studio-tab:hover:not(.is-active) {
+  color: var(--text-primary);
+}
+
+.ws-studio-tab.is-active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-color: var(--border-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.ws-opt-pill {
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.ws-opt-pill:hover:not(.is-active) {
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+}
+
+.ws-opt-pill.is-active {
+  background: var(--color-orange);
+  color: var(--on-orange);
+  box-shadow: var(--shadow-hard-xs);
+}
+
+/* --- Toggle Switch --- */
+.ws-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.ws-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.ws-slider {
+  position: absolute;
+  inset: 0;
+  background: var(--bg-tertiary);
+  border: 2px solid var(--border-primary);
+  border-radius: 9999px;
+  transition: background-color 0.18s ease;
+}
+
+.ws-slider::before {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  left: 2px;
+  top: 2px;
+  border-radius: 9999px;
+  background: var(--surface-card);
+  border: 2px solid var(--border-primary);
+  transition: transform 0.18s ease;
+}
+
+.ws-switch input:checked + .ws-slider {
+  background: var(--color-green);
+}
+
+.ws-switch input:checked + .ws-slider::before {
+  transform: translateX(20px);
+}
+
+/* --- Top-Right Stage View Switch (Interactive Editor | Worksheet) --- */
+#stage-view-switch {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.9rem;
+  border: 2px solid var(--border-primary);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+#stage-view-switch .vs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.65rem;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#stage-view-switch .vs-btn svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+#stage-view-switch .vs-btn.is-active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-color: var(--border-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+/* --- Direct Interactive Item Editor --- */
+#interactive-area.painting {
+  cursor: grabbing;
+}
+
+.ws-ie-card {
+  background: var(--surface-card);
+  border: 3px solid var(--border-primary);
+  border-radius: 1.25rem;
+  padding: 1rem 1.2rem;
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.ws-ie-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px dashed var(--border-secondary);
+}
+
+.ws-ie-cat-input {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 2px solid var(--border-secondary);
+  border-radius: 0.65rem;
+  padding: 0.25rem 0.65rem;
+  min-width: 150px;
+}
+
+.ws-ie-cat-input:focus {
+  border-color: var(--color-blue);
+  outline: none;
+}
+
+.ws-ie-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ws-ie-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.75rem;
+  border: 2px solid var(--border-secondary);
+  border-radius: 0.7rem;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 0.96rem;
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.ws-ie-word:hover {
+  border-color: var(--color-blue);
+  transform: translateY(-1px);
+}
+
+.ws-ie-word.is-selected {
+  background: var(--color-orange);
+  color: var(--on-orange);
+  border-color: var(--border-primary);
+  box-shadow: var(--shadow-hard-xs);
+}
+
+.ws-ie-meta-list {
+  margin-top: 0.85rem;
+  padding-top: 0.7rem;
+  border-top: 2px dashed var(--border-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.ws-ie-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--bg-tertiary);
+  border: 2px solid var(--border-secondary);
+  border-radius: 0.75rem;
+  padding: 0.4rem 0.65rem;
+}
+
+.ws-ie-meta-word {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.84rem;
+  color: var(--text-primary);
+  min-width: 90px;
+}
+
+.ws-ie-meta-input {
+  flex: 1 1 150px;
+  min-width: 120px;
+  padding: 0.28rem 0.55rem;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 0.78rem;
+  color: var(--text-primary);
+  background: var(--surface-card);
+  border: 2px solid var(--border-secondary);
+  border-radius: 0.5rem;
+}
+
+.ws-ie-meta-input:focus {
+  border-color: var(--color-blue);
+  outline: none;
+}
+
+/* --- A4 Worksheet Screen & Print Styles --- */
+#print-area {
+  background: #ffffff;
+  color: #1e293b;
+  width: 794px;
+  min-height: 1123px;
+  padding: 34px 40px 28px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+#print-area.is-landscape {
+  width: 1123px;
+  min-height: 794px;
+  padding: 26px 36px 22px;
+}
+
+@media screen {
+  body > #print-area.hidden {
+    display: none !important;
+  }
+}
+
+.ws-print-sheet {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 100%;
+  gap: 14px;
+}
+
+.ws-print-word-bank {
+  border: 2.5px solid #1e293b;
+  border-radius: 14px;
+  background: #f8fafc;
+  padding: 10px 14px;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.ws-print-wb-title {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #475569;
+  margin-bottom: 7px;
+}
+
+.ws-print-wb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.ws-print-wb-chip {
+  display: inline-block;
+  padding: 3px 11px;
+  border: 2px solid #1e293b;
+  border-radius: 999px;
+  background: #ffffff;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #1e293b;
+}
+
+.ws-print-categories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  flex: 1 1 auto;
+  align-content: start;
+  align-items: start;
+}
+
+.ws-print-categories.cols-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ws-print-categories.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ws-print-categories.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ws-print-cat-box {
+  border: 2.5px solid #1e293b;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.ws-print-cat-head {
+  background: #f1f5f9;
+  border-bottom: 2.5px solid #1e293b;
+  padding: 8px 12px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #1e293b;
+  text-align: center;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.ws-print-cat-slots {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ws-print-categories.size-compact .ws-print-cat-slots {
+  gap: 5px;
+  padding: 8px 10px;
+}
+
+.ws-print-categories.size-large .ws-print-cat-slots {
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.ws-print-blank {
+  min-height: 26px;
+  display: flex;
+  align-items: flex-end;
+  padding: 2px 6px;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 0.94rem;
+  color: #1e293b;
+}
+
+.ws-print-categories.size-compact .ws-print-blank {
+  min-height: 21px;
+  font-size: 0.84rem;
+}
+
+.ws-print-categories.size-large .ws-print-blank {
+  min-height: 32px;
+  font-size: 1.08rem;
+}
+
+.ws-print-blank.style-line {
+  border-bottom: 2px solid #475569;
+}
+
+.ws-print-blank.style-box {
+  border: 2px solid #64748b;
+  border-radius: 8px;
+  background: #f8fafc;
+  align-items: center;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.ws-print-blank.style-dashed {
+  border-bottom: 2px dashed #64748b;
+}
+
+.ws-print-blank.is-key {
+  background: #fef3c7;
+  border: 2px solid #d97706;
+  border-radius: 8px;
+  color: #92400e;
+  align-items: center;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.ws-print-blank-alt {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #b45309;
+  margin-left: 6px;
+}
+
+.ws-print-clues {
+  border: 2px solid #cbd5e1;
+  border-radius: 14px;
+  background: #f8fafc;
+  padding: 10px 14px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.ws-print-clues-title {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #475569;
+  margin-bottom: 6px;
+}
+
+.ws-print-clues-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 14px;
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.ws-print-empty {
+  grid-column: 1 / -1;
+  border: 2.5px dashed #cbd5e1;
+  border-radius: 16px;
+  padding: 36px 24px;
+  text-align: center;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #64748b;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+  body {
+    background: #ffffff !important;
+    height: auto !important;
+    width: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+  }
+  #game-console,
+  .no-print,
+  .modal-overlay,
+  #toastBanner {
+    display: none !important;
+  }
+  #print-area,
+  body > #print-area,
+  body > #print-area.hidden {
+    display: block !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+}

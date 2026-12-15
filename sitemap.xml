@@ -320,7 +320,13 @@
   </url>
   <url>
     <loc>https://klasskit.fun/apps/games/word-sort/index.html</loc>
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://klasskit.fun/apps/printables/word-sort/index.html</loc>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
