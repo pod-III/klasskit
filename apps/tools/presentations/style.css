@@ -493,6 +493,19 @@ html.dark .bg-float-icon {
     max-width: 92%;
 }
 
+.stage-mode-present .stage-layout-hero {
+    padding-bottom: max(7%, 5.5rem);
+}
+
+.stage-mode-present .stage-hero-text {
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 0.25rem 0.75rem;
+}
+
 .stage-mode-present .stage-hero-text.text-len-short {
     font-size: clamp(2.8rem, 6.4vw, 5.8rem);
 }
@@ -530,7 +543,12 @@ html.dark .bg-float-icon {
     word-break: break-word;
 }
 
+.stage-mode-present .stage-layout-bullets {
+    padding-bottom: max(6%, 5.5rem);
+}
+
 .stage-mode-present .stage-bullets-title {
+    flex-shrink: 0;
     font-size: clamp(2rem, 4.2vw, 3.6rem);
     padding-bottom: 0.75rem;
     border-bottom: 4px solid currentColor;
@@ -550,6 +568,15 @@ html.dark .bg-float-icon {
     list-style: none;
     margin: 0;
     padding: 0;
+}
+
+.stage-mode-present .stage-bullets-list {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-right: 0.75rem;
 }
 
 .stage-mode-grid .stage-bullets-list {
@@ -605,8 +632,18 @@ html.dark .bg-float-icon {
     word-break: break-word;
 }
 
+.stage-mode-present .stage-layout-split {
+    padding-bottom: max(6%, 5.5rem);
+}
+
 .stage-mode-present .stage-split-text {
     font-size: clamp(1.6rem, 3.3vw, 3.1rem);
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-right: 0.75rem;
 }
 
 .stage-mode-grid .stage-split-text {
@@ -708,8 +745,17 @@ html.dark .bg-float-icon {
     border: 2px solid rgba(255, 255, 255, 0.25);
 }
 
+.stage-mode-present .stage-layout-caption {
+    padding-bottom: max(5%, 5.5rem);
+}
+
 .stage-mode-present .stage-caption-box {
     font-size: clamp(1.25rem, 2.4vw, 2.2rem);
+    max-height: 45%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
 
 .stage-mode-grid .stage-caption-box {
@@ -1083,4 +1129,11 @@ html.dark .bg-float-icon {
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background: rgba(100, 116, 139, 0.7);
+}
+
+.stage-mode-present .stage-hero-text::-webkit-scrollbar,
+.stage-mode-present .stage-bullets-list::-webkit-scrollbar,
+.stage-mode-present .stage-split-text::-webkit-scrollbar,
+.stage-mode-present .stage-caption-box::-webkit-scrollbar {
+    display: none;
 }

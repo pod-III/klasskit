@@ -282,6 +282,16 @@ Object.assign(app, {
                 this.toggleBlackout(false);
                 return;
             }
+            if (window.getSelection && window.getSelection().toString().trim().length > 0) {
+                return;
+            }
+            const scrollable = e.target.closest('.stage-hero-text, .stage-bullets-list, .stage-split-text, .stage-caption-box');
+            if (scrollable && scrollable.scrollHeight > scrollable.clientHeight) {
+                const sRect = scrollable.getBoundingClientRect();
+                if (e.clientX >= sRect.left + scrollable.clientWidth) {
+                    return;
+                }
+            }
             const rect = e.currentTarget.getBoundingClientRect();
             const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
             if (relX < 0.22) this.prevSlide();

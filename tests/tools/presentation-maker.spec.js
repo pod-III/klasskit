@@ -29,4 +29,38 @@ test.describe('Slides (presentation-maker)', () => {
 
     errors.assertClean(expect);
   });
+
+  test('long slide text scrolls in presentation mode', async ({ page }) => {
+    const errors = trackErrors(page);
+    await setupTestEnv(page);
+    await page.setViewportSize({ width: 1366, height: 768 });
+
+    await page.goto('/apps/tools/presentations/index.html', { waitUntil: 'domcontentloaded' });
+
+    const longText = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}: Long classroom reading passage for scrolling verification.`).join('\n');
+    await page.locator('.slide-textarea').first().fill(longText);
+
+    await page.click('#btn-present');
+    await expect(page.locator('#presentation-mode')).toHaveClass(/is-open/);
+
+    const heroText = page.locator('#stage-content .stage-hero-text');
+    await expect(heroText).toBeVisible();
+
+    const metrics = await heroText.evaluate((el) => {
+      el.scrollTop = 120;
+      return {
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+        scrollTop: el.scrollTop,
+      };
+    });
+
+    expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight);
+    expect(metrics.scrollTop).toBeGreaterThan(0);
+
+    await page.click('#hud-exit');
+    await expect(page.locator('#presentation-mode')).not.toHaveClass(/is-open/);
+
+    errors.assertClean(expect);
+  });
 });
