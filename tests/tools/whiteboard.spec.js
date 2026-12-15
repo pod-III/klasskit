@@ -9,7 +9,7 @@ test.describe('Whiteboard (whiteboard)', () => {
 
     await page.goto('/apps/tools/whiteboard/index.html', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.locator('#canvas-main')).toBeVisible();
+    await expect(page.locator('#konva-container canvas')).toBeVisible();
     await page.click('#theme-toggle');
     await expect(page.locator('html')).toHaveClass(/dark/);
     await page.click('#theme-toggle');

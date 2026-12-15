@@ -73,9 +73,8 @@ test.describe('Word Sort', () => {
     const dragTargetZone = page.locator(`.category-zone[data-category="${dragChipCat}"]`);
     const otherZone = page.locator(`.category-zone:not([data-category="${dragChipCat}"])`).first();
 
-    const chipBox = await dragChip.boundingBox();
     const targetBox = await dragTargetZone.boundingBox();
-    await page.mouse.move(chipBox.x + chipBox.width / 2, chipBox.y + chipBox.height / 2);
+    await dragChip.hover();
     await page.mouse.down();
     await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, { steps: 10 });
     await page.mouse.up();
@@ -86,9 +85,8 @@ test.describe('Word Sort', () => {
 
     // Drag placed chip from one zone to another zone and verify old zone counter decrements
     const placedChip = dragTargetZone.locator(`.word-chip:has-text("${dragChipText}")`);
-    const placedBox = await placedChip.boundingBox();
     const otherBox = await otherZone.boundingBox();
-    await page.mouse.move(placedBox.x + placedBox.width / 2, placedBox.y + placedBox.height / 2);
+    await placedChip.hover();
     await page.mouse.down();
     await page.mouse.move(otherBox.x + otherBox.width / 2, otherBox.y + otherBox.height / 2, { steps: 10 });
     await page.mouse.up();
@@ -98,9 +96,8 @@ test.describe('Word Sort', () => {
 
     // Drag placed chip back to word bank (drop on #word-bank-container)
     const movedChip = otherZone.locator(`.word-chip:has-text("${dragChipText}")`);
-    const movedBox = await movedChip.boundingBox();
     const bankBox = await page.locator('#word-bank-container').boundingBox();
-    await page.mouse.move(movedBox.x + movedBox.width / 2, movedBox.y + movedBox.height / 2);
+    await movedChip.hover();
     await page.mouse.down();
     await page.mouse.move(bankBox.x + bankBox.width / 2, bankBox.y + bankBox.height / 2, { steps: 10 });
     await page.mouse.up();

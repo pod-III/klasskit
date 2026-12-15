@@ -221,6 +221,171 @@ window.Quill = class Quill {
 };
 `;
 
+const KONVA_STUB_BODY = `
+(function () {
+  class KonvaNode {
+    constructor(attrs = {}) {
+      this.attrs = Object.assign({}, attrs);
+      this._listeners = {};
+      this._layer = null;
+      this.children = [];
+    }
+    _prop(k, v) {
+      if (arguments.length === 1) return this.attrs[k];
+      this.attrs[k] = v;
+      return this;
+    }
+    x(v) { return arguments.length ? this._prop('x', v) : (this.attrs.x || 0); }
+    y(v) { return arguments.length ? this._prop('y', v) : (this.attrs.y || 0); }
+    width(v) { return arguments.length ? this._prop('width', v) : (this.attrs.width || 0); }
+    height(v) { return arguments.length ? this._prop('height', v) : (this.attrs.height || 0); }
+    scaleX(v) { return arguments.length ? this._prop('scaleX', v) : (this.attrs.scaleX ?? 1); }
+    scaleY(v) { return arguments.length ? this._prop('scaleY', v) : (this.attrs.scaleY ?? 1); }
+    rotation(v) { return arguments.length ? this._prop('rotation', v) : (this.attrs.rotation || 0); }
+    points(v) { return arguments.length ? this._prop('points', v) : (this.attrs.points || []); }
+    stroke(v) { return arguments.length ? this._prop('stroke', v) : this.attrs.stroke; }
+    strokeWidth(v) { return arguments.length ? this._prop('strokeWidth', v) : this.attrs.strokeWidth; }
+    fill(v) { return arguments.length ? this._prop('fill', v) : this.attrs.fill; }
+    opacity(v) { return arguments.length ? this._prop('opacity', v) : this.attrs.opacity; }
+    dash(v) { return arguments.length ? this._prop('dash', v) : this.attrs.dash; }
+    fontSize(v) { return arguments.length ? this._prop('fontSize', v) : this.attrs.fontSize; }
+    fontFamily(v) { return arguments.length ? this._prop('fontFamily', v) : this.attrs.fontFamily; }
+    text(v) { return arguments.length ? this._prop('text', v) : this.attrs.text; }
+    image(v) { return arguments.length ? this._prop('image', v) : this.attrs.image; }
+    name(v) { return arguments.length ? this._prop('name', v) : (this.attrs.name || ''); }
+    draggable(v) { return arguments.length ? this._prop('draggable', v) : !!this.attrs.draggable; }
+    position(p) {
+      if (!p) return { x: this.x(), y: this.y() };
+      this.attrs.x = p.x;
+      this.attrs.y = p.y;
+      return this;
+    }
+    scale(s) {
+      if (!s) return { x: this.scaleX(), y: this.scaleY() };
+      this.attrs.scaleX = s.x;
+      this.attrs.scaleY = s.y;
+      return this;
+    }
+    getAttr(k) { return this.attrs[k]; }
+    setAttr(k, v) { this.attrs[k] = v; return this; }
+    setAttrs(obj) { Object.assign(this.attrs, obj); return this; }
+    hasName(n) { return (this.attrs.name || '').split(/\\s+/).includes(n); }
+    getClientRect() { return { x: this.x(), y: this.y(), width: this.width(), height: this.height() }; }
+    on(evt, fn) {
+      String(evt).split(/\\s+/).forEach((name) => {
+        (this._listeners[name] = this._listeners[name] || []).push(fn);
+      });
+      return this;
+    }
+    off(evt, fn) {
+      if (!evt) { this._listeners = {}; return this; }
+      String(evt).split(/\\s+/).forEach((name) => {
+        if (!this._listeners[name]) return;
+        this._listeners[name] = fn ? this._listeners[name].filter((h) => h !== fn) : [];
+      });
+      return this;
+    }
+    getLayer() { return this._layer; }
+    moveToTop() {}
+    moveToBottom() {}
+    clone() { return new this.constructor(Object.assign({}, this.attrs)); }
+    destroy() {
+      if (this._layer && Array.isArray(this._layer.children)) {
+        this._layer.children = this._layer.children.filter((c) => c !== this);
+      }
+      this._listeners = {};
+    }
+  }
+  class KonvaLayer extends KonvaNode {
+    add(node) {
+      if (node) {
+        node._layer = this;
+        this.children.push(node);
+      }
+      return this;
+    }
+    getChildren() { return this.children; }
+    find(sel) {
+      const cls = sel && sel.startsWith('.') ? sel.slice(1) : sel;
+      return this.children.filter((c) => c.hasName(cls));
+    }
+    findOne(sel) { return this.find(sel)[0] || null; }
+    batchDraw() {}
+    draw() {}
+  }
+  class KonvaStage extends KonvaLayer {
+    constructor(attrs = {}) {
+      super(attrs);
+      const container = typeof attrs.container === 'string'
+        ? document.getElementById(attrs.container)
+        : attrs.container;
+      const w = attrs.width || 800;
+      const h = attrs.height || 600;
+      if (container) {
+        container.innerHTML = '';
+        const wrap = document.createElement('div');
+        wrap.className = 'konvajs-content';
+        wrap.style.position = 'relative';
+        wrap.style.width = w + 'px';
+        wrap.style.height = h + 'px';
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.style.width = w + 'px';
+        canvas.style.height = h + 'px';
+        canvas.style.display = 'block';
+        wrap.appendChild(canvas);
+        container.appendChild(wrap);
+        this._canvas = canvas;
+        this._wrap = wrap;
+      }
+    }
+    width(v) {
+      if (!arguments.length) return this.attrs.width || 0;
+      this.attrs.width = v;
+      if (this._wrap) this._wrap.style.width = v + 'px';
+      if (this._canvas) { this._canvas.width = v; this._canvas.style.width = v + 'px'; }
+      return this;
+    }
+    height(v) {
+      if (!arguments.length) return this.attrs.height || 0;
+      this.attrs.height = v;
+      if (this._wrap) this._wrap.style.height = v + 'px';
+      if (this._canvas) { this._canvas.height = v; this._canvas.style.height = v + 'px'; }
+      return this;
+    }
+    getPointerPosition() { return { x: 0, y: 0 }; }
+    getAbsoluteTransform() {
+      const t = { copy: () => t, invert: () => t, point: (p) => p };
+      return t;
+    }
+    toDataURL() { return '${TINY_PNG_DATA_URL}'; }
+  }
+  class KonvaTransformer extends KonvaNode {
+    constructor(attrs = {}) { super(attrs); this._nodes = []; }
+    nodes(arr) {
+      if (!arguments.length) return this._nodes;
+      this._nodes = Array.isArray(arr) ? arr : [];
+      return this;
+    }
+  }
+  window.Konva = {
+    Node: KonvaNode,
+    Stage: KonvaStage,
+    Layer: KonvaLayer,
+    Transformer: KonvaTransformer,
+    Group: class Group extends KonvaLayer {},
+    Line: class Line extends KonvaNode {},
+    Arrow: class Arrow extends KonvaNode {},
+    Rect: class Rect extends KonvaNode {},
+    Ellipse: class Ellipse extends KonvaNode {},
+    Circle: class Circle extends KonvaNode {},
+    Text: class Text extends KonvaNode {},
+    Image: class Image extends KonvaNode {},
+  };
+})();
+`;
+
 async function setupTestEnv(target, options = {}) {
   const {
     sandbox = true,
@@ -354,6 +519,14 @@ async function setupTestEnv(target, options = {}) {
           status: 200,
           contentType: 'application/javascript',
           body: QUILL_STUB_BODY,
+        });
+      }
+
+      if (url.includes('konva')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/javascript',
+          body: KONVA_STUB_BODY,
         });
       }
 
