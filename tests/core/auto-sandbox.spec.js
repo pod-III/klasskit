@@ -15,16 +15,16 @@ test.describe('Public App Auto-Sandbox & Auth Guard Classification', () => {
     // Auto-Sandbox initialized
     await expect.poll(() => page.evaluate(() => localStorage.getItem('kk_mode'))).toBe('sandbox');
 
-    // UI is rendered and interactive: switch to Simple Mode, enter names, toggle grouping mode
+    // UI is rendered and interactive: Quick Mode is default, enter names, toggle grouping mode
     await expect(page.locator('#main-area')).toBeVisible();
-    await page.click('#btn-appmode-simple');
-    await expect(page.locator('#simple-panel')).toBeVisible();
-    await page.fill('#simple-input', 'Alice\nBob\nCharlie\nDaisy');
-    await page.click('#simple-btn-mode-members');
-    await expect(page.locator('#simple-count-label')).toContainText(/Per Team|Members/i);
+    await expect(page.locator('#btn-appmode-quick')).toHaveClass(/is-active/);
+    await expect(page.locator('#quick-panel')).toBeVisible();
+    await page.fill('#quick-input', 'Alice\nBob\nCharlie\nDaisy');
+    await page.click('#quick-btn-mode-members');
+    await expect(page.locator('#quick-count-label')).toContainText(/Per Team|Members/i);
 
-    // Switch back to Complex Mode
-    await page.click('#btn-appmode-complex');
+    // Switch to Custom Mode
+    await page.click('#btn-appmode-custom');
     await expect(page.locator('#controls')).toBeVisible();
 
     // Standalone navigation bar with KlassKit Hub link & Sandbox sign-in link preserving returnTo
