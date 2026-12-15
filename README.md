@@ -200,7 +200,7 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **91 active modules** into five core zones, plus **3 Work in Progress** modules:
+The catalog in `games.json` organizes **94 active modules** into five core zones, plus **3 Work in Progress** modules:
 
 <!-- BEGIN GENERATED LIBRARY: npm run docs:build -->
 

@@ -117,8 +117,10 @@ function updateGamesJson(newVersion, today, dryRun) {
             if (item && item.category in counts) {
                 counts[item.category] += 1;
             }
+            if (item && item.active) {
+                activeCount += 1;
+            }
         }
-        activeCount = totalEntries - counts['under-construction'];
         games.metadata = games.metadata || {};
         games.metadata.totalGames = activeCount;
     }
@@ -150,7 +152,9 @@ function updateReadme(newVersion, stats, dryRun) {
         const replacements = [
             [/(activities-)(\d+)(%20Active-green)/g, `$1${stats.activeCount}$3`],
             [/(ecosystem of\s+)(\d+)(\s+active interactive tools, printables, and classroom games\*\*\s+\(plus\s+)(\d+)(\s+modules in active development\))/g, `$1${stats.activeCount}$3${stats.wipCount}$5`],
+            [/(The KlassKit Library \()(\d+)( Active Modules\))/g, `$1${stats.activeCount}$3`],
             [/(organizes\s+\*\*)(\d+)(\s+active modules\*\* into five core zones, plus\s+\*\*)(\d+)(\s+Work in Progress\*\* modules:)/g, `$1${stats.activeCount}$3${stats.wipCount}$5`],
+            [/(# Self-contained activity modules \()(\d+)( active\))/g, `$1${stats.activeCount}$3`],
             [/(Central catalog registry \()(\d+)( entries,\s+)(\d+)( active\))/g, `$1${stats.totalEntries}$3${stats.activeCount}$5`],
             [/(### 🖨️ Printables \()(\d+)(\))/g, `$1${stats.counts.printable}$3`],
             [/(### 🧰 Teaching Tools \()(\d+)(\))/g, `$1${stats.counts.tool}$3`],
