@@ -14,8 +14,8 @@ test.describe('This or That (this-or-that)', () => {
     await page.click('#themeBtn');
     await expect(page.locator('html')).not.toHaveClass(/dark/);
 
-    // Open Setup -> Bulk Import -> Save with KlassKitSets -> Play
-    await page.click('button[onclick="openSetupModal()"]');
+    // Switch to Custom Mode -> Bulk Import -> Save with KlassKitSets -> Play
+    await page.click('#modeCustomBtn');
     await expect(page.locator('#setupModal')).toBeVisible();
     await page.click('button[onclick="openBulkImportModal()"]');
     await expect(page.locator('.kk-bulk-overlay.open, [id*="bulk-import"].open')).toBeVisible();
