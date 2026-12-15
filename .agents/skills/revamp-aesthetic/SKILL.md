@@ -27,6 +27,7 @@ Upgrade an existing app in `apps/<category>/<slug>/` to KlassKit's Soft Brutalis
 - **Typography & Icons:**
   - `Fredoka` (`font-heading`) for headings/badges/buttons, `Nunito` (`font-body`) for UI/body, `JetBrains Mono` (`font-mono`) for timers/counters.
   - Replace inline SVG/emoji UI icons with Lucide (`<i data-lucide="icon-name"></i>`) and call `lucide.createIcons()`.
+- **Teacher-Friendly Copy (`rename` skill):** Apply `.agents/skills/rename/SKILL.md` to replace technical/developer UI jargon (like `Preset`, `Config`, `Render`) with clear, classroom-natural copy while preserving `Quick`/`Custom` labels and internal selectors.
 - **Ergonomics & Print:**
   - Keep primary stages and sidebars fitting comfortably in `1366×768` viewports without clipping.
   - For printables, preserve `#print-area` and `components/worksheet-view.js` hooks.

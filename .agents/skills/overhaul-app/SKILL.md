@@ -31,6 +31,7 @@ Check [docs/COMPONENT-APIS.md](file:///home/fahrul/Programming/klasskit/docs/COM
   - `showInputModal` / `showConfirmModal` instead of native `prompt()` / `confirm()`.
   - Dual-window `?player` Student View (`BroadcastChannel`) for teacher-led projector games.
   - For printables: `css/klasskit-print.css` + `components/worksheet-view.js` (`#print-area`, `#view-switch`).
+- **Teacher-Friendly Copy (`rename` skill):** Apply `.agents/skills/rename/SKILL.md` to replace developer/technical UI jargon (like `Preset`, `Config`, `Render`, `Delimiter`) with clear, classroom-natural language while keeping `Quick`/`Custom` labels and internal selectors intact.
 - **Soft Brutalism & 10-Theme Polish:**
   - Semantic tokens (`bg-canvas`, `bg-card`, `bg-surface-muted`, `text-ink`, `text-ink-muted`, `border-line`, `border-line-muted`, `shadow-hard*`, `.btn-chunky`, `--on-*` / `--*-ink`), `Fredoka`/`Nunito`/`JetBrains Mono`, and Lucide icons (`<i data-lucide="...">`).
   - No hardcoded `slate-*` / `text-white` / raw hex chrome, no `cdn.tailwindcss.com`, and no `data:` URLs or >10 KB strings in `saveProgress()`.
