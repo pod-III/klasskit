@@ -2,7 +2,7 @@
   "version": "1.9.27",
   "lastUpdated": "2026-12-15",
   "metadata": {
-    "totalGames": 91,
+    "totalGames": 92,
     "categories": [
       "printable",
       "tool",
@@ -900,6 +900,34 @@
           "Type the error you found and what it should be corrected to.",
           "Hit CHECK to reveal which errors you caught and which you missed.",
           "Study the explanations to understand the grammar rules behind each error."
+        ]
+      },
+      "iconImage": "./media/app-icons/fixem.webp"
+    },
+    {
+      "id": "fixem-printable",
+      "title": "Fix-Em Worksheet",
+      "category": "printable",
+      "path": "./apps/printables/fixem/index.html",
+      "icon": "file-text",
+      "color": "text-orange",
+      "description": "Printable Grammar Error-Hunt Worksheet",
+      "tags": [
+        "grammar",
+        "reading",
+        "worksheet"
+      ],
+      "difficulty": "medium",
+      "ageRange": "10+",
+      "featured": false,
+      "new": true,
+      "active": true,
+      "guide": {
+        "short": "Create printable A4 grammar error-hunt worksheets with correction lines, clues, and teacher answer keys — sharing your Fix-Em sets.",
+        "steps": [
+          "Paste reading passages in Quick mode (or click words in Interactive Editor to mark grammar errors).",
+          "Customize error display style, correction lines, grammar clues, and Teacher Answer Key.",
+          "Print clean A4 handouts or share sets seamlessly with the Fix-Em game."
         ]
       },
       "iconImage": "./media/app-icons/fixem.webp"

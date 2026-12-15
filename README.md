@@ -18,7 +18,7 @@ KlassKit is a curated, **no-build ecosystem of 94 active interactive tools, prin
 - [🛡️ Operating Modes: Sandbox vs. Cloud & Storage Isolation](#️-operating-modes-sandbox-vs-cloud--storage-isolation)
 - [🎨 Design System: Soft Brutalism & 10-Theme Engine](#-design-system-soft-brutalism--10-theme-engine)
 - [🏗️ System Architecture & Core Subsystems](#️-system-architecture--core-subsystems)
-- [🧩 The KlassKit Library (95 Active Modules)](#-the-klasskit-library)
+- [🧩 The KlassKit Library (96 Active Modules)](#-the-klasskit-library)
 - [🛡️ Admin Panel](#️-admin-panel)
 - [📁 Repository Structure](#-repository-structure)
 - [🤖 Developer Reference](./docs/DEVELOPMENT.md)
@@ -200,13 +200,13 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **95 active modules** into five core zones, plus **4 Work in Progress** modules:
+The catalog in `games.json` organizes **96 active modules** into five core zones, plus **4 Work in Progress** modules:
 
 <!-- BEGIN GENERATED LIBRARY: npm run docs:build -->
 
 > **Legend:** `PRO` = Requires `pro` or `admin` role in Cloud mode · `?player` = Supports Dual-Window `BroadcastChannel` Student View
 
-### 🖨️ Printables (24)
+### 🖨️ Printables (25)
 
 *Ready-to-print A4 worksheets, handouts, flashcards, and classroom board puzzles.*
 
@@ -236,6 +236,7 @@ The catalog in `games.json` organizes **95 active modules** into five core zones
 | **Worksheet Maker** | `worksheet-maker` · [`apps/printables/worksheet-maker/`](./apps/printables/worksheet-maker/index.html) | Printable Worksheet Maker |
 | **Fill in The Blank** | `fillit-printable` · [`apps/printables/fillit/`](./apps/printables/fillit/index.html) | Printable Cloze Worksheet Maker |
 | **Word Sort Worksheet** | `word-sort-printable` · [`apps/printables/word-sort/`](./apps/printables/word-sort/index.html) | Printable Category Sorting Worksheet Maker |
+| **Fix-Em Worksheet** | `fixem-printable` · [`apps/printables/fixem/`](./apps/printables/fixem/index.html) | Printable Grammar Error-Hunt Worksheet |
 
 ### 🧰 Teaching Tools (24)
 
@@ -394,7 +395,7 @@ klasskit/
 │   ├── analytics.js              # Cookieless Cloudflare Web Analytics loader
 │   └── hub/                      # Hub modules (core, ui, views, workspace, timer, app)
 │
-├── apps/                         # Self-contained activity modules (95 active)
+├── apps/                         # Self-contained activity modules (96 active)
 │   ├── printables/               # A4 printable generators & word puzzle makers (24)
 │   ├── tools/                    # Live teaching tools & classroom utilities (24)
 │   ├── games/                    # Interactive classroom games (34)
