@@ -14,9 +14,9 @@ test.describe('Fix-Em (fix-em)', () => {
     await page.click('button[onclick*="toggleTheme"]');
     await expect(page.locator('html')).not.toHaveClass(/dark/);
 
-    // Open Setup -> Bulk Import -> Save with KlassKitSets
-    await page.click('#setup-toggle');
-    await expect(page.locator('#setup-mode')).toBeVisible();
+    // Switch to Custom Mode -> Bulk Import -> Save with KlassKitSets
+    await page.click('#qc-btn-custom');
+    await expect(page.locator('#custom-mode')).toBeVisible();
     await page.click('button[onclick="openImportModal()"]');
     await expect(page.locator('.kk-bulk-overlay.open, [id*="bulk-import"].open')).toBeVisible();
     await page.locator('.kk-bulk-overlay.open textarea, [id*="bulk-import"].open textarea').fill(
@@ -28,8 +28,8 @@ test.describe('Fix-Em (fix-em)', () => {
     await page.fill('[id*="save-modal"] [data-role="name-input"]', 'Past Tense Fix');
     await page.click('[id*="save-modal"] [data-role="save-confirm"]');
 
-    // Close setup & start game
-    await page.click('#setup-toggle');
+    // Switch back to Quick Mode & start game
+    await page.click('#qc-btn-quick');
     await expect(page.locator('#start-btn')).toBeEnabled();
     await page.click('#start-btn');
     await expect(page.locator('#game-screen')).toBeVisible();

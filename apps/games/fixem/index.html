@@ -2,218 +2,410 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fix-Em — Free ESL Classroom Game | KlassKit</title>
     <meta name="description" content="Spot and correct grammar errors hidden inside reading passages. Free, ad-free ESL classroom game for teachers — projector-ready with no sign-in.">
     <link rel="canonical" href="https://klasskit.fun/apps/games/fixem/index.html">
+    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
+    <script src="../../../js/theme-init.js" data-theme-key="theme_hub"></script>
+
+    <!-- Core Typography: Fredoka + Nunito + JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=JetBrains+Mono:wght@400;600&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <script src="../../../components/input-modal.js"></script>
-    <script src="../../../components/bulk-import-modal.js"></script>
-    <script src="../../../components/sets-library.js"></script>
-    <link rel="stylesheet" href="style.css">
-  <script defer src="/js/analytics.js"></script>
-</head>
-<body class="selection:bg-pink selection:text-white">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 
-    <header id="main-header" class="max-w-7xl mx-auto w-full mt-3 px-4 z-50 shrink-0">
-        <div class="glass-panel rounded-xl shadow-hard flex justify-between items-center gap-3 overflow-hidden">
-            <div class="w-1.5 self-stretch bg-orange shrink-0"></div>
-            <div class="flex items-center gap-3 py-2 pl-1">
-                <div class="w-9 h-9 rounded-lg bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-600 flex items-center justify-center shadow-hard-sm shrink-0">
-                    <img src="../../../media/icon.webp" alt="KlassKit Logo" class="w-6 h-6 object-contain">
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+    <link rel="stylesheet" href="../../../css/base.css" />
+    <link rel="stylesheet" href="../../../css/components.css" />
+    <link rel="stylesheet" href="./style.css" />
+
+    <!-- Deferred Runtime Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/modal-toast.js"></script>
+    <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="./script.js"></script>
+    <script defer src="/js/analytics.js"></script>
+</head>
+<body class="h-screen flex flex-col font-body text-ink bg-canvas stage-grid-bg antialiased overflow-hidden selection:bg-pink selection:text-on-pink">
+
+    <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
+    <header id="main-header" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2 shrink-0">
+        <div class="max-w-7xl mx-auto w-full flex items-center justify-between gap-2.5">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                    <i data-lucide="search" class="w-5 h-5"></i>
                 </div>
-                <div>
-                    <h1 class="text-lg font-heading text-dark dark:text-white leading-none tracking-tight uppercase">FIX-EM</h1>
-                    <p class="text-[8px] font-black text-orange dark:text-green tracking-[0.2em] uppercase">Grammar Detective</p>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none text-ink truncate">
+                            Fix-Em
+                        </h1>
+                        <span id="header-badge" class="hidden px-2 py-0.5 rounded-lg bg-blue text-on-blue border-2 border-line font-heading font-bold text-[11px] uppercase tracking-wide">
+                            1/3
+                        </span>
+                    </div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-widest text-orange-ink truncate mt-0.5">
+                        Grammar Detective
+                    </p>
                 </div>
             </div>
-            <div class="flex items-center gap-2 py-2 pr-3 ml-auto">
-                <button onclick="toggleTheme()" title="Toggle dark mode" class="btn-chunky bg-chalk dark:bg-slate-800 w-8 h-8 flex items-center justify-center rounded-lg shadow-hard-sm text-dark dark:text-white">
-                    <i data-lucide="moon" id="theme-icon" class="w-3.5 h-3.5"></i>
+
+            <!-- Top-Center Quick | Custom Pill -->
+            <div id="qc-mode-wrap" class="host-only flex items-center justify-center">
+                <div class="qc-pill" role="tablist" aria-label="Workspace mode">
+                    <button type="button" id="qc-btn-quick" onclick="setAppMode('quick')" class="qc-pill-btn is-active" role="tab" aria-selected="true">
+                        Quick
+                    </button>
+                    <button type="button" id="qc-btn-custom" onclick="setAppMode('custom')" class="qc-pill-btn" role="tab" aria-selected="false">
+                        Custom
+                    </button>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button id="btn-back-lobby" type="button" onclick="exitToLobby()" title="Back to Launch"
+                    class="host-only hidden btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">Lobby</span>
                 </button>
-                <button id="setup-toggle" onclick="toggleMode()" class="btn-chunky bg-blue text-white px-4 py-1.5 rounded-lg shadow-hard font-heading text-base flex items-center gap-1.5">
-                    <i data-lucide="settings" class="w-3.5 h-3.5"></i>
-                    <span>SETUP</span>
+                <button id="btn-open-player" type="button" title="Open Student View Window"
+                    class="host-only btn-chunky bg-green text-on-green rounded-xl px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <i data-lucide="monitor" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Student View</span>
                 </button>
-                <button id="btn-open-player" title="Open Student View"
-                    class="btn-chunky px-4 py-1.5 rounded-lg shadow-hard font-heading text-base flex items-center gap-1.5"
-                    style="background:#16a34a;color:#fff;border:2px solid #15803d;box-shadow:0 4px 0 #14532d;">
-                    <i data-lucide="monitor" class="w-3.5 h-3.5"></i> STUDENT VIEW
+                <button id="fullscreenBtn" type="button" onclick="toggleFullscreen()" title="Fullscreen Stage (F)"
+                    class="btn-chunky bg-card text-ink w-9 h-9 rounded-xl flex items-center justify-center">
+                    <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                </button>
+                <button id="soundBtn" type="button" onclick="toggleSound()" title="Toggle Sound Effects"
+                    class="btn-chunky bg-card text-ink w-9 h-9 rounded-xl flex items-center justify-center">
+                    <i data-lucide="volume-2" id="sound-icon" class="w-4 h-4 text-green-ink"></i>
+                </button>
+                <button id="themeBtn" type="button" onclick="toggleTheme()" title="Toggle Dark Mode"
+                    class="btn-chunky bg-card text-ink w-9 h-9 rounded-xl flex items-center justify-center">
+                    <i data-lucide="moon" id="theme-icon" class="w-4 h-4"></i>
                 </button>
             </div>
         </div>
     </header>
 
-    <main class="max-w-7xl mx-auto w-full mt-4 px-4 flex-1 overflow-hidden flex flex-col pb-3">
+    <main class="max-w-7xl mx-auto w-full mt-3 px-3 sm:px-5 flex-1 overflow-hidden flex flex-col pb-3 min-h-0">
 
-        <!-- Setup Mode -->
-        <div id="setup-mode" class="hidden animate-pop-in lg:grid-cols-12 gap-6 flex-1 overflow-hidden">
-            <div class="lg:col-span-4 flex flex-col gap-4 min-h-0 overflow-hidden">
+        <!-- CUSTOM MODE (Full Set Builder & Saved Library) -->
+        <div id="custom-mode" class="hidden animate-pop-in grid-cols-1 lg:grid-cols-12 gap-4 flex-1 overflow-hidden min-h-0">
+            <!-- Left Rail: Saved Sets & Starter Sets -->
+            <div class="lg:col-span-4 flex flex-col gap-3 min-h-0 overflow-hidden">
                 <div id="sets-library-slot" class="flex-[3] min-h-0"></div>
-                <div class="glass-panel rounded-2xl shadow-hard bg-blue/5 dark:bg-slate-900 border-blue flex-[2] min-h-0 flex flex-col overflow-hidden">
-                    <div class="flex items-center gap-3 px-5 pt-4 pb-3 shrink-0">
-                        <div class="w-7 h-7 rounded-lg bg-blue flex items-center justify-center border-2 border-dark shadow-hard-sm">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-white"></i>
+
+                <div class="panel-chunky flex-[2] min-h-0 flex flex-col overflow-hidden">
+                    <div class="flex items-center justify-between gap-2 px-4 pt-3 pb-2 border-b-2 border-line-muted shrink-0">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-lg bg-blue text-on-blue flex items-center justify-center border-2 border-line shadow-hard-sm">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            </div>
+                            <h3 class="text-sm font-heading uppercase text-blue-ink tracking-wide">Starter Sets</h3>
                         </div>
-                        <h3 class="text-base font-heading uppercase text-blue">Presets</h3>
+                        <span class="text-[10px] font-extrabold uppercase tracking-widest text-ink-muted">CEFR</span>
                     </div>
-                    <div class="grid grid-cols-1 gap-2 px-4 pb-4 flex-1 overflow-y-auto custom-scrollbar">
-                        <button onclick="loadPreset('a1_english','A1 English Starter')" class="preset-btn btn-chunky bg-white dark:bg-slate-800 p-3 rounded-xl shadow-hard-sm text-left font-black text-sm hover:bg-blue hover:text-white transition-colors group flex items-center gap-3 shrink-0">
-                            <i data-lucide="book-open" class="w-4 h-4 text-blue group-hover:text-white transition-colors"></i> A1 English Starter
+                    <div id="custom-starter-list" class="grid grid-cols-1 gap-2 p-3 flex-1 overflow-y-auto custom-scrollbar">
+                        <button type="button" onclick="loadPreset('a1_english','A1 English Starter')" class="preset-btn btn-chunky bg-card text-ink px-3 py-2.5 rounded-xl text-left font-bold text-xs sm:text-sm hover:bg-blue hover:text-on-blue transition-colors group flex items-center justify-between gap-2 shrink-0">
+                            <span class="flex items-center gap-2.5"><i data-lucide="book-open" class="w-4 h-4 text-blue-ink group-hover:text-on-blue"></i> A1 English Starter</span>
+                            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-surface-muted text-ink-muted group-hover:bg-card/20 group-hover:text-on-blue">3P</span>
                         </button>
-                        <button onclick="loadPreset('a2_english','A2 English Elementary')" class="preset-btn btn-chunky bg-white dark:bg-slate-800 p-3 rounded-xl shadow-hard-sm text-left font-black text-sm hover:bg-blue hover:text-white transition-colors group flex items-center gap-3 shrink-0">
-                            <i data-lucide="book-open" class="w-4 h-4 text-blue group-hover:text-white transition-colors"></i> A2 English Elementary
+                        <button type="button" onclick="loadPreset('a2_english','A2 English Elementary')" class="preset-btn btn-chunky bg-card text-ink px-3 py-2.5 rounded-xl text-left font-bold text-xs sm:text-sm hover:bg-blue hover:text-on-blue transition-colors group flex items-center justify-between gap-2 shrink-0">
+                            <span class="flex items-center gap-2.5"><i data-lucide="book-open" class="w-4 h-4 text-blue-ink group-hover:text-on-blue"></i> A2 English Elementary</span>
+                            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-surface-muted text-ink-muted group-hover:bg-card/20 group-hover:text-on-blue">3P</span>
                         </button>
-                        <button onclick="loadPreset('b1_english','B1 English Mastery')" class="preset-btn btn-chunky bg-white dark:bg-slate-800 p-3 rounded-xl shadow-hard-sm text-left font-black text-sm hover:bg-blue hover:text-white transition-colors group flex items-center gap-3 shrink-0">
-                            <i data-lucide="book-open" class="w-4 h-4 text-blue group-hover:text-white transition-colors"></i> B1 English Mastery
+                        <button type="button" onclick="loadPreset('b1_english','B1 English Mastery')" class="preset-btn btn-chunky bg-card text-ink px-3 py-2.5 rounded-xl text-left font-bold text-xs sm:text-sm hover:bg-blue hover:text-on-blue transition-colors group flex items-center justify-between gap-2 shrink-0">
+                            <span class="flex items-center gap-2.5"><i data-lucide="book-open" class="w-4 h-4 text-blue-ink group-hover:text-on-blue"></i> B1 English Mastery</span>
+                            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-surface-muted text-ink-muted group-hover:bg-card/20 group-hover:text-on-blue">3P</span>
                         </button>
-                        <button onclick="loadPreset('b1plus_english','B1+ English Upper Intermediate')" class="preset-btn btn-chunky bg-white dark:bg-slate-800 p-3 rounded-xl shadow-hard-sm text-left font-black text-sm hover:bg-blue hover:text-white transition-colors group flex items-center gap-3 shrink-0">
-                            <i data-lucide="book-open" class="w-4 h-4 text-blue group-hover:text-white transition-colors"></i> B1+ English Upper
+                        <button type="button" onclick="loadPreset('b1plus_english','B1+ English Upper Intermediate')" class="preset-btn btn-chunky bg-card text-ink px-3 py-2.5 rounded-xl text-left font-bold text-xs sm:text-sm hover:bg-blue hover:text-on-blue transition-colors group flex items-center justify-between gap-2 shrink-0">
+                            <span class="flex items-center gap-2.5"><i data-lucide="book-open" class="w-4 h-4 text-blue-ink group-hover:text-on-blue"></i> B1+ English Upper</span>
+                            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-surface-muted text-ink-muted group-hover:bg-card/20 group-hover:text-on-blue">3P</span>
                         </button>
-                        <button onclick="loadPreset('b2_english','B2 English Advanced')" class="preset-btn btn-chunky bg-white dark:bg-slate-800 p-3 rounded-xl shadow-hard-sm text-left font-black text-sm hover:bg-blue hover:text-white transition-colors group flex items-center gap-3 shrink-0">
-                            <i data-lucide="book-open" class="w-4 h-4 text-blue group-hover:text-white transition-colors"></i> B2 English Advanced
+                        <button type="button" onclick="loadPreset('b2_english','B2 English Advanced')" class="preset-btn btn-chunky bg-card text-ink px-3 py-2.5 rounded-xl text-left font-bold text-xs sm:text-sm hover:bg-blue hover:text-on-blue transition-colors group flex items-center justify-between gap-2 shrink-0">
+                            <span class="flex items-center gap-2.5"><i data-lucide="book-open" class="w-4 h-4 text-blue-ink group-hover:text-on-blue"></i> B2 English Advanced</span>
+                            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-surface-muted text-ink-muted group-hover:bg-card/20 group-hover:text-on-blue">3P</span>
                         </button>
-                        <button onclick="loadPreset('b2plus_english','B2+ English Proficient')" class="preset-btn btn-chunky bg-white dark:bg-slate-800 p-3 rounded-xl shadow-hard-sm text-left font-black text-sm hover:bg-blue hover:text-white transition-colors group flex items-center gap-3 shrink-0">
-                            <i data-lucide="book-open" class="w-4 h-4 text-blue group-hover:text-white transition-colors"></i> B2+ English Proficient
+                        <button type="button" onclick="loadPreset('b2plus_english','B2+ English Proficient')" class="preset-btn btn-chunky bg-card text-ink px-3 py-2.5 rounded-xl text-left font-bold text-xs sm:text-sm hover:bg-blue hover:text-on-blue transition-colors group flex items-center justify-between gap-2 shrink-0">
+                            <span class="flex items-center gap-2.5"><i data-lucide="book-open" class="w-4 h-4 text-blue-ink group-hover:text-on-blue"></i> B2+ English Proficient</span>
+                            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-surface-muted text-ink-muted group-hover:bg-card/20 group-hover:text-on-blue">3P</span>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <div class="lg:col-span-8 flex flex-col overflow-hidden">
-                <div class="glass-panel rounded-2xl shadow-hard-md bg-white dark:bg-slate-900 relative flex flex-col flex-1 min-h-0 overflow-hidden">
+            <!-- Right Rail: Passage Editor -->
+            <div class="lg:col-span-8 flex flex-col overflow-hidden min-h-0">
+                <div class="panel-chunky relative flex flex-col flex-1 min-h-0 overflow-hidden">
                     <div class="w-full h-1.5 bg-orange shrink-0"></div>
-                    <div class="flex items-center gap-4 px-6 pt-5 pb-4 border-b-2 border-dark/10 dark:border-slate-700 shrink-0">
-                        <div class="flex-1 min-w-0">
-                            <label class="text-[9px] font-black text-slate-400 uppercase tracking-[0.3em] mb-1 block">Set Title</label>
-                            <input type="text" id="set-name-input" oninput="updateCollectionName(this.value)" class="text-xl font-heading uppercase tracking-tight bg-transparent border-b-2 border-slate-200 dark:border-slate-600 focus:border-orange outline-none w-full pb-1 text-dark dark:text-white placeholder-slate-300" placeholder="UNTITLED SET">
+                    <div class="flex flex-wrap items-center gap-4 px-5 pt-4 pb-3 border-b-2 border-line-muted shrink-0">
+                        <div class="flex-1 min-w-[200px]">
+                            <label for="set-name-input" class="text-[10px] font-extrabold text-ink-muted uppercase tracking-[0.25em] mb-1 block">Set Title</label>
+                            <input type="text" id="set-name-input" oninput="updateCollectionName(this.value)"
+                                class="text-xl font-heading uppercase tracking-tight bg-transparent border-b-2 border-line-muted focus:border-orange outline-none w-full pb-1 text-ink placeholder:text-ink-muted/50"
+                                placeholder="UNTITLED SET">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="editor-summary-badge" class="px-3 py-1 rounded-lg bg-surface-muted border-2 border-line-muted text-xs font-extrabold text-ink-muted uppercase tracking-wider">
+                                0 passages
+                            </span>
                         </div>
                     </div>
-                    <div id="passages-editor" class="space-y-4 overflow-y-auto px-6 py-4 custom-scrollbar flex-1"></div>
-                    <div class="px-6 py-4 border-t-2 border-dark/10 dark:border-slate-700 flex flex-wrap justify-between items-center gap-3 shrink-0 bg-slate-50 dark:bg-slate-800/50">
-                        <div class="flex items-center gap-2">
-                            <button onclick="addPassage()" class="btn-chunky bg-blue text-white px-5 py-2.5 rounded-xl shadow-hard font-heading text-base flex items-center gap-2">
-                                <i data-lucide="plus" class="w-4 h-4"></i> ADD PASSAGE
+
+                    <div id="passages-editor" class="space-y-4 overflow-y-auto px-5 py-4 custom-scrollbar flex-1 min-h-0"></div>
+
+                    <div class="px-5 py-3 border-t-2 border-line-muted flex flex-wrap justify-between items-center gap-3 shrink-0 bg-surface-muted/60">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button type="button" onclick="addPassage()" class="btn-chunky bg-blue text-on-blue px-4 py-2 rounded-xl font-heading text-sm uppercase flex items-center gap-1.5">
+                                <i data-lucide="plus" class="w-4 h-4"></i> Add Passage
                             </button>
-                            <button onclick="openImportModal()" class="btn-chunky bg-orange text-white px-5 py-2.5 rounded-xl shadow-hard font-heading text-base flex items-center gap-2" title="Paste passages">
-                                <i data-lucide="file-up" class="w-4 h-4"></i> PASTE LIST
+                            <button type="button" onclick="openImportModal()" class="btn-chunky bg-orange text-on-orange px-4 py-2 rounded-xl font-heading text-sm uppercase flex items-center gap-1.5" title="Paste formatted passages">
+                                <i data-lucide="file-up" class="w-4 h-4"></i> Paste Passages
                             </button>
                         </div>
-                        <button onclick="saveAndPlay()" class="btn-chunky bg-green text-dark px-8 py-3 rounded-xl shadow-hard font-heading text-xl uppercase flex items-center gap-2">
-                            <i data-lucide="swords" class="w-5 h-5"></i> START BATTLE!
+                        <button type="button" onclick="saveAndPlay()" class="btn-chunky bg-green text-on-green px-7 py-2.5 rounded-xl font-heading text-lg uppercase flex items-center gap-2">
+                            <i data-lucide="play" class="w-5 h-5"></i> Play Set
                         </button>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Play Mode -->
-        <div id="play-mode" class="animate-pop-in max-w-6xl mx-auto w-full flex-1 flex flex-col justify-center overflow-hidden">
-            <div id="landing-screen" class="glass-panel rounded-2xl shadow-hard-lg text-center relative overflow-hidden py-10 px-8">
-                <div class="absolute -top-8 -right-8 w-32 h-32 bg-orange/10 rounded-full border-2 border-orange/20"></div>
-                <div class="absolute -bottom-8 -left-8 w-24 h-24 bg-blue/10 rounded-full border-2 border-blue/20"></div>
-                <div class="relative z-10">
-                    <div class="w-20 h-20 bg-orange text-white rounded-2xl border-3 border-dark shadow-hard-md flex items-center justify-center mx-auto mb-6 transform rotate-6">
-                        <i data-lucide="search" class="w-9 h-9 fill-current"></i>
-                    </div>
-                    <h2 id="landing-title" class="text-4xl md:text-5xl font-heading uppercase tracking-tight mb-3 text-dark dark:text-white">READY</h2>
-                    <p id="landing-desc" class="text-base text-slate-500 dark:text-slate-400 font-bold mb-8 max-w-md mx-auto">Read each passage, click the words you think are wrong, then check your answers!</p>
-                    <button id="start-btn" onclick="startGame()" class="btn-chunky bg-green text-dark px-14 py-5 rounded-2xl border-3 border-dark shadow-hard-lg font-heading text-4xl uppercase tracking-tight disabled:grayscale disabled:opacity-50">LET'S GO! 🔍</button>
-                </div>
-            </div>
+        <!-- PLAY MODE (Quick Launch + Live Game Stage + Results) -->
+        <div id="play-mode" class="animate-pop-in max-w-6xl mx-auto w-full flex-1 flex flex-col justify-center overflow-hidden min-h-0">
 
-            <div id="game-screen" class="hidden flex-1 flex flex-col overflow-hidden gap-2">
-                <!-- Progress bar + dots -->
-                <div class="shrink-0 px-1 space-y-2">
-                    <div class="flex items-center gap-3">
-                        <span class="font-heading text-sm text-dark dark:text-white shrink-0" id="progress-text">1/10</span>
-                        <div class="flex-1 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden border border-dark/10 dark:border-slate-600">
-                            <div id="progress-bar" class="h-full bg-orange rounded-full transition-all duration-300 ease-out" style="width:10%"></div>
+            <!-- Quick Launch / Landing Screen -->
+            <div id="landing-screen" class="panel-chunky relative overflow-hidden p-5 sm:p-7 flex flex-col gap-5 max-h-full overflow-y-auto custom-scrollbar">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-2 border-line-muted pb-4">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="w-16 h-16 bg-orange text-on-orange rounded-2xl border-3 border-line shadow-hard-sm flex items-center justify-center shrink-0 rotate-3">
+                            <i data-lucide="search" class="w-8 h-8"></i>
                         </div>
-                        <div class="flex items-center gap-1 font-heading text-sm text-dark dark:text-white shrink-0">
-                            <i data-lucide="trophy" class="w-3.5 h-3.5 text-orange"></i>
-                            <span id="score-text">0</span>
-                        </div>
-                    </div>
-                    <div id="dots-container" class="flex gap-1 flex-wrap items-center justify-center"></div>
-                </div>
-
-                <!-- Passage card -->
-                <div class="glass-panel rounded-2xl shadow-hard flex-1 flex flex-col min-h-0 relative overflow-hidden">
-                    <!-- Passage tag + title -->
-                    <div class="flex items-center gap-2 px-5 pt-3 pb-1 shrink-0">
-                        <span id="passage-tag" class="inline-flex items-center gap-1.5 bg-orange text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-lg border-2 border-dark shadow-hard-sm">#1 · A1</span>
-                        <span id="passage-title" class="text-xs font-black text-slate-400 uppercase tracking-widest">My Daily Routine</span>
-                    </div>
-
-                    <!-- Passage text -->
-                    <div class="flex-[2] flex items-center justify-center px-5 md:px-10 py-2 min-h-0 overflow-hidden">
-                        <div class="autofit-container" id="passage-fit-container">
-                            <p id="passage-text" class="font-heading leading-tight tracking-normal text-dark dark:text-white text-center w-full"></p>
-                        </div>
-                    </div>
-
-                    <!-- Click hint -->
-                    <div id="click-hint" class="shrink-0 text-center pb-1">
-                        <p class="text-[10px] font-black text-orange uppercase tracking-[0.2em] animate-pulse">👆 Click the words you think are wrong!</p>
-                    </div>
-
-                    <!-- Explanation Panel -->
-                    <div id="explanation-panel" class="explanation-panel px-5 md:px-8">
-                        <div class="bg-blue/10 dark:bg-blue/10 border-2 border-blue/30 dark:border-blue/40 rounded-xl px-4 py-2.5 flex items-start gap-3">
-                            <div class="w-6 h-6 rounded-lg bg-blue flex items-center justify-center border-2 border-dark dark:border-blue shadow-hard-sm shrink-0 mt-0.5">
-                                <i data-lucide="lightbulb" class="w-3 h-3 text-white"></i>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="px-2.5 py-0.5 rounded-lg bg-orange/15 text-orange-ink border border-orange/30 text-[10px] font-extrabold uppercase tracking-widest">Active Set</span>
+                                <span id="landing-stats-pill" class="px-2.5 py-0.5 rounded-lg bg-surface-muted text-ink-muted text-[10px] font-extrabold uppercase tracking-widest">0 Passages</span>
                             </div>
-                            <div class="flex-1 min-w-0" id="explanation-content"></div>
+                            <h2 id="landing-title" class="text-2xl sm:text-3xl font-heading uppercase tracking-tight text-ink truncate mt-1">READY</h2>
+                            <p id="landing-desc" class="text-xs sm:text-sm text-ink-muted font-bold">Read each passage, click the words you think are wrong, then check your answers!</p>
                         </div>
                     </div>
 
-                    <!-- Action buttons -->
-                    <div class="flex items-center justify-center gap-3 shrink-0 px-5 md:px-8 py-2.5 border-t border-dark/5 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-800/30">
-                        <button id="main-check-btn" onclick="checkAnswers()" class="btn-chunky bg-green text-dark px-6 py-2.5 rounded-xl shadow-hard font-heading text-base flex items-center justify-center gap-2 uppercase">
-                            <i data-lucide="check-circle" class="w-4 h-4"></i> CHECK ANSWERS
-                        </button>
-                        <div id="feedback-controls" class="hidden animate-pop-in">
-                            <button onclick="nextPassage()" class="btn-chunky bg-dark dark:bg-slate-600 text-white px-10 py-2.5 rounded-xl shadow-hard font-heading text-xl flex items-center justify-center gap-2 uppercase">
-                                NEXT <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    <button id="start-btn" type="button" onclick="startGame()"
+                        class="btn-chunky bg-green text-on-green px-9 py-4 rounded-2xl font-heading text-2xl sm:text-3xl uppercase tracking-tight shrink-0 flex items-center justify-center gap-2.5">
+                        <i data-lucide="play" class="w-7 h-7"></i>
+                        <span>Start Game</span>
+                    </button>
+                </div>
+
+                <!-- Quick Classroom Controls (1366x768 friendly) -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                    <!-- Left: Starter Levels & Classroom Options -->
+                    <div class="lg:col-span-7 flex flex-col gap-4">
+                        <div class="bg-surface-muted/60 border-2 border-line-muted rounded-2xl p-4">
+                            <div class="flex items-center justify-between gap-2 mb-2.5">
+                                <span class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-blue-ink"></i> Quick Starter Sets
+                                </span>
+                                <span class="text-[10px] font-bold text-ink-muted">1-click classroom load</span>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="quick-starter-chips">
+                                <button type="button" onclick="loadPresetAndRefresh('a1_english','A1 English Starter')" class="quick-level-btn btn-chunky bg-card text-ink px-3 py-2 rounded-xl font-heading text-xs uppercase flex items-center justify-center gap-1.5" data-preset="a1_english">A1 Starter</button>
+                                <button type="button" onclick="loadPresetAndRefresh('a2_english','A2 English Elementary')" class="quick-level-btn btn-chunky bg-card text-ink px-3 py-2 rounded-xl font-heading text-xs uppercase flex items-center justify-center gap-1.5" data-preset="a2_english">A2 Elementary</button>
+                                <button type="button" onclick="loadPresetAndRefresh('b1_english','B1 English Mastery')" class="quick-level-btn btn-chunky bg-card text-ink px-3 py-2 rounded-xl font-heading text-xs uppercase flex items-center justify-center gap-1.5" data-preset="b1_english">B1 Mastery</button>
+                                <button type="button" onclick="loadPresetAndRefresh('b1plus_english','B1+ English Upper Intermediate')" class="quick-level-btn btn-chunky bg-card text-ink px-3 py-2 rounded-xl font-heading text-xs uppercase flex items-center justify-center gap-1.5" data-preset="b1plus_english">B1+ Upper</button>
+                                <button type="button" onclick="loadPresetAndRefresh('b2_english','B2 English Advanced')" class="quick-level-btn btn-chunky bg-card text-ink px-3 py-2 rounded-xl font-heading text-xs uppercase flex items-center justify-center gap-1.5" data-preset="b2_english">B2 Advanced</button>
+                                <button type="button" onclick="loadPresetAndRefresh('b2plus_english','B2+ English Proficient')" class="quick-level-btn btn-chunky bg-card text-ink px-3 py-2 rounded-xl font-heading text-xs uppercase flex items-center justify-center gap-1.5" data-preset="b2plus_english">B2+ Proficient</button>
+                            </div>
+                        </div>
+
+                        <!-- Classroom Options -->
+                        <div class="bg-surface-muted/60 border-2 border-line-muted rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <button type="button" id="opt-count-btn" onclick="toggleOption('showErrorCount')"
+                                    class="btn-chunky bg-card text-ink px-3 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wide flex items-center gap-1.5">
+                                    <i data-lucide="target" class="w-3.5 h-3.5 text-orange-ink"></i>
+                                    <span>Error Count: ON</span>
+                                </button>
+                                <button type="button" id="opt-shuffle-btn" onclick="toggleOption('shufflePassages')"
+                                    class="btn-chunky bg-card text-ink px-3 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wide flex items-center gap-1.5">
+                                    <i data-lucide="shuffle" class="w-3.5 h-3.5 text-blue-ink"></i>
+                                    <span>Shuffle: OFF</span>
+                                </button>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] font-extrabold uppercase tracking-widest text-ink-muted">Timer</span>
+                                <div class="seg-group" role="group" aria-label="Round timer">
+                                    <button type="button" onclick="setTimerOption(0)" class="seg-btn is-active" data-timer="0">Off</button>
+                                    <button type="button" onclick="setTimerOption(60)" class="seg-btn" data-timer="60">60s</button>
+                                    <button type="button" onclick="setTimerOption(90)" class="seg-btn" data-timer="90">90s</button>
+                                    <button type="button" onclick="setTimerOption(120)" class="seg-btn" data-timer="120">120s</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Quick Passage Input (Handoff to Custom) -->
+                    <div class="lg:col-span-5 bg-surface-muted/60 border-2 border-line-muted rounded-2xl p-4 flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="quick-passage-input" class="text-[11px] font-extrabold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                                <i data-lucide="zap" class="w-3.5 h-3.5 text-orange-ink"></i> Quick Passage
+                            </label>
+                            <button type="button" onclick="setAppMode('custom')" class="text-[11px] font-extrabold text-blue-ink hover:underline uppercase tracking-wider">
+                                Open Full Editor →
+                            </button>
+                        </div>
+                        <textarea id="quick-passage-input" rows="4"
+                            class="w-full flex-1 bg-card border-2 border-line-muted focus:border-orange rounded-xl p-3 text-xs sm:text-sm font-semibold text-ink placeholder:text-ink-muted/60 outline-none resize-none"
+                            placeholder="Paste a passage + errors, e.g.:&#10;Every day, I gets up at 7 AM.&#10;- gets up = get up&#10;> 'I' takes the base verb."></textarea>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-bold text-ink-muted">Use <code>- wrong = right</code> lines</span>
+                            <button type="button" onclick="applyQuickPassage()" class="btn-chunky bg-blue text-on-blue px-3.5 py-1.5 rounded-xl font-heading text-xs uppercase flex items-center gap-1.5">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i> Use This Passage
                             </button>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div id="result-screen" class="hidden glass-panel rounded-2xl shadow-hard-lg text-center relative overflow-hidden py-10 px-8">
-                <div class="absolute -top-6 -left-6 w-24 h-24 bg-green/10 rounded-full border-2 border-green/20"></div>
-                <div class="absolute -bottom-6 -right-6 w-32 h-32 bg-orange/10 rounded-full border-2 border-orange/20"></div>
-                <div class="relative z-10">
-                    <div class="w-20 h-20 bg-green text-dark rounded-2xl border-3 border-dark shadow-hard-md flex items-center justify-center mx-auto mb-5 transform -rotate-6">
-                        <i data-lucide="award" class="w-10 h-10"></i>
-                    </div>
-                    <h2 id="final-message" class="text-4xl md:text-5xl font-heading uppercase tracking-tight mb-2 text-dark dark:text-white">VICTORY!</h2>
-                    <p class="text-sm text-slate-400 font-bold uppercase tracking-widest mb-8">Battle Complete</p>
-                    <div class="grid grid-cols-2 gap-4 max-w-sm mx-auto mb-8">
-                        <div class="bg-white dark:bg-slate-800 border-2 border-dark rounded-xl p-5 shadow-hard">
-                            <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Score</p>
-                            <p id="final-score" class="text-4xl font-heading text-dark dark:text-white">0/10</p>
+            <!-- LIVE GAME SCREEN -->
+            <div id="game-screen" class="hidden flex-1 flex flex-col overflow-hidden gap-2.5 min-h-0">
+                <!-- Progress Bar + Dots + Timer -->
+                <div class="shrink-0 px-1 space-y-1.5">
+                    <div class="flex items-center gap-3">
+                        <span class="font-heading text-sm text-ink shrink-0" id="progress-text">1/3</span>
+                        <div class="flex-1 h-2.5 bg-surface-muted rounded-full overflow-hidden border border-line-muted">
+                            <div id="progress-bar" class="h-full rounded-full transition-all duration-300 ease-out" style="width:10%"></div>
                         </div>
-                        <div class="bg-white dark:bg-slate-800 border-2 border-dark rounded-xl p-5 shadow-hard">
-                            <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Rank</p>
-                            <p id="final-rank" class="text-4xl font-heading rank-a">A</p>
+                        <div id="timer-badge" class="hidden items-center gap-1 px-2.5 py-0.5 rounded-lg bg-card border-2 border-line font-mono font-bold text-xs text-ink shrink-0">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 text-orange-ink"></i>
+                            <span id="timer-text">60s</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-card border-2 border-line font-heading text-sm text-ink shrink-0 shadow-hard-sm">
+                            <i data-lucide="trophy" class="w-3.5 h-3.5 text-orange-ink"></i>
+                            <span id="score-text">0</span>
                         </div>
                     </div>
-                    <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                        <button onclick="startGame()" class="btn-chunky bg-green text-dark px-8 py-3 rounded-xl shadow-hard font-heading text-xl uppercase flex items-center justify-center gap-2">
-                            <i data-lucide="rotate-ccw" class="w-5 h-5"></i> REPLAY
+                    <div id="dots-container" class="flex gap-1.5 flex-wrap items-center justify-center"></div>
+                </div>
+
+                <!-- Main Passage Stage Card -->
+                <div class="panel-chunky flex-1 flex flex-col min-h-0 relative overflow-hidden">
+                    <!-- Passage Header -->
+                    <div class="flex items-center justify-between gap-2 px-5 pt-3 pb-2 border-b border-line-muted shrink-0 flex-wrap">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span id="passage-tag" class="inline-flex items-center gap-1.5 bg-orange text-on-orange text-[11px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-lg border-2 border-line shadow-hard-sm">#1 · A1</span>
+                            <span id="passage-title" class="text-xs sm:text-sm font-extrabold text-ink-muted uppercase tracking-wider truncate">My Daily Routine</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="selection-counter" class="px-2.5 py-1 rounded-lg bg-surface-muted border border-line-muted text-[11px] font-extrabold uppercase tracking-wider text-ink">
+                                0 / 5 Selected
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Passage Text (Auto-fit for 1366x768 projector) -->
+                    <div class="flex-[2] flex items-center justify-center px-5 md:px-10 py-3 min-h-0 overflow-hidden">
+                        <div class="autofit-container w-full h-full flex items-center justify-center" id="passage-fit-container">
+                            <p id="passage-text" class="font-heading leading-snug tracking-normal text-ink text-center w-full select-none"></p>
+                        </div>
+                    </div>
+
+                    <!-- Click Hint -->
+                    <div id="click-hint" class="shrink-0 text-center pb-1.5">
+                        <p class="text-[11px] font-extrabold text-orange-ink uppercase tracking-[0.18em]">
+                            Click the words you think are wrong, then check!
+                        </p>
+                    </div>
+
+                    <!-- Explanation Panel (Revealed on Check) -->
+                    <div id="explanation-panel" class="explanation-panel px-5 md:px-8">
+                        <div class="bg-blue/10 border-2 border-blue/40 rounded-2xl px-4 py-3 flex items-start gap-3">
+                            <div class="w-7 h-7 rounded-lg bg-blue text-on-blue flex items-center justify-center border-2 border-line shadow-hard-sm shrink-0 mt-0.5">
+                                <i data-lucide="lightbulb" class="w-4 h-4"></i>
+                            </div>
+                            <div class="flex-1 min-w-0 grid grid-cols-1 md:grid-cols-2 gap-2.5" id="explanation-content"></div>
+                        </div>
+                    </div>
+
+                    <!-- Stage Action Bar -->
+                    <div id="stage-actions" class="flex items-center justify-center gap-2.5 shrink-0 px-5 py-2.5 border-t-2 border-line-muted bg-surface-muted/50 flex-wrap">
+                        <button id="hint-btn" type="button" onclick="useHint()" title="Highlight one unfound error (H)"
+                            class="host-only btn-chunky bg-card text-ink px-4 py-2 rounded-xl font-heading text-sm uppercase flex items-center gap-1.5">
+                            <i data-lucide="lightbulb" class="w-4 h-4 text-orange-ink"></i>
+                            <span>Hint</span>
                         </button>
-                        <button onclick="toggleMode('setup')" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-8 py-3 rounded-xl shadow-hard font-heading text-xl uppercase flex items-center justify-center gap-2">
-                            <i data-lucide="pencil" class="w-5 h-5"></i> EDIT
+                        <button id="clear-btn" type="button" onclick="clearSelection()" title="Clear selected words (C)"
+                            class="host-only btn-chunky bg-card text-ink px-4 py-2 rounded-xl font-heading text-sm uppercase flex items-center gap-1.5">
+                            <i data-lucide="eraser" class="w-4 h-4 text-ink-muted"></i>
+                            <span>Clear</span>
+                        </button>
+                        <button id="main-check-btn" type="button" onclick="checkAnswers()" title="Check Answers (Enter)"
+                            class="host-only btn-chunky bg-green text-on-green px-7 py-2.5 rounded-xl font-heading text-base uppercase flex items-center justify-center gap-2">
+                            <i data-lucide="check-circle" class="w-4 h-4"></i> Check Answers
+                        </button>
+                        <div id="feedback-controls" class="host-only hidden animate-pop-in">
+                            <button id="next-btn" type="button" onclick="nextPassage()" title="Next Passage (Enter)"
+                                class="btn-chunky bg-blue text-on-blue px-9 py-2.5 rounded-xl font-heading text-lg uppercase flex items-center justify-center gap-2">
+                                <span>Next Passage</span>
+                                <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RESULT SCREEN -->
+            <div id="result-screen" class="hidden panel-chunky text-center relative overflow-hidden py-7 px-6 sm:px-10 max-h-full overflow-y-auto custom-scrollbar">
+                <div class="relative z-10 max-w-2xl mx-auto">
+                    <div class="w-16 h-16 bg-green text-on-green rounded-2xl border-3 border-line shadow-hard-sm flex items-center justify-center mx-auto mb-4 -rotate-6">
+                        <i data-lucide="award" class="w-8 h-8"></i>
+                    </div>
+                    <h2 id="final-message" class="text-3xl sm:text-4xl font-heading uppercase tracking-tight mb-1 text-ink">EXCELLENT!</h2>
+                    <p class="text-xs text-ink-muted font-extrabold uppercase tracking-widest mb-5">Round Complete</p>
+
+                    <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto mb-6">
+                        <div class="bg-card border-2 border-line rounded-xl p-4 shadow-hard-sm">
+                            <p class="text-[10px] font-extrabold text-ink-muted uppercase tracking-widest mb-1">Score</p>
+                            <p id="final-score" class="text-2xl sm:text-3xl font-heading text-ink">0/10</p>
+                        </div>
+                        <div class="bg-card border-2 border-line rounded-xl p-4 shadow-hard-sm">
+                            <p class="text-[10px] font-extrabold text-ink-muted uppercase tracking-widest mb-1">Accuracy</p>
+                            <p id="final-accuracy" class="text-2xl sm:text-3xl font-heading text-blue-ink">0%</p>
+                        </div>
+                        <div class="bg-card border-2 border-line rounded-xl p-4 shadow-hard-sm">
+                            <p class="text-[10px] font-extrabold text-ink-muted uppercase tracking-widest mb-1">Rank</p>
+                            <p id="final-rank" class="text-2xl sm:text-3xl font-heading rank-a">A</p>
+                        </div>
+                    </div>
+
+                    <div id="missed-review-wrap" class="hidden text-left bg-surface-muted/60 border-2 border-line-muted rounded-2xl p-4 mb-6">
+                        <p class="text-[11px] font-extrabold uppercase tracking-widest text-pink-ink mb-2 flex items-center gap-1.5">
+                            <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> Missed Errors Review
+                        </p>
+                        <div id="missed-review-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto custom-scrollbar"></div>
+                    </div>
+
+                    <div class="host-only flex flex-col sm:flex-row gap-3 justify-center">
+                        <button type="button" onclick="startGame()" class="btn-chunky bg-green text-on-green px-8 py-3 rounded-xl font-heading text-lg uppercase flex items-center justify-center gap-2">
+                            <i data-lucide="rotate-ccw" class="w-5 h-5"></i> Play Again
+                        </button>
+                        <button type="button" onclick="setAppMode('custom')" class="btn-chunky bg-card text-ink px-8 py-3 rounded-xl font-heading text-lg uppercase flex items-center justify-center gap-2">
+                            <i data-lucide="pencil" class="w-5 h-5"></i> Edit Passages
                         </button>
                     </div>
                 </div>
@@ -221,19 +413,12 @@
         </div>
     </main>
 
-    <footer id="app-footer" class="shrink-0 pb-3 text-center">
-        <p class="text-[9px] text-slate-400 dark:text-slate-600 font-black uppercase tracking-[0.2em]">
-            KlassKit · Fix-Em · Find grammar errors in passages
-        </p>
-    </footer>
-
-    <!-- Student Toolbar -->
-    <div id="player-toolbar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-white/95 dark:bg-slate-900/95 border-2 border-dark rounded-2xl shadow-hard backdrop-blur-sm">
-        <span class="font-heading font-bold text-xs uppercase tracking-widest text-slate-400">Student View</span>
-        <div class="w-px h-5 bg-slate-300"></div>
-        <span id="student-info-display" class="font-mono text-sm font-bold text-dark dark:text-slate-200">Waiting...</span>
+    <!-- Student Toolbar (only visible in ?player=1) -->
+    <div id="player-toolbar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-2.5 bg-card border-2 border-line rounded-2xl shadow-hard backdrop-blur-sm">
+        <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink-muted">Student View</span>
+        <div class="w-px h-4 bg-line-muted"></div>
+        <span id="student-info-display" class="font-mono text-xs sm:text-sm font-bold text-ink">Waiting...</span>
     </div>
 
-    <script src="script.js"></script>
 </body>
 </html>
