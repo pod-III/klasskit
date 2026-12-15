@@ -38,6 +38,8 @@ const CONFIG = {
   }
 };
 
+const HUB_STORAGE_KEY_SET = new Set(Object.values(CONFIG.storageKeys));
+
 // --- UTILITIES ---
 const Utils = {
   escapeHtml(str) {
@@ -142,47 +144,51 @@ const State = {
   getFilteredGames() {
     const { category, searchTerm, difficulty, tags } = this.filters;
     const searchLower = searchTerm.toLowerCase().trim();
+    const tagSet = tags.length > 0 ? new Set(tags) : null;
 
-    return this.games
-      .filter(game => {
-        if (game.active === false) return false;
-        
-        // Privilege Check: Hide pro games if user is not pro
-        if (game.pro && !this.isPro()) return false;
-        
-        // Admin Check: Hide admin-only games if user is not admin
-        if (game.adminOnly && !this.isAdmin()) return false;
+    const filtered = this.games.filter(game => {
+      if (game.active === false) return false;
 
-        const matchesCategory = category === 'all' ||
-          (category === 'featured' ? game.featured === true : game.category === category);
-        const matchesDifficulty = difficulty === 'all' || !game.difficulty || game.difficulty === difficulty;
-        const matchesTags = tags.length === 0 || game.tags?.some(tag => tags.includes(tag));
+      // Privilege Check: Hide pro games if user is not pro
+      if (game.pro && !this.isPro()) return false;
 
-        // Basic Filter
-        if (!matchesCategory || !matchesDifficulty || !matchesTags) return false;
+      // Admin Check: Hide admin-only games if user is not admin
+      if (game.adminOnly && !this.isAdmin()) return false;
 
-        // Search Filter
-        if (!searchLower) return true;
+      const matchesCategory = category === 'all' ||
+        (category === 'featured' ? game.featured === true : game.category === category);
+      if (!matchesCategory) return false;
 
-        const title = game.title.toLowerCase();
-        const description = (game.description || "").toLowerCase();
-        const cat = game.category.toLowerCase();
+      if (difficulty !== 'all' && game.difficulty && game.difficulty !== difficulty) return false;
+      if (tagSet && !game.tags?.some(tag => tagSet.has(tag))) return false;
 
-        return title.includes(searchLower) ||
-          description.includes(searchLower) ||
-          cat.includes(searchLower) ||
-          (searchLower === 'new' && game.new) ||
-          game.tags?.some(tag => tag.toLowerCase().includes(searchLower));
-      })
-      .sort((a, b) => {
-        if (searchLower) {
-          // Compute scores inline to avoid creating new objects
-          const scoreA = this._searchScore(a, searchLower);
-          const scoreB = this._searchScore(b, searchLower);
-          if (scoreB !== scoreA) return scoreB - scoreA;
-        }
-        return a.title.localeCompare(b.title);
-      });
+      if (!searchLower) return true;
+
+      const title = game.title.toLowerCase();
+      const description = (game.description || "").toLowerCase();
+      const cat = game.category.toLowerCase();
+
+      return title.includes(searchLower) ||
+        description.includes(searchLower) ||
+        cat.includes(searchLower) ||
+        (searchLower === 'new' && game.new) ||
+        game.tags?.some(tag => tag.toLowerCase().includes(searchLower));
+    });
+
+    if (!searchLower) {
+      return filtered.sort((a, b) => a.title.localeCompare(b.title));
+    }
+
+    const scoreMap = new Map();
+    for (const game of filtered) {
+      scoreMap.set(game.id, this._searchScore(game, searchLower));
+    }
+
+    return filtered.sort((a, b) => {
+      const scoreDiff = scoreMap.get(b.id) - scoreMap.get(a.id);
+      if (scoreDiff !== 0) return scoreDiff;
+      return a.title.localeCompare(b.title);
+    });
   },
 
   _searchScore(game, term) {
@@ -204,10 +210,27 @@ const State = {
 
 // --- STORAGE ---
 const Storage = {
+  _cache: new Map(),
+
+  invalidate(key) {
+    if (key) this._cache.delete(key);
+    else this._cache.clear();
+  },
+
   get(key, fallback = null) {
+    if (this._cache.has(key)) {
+      const cached = this._cache.get(key);
+      return cached === undefined ? fallback : cached;
+    }
     try {
       const item = localStorage.getItem(key);
-      return item ? JSON.parse(item) : fallback;
+      if (item === null) {
+        this._cache.set(key, undefined);
+        return fallback;
+      }
+      const parsed = JSON.parse(item);
+      this._cache.set(key, parsed);
+      return parsed;
     } catch (error) {
       console.warn(`Storage read error for "${key}":`, error);
       return fallback;
@@ -218,13 +241,17 @@ const Storage = {
     try {
       const serialized = JSON.stringify(value);
       if (localStorage.getItem(key) === serialized) {
+        this._cache.set(key, value);
         return true;
       }
       localStorage.setItem(key, serialized);
+      this._cache.set(key, value);
+      if (key === CONFIG.storageKeys.pinned && typeof PinnedGames !== 'undefined') {
+        PinnedGames.invalidate?.();
+      }
 
       // If this is a hub key, trigger a cloud save in background
-      const hubKeys = Object.values(CONFIG.storageKeys);
-      if (hubKeys.includes(key)) {
+      if (HUB_STORAGE_KEY_SET.has(key)) {
         this.triggerCloudSave();
       }
       return true;
@@ -237,8 +264,11 @@ const Storage = {
   remove(key) {
     try {
       localStorage.removeItem(key);
-      const hubKeys = Object.values(CONFIG.storageKeys);
-      if (hubKeys.includes(key)) {
+      this._cache.delete(key);
+      if (key === CONFIG.storageKeys.pinned && typeof PinnedGames !== 'undefined') {
+        PinnedGames.invalidate?.();
+      }
+      if (HUB_STORAGE_KEY_SET.has(key)) {
         this.triggerCloudSave();
       }
     } catch (error) {
@@ -288,9 +318,13 @@ const Storage = {
         const cloudVal = JSON.stringify(cloudHubState[key]);
         if (localVal !== cloudVal) {
           localStorage.setItem(key, cloudVal);
+          this._cache.set(key, cloudHubState[key]);
           changed = true;
         }
       });
+      if (changed && typeof PinnedGames !== 'undefined') {
+        PinnedGames.invalidate?.();
+      }
     }
 
     // Preserve legacy Rainbow theme for existing accounts active in the past 30 days
@@ -312,6 +346,7 @@ const Storage = {
         const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
         if (Number.isFinite(updatedAtMs) && (Date.now() - updatedAtMs) <= thirtyDaysMs) {
           localStorage.setItem(themeKey, JSON.stringify('rainbow'));
+          this._cache.set(themeKey, 'rainbow');
           this.triggerCloudSave();
           changed = true;
         }
@@ -382,8 +417,8 @@ const AudioEngine = {
       fresh.setAttribute('aria-hidden', 'true');
       fresh.style.color = config.color;
       node.replaceWith(fresh);
+      if (fresh.parentElement) Utils.refreshIcons(fresh.parentElement);
     });
-    Utils.refreshIcons();
   }
 };
 
@@ -1040,13 +1075,16 @@ window.HubSettings = HubSettings;
 const FloatingTooltip = {
   el: null,
   _lastTouchTime: 0,
+  _visible: false,
+  _width: 0,
+  _height: 0,
 
   init() {
     if (this.el) return;
     this.el = document.createElement('div');
     this.el.id = 'floating-tooltip';
     // Use tailwind classes for the Soft Brutalist look
-    this.el.className = 'fixed pointer-events-none z-[9999] opacity-0 transition-opacity duration-200 px-3 py-2 bg-ink text-canvas text-xs font-black rounded-xl border-2 border-line shadow-hard-sm uppercase tracking-widest whitespace-nowrap';
+    this.el.className = 'fixed top-0 left-0 pointer-events-none z-[9999] opacity-0 transition-opacity duration-200 px-3 py-2 bg-ink text-canvas text-xs font-black rounded-xl border-2 border-line shadow-hard-sm uppercase tracking-widest whitespace-nowrap';
     document.body.appendChild(this.el);
 
     this.setupListeners();
@@ -1069,9 +1107,8 @@ const FloatingTooltip = {
           return;
         }
       }
-      
-      // If we move over anything else, hide the tooltip
-      if (this.el && this.el.classList.contains('opacity-100')) {
+
+      if (this._visible) {
         this.hide();
       }
     });
@@ -1090,14 +1127,13 @@ const FloatingTooltip = {
     document.addEventListener('focusout', () => this.hide());
 
     document.addEventListener('mousemove', (e) => {
-      if (this.el && this.el.classList.contains('opacity-100')) {
+      if (this._visible) {
         this.move(e.clientX, e.clientY);
       }
-    });
+    }, { passive: true });
 
     document.addEventListener('mouseout', (e) => {
-      // Hide if mouse leaves the window entirely
-      if (!e.relatedTarget) {
+      if (this._visible && !e.relatedTarget) {
         this.hide();
       }
     });
@@ -1105,37 +1141,44 @@ const FloatingTooltip = {
     // Hide on any interaction that might change the DOM or focus
     document.addEventListener('mousedown', () => this.hide());
     window.addEventListener('blur', () => this.hide());
-    window.addEventListener('scroll', () => this.hide(), true);
+    window.addEventListener('scroll', () => {
+      if (this._visible) this.hide();
+    }, true);
   },
 
   show(text, x, y) {
-    this.el.textContent = text;
+    if (this.el.textContent !== text) {
+      this.el.textContent = text;
+      const rect = this.el.getBoundingClientRect();
+      this._width = rect.width;
+      this._height = rect.height;
+    }
     this.move(x, y);
-    this.el.classList.add('opacity-100');
+    if (!this._visible) {
+      this._visible = true;
+      this.el.classList.add('opacity-100');
+    }
   },
 
   move(x, y) {
-    // Offset to avoid cursor overlap
     const offsetX = 20;
     const offsetY = -10;
-    
-    // Boundary check to keep it on screen
-    const rect = this.el.getBoundingClientRect();
     let finalX = x + offsetX;
     let finalY = y + offsetY;
 
-    if (finalX + rect.width > window.innerWidth) {
-      finalX = x - rect.width - offsetX;
+    if (finalX + this._width > window.innerWidth) {
+      finalX = x - this._width - offsetX;
     }
-    if (finalY + rect.height > window.innerHeight) {
-      finalY = window.innerHeight - rect.height - 10;
+    if (finalY + this._height > window.innerHeight) {
+      finalY = window.innerHeight - this._height - 10;
     }
 
-    this.el.style.left = `${finalX}px`;
-    this.el.style.top = `${finalY}px`;
+    this.el.style.transform = `translate3d(${finalX}px, ${finalY}px, 0)`;
   },
 
   hide() {
+    if (!this._visible) return;
+    this._visible = false;
     this.el.classList.remove('opacity-100');
   }
 };

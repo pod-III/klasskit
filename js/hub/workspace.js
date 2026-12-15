@@ -505,23 +505,36 @@ const TabManager = {
     // Remember scroll position
     const scrollTop = container.scrollTop;
 
-    // Clear container but keep references to iconElements
-    container.innerHTML = '';
+    const ungroupedTabs = [];
+    const tabsByGroup = new Map();
+    for (const tab of this.tabs) {
+      if (!tab.groupId) {
+        ungroupedTabs.push(tab);
+      } else {
+        let list = tabsByGroup.get(tab.groupId);
+        if (!list) {
+          list = [];
+          tabsByGroup.set(tab.groupId, list);
+        }
+        list.push(tab);
+      }
+    }
+
+    const frag = document.createDocumentFragment();
 
     // First render ungrouped tabs
-    const ungroupedTabs = this.tabs.filter(t => !t.groupId);
     ungroupedTabs.forEach(tab => {
-      if (tab.iconElement) {
-        container.appendChild(tab.iconElement);
+      if (!tab.iconElement) {
+        this.createTabIcon(tab, frag);
       } else {
-        this.createTabIcon(tab);
+        frag.appendChild(tab.iconElement);
       }
     });
 
     // Then render each group
     this.groups.forEach(group => {
       const colorHex = this.getGroupColorHex(group.color);
-      const groupTabs = this.tabs.filter(t => t.groupId === group.id);
+      const groupTabs = tabsByGroup.get(group.id) || [];
       const hasActive = groupTabs.some(t => t.id === this.activeTabId);
 
       const groupEl = document.createElement('div');
@@ -611,17 +624,16 @@ const TabManager = {
       tabsContainer.className = 'tab-group-tabs';
 
       groupTabs.forEach(tab => {
-        if (tab.iconElement) {
-          tabsContainer.appendChild(tab.iconElement);
+        if (!tab.iconElement) {
+          this.createTabIcon(tab, tabsContainer);
         } else {
-          this.createTabIcon(tab);
-          if (tab.iconElement) tabsContainer.appendChild(tab.iconElement);
+          tabsContainer.appendChild(tab.iconElement);
         }
       });
 
       groupEl.appendChild(header);
       groupEl.appendChild(tabsContainer);
-      container.appendChild(groupEl);
+      frag.appendChild(groupEl);
 
       // Touch drag support for groups
       this.attachTouchDragToGroup(groupEl, group.id);
@@ -651,7 +663,7 @@ const TabManager = {
           this.moveTabToGroup(draggedTabId, null);
         }
       });
-      container.appendChild(dropZone);
+      frag.appendChild(dropZone);
     }
 
     // Compact "+ Group" button when tabs exist
@@ -663,17 +675,16 @@ const TabManager = {
       newGroupBtn.setAttribute('data-title', 'New Tab Group');
       newGroupBtn.setAttribute('aria-label', 'Create new tab group');
       newGroupBtn.innerHTML = '<i data-lucide="folder-plus" class="w-4 h-4" aria-hidden="true"></i>';
-      container.appendChild(newGroupBtn);
+      frag.appendChild(newGroupBtn);
     }
 
+    container.replaceChildren(frag);
     Utils.refreshIcons(container);
     container.scrollTop = scrollTop;
   },
 
   escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+    return Utils.escapeHtml(text);
   },
 
   setupContextMenu() {
@@ -953,11 +964,11 @@ const TabManager = {
   },
 
   hideContextMenu() {
-    if (this.contextMenu) {
+    if (this.contextMenu && !this.contextMenu.classList.contains('hidden')) {
       this.contextMenu.classList.add('hidden');
       this.contextMenu.classList.remove('flex');
     }
-    if (this.groupMenu) {
+    if (this.groupMenu && !this.groupMenu.classList.contains('hidden')) {
       this.groupMenu.classList.add('hidden');
       this.groupMenu.classList.remove('flex');
     }
@@ -1003,9 +1014,9 @@ const TabManager = {
     return tab;
   },
 
-  createTabIcon(tab) {
+  createTabIcon(tab, targetParent = null) {
     const sidePanelTabs = document.getElementById('side-panel-tabs');
-    if (!sidePanelTabs) return;
+    if (!sidePanelTabs && !targetParent) return;
 
     const safeId = this.escapeHtml(tab.id);
     const safeTitle = this.escapeHtml(tab.title);
@@ -1121,8 +1132,9 @@ const TabManager = {
       });
     }
 
-    // If tab has a group, append to group container; otherwise append to side panel
-    if (tab.groupId) {
+    if (targetParent) {
+      targetParent.appendChild(tabIcon);
+    } else if (tab.groupId) {
       const groupEl = document.getElementById(tab.groupId);
       const tabsContainer = groupEl?.querySelector('.tab-group-tabs');
       if (tabsContainer) {
@@ -1133,7 +1145,7 @@ const TabManager = {
     } else {
       sidePanelTabs.appendChild(tabIcon);
     }
-    Utils.refreshIcons();
+    Utils.refreshIcons(tabIcon);
     tab.iconElement = tabIcon;
   },
 

@@ -3,13 +3,19 @@
 // --- UNIVERSAL COUNTDOWN TIMER ---
 const Timer = {
   el: null,
+  _displayEl: null,
+  _ringFgEl: null,
+  _playBtn: null,
+  _pauseBtn: null,
+  _ringCircumference: 2 * Math.PI * 34,
+  _lastTotalSeconds: -1,
   running: false,
   remaining: 0,    // ms remaining on countdown
   initial: 0,      // ms total duration set
   lastTick: 0,
   intervalId: null,
   alarmTimeout: null,
-  drag: { active: false, offsetX: 0, offsetY: 0, rafId: null, pendingX: 0, pendingY: 0 },
+  drag: { active: false, offsetX: 0, offsetY: 0, rafId: null, pendingX: 0, pendingY: 0, cRect: null, maxX: 0, maxY: 0 },
   presets: [
     { label: '1m', seconds: 60 },
     { label: '2m', seconds: 120 },
@@ -78,6 +84,13 @@ const Timer = {
     `;
     document.getElementById('tab-content-area')?.appendChild(timer);
     this.el = timer;
+    this._displayEl = timer.querySelector('.timer-display');
+    this._ringFgEl = timer.querySelector('.timer-ring-fg');
+    this._playBtn = timer.querySelector('.timer-play');
+    this._pauseBtn = timer.querySelector('.timer-pause');
+    if (this._ringFgEl) {
+      this._ringFgEl.style.strokeDasharray = `${this._ringCircumference}`;
+    }
 
     // Restore visibility
     const visible = Storage.get(CONFIG.storageKeys.timerVisible);
@@ -145,6 +158,10 @@ const Timer = {
       this.drag.active = true;
       this.el.style.transform = 'none';
       const rect = this.el.getBoundingClientRect();
+      const cRect = this.getContainerRect();
+      this.drag.cRect = cRect;
+      this.drag.maxX = Math.max(0, cRect.width - rect.width);
+      this.drag.maxY = Math.max(0, cRect.height - rect.height);
       this.drag.offsetX = e.clientX - rect.left;
       this.drag.offsetY = e.clientY - rect.top;
       this.el.classList.add('timer-dragging');
@@ -153,26 +170,18 @@ const Timer = {
     });
 
     handle.addEventListener('pointermove', (e) => {
-      if (!this.drag.active) return;
+      if (!this.drag.active || !this.drag.cRect) return;
       e.preventDefault();
-      
-      const container = document.getElementById('tab-content-area');
-      if (!container) return;
-      const containerRect = container.getBoundingClientRect();
 
-      this.drag.pendingX = e.clientX - this.drag.offsetX - containerRect.left;
-      this.drag.pendingY = e.clientY - this.drag.offsetY - containerRect.top;
+      this.drag.pendingX = e.clientX - this.drag.offsetX - this.drag.cRect.left;
+      this.drag.pendingY = e.clientY - this.drag.offsetY - this.drag.cRect.top;
 
       if (!this.drag.rafId) {
         this.drag.rafId = requestAnimationFrame(() => {
           this.drag.rafId = null;
           if (!this.drag.active) return;
-          let x = this.drag.pendingX;
-          let y = this.drag.pendingY;
-          const maxX = containerRect.width - this.el.offsetWidth;
-          const maxY = containerRect.height - this.el.offsetHeight;
-          x = Math.max(0, Math.min(x, maxX));
-          y = Math.max(0, Math.min(y, maxY));
+          const x = Math.max(0, Math.min(this.drag.pendingX, this.drag.maxX));
+          const y = Math.max(0, Math.min(this.drag.pendingY, this.drag.maxY));
           this.el.style.left = `${x}px`;
           this.el.style.top = `${y}px`;
           this.el.style.right = 'auto';
@@ -371,12 +380,15 @@ const Timer = {
 
   updateDisplay() {
     const totalSeconds = Math.ceil(this.remaining / 1000);
+    if (totalSeconds === this._lastTotalSeconds) return;
+    this._lastTotalSeconds = totalSeconds;
+
+    const display = this._displayEl || this.el?.querySelector('.timer-display');
+    if (!display) return;
+
     const hours = Math.floor(totalSeconds / 3600);
     const minutes = Math.floor((totalSeconds % 3600) / 60);
     const seconds = totalSeconds % 60;
-
-    const display = this.el?.querySelector('.timer-display');
-    if (!display) return;
 
     if (hours > 0) {
       display.textContent = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
@@ -386,13 +398,10 @@ const Timer = {
   },
 
   updateRing() {
-    const fg = this.el?.querySelector('.timer-ring-fg');
+    const fg = this._ringFgEl || this.el?.querySelector('.timer-ring-fg');
     if (!fg) return;
-    const circumference = 2 * Math.PI * 34; // r=34
     const fraction = this.initial > 0 ? this.remaining / this.initial : 0;
-    const offset = circumference * (1 - fraction);
-    fg.style.strokeDasharray = `${circumference}`;
-    fg.style.strokeDashoffset = `${offset}`;
+    fg.style.strokeDashoffset = `${this._ringCircumference * (1 - fraction)}`;
   },
 
   onTimerComplete() {
@@ -408,7 +417,9 @@ const Timer = {
   playAlarm() {
     if (typeof AudioEngine !== 'undefined' && AudioEngine.muted) return;
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const sharedCtx = typeof AudioEngine !== 'undefined' ? AudioEngine.ctx : null;
+      const ctx = sharedCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const playBeep = (time, freq, dur) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -429,9 +440,11 @@ const Timer = {
       playBeep(now + 0.9, 880, 0.15);
       playBeep(now + 1.1, 880, 0.15);
       playBeep(now + 1.3, 1100, 0.3);
-      setTimeout(() => {
-        ctx.close().catch(() => {});
-      }, 2200);
+      if (!sharedCtx) {
+        setTimeout(() => {
+          ctx.close().catch(() => {});
+        }, 2200);
+      }
     } catch (e) {
       // Silently fail if audio context not available
     }
@@ -439,8 +452,8 @@ const Timer = {
 
   updatePlayPauseUI() {
     if (!this.el) return;
-    const playBtn = this.el.querySelector('.timer-play');
-    const pauseBtn = this.el.querySelector('.timer-pause');
+    const playBtn = this._playBtn || this.el.querySelector('.timer-play');
+    const pauseBtn = this._pauseBtn || this.el.querySelector('.timer-pause');
     if (playBtn) playBtn.classList.toggle('hidden', this.running);
     if (pauseBtn) pauseBtn.classList.toggle('hidden', !this.running);
     this.el.classList.toggle('running', this.running);

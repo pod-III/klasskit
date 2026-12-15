@@ -1036,22 +1036,39 @@ const HistoryManager = {
 
 // --- PINNED GAMES ---
 const PinnedGames = {
-  get() { return Storage.get(CONFIG.storageKeys.pinned, []); },
+  _set: null,
+
+  invalidate() {
+    this._set = null;
+  },
+
+  get() {
+    const pinned = Storage.get(CONFIG.storageKeys.pinned, []);
+    return Array.isArray(pinned) ? pinned : [];
+  },
+
+  _getSet() {
+    if (!this._set) {
+      this._set = new Set(this.get());
+    }
+    return this._set;
+  },
 
   isPinned(gameId) {
-    return this.get().includes(gameId);
+    return this._getSet().has(gameId);
   },
 
   toggle(gameId) {
     let pinned = this.get();
-    const isPinned = pinned.includes(gameId);
+    const isPinned = this._getSet().has(gameId);
 
     if (isPinned) {
       pinned = pinned.filter(id => id !== gameId);
     } else {
-      pinned.unshift(gameId);
+      pinned = [gameId, ...pinned];
     }
 
+    this._set = new Set(pinned);
     Storage.set(CONFIG.storageKeys.pinned, pinned);
     this.render();
     ViewManager.renderAllGrids(); // Refresh library grids to update pin icons

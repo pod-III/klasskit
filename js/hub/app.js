@@ -112,7 +112,7 @@ const GameModal = {
     const newBadgeEl = document.getElementById('info-new-badge');
     if (newBadgeEl) newBadgeEl.classList.toggle('hidden', !game.new);
     if (contentEl) contentEl.innerHTML = GameGrid.getGuideText(game);
-    Utils.refreshIcons();
+    Utils.refreshIcons(document.getElementById('info-modal') || undefined);
   }
 };
 

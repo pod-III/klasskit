@@ -1,12 +1,56 @@
 // KlassKit Hub — Grids, ViewMode, ViewManager, LandingPage, Filters, MySpace & InputPopup
 
+const VALID_INK_SLOTS = new Set(['pink', 'orange', 'green', 'blue']);
+const ON_BTN_MAP = {
+  pink: 'text-on-pink',
+  orange: 'text-on-orange',
+  green: 'text-on-green',
+  blue: 'text-on-blue'
+};
+
 // --- GAME GRID ---
 const GameGrid = {
+  renderCategorizedSections(games, { includeOther = false } = {}) {
+    const tools = [];
+    const printables = [];
+    const gamesList = [];
+    const workshop = [];
+    const other = [];
+
+    for (const g of games) {
+      if (g.category === 'printable') printables.push(g);
+      else if (g.category === 'tool') tools.push(g);
+      else if (g.category === 'game') gamesList.push(g);
+      else if (g.category === 'workshop') workshop.push(g);
+      else if (includeOther && g.category !== 'myspace') other.push(g);
+    }
+
+    const searchRaw = State.filters.searchTerm.trim();
+    const searchRegex = searchRaw ? this.compileHighlightRegex(searchRaw) : null;
+
+    let html = '';
+    if (printables.length > 0) {
+      html += this.renderCategorySection('printables', 'printer', 'var(--color-orange)', 'Printables', printables, 'var(--on-orange)', searchRegex, searchRaw);
+    }
+    if (tools.length > 0) {
+      html += this.renderCategorySection('tools', 'wrench', 'var(--color-blue)', 'Teaching Tools', tools, 'var(--on-blue)', searchRegex, searchRaw);
+    }
+    if (gamesList.length > 0) {
+      html += this.renderCategorySection('games', 'gamepad-2', 'var(--color-green)', 'Classroom Games', gamesList, 'var(--on-green)', searchRegex, searchRaw);
+    }
+    if (workshop.length > 0) {
+      html += this.renderCategorySection('workshop', 'hammer', 'var(--color-pink)', 'Workshop Tools', workshop, 'var(--on-pink)', searchRegex, searchRaw);
+    }
+    if (includeOther && other.length > 0) {
+      html += this.renderCategorySection('other', 'box', 'var(--color-orange)', 'Other', other, 'var(--on-orange)', searchRegex, searchRaw);
+    }
+    return html;
+  },
+
   render(games = null) {
     const gamesToRender = games || State.getFilteredGames();
     const grid = document.getElementById('games-grid');
     if (!grid) return;
-
 
     if (gamesToRender.length === 0) {
       grid.innerHTML = `
@@ -16,42 +60,17 @@ const GameGrid = {
           <p class="empty-state-subtitle">Try adjusting your filters</p>
         </div>
       `;
-      Utils.refreshIcons();
+      Utils.refreshIcons(grid);
       return;
     }
 
-    // Group by category
-    const tools = gamesToRender.filter(g => g.category === 'tool');
-    const printables = gamesToRender.filter(g => g.category === 'printable');
-    const gamesList = gamesToRender.filter(g => g.category === 'game');
-    const workshop = gamesToRender.filter(g => g.category === 'workshop');
-    const other = gamesToRender.filter(g => !['myspace', 'tool', 'printable', 'game', 'workshop'].includes(g.category));
-
-    let html = '';
-
-    if (printables.length > 0) {
-      html += this.renderCategorySection('printables', 'printer', 'var(--color-orange)', 'Printables', printables, 'var(--on-orange)');
-    }
-    if (tools.length > 0) {
-      html += this.renderCategorySection('tools', 'wrench', 'var(--color-blue)', 'Teaching Tools', tools, 'var(--on-blue)');
-    }
-    if (gamesList.length > 0) {
-      html += this.renderCategorySection('games', 'gamepad-2', 'var(--color-green)', 'Classroom Games', gamesList, 'var(--on-green)');
-    }
-    if (workshop.length > 0) {
-      html += this.renderCategorySection('workshop', 'hammer', 'var(--color-pink)', 'Workshop Tools', workshop, 'var(--on-pink)');
-    }
-    if (other.length > 0) {
-      html += this.renderCategorySection('other', 'box', 'var(--color-orange)', 'Other', other, 'var(--on-orange)');
-    }
-
-    grid.innerHTML = html;
+    grid.innerHTML = this.renderCategorizedSections(gamesToRender, { includeOther: true });
     ViewMode.apply();
     Utils.refreshIcons(grid);
     this.initCardEffects(grid);
   },
 
-  renderCategorySection(id, icon, color, title, games, fgColor = 'var(--on-blue)') {
+  renderCategorySection(id, icon, color, title, games, fgColor = 'var(--on-blue)', searchRegex = null, searchRaw = '') {
     return `
       <section class="category-section" id="category-${id}">
         <div class="section-header">
@@ -62,30 +81,25 @@ const GameGrid = {
           <span class="section-header-badge">${games.length}</span>
         </div>
         <div class="category-grid">
-          ${games.map(game => this.createCard(game)).join('')}
+          ${games.map(game => this.createCard(game, searchRegex, searchRaw)).join('')}
         </div>
       </section>
     `;
   },
 
-  escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  compileHighlightRegex(query) {
+    const trimmed = String(query ?? '').trim();
+    if (!trimmed) return null;
+    const pattern = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return pattern ? new RegExp(pattern, 'gi') : null;
   },
 
-  highlightMatch(text, query) {
+  highlightMatch(text, query, compiledRegex = null) {
     const raw = String(text ?? '');
-    const trimmed = String(query ?? '').trim();
-    if (!trimmed) return this.escapeHtml(raw);
+    const regex = compiledRegex || this.compileHighlightRegex(query);
+    if (!regex) return Utils.escapeHtml(raw);
 
-    const pattern = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    if (!pattern) return this.escapeHtml(raw);
-
-    const regex = new RegExp(pattern, 'gi');
+    regex.lastIndex = 0;
     let result = '';
     let lastIndex = 0;
     let match;
@@ -96,44 +110,37 @@ const GameGrid = {
         continue;
       }
       if (match.index > lastIndex) {
-        result += this.escapeHtml(raw.slice(lastIndex, match.index));
+        result += Utils.escapeHtml(raw.slice(lastIndex, match.index));
       }
-      result += `<mark class="bg-green/35 text-ink rounded px-1">${this.escapeHtml(match[0])}</mark>`;
+      result += `<mark class="bg-green/35 text-ink rounded px-1">${Utils.escapeHtml(match[0])}</mark>`;
       lastIndex = match.index + match[0].length;
     }
 
     if (lastIndex < raw.length) {
-      result += this.escapeHtml(raw.slice(lastIndex));
+      result += Utils.escapeHtml(raw.slice(lastIndex));
     }
     return result;
   },
 
-  createCard(game) {
+  createCard(game, compiledRegex = null, searchRaw = null) {
     const baseColor = game.color.replace('text-', '').split('-')[0];
-    const validInkSlots = new Set(['pink', 'orange', 'green', 'blue']);
-    const iconColorClass = validInkSlots.has(baseColor) ? `text-${baseColor}-ink` : game.color;
+    const iconColorClass = VALID_INK_SLOTS.has(baseColor) ? `text-${baseColor}-ink` : game.color;
     const bgClass = `bg-${baseColor}/10`;
     const btnClass = game.color.replace('text-', 'bg-');
-    const onBtnMap = {
-      pink: 'text-on-pink',
-      orange: 'text-on-orange',
-      green: 'text-on-green',
-      blue: 'text-on-blue'
-    };
-    const onBtnClass = onBtnMap[baseColor] || 'text-white';
+    const onBtnClass = ON_BTN_MAP[baseColor] || 'text-white';
     const difficultyBadge = game.difficulty
-      ? `<span class="text-[8px] font-bold px-2 py-0.5 rounded bg-surface-muted text-ink-muted border border-line-muted uppercase">${this.escapeHtml(game.difficulty)}</span>`
+      ? `<span class="text-[8px] font-bold px-2 py-0.5 rounded bg-surface-muted text-ink-muted border border-line-muted uppercase">${Utils.escapeHtml(game.difficulty)}</span>`
       : '';
 
     const isPinned = PinnedGames.isPinned(game.id);
     const pinIcon = isPinned ? 'pin-off' : 'pin';
     const pinTitle = isPinned ? 'Unpin from top' : 'Pin to top';
 
-    const safeTitle = this.escapeHtml(game.title);
-    const safeDesc = this.escapeHtml(game.description || '');
-    const searchLower = State.filters.searchTerm.trim();
-    const displayTitle = searchLower ? this.highlightMatch(game.title, searchLower) : safeTitle;
-    const displayDesc = searchLower ? this.highlightMatch(game.description || '', searchLower) : safeDesc;
+    const safeTitle = Utils.escapeHtml(game.title);
+    const safeDesc = Utils.escapeHtml(game.description || '');
+    const term = searchRaw !== null ? searchRaw : State.filters.searchTerm.trim();
+    const displayTitle = term ? this.highlightMatch(game.title, term, compiledRegex) : safeTitle;
+    const displayDesc = term ? this.highlightMatch(game.description || '', term, compiledRegex) : safeDesc;
 
     const tiltHash = Array.from(String(game.id || '')).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
     const tiltClass = tiltHash % 2 === 0 ? 'rotate-2' : '-rotate-2';
@@ -173,7 +180,7 @@ const GameGrid = {
               ${badgesHtml}
             </div>
             <div class="flex flex-col gap-1 items-end">
-              <span class="sticker ${btnClass} ${onBtnClass} text-[10px] font-bold px-2 py-1 rounded-md transform ${tiltClass}">${this.escapeHtml(game.category).toUpperCase()}</span>
+              <span class="sticker ${btnClass} ${onBtnClass} text-[10px] font-bold px-2 py-1 rounded-md transform ${tiltClass}">${Utils.escapeHtml(game.category).toUpperCase()}</span>
               ${difficultyBadge}
             </div>
           </div>
@@ -193,23 +200,37 @@ const GameGrid = {
         : "<ul class='list-disc pl-5 space-y-2'><li>Follow the on-screen prompts to start.</li><li>Customize words in setup if available.</li></ul>";
     }
     if (typeof game.guide === 'object' && Array.isArray(game.guide.steps)) {
-      const shortIntro = game.guide.short ? `<p class="mb-3 font-bold text-ink">${this.escapeHtml(game.guide.short)}</p>` : '';
-      return `${shortIntro}<ul class='list-disc pl-5 space-y-2'>${game.guide.steps.map(s => `<li>${this.escapeHtml(s)}</li>`).join('')}</ul>`;
+      const shortIntro = game.guide.short ? `<p class="mb-3 font-bold text-ink">${Utils.escapeHtml(game.guide.short)}</p>` : '';
+      return `${shortIntro}<ul class='list-disc pl-5 space-y-2'>${game.guide.steps.map(s => `<li>${Utils.escapeHtml(s)}</li>`).join('')}</ul>`;
     }
-    return `<p>${this.escapeHtml(game.guide)}</p>`;
+    return `<p>${Utils.escapeHtml(game.guide)}</p>`;
   },
 
+  _mqReduceMotion: null,
+  _mqHoverNone: null,
+  _mqPointerCoarse: null,
+
   shouldDisableTilt() {
-    return Boolean(window.HubSettings?.get('reduceMotion')) ||
-           window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-           window.matchMedia('(hover: none)').matches ||
-           window.matchMedia('(pointer: coarse)').matches;
+    if (window.HubSettings?.get('reduceMotion')) return true;
+    if (!this._mqReduceMotion && window.matchMedia) {
+      this._mqReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      this._mqHoverNone = window.matchMedia('(hover: none)');
+      this._mqPointerCoarse = window.matchMedia('(pointer: coarse)');
+    }
+    return Boolean(
+      this._mqReduceMotion?.matches ||
+      this._mqHoverNone?.matches ||
+      this._mqPointerCoarse?.matches
+    );
   },
 
   initCardEffects(container) {
     if (!container || container.dataset.tiltBound === 'true') return;
     container.dataset.tiltBound = 'true';
     let lastTouchTime = 0;
+    let pendingRaf = 0;
+    let pendingEvent = null;
+    let pendingCard = null;
 
     container.addEventListener('touchstart', (e) => {
       lastTouchTime = Date.now();
@@ -217,15 +238,29 @@ const GameGrid = {
       if (card) card.style.transform = '';
     }, { passive: true });
 
-    // Delegated event handling on the grid container
+    // Delegated event handling on the grid container (rAF-throttled)
     container.addEventListener('mousemove', (e) => {
       if (this.shouldDisableTilt() || (Date.now() - lastTouchTime < 800)) return;
       const card = e.target.closest('.hub-card');
-      if (card) this.tiltCard(e, card);
-    });
+      if (!card) return;
+      pendingEvent = { clientX: e.clientX, clientY: e.clientY };
+      pendingCard = card;
+      if (!pendingRaf) {
+        pendingRaf = requestAnimationFrame(() => {
+          pendingRaf = 0;
+          if (pendingCard && pendingEvent) {
+            this.tiltCard(pendingEvent, pendingCard);
+          }
+        });
+      }
+    }, { passive: true });
+
     container.addEventListener('mouseleave', (e) => {
       const card = e.target.closest('.hub-card');
-      if (card) card.style.transform = '';
+      if (card) {
+        if (pendingCard === card) pendingCard = null;
+        card.style.transform = '';
+      }
     }, true); // use capture to catch leave from children
   },
 
@@ -293,6 +328,7 @@ const ViewMode = {
 const ViewManager = {
   currentView: 'landing', // 'landing', 'myspace', 'library-all', 'library-tool', 'library-printable', 'library-game', 'library-workshop'
   renderedViews: new Set(['landing', 'myspace']),
+  _dirtyViews: new Set(),
 
   init(activity = null) {
     const defaultHome = window.HubSettings?.get('defaultHome') || 'auto';
@@ -386,7 +422,7 @@ const ViewManager = {
     Storage.set(CONFIG.storageKeys.homeView, viewId);
     
     if (!silent) AudioEngine.click();
-    Utils.refreshIcons();
+    Utils.refreshIcons(target || undefined);
 
     // Scroll to top if switching views
     if (prevView !== viewId) {
@@ -399,8 +435,14 @@ const ViewManager = {
   },
 
   ensureRendered(viewId) {
-    if (this.renderedViews.has(viewId)) return;
-    
+    if (this.renderedViews.has(viewId)) {
+      if (this._dirtyViews.has(viewId) && viewId.startsWith('library-')) {
+        this._dirtyViews.delete(viewId);
+        this.renderGrid(viewId, viewId.replace('library-', ''));
+      }
+      return;
+    }
+
     const container = document.getElementById(`${viewId}-view`);
     if (!container) return;
 
@@ -409,8 +451,9 @@ const ViewManager = {
       this.renderLibraryTemplate(container, viewId, category);
       // Initial render of games for this category
       this.renderGrid(viewId, category);
+      this._dirtyViews.delete(viewId);
     }
-    
+
     this.renderedViews.add(viewId);
   },
 
@@ -622,65 +665,80 @@ const ViewManager = {
     const grid = document.getElementById(`grid-${viewId}`);
     if (!grid) return;
 
-    const searchTerm = State.filters.searchTerm.trim().toLowerCase();
+    const searchRaw = State.filters.searchTerm.trim();
+    const searchTerm = searchRaw.toLowerCase();
     const quickFilter = State.filters.quickFilter || 'all';
     const difficultyFilter = State.filters.difficulty || 'all';
     const sortMode = State.filters.sort || 'az';
-    const escapeHtml = GameGrid.escapeHtml;
+    const isPro = State.isPro();
+    const isAdmin = State.isAdmin();
+    const isAllCategory = category === 'all';
 
-    let games = State.games.filter(g => {
-      if (g.active === false) return false;
-      if (g.pro && !State.isPro()) return false;
-      if (g.adminOnly && !State.isAdmin()) return false;
-      return true;
-    });
+    let totalCategoryCount = 0;
+    const games = [];
 
-    if (category !== 'all') {
-      games = games.filter(g => g.category === category);
-    } else {
-      games = games.filter(g => ['tool', 'printable', 'game', 'workshop'].includes(g.category));
-    }
+    for (const g of State.games) {
+      if (g.active === false) continue;
+      if (g.pro && !isPro) continue;
+      if (g.adminOnly && !isAdmin) continue;
 
-    const totalCategoryCount = games.length;
+      const inCategory = isAllCategory
+        ? (g.category === 'tool' || g.category === 'printable' || g.category === 'game' || g.category === 'workshop')
+        : g.category === category;
+      if (!inCategory) continue;
 
-    if (quickFilter === 'pinned') {
-      games = games.filter(g => PinnedGames.isPinned(g.id));
-    } else if (quickFilter === 'new') {
-      games = games.filter(g => Boolean(g.new));
-    }
+      totalCategoryCount++;
 
-    if (difficultyFilter !== 'all') {
-      games = games.filter(g => g.difficulty === difficultyFilter);
-    }
+      if (quickFilter === 'pinned' && !PinnedGames.isPinned(g.id)) continue;
+      if (quickFilter === 'new' && !g.new) continue;
+      if (difficultyFilter !== 'all' && g.difficulty !== difficultyFilter) continue;
 
-    if (searchTerm) {
-      games = games.filter(g =>
-        g.title.toLowerCase().includes(searchTerm) ||
-        (g.description || '').toLowerCase().includes(searchTerm) ||
-        (searchTerm === 'new' && g.new) ||
-        g.tags?.some(t => t.toLowerCase().includes(searchTerm))
-      );
-    }
-
-    // Apply sort (search relevance first when searching)
-    const recentOrder = (typeof RecentGames !== 'undefined' && RecentGames.get) ? RecentGames.get() : [];
-    const getRecentTimestamp = (gameId) => {
-      const histTime = typeof HistoryManager !== 'undefined' && HistoryManager.historyMap?.get(gameId);
-      if (histTime) return new Date(histTime).getTime();
-      const idx = recentOrder.indexOf(gameId);
-      return idx !== -1 ? (1000000 - idx) : 0;
-    };
-
-    games = games.slice().sort((a, b) => {
       if (searchTerm) {
-        const scoreDiff = State._searchScore(b, searchTerm) - State._searchScore(a, searchTerm);
+        const matched = g.title.toLowerCase().includes(searchTerm) ||
+          (g.description || '').toLowerCase().includes(searchTerm) ||
+          (searchTerm === 'new' && g.new) ||
+          g.tags?.some(t => t.toLowerCase().includes(searchTerm));
+        if (!matched) continue;
+      }
+
+      games.push(g);
+    }
+
+    // Precompute sort keys once before sorting
+    let recentRankMap = null;
+    if (sortMode === 'recent') {
+      recentRankMap = new Map();
+      const recentOrder = (typeof RecentGames !== 'undefined' && RecentGames.get) ? RecentGames.get() : [];
+      recentOrder.forEach((id, idx) => recentRankMap.set(id, 1000000 - idx));
+      const historyMap = typeof HistoryManager !== 'undefined' ? HistoryManager.historyMap : null;
+      for (const g of games) {
+        const histTime = historyMap?.get(g.id);
+        if (histTime) {
+          recentRankMap.set(g.id, Date.parse(histTime) || 0);
+        } else if (!recentRankMap.has(g.id)) {
+          recentRankMap.set(g.id, 0);
+        }
+      }
+    }
+
+    let scoreMap = null;
+    if (searchTerm) {
+      scoreMap = new Map();
+      for (const g of games) {
+        scoreMap.set(g.id, State._searchScore(g, searchTerm));
+      }
+    }
+
+    games.sort((a, b) => {
+      if (scoreMap) {
+        const scoreDiff = scoreMap.get(b.id) - scoreMap.get(a.id);
         if (scoreDiff !== 0) return scoreDiff;
       }
       if (sortMode === 'za') {
         return b.title.localeCompare(a.title);
       }
-      if (sortMode === 'recent') {
-        const diff = getRecentTimestamp(b.id) - getRecentTimestamp(a.id);
+      if (recentRankMap) {
+        const diff = recentRankMap.get(b.id) - recentRankMap.get(a.id);
         if (diff !== 0) return diff;
       }
       if (sortMode === 'pinned') {
@@ -709,7 +767,7 @@ const ViewManager = {
           'under-construction': 'Under Construction'
         };
         const scopeLabel = categoryNames[category] || category;
-        const safeTerm = escapeHtml(searchTerm);
+        const safeTerm = Utils.escapeHtml(searchTerm);
         const searchAllBtn = category !== 'all'
           ? `<button data-action="filterGames" data-param="all" class="px-3 py-1.5 rounded-lg hub-cta-btn text-xs font-bold border-2 border-line hover:brightness-110 transition-all">Search All Activities</button>`
           : '';
@@ -738,7 +796,7 @@ const ViewManager = {
 
     if (games.length === 0) {
       if (searchTerm) {
-        const safeTerm = escapeHtml(searchTerm);
+        const safeTerm = Utils.escapeHtml(searchTerm);
         const searchAllCta = category !== 'all'
           ? `<button data-action="filterGames" data-param="all" class="btn-chunky hub-cta-btn px-5 py-2.5 rounded-xl text-sm font-heading font-bold uppercase tracking-wider flex items-center gap-2"><i data-lucide="grid-2x2" class="w-4 h-4"></i> Search All Activities</button>`
           : '';
@@ -788,19 +846,10 @@ const ViewManager = {
       }
     } else {
       if (category === 'all' && sortMode !== 'recent' && sortMode !== 'pinned') {
-        const tools = games.filter(g => g.category === 'tool');
-        const printables = games.filter(g => g.category === 'printable');
-        const gamesList = games.filter(g => g.category === 'game');
-        const workshop = games.filter(g => g.category === 'workshop');
-
-        let html = '';
-        if (printables.length > 0) html += GameGrid.renderCategorySection('printables', 'printer', 'var(--color-orange)', 'Printables', printables, 'var(--on-orange)');
-        if (tools.length > 0) html += GameGrid.renderCategorySection('tools', 'wrench', 'var(--color-blue)', 'Teaching Tools', tools, 'var(--on-blue)');
-        if (gamesList.length > 0) html += GameGrid.renderCategorySection('games', 'gamepad-2', 'var(--color-green)', 'Classroom Games', gamesList, 'var(--on-green)');
-        if (workshop.length > 0) html += GameGrid.renderCategorySection('workshop', 'hammer', 'var(--color-pink)', 'Workshop Tools', workshop, 'var(--on-pink)');
-        grid.innerHTML = html;
+        grid.innerHTML = GameGrid.renderCategorizedSections(games);
       } else {
-        grid.innerHTML = `<div class="category-grid">${games.map(game => GameGrid.createCard(game)).join('')}</div>`;
+        const searchRegex = searchRaw ? GameGrid.compileHighlightRegex(searchRaw) : null;
+        grid.innerHTML = `<div class="category-grid">${games.map(game => GameGrid.createCard(game, searchRegex, searchRaw)).join('')}</div>`;
       }
     }
 
@@ -810,8 +859,12 @@ const ViewManager = {
 
   renderAllGrids() {
     this.renderedViews.forEach(viewId => {
-      if (viewId.startsWith('library-')) {
+      if (!viewId.startsWith('library-')) return;
+      if (viewId === this.currentView) {
+        this._dirtyViews.delete(viewId);
         this.renderGrid(viewId, viewId.replace('library-', ''));
+      } else {
+        this._dirtyViews.add(viewId);
       }
     });
   },
