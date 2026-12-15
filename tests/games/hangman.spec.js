@@ -21,6 +21,7 @@ test.describe('Hangman (hangman)', () => {
     await expect(page.locator('html')).not.toHaveClass(/dark/);
 
     await page.fill('#word-list-input', 'CAT, DOG');
+    await page.click('#qc-btn-custom');
     await page.locator('#sets-library-slot [data-kk-bar="save"], #sets-library-slot [data-kk-inline-action="save"]').first().click();
     await page.fill('#hangman-save-modal [data-role="name-input"]', 'Animals Set');
     await page.click('#hangman-save-modal [data-role="save-confirm"]');

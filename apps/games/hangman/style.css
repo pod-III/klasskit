@@ -1,0 +1,276 @@
+/* ============================================
+   HANGMAN — STYLES
+   Token-aligned with KlassKit Hub (10 Themes + Dark Mode)
+   ============================================ */
+
+html,
+body {
+  min-height: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Subtle grid backdrop */
+.stage-grid-bg {
+  background-color: var(--bg-canvas);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--text-primary) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--text-primary) 7%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Glassmorphic Topbar */
+.glass-topbar {
+  background: var(--bg-secondary);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 3px solid var(--border-primary);
+}
+
+/* Soft Brutalism Surfaces */
+.panel-chunky {
+  background: rgb(var(--surface-card-rgb));
+  border: 3px solid var(--border-primary);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-hard-md, 5px 5px 0px var(--shadow-color));
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.btn-chunky {
+  border: 2.5px solid var(--border-primary);
+  box-shadow: 0 3px 0 var(--shadow-color);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease, background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.btn-chunky:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.btn-chunky:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--shadow-color);
+}
+
+.btn-chunky:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+/* Lined Paper for Word Input */
+.lined-paper {
+  background-color: rgb(var(--surface-card-rgb));
+  background-image: linear-gradient(color-mix(in srgb, var(--border-primary) 14%, transparent) 1px, transparent 1px);
+  background-size: 100% 2rem;
+  line-height: 2rem;
+  background-attachment: local;
+  color: rgb(var(--text-primary-rgb));
+}
+
+/* Quick / Custom Mode Pill */
+.qc-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem;
+  border-radius: 9999px;
+  background: rgb(var(--bg-tertiary-rgb));
+  border: 2.5px solid var(--border-primary);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+.qc-pill-btn {
+  padding: 0.3rem 0.9rem;
+  border-radius: 9999px;
+  font-family: "Fredoka", sans-serif;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgb(var(--text-secondary-rgb));
+  transition: all 0.15s ease;
+}
+
+.qc-pill-btn.is-active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  box-shadow: 0 2px 0 var(--shadow-color);
+}
+
+/* Segmented Option Buttons */
+.seg-group {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.85rem;
+  background: rgb(var(--bg-tertiary-rgb));
+  border: 2px solid var(--border-secondary);
+}
+
+.seg-btn {
+  flex: 1;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.6rem;
+  font-family: "Fredoka", sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: rgb(var(--text-secondary-rgb));
+  border: 2px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.seg-btn:hover:not(.is-active) {
+  background: rgb(var(--surface-card-rgb) / 0.6);
+  color: rgb(var(--text-primary-rgb));
+}
+
+.seg-btn.is-active {
+  background: rgb(var(--surface-card-rgb));
+  color: rgb(var(--text-primary-rgb));
+  border-color: var(--border-primary);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+/* Word Tiles */
+.letter-tile {
+  min-width: 2.5rem;
+  height: 3.1rem;
+  padding: 0 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Fredoka", sans-serif;
+  font-weight: 700;
+  font-size: 1.75rem;
+  border-radius: 0.75rem;
+  border: 2.5px solid var(--border-primary);
+  border-bottom-width: 6px;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, color 0.2s ease;
+}
+
+@media (min-width: 768px) {
+  .letter-tile {
+    min-width: 3.25rem;
+    height: 3.9rem;
+    font-size: 2.25rem;
+  }
+}
+
+.letter-tile.is-revealed {
+  background: rgb(var(--surface-card-rgb));
+  color: rgb(var(--text-primary-rgb));
+  box-shadow: 2px 2px 0 var(--shadow-color);
+  animation: tilePop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.letter-tile.is-hidden {
+  background: rgb(var(--bg-tertiary-rgb));
+  color: transparent;
+  border-color: var(--border-secondary);
+}
+
+.letter-tile.is-missed-reveal {
+  background: rgb(var(--color-pink-rgb) / 0.15);
+  color: var(--pink-ink);
+  border-color: var(--color-pink);
+}
+
+@keyframes tilePop {
+  0% { transform: scale(0.85) translateY(4px); }
+  60% { transform: scale(1.08) translateY(-2px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+/* Keyboard Keys */
+.kb-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+@media (min-width: 640px) {
+  .kb-grid {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .kb-grid {
+    grid-template-columns: repeat(13, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+}
+
+.kb-key {
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  font-family: "Fredoka", sans-serif;
+  font-weight: 700;
+  font-size: 1.1rem;
+  background: rgb(var(--surface-card-rgb));
+  color: rgb(var(--text-primary-rgb));
+}
+
+.kb-key:hover:not(:disabled) {
+  background: var(--color-blue);
+  color: var(--on-blue);
+}
+
+.kb-key.is-correct {
+  background: var(--color-green);
+  color: var(--on-green);
+  border-color: var(--border-primary);
+  opacity: 1;
+  box-shadow: none;
+  transform: translateY(2px);
+}
+
+.kb-key.is-wrong {
+  background: rgb(var(--bg-tertiary-rgb));
+  color: rgb(var(--text-tertiary-rgb));
+  border-color: var(--border-secondary);
+  opacity: 0.55;
+  box-shadow: none;
+  transform: translateY(2px);
+}
+
+/* Gallows SVG */
+.gallows-stroke {
+  stroke: var(--border-primary);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.gallows-part {
+  stroke: var(--pink-ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.gallows-part.is-hidden {
+  opacity: 0;
+}
+
+/* Animations */
+@keyframes shakeCard {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px) rotate(-1deg); }
+  40% { transform: translateX(6px) rotate(1deg); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.animate-shake {
+  animation: shakeCard 0.35s ease;
+}
+
+/* Student View Mode */
+html.player-mode .host-only {
+  display: none !important;
+}
