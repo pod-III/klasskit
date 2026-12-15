@@ -18,7 +18,7 @@ KlassKit is a curated, **no-build ecosystem of 94 active interactive tools, prin
 - [🛡️ Operating Modes: Sandbox vs. Cloud & Storage Isolation](#️-operating-modes-sandbox-vs-cloud--storage-isolation)
 - [🎨 Design System: Soft Brutalism & 10-Theme Engine](#-design-system-soft-brutalism--10-theme-engine)
 - [🏗️ System Architecture & Core Subsystems](#️-system-architecture--core-subsystems)
-- [🧩 The KlassKit Library (94 Active Modules)](#-the-klasskit-library)
+- [🧩 The KlassKit Library (95 Active Modules)](#-the-klasskit-library)
 - [🛡️ Admin Panel](#️-admin-panel)
 - [📁 Repository Structure](#-repository-structure)
 - [🤖 Developer Reference](./docs/DEVELOPMENT.md)
@@ -200,7 +200,7 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **94 active modules** into five core zones, plus **3 Work in Progress** modules:
+The catalog in `games.json` organizes **95 active modules** into five core zones, plus **4 Work in Progress** modules:
 
 <!-- BEGIN GENERATED LIBRARY: npm run docs:build -->
 
@@ -332,12 +332,13 @@ The catalog in `games.json` organizes **94 active modules** into five core zones
 | **My Space** `PRO` | `myspace-home` · [`apps/my-space/`](./apps/my-space/index.html) | Your Teacher Dashboard |
 | **My Task** `PRO` | `tasks` · [`apps/my-space/tasks/`](./apps/my-space/tasks/index.html) | Classroom Task List |
 
-### 🚧 Work in Progress (3)
+### 🚧 Work in Progress (4)
 
 *No active WIP prototypes at this time.*
 
 | Module | ID & Path | Description |
 | :--- | :--- | :--- |
+| **Town Map & Direction Maker** | `town-map-maker` · [`apps/wip/town-map-maker/`](./apps/wip/town-map-maker/index.html) | ESL Town Map, Step-by-Step Directions & Info-Gap Studio |
 | **Lesson Planner** `PRO` | `lesson-planner` · [`apps/wip/lesson-planner/`](./apps/wip/lesson-planner/index.html) | Pro ESL Course Binder, Live Teach Pacer & Pedagogy Coach |
 | **Observation Form** `PRO` | `obs` · [`apps/wip/obs/`](./apps/wip/obs/index.html) | Classroom Observation Form |
 | **CSV Studio** | `csv-studio` · [`apps/wip/csv-studio/`](./apps/wip/csv-studio/index.html) | Read, Edit, Clean & Print Lesson Plans or Word Lists |
@@ -393,7 +394,7 @@ klasskit/
 │   ├── analytics.js              # Cookieless Cloudflare Web Analytics loader
 │   └── hub/                      # Hub modules (core, ui, views, workspace, timer, app)
 │
-├── apps/                         # Self-contained activity modules (94 active)
+├── apps/                         # Self-contained activity modules (95 active)
 │   ├── printables/               # A4 printable generators & word puzzle makers (24)
 │   ├── tools/                    # Live teaching tools & classroom utilities (24)
 │   ├── games/                    # Interactive classroom games (34)

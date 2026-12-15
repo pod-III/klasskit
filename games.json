@@ -2,7 +2,7 @@
   "version": "1.9.27",
   "lastUpdated": "2026-12-15",
   "metadata": {
-    "totalGames": 94,
+    "totalGames": 91,
     "categories": [
       "printable",
       "tool",
@@ -2684,6 +2684,37 @@
         ]
       },
       "iconImage": "./media/app-icons/media-deck.webp"
+    },
+    {
+      "id": "town-map-maker",
+      "title": "Town Map & Direction Maker",
+      "category": "under-construction",
+      "path": "./apps/wip/town-map-maker/index.html",
+      "icon": "map-pinned",
+      "color": "text-orange",
+      "description": "ESL Town Map, Step-by-Step Directions & Info-Gap Studio",
+      "tags": [
+        "directions",
+        "speaking",
+        "vocabulary",
+        "pairwork",
+        "printable",
+        "tool"
+      ],
+      "difficulty": "easy",
+      "ageRange": "7-14",
+      "featured": false,
+      "active": true,
+      "pro": false,
+      "new": true,
+      "guide": {
+        "short": "Auto-generate interactive town maps with step-by-step ESL directions, a Listen & Find classroom quiz, an Asymmetric Pair Information-Gap mode, and A4 printable worksheets.",
+        "steps": [
+          "In Quick mode, pick a Town Size (Starter, Standard, or Challenge), click any building to generate step-by-step directions from YOU ARE HERE, or click a blue intersection dot to move the start pin.",
+          "Switch to Custom mode to unlock the Listen & Find quiz, Asymmetric Info-Gap (Student A & Student B mystery maps), and the Customize modal for editing landmarks and street names.",
+          "Click Print to export A4 landscape worksheets for either whole-class direction practice or paired Student A / Student B info-gap sheets."
+        ]
+      }
     }
   ]
 }
