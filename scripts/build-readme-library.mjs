@@ -53,7 +53,8 @@ const CATEGORIES = [
     key: 'under-construction',
     heading: '🚧 Work in Progress',
     label: 'Module',
-    intro: '*No active WIP prototypes at this time.*'
+    intro: '*Prototypes under active development — usable in class, but still changing.*',
+    emptyIntro: '*No active WIP prototypes at this time.*'
   }
 ];
 
@@ -129,7 +130,9 @@ for (const category of CATEGORIES) {
     });
 
   const suffix = category.suffix || '';
-  chunks.push('', `### ${category.heading} (${entries.length}${suffix})`, '', category.intro);
+  const intro = entries.length ? category.intro : (category.emptyIntro || category.intro);
+  chunks.push('', `### ${category.heading} (${entries.length}${suffix})`);
+  if (intro) chunks.push('', intro);
 
   if (entries.length) {
     chunks.push(
@@ -159,7 +162,7 @@ if (blockStart !== -1 && blockEnd !== -1) {
   readme = readme.slice(0, legendStart) + block + '\n\n' + readme.slice(nextHeading);
 }
 
-const activeCount = games.filter((entry) => entry.active).length;
+const activeCount = games.filter((entry) => entry.active && entry.category !== 'under-construction').length;
 const wipCount = games.filter((entry) => entry.category === 'under-construction').length;
 
 readme = readme

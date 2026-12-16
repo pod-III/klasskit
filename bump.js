@@ -117,7 +117,7 @@ function updateGamesJson(newVersion, today, dryRun) {
             if (item && item.category in counts) {
                 counts[item.category] += 1;
             }
-            if (item && item.active) {
+            if (item && item.active && item.category !== 'under-construction') {
                 activeCount += 1;
             }
         }

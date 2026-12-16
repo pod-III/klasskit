@@ -1,12 +1,12 @@
 # 🍎 KlassKit: The Ultimate Classroom Command Center
 
 ![Version](https://img.shields.io/badge/version-1.9.27-blue?style=for-the-badge)
-![Activities](https://img.shields.io/badge/activities-94%20Active-green?style=for-the-badge)
+![Activities](https://img.shields.io/badge/activities-92%20Active-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-Active%20Development-orange?style=for-the-badge)
 ![Aesthetic](https://img.shields.io/badge/aesthetic-Soft%20Brutalism-pink?style=for-the-badge)
 ![Themes](https://img.shields.io/badge/themes-10%20Palettes%20%2B%20Dark%20Mode-purple?style=for-the-badge)
 
-KlassKit is a curated, **no-build ecosystem of 94 active interactive tools, printables, and classroom games** (plus 3 modules in active development) built for ELT (English Language Teaching) and modern classrooms. Tailored for students aged 3–18, it turns any browser into a fast, zero-installation teaching workspace optimized for classroom projectors and 1366×768 Chromebooks.
+KlassKit is a curated, **no-build ecosystem of 92 active interactive tools, printables, and classroom games** (plus 6 modules in active development) built for ELT (English Language Teaching) and modern classrooms. Tailored for students aged 3–18, it turns any browser into a fast, zero-installation teaching workspace optimized for classroom projectors and 1366×768 Chromebooks.
 
 > **Live Site:** [klasskit.fun](https://klasskit.fun) · **Catalog Registry:** [`games.json`](./games.json) · **Pattern Docs:** [`ref/`](./ref)
 
@@ -18,7 +18,7 @@ KlassKit is a curated, **no-build ecosystem of 94 active interactive tools, prin
 - [🛡️ Operating Modes: Sandbox vs. Cloud & Storage Isolation](#️-operating-modes-sandbox-vs-cloud--storage-isolation)
 - [🎨 Design System: Soft Brutalism & 10-Theme Engine](#-design-system-soft-brutalism--10-theme-engine)
 - [🏗️ System Architecture & Core Subsystems](#️-system-architecture--core-subsystems)
-- [🧩 The KlassKit Library (96 Active Modules)](#-the-klasskit-library)
+- [🧩 The KlassKit Library (92 Active Modules)](#-the-klasskit-library)
 - [🛡️ Admin Panel](#️-admin-panel)
 - [📁 Repository Structure](#-repository-structure)
 - [🤖 Developer Reference](./docs/DEVELOPMENT.md)
@@ -200,7 +200,7 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **96 active modules** into five core zones, plus **4 Work in Progress** modules:
+The catalog in `games.json` organizes **92 active modules** into five core zones, plus **6 Work in Progress** modules:
 
 <!-- BEGIN GENERATED LIBRARY: npm run docs:build -->
 
@@ -333,9 +333,9 @@ The catalog in `games.json` organizes **96 active modules** into five core zones
 | **My Space** `PRO` | `myspace-home` · [`apps/my-space/`](./apps/my-space/index.html) | Your Teacher Dashboard |
 | **My Task** `PRO` | `tasks` · [`apps/my-space/tasks/`](./apps/my-space/tasks/index.html) | Classroom Task List |
 
-### 🚧 Work in Progress (4)
+### 🚧 Work in Progress (6)
 
-*No active WIP prototypes at this time.*
+*Prototypes under active development — usable in class, but still changing.*
 
 | Module | ID & Path | Description |
 | :--- | :--- | :--- |
@@ -343,6 +343,8 @@ The catalog in `games.json` organizes **96 active modules** into five core zones
 | **Lesson Planner** `PRO` | `lesson-planner` · [`apps/wip/lesson-planner/`](./apps/wip/lesson-planner/index.html) | Pro ESL Course Binder, Live Teach Pacer & Pedagogy Coach |
 | **Observation Form** `PRO` | `obs` · [`apps/wip/obs/`](./apps/wip/obs/index.html) | Classroom Observation Form |
 | **CSV Studio** | `csv-studio` · [`apps/wip/csv-studio/`](./apps/wip/csv-studio/index.html) | Read, Edit, Clean & Print Lesson Plans or Word Lists |
+| **3D Mini-Town Navigator** | `3d-mini-town-navigator` · [`apps/wip/3d-mini-town-navigator/`](./apps/wip/3d-mini-town-navigator/index.html) | Drive a 3D town and practise directions, landmarks and prepositions |
+| **3D Preposition House** | `3d-preposition-house` · [`apps/wip/3d-preposition-house/`](./apps/wip/3d-preposition-house/index.html) | Explore a two-storey 3D house and practise prepositions of place |
 
 <!-- END GENERATED LIBRARY -->
 
@@ -377,7 +379,7 @@ klasskit/
 ├── hub.html                      # Main activity hub & multi-tab workspace shell
 ├── login.html                    # Email/password auth gateway & reset flow
 ├── 404.html                      # Custom fallback page (with SW 404 detection marker)
-├── games.json                    # Central catalog registry (94 entries, 94 active)
+├── games.json                    # Central catalog registry (98 entries, 92 active)
 ├── manifest.json                 # PWA manifest
 ├── sw.js                         # Service Worker (Network-First nav, SWR assets, bypass API)
 ├── supabase.js                   # Auth, guards, Sandbox Vault, IDB isolation, sync & media APIs
@@ -395,7 +397,7 @@ klasskit/
 │   ├── analytics.js              # Cookieless Cloudflare Web Analytics loader
 │   └── hub/                      # Hub modules (core, ui, views, workspace, timer, app)
 │
-├── apps/                         # Self-contained activity modules (96 active)
+├── apps/                         # Self-contained activity modules (92 active)
 │   ├── printables/               # A4 printable generators & word puzzle makers (24)
 │   ├── tools/                    # Live teaching tools & classroom utilities (24)
 │   ├── games/                    # Interactive classroom games (34)
