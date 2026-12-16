@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en" class="kk-app">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Preposition House | KlassKit</title>
+  <meta name="description" content="Explore a cutaway two-storey 3D house with 12 movable items and practise prepositions of place in four classroom modes." />
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+  <!-- Pre-paint dark mode, 10-theme palette, and Hub iframe sync -->
+  <script src="../../../js/theme-init.js"></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Precompiled Tailwind & Shared Styles -->
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+  <link rel="stylesheet" href="../../../css/base.css" />
+  <link rel="stylesheet" href="../../../css/components.css" />
+  <link rel="stylesheet" href="./style.css" />
+
+  <!-- Three.js pinned import map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/js/vendor/three/three.module.min.js",
+        "three/addons/": "/js/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+
+  <!-- Auth, Icons & Analytics -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script type="module" src="./script.js"></script>
+  <script defer src="/js/analytics.js"></script>
+</head>
+<body class="min-h-screen flex flex-col bg-canvas text-ink">
+<!-- ==================== TOP HEADER (PROJECTOR COMPACT) ==================== -->
+  <header class="w-full px-3 py-2 flex flex-wrap items-center justify-between gap-2 border-b-[3px]" style="border-color: var(--line); background: var(--card);">
+    <!-- Brand -->
+    <div class="flex items-center gap-2">
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center border-[2.5px]" style="background: var(--pink); color: var(--on-pink); border-color: var(--line); box-shadow: 2px 2px 0 var(--line);">
+        <i data-lucide="home" class="w-5 h-5"></i>
+      </div>
+      <div class="leading-tight">
+        <div class="flex items-center gap-1.5">
+          <h1 class="text-base sm:text-lg font-bold uppercase tracking-wide">3D Preposition House</h1>
+          <span class="hidden xl:inline-block text-[10px] font-mono-kk font-bold px-1.5 py-0.5 rounded-md border-2" style="background: var(--orange); color: var(--on-orange); border-color: var(--line);">2-STORY</span>
+        </div>
+        <p class="text-[11px] font-semibold hidden md:block" style="color: var(--ink-muted);">Prepositions of Place &amp; House Navigation</p>
+      </div>
+    </div>
+
+    <!-- 4 Classroom Mode Tabs -->
+    <div class="flex flex-wrap items-center gap-1 p-1 rounded-2xl border-[2.5px]" style="background: var(--surface-muted); border-color: var(--line);">
+      <button id="mode-explore" class="btn-chunky px-2.5 py-1 text-xs flex items-center gap-1 btn-active-blue">
+        <i data-lucide="compass" class="w-3.5 h-3.5"></i> Explore
+      </button>
+      <button id="mode-place" class="btn-chunky px-2.5 py-1 text-xs flex items-center gap-1" style="background: var(--card); color: var(--ink);">
+        <i data-lucide="target" class="w-3.5 h-3.5"></i> Place It!
+      </button>
+      <button id="mode-quiz" class="btn-chunky px-2.5 py-1 text-xs flex items-center gap-1" style="background: var(--card); color: var(--ink);">
+        <i data-lucide="help-circle" class="w-3.5 h-3.5"></i> Quiz
+      </button>
+      <button id="mode-navigate" class="btn-chunky px-2.5 py-1 text-xs flex items-center gap-1" style="background: var(--card); color: var(--ink);">
+        <i data-lucide="footprints" class="w-3.5 h-3.5"></i> Navigate &amp; Find
+      </button>
+    </div>
+
+    <!-- Utilities: Quick/Custom Workspace, SFX, Setup -->
+    <div class="flex items-center gap-1.5">
+      <div class="kk-pill px-1 py-1 flex items-center gap-1" role="group" aria-label="Workspace mode">
+        <button type="button" id="btn-quick-mode" data-ui-mode="quick" class="mode-pill px-2.5 py-1 text-xs font-display font-bold rounded-lg">Quick</button>
+        <button type="button" id="btn-custom-mode" data-ui-mode="custom" class="mode-pill px-2.5 py-1 text-xs font-display font-bold rounded-lg">Custom</button>
+      </div>
+      <button id="btn-sfx" title="Toggle Sound Effects" class="btn-chunky p-1.5" style="background: var(--green); color: var(--on-green);">
+        <i data-lucide="volume-2" class="w-4 h-4"></i>
+      </button>
+      <button id="btn-setup" title="Teacher Setup" class="advanced-only btn-chunky px-2.5 py-1 text-xs flex items-center gap-1" style="background: var(--orange); color: var(--on-orange);">
+        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Setup</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 p-2.5 flex flex-col lg:flex-row gap-2.5 min-h-0" style="height: calc(100vh - 58px);">
+
+    <!-- 3D STAGE CONTAINER -->
+    <section class="flex-1 kk-card relative overflow-hidden min-h-[450px] lg:min-h-0 flex flex-col">
+      <!-- WebGL Mount -->
+      <div id="stage-3d" class="w-full h-full relative cursor-grab active:cursor-grabbing">
+        <div id="canvas-tooltip"></div>
+        <div id="room-labels-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+      </div>
+
+      <!-- TOP-LEFT OVERLAY: Camera Mode + Floor Filter + Room Shortcuts -->
+      <div class="absolute top-2.5 left-2.5 z-20 flex flex-col gap-1.5 max-w-[82%] pointer-events-none">
+        <!-- Row 1: View Mode & Floor Filter -->
+        <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+          <div class="flex items-center p-0.5 rounded-xl border-2" style="background: var(--glass); border-color: var(--line);">
+            <button id="cam-dollhouse" class="btn-chunky px-2 py-0.5 text-[11px] flex items-center gap-1 btn-active-pink" style="border-width: 2px; box-shadow: none;">
+              <i data-lucide="box" class="w-3 h-3"></i> Dollhouse
+            </button>
+            <button id="cam-walk" class="btn-chunky px-2 py-0.5 text-[11px] flex items-center gap-1" style="background: transparent; color: var(--ink); border: none; box-shadow: none;">
+              <i data-lucide="footprints" class="w-3 h-3"></i> Walk &amp; Follow
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1 p-0.5 rounded-xl border-2" style="background: var(--glass); border-color: var(--line);">
+            <button data-floor="all" class="floor-btn btn-chunky px-2 py-0.5 text-[11px] btn-active-blue" style="border-width: 2px; box-shadow: none;">All Floors</button>
+            <button data-floor="1" class="floor-btn btn-chunky px-2 py-0.5 text-[11px]" style="background: transparent; color: var(--ink); border: none; box-shadow: none;">1st Floor</button>
+            <button data-floor="2" class="floor-btn btn-chunky px-2 py-0.5 text-[11px]" style="background: transparent; color: var(--ink); border: none; box-shadow: none;">2nd Floor</button>
+          </div>
+        </div>
+
+        <!-- Row 2: Room Camera Shortcuts -->
+        <div class="advanced-only flex flex-wrap items-center gap-1 pointer-events-auto">
+          <button data-room="all" class="room-btn btn-chunky px-2 py-0.5 text-[11px] btn-active-orange">Whole House</button>
+          <button data-room="living" class="room-btn btn-chunky px-2 py-0.5 text-[11px]" style="background: var(--card); color: var(--ink);">Living (1F L)</button>
+          <button data-room="hallway" class="room-btn btn-chunky px-2 py-0.5 text-[11px]" style="background: var(--card); color: var(--ink);">Stairs (1F C)</button>
+          <button data-room="kitchen" class="room-btn btn-chunky px-2 py-0.5 text-[11px]" style="background: var(--card); color: var(--ink);">Kitchen (1F R)</button>
+          <button data-room="bathroom" class="room-btn btn-chunky px-2 py-0.5 text-[11px]" style="background: var(--card); color: var(--ink);">Bathroom (2F L)</button>
+          <button data-room="bedroom" class="room-btn btn-chunky px-2 py-0.5 text-[11px]" style="background: var(--card); color: var(--ink);">Bedroom (2F R)</button>
+        </div>
+      </div>
+
+      <!-- TOP-RIGHT QUICK VIEW BUTTONS -->
+      <div class="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
+        <button id="btn-fridge-toggle" title="Open / Close Fridge Door" class="btn-chunky px-2 py-1.5 text-xs flex items-center gap-1" style="background: var(--card); color: var(--ink);">
+          <i data-lucide="door-open" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Fridge</span>
+        </button>
+        <button id="btn-labels" title="Toggle Room Labels" class="btn-chunky p-1.5" style="background: var(--card); color: var(--ink);">
+          <i data-lucide="tag" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-reset-cam" title="Reset Camera" class="btn-chunky p-1.5" style="background: var(--card); color: var(--ink);">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- CONTEXTUAL HOUSE NAVIGATION HUD (Bottom-Left above Sentence Banner) -->
+      <div id="nav-hud" class="absolute bottom-16 left-2.5 z-20 kk-pill p-2.5 max-w-[300px] sm:max-w-[340px]" style="background: var(--glass); backdrop-filter: blur(8px);">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background: var(--green); border: 1.5px solid var(--line);"></span>
+            <span id="nav-location-badge" class="text-[11px] font-display font-bold uppercase">1st Floor · Hallway</span>
+          </div>
+          <span class="text-[10px] font-mono-kk font-bold" style="color: var(--ink-muted);">WASD / Arrows</span>
+        </div>
+        <p id="nav-phrase" class="text-xs font-bold mb-2 leading-snug" style="color: var(--ink);">
+          You are downstairs in the hallway.
+        </p>
+        <div id="nav-buttons" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- BOTTOM FLOATING PROJECTOR SENTENCE BANNER -->
+      <div class="absolute bottom-2.5 left-2.5 right-2.5 z-20 flex justify-center pointer-events-none">
+        <div id="sentence-banner" class="kk-pill px-3.5 py-2 flex items-center gap-2.5 max-w-3xl w-full justify-between pointer-events-auto" style="background: var(--glass); backdrop-filter: blur(8px);">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="banner-badge" class="text-[11px] font-display font-bold uppercase px-2 py-0.5 rounded-lg border-2 shrink-0" style="background: var(--blue); color: var(--on-blue); border-color: var(--line);">Sentence</span>
+            <p id="banner-text" class="text-xs sm:text-sm md:text-base font-extrabold truncate sm:whitespace-normal leading-snug">
+              Select an item, then click a glowing spot!
+            </p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-toggle-sentence" title="Hide/Reveal Sentence (High STT)" class="btn-chunky p-1.5" style="background: var(--surface-muted); color: var(--ink);">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-speak" title="Read Aloud (TTS)" class="btn-chunky p-1.5" style="background: var(--green); color: var(--on-green);">
+              <i data-lucide="megaphone" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== RIGHT CONTROL RAIL ==================== -->
+    <aside class="w-full lg:w-[335px] shrink-0 kk-card p-3 flex flex-col gap-2.5 overflow-y-auto kk-scroll">
+
+      <!-- MODE 1: EXPLORE & NAVIGATE -->
+      <div id="panel-explore" class="flex flex-col gap-2.5 h-full">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase flex items-center gap-1.5">
+            <i data-lucide="package" class="w-4 h-4"></i> 12 Movable Items
+          </h2>
+          <button id="btn-shuffle-items" title="Randomize All 12 Items" class="btn-chunky px-2 py-1 text-xs flex items-center gap-1" style="background: var(--orange); color: var(--on-orange);">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Shuffle
+          </button>
+        </div>
+
+        <p class="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl border-2" style="background: var(--surface-muted); border-color: var(--line-muted); color: var(--ink-muted);">
+          Pick an item &rarr; click any glowing ring to move it. Click the <b>Fridge Door</b> to open/close!
+        </p>
+
+        <div id="explore-item-list" class="grid grid-cols-2 gap-1.5 overflow-y-auto kk-scroll pr-0.5 max-h-[340px] lg:max-h-none lg:flex-1"></div>
+
+        <!-- Live Furniture / Item Inspector -->
+        <div class="p-2.5 rounded-2xl border-[2.5px] shrink-0" style="background: var(--surface-muted); border-color: var(--line);">
+          <div class="flex items-center justify-between mb-0.5">
+            <span class="text-[10px] font-mono-kk font-bold uppercase" style="color: var(--ink-muted);">Inspector</span>
+            <span id="inspector-room" class="text-[10px] font-display font-bold px-2 py-0.5 rounded-md border" style="background: var(--card); border-color: var(--line);">2-Story House</span>
+          </div>
+          <p id="inspector-title" class="font-display font-bold text-sm">Click any item or furniture!</p>
+          <p id="inspector-desc" class="text-[11px] mt-0.5 leading-snug" style="color: var(--ink-muted);">Explore both floors and practice prepositions + directions.</p>
+        </div>
+      </div>
+
+      <!-- MODE 2: PLACE IT! CHALLENGE -->
+      <div id="panel-place" class="hidden flex-col gap-2.5 h-full">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase flex items-center gap-1.5">
+            <i data-lucide="target" class="w-4 h-4"></i> Place It!
+          </h2>
+          <div class="flex items-center gap-1 font-mono-kk text-xs font-bold">
+            <span class="px-2 py-0.5 rounded-lg border-2" style="background: var(--green); color: var(--on-green); border-color: var(--line);">Score: <span id="place-score">0</span></span>
+            <span class="px-2 py-0.5 rounded-lg border-2" style="background: var(--orange); color: var(--on-orange); border-color: var(--line);">&#128293; <span id="place-streak">0</span></span>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl border-[2.5px] animate-pop" style="background: var(--surface-muted); border-color: var(--line);">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-mono-kk uppercase font-bold" style="color: var(--ink-muted);">Mission</span>
+            <button id="btn-place-listen-only" class="text-[10px] font-display font-bold px-2 py-0.5 rounded-lg border-2 cursor-pointer" style="background: var(--card); border-color: var(--line);">Hide Text</button>
+          </div>
+          <p id="place-prompt" class="font-display text-base font-bold leading-snug"></p>
+          <div class="flex gap-1.5 mt-2.5">
+            <button id="btn-place-speak" class="btn-chunky flex-1 py-1.5 text-xs flex items-center justify-center gap-1" style="background: var(--blue); color: var(--on-blue);">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Listen
+            </button>
+            <button id="btn-place-hint" class="btn-chunky flex-1 py-1.5 text-xs flex items-center justify-center gap-1" style="background: var(--orange); color: var(--on-orange);">
+              <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i> Room Hint
+            </button>
+          </div>
+        </div>
+
+        <p class="text-[11px] font-bold uppercase" style="color: var(--ink-muted);">Step 1: Pick the Item</p>
+        <div id="place-item-picker" class="grid grid-cols-2 gap-1.5 overflow-y-auto kk-scroll flex-1"></div>
+
+        <div id="place-feedback" class="hidden p-2.5 rounded-2xl border-[2.5px] text-xs font-bold animate-pop" style="border-color: var(--line);"></div>
+
+        <button id="btn-place-next" class="btn-chunky w-full py-2 text-sm flex items-center justify-center gap-1.5 shrink-0" style="background: var(--pink); color: var(--on-pink);">
+          Next Mission <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- MODE 3: FIND & SAY QUIZ -->
+      <div id="panel-quiz" class="hidden flex-col gap-2.5 h-full">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase flex items-center gap-1.5">
+            <i data-lucide="help-circle" class="w-4 h-4"></i> Find &amp; Say Quiz
+          </h2>
+          <div class="flex items-center gap-1 font-mono-kk text-xs font-bold">
+            <span class="px-2 py-0.5 rounded-lg border-2" style="background: var(--green); color: var(--on-green); border-color: var(--line);">Score: <span id="quiz-score">0</span></span>
+            <span class="px-2 py-0.5 rounded-lg border-2" style="background: var(--orange); color: var(--on-orange); border-color: var(--line);">&#128293; <span id="quiz-streak">0</span></span>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl border-[2.5px]" style="background: var(--surface-muted); border-color: var(--line);">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-mono-kk uppercase font-bold" style="color: var(--ink-muted);">Look at the 3D House!</span>
+            <span id="quiz-room-badge" class="text-[10px] font-display font-bold px-2 py-0.5 rounded-lg border" style="background: var(--card); border-color: var(--line);">Living Room</span>
+          </div>
+          <p id="quiz-question" class="font-display text-base font-bold leading-snug mt-1"></p>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase" style="color: var(--ink-muted);">Choose Preposition</span>
+          <button id="btn-quiz-toggle-choices" class="text-xs font-display font-bold underline cursor-pointer" style="color: var(--blue);">Hide Choices</button>
+        </div>
+
+        <div id="quiz-choices" class="grid grid-cols-2 gap-2"></div>
+
+        <div id="quiz-feedback" class="hidden p-2.5 rounded-2xl border-[2.5px] text-xs font-bold animate-pop" style="border-color: var(--line);"></div>
+
+        <button id="btn-quiz-next" class="btn-chunky w-full py-2 text-sm flex items-center justify-center gap-1.5 mt-auto shrink-0" style="background: var(--blue); color: var(--on-blue);">
+          Next Question <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- MODE 4: NAVIGATE & FIND (DIRECTIONS + PREPOSITIONS) -->
+      <div id="panel-navigate" class="hidden flex-col gap-2.5 h-full">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase flex items-center gap-1.5">
+            <i data-lucide="footprints" class="w-4 h-4"></i> Navigate &amp; Find
+          </h2>
+          <div class="flex items-center gap-1 font-mono-kk text-xs font-bold">
+            <span class="px-2 py-0.5 rounded-lg border-2" style="background: var(--green); color: var(--on-green); border-color: var(--line);">Score: <span id="nav-score">0</span></span>
+            <span class="px-2 py-0.5 rounded-lg border-2" style="background: var(--orange); color: var(--on-orange); border-color: var(--line);">&#128293; <span id="nav-streak">0</span></span>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl border-[2.5px] animate-pop" style="background: var(--surface-muted); border-color: var(--line);">
+          <span class="text-[10px] font-mono-kk uppercase font-bold" style="color: var(--ink-muted);">Directions Mission</span>
+          <p id="nav-mission-prompt" class="font-display text-base font-bold leading-snug mt-1"></p>
+          <div class="flex gap-1.5 mt-2.5">
+            <button id="btn-nav-speak" class="btn-chunky flex-1 py-1.5 text-xs flex items-center justify-center gap-1" style="background: var(--blue); color: var(--on-blue);">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Read Directions
+            </button>
+            <button id="btn-nav-reset-pos" class="btn-chunky px-2.5 py-1.5 text-xs flex items-center justify-center gap-1" style="background: var(--card); color: var(--ink);">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Start
+            </button>
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded-xl border-2 text-xs leading-relaxed" style="background: var(--card); border-color: var(--line-muted);">
+          <b>How to play:</b><br/>
+          1. Use the <b>Navigation HUD</b> (bottom-left of 3D view) or <b>Arrow Keys / WASD</b> to walk the Explorer upstairs/downstairs and into the target room.<br/>
+          2. Click the <b>3D item</b> at the target preposition spot!
+        </div>
+
+        <div id="nav-feedback" class="hidden p-2.5 rounded-2xl border-[2.5px] text-xs font-bold animate-pop" style="border-color: var(--line);"></div>
+
+        <button id="btn-nav-next" class="btn-chunky w-full py-2 text-sm flex items-center justify-center gap-1.5 mt-auto shrink-0" style="background: var(--pink); color: var(--on-pink);">
+          Next Directions Mission <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- ==================== TEACHER SETUP MODAL ==================== -->
+  <div id="setup-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background: var(--backdrop-bg); backdrop-filter: blur(4px);">
+    <div class="kk-card w-full max-w-lg p-5 max-h-[90vh] overflow-y-auto kk-scroll animate-pop">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b-2" style="border-color: var(--line-muted);">
+        <h2 class="text-lg font-bold uppercase flex items-center gap-2">
+          <i data-lucide="sliders-horizontal" class="w-5 h-5"></i> Teacher Setup
+        </h2>
+        <button id="btn-close-setup" class="btn-chunky p-1.5" style="background: var(--surface-muted); color: var(--ink);">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Target Prepositions -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-bold uppercase">Target Prepositions</h3>
+          <div class="flex gap-1.5">
+            <button id="preset-a0" class="text-[11px] font-display font-bold px-2 py-0.5 rounded-lg border-2 cursor-pointer" style="background: var(--surface-muted); border-color: var(--line);">Starter (in/on/under)</button>
+            <button id="preset-all" class="text-[11px] font-display font-bold px-2 py-0.5 rounded-lg border-2 cursor-pointer" style="background: var(--surface-muted); border-color: var(--line);">All 8</button>
+          </div>
+        </div>
+        <div id="setup-prep-toggles" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Active Rooms & Floors -->
+      <div class="mb-4">
+        <h3 class="text-xs font-bold uppercase mb-2">Active Rooms (1st &amp; 2nd Floor)</h3>
+        <div id="setup-room-toggles" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <div class="p-3 rounded-2xl border-2 mb-4" style="background: var(--surface-muted); border-color: var(--line-muted);">
+        <h3 class="text-[11px] font-mono-kk font-bold uppercase mb-1" style="color: var(--ink-muted);">Classroom Tip (High STT)</h3>
+        <p class="text-xs leading-relaxed">
+          Switch to <b>Walk &amp; Follow</b> camera mode and have students shout directions (<i>"Go upstairs! Turn left into the bathroom!"</i>) while you press the arrow keys or HUD buttons!
+        </p>
+      </div>
+
+      <div class="flex justify-between gap-2 pt-2">
+        <button id="btn-reset-all" class="btn-chunky px-3 py-2 text-xs flex items-center gap-1" style="background: var(--surface-muted); color: var(--ink);">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Reset Saved Data
+        </button>
+        <button id="btn-save-setup" class="btn-chunky px-5 py-2 text-sm" style="background: var(--green); color: var(--on-green);">
+          Done &amp; Save
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN THREE.JS & APP ENGINE ==================== -->
+
+  <script>
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        if (typeof requireAuth === 'function') {
+          await requireAuth();
+        }
+      } finally {
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

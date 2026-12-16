@@ -2743,6 +2743,68 @@
           "Click Print to export A4 landscape worksheets for either whole-class direction practice or paired Student A / Student B info-gap sheets."
         ]
       }
+    },
+    {
+      "id": "3d-mini-town-navigator",
+      "title": "3D Mini-Town Navigator",
+      "category": "under-construction",
+      "path": "./apps/wip/3d-mini-town-navigator/index.html",
+      "icon": "map-pin",
+      "color": "text-blue",
+      "description": "Drive a 3D town and practise directions, landmarks and prepositions",
+      "tags": [
+        "directions",
+        "prepositions",
+        "speaking",
+        "pairwork",
+        "3d",
+        "game"
+      ],
+      "difficulty": "easy",
+      "ageRange": "7-14",
+      "featured": false,
+      "active": true,
+      "pro": false,
+      "new": true,
+      "guide": {
+        "short": "Drive a chunky 3D car through an asymmetrical town with 16 landmarks, then describe every turn using streets, bridges, T-junctions and prepositions.",
+        "steps": [
+          "Read the destination on the Mission card, then drive with the on-screen pad or WASD / Arrow keys (F = full screen, M = minimap).",
+          "Give directions out loud as you go: \"Go straight along Oak Ave\", \"Cross West Bridge\", \"It is next to the park.\"",
+          "Click any building or minimap icon to inspect its preposition clue, and use Signs: Hidden for an information-gap round."
+        ]
+      }
+    },
+    {
+      "id": "3d-preposition-house",
+      "title": "3D Preposition House",
+      "category": "under-construction",
+      "path": "./apps/wip/3d-preposition-house/index.html",
+      "icon": "home",
+      "color": "text-pink",
+      "description": "Explore a two-storey 3D house and practise prepositions of place",
+      "tags": [
+        "prepositions",
+        "vocabulary",
+        "speaking",
+        "listening",
+        "3d",
+        "game"
+      ],
+      "difficulty": "easy",
+      "ageRange": "7-14",
+      "featured": false,
+      "active": true,
+      "pro": false,
+      "new": true,
+      "guide": {
+        "short": "Explore a cutaway two-storey dollhouse with 12 movable items and 34 preposition spots, then play Place It!, Find & Say Quiz and Navigate & Find.",
+        "steps": [
+          "In Explore, pick an item and click a glowing ring to move it, then read the sentence banner with \"in\", \"on\", \"under\", \"behind\" and more.",
+          "Switch to Place It! for listen-and-place missions, Quiz for preposition choices, or Navigate & Find to walk the explorer to the right room.",
+          "Open Custom for camera shortcuts and Teacher Setup, where you choose target prepositions and active rooms."
+        ]
+      }
     }
   ]
 }
