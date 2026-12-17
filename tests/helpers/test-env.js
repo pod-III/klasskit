@@ -312,6 +312,8 @@ const KONVA_STUB_BODY = `
     findOne(sel) { return this.find(sel)[0] || null; }
     batchDraw() {}
     draw() {}
+    clearCache() { return this; }
+    destroyChildren() { this.children = []; return this; }
   }
   class KonvaStage extends KonvaLayer {
     constructor(attrs = {}) {
@@ -382,6 +384,16 @@ const KONVA_STUB_BODY = `
     Circle: class Circle extends KonvaNode {},
     Text: class Text extends KonvaNode {},
     Image: class Image extends KonvaNode {},
+    Shape: class Shape extends KonvaNode {},
+    Star: class Star extends KonvaNode {},
+    Animation: class Animation {
+      constructor(fn, layer) { this._fn = fn; this._layer = layer; }
+      start() {
+        if (this._fn) { try { this._fn({ time: 1e9, timeDiff: 16 }); } catch (e) {} }
+        return this;
+      }
+      stop() { return this; }
+    },
   };
 })();
 `;

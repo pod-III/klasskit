@@ -137,6 +137,13 @@
         bw: ['#ffffff', '#f1f5f9', '#ffffff', '#e2e8f0', '#ffffff', '#f1f5f9']
     };
 
+    const SNAKE_PALETTES = [
+        { body: '#ff4785', belly: '#ff85ad', pattern: '#fef08a', cheek: '#ffb3c6' },
+        { body: '#10b981', belly: '#6ee7b7', pattern: '#fef08a', cheek: '#fda4af' },
+        { body: '#8b5cf6', belly: '#c4b5fd', pattern: '#a7f3d0', cheek: '#f9a8d4' },
+        { body: '#f97316', belly: '#fdba74', pattern: '#fef9c3', cheek: '#fca5a5' }
+    ];
+
     const BONUS_TYPES = {
         plus2: {
             code: '+2',
@@ -188,7 +195,7 @@
         cols: 6,
         rows: 5,
         totalTiles: 30,
-        slideStyle: 'chutes',      // 'chutes' | 'snakes' | 'mixed'
+        slideStyle: 'snakes',      // 'chutes' | 'snakes' | 'mixed'
         colorTheme: 'vibrant',     // 'vibrant' | 'pastel' | 'jungle' | 'ocean' | 'bw'
         ladderCount: 4,
         chuteCount: 4,
@@ -991,37 +998,1039 @@
         `;
     }
 
+    // ============================
+    // KONVA.JS BOARD RENDERER (ON-SCREEN)
+    // ============================
+    class KonvaBoardRenderer {
+        constructor(containerId) {
+            this.container = document.getElementById(containerId);
+            this.stage = null;
+            this.layers = {};
+            this.tokenGroups = new Map();
+            this.baseW = 0;
+            this.baseH = 0;
+            this.currentScale = 1;
+            this._fitRafId = null;
+        }
+
+        init(baseW, baseH) {
+            if (this.stage) this.stage.destroy();
+            this.container.innerHTML = '';
+            this.baseW = baseW;
+            this.baseH = baseH;
+
+            this.stage = new Konva.Stage({
+                container: this.container,
+                width: baseW,
+                height: baseH
+            });
+
+            this.layers = {
+                bg: new Konva.Layer(),
+                tiles: new Konva.Layer(),
+                links: new Konva.Layer(),
+                tokens: new Konva.Layer()
+            };
+
+            Object.values(this.layers).forEach(layer => this.stage.add(layer));
+        }
+
+        fitToViewport() {
+            if (!this.stage || !this.baseW || !this.baseH) return;
+            if (!this.container || this.container.clientWidth < 50) return;
+            const availW = Math.max(220, this.container.clientWidth - 24);
+            const availH = Math.max(180, this.container.clientHeight - 88);
+            const fitScale = Math.min(availW / this.baseW, availH / this.baseH, 1.35);
+            const finalScale = Math.max(0.25, fitScale * state.zoom);
+            this.currentScale = finalScale;
+
+            this.stage.width(Math.round(this.baseW * finalScale));
+            this.stage.height(Math.round(this.baseH * finalScale));
+            this.stage.scale({ x: finalScale, y: finalScale });
+            this.stage.batchDraw();
+        }
+
+        scheduleFitToViewport() {
+            if (this._fitRafId !== null) return;
+            this._fitRafId = requestAnimationFrame(() => {
+                this._fitRafId = null;
+                this.fitToViewport();
+            });
+        }
+
+        render({ showTokens = true, showAnswers = state.showAnswers, forceBW = false } = {}) {
+            const m = getBoardMetrics();
+            const { cols, rows, cellW, cellH, padX, padY, boardW, boardH, svgW, svgH } = m;
+            const N = state.totalTiles;
+            const isBW = forceBW || state.colorTheme === 'bw';
+
+            if (!this.stage || this.baseW !== svgW || this.baseH !== svgH) {
+                this.init(svgW, svgH);
+            }
+
+            Object.values(this.layers).forEach(l => {
+                l.clearCache();
+                l.destroyChildren();
+            });
+            this.tokenGroups.clear();
+
+            // 1. ENVIRONMENT BACKGROUND LAYER
+            this._renderEnvironment(padX, padY, boardW, boardH, isBW);
+
+            // 2. TILES LAYER
+            const linkFromMap = new Map(state.links.map(l => [l.from, l]));
+            for (let num = 1; num <= N; num++) {
+                const { col, row } = getTileCoords(num, cols, rows);
+                const x = padX + col * cellW;
+                const y = padY + row * cellH;
+                this._renderTile(num, x, y, cellW, cellH, linkFromMap.get(num), isBW, showAnswers);
+            }
+
+            // 3. PATH ARROWS
+            if (state.showPathArrows) {
+                for (let num = 1; num < N; num++) {
+                    this._renderPathConnector(num, N, cols, rows, cellW, cellH, padX, padY, isBW);
+                }
+            }
+
+            // 4. ILLUSTRATED LADDERS, SNAKES & SLIDES LAYER
+            let snakeCounter = 0;
+            state.links.forEach((link, idx) => {
+                const p1 = getTileCenter(link.from, cols, rows, cellW, cellH, padX, padY);
+                const p2 = getTileCenter(link.to, cols, rows, cellW, cellH, padX, padY);
+                if (link.type === 'ladder') {
+                    this._renderIllustratedLadder(p1, p2, idx, isBW);
+                } else if (link.variant === 'snake') {
+                    this._renderIllustratedSnake(p1, p2, idx, snakeCounter++, isBW);
+                } else {
+                    this._renderIllustratedSlide(p1, p2, idx, isBW);
+                }
+            });
+
+            // 5. TOKENS LAYER
+            if (showTokens) {
+                state.players.forEach((player, idx) => {
+                    const center = getTileCenter(player.pos, cols, rows, cellW, cellH, padX, padY);
+                    const off = getTokenOffset(idx, state.players.length);
+                    const isTurn = idx === state.currentTurn && !state.winner;
+                    this._renderToken(player, center.x + off.dx, center.y + off.dy, isTurn);
+                });
+            }
+
+            this.fitToViewport();
+        }
+
+        // -----------------------------------------------------
+        // A. BOARD ENVIRONMENTS (Grass, Road, Wood, Paper)
+        // -----------------------------------------------------
+        _renderEnvironment(padX, padY, boardW, boardH, isBW) {
+            const bgPalettes = {
+                grass: { base: '#62d183', accent: '#36a85b' },
+                road: { base: '#cbd5e1', accent: '#94a3b8' },
+                wood: { base: '#d99b52', accent: '#b87732' },
+                paper: { base: '#fafaf9', accent: '#e2e8f0' }
+            };
+            const env = isBW ? { base: '#ffffff', accent: '#cbd5e1' } : (bgPalettes[state.boardBackground] || bgPalettes.grass);
+
+            this.layers.bg.add(new Konva.Rect({
+                x: padX - 8,
+                y: padY - 8,
+                width: boardW + 16,
+                height: boardH + 16,
+                cornerRadius: 16,
+                fill: env.base,
+                stroke: '#1e293b',
+                strokeWidth: 4.5,
+                listening: false
+            }));
+
+            if (isBW) return;
+
+            if (state.boardBackground === 'wood') {
+                for (let y = padY; y < padY + boardH; y += 30) {
+                    this.layers.bg.add(new Konva.Line({
+                        points: [padX - 6, y, padX + boardW + 6, y],
+                        stroke: 'rgba(120, 53, 15, 0.25)',
+                        strokeWidth: 2,
+                        listening: false
+                    }));
+                }
+                const corners = [
+                    [padX, padY], [padX + boardW, padY],
+                    [padX, padY + boardH], [padX + boardW, padY + boardH]
+                ];
+                corners.forEach(([cx, cy]) => {
+                    this.layers.bg.add(new Konva.Circle({
+                        x: cx, y: cy, radius: 4.5,
+                        fill: '#fbbf24', stroke: '#1e293b', strokeWidth: 1.8,
+                        listening: false
+                    }));
+                });
+            } else if (state.boardBackground === 'grass') {
+                for (let x = padX + 22; x < padX + boardW - 10; x += 56) {
+                    [padY, padY + boardH].forEach((y, rowI) => {
+                        this.layers.bg.add(new Konva.Line({
+                            points: [x - 5, y, x - 2, y - 5, x + 1, y, x + 4, y - 4, x + 7, y],
+                            stroke: '#15803d',
+                            strokeWidth: 2,
+                            lineCap: 'round',
+                            listening: false
+                        }));
+                        if ((x + rowI) % 2 === 0) {
+                            this.layers.bg.add(new Konva.Circle({
+                                x: x + 20, y: y + (rowI === 0 ? 1 : -1), radius: 3,
+                                fill: rowI === 0 ? '#fef08a' : '#ffffff',
+                                stroke: '#15803d', strokeWidth: 1,
+                                listening: false
+                            }));
+                        }
+                    });
+                }
+            } else if (state.boardBackground === 'road') {
+                for (let x = padX + 16; x < padX + boardW; x += 36) {
+                    this.layers.bg.add(new Konva.Circle({ x, y: padY - 4, radius: 1.8, fill: '#64748b', opacity: 0.45, listening: false }));
+                    this.layers.bg.add(new Konva.Circle({ x: x + 12, y: padY + boardH + 4, radius: 1.8, fill: '#64748b', opacity: 0.45, listening: false }));
+                }
+            }
+        }
+
+        // -----------------------------------------------------
+        // B. RICH TILES & TEXT WRAPPING
+        // -----------------------------------------------------
+        _renderTile(num, x, y, cellW, cellH, link, isBW, showAnswers) {
+            const N = state.totalTiles;
+            const palette = isBW ? TILE_PALETTES.bw : (TILE_PALETTES[state.colorTheme] || TILE_PALETTES.vibrant);
+            let fill = palette[(num - 1) % palette.length];
+            if (num === 1) fill = isBW ? '#e2e8f0' : '#00d063';
+            if (num === N) fill = isBW ? '#e2e8f0' : '#ff7e33';
+
+            const isSpaced = state.boardBackground === 'road' || state.boardBackground === 'grass';
+            const inset = isSpaced ? 4 : 0;
+            const rx = x + inset;
+            const ry = y + inset;
+            const rw = cellW - inset * 2;
+            const rh = cellH - inset * 2;
+
+            const isSelectedStart = state.editLinksMode && state.editLinkStart === num;
+            const isLastSelected = !state.editLinksMode && state.lastSelectedTile === num;
+
+            const group = new Konva.Group({ x: rx, y: ry });
+
+            const rect = new Konva.Rect({
+                width: rw,
+                height: rh,
+                cornerRadius: isSpaced ? 12 : 3,
+                fill,
+                stroke: isSelectedStart ? '#ff4785' : (isLastSelected ? '#1ea7fd' : '#1e293b'),
+                strokeWidth: isSelectedStart ? 5 : (isLastSelected ? 4 : 3),
+                shadowColor: isSpaced ? 'rgba(30,41,59,0.26)' : 'transparent',
+                shadowBlur: 0,
+                shadowOffset: isSpaced ? { x: 2, y: 3 } : { x: 0, y: 0 }
+            });
+            group.add(rect);
+
+            if (!isBW) {
+                group.add(new Konva.Line({
+                    points: [10, 4, rw - 10, 4],
+                    stroke: 'rgba(255, 255, 255, 0.55)',
+                    strokeWidth: 2.5,
+                    lineCap: 'round',
+                    listening: false
+                }));
+            }
+
+            // Number Badge (Top Left)
+            const isEnd = num === 1 || num === N;
+            group.add(new Konva.Rect({
+                x: 6, y: 6, width: 28, height: 20, cornerRadius: 6,
+                fill: isEnd ? '#1e293b' : '#ffffff',
+                stroke: '#1e293b', strokeWidth: 2,
+                listening: false
+            }));
+            group.add(new Konva.Text({
+                x: 6, y: 10, width: 28, align: 'center',
+                text: String(num),
+                fontFamily: 'Fredoka, sans-serif', fontStyle: 'bold', fontSize: 12,
+                fill: isEnd ? '#ffffff' : '#1e293b',
+                listening: false
+            }));
+
+            // Link / Bonus Badge (Top Right)
+            const special = getEffectiveSpecial(num);
+            if (link) {
+                const isLadder = link.type === 'ladder';
+                group.add(new Konva.Rect({
+                    x: rw - 44, y: 6, width: 38, height: 20, cornerRadius: 6,
+                    fill: isLadder ? (isBW ? '#ffffff' : '#00d063') : (isBW ? '#e2e8f0' : '#ff4785'),
+                    stroke: '#1e293b', strokeWidth: 2,
+                    listening: false
+                }));
+                group.add(new Konva.Text({
+                    x: rw - 44, y: 10, width: 38, align: 'center',
+                    text: `${isLadder ? '▲' : '▼'}${link.to}`,
+                    fontFamily: 'Fredoka, sans-serif', fontStyle: 'bold', fontSize: 10.5,
+                    fill: (isLadder || isBW) ? '#1e293b' : '#ffffff',
+                    listening: false
+                }));
+            } else if (special && BONUS_TYPES[special]) {
+                const meta = BONUS_TYPES[special];
+                const bw = meta.badge.length > 7 ? 64 : 54;
+                group.add(new Konva.Rect({
+                    x: rw - bw - 6, y: 6, width: bw, height: 20, cornerRadius: 6,
+                    fill: isBW ? '#e2e8f0' : meta.bg,
+                    stroke: '#1e293b', strokeWidth: 2,
+                    listening: false
+                }));
+                group.add(new Konva.Text({
+                    x: rw - bw - 6, y: 11, width: bw, align: 'center',
+                    text: meta.badge,
+                    fontFamily: 'Fredoka, sans-serif', fontStyle: 'bold', fontSize: 8.8,
+                    fill: isBW ? '#1e293b' : meta.fg,
+                    listening: false
+                }));
+            }
+
+            // Tile Center Content
+            const promptObj = (num > 1 && num < N && state.prompts.length > 0)
+                ? state.prompts[(num - 2) % state.prompts.length]
+                : null;
+
+            if (num === 1) {
+                for (let r = 0; r < 2; r++) {
+                    for (let c = 0; c < 4; c++) {
+                        group.add(new Konva.Rect({
+                            x: rw - 38 + c * 7,
+                            y: 9 + r * 7,
+                            width: 7, height: 7,
+                            fill: (r + c) % 2 === 0 ? '#1e293b' : '#ffffff',
+                            listening: false
+                        }));
+                    }
+                }
+                group.add(new Konva.Text({
+                    x: 6, y: rh / 2 - 12, width: rw - 12, align: 'center',
+                    text: 'START',
+                    fontFamily: 'Fredoka, sans-serif', fontStyle: 'bold', fontSize: 20,
+                    fill: '#1e293b',
+                    listening: false
+                }));
+                group.add(new Konva.Text({
+                    x: 6, y: rh / 2 + 10, width: rw - 12, align: 'center',
+                    text: 'ROLL TO BEGIN',
+                    fontFamily: 'Nunito, sans-serif', fontStyle: '800', fontSize: 9,
+                    fill: '#1e293b',
+                    listening: false
+                }));
+            } else if (num === N) {
+                group.add(new Konva.Star({
+                    x: rw / 2, y: 34, numPoints: 5, innerRadius: 7, outerRadius: 15,
+                    fill: isBW ? '#ffffff' : '#fef08a', stroke: '#1e293b', strokeWidth: 2,
+                    listening: false
+                }));
+                group.add(new Konva.Text({
+                    x: 6, y: rh / 2 + 2, width: rw - 12, align: 'center',
+                    text: 'FINISH!',
+                    fontFamily: 'Fredoka, sans-serif', fontStyle: 'bold', fontSize: 21,
+                    fill: '#1e293b',
+                    listening: false
+                }));
+                group.add(new Konva.Text({
+                    x: 6, y: rh / 2 + 24, width: rw - 12, align: 'center',
+                    text: 'WINNER',
+                    fontFamily: 'Nunito, sans-serif', fontStyle: '800', fontSize: 9.5,
+                    fill: '#1e293b',
+                    listening: false
+                }));
+            } else if (promptObj && promptObj.prompt) {
+                const hasAns = Boolean(showAnswers && promptObj.answer);
+                group.add(new Konva.Text({
+                    x: 8, y: 30, width: rw - 16,
+                    height: hasAns ? rh - 54 : rh - 36,
+                    align: 'center', verticalAlign: 'middle',
+                    text: promptObj.prompt,
+                    fontFamily: 'Nunito, sans-serif', fontStyle: '800',
+                    fontSize: state.cols >= 8 ? 12.5 : (state.cols >= 7 ? 13.5 : 14.5),
+                    lineHeight: 1.15,
+                    fill: '#1e293b',
+                    stroke: 'rgba(255,255,255,0.94)',
+                    strokeWidth: 4.5,
+                    fillAfterStrokeEnabled: true,
+                    ellipsis: true,
+                    listening: false
+                }));
+
+                if (hasAns) {
+                    group.add(new Konva.Rect({
+                        x: 8, y: rh - 24, width: rw - 16, height: 18, cornerRadius: 5, fill: '#1e293b',
+                        listening: false
+                    }));
+                    group.add(new Konva.Text({
+                        x: 10, y: rh - 20, width: rw - 20, align: 'center',
+                        text: promptObj.answer,
+                        fontFamily: 'JetBrains Mono, monospace', fontStyle: 'bold', fontSize: 10.5,
+                        fill: '#00d063', ellipsis: true,
+                        listening: false
+                    }));
+                }
+            } else {
+                group.add(new Konva.Text({
+                    x: 0, y: rh / 2 - 14, width: rw, align: 'center',
+                    text: String(num),
+                    fontFamily: 'Fredoka, sans-serif', fontStyle: 'bold', fontSize: 32,
+                    fill: '#1e293b', opacity: 0.2,
+                    listening: false
+                }));
+            }
+
+            group.on('mouseenter', () => {
+                document.body.style.cursor = state.editLinksMode ? 'crosshair' : 'pointer';
+                rect.stroke('#1ea7fd');
+                rect.strokeWidth(4.5);
+                this.layers.tiles.batchDraw();
+            });
+            group.on('mouseleave', () => {
+                document.body.style.cursor = 'default';
+                rect.stroke(isSelectedStart ? '#ff4785' : (isLastSelected ? '#1ea7fd' : '#1e293b'));
+                rect.strokeWidth(isSelectedStart ? 5 : (isLastSelected ? 4 : 3));
+                this.layers.tiles.batchDraw();
+            });
+            group.on('click tap', () => {
+                handleKonvaTileClick(num);
+            });
+
+            this.layers.tiles.add(group);
+        }
+
+        _renderPathConnector(num, totalTiles, cols, rows, cellW, cellH, padX, padY, isBW) {
+            const c1 = getTileCoords(num, cols, rows);
+            const c2 = getTileCoords(num + 1, cols, rows);
+            const mx = (padX + c1.col * cellW + padX + c2.col * cellW) / 2 + cellW / 2;
+            const my = (padY + c1.row * cellH + padY + c2.row * cellH) / 2 + cellH / 2;
+
+            let pts = [];
+            if (c2.row < c1.row) pts = [mx - 5, my + 3, mx, my - 4, mx + 5, my + 3];
+            else if (c2.col > c1.col) pts = [mx - 3, my - 5, mx + 4, my, mx - 3, my + 5];
+            else pts = [mx + 3, my - 5, mx - 4, my, mx + 3, my + 5];
+
+            this.layers.links.add(new Konva.Circle({
+                x: mx, y: my, radius: 8.5,
+                fill: isBW ? '#ffffff' : '#fef9c3',
+                stroke: '#1e293b', strokeWidth: 2,
+                listening: false
+            }));
+            this.layers.links.add(new Konva.Line({
+                points: pts, stroke: '#1e293b', strokeWidth: 2.4,
+                lineCap: 'round', lineJoin: 'round',
+                listening: false
+            }));
+        }
+
+        // -----------------------------------------------------
+        // C. UPGRADED ILLUSTRATED 3D WOODEN LADDERS
+        // -----------------------------------------------------
+        _renderIllustratedLadder(p1, p2, idx, isBW) {
+            const dx = p2.x - p1.x;
+            const dy = p2.y - p1.y;
+            const len = Math.hypot(dx, dy);
+            if (len < 16) return;
+
+            const ux = dx / len, uy = dy / len;
+            const px = -uy, py = ux;
+            const halfW = 15;
+            const trim = 18;
+            const sx = p1.x + ux * trim, sy = p1.y + uy * trim;
+            const ex = p2.x - ux * trim, ey = p2.y - uy * trim;
+            const effLen = Math.max(24, len - trim * 2);
+            const rungs = Math.max(3, Math.floor(effLen / 24));
+
+            const shape = new Konva.Shape({
+                sceneFunc: (ctx, konvaShape) => {
+                    const drawRail = (side, ox = 0, oy = 0) => {
+                        ctx.beginPath();
+                        ctx.moveTo(sx + px * halfW * side + ox, sy + py * halfW * side + oy);
+                        ctx.lineTo(ex + px * halfW * side + ox, ey + py * halfW * side + oy);
+                    };
+
+                    const drawRung = (t, ox = 0, oy = 0) => {
+                        const rx = sx + (ex - sx) * t + ox;
+                        const ry = sy + (ey - sy) * t + oy;
+                        ctx.beginPath();
+                        ctx.moveTo(rx + px * halfW, ry + py * halfW);
+                        ctx.lineTo(rx - px * halfW, ry - py * halfW);
+                    };
+
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // 1. Elevated Ground Drop Shadow
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+                    for (let i = 1; i <= rungs; i++) {
+                        drawRung(i / (rungs + 1), 5, 6);
+                        ctx.lineWidth = 9.5;
+                        ctx.stroke();
+                    }
+                    [1, -1].forEach(side => {
+                        drawRail(side, 5, 6);
+                        ctx.lineWidth = 11.5;
+                        ctx.stroke();
+                    });
+                    ctx.restore();
+
+                    // 2. 3D Cylindrical Rungs
+                    for (let i = 1; i <= rungs; i++) {
+                        const t = i / (rungs + 1);
+                        drawRung(t);
+                        ctx.strokeStyle = '#1e293b';
+                        ctx.lineWidth = 10;
+                        ctx.stroke();
+
+                        ctx.strokeStyle = isBW ? '#f1f5f9' : '#f5c26b';
+                        ctx.lineWidth = 5.4;
+                        ctx.stroke();
+
+                        const rx = sx + (ex - sx) * t - ux * 1.2;
+                        const ry = sy + (ey - sy) * t - uy * 1.2;
+                        ctx.beginPath();
+                        ctx.moveTo(rx + px * (halfW - 3), ry + py * (halfW - 3));
+                        ctx.lineTo(rx - px * (halfW - 3), ry - py * (halfW - 3));
+                        ctx.strokeStyle = isBW ? '#ffffff' : '#fef3c7';
+                        ctx.lineWidth = 1.8;
+                        ctx.stroke();
+                    }
+
+                    // 3. 3D Wooden Side Rails
+                    [1, -1].forEach(side => {
+                        drawRail(side);
+                        ctx.strokeStyle = '#1e293b';
+                        ctx.lineWidth = 12;
+                        ctx.stroke();
+
+                        const railGrad = ctx.createLinearGradient(
+                            sx + px * halfW * side, sy + py * halfW * side,
+                            ex + px * halfW * side, ey + py * halfW * side
+                        );
+                        if (isBW) {
+                            railGrad.addColorStop(0, '#ffffff');
+                            railGrad.addColorStop(1, '#e2e8f0');
+                        } else {
+                            railGrad.addColorStop(0, '#d97706');
+                            railGrad.addColorStop(0.5, '#f59e0b');
+                            railGrad.addColorStop(1, '#b45309');
+                        }
+                        ctx.strokeStyle = railGrad;
+                        ctx.lineWidth = 6.8;
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.moveTo(sx + px * (halfW * side - 1.3), sy + py * (halfW * side - 1.3));
+                        ctx.lineTo(ex + px * (halfW * side - 1.3), ey + py * (halfW * side - 1.3));
+                        ctx.strokeStyle = isBW ? '#ffffff' : 'rgba(254, 243, 199, 0.72)';
+                        ctx.lineWidth = 1.8;
+                        ctx.stroke();
+                    });
+
+                    // 4. Rope Lashings / Brass Rivets at Rung Joints
+                    for (let i = 1; i <= rungs; i++) {
+                        const t = i / (rungs + 1);
+                        const rx = sx + (ex - sx) * t;
+                        const ry = sy + (ey - sy) * t;
+                        [1, -1].forEach(side => {
+                            const jx = rx + px * halfW * side;
+                            const jy = ry + py * halfW * side;
+                            ctx.beginPath();
+                            ctx.arc(jx, jy, 3.2, 0, Math.PI * 2);
+                            ctx.fillStyle = isBW ? '#ffffff' : '#fef08a';
+                            ctx.fill();
+                            ctx.lineWidth = 1.6;
+                            ctx.strokeStyle = '#1e293b';
+                            ctx.stroke();
+                        });
+                    }
+
+                    // 5. Subtle Climb-Up Chevron near base
+                    const baseX = sx + ux * 12;
+                    const baseY = sy + uy * 12;
+                    ctx.beginPath();
+                    ctx.moveTo(baseX + px * 6 - ux * 4, baseY + py * 6 - uy * 4);
+                    ctx.lineTo(baseX + ux * 5, baseY + uy * 5);
+                    ctx.lineTo(baseX - px * 6 - ux * 4, baseY - py * 6 - uy * 4);
+                    ctx.strokeStyle = isBW ? '#1e293b' : '#00d063';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+
+                    ctx.fillStrokeShape(konvaShape);
+                },
+                hitFunc: (ctx, konvaShape) => {
+                    ctx.beginPath();
+                    ctx.moveTo(sx, sy);
+                    ctx.lineTo(ex, ey);
+                    ctx.lineWidth = 36;
+                    ctx.strokeShape(konvaShape);
+                },
+                listening: state.editLinksMode
+            });
+
+            this._bindLinkHoverAndDelete(shape, idx);
+            this.layers.links.add(shape);
+        }
+
+        // -----------------------------------------------------
+        // D1. UPGRADED ILLUSTRATED CARTOON SNAKES
+        // -----------------------------------------------------
+        _renderIllustratedSnake(p1, p2, idx, snakeColorIdx, isBW) {
+            const geom = getChuteGeometry(p1.x, p1.y, p2.x, p2.y, idx);
+            if (!geom) return;
+            const { p0, p1: c1, p2: c2, p3 } = geom;
+
+            const pal = isBW
+                ? { body: '#ffffff', belly: '#f1f5f9', pattern: '#cbd5e1', cheek: '#e2e8f0' }
+                : SNAKE_PALETTES[snakeColorIdx % SNAKE_PALETTES.length];
+
+            const steps = 40;
+            const spine = [];
+            const leftHull = [];
+            const rightHull = [];
+
+            for (let i = 0; i <= steps; i++) {
+                const t = i / steps;
+                const pt = cubicBezierPoint(p0, c1, c2, p3, t);
+                const tan = cubicBezierTangent(p0, c1, c2, p3, t);
+                const mag = Math.hypot(tan.x, tan.y) || 1;
+                const nx = -tan.y / mag;
+                const ny = tan.x / mag;
+
+                let radius = 11.5 * (1 - t * 0.82);
+                if (t < 0.14) radius *= (0.76 + (t / 0.14) * 0.24);
+                else if (t < 0.45) radius *= 1.08;
+
+                spine.push({ x: pt.x, y: pt.y, nx, ny, radius, t });
+                leftHull.push({ x: pt.x + nx * radius, y: pt.y + ny * radius });
+                rightHull.unshift({ x: pt.x - nx * radius, y: pt.y - ny * radius });
+            }
+
+            const hullPoints = leftHull.concat(rightHull);
+            const headTan = cubicBezierTangent(p0, c1, c2, p3, 0);
+            const headAngle = Math.atan2(headTan.y, headTan.x) - Math.PI / 2;
+
+            const shape = new Konva.Shape({
+                sceneFunc: (ctx, konvaShape) => {
+                    const traceHull = (ox = 0, oy = 0) => {
+                        ctx.beginPath();
+                        hullPoints.forEach((pt, i) => {
+                            if (i === 0) ctx.moveTo(pt.x + ox, pt.y + oy);
+                            else ctx.lineTo(pt.x + ox, pt.y + oy);
+                        });
+                        ctx.closePath();
+                    };
+
+                    // 1. Ground Drop Shadow
+                    ctx.save();
+                    traceHull(5, 6);
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+                    ctx.fill();
+                    ctx.restore();
+
+                    // 2. Clipped Body Fill + Scales + Specular Ridge
+                    ctx.save();
+                    traceHull();
+                    ctx.fillStyle = pal.body;
+                    ctx.fill();
+                    ctx.clip();
+
+                    for (let i = 3; i < spine.length - 4; i += 4) {
+                        const s = spine[i];
+                        ctx.beginPath();
+                        ctx.ellipse(s.x, s.y, s.radius * 0.82, s.radius * 0.48, Math.atan2(s.ny, s.nx), 0, Math.PI * 2);
+                        ctx.fillStyle = pal.pattern;
+                        ctx.fill();
+                        if (isBW) {
+                            ctx.lineWidth = 1.4;
+                            ctx.strokeStyle = '#1e293b';
+                            ctx.stroke();
+                        }
+                    }
+
+                    ctx.beginPath();
+                    spine.forEach((s, i) => {
+                        const hx = s.x + s.nx * (s.radius * 0.42);
+                        const hy = s.y + s.ny * (s.radius * 0.42);
+                        if (i === 0) ctx.moveTo(hx, hy);
+                        else ctx.lineTo(hx, hy);
+                    });
+                    ctx.strokeStyle = isBW ? 'rgba(255,255,255,0.5)' : 'rgba(255, 255, 255, 0.48)';
+                    ctx.lineWidth = 3.2;
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // 3. Crisp Outer Body Contour
+                    traceHull();
+                    ctx.lineWidth = 3.4;
+                    ctx.lineJoin = 'round';
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.stroke();
+
+                    // 4. Expressive Cartoon Snake Head at p0
+                    ctx.save();
+                    ctx.translate(p0.x, p0.y);
+                    ctx.rotate(headAngle);
+
+                    ctx.beginPath();
+                    ctx.moveTo(0, -13);
+                    ctx.quadraticCurveTo(2.5, -19, 0, -24);
+                    ctx.lineTo(-4.5, -29);
+                    ctx.moveTo(0, -24);
+                    ctx.lineTo(4.5, -29);
+                    ctx.strokeStyle = isBW ? '#1e293b' : '#ef4444';
+                    ctx.lineWidth = 2.6;
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.ellipse(3, 4, 13.5, 15, 0, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.moveTo(0, -15.5);
+                    ctx.bezierCurveTo(13, -15, 15, 4, 8.5, 12.5);
+                    ctx.quadraticCurveTo(0, 16, -8.5, 12.5);
+                    ctx.bezierCurveTo(-15, 4, -13, -15, 0, -15.5);
+                    ctx.closePath();
+                    ctx.fillStyle = pal.body;
+                    ctx.fill();
+                    ctx.lineWidth = 3.2;
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.stroke();
+
+                    if (!isBW) {
+                        [-8.5, 8.5].forEach(cx => {
+                            ctx.beginPath();
+                            ctx.ellipse(cx, 3, 3.2, 2, 0, 0, Math.PI * 2);
+                            ctx.fillStyle = pal.cheek;
+                            ctx.fill();
+                        });
+                    }
+
+                    [-3, 3].forEach(nx => {
+                        ctx.beginPath();
+                        ctx.arc(nx, -10.5, 1.2, 0, Math.PI * 2);
+                        ctx.fillStyle = '#1e293b';
+                        ctx.fill();
+                    });
+
+                    [-5.5, 5.5].forEach(ex => {
+                        ctx.beginPath();
+                        ctx.ellipse(ex, -3, 4.2, 4.8, 0, 0, Math.PI * 2);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fill();
+                        ctx.lineWidth = 1.8;
+                        ctx.strokeStyle = '#1e293b';
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.arc(ex, -4.2, 2.1, 0, Math.PI * 2);
+                        ctx.fillStyle = '#1e293b';
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        ctx.arc(ex - 0.9, -5.2, 0.9, 0, Math.PI * 2);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fill();
+                    });
+
+                    ctx.restore();
+                    ctx.fillStrokeShape(konvaShape);
+                },
+                hitFunc: (ctx, konvaShape) => {
+                    ctx.beginPath();
+                    ctx.moveTo(p0.x, p0.y);
+                    ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, p3.x, p3.y);
+                    ctx.lineWidth = 34;
+                    ctx.strokeShape(konvaShape);
+                },
+                listening: state.editLinksMode
+            });
+
+            this._bindLinkHoverAndDelete(shape, idx);
+            this.layers.links.add(shape);
+        }
+
+        // -----------------------------------------------------
+        // D2. UPGRADED 3D PLAYGROUND SLIDES
+        // -----------------------------------------------------
+        _renderIllustratedSlide(p1, p2, idx, isBW) {
+            const geom = getChuteGeometry(p1.x, p1.y, p2.x, p2.y, idx);
+            if (!geom) return;
+            const { p0, p1: c1, p2: c2, p3 } = geom;
+
+            const slideColors = ['#ff4785', '#ff7e33', '#1ea7fd'];
+            const railColor = isBW ? '#cbd5e1' : slideColors[idx % slideColors.length];
+            const bedColor = isBW ? '#ffffff' : '#fff7ed';
+
+            const shape = new Konva.Shape({
+                sceneFunc: (ctx, konvaShape) => {
+                    const traceCurve = (ox = 0, oy = 0) => {
+                        ctx.beginPath();
+                        ctx.moveTo(p0.x + ox, p0.y + oy);
+                        ctx.bezierCurveTo(c1.x + ox, c1.y + oy, c2.x + ox, c2.y + oy, p3.x + ox, p3.y + oy);
+                    };
+
+                    ctx.lineCap = 'round';
+
+                    traceCurve(5, 6);
+                    ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+                    ctx.lineWidth = 28;
+                    ctx.stroke();
+
+                    traceCurve();
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 28;
+                    ctx.stroke();
+
+                    traceCurve();
+                    ctx.strokeStyle = railColor;
+                    ctx.lineWidth = 21;
+                    ctx.stroke();
+
+                    traceCurve(-2.5, -2.5);
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+
+                    traceCurve();
+                    ctx.strokeStyle = bedColor;
+                    ctx.lineWidth = 11.5;
+                    ctx.stroke();
+
+                    ctx.save();
+                    traceCurve();
+                    ctx.setLineDash([6, 12]);
+                    ctx.strokeStyle = railColor;
+                    ctx.lineWidth = 2.6;
+                    ctx.stroke();
+                    ctx.restore();
+
+                    ctx.beginPath();
+                    ctx.arc(p0.x, p0.y, 9, 0, Math.PI * 2);
+                    ctx.fillStyle = railColor;
+                    ctx.fill();
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(p3.x, p3.y, 7, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStrokeShape(konvaShape);
+                },
+                hitFunc: (ctx, konvaShape) => {
+                    ctx.beginPath();
+                    ctx.moveTo(p0.x, p0.y);
+                    ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, p3.x, p3.y);
+                    ctx.lineWidth = 32;
+                    ctx.strokeShape(konvaShape);
+                },
+                listening: state.editLinksMode
+            });
+
+            this._bindLinkHoverAndDelete(shape, idx);
+            this.layers.links.add(shape);
+        }
+
+        _bindLinkHoverAndDelete(node, idx) {
+            node.on('mouseenter', () => {
+                if (!state.editLinksMode) return;
+                document.body.style.cursor = 'pointer';
+                node.opacity(0.65);
+                this.layers.links.batchDraw();
+            });
+            node.on('mouseleave', () => {
+                if (!state.editLinksMode) return;
+                document.body.style.cursor = 'crosshair';
+                node.opacity(1);
+                this.layers.links.batchDraw();
+            });
+            node.on('click tap', (e) => {
+                if (!state.editLinksMode) return;
+                e.cancelBubble = true;
+                deleteBoardLink(idx);
+            });
+        }
+
+        _renderToken(player, x, y, isTurn) {
+            const group = new Konva.Group({ x, y, listening: false });
+            if (isTurn) {
+                group.add(new Konva.Circle({
+                    radius: 21, stroke: player.color, strokeWidth: 3.5, dash: [5, 4], opacity: 0.95,
+                    listening: false
+                }));
+            }
+            group.add(new Konva.Circle({ x: 2, y: 4, radius: 15, fill: 'rgba(30, 41, 59, 0.35)', listening: false }));
+            group.add(new Konva.Circle({ radius: 15, fill: player.color, stroke: '#1e293b', strokeWidth: 3.2, listening: false }));
+            group.add(new Konva.Text({
+                x: -15, y: -6, width: 30, align: 'center',
+                text: player.label, fontFamily: 'Fredoka, sans-serif', fontStyle: 'bold', fontSize: 12, fill: '#ffffff',
+                listening: false
+            }));
+            this.tokenGroups.set(player.id, group);
+            this.layers.tokens.add(group);
+        }
+
+        setTokenPosition(playerIdx, x, y) {
+            const player = state.players[playerIdx];
+            const group = player ? this.tokenGroups.get(player.id) : null;
+            if (!group) return;
+            group.position({ x, y });
+            this.layers.tokens.batchDraw();
+        }
+
+        exportSnapshotDataURL({ showTokens = false, showAnswers = false, forceBW = false, pixelRatio = 3 } = {}) {
+            const canToggleTokens = !(!this.stage || showAnswers !== state.showAnswers || Boolean(forceBW))
+                && Boolean(this.layers.tokens && typeof this.layers.tokens.visible === 'function');
+            if (canToggleTokens) {
+                this.layers.tokens.visible(showTokens);
+            } else {
+                this.render({ showTokens, showAnswers, forceBW });
+            }
+
+            const prevW = this.stage.width();
+            const prevH = this.stage.height();
+            const prevScale = this.stage.scale();
+
+            this.stage.width(this.baseW);
+            this.stage.height(this.baseH);
+            this.stage.scale({ x: 1, y: 1 });
+            this.stage.draw();
+
+            const dataUrl = this.stage.toDataURL({ pixelRatio });
+
+            this.stage.width(prevW);
+            this.stage.height(prevH);
+            this.stage.scale(prevScale);
+            if (canToggleTokens) {
+                this.layers.tokens.visible(true);
+                this.stage.batchDraw();
+            } else {
+                this.render({ showTokens: true, showAnswers: state.showAnswers, forceBW: false });
+            }
+            return dataUrl;
+        }
+
+        animateToken(playerIdx, pointAtT, durationMs) {
+            return new Promise((resolve) => {
+                const player = state.players[playerIdx];
+                const group = player ? this.tokenGroups.get(player.id) : null;
+                if (!group) { resolve(); return; }
+
+                const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+                const anim = new Konva.Animation((frame) => {
+                    const rawT = Math.min(1, (frame ? frame.time : 0) / Math.max(16, durationMs));
+                    const pt = pointAtT(easeInOut(rawT), rawT);
+                    group.position({ x: pt.x, y: pt.y });
+                    if (rawT >= 1) {
+                        anim.stop();
+                        resolve();
+                    }
+                }, this.layers.tokens);
+                anim.start();
+            });
+        }
+    }
+
+    const konvaBoard = (typeof Konva !== 'undefined')
+        ? new KonvaBoardRenderer('svg-wrapper')
+        : null;
+
+    function setBoardRendering(isRendering) {
+        const bobber = document.getElementById('board-render-bobber');
+        if (!bobber) return;
+        bobber.classList.toggle('hidden', !isRendering);
+        bobber.classList.toggle('flex', Boolean(isRendering));
+    }
+
+    function updateZoomUI() {
+        const wrapper = document.getElementById('svg-wrapper');
+        const zoomReset = document.getElementById('zoom-reset');
+        if (konvaBoard) {
+            konvaBoard.fitToViewport();
+        } else if (wrapper) {
+            wrapper.style.transform = `scale(${state.zoom})`;
+        }
+        if (zoomReset) zoomReset.textContent = `${Math.round(state.zoom * 100)}%`;
+    }
+
     function renderBoard() {
         const wrapper = document.getElementById('svg-wrapper');
         if (!wrapper) return;
-        wrapper.innerHTML = buildBoardSVG({ forPrint: false, showAnswers: state.showAnswers });
-        wrapper.style.transform = `scale(${state.zoom})`;
+
+        setBoardRendering(true);
         const zoomReset = document.getElementById('zoom-reset');
-        if (zoomReset) zoomReset.textContent = `${Math.round(state.zoom * 100)}%`;
+        if (konvaBoard) {
+            konvaBoard.render({ showTokens: true, showAnswers: state.showAnswers });
+        } else {
+            wrapper.innerHTML = buildBoardSVG({ forPrint: false, showAnswers: state.showAnswers });
+            wrapper.style.transform = `scale(${state.zoom})`;
+        }
+        if (zoomReset) {
+            zoomReset.textContent = `${Math.round(state.zoom * 100)}%`;
+        }
 
         updateBoardStatsUI();
-        preparePrint(false);
+        setBoardRendering(false);
+        if (clUiMode === 'quick') {
+            preparePrint(clPreviewAsKey);
+        }
+    }
 
-        wrapper.querySelectorAll('.board-tile').forEach(g => {
-            g.addEventListener('click', () => {
-                handleTileClick(Number(g.dataset.tile));
-            });
-        });
+    function deleteBoardLink(idx) {
+        const removed = state.links.splice(idx, 1)[0];
+        if (!removed) return;
+        playSound('pop');
+        const label = removed.type === 'ladder' ? 'Ladder' : (removed.variant === 'snake' ? 'Snake' : 'Slide');
+        showToast(`Removed ${label} (#${removed.from} to #${removed.to})`, 'warning');
+        renderBoard();
+        persistState();
+    }
 
-        wrapper.querySelectorAll('.link-group').forEach(g => {
-            g.addEventListener('click', (e) => {
-                if (!state.editLinksMode) return;
-                e.stopPropagation();
-                const idx = Number(g.dataset.linkIdx);
-                const removed = state.links.splice(idx, 1)[0];
-                if (removed) {
-                    playSound('pop');
-                    showToast(`Removed ${removed.type === 'ladder' ? 'Ladder' : 'Slide'} (${removed.from} to ${removed.to})`, 'warning');
-                    renderBoard();
-                    persistState();
-                }
-            });
-        });
+    function handleKonvaTileClick(num) {
+        if (clInlineEditMode) {
+            inlineEditTilePrompt(num);
+            return;
+        }
+        handleTileClick(num);
+    }
+
+    async function inlineEditTilePrompt(num) {
+        const inp = document.getElementById('prompt-input');
+        if (!inp || !Number.isFinite(num)) return;
+        const lines = inp.value.split('\n');
+        const idx = Math.max(0, num - 1);
+        const cur = lines[idx] || '';
+        const next = typeof showInputModal === 'function'
+            ? await new Promise((resolve) => {
+                let settled = false;
+                showInputModal({
+                    title: `Edit Square #${num}`,
+                    description: 'Update the prompt for this square (use | for answer):',
+                    defaultValue: cur,
+                    placeholder: 'e.g. go -> went | went',
+                    confirmText: 'Save',
+                    onConfirm: (val) => { settled = true; resolve(val); },
+                    onCancel: () => { if (!settled) resolve(null); }
+                });
+            })
+            : window.prompt(`Square #${num}:`, cur);
+        if (next === null || next === undefined) return;
+        while (lines.length <= idx) lines.push('');
+        lines[idx] = next.trim();
+        inp.value = lines.join('\n');
+        inp.dispatchEvent(new Event('input'));
+        buildBoard({ keepLinks: true, preserveBonus: true });
     }
 
     function updateBoardStatsUI() {
@@ -1033,6 +2042,12 @@
         }
         document.getElementById('stat-ladders').textContent = ladderCount;
         document.getElementById('stat-chutes').textContent = chuteCount;
+        const chutesLabel = document.getElementById('stat-chutes-label');
+        if (chutesLabel) {
+            chutesLabel.textContent = state.slideStyle === 'snakes'
+                ? 'Snakes'
+                : (state.slideStyle === 'mixed' ? 'Slides & Snakes' : 'Slides');
+        }
         document.getElementById('stat-bonus').textContent = bonusCount;
         document.getElementById('tile-count-badge').textContent = `${state.totalTiles} tiles`;
     }
@@ -1040,6 +2055,10 @@
     function updateTokenPositionImmediate(playerIdx, x, y) {
         const p = state.players[playerIdx];
         if (!p) return;
+        if (konvaBoard && konvaBoard.stage) {
+            konvaBoard.setTokenPosition(playerIdx, x, y);
+            return;
+        }
         const g = document.querySelector(`#svg-wrapper svg .token-group[data-player-id="${p.id}"]`);
         if (g) {
             g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
@@ -1047,6 +2066,9 @@
     }
 
     function animateTokenAlong(playerIdx, pointAtT, durationMs) {
+        if (konvaBoard && konvaBoard.stage) {
+            return konvaBoard.animateToken(playerIdx, pointAtT, durationMs);
+        }
         return new Promise((resolve) => {
             const p = state.players[playerIdx];
             const g = p ? document.querySelector(`#svg-wrapper svg .token-group[data-player-id="${p.id}"]`) : null;
@@ -1482,8 +2504,8 @@
     function renderPlayersUI() {
         const list = document.getElementById('players-list');
         if (!list) return;
-        list.innerHTML = '';
 
+        const frag = document.createDocumentFragment();
         state.players.forEach((p, idx) => {
             const isTurn = idx === state.currentTurn && !state.winner;
             const card = document.createElement('div');
@@ -1510,25 +2532,9 @@
                     </div>
                 </div>
             `;
-            list.appendChild(card);
+            frag.appendChild(card);
         });
-
-        list.querySelectorAll('input[data-player-name]').forEach(inp => {
-            inp.addEventListener('input', (e) => {
-                const idx = Number(e.target.dataset.playerName);
-                if (!state.players[idx]) return;
-                state.players[idx].name = e.target.value || `Team ${idx + 1}`;
-                state.savedPlayerNames = state.players.map(p => p.name);
-                updateTurnBadge();
-                persistState();
-            });
-        });
-
-        list.querySelectorAll('button[data-nudge]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                nudgePlayer(Number(btn.dataset.nudge), Number(btn.dataset.delta));
-            });
-        });
+        list.replaceChildren(frag);
 
         document.querySelectorAll('.pcount-btn').forEach(btn => {
             const c = Number(btn.dataset.pcount);
@@ -2084,11 +3090,15 @@
         updatePromptCountPill();
     }
 
+    let localPersistTimer = null;
     function persistState() {
         if (chutesSetsLib) {
             chutesSetsLib.markDirty();
         } else {
-            try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(getWorkspaceData())); } catch (e) {}
+            clearTimeout(localPersistTimer);
+            localPersistTimer = setTimeout(() => {
+                try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(getWorkspaceData())); } catch (e) {}
+            }, 250);
         }
     }
 
@@ -2100,7 +3110,7 @@
                 isSeed: true,
                 updatedAt: Date.now() - 86400000,
                 gridSize: '6x5',
-                slideStyle: 'chutes',
+                slideStyle: 'snakes',
                 colorTheme: 'vibrant',
                 ladderCount: 4,
                 chuteCount: 4,
@@ -2147,7 +3157,7 @@
                 ...rec,
                 title: rec.sheetTitle ?? rec.title ?? rec.name ?? ''
             }),
-            getSetMeta: (s) => `${s.gridSize || '6x5'} · ${s.slideStyle || 'chutes'}`,
+            getSetMeta: (s) => `${s.gridSize || '6x5'} · ${s.slideStyle || 'snakes'}`,
             seedSets: getSeedSets,
             applyWorkspace(data, ctx) {
                 if (!data || typeof data !== 'object') return;
@@ -2278,7 +3288,17 @@
         if (styleEl) styleEl.textContent = `@page { size: A4 ${state.orient}; margin: 0; }`;
     }
 
-    function preparePrint(isKey = false) {
+    let printSnapshotCache = { key: '', dataUrl: '' };
+
+    function printSnapshotKey(isKey, pixelRatio = 1.5) {
+        return JSON.stringify([
+            isKey, pixelRatio, state.cols, state.rows, state.orient, state.totalTiles,
+            state.links, state.prompts, state.bonusTiles,
+            state.colorTheme, state.boardBackground, state.showPathArrows
+        ]);
+    }
+
+    function preparePrint(isKey = false, { highRes = false } = {}) {
         applyPage();
         const printAreaEl = document.getElementById('print-area');
         if (printAreaEl) {
@@ -2293,10 +3313,24 @@
             ? 'Teacher Reference Sheet with square answers and ladder/slide routes.'
             : subtitle;
 
-        document.getElementById('print-svg-container').innerHTML = buildBoardSVG({
-            forPrint: true,
-            showAnswers: isKey
-        });
+        const boardContainer = document.getElementById('print-svg-container');
+        if (konvaBoard && konvaBoard.stage) {
+            const pixelRatio = highRes ? 3 : 1.5;
+            const snapKey = printSnapshotKey(isKey, pixelRatio);
+            if (printSnapshotCache.key !== snapKey) {
+                printSnapshotCache = {
+                    key: snapKey,
+                    dataUrl: konvaBoard.exportSnapshotDataURL({
+                        showTokens: false,
+                        showAnswers: isKey,
+                        pixelRatio
+                    })
+                };
+            }
+            boardContainer.innerHTML = `<img src="${printSnapshotCache.dataUrl}" alt="Slides and Ladders game board" style="width:100%;height:100%;object-fit:contain;display:block;">`;
+        } else {
+            boardContainer.innerHTML = buildBoardSVG({ forPrint: true, showAnswers: isKey });
+        }
 
         const cutoutStrip = document.getElementById('print-cutout-strip');
         if (!isKey && state.printCutouts) {
@@ -2341,7 +3375,7 @@
 
     function triggerPrint(isKey = false) {
         printingAsKey = isKey;
-        preparePrint(isKey);
+        preparePrint(isKey, { highRes: true });
         setTimeout(() => window.print(), 80);
     }
 
@@ -2388,6 +3422,62 @@
     }
 
     function exportBoardPNG() {
+        if (konvaBoard && konvaBoard.stage) {
+            const m = getBoardMetrics();
+            const title = document.getElementById('custom-title').value.trim() || 'Slides & Ladders';
+            const subtitle = document.getElementById('custom-subtitle').value.trim() || '';
+            const headerH = 74;
+            const footerH = 32;
+            const totalW = m.svgW;
+            const totalH = headerH + m.svgH + footerH;
+            const boardImg = new Image();
+            boardImg.onload = () => {
+                const scale = 2;
+                const canvas = document.createElement('canvas');
+                canvas.width = totalW * scale;
+                canvas.height = totalH * scale;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.scale(scale, scale);
+                ctx.fillStyle = '#1e293b';
+                ctx.font = '700 26px Fredoka, sans-serif';
+                ctx.fillText(title.toUpperCase(), 20, 36);
+                ctx.fillStyle = '#475569';
+                ctx.font = '700 13px Nunito, sans-serif';
+                ctx.fillText(subtitle, 20, 57);
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(20, 67);
+                ctx.lineTo(totalW - 20, 67);
+                ctx.stroke();
+                ctx.drawImage(boardImg, 0, headerH, m.svgW, m.svgH);
+                ctx.fillStyle = '#475569';
+                ctx.font = '700 11px Nunito, sans-serif';
+                ctx.fillText(`START at 1 -> FINISH at ${state.totalTiles} | Ladders go UP | Slides & Snakes go DOWN`, 20, totalH - 12);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#64748b';
+                ctx.font = '700 11.5px Nunito, sans-serif';
+                ctx.fillText('Made with KlassKit', totalW - 20, totalH - 12);
+                canvas.toBlob((pngBlob) => {
+                    if (!pngBlob) return;
+                    const pngUrl = URL.createObjectURL(pngBlob);
+                    const a = document.createElement('a');
+                    a.href = pngUrl;
+                    a.download = `${getSafeExportBase()}.png`;
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(pngUrl), 500);
+                    showToast('Downloaded Hi-Res PNG!', 'success');
+                }, 'image/png');
+            };
+            boardImg.src = konvaBoard.exportSnapshotDataURL({
+                showTokens: false,
+                showAnswers: state.showAnswers,
+                pixelRatio: 3
+            });
+            return;
+        }
         const svgStr = buildStandalonePosterSVG();
         const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -2531,7 +3621,7 @@
     // ============================
     // INITIALIZATION & EVENTS
     // ============================
-    window.addEventListener('beforeprint', () => preparePrint(printingAsKey));
+    window.addEventListener('beforeprint', () => preparePrint(printingAsKey, { highRes: true }));
     window.addEventListener('afterprint', () => {
         printingAsKey = clPreviewAsKey;
         preparePrint(clPreviewAsKey);
@@ -2696,7 +3786,6 @@
         document.getElementById('ws-dock-landscape')?.classList.toggle('is-active', state.orient === 'landscape');
         applyPage();
         buildBoard({ keepLinks: true, preserveBonus: true, skipPersist: false });
-        preparePrint(clPreviewAsKey);
         window.__kkWorksheetView?.fit?.();
     };
 
@@ -2730,14 +3819,24 @@
             document.getElementById('prompt-input').value = PRESETS.past_simple.prompts.join('\n');
         }
 
+        let savedClMode = 'quick';
+        try {
+            const raw = localStorage.getItem(CL_QC_MODE_KEY);
+            if (raw === 'custom' || raw === 'quick') savedClMode = raw;
+        } catch (e) { /* ignore */ }
+        clUiMode = savedClMode;
+
         applyPage();
         renderDiceFace(6);
         initPlayers(state.playerCount, { names: state.savedPlayerNames, skipRender: true });
-        buildBoard({ keepLinks: hasSavedLinks, preserveBonus: hasSavedBonusTiles, skipPersist: true });
         updatePromptCountPill();
-        updateActivePromptCard(1);
         hydrateIcons(document);
         chutesSetsLib?.renderBar();
+
+        requestAnimationFrame(() => {
+            buildBoard({ keepLinks: hasSavedLinks, preserveBonus: hasSavedBonusTiles, skipPersist: true });
+            updateActivePromptCard(1);
+        });
 
         const qInput = document.getElementById('ws-quick-input');
         const pInput = document.getElementById('prompt-input');
@@ -2763,13 +3862,53 @@
             preparePrint(clPreviewAsKey);
             setTimeout(() => window.__kkWorksheetView?.fit?.(), 60);
         });
+
+        // Konva board: refit on viewport resize & re-render once webfonts settle
+        if (konvaBoard) {
+            const boardEl = document.getElementById('svg-wrapper');
+            if (boardEl && typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(() => konvaBoard.scheduleFitToViewport()).observe(boardEl);
+            }
+            window.addEventListener('resize', () => konvaBoard.scheduleFitToViewport());
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(() => {
+                    try { konvaBoard.render({ showTokens: true, showAnswers: state.showAnswers }); } catch (e) {}
+                });
+            }
+        } else {
+            document.getElementById('svg-wrapper')?.addEventListener('click', (e) => {
+                if (state.editLinksMode) {
+                    const linkGroup = e.target.closest('.link-group');
+                    if (linkGroup) {
+                        e.stopPropagation();
+                        deleteBoardLink(Number(linkGroup.dataset.linkIdx));
+                        return;
+                    }
+                }
+                const tile = e.target.closest('.board-tile[data-tile]');
+                if (tile) handleTileClick(Number(tile.dataset.tile));
+            });
+        }
+
+        // Delegated listeners for player team list
+        const playersListEl = document.getElementById('players-list');
+        playersListEl?.addEventListener('input', (e) => {
+            const inp = e.target.closest('input[data-player-name]');
+            if (!inp) return;
+            const idx = Number(inp.dataset.playerName);
+            if (!state.players[idx]) return;
+            state.players[idx].name = inp.value || `Team ${idx + 1}`;
+            state.savedPlayerNames = state.players.map(p => p.name);
+            updateTurnBadge();
+            persistState();
+        });
+        playersListEl?.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-nudge]');
+            if (!btn) return;
+            nudgePlayer(Number(btn.dataset.nudge), Number(btn.dataset.delta));
+        });
         document.getElementById('ws-dock-portrait')?.classList.toggle('is-active', state.orient === 'portrait');
         document.getElementById('ws-dock-landscape')?.classList.toggle('is-active', state.orient === 'landscape');
-        let savedClMode = 'quick';
-        try {
-            const raw = localStorage.getItem(CL_QC_MODE_KEY);
-            if (raw === 'custom' || raw === 'quick') savedClMode = raw;
-        } catch (e) { /* ignore */ }
         window.setUiMode(savedClMode, false);
 
         if (chutesSetsLib) {
@@ -2948,21 +4087,8 @@
             e.stopImmediatePropagation();
             e.preventDefault();
             const num = parseInt(tile.dataset.tile, 10);
-            const inp = document.getElementById('prompt-input');
-            if (!inp || !Number.isFinite(num)) return;
-            const lines = inp.value.split('\n');
-            const idx = Math.max(0, num - 1);
-            const cur = lines[idx] || '';
-            const next = typeof quickPrompt === 'function'
-                ? await quickPrompt({ title: `Edit Square #${num}`, description: 'Update the prompt for this square:', defaultValue: cur, placeholder: 'Square prompt' })
-                : window.prompt(`Square #${num}:`, cur);
-            if (next === null || next === undefined) return;
-            while (lines.length <= idx) lines.push('');
-            lines[idx] = next.trim();
-            inp.value = lines.join('\n');
-            inp.dispatchEvent(new Event('input'));
-            buildBoard({ keepLinks: true, preserveBonus: true });
-            preparePrint(clPreviewAsKey);
+            if (!Number.isFinite(num)) return;
+            await inlineEditTilePrompt(num);
         }, true);
 
         document.querySelectorAll('.preset-btn').forEach(btn => {
@@ -3005,11 +4131,11 @@
         // Live sync title/subtitle/prompts to board
         document.getElementById('custom-title').addEventListener('input', () => {
             persistState();
-            preparePrint(false);
+            if (clUiMode === 'quick') preparePrint(clPreviewAsKey);
         });
         document.getElementById('custom-subtitle').addEventListener('input', () => {
             persistState();
-            preparePrint(false);
+            if (clUiMode === 'quick') preparePrint(clPreviewAsKey);
         });
         document.getElementById('prompt-input').addEventListener('input', () => {
             const qEl = document.getElementById('ws-quick-input');
@@ -3048,15 +4174,15 @@
         // Zoom controls
         document.getElementById('zoom-in').addEventListener('click', () => {
             state.zoom = Math.min(1.6, +(state.zoom + 0.1).toFixed(2));
-            renderBoard();
+            updateZoomUI();
         });
         document.getElementById('zoom-out').addEventListener('click', () => {
             state.zoom = Math.max(0.6, +(state.zoom - 0.1).toFixed(2));
-            renderBoard();
+            updateZoomUI();
         });
         document.getElementById('zoom-reset').addEventListener('click', () => {
             state.zoom = 1;
-            renderBoard();
+            updateZoomUI();
         });
 
         // Player count buttons
@@ -3242,9 +4368,10 @@ fly | flew`,
             const isTileOpen = !document.getElementById('tileModal').classList.contains('hidden');
             const isWinOpen = !document.getElementById('winModal').classList.contains('hidden');
             const isHelpOpen = !document.getElementById('helpModal').classList.contains('hidden');
+            const isInputModalOpen = !document.getElementById('universalInputModal')?.classList.contains('hidden');
 
             if (e.key === 'Escape') {
-                if (isSetsOverlayOpen) return;
+                if (isSetsOverlayOpen || isInputModalOpen) return;
                 if (isTileOpen) { closeTileModal(); return; }
                 if (isWinOpen) { closeModal('winModal'); return; }
                 if (isHelpOpen) { closeModal('helpModal'); return; }
@@ -3253,7 +4380,7 @@ fly | flew`,
                 return;
             }
 
-            if (isBulkOpen || isSetsOverlayOpen || isTileOpen || isWinOpen || isHelpOpen) {
+            if (isBulkOpen || isSetsOverlayOpen || isTileOpen || isWinOpen || isHelpOpen || isInputModalOpen) {
                 return;
             }
 
@@ -3289,6 +4416,7 @@ fly | flew`,
         generateBalancedLinks,
         buildBoardSVG,
         getBoardMetrics,
-        parsePromptTag
+        parsePromptTag,
+        konvaBoard
     };
 })();

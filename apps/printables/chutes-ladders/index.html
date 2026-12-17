@@ -14,8 +14,8 @@
     <script src="../../../js/theme-init.js" data-migrate-theme="theme_chutes-ladders"></script>
 
     <!-- Supabase Auth & Cloud Persistence -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -23,11 +23,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
 
     <!-- Libraries -->
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-    <script src="../../../components/bulk-import-modal.js"></script>
-    <script src="../../../components/sets-library.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://unpkg.com/konva@9.3.18/konva.min.js"></script>
+    <script async src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
+    <script async src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/input-modal.js"></script>
 
     <!-- Shared KlassKit Styles -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=2" />
@@ -146,9 +148,9 @@
 
                 <!-- TAB 1: PROMPTS & PRESETS -->
                 <section id="tab-panel-prompts" class="space-y-4">
-                    <!-- Quick ELT Presets -->
+                    <!-- Starter Packs -->
                     <div>
-                        <label class="text-[11px] font-title font-bold text-ink-muted uppercase tracking-widest mb-2 block">Quick ELT Presets</label>
+                        <label class="text-[11px] font-title font-bold text-ink-muted uppercase tracking-widest mb-2 block">Starter Packs</label>
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                             <button type="button" data-preset="past_simple" class="preset-btn px-2.5 py-1.5 bg-card border-2 border-line rounded-xl text-[11px] font-extrabold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5">
                                 <i data-lucide="history" class="w-3.5 h-3.5 text-pink-ink shrink-0"></i>
@@ -256,11 +258,11 @@
                         <label class="text-[11px] font-title font-bold text-ink-muted uppercase tracking-widest block">Slides &amp; Snakes Style</label>
                         <div class="grid grid-cols-3 gap-1.5">
                             <label class="seg" title="Playground chutes &amp; ladders">
-                                <input type="radio" name="slide-style" value="chutes" checked>
+                                <input type="radio" name="slide-style" value="chutes">
                                 <span><i data-lucide="trending-down" class="w-3.5 h-3.5"></i> Slides</span>
                             </label>
                             <label class="seg" title="Illustrated tapered snakes &amp; ladders">
-                                <input type="radio" name="slide-style" value="snakes">
+                                <input type="radio" name="slide-style" value="snakes" checked>
                                 <span><i data-lucide="spline" class="w-3.5 h-3.5"></i> Snakes</span>
                             </label>
                             <label class="seg" title="Mix of playground slides and snakes">
@@ -438,6 +440,18 @@
                 <!-- Board SVG Container -->
                 <div id="svg-wrapper" class="relative z-10 w-full h-full pt-10 pb-8 flex items-center justify-center"></div>
 
+                <!-- Board Render Bobber -->
+                <div id="board-render-bobber" aria-live="polite" class="no-print absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+                    <div class="px-4 py-2.5 rounded-2xl bg-card border-[3px] border-line shadow-hard flex items-center gap-2.5 text-xs font-heading font-bold text-ink">
+                        <span class="flex items-center gap-1" aria-hidden="true">
+                            <span class="kk-bobber-dot w-2.5 h-2.5 rounded-full bg-orange border-2 border-line"></span>
+                            <span class="kk-bobber-dot w-2.5 h-2.5 rounded-full bg-green border-2 border-line"></span>
+                            <span class="kk-bobber-dot w-2.5 h-2.5 rounded-full bg-blue border-2 border-line"></span>
+                        </span>
+                        <span>Building board...</span>
+                    </div>
+                </div>
+
                 <!-- Bottom-Right Zoom Controls -->
                 <div class="absolute bottom-3.5 right-3.5 z-20 flex gap-1.5">
                     <button id="zoom-out" type="button" title="Zoom Out" aria-label="Zoom out"
@@ -557,7 +571,7 @@
                             <p id="stat-ladders" class="font-heading text-base font-bold text-green-ink leading-tight">4</p>
                         </div>
                         <div class="p-2 rounded-xl bg-pink/10 border-2 border-line-muted">
-                            <p class="text-[9px] font-extrabold uppercase tracking-wider text-ink-muted">Slides</p>
+                            <p id="stat-chutes-label" class="text-[9px] font-extrabold uppercase tracking-wider text-ink-muted">Snakes</p>
                             <p id="stat-chutes" class="font-heading text-base font-bold text-pink-ink leading-tight">4</p>
                         </div>
                         <div class="p-2 rounded-xl bg-orange/10 border-2 border-line-muted">
@@ -789,7 +803,18 @@
                 <div class="meta-line"><span>Class / Date:</span><span></span></div>
             </div>
         </div>
-        <div id="print-svg-container"></div>
+        <div id="print-svg-container">
+            <div class="no-print flex items-center justify-center w-full h-full py-12">
+                <div class="px-4 py-2.5 rounded-2xl bg-card border-[3px] border-line shadow-hard flex items-center gap-2.5 text-xs font-heading font-bold text-ink">
+                    <span class="flex items-center gap-1" aria-hidden="true">
+                        <span class="kk-bobber-dot w-2.5 h-2.5 rounded-full bg-orange border-2 border-line"></span>
+                        <span class="kk-bobber-dot w-2.5 h-2.5 rounded-full bg-green border-2 border-line"></span>
+                        <span class="kk-bobber-dot w-2.5 h-2.5 rounded-full bg-blue border-2 border-line"></span>
+                    </span>
+                    <span>Rendering board...</span>
+                </div>
+            </div>
+        </div>
         <div id="print-footer">
             <div id="print-legend">
                 <span>START at 1 &rarr; Race to FINISH! &nbsp;|&nbsp; Ladders go UP &nbsp;|&nbsp; Slides / Snakes go DOWN</span>
@@ -802,8 +827,8 @@
         </div>
     </div>
 
-    <script src="./script.js?v=3"></script>
-    <script src="../../../components/worksheet-view.js"></script>
+    <script defer src="./script.js?v=3"></script>
+    <script defer src="../../../components/worksheet-view.js"></script>
 </body>
 
 </html>
