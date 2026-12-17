@@ -32,14 +32,15 @@
     }
   </script>
 
-  <!-- Auth, Icons & Analytics -->
+  <!-- Auth, Icons, Shared Modal/Toast & Analytics -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
   <script defer src="/supabase.js"></script>
   <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="../../../components/modal-toast.js"></script>
   <script type="module" src="./script.js"></script>
   <script defer src="/js/analytics.js"></script>
 </head>
-<body class="min-h-screen flex flex-col bg-canvas text-ink">
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-canvas text-ink">
 <!-- ==================== TOP HEADER (PROJECTOR COMPACT) ==================== -->
   <header class="w-full px-3 py-2 flex flex-wrap items-center justify-between gap-2 border-b-[3px]" style="border-color: var(--line); background: var(--card);">
     <!-- Brand -->
@@ -89,7 +90,7 @@
   </header>
 
   <!-- ==================== MAIN WORKSPACE ==================== -->
-  <main class="flex-1 p-2.5 flex flex-col lg:flex-row gap-2.5 min-h-0" style="height: calc(100vh - 58px);">
+  <main class="flex-1 p-2.5 flex flex-col lg:flex-row gap-2.5 min-h-0">
 
     <!-- 3D STAGE CONTAINER -->
     <section class="flex-1 kk-card relative overflow-hidden min-h-[450px] lg:min-h-0 flex flex-col">
@@ -145,17 +146,24 @@
 
       <!-- CONTEXTUAL HOUSE NAVIGATION HUD (Bottom-Left above Sentence Banner) -->
       <div id="nav-hud" class="absolute bottom-16 left-2.5 z-20 kk-pill p-2.5 max-w-[300px] sm:max-w-[340px]" style="background: var(--glass); backdrop-filter: blur(8px);">
-        <div class="flex items-center justify-between gap-2 mb-1.5">
-          <div class="flex items-center gap-1.5">
-            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background: var(--green); border: 1.5px solid var(--line);"></span>
-            <span id="nav-location-badge" class="text-[11px] font-display font-bold uppercase">1st Floor · Hallway</span>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background: var(--green); border: 1.5px solid var(--line);"></span>
+            <span id="nav-location-badge" class="text-[11px] font-display font-bold uppercase truncate">1st Floor · Hallway</span>
           </div>
-          <span class="text-[10px] font-mono-kk font-bold" style="color: var(--ink-muted);">WASD / Arrows</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-[10px] font-mono-kk font-bold hidden sm:inline" style="color: var(--ink-muted);">WASD / Arrows</span>
+            <button id="btn-nav-hud-toggle" type="button" title="Collapse / Expand Walk Controls" class="btn-chunky btn-surface px-1.5 py-0.5 text-[10px] flex items-center" style="border-width: 2px; box-shadow: none;">
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
         </div>
-        <p id="nav-phrase" class="text-xs font-bold mb-2 leading-snug" style="color: var(--ink);">
-          You are downstairs in the hallway.
-        </p>
-        <div id="nav-buttons" class="flex flex-wrap gap-1.5"></div>
+        <div class="nav-hud-body mt-1.5">
+          <p id="nav-phrase" class="text-xs font-bold mb-2 leading-snug" style="color: var(--ink);">
+            You are downstairs in the hallway.
+          </p>
+          <div id="nav-buttons" class="flex flex-wrap gap-1.5"></div>
+        </div>
       </div>
 
       <!-- BOTTOM FLOATING PROJECTOR SENTENCE BANNER -->
@@ -168,10 +176,10 @@
             </p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="btn-toggle-sentence" title="Hide/Reveal Sentence (High STT)" class="btn-chunky p-1.5" style="background: var(--surface-muted); color: var(--ink);">
+            <button id="btn-toggle-sentence" title="Hide / Show Sentence" class="btn-chunky p-1.5" style="background: var(--surface-muted); color: var(--ink);">
               <i data-lucide="eye" class="w-4 h-4"></i>
             </button>
-            <button id="btn-speak" title="Read Aloud (TTS)" class="btn-chunky p-1.5" style="background: var(--green); color: var(--on-green);">
+            <button id="btn-speak" title="Read Aloud" class="btn-chunky p-1.5" style="background: var(--green); color: var(--on-green);">
               <i data-lucide="megaphone" class="w-4 h-4"></i>
             </button>
           </div>
@@ -184,13 +192,18 @@
 
       <!-- MODE 1: EXPLORE & NAVIGATE -->
       <div id="panel-explore" class="flex flex-col gap-2.5 h-full">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-1.5">
           <h2 class="text-sm font-bold uppercase flex items-center gap-1.5">
-            <i data-lucide="package" class="w-4 h-4"></i> 12 Movable Items
+            <i data-lucide="package" class="w-4 h-4"></i> 12 Items
           </h2>
-          <button id="btn-shuffle-items" title="Randomize All 12 Items" class="btn-chunky px-2 py-1 text-xs flex items-center gap-1" style="background: var(--orange); color: var(--on-orange);">
-            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Shuffle
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-reset-items" title="Return All Items to Starter Spots" class="btn-chunky btn-surface px-2 py-1 text-xs flex items-center gap-1">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
+            </button>
+            <button id="btn-shuffle-items" title="Mix Up All 12 Items" class="btn-chunky px-2 py-1 text-xs flex items-center gap-1" style="background: var(--orange); color: var(--on-orange);">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Shuffle
+            </button>
+          </div>
         </div>
 
         <p class="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl border-2" style="background: var(--surface-muted); border-color: var(--line-muted); color: var(--ink-muted);">
@@ -335,12 +348,12 @@
         </button>
       </div>
 
-      <!-- Target Prepositions -->
+      <!-- Practice Prepositions -->
       <div class="mb-4">
         <div class="flex items-center justify-between mb-2">
-          <h3 class="text-xs font-bold uppercase">Target Prepositions</h3>
+          <h3 class="text-xs font-bold uppercase">Practice Prepositions</h3>
           <div class="flex gap-1.5">
-            <button id="preset-a0" class="text-[11px] font-display font-bold px-2 py-0.5 rounded-lg border-2 cursor-pointer" style="background: var(--surface-muted); border-color: var(--line);">Starter (in/on/under)</button>
+            <button id="preset-a0" class="text-[11px] font-display font-bold px-2 py-0.5 rounded-lg border-2 cursor-pointer" style="background: var(--surface-muted); border-color: var(--line);">Starter (in / on / under)</button>
             <button id="preset-all" class="text-[11px] font-display font-bold px-2 py-0.5 rounded-lg border-2 cursor-pointer" style="background: var(--surface-muted); border-color: var(--line);">All 8</button>
           </div>
         </div>
@@ -349,23 +362,23 @@
 
       <!-- Active Rooms & Floors -->
       <div class="mb-4">
-        <h3 class="text-xs font-bold uppercase mb-2">Active Rooms (1st &amp; 2nd Floor)</h3>
+        <h3 class="text-xs font-bold uppercase mb-2">Active Rooms</h3>
         <div id="setup-room-toggles" class="grid grid-cols-2 gap-2"></div>
       </div>
 
       <div class="p-3 rounded-2xl border-2 mb-4" style="background: var(--surface-muted); border-color: var(--line-muted);">
-        <h3 class="text-[11px] font-mono-kk font-bold uppercase mb-1" style="color: var(--ink-muted);">Classroom Tip (High STT)</h3>
+        <h3 class="text-[11px] font-mono-kk font-bold uppercase mb-1" style="color: var(--ink-muted);">Speaking Tip</h3>
         <p class="text-xs leading-relaxed">
-          Switch to <b>Walk &amp; Follow</b> camera mode and have students shout directions (<i>"Go upstairs! Turn left into the bathroom!"</i>) while you press the arrow keys or HUD buttons!
+          Switch to <b>Walk &amp; Follow</b> camera mode and have students call out directions (<i>"Go upstairs! Turn left into the bathroom!"</i>) while you press the arrow keys or Walk HUD buttons!
         </p>
       </div>
 
       <div class="flex justify-between gap-2 pt-2">
         <button id="btn-reset-all" class="btn-chunky px-3 py-2 text-xs flex items-center gap-1" style="background: var(--surface-muted); color: var(--ink);">
-          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Reset Saved Data
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Start Fresh
         </button>
         <button id="btn-save-setup" class="btn-chunky px-5 py-2 text-sm" style="background: var(--green); color: var(--on-green);">
-          Done &amp; Save
+          Save &amp; Close
         </button>
       </div>
     </div>

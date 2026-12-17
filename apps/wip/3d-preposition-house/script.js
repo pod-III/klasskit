@@ -83,6 +83,9 @@ const SPOTS_DEF = [
   { id: 'bedroom-next-wardrobe', room: 'bedroom',  floor: 2, prep: 'next to',     landmark: 'the wardrobe',                  pos: [5.65, FLOOR2_Y + 0.04, 1.85] }
 ];
 
+const ITEM_MAP = new Map(ITEMS_DEF.map(i => [i.id, i]));
+const SPOT_MAP = new Map(SPOTS_DEF.map(s => [s.id, s]));
+
 // Explorer Navigation Graph (waypoints + contextual actions)
 const NAV_NODES = {
   hallway:  { pos: [-0.8, 0.04, 1.35],              label: '1st Floor · Hallway',  phrase: 'You are downstairs in the hallway.',
@@ -140,6 +143,7 @@ const defaultState = () => ({
   sfx: true,
   showLabels: true,
   hideSentence: false,
+  navHudCollapsed: false,
   mode: 'explore', // explore | place | quiz | navigate
   cameraMode: 'dollhouse', // dollhouse | walk
   floorFilter: 'all', // all | 1 | 2
@@ -168,9 +172,16 @@ function loadState() {
 }
 
 let state = loadState();
-function saveState() {
+let saveTimer = null;
+function flushState() {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
 }
+function saveState() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushState, 150);
+}
+window.addEventListener('pagehide', flushState);
 
 let currentMission = null;
 let currentQuiz = null;
@@ -558,56 +569,6 @@ function makeGlowSprite(color, size, opacity = 0.7, texture = texGlow) {
 // Frame-rate independent damping (smooth, spring-like follow)
 const damp = (current, target, lambda, dt) => current + (target - current) * (1 - Math.exp(-lambda * dt));
 
-const particleEmitters = [];
-function createEmitter({
-  parent = scene, origin = [0, 0, 0], count = 8, color = '#ffffff', size = 0.16,
-  rise = 0.9, spread = 0.07, life = 2.2, opacity = 0.4, drift = [0.08, 0, 0],
-  texture = texSmoke, isActive = null
-}) {
-  const group = new THREE.Group();
-  group.position.set(origin[0], origin[1], origin[2]);
-  parent.add(group);
-  const particles = [];
-  for (let i = 0; i < count; i++) {
-    const mat = new THREE.SpriteMaterial({
-      map: texture,
-      color: new THREE.Color(color),
-      transparent: true,
-      opacity: 0,
-      depthWrite: false
-    });
-    const sprite = new THREE.Sprite(mat);
-    group.add(sprite);
-    particles.push({
-      sprite,
-      t: rand() * life,
-      ox: (rand() - 0.5) * spread,
-      oz: (rand() - 0.5) * spread,
-      spin: (rand() - 0.5) * 0.6
-    });
-  }
-  const emitter = {
-    group,
-    update(dt) {
-      const active = isActive ? isActive() : true;
-      group.visible = active;
-      if (!active) return;
-      for (const p of particles) {
-        p.t += dt;
-        if (p.t > life) p.t -= life;
-        const k = p.t / life;
-        p.sprite.position.set(p.ox + drift[0] * p.t, rise * k, p.oz + drift[2] * p.t);
-        const sc = size * (0.4 + k * 1.6);
-        p.sprite.scale.set(sc, sc, 1);
-        p.sprite.material.opacity = opacity * Math.sin(Math.PI * Math.min(1, k * 1.08));
-        p.sprite.material.rotation = p.spin * p.t;
-      }
-    }
-  };
-  particleEmitters.push(emitter);
-  return emitter;
-}
-
 // ==================== 2-STORY CUTAWAY DOLLHOUSE ====================
 const floor1Group = new THREE.Group();
 const floor2Group = new THREE.Group();
@@ -689,8 +650,6 @@ for (let i = 0; i < 4; i++) {
 }
 
 // ---------- Garden trees, bushes & flowers ----------
-const swayObjects = [];
-
 function addTree(x, z, scale = 1, foliageColor = '#3f9b46') {
   const tree = new THREE.Group();
   const trunk = makeCyl(0.18 * scale, 0.28 * scale, 2.1 * scale, 8, '#8a5a32');
@@ -707,7 +666,6 @@ function addTree(x, z, scale = 1, foliageColor = '#3f9b46') {
   tree.add(canopy);
   tree.position.set(x, -0.24, z);
   worldGroup.add(tree);
-  swayObjects.push({ obj: canopy, amp: 0.018, speed: 0.7 + rand() * 0.35, phase: rand() * 6.28, baseRot: 0 });
   return tree;
 }
 
@@ -738,7 +696,6 @@ function addBush(x, z, s = 1) {
   });
   bush.position.set(x, -0.24, z);
   worldGroup.add(bush);
-  swayObjects.push({ obj: bush, amp: 0.012, speed: 0.9 + rand() * 0.4, phase: rand() * 6.28, baseRot: 0 });
 }
 
 addBush(-7.4, 5.7, 1.1);
@@ -760,7 +717,6 @@ flowerBed.forEach(([fx, fz], i) => {
   flower.add(stem, bloom, centre);
   flower.position.set(fx, -0.24, fz);
   worldGroup.add(flower);
-  swayObjects.push({ obj: flower, amp: 0.06, speed: 1.4 + rand() * 0.5, phase: rand() * 6.28, baseRot: 0 });
 });
 
 // ---------- Picket fence & gate ----------
@@ -831,8 +787,7 @@ gardenLamp.add(glBase, glPole, glHead, glGlow);
 gardenLamp.position.set(-2.6, -0.24, 6.1);
 worldGroup.add(gardenLamp);
 
-// ---------- Drifting clouds & birds ----------
-const cloudSprites = [];
+// ---------- Static clouds & birds ----------
 for (let i = 0; i < 7; i++) {
   const cloud = new THREE.Group();
   const puffs = 3 + Math.floor(rand() * 3);
@@ -842,12 +797,9 @@ for (let i = 0; i < 7; i++) {
     cloud.add(puff);
   }
   cloud.position.set(-38 + rand() * 76, 15 + rand() * 7, -30 + rand() * 30);
-  cloud.userData.speed = 0.18 + rand() * 0.22;
   worldGroup.add(cloud);
-  cloudSprites.push(cloud);
 }
 
-const birds = [];
 for (let i = 0; i < 3; i++) {
   const bird = new THREE.Group();
   const body = makeSphere(0.11, '#334155', { outline: false });
@@ -855,42 +807,39 @@ for (let i = 0; i < 3; i++) {
   const wingR = makeBox(0.34, 0.03, 0.14, '#475569', { outline: false });
   wingL.position.x = -0.2;
   wingR.position.x = 0.2;
+  wingL.rotation.z = 0.25;
+  wingR.rotation.z = -0.25;
   bird.add(body, wingL, wingR);
-  bird.userData = {
-    wingL, wingR,
-    radius: 13 + i * 3.5,
-    height: 12.5 + i * 1.8,
-    speed: 0.16 + i * 0.04,
-    phase: i * 2.1
-  };
+  const angle = i * 2.1;
+  const radius = 13 + i * 3.5;
+  bird.position.set(Math.cos(angle) * radius, 12.5 + i * 1.8, Math.sin(angle) * radius * 0.7 - 3);
+  bird.rotation.y = -angle;
   worldGroup.add(bird);
-  birds.push(bird);
 }
 
 // Butterfly pair near the flower bed
-const butterflies = [];
 for (let i = 0; i < 2; i++) {
   const butterfly = new THREE.Group();
   const wingA = makeBox(0.16, 0.01, 0.22, '#ffd43b', { outline: false, side: THREE.DoubleSide });
   const wingB = makeBox(0.16, 0.01, 0.22, '#ffa94d', { outline: false, side: THREE.DoubleSide });
   wingA.position.x = -0.09;
   wingB.position.x = 0.09;
+  wingA.rotation.z = 0.35;
+  wingB.rotation.z = -0.35;
   butterfly.add(wingA, wingB);
-  butterfly.userData = { wingA, wingB, phase: i * 2.7, cx: i ? 5.2 : -4.6, cz: 5.4 };
+  butterfly.position.set(i ? 5.2 : -4.6, 0.42, 5.4);
+  butterfly.rotation.y = i ? -0.6 : 0.6;
   worldGroup.add(butterfly);
-  butterflies.push(butterfly);
 }
 
 // ---------- Floating dust motes in the sunlit rooms ----------
 const dustCount = 90;
 const dustPositions = new Float32Array(dustCount * 3);
-const dustBase = new Float32Array(dustCount * 3);
 for (let i = 0; i < dustCount; i++) {
   const x = -7 + rand() * 14;
   const y = 0.3 + rand() * 6.6;
   const z = -2.8 + rand() * 5.4;
   dustPositions.set([x, y, z], i * 3);
-  dustBase.set([x, y, z], i * 3);
 }
 const dustGeo = new THREE.BufferGeometry();
 dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
@@ -939,7 +888,6 @@ div1R.position.set(2.5, 1.78, -1.5);
 floor1Group.add(wall1Back, wall1Left, wall1Right, div1L, div1R);
 
 // Helper: Framed Window with Curtains, Sill and Glass Glow
-const swayCurtains = [];
 function addWindow(parent, x, y, z, rotY = 0, curtainColor = '#ff6b9d') {
   const g = new THREE.Group();
   const frame = makeBox(1.85, 1.25, 0.12, '#ffffff');
@@ -983,9 +931,6 @@ function addWindow(parent, x, y, z, rotY = 0, curtainColor = '#ff6b9d') {
   g.position.set(x, y, z);
   g.rotation.y = rotY;
   parent.add(g);
-
-  swayCurtains.push({ mesh: curtL, phase: rand() * 6.28, side: -1 });
-  swayCurtains.push({ mesh: curtR, phase: rand() * 6.28, side: 1 });
 }
 addWindow(floor1Group, -5.2, 2.25, -2.98, 0, '#ff6b9d');
 addWindow(floor1Group,  5.3, 2.25, -2.98, 0, '#fb923c');
@@ -1055,13 +1000,11 @@ const plant = new THREE.Group();
 const pot = makeCyl(0.32, 0.22, 0.48, 12, '#c2410c'); pot.position.y = 0.24;
 const soil = makeCyl(0.28, 0.28, 0.05, 10, '#451a03'); soil.position.y = 0.48;
 const stem = makeCyl(0.05, 0.07, 0.5, 8, '#15803d'); stem.position.y = 0.72;
-const plantLeaves = [];
 [[-0.18, 0.98, 0.12, 0.3], [0.2, 1.05, -0.08, 0.32], [0, 1.24, 0.02, 0.28], [-0.05, 0.88, -0.2, 0.24]].forEach(([x, y, z, r], i) => {
   const leaf = makeSphere(r, i % 2 ? '#22c55e' : '#16a34a');
   leaf.scale.set(1.1, 0.8, 1.1);
   leaf.position.set(x, y, z);
   plant.add(leaf);
-  plantLeaves.push({ mesh: leaf, phase: rand() * 6.28, amp: 0.05 + rand() * 0.04 });
 });
 plant.add(pot, soil, stem);
 plant.position.set(-2.95, 0.04, -1.65);
@@ -1301,19 +1244,6 @@ fridgeGroup.add(fridgeInterior);
 const fridgeGlow = makeGlowSprite('#cfeaff', 1.7, 0);
 fridgeGlow.position.set(0, 1.2, 0.3);
 fridgeGroup.add(fridgeGlow);
-createEmitter({
-  parent: fridgeGroup,
-  origin: [0, 1.15, 0.3],
-  count: 7,
-  color: '#e6f4ff',
-  size: 0.4,
-  rise: 0.55,
-  spread: 0.55,
-  life: 2.8,
-  opacity: 0.22,
-  drift: [0, 0, 0.55],
-  isActive: () => state.fridgeOpen
-});
 
 // Door Pivot hinged on left-front edge (-0.54, 0, 0.5)
 const fridgeDoorPivot = new THREE.Group();
@@ -1375,20 +1305,6 @@ counter.add(cab, splash, upperCab, upperDoorL, upperDoorR, upperHandleL, upperHa
 counter.position.set(5.9, 0.04, -2.25);
 floor1Group.add(counter);
 tagFurniture(counter, 'Kitchen Counter, Sink & Stove', 'kitchen', 'Place items IN the sink, ON the counter, or ABOVE the stove.');
-
-// Steam rising from the pot on the stove
-createEmitter({
-  parent: counter,
-  origin: [0.82, 1.26, -0.22],
-  count: 6,
-  color: '#ffffff',
-  size: 0.3,
-  rise: 0.75,
-  spread: 0.14,
-  life: 2.2,
-  opacity: 0.26,
-  drift: [0.06, 0, 0]
-});
 
 // Overhead Wall Shelf ABOVE Stove
 const stoveShelf = makeBox(1.35, 0.12, 0.55, '#f59e0b');
@@ -1500,7 +1416,6 @@ const tS = makeRoundBox(2.2, 0.66, 0.16, 0.07, '#ffffff'); tS.position.set(0, 0.
 const tW = makeRoundBox(0.16, 0.66, 0.98, 0.07, '#ffffff'); tW.position.set(-1.02, 0.4, 0);
 const tE = makeRoundBox(0.16, 0.66, 0.98, 0.07, '#ffffff'); tE.position.set( 1.02, 0.4, 0);
 const waterGeo = new THREE.PlaneGeometry(1.9, 0.96, 18, 12);
-const waterBase = Float32Array.from(waterGeo.attributes.position.array);
 const water = new THREE.Mesh(
   waterGeo,
   stdMat('#4cc9f0', {
@@ -1541,20 +1456,6 @@ tub.add(tBot, tN, tS, tW, tE, water, showerPole, showerHead, showerDrip);
 tub.position.set(-5.9, FLOOR2_Y + 0.04, -1.75);
 floor2Group.add(tub);
 tagFurniture(tub, 'Bathtub', 'bathroom', 'Put items IN, NEXT TO, ABOVE, or BETWEEN the toilet and bathtub!');
-
-// Falling water droplets from the shower head
-createEmitter({
-  parent: tub,
-  origin: [-0.74, 1.9, 0],
-  count: 5,
-  color: '#cfefff',
-  size: 0.1,
-  rise: -1.1,
-  spread: 0.08,
-  life: 1.1,
-  opacity: 0.6,
-  drift: [0, 0, 0]
-});
 
 // Wall Shelf ABOVE Bathtub
 const tubShelf = makeBox(1.45, 0.12, 0.5, '#4dabf7', { themeKey: 'blue' });
@@ -1821,20 +1722,6 @@ const chimneyCap = makeBox(1.05, 0.16, 1.05, '#9a9a9a');
 chimneyCap.position.set(-5.4, roofEaveY + 1.78, -2.4);
 roofGroup.add(chimneyCap);
 
-// Chimney smoke
-createEmitter({
-  parent: roofGroup,
-  origin: [-5.4, roofEaveY + 1.9, -2.4],
-  count: 10,
-  color: '#eef2f6',
-  size: 0.55,
-  rise: 1.9,
-  spread: 0.3,
-  life: 4.2,
-  opacity: 0.3,
-  drift: [0.45, 0, 0.1]
-});
-
 // Weather vane on the ridge
 const vane = new THREE.Group();
 const vanePole = makeCyl(0.025, 0.025, 0.7, 6, '#4b5563');
@@ -1967,18 +1854,6 @@ function createItemModel(def) {
     const handle = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.032, 8, 14), stdMat('#ff6b9d', { themeKey: 'pink' }));
     handle.position.set(0.19, 0.19, 0);
     g.add(cup, cocoa, marsh, handle);
-    createEmitter({
-      parent: g,
-      origin: [0, 0.4, 0],
-      count: 4,
-      color: '#ffffff',
-      size: 0.16,
-      rise: 0.42,
-      spread: 0.08,
-      life: 1.6,
-      opacity: 0.22,
-      drift: [0.05, 0, 0]
-    });
   } else if (def.id === 'gift') {
     const box = makeBox(0.44, 0.4, 0.44, '#2ed573', { themeKey: 'green' }); box.position.y = 0.2;
     const rib1 = makeBox(0.47, 0.42, 0.09, '#ff6b9d', { themeKey: 'pink', outline: false }); rib1.position.y = 0.2;
@@ -2015,51 +1890,6 @@ function createItemModel(def) {
 }
 
 ITEMS_DEF.forEach(def => { itemMeshes[def.id] = createItemModel(def); });
-
-// Ambient life for each item model, driven by elapsed time so it stays in sync
-// regardless of frame rate.
-function animateItemParts(mesh, t) {
-  const p = mesh.userData.parts;
-  if (!p) return;
-
-  if (p.pet) {
-    const isCat = p.pet === 'cat';
-    const speed = isCat ? 2.1 : 6.8;
-    p.tail.rotation.z = Math.sin(t * speed) * (isCat ? 0.3 : 0.5);
-    p.tail.rotation.x = -0.45 + Math.cos(t * speed) * 0.12;
-    p.earL.rotation.z = Math.sin(t * 1.6) * 0.1;
-    p.earR.rotation.z = -Math.sin(t * 1.6) * 0.1;
-    p.head.rotation.y = Math.sin(t * 0.7) * 0.2;
-    p.head.rotation.x = Math.sin(t * 1.1) * 0.04;
-  }
-  if (p.ball) {
-    p.ball.rotation.x = t * 0.65;
-    p.ball.rotation.z = Math.sin(t * 0.9) * 0.12;
-  }
-  if (p.wings) {
-    p.wings[0].rotation.z = Math.sin(t * 3.2) * 0.14;
-    p.wings[1].rotation.z = -Math.sin(t * 3.2) * 0.14;
-    p.head.rotation.y = Math.sin(t * 0.6) * 0.26;
-  }
-  if (p.ears) {
-    p.ears[0].rotation.z = Math.sin(t * 1.4) * 0.12;
-    p.ears[1].rotation.z = -Math.sin(t * 1.4) * 0.12;
-    p.head.rotation.z = Math.sin(t * 0.8) * 0.06;
-  }
-  if (p.leaf) p.leaf.rotation.z = 0.35 + Math.sin(t * 1.7) * 0.16;
-  if (p.visor) {
-    p.visor.scale.x = 1 + Math.sin(t * 2.6) * 0.05;
-    p.head.rotation.y = Math.sin(t * 0.9) * 0.15;
-  }
-  if (p.antTip) p.antTip.scale.setScalar(1 + Math.sin(t * 4) * 0.18);
-  if (p.hand1) p.hand1.rotation.z = -t * 2.6;
-  if (p.hand2) p.hand2.rotation.z = -t * 0.22;
-  if (p.bow) {
-    const bows = Array.isArray(p.bow) ? p.bow : [p.bow];
-    bows.forEach((b, i) => { b.rotation.z = (i % 2 ? -1 : 1) * Math.sin(t * 2) * 0.1; });
-  }
-  if (p.pocket) p.pocket.position.z = 0.17 + Math.sin(t * 1.2) * 0.006;
-}
 
 // ==================== 3D EXPLORER CHARACTER ====================
 const explorerGroup = new THREE.Group();
@@ -2131,19 +1961,22 @@ function walkExplorerTo(targetNodeKey, customPhrase = null) {
 const spotPads = {};
 const clickablePads = [];
 
+const padRingGeo = new THREE.RingGeometry(0.22, 0.36, 22);
+const padDiscGeo = new THREE.CircleGeometry(0.22, 18);
+const padHitGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 12);
+const padDiscMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.4 });
+const padHitMat = new THREE.MeshBasicMaterial({ visible: false });
+
 SPOTS_DEF.forEach(spot => {
   const padGroup = new THREE.Group();
   const ringMat = new THREE.MeshBasicMaterial({ color: 0x4dabf7, side: THREE.DoubleSide, transparent: true, opacity: 0.88 });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.36, 22), ringMat);
+  const ring = new THREE.Mesh(padRingGeo, ringMat);
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.025;
 
-  const disc = new THREE.Mesh(
-    new THREE.CircleGeometry(0.22, 18),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.4 })
-  );
+  const disc = new THREE.Mesh(padDiscGeo, padDiscMat);
   disc.rotation.x = -Math.PI / 2; disc.position.y = 0.015;
 
-  const hitCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.32, 12), new THREE.MeshBasicMaterial({ visible: false }));
+  const hitCyl = new THREE.Mesh(padHitGeo, padHitMat);
   hitCyl.position.y = 0.15;
   hitCyl.userData.spotId = spot.id;
 
@@ -2174,16 +2007,25 @@ const roomLabelEls = roomLabelAnchors.map(a => {
   return { ...a, el };
 });
 
+let stageWidth = stageEl.clientWidth || 800;
+let stageHeight = stageEl.clientHeight || 600;
+const _vProj = new THREE.Vector3();
+
 function updateRoomLabels() {
-  const w = stageEl.clientWidth, h = stageEl.clientHeight;
+  if (!state.showLabels) {
+    roomLabelEls.forEach(item => { item.el.style.display = 'none'; });
+    return;
+  }
+  const w = stageWidth, h = stageHeight;
   roomLabelEls.forEach(item => {
     const floorHidden = (state.floorFilter === '1' && item.floor === 2) || (state.floorFilter === '2' && item.floor === 1);
-    if (!state.showLabels || floorHidden) { item.el.style.display = 'none'; return; }
-    const v = item.pos.clone().project(camera);
-    if (v.z > 1) { item.el.style.display = 'none'; return; }
+    if (floorHidden) { item.el.style.display = 'none'; return; }
+    _vProj.copy(item.pos).project(camera);
+    if (_vProj.z > 1) { item.el.style.display = 'none'; return; }
     item.el.style.display = 'block';
-    item.el.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
-    item.el.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+    const lx = ((_vProj.x * 0.5 + 0.5) * w).toFixed(1);
+    const ly = ((-_vProj.y * 0.5 + 0.5) * h).toFixed(1);
+    item.el.style.transform = `translate3d(${lx}px, ${ly}px, 0) translate(-50%, -50%)`;
   });
 }
 
@@ -2250,7 +2092,7 @@ function flyCameraToRoom(roomKey) {
 
 function snapItemsToState() {
   ITEMS_DEF.forEach(def => {
-    const spot = SPOTS_DEF.find(s => s.id === state.itemPositions[def.id]) || SPOTS_DEF[0];
+    const spot = getSpotDef(state.itemPositions[def.id]) || SPOTS_DEF[0];
     itemMeshes[def.id].position.set(...spot.pos);
   });
 }
@@ -2306,8 +2148,8 @@ function toggleToyBox() {
 }
 
 // ==================== SENTENCE & FILTER HELPERS ====================
-const getItemDef = (id) => ITEMS_DEF.find(i => i.id === id);
-const getSpotDef = (id) => SPOTS_DEF.find(s => s.id === id);
+const getItemDef = (id) => ITEM_MAP.get(id);
+const getSpotDef = (id) => SPOT_MAP.get(id);
 
 function getFilteredSpots() {
   const list = SPOTS_DEF.filter(s =>
@@ -2364,25 +2206,63 @@ function updateItemAndPadVisibility() {
   });
 }
 
-function renderNavHUD() {
-  const node = NAV_NODES[state.explorerNode];
-  document.getElementById('nav-location-badge').textContent = node.label;
-  const btnsEl = document.getElementById('nav-buttons');
-  btnsEl.innerHTML = node.actions.map((a, idx) => `
-    <button data-nav-idx="${idx}" class="btn-chunky px-2 py-1 text-[11px]" style="background: var(--card); color: var(--ink);">${a.text}</button>
-  `).join('');
-  btnsEl.querySelectorAll('[data-nav-idx]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const act = node.actions[Number(btn.dataset.navIdx)];
-      playSfx('pop');
-      walkExplorerTo(act.target, act.say);
-    });
+const inspectorRoomEl = document.getElementById('inspector-room');
+const inspectorTitleEl = document.getElementById('inspector-title');
+const inspectorDescEl = document.getElementById('inspector-desc');
+const navHudEl = document.getElementById('nav-hud');
+const navHudToggleBtn = document.getElementById('btn-nav-hud-toggle');
+const navLocationBadgeEl = document.getElementById('nav-location-badge');
+const navButtonsEl = document.getElementById('nav-buttons');
+const exploreListEl = document.getElementById('explore-item-list');
+const placePickerEl = document.getElementById('place-item-picker');
+const quizChoicesEl = document.getElementById('quiz-choices');
+const bannerBadgeEl = document.getElementById('banner-badge');
+const bannerTextEl = document.getElementById('banner-text');
+
+function updateInspector(roomText, titleText, descText) {
+  inspectorRoomEl.textContent = roomText;
+  inspectorTitleEl.textContent = titleText;
+  inspectorDescEl.textContent = descText;
+}
+
+function setNavHudCollapsed(collapsed) {
+  state.navHudCollapsed = Boolean(collapsed);
+  navHudEl.classList.toggle('is-collapsed', state.navHudCollapsed);
+  if (navHudToggleBtn) {
+    navHudToggleBtn.innerHTML = `<i data-lucide="${state.navHudCollapsed ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>`;
+    if (window.lucide) lucide.createIcons({ root: navHudToggleBtn });
+  }
+}
+
+if (navHudToggleBtn) {
+  navHudToggleBtn.addEventListener('click', () => {
+    playSfx('pop');
+    setNavHudCollapsed(!state.navHudCollapsed);
+    saveState();
   });
 }
 
+function renderNavHUD() {
+  const node = NAV_NODES[state.explorerNode];
+  navLocationBadgeEl.textContent = node.label;
+  navButtonsEl.innerHTML = node.actions.map((a, idx) => `
+    <button data-nav-idx="${idx}" class="btn-chunky btn-surface px-2 py-1 text-[11px]">${a.text}</button>
+  `).join('');
+}
+
+navButtonsEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-nav-idx]');
+  if (!btn) return;
+  const node = NAV_NODES[state.explorerNode];
+  const act = node.actions[Number(btn.dataset.navIdx)];
+  if (!act) return;
+  playSfx('pop');
+  walkExplorerTo(act.target, act.say);
+});
+
 function updateSentenceBanner() {
-  const badge = document.getElementById('banner-badge');
-  const text = document.getElementById('banner-text');
+  const badge = bannerBadgeEl;
+  const text = bannerTextEl;
 
   if (state.mode === 'explore') {
     badge.textContent = 'Sentence';
@@ -2420,13 +2300,11 @@ function updateSentenceBanner() {
 }
 
 function renderExplorePanel() {
-  const container = document.getElementById('explore-item-list');
-  container.innerHTML = ITEMS_DEF.map(def => {
+  exploreListEl.innerHTML = ITEMS_DEF.map(def => {
     const spot = getSpotDef(state.itemPositions[def.id]);
     const selected = state.selectedItemId === def.id;
     return `
-      <button data-select-item="${def.id}" class="btn-chunky text-left px-2 py-1.5 flex items-center gap-1.5 ${selected ? 'btn-active-pink' : ''}"
-        style="${selected ? '' : 'background: var(--card); color: var(--ink);'}">
+      <button data-select-item="${def.id}" class="btn-chunky text-left px-2 py-1.5 flex items-center gap-1.5 ${selected ? 'btn-active-pink' : 'btn-surface'}">
         <span class="text-lg leading-none">${def.emoji}</span>
         <div class="min-w-0 flex-1 leading-tight">
           <div class="font-display font-bold text-xs capitalize truncate">${def.name}</div>
@@ -2435,10 +2313,12 @@ function renderExplorePanel() {
       </button>
     `;
   }).join('');
-  container.querySelectorAll('[data-select-item]').forEach(btn => {
-    btn.addEventListener('click', () => selectItem(btn.dataset.selectItem, true));
-  });
 }
+
+exploreListEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-select-item]');
+  if (btn) selectItem(btn.dataset.selectItem, true);
+});
 
 function selectItem(itemId, focusRoom = false) {
   state.selectedItemId = itemId;
@@ -2448,9 +2328,11 @@ function selectItem(itemId, focusRoom = false) {
 
   if (state.mode === 'explore') {
     const meta = ROOM_META[spot.room];
-    document.getElementById('inspector-room').textContent = `${meta.floor}F · ${meta.name}`;
-    document.getElementById('inspector-title').textContent = `${def.emoji} ${def.name.replace(/\b\w/g, c => c.toUpperCase())}`;
-    document.getElementById('inspector-desc').textContent = `Currently ${spot.prep} ${spot.landmark} (${meta.floorWord}). Click any glowing ring to move it!`;
+    updateInspector(
+      `${meta.floor}F · ${meta.name}`,
+      `${def.emoji} ${def.name.replace(/\b\w/g, c => c.toUpperCase())}`,
+      `Currently ${spot.prep} ${spot.landmark} (${meta.floorWord}). Click any glowing ring to move it!`
+    );
     if (focusRoom) flyCameraToRoom(spot.room);
   }
 
@@ -2480,21 +2362,21 @@ function startNewMission() {
 }
 
 function renderPlaceItemPicker() {
-  const container = document.getElementById('place-item-picker');
-  container.innerHTML = ITEMS_DEF.map(def => {
+  placePickerEl.innerHTML = ITEMS_DEF.map(def => {
     const selected = state.selectedItemId === def.id;
     return `
-      <button data-pick-item="${def.id}" class="btn-chunky px-2 py-1 text-[11px] flex items-center gap-1 ${selected ? 'btn-active-blue' : ''}"
-        style="${selected ? '' : 'background: var(--card); color: var(--ink);'}">
+      <button data-pick-item="${def.id}" class="btn-chunky px-2 py-1 text-[11px] flex items-center gap-1 ${selected ? 'btn-active-blue' : 'btn-surface'}">
         <span>${def.emoji}</span>
         <span class="capitalize truncate">${def.name}</span>
       </button>
     `;
   }).join('');
-  container.querySelectorAll('[data-pick-item]').forEach(btn => {
-    btn.addEventListener('click', () => selectItem(btn.dataset.pickItem, false));
-  });
 }
+
+placePickerEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-pick-item]');
+  if (btn) selectItem(btn.dataset.pickItem, false);
+});
 
 function renderPlacePanel() {
   document.getElementById('place-score').textContent = state.placeScore;
@@ -2588,22 +2470,29 @@ function renderQuizPanel() {
 
   if (state.quizHideChoices && !currentQuiz.solved) {
     choicesEl.innerHTML = `<button id="btn-quiz-reveal" class="btn-chunky col-span-2 py-2 text-sm" style="background: var(--orange); color: var(--on-orange);">👀 Reveal Answer</button>`;
-    document.getElementById('btn-quiz-reveal').addEventListener('click', () => {
-      currentQuiz.solved = true; playSfx('success');
-      speakText(buildSentence(item.id, spot.id, false));
-      renderQuizPanel(); updateSentenceBanner();
-    });
   } else {
-    choicesEl.innerHTML = currentQuiz.choices.map(prep => {
-      let style = 'background: var(--card); color: var(--ink);';
-      if (currentQuiz.solved && prep === spot.prep) style = 'background: var(--green); color: var(--on-green);';
-      return `<button data-quiz-choice="${prep}" ${currentQuiz.solved ? 'disabled' : ''} class="btn-chunky py-2 px-2 text-xs uppercase" style="${style}">${prep}</button>`;
+    choicesEl.innerHTML = currentQuiz.choices.map((prep, idx) => {
+      const style = (currentQuiz.solved && prep === spot.prep) ? 'btn-active-green' : 'btn-surface';
+      return `<button data-quiz-choice="${prep}" ${currentQuiz.solved ? 'disabled' : ''} class="btn-chunky py-2 px-2 text-xs uppercase ${style}"><span class="opacity-50 mr-1">${idx + 1}.</span>${prep}</button>`;
     }).join('');
-    choicesEl.querySelectorAll('[data-quiz-choice]').forEach(btn => {
-      btn.addEventListener('click', () => handleQuizChoice(btn.dataset.quizChoice, btn));
-    });
   }
 }
+
+quizChoicesEl.addEventListener('click', (e) => {
+  const revealBtn = e.target.closest('#btn-quiz-reveal');
+  if (revealBtn && currentQuiz && !currentQuiz.solved) {
+    const item = getItemDef(currentQuiz.itemId);
+    const spot = getSpotDef(currentQuiz.spotId);
+    currentQuiz.solved = true;
+    playSfx('success');
+    speakText(buildSentence(item.id, spot.id, false));
+    renderQuizPanel();
+    updateSentenceBanner();
+    return;
+  }
+  const choiceBtn = e.target.closest('[data-quiz-choice]');
+  if (choiceBtn) handleQuizChoice(choiceBtn.dataset.quizChoice, choiceBtn);
+});
 
 function handleQuizChoice(prep, btnEl) {
   if (!currentQuiz || currentQuiz.solved) return;
@@ -2744,16 +2633,18 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     return;
   }
 
-  const visFurn = clickableFurniture.filter(f => {
-    let p = f; while (p) { if (!p.visible) return false; p = p.parent; } return true;
-  });
-  const furnHits = raycaster.intersectObjects(visFurn);
-  if (furnHits.length > 0 && state.mode === 'explore') {
-    const info = furnHits[0].object.userData.furniture;
-    renderer.domElement.style.cursor = 'pointer';
-    tooltipEl.textContent = info.label;
-    tooltipEl.style.left = `${ndc.lx}px`; tooltipEl.style.top = `${ndc.ly}px`; tooltipEl.style.opacity = '1';
-    return;
+  if (state.mode === 'explore') {
+    const visFurn = clickableFurniture.filter(f => {
+      let p = f; while (p) { if (!p.visible) return false; p = p.parent; } return true;
+    });
+    const furnHits = raycaster.intersectObjects(visFurn);
+    if (furnHits.length > 0) {
+      const info = furnHits[0].object.userData.furniture;
+      renderer.domElement.style.cursor = 'pointer';
+      tooltipEl.textContent = info.label;
+      tooltipEl.style.left = `${ndc.lx}px`; tooltipEl.style.top = `${ndc.ly}px`; tooltipEl.style.opacity = '1';
+      return;
+    }
   }
 
   renderer.domElement.style.cursor = state.cameraMode === 'dollhouse' ? 'grab' : 'default';
@@ -2793,47 +2684,86 @@ renderer.domElement.addEventListener('pointerup', (e) => {
       const def = getItemDef(state.selectedItemId);
       const spot = getSpotDef(spotId);
       const meta = ROOM_META[spot.room];
-      document.getElementById('inspector-room').textContent = `${meta.floor}F · ${meta.name}`;
-      document.getElementById('inspector-title').textContent = `${def.emoji} ${def.name.replace(/\b\w/g, c => c.toUpperCase())}`;
-      document.getElementById('inspector-desc').textContent = buildSentence(def.id, spotId, true);
+      updateInspector(
+        `${meta.floor}F · ${meta.name}`,
+        `${def.emoji} ${def.name.replace(/\b\w/g, c => c.toUpperCase())}`,
+        buildSentence(def.id, spotId, true)
+      );
     } else if (state.mode === 'place') {
       handlePlaceAttempt(spotId);
     }
     return;
   }
 
-  // 3. Click Furniture (Fridge Door or Inspector)
+  // 3. Click Furniture (Fridge Door, Wardrobe, Toy Box, or Inspector)
   const visFurn = clickableFurniture.filter(f => {
     let p = f; while (p) { if (!p.visible) return false; p = p.parent; } return true;
   });
   const furnHits = raycaster.intersectObjects(visFurn);
   if (furnHits.length > 0) {
     const info = furnHits[0].object.userData.furniture;
-    if (info.isFridge) { toggleFridge(); return; }
-    if (info.action === 'wardrobe') { toggleWardrobe(); return; }
-    if (info.action === 'toybox') { toggleToyBox(); return; }
+    if (info.isFridge) {
+      toggleFridge();
+      if (state.mode === 'explore') updateInspector('1F · Kitchen', info.label, state.fridgeOpen ? 'Fridge door opened! Put an item IN the fridge.' : 'Fridge door closed.');
+      return;
+    }
+    if (info.action === 'wardrobe') {
+      toggleWardrobe();
+      if (state.mode === 'explore') updateInspector('2F · Bedroom', info.label, state.wardrobeOpen ? 'Wardrobe doors opened!' : 'Wardrobe doors closed.');
+      return;
+    }
+    if (info.action === 'toybox') {
+      toggleToyBox();
+      if (state.mode === 'explore') updateInspector('2F · Bedroom', info.label, state.toyBoxOpen ? 'Toy box opened! Put an item IN the toy box.' : 'Toy box closed.');
+      return;
+    }
     if (state.mode === 'explore') {
       playSfx('pop');
       const meta = ROOM_META[info.roomKey];
-      document.getElementById('inspector-room').textContent = `${meta.floor}F · ${meta.name}`;
-      document.getElementById('inspector-title').textContent = info.label;
-      document.getElementById('inspector-desc').textContent = info.tip;
+      updateInspector(`${meta.floor}F · ${meta.name}`, info.label, info.tip);
     }
   }
 });
 
-// Keyboard WASD / Arrow Navigation
+// Keyboard WASD / Arrow Navigation & Classroom Shortcuts
 window.addEventListener('keydown', (e) => {
-  if (document.getElementById('setup-modal').classList.contains('flex')) return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (document.getElementById('setup-modal').classList.contains('flex')) {
+    if (e.code === 'Escape') closeSetup();
+    return;
+  }
   const map = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
   const dir = map[e.code];
-  if (!dir) return;
-  const node = NAV_NODES[state.explorerNode];
-  const act = node.actions.find(a => a.key === dir);
-  if (act) {
-    e.preventDefault();
-    playSfx('pop');
-    walkExplorerTo(act.target, act.say);
+  if (dir) {
+    const node = NAV_NODES[state.explorerNode];
+    const act = node.actions.find(a => a.key === dir);
+    if (act) {
+      e.preventDefault();
+      playSfx('pop');
+      walkExplorerTo(act.target, act.say);
+    }
+    return;
+  }
+
+  if (e.code === 'KeyR') {
+    document.getElementById('btn-speak').click();
+  } else if (e.code === 'KeyH') {
+    document.getElementById('btn-toggle-sentence').click();
+  } else if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) {
+    if (state.mode === 'place' && currentMission && currentMission.solved) {
+      e.preventDefault();
+      startNewMission();
+    } else if (state.mode === 'quiz' && currentQuiz && currentQuiz.solved) {
+      e.preventDefault();
+      startNewQuiz();
+    } else if (state.mode === 'navigate' && currentNavMission && currentNavMission.solved) {
+      e.preventDefault();
+      startNewNavMission();
+    }
+  } else if (state.mode === 'quiz' && ['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code)) {
+    const idx = Number(e.code.replace('Digit', '')) - 1;
+    const btns = quizChoicesEl.querySelectorAll('[data-quiz-choice]');
+    if (btns[idx] && !btns[idx].disabled) btns[idx].click();
   }
 });
 
@@ -2875,7 +2805,6 @@ function applyTheme() {
   renderer.setClearColor(skyUniforms.bottomColor.value);
 
   updateItemAndPadVisibility();
-  if (window.lucide) lucide.createIcons();
 }
 
 // --- Quick / Custom workspace mode (defaults to Quick) ---
@@ -2922,7 +2851,7 @@ function updateSfxBtn() {
   sfxBtn.style.background = state.sfx ? 'var(--green)' : 'var(--surface-muted)';
   sfxBtn.style.color = state.sfx ? 'var(--on-green)' : 'var(--ink)';
   sfxBtn.innerHTML = `<i data-lucide="${state.sfx ? 'volume-2' : 'volume-x'}" class="w-4 h-4"></i>`;
-  if (window.lucide) lucide.createIcons();
+  if (window.lucide) lucide.createIcons({ root: sfxBtn });
 }
 sfxBtn.addEventListener('click', () => { state.sfx = !state.sfx; saveState(); updateSfxBtn(); });
 
@@ -2944,7 +2873,7 @@ document.getElementById('btn-labels').addEventListener('click', () => { state.sh
 const eyeBtn = document.getElementById('btn-toggle-sentence');
 function updateEyeBtn() {
   eyeBtn.innerHTML = `<i data-lucide="${state.hideSentence ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
-  if (window.lucide) lucide.createIcons();
+  if (window.lucide) lucide.createIcons({ root: eyeBtn });
 }
 eyeBtn.addEventListener('click', () => { state.hideSentence = !state.hideSentence; saveState(); playSfx('pop'); updateEyeBtn(); updateSentenceBanner(); });
 
@@ -2958,6 +2887,19 @@ document.getElementById('btn-speak').addEventListener('click', () => {
   } else if (state.mode === 'navigate' && currentNavMission) {
     speakText(currentNavMission.text);
   }
+});
+
+document.getElementById('btn-reset-items').addEventListener('click', () => {
+  playSfx('move');
+  ITEMS_DEF.forEach(def => {
+    const target = getSpotDef(def.defaultSpot);
+    state.itemPositions[def.id] = def.defaultSpot;
+    if (target) {
+      activeItemAnims[def.id] = { from: itemMeshes[def.id].position.clone(), to: new THREE.Vector3(...target.pos), t: 0, duration: 0.45 };
+    }
+  });
+  saveState(); renderExplorePanel(); updateItemAndPadVisibility(); updateSentenceBanner();
+  if (window.KlassKitModalToast) window.KlassKitModalToast.toast('Items returned to starter spots', 'info');
 });
 
 document.getElementById('btn-shuffle-items').addEventListener('click', () => {
@@ -2997,43 +2939,52 @@ document.getElementById('btn-nav-reset-pos').addEventListener('click', () => { p
 
 // ==================== TEACHER SETUP MODAL ====================
 const setupModal = document.getElementById('setup-modal');
-function renderSetupModal() {
-  const prepWrap = document.getElementById('setup-prep-toggles');
-  prepWrap.innerHTML = ALL_PREPOSITIONS.map(p => {
-    const active = state.enabledPreps.includes(p);
-    return `<button data-toggle-prep="${p}" class="btn-chunky px-2.5 py-1 text-xs uppercase ${active ? 'btn-active-pink' : ''}"
-      style="${active ? '' : 'background: var(--card); color: var(--ink);'}">${p}</button>`;
-  }).join('');
-  prepWrap.querySelectorAll('[data-toggle-prep]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const p = btn.dataset.togglePrep;
-      if (state.enabledPreps.includes(p)) { if (state.enabledPreps.length > 1) state.enabledPreps = state.enabledPreps.filter(x => x !== p); }
-      else state.enabledPreps.push(p);
-      playSfx('pop'); renderSetupModal();
-    });
-  });
+const setupPrepWrap = document.getElementById('setup-prep-toggles');
+const setupRoomWrap = document.getElementById('setup-room-toggles');
 
-  const roomWrap = document.getElementById('setup-room-toggles');
-  roomWrap.innerHTML = ['living', 'kitchen', 'bathroom', 'bedroom'].map(r => {
+function renderSetupModal() {
+  setupPrepWrap.innerHTML = ALL_PREPOSITIONS.map(p => {
+    const active = state.enabledPreps.includes(p);
+    return `<button data-toggle-prep="${p}" class="btn-chunky px-2.5 py-1 text-xs uppercase ${active ? 'btn-active-pink' : 'btn-surface'}">${p}</button>`;
+  }).join('');
+
+  setupRoomWrap.innerHTML = ['living', 'kitchen', 'bathroom', 'bedroom'].map(r => {
     const active = state.enabledRooms.includes(r);
     const m = ROOM_META[r];
-    return `<button data-toggle-room="${r}" class="btn-chunky px-2.5 py-1.5 text-xs ${active ? 'btn-active-blue' : ''}"
-      style="${active ? '' : 'background: var(--card); color: var(--ink);'}">${m.floor}F · ${m.name}</button>`;
+    return `<button data-toggle-room="${r}" class="btn-chunky px-2.5 py-1.5 text-xs ${active ? 'btn-active-blue' : 'btn-surface'}">${m.floor}F · ${m.name}</button>`;
   }).join('');
-  roomWrap.querySelectorAll('[data-toggle-room]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const r = btn.dataset.toggleRoom;
-      if (state.enabledRooms.includes(r)) { if (state.enabledRooms.length > 1) state.enabledRooms = state.enabledRooms.filter(x => x !== r); }
-      else state.enabledRooms.push(r);
-      playSfx('pop'); renderSetupModal();
-    });
-  });
 }
+
+setupPrepWrap.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-toggle-prep]');
+  if (!btn) return;
+  const p = btn.dataset.togglePrep;
+  if (state.enabledPreps.includes(p)) {
+    if (state.enabledPreps.length > 1) state.enabledPreps = state.enabledPreps.filter(x => x !== p);
+  } else {
+    state.enabledPreps.push(p);
+  }
+  playSfx('pop');
+  renderSetupModal();
+});
+
+setupRoomWrap.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-toggle-room]');
+  if (!btn) return;
+  const r = btn.dataset.toggleRoom;
+  if (state.enabledRooms.includes(r)) {
+    if (state.enabledRooms.length > 1) state.enabledRooms = state.enabledRooms.filter(x => x !== r);
+  } else {
+    state.enabledRooms.push(r);
+  }
+  playSfx('pop');
+  renderSetupModal();
+});
 
 document.getElementById('btn-setup').addEventListener('click', () => {
   playSfx('pop'); renderSetupModal();
   setupModal.classList.remove('hidden'); setupModal.classList.add('flex');
-  if (window.lucide) lucide.createIcons();
+  if (window.lucide) lucide.createIcons({ root: setupModal });
 });
 const closeSetup = () => {
   setupModal.classList.add('hidden'); setupModal.classList.remove('flex');
@@ -3046,24 +2997,38 @@ document.getElementById('btn-close-setup').addEventListener('click', closeSetup)
 document.getElementById('btn-save-setup').addEventListener('click', () => { playSfx('pop'); closeSetup(); });
 document.getElementById('preset-a0').addEventListener('click', () => { state.enabledPreps = ['in', 'on', 'under']; playSfx('pop'); renderSetupModal(); });
 document.getElementById('preset-all').addEventListener('click', () => { state.enabledPreps = [...ALL_PREPOSITIONS]; playSfx('pop'); renderSetupModal(); });
-document.getElementById('btn-reset-all').addEventListener('click', () => {
+document.getElementById('btn-reset-all').addEventListener('click', async () => {
+  if (window.KlassKitModalToast) {
+    const ok = await window.KlassKitModalToast.confirm('Start Fresh?', 'This will reset all item positions, scores, and teacher settings.', {
+      variant: 'danger',
+      confirmText: 'Start Fresh',
+      cancelText: 'Keep Current',
+      icon: 'refresh-cw'
+    });
+    if (!ok) return;
+  }
   localStorage.removeItem(STORAGE_KEY);
   state = defaultState();
   snapItemsToState();
   explorerGroup.position.set(...NAV_NODES.hallway.pos);
-  applyTheme(); updateSfxBtn(); updateEyeBtn(); setFloorFilter('all'); setCameraMode('dollhouse'); setMode('explore'); renderNavHUD(); renderSetupModal();
+  applyTheme(); updateSfxBtn(); updateEyeBtn(); setNavHudCollapsed(false); setFloorFilter('all'); setCameraMode('dollhouse'); setMode('explore'); renderNavHUD(); renderSetupModal();
   playSfx('move');
+  if (window.KlassKitModalToast) window.KlassKitModalToast.toast('Activity reset to starter setup', 'success');
 });
 
 // ==================== RESIZE & RENDER LOOP ====================
 new ResizeObserver(() => {
   const w = stageEl.clientWidth, h = stageEl.clientHeight;
   if (!w || !h) return;
+  stageWidth = w;
+  stageHeight = h;
   camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
 }).observe(stageEl);
 
 const clock = new THREE.Clock();
-let tvAccum = 0;
+const _vDiff = new THREE.Vector3();
+const _vCamPos = new THREE.Vector3();
+const _vCamTarget = new THREE.Vector3();
 function animate() {
   requestAnimationFrame(animate);
   if (document.hidden) return;
@@ -3084,8 +3049,8 @@ function animate() {
   // Explorer Step-by-Step Walking Animation
   if (explorerWaypoints.length > 0) {
     const target = explorerWaypoints[0];
-    const diff = new THREE.Vector3().subVectors(target, explorerGroup.position);
-    const dist = diff.length();
+    _vDiff.subVectors(target, explorerGroup.position);
+    const dist = _vDiff.length();
     const speed = 4.6;
     if (dist < 0.12) {
       explorerGroup.position.copy(target);
@@ -3096,9 +3061,9 @@ function animate() {
         exArmL.rotation.x = 0; exArmR.rotation.x = 0;
       }
     } else {
-      diff.normalize();
-      explorerGroup.position.addScaledVector(diff, Math.min(speed * dt, dist));
-      explorerGroup.rotation.y = Math.atan2(diff.x, diff.z);
+      _vDiff.normalize();
+      explorerGroup.position.addScaledVector(_vDiff, Math.min(speed * dt, dist));
+      explorerGroup.rotation.y = Math.atan2(_vDiff.x, _vDiff.z);
       exLegL.rotation.x = Math.sin(elapsed * 14) * 0.55;
       exLegR.rotation.x = -Math.sin(elapsed * 14) * 0.55;
       exArmL.rotation.x = -Math.sin(elapsed * 14) * 0.42;
@@ -3107,27 +3072,24 @@ function animate() {
       stepTimer += dt;
       if (stepTimer > 0.28) { playSfx('step'); stepTimer = 0; }
     }
-  } else if (!explorerMoving) {
-    // Idle breathing + gentle arm sway
-    exArmL.rotation.x = Math.sin(elapsed * 1.4) * 0.05;
-    exArmR.rotation.x = -Math.sin(elapsed * 1.4) * 0.05;
-    exBody.rotation.x = damp(exBody.rotation.x, 0, 5, dt);
+  } else if (exBody.rotation.x !== 0) {
+    exBody.rotation.x = 0;
   }
 
   // Camera Control: Walk & Follow vs Dollhouse Orbit
   if (state.cameraMode === 'walk') {
-    const desiredPos = new THREE.Vector3(
+    _vCamPos.set(
       explorerGroup.position.x * 0.85,
       explorerGroup.position.y + 3.1,
       explorerGroup.position.z + 5.8
     );
-    const desiredTarget = new THREE.Vector3(
+    _vCamTarget.set(
       explorerGroup.position.x,
       explorerGroup.position.y + 1.0,
       explorerGroup.position.z - 1.2
     );
-    camera.position.lerp(desiredPos, 1 - Math.exp(-4.6 * dt));
-    controls.target.lerp(desiredTarget, 1 - Math.exp(-5.4 * dt));
+    camera.position.lerp(_vCamPos, 1 - Math.exp(-4.6 * dt));
+    controls.target.lerp(_vCamTarget, 1 - Math.exp(-5.4 * dt));
   } else if (cameraAnim) {
     const camK = 1 - Math.exp(-4.8 * dt);
     camera.position.lerp(cameraAnim.toPos, camK);
@@ -3170,82 +3132,6 @@ function animate() {
     if (pad.visible) pad.userData.ringMat.opacity = pulse;
   });
 
-  // ---------- Living environment ----------
-  // Trees, bushes & flowers swaying in the breeze
-  for (const s of swayObjects) {
-    s.obj.rotation.z = Math.sin(elapsed * s.speed + s.phase) * s.amp;
-    s.obj.rotation.x = Math.cos(elapsed * s.speed * 0.8 + s.phase) * s.amp * 0.6;
-  }
-  // Curtains breathing beside the windows
-  for (const c of swayCurtains) {
-    c.mesh.rotation.z = c.side * (0.02 + Math.sin(elapsed * 1.5 + c.phase) * 0.045);
-  }
-  // Clouds drift across the sky
-  for (const cloud of cloudSprites) {
-    cloud.position.x += cloud.userData.speed * dt;
-    if (cloud.position.x > 42) cloud.position.x = -42;
-  }
-  // Birds circle the house with flapping wings
-  for (const bird of birds) {
-    const u = bird.userData;
-    const a = elapsed * u.speed + u.phase;
-    bird.position.set(Math.cos(a) * u.radius, u.height + Math.sin(a * 1.7) * 0.5, Math.sin(a) * u.radius * 0.7 - 3);
-    bird.rotation.y = -a;
-    const flap = Math.sin(elapsed * 9 + u.phase) * 0.55;
-    u.wingL.rotation.z = flap;
-    u.wingR.rotation.z = -flap;
-  }
-  // Butterflies dance over the flower bed
-  for (const bf of butterflies) {
-    const u = bf.userData;
-    const a = elapsed * 0.8 + u.phase;
-    bf.position.set(u.cx + Math.sin(a) * 1.5, 0.25 + Math.sin(elapsed * 2.1 + u.phase) * 0.28, u.cz + Math.cos(a * 1.3) * 1.1);
-    bf.rotation.y = a;
-    const flap = Math.sin(elapsed * 18 + u.phase) * 0.7;
-    u.wingA.rotation.z = flap;
-    u.wingB.rotation.z = -flap;
-  }
-
-  // Steam, smoke, mist & shower droplets
-  for (const emitter of particleEmitters) emitter.update(dt);
-
-  // Dust motes drifting in the light
-  const dustAttr = dustMotes.geometry.attributes.position;
-  for (let i = 0; i < dustCount; i++) {
-    dustAttr.array[i * 3] = dustBase[i * 3] + Math.sin(elapsed * 0.22 + i * 1.7) * 0.22;
-    dustAttr.array[i * 3 + 1] = dustBase[i * 3 + 1] + Math.sin(elapsed * 0.35 + i) * 0.3;
-  }
-  dustAttr.needsUpdate = true;
-
-  // Hallway wall clock keeps real time
-  wcMinutePivot.rotation.z = -elapsed * 0.35;
-  wcHourPivot.rotation.z = -elapsed * 0.03;
-
-  // Bathtub water ripples
-  if (water) {
-    const wp = water.geometry.attributes.position;
-    for (let i = 0; i < wp.count; i++) {
-      const bx = waterBase[i * 3], by = waterBase[i * 3 + 1];
-      wp.setZ(i, Math.sin(bx * 6 + elapsed * 2.4) * 0.016 + Math.cos(by * 7 - elapsed * 1.7) * 0.012);
-    }
-    wp.needsUpdate = true;
-  }
-
-  // Bath bubbles drifting on the surface
-  bubbles.forEach((b, i) => {
-    b.position.y = 0.47 + Math.sin(elapsed * 1.7 + i * 1.3) * 0.012;
-  });
-
-  // Animated cartoon on the living-room TV (throttled to ~12 fps)
-  tvAccum += dt;
-  if (tvAccum > 0.08) { drawTvFrame(elapsed); tvAccum = 0; }
-
-  // Item models: tails, wings, visors, clock hands...
-  for (const id in itemMeshes) {
-    const m = itemMeshes[id];
-    if (m.visible) animateItemParts(m, elapsed);
-  }
-
   // Spinning selection halo
   for (const id in itemMeshes) {
     const halo = itemMeshes[id].getObjectByName('selectionHalo');
@@ -3263,11 +3149,13 @@ function animate() {
 
 // ==================== INITIALIZE ====================
 window.onload = function () {
+  drawTvFrame(0);
   snapItemsToState();
   applyTheme();
   applyUiMode(getUiMode());
   updateSfxBtn();
   updateEyeBtn();
+  setNavHudCollapsed(state.navHudCollapsed);
   setFloorFilter(state.floorFilter);
   setCameraMode(state.cameraMode);
   renderNavHUD();
