@@ -51,7 +51,7 @@ test.describe('Worksheet printables: Quick / Custom + fixed sidebar', () => {
 
       // Clicking Example when input is non-empty prompts a confirmation warning
       await page.click('#ws-quick-example-btn');
-      const confirmModal = page.locator('#kk-qc-confirm-modal, #universalInputModal');
+      const confirmModal = page.locator('#kk-qc-confirm-modal:not(.hidden), #universalInputModal:not(.hidden)');
       await expect(confirmModal).toBeVisible();
       await confirmModal.locator('[data-kk-cm="no"], #inputModalCancel').first().click();
       await expect(quick).toHaveValue('ALPHA\nBRAVO\nCHARLIE');
