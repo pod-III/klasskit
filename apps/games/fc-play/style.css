@@ -1,0 +1,368 @@
+/* ============================================================
+   Flashcard Displayer (fc-play) — Soft Brutalism + 10-Theme CSS
+   ============================================================ */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.glass-topbar {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 2px solid var(--border-ink);
+}
+
+/* Sidebars */
+.panel-side {
+  transition: width 0.25s ease, opacity 0.25s ease, margin 0.25s ease;
+}
+
+.panel-side.collapsed {
+  width: 0 !important;
+  min-width: 0 !important;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-width: 0 !important;
+}
+
+/* Active state for toggle buttons */
+.btn-chunky.is-active {
+  background-color: var(--color-blue) !important;
+  color: var(--on-blue) !important;
+  border-color: var(--border-ink) !important;
+}
+
+/* Cards */
+.fc-card {
+  position: absolute;
+  cursor: pointer;
+  transition: box-shadow 0.2s, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s;
+  border: 3px solid var(--border-ink);
+  box-shadow: 5px 5px 0px 0px var(--shadow-ink);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  font-family: "Fredoka", sans-serif;
+  perspective: 1000px;
+}
+
+.fc-card:hover:not(.focused):not(.hidden-card) {
+  z-index: 200 !important;
+  transform: translateY(-8px) rotate(var(--rot, 0deg)) scale(1.05) !important;
+  box-shadow: 8px 8px 0px 0px var(--shadow-ink) !important;
+}
+
+/* Grid mode overrides */
+.grid-mode .fc-card {
+  position: relative !important;
+  transform: rotate(0deg) !important;
+  left: auto !important;
+  top: auto !important;
+  transition: box-shadow 0.2s, transform 0.2s, opacity 0.25s;
+}
+
+.grid-mode .fc-card:hover:not(.hidden-card) {
+  transform: translate(-2px, -4px) !important;
+}
+
+/* Focused (Spotlight) card */
+.fc-card.focused {
+  position: fixed !important;
+  z-index: 9999 !important;
+  transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  box-shadow: 10px 10px 0px 0px var(--shadow-ink) !important;
+}
+
+/* 3D Flipper */
+.card-flipper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+.fc-card.hidden-card .card-flipper {
+  transform: rotateY(180deg);
+}
+
+/* Host view: hidden cards are dimmed with a badge, content still visible to teacher */
+.fc-card.hidden-card {
+  opacity: 0.48;
+  outline: 3px dashed var(--color-pink);
+  outline-offset: -3px;
+}
+
+.fc-card.hidden-card .card-flipper {
+  transform: none;
+}
+
+.fc-card.hidden-card .card-face.back {
+  display: none;
+}
+
+.hidden-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 20;
+  background: var(--color-pink);
+  color: var(--on-pink);
+  font-family: "Fredoka", sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border-ink);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* Player view: hidden cards show the flipped back face (no dimming, no badge) */
+.player-mode .fc-card.hidden-card {
+  opacity: 1 !important;
+  outline: none !important;
+}
+
+.player-mode .fc-card.hidden-card .card-flipper {
+  transform: rotateY(180deg) !important;
+}
+
+.player-mode .fc-card.hidden-card .card-face.back {
+  display: flex !important;
+}
+
+.player-mode .fc-card.hidden-card .hidden-badge {
+  display: none !important;
+}
+
+/* Card faces */
+.card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 13px;
+  overflow: hidden;
+}
+
+.card-face.front {
+  background: var(--bg-surface);
+}
+
+.card-face.back {
+  transform: rotateY(180deg);
+  background: var(--color-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-face.back::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 10px,
+    rgba(255, 255, 255, 0.14) 10px,
+    rgba(255, 255, 255, 0.14) 20px
+  );
+}
+
+.card-face.back::after {
+  content: "?";
+  font-family: "Fredoka", sans-serif;
+  font-size: 56px;
+  font-weight: 700;
+  color: var(--on-blue);
+  opacity: 0.35;
+  position: relative;
+  z-index: 1;
+}
+
+/* Card caption bar on image cards */
+.card-img-caption {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border-top: 2px solid var(--border-ink);
+  font-family: "Fredoka", sans-serif;
+  font-weight: 700;
+  text-align: center;
+  padding: 4px 8px;
+  line-height: 1.15;
+}
+
+/* Remove & Spawn animations */
+.fc-card.removing {
+  animation: removeCard 0.3s forwards;
+}
+
+@keyframes removeCard {
+  to {
+    transform: scale(0) rotate(540deg) !important;
+    opacity: 0;
+  }
+}
+
+.fc-card.spawning {
+  animation: spawnCard 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes spawnCard {
+  from {
+    transform: scale(0.2) rotate(var(--rot, 0deg));
+    opacity: 0;
+  }
+}
+
+/* Focus overlay & Spotlight controls */
+#focus-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.68);
+  z-index: 9998;
+  display: none;
+  backdrop-filter: blur(5px);
+}
+
+#focus-overlay.active {
+  display: block;
+}
+
+#spotlight-controls {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  display: none;
+}
+
+#spotlight-controls.active {
+  display: flex;
+}
+
+/* Card per-action buttons (shown on hover or focus) */
+.card-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+  z-index: 15;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.fc-card:hover .card-actions,
+.fc-card.focused .card-actions {
+  opacity: 1;
+}
+
+.player-mode .card-actions {
+  display: none !important;
+}
+
+.card-action-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 2px solid var(--border-ink);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.12s;
+  box-shadow: 2px 2px 0 var(--shadow-ink);
+}
+
+.card-action-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--shadow-ink);
+}
+
+.card-action-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0;
+}
+
+/* Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--ink-muted);
+  opacity: 0.35;
+  border-radius: 10px;
+}
+
+/* Range slider */
+input[type="range"] {
+  accent-color: var(--color-blue);
+  cursor: pointer;
+}
+
+/* Thumbnail list item */
+.thumb-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 2px solid var(--border-ink);
+  background: var(--bg-canvas);
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.thumb-item:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 var(--shadow-ink);
+  border-color: var(--color-blue);
+}
+
+/* Drop zone */
+#drop-zone {
+  border: 2.5px dashed var(--color-blue);
+  border-radius: 14px;
+  padding: 16px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--bg-canvas);
+}
+
+#drop-zone.dragover,
+#drop-zone:hover {
+  background: var(--bg-surface);
+  box-shadow: 3px 3px 0 var(--shadow-ink);
+}

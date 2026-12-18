@@ -1,2073 +1,402 @@
 <!doctype html>
-<html lang="en" class="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Flashcard Displayer — Free ESL Classroom Game | KlassKit</title>
-  <meta name="description" content="A clean digital board for arranging and displaying word and picture flashcards. Free, ad-free ESL classroom game for teachers — projector-ready with no sign-in.">
-  <link rel="canonical" href="https://klasskit.fun/apps/games/fc-play/index.html">
+  <meta name="description" content="A clean digital board for arranging and displaying word and picture flashcards. Free, ad-free ESL classroom game for teachers — projector-ready with no sign-in." />
+  <link rel="canonical" href="https://klasskit.fun/apps/games/fc-play/index.html" />
   <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
   <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-  <script src="/supabase.js"></script>
-  <script src="../../../components/input-modal.js"></script>
-  <script src="../../../components/sets-library.js"></script>
-  <script src="../../../components/media-input.js"></script>
+  <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
+  <script src="../../../js/theme-init.js" data-theme-key="theme_fc-play"></script>
 
-  <script src="https://unpkg.com/lucide@1.16.0"></script>
-  <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-
+  <!-- Core Typography: Fredoka + Nunito + JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
 
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=3" />
+  <link rel="stylesheet" href="../../../css/base.css?v=3" />
+  <link rel="stylesheet" href="../../../css/components.css?v=3" />
+  <link rel="stylesheet" href="./style.css?v=1" />
 
-  <style>
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; height: 100vh; width: 100vw; overflow: hidden; }
-
-    body {
-      font-family: "Nunito", sans-serif;
-      background-color: #f8fafc;
-      background-image:
-        linear-gradient(#e2e8f0 1.5px, transparent 1.5px),
-        linear-gradient(90deg, #e2e8f0 1.5px, transparent 1.5px);
-      background-size: 30px 30px;
-      color: #1e293b;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-      transition: background-color 0.3s, color 0.3s;
-    }
-    html.dark body {
-      background-color: #020617;
-      background-image:
-        linear-gradient(#0f172a 1.5px, transparent 1.5px),
-        linear-gradient(90deg, #0f172a 1.5px, transparent 1.5px);
-      color: #e2e8f0;
-    }
-
-    /* Console frame */
-    .console-frame {
-      background: rgba(255,255,255,0.6);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border: 1px solid rgba(203,213,225,0.6);
-      border-radius: 1.5rem;
-      box-shadow: 8px 8px 0px rgba(51,65,85,0.15);
-      overflow: hidden;
-      transition: all 0.3s ease;
-    }
-    html.dark .console-frame {
-      background: rgba(15,23,42,0.8);
-      border-color: rgba(255,255,255,0.1);
-      box-shadow: 8px 8px 0px rgba(0,0,0,0.4);
-    }
-    @media (max-width: 768px) {
-      .console-frame { border-radius: 0; border: none; box-shadow: none; }
-    }
-
-    /* Glass panels */
-    .glass-panel {
-      background: rgba(255,255,255,0.88);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-    }
-    html.dark .glass-panel {
-      background: rgba(15,23,42,0.85);
-    }
-
-    /* Collapsed panels */
-    .panel-side { transition: width 0.3s ease, opacity 0.3s ease; }
-    .panel-side.collapsed { width: 0 !important; opacity: 0; overflow: hidden; pointer-events: none; }
-
-    /* Chunky buttons */
-    .btn-chunky {
-      transition: all 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-      transform: translate(0, 0);
-      border: 2px solid #1e293b;
-      box-shadow: 4px 4px 0px 0px rgba(30,41,59,1);
-      font-family: "Fredoka", sans-serif;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    html.dark .btn-chunky { border-color: rgba(255,255,255,0.25); box-shadow: 4px 4px 0px 0px rgba(0,0,0,0.6); }
-    .btn-chunky:hover:not(:disabled) { transform: translate(-2px,-2px); box-shadow: 6px 6px 0px 0px rgba(30,41,59,1); filter: brightness(105%); }
-    html.dark .btn-chunky:hover:not(:disabled) { box-shadow: 6px 6px 0px 0px rgba(0,0,0,0.6); }
-    .btn-chunky:active:not(:disabled) { transform: translate(2px,2px) !important; box-shadow: 1px 1px 0px 0px rgba(30,41,59,1) !important; }
-    .btn-chunky:disabled { opacity: 0.45; cursor: not-allowed; transform: translate(0,2px); box-shadow: none; }
-    .btn-chunky.active { background:#2979FF !important; color:white !important; border-color:#2979FF !important; }
-
-    /* Icon-only small buttons */
-    .btn-icon {
-      border: 2px solid #1e293b;
-      box-shadow: 3px 3px 0px 0px rgba(30,41,59,1);
-      transition: all 0.15s ease;
-      cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-    }
-    html.dark .btn-icon { border-color: rgba(255,255,255,0.2); box-shadow: 3px 3px 0px 0px rgba(0,0,0,0.5); }
-    .btn-icon:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0px 0px rgba(30,41,59,1); }
-    .btn-icon:active { transform: translate(1px,1px); box-shadow: 1px 1px 0px 0px rgba(30,41,59,1); }
-
-    /* Cards */
-    .fc-card {
-      position: absolute;
-      cursor: pointer;
-      transition: box-shadow 0.2s, transform 0.3s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
-      border: 3px solid #1e293b;
-      box-shadow: 5px 5px 0px 0px rgba(30,41,59,1);
-      border-radius: 16px;
-      overflow: hidden;
-      background: white;
-      display: flex; align-items: center; justify-content: center;
-      flex-direction: column;
-      font-family: "Fredoka", sans-serif;
-      perspective: 1000px;
-    }
-    html.dark .fc-card { background: #1e293b; border-color: rgba(255,255,255,0.3); box-shadow: 5px 5px 0px 0px rgba(0,0,0,0.7); }
-    .fc-card:hover:not(.focused):not(.hidden-card) { z-index: 200 !important; transform: translateY(-10px) rotate(var(--rot,0deg)) scale(1.06) !important; box-shadow: 8px 8px 0px 0px rgba(30,41,59,1) !important; }
-    html.dark .fc-card:hover:not(.focused):not(.hidden-card) { box-shadow: 8px 8px 0px 0px rgba(0,0,0,0.8) !important; }
-
-    /* Grid mode overrides */
-    .grid-mode .fc-card {
-      position: relative !important;
-      transform: rotate(0deg) !important;
-      left: auto !important; top: auto !important;
-      transition: box-shadow 0.2s, transform 0.2s, opacity 0.3s;
-    }
-    .grid-mode .fc-card:hover:not(.hidden-card) { transform: translate(-2px,-4px) !important; }
-
-    /* Focused card */
-    .fc-card.focused {
-      position: fixed !important;
-      z-index: 9999 !important;
-      transition: all 0.4s cubic-bezier(0.34,1.56,0.64,1) !important;
-      box-shadow: 10px 10px 0px 0px rgba(30,41,59,1) !important;
-    }
-    html.dark .fc-card.focused { box-shadow: 10px 10px 0px 0px rgba(0,0,0,0.9) !important; }
-
-    /* 3D Flipper */
-    .card-flipper {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-      transform-style: preserve-3d;
-    }
-    .fc-card.hidden-card .card-flipper {
-      transform: rotateY(180deg);
-    }
-
-    /* Host view: hidden cards are dimmed with a badge, content still visible */
-    .fc-card.hidden-card {
-      opacity: 0.45;
-      outline: 2.5px dashed #FF6B95;
-      outline-offset: -2px;
-    }
-    .fc-card.hidden-card .card-flipper { transform: none; }
-    .fc-card.hidden-card .card-face.back { display: none; }
-    .hidden-badge {
-      position: absolute; top: 6px; left: 6px; z-index: 20;
-      background: #FF6B95; color: white;
-      font-family: "Fredoka", sans-serif; font-size: 9px; font-weight: 700;
-      letter-spacing: 0.08em; text-transform: uppercase;
-      padding: 2px 6px; border-radius: 6px;
-      border: 1.5px solid rgba(255,255,255,0.5);
-      pointer-events: none;
-      display: flex; align-items: center; gap: 3px;
-    }
-
-    /* Player view: hidden cards show the flipped back face (no dimming, no badge) */
-    .player-mode .fc-card.hidden-card {
-      opacity: 1 !important;
-      outline: none !important;
-    }
-    .player-mode .fc-card.hidden-card .card-flipper {
-      transform: rotateY(180deg) !important;
-    }
-    .player-mode .fc-card.hidden-card .card-face.back {
-      display: flex !important;
-    }
-    .player-mode .fc-card.hidden-card .hidden-badge {
-      display: none !important;
-    }
-
-    /* Card faces */
-    .card-face {
-      position: absolute;
-      inset: 0;
-      backface-visibility: hidden;
-      border-radius: 13px;
-      overflow: hidden;
-    }
-    .card-face.front {
-      background: inherit;
-    }
-    .card-face.back {
-      transform: rotateY(180deg);
-      background: #2979FF;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .card-face.back::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(-45deg, transparent, transparent 10px, rgba(255,255,255,0.12) 10px, rgba(255,255,255,0.12) 20px);
-    }
-    .card-face.back::after {
-      content: "?";
-      font-family: "Fredoka", sans-serif;
-      font-size: 56px;
-      font-weight: 900;
-      color: rgba(255,255,255,0.25);
-      position: relative;
-      z-index: 1;
-    }
-    html.dark .card-face.back {
-      background: #1e3a8a;
-    }
-    html.dark .card-face.back::before {
-      background: repeating-linear-gradient(-45deg, transparent, transparent 10px, rgba(255,255,255,0.06) 10px, rgba(255,255,255,0.06) 20px);
-    }
-
-    /* Remove animation */
-    .fc-card.removing { animation: removeCard 0.35s forwards; }
-    @keyframes removeCard { to { transform: scale(0) rotate(720deg) !important; opacity: 0; } }
-
-    /* Spawn animation */
-    .fc-card.spawning { animation: spawnCard 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards; }
-    @keyframes spawnCard { from { transform: scale(0) rotate(var(--rot,0deg)); opacity: 0; } }
-
-    /* Focus overlay */
-    #focus-overlay {
-      position: fixed; inset: 0; background: rgba(2,6,23,0.65);
-      z-index: 9998; display: none; backdrop-filter: blur(4px);
-    }
-    #focus-overlay.active { display: block; }
-
-    /* Card per-action buttons (shown on hover) */
-    .card-actions {
-      position: absolute; top: 6px; right: 6px;
-      display: flex; gap: 4px; z-index: 10;
-      opacity: 0; transition: opacity 0.2s;
-    }
-    .fc-card:hover .card-actions { opacity: 1; }
-    .fc-card.focused .card-actions { opacity: 1; }
-
-    .card-action-btn {
-      width: 26px; height: 26px; border-radius: 8px;
-      border: 2px solid #1e293b; background: white;
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer; transition: all 0.12s;
-      box-shadow: 2px 2px 0 rgba(30,41,59,1);
-    }
-    html.dark .card-action-btn { background: #0f172a; border-color: rgba(255,255,255,0.3); box-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
-    .card-action-btn:hover { transform: translate(-1px,-1px); box-shadow: 3px 3px 0 rgba(30,41,59,1); }
-    .card-action-btn:active { transform: translate(1px,1px); box-shadow: 0 0 0; }
-
-    /* Scrollbar */
-    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(203,213,225,0.7); border-radius: 10px; }
-    html.dark .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); }
-
-    /* Section labels */
-    .section-label {
-      font-family: "Fredoka", sans-serif;
-      font-size: 10px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 0.1em;
-      color: #94a3b8;
-      display: flex; align-items: center; gap: 6px;
-    }
-
-    /* Panel inner sections */
-    .panel-section {
-      background: rgba(248,250,252,0.6);
-      border: 1px solid rgba(203,213,225,0.7);
-      border-radius: 12px;
-      padding: 12px;
-    }
-    html.dark .panel-section {
-      background: rgba(30,41,59,0.5);
-      border-color: rgba(255,255,255,0.08);
-    }
-
-    /* Range slider */
-    input[type=range] { accent-color: #2979FF; cursor: pointer; }
-
-    /* Toast */
-    #toast-container {
-      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
-      display: flex; flex-direction: column; gap: 8px; align-items: center;
-      z-index: 99999; pointer-events: none;
-    }
-    .toast {
-      pointer-events: auto;
-      font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 14px;
-      padding: 10px 20px; border-radius: 12px; border: 2px solid;
-      box-shadow: 4px 4px 0 rgba(30,41,59,1);
-      display: flex; align-items: center; gap: 8px;
-      transition: all 0.3s ease;
-      transform: translateY(20px); opacity: 0;
-    }
-    .toast.show { transform: translateY(0); opacity: 1; }
-
-    /* Thumbnail list item */
-    .thumb-item {
-      display: flex; align-items: center; gap: 8px;
-      padding: 6px 8px; border-radius: 10px;
-      border: 1px solid rgba(203,213,225,0.5);
-      background: rgba(255,255,255,0.6);
-      cursor: pointer; transition: all 0.15s;
-    }
-    html.dark .thumb-item { background: rgba(30,41,59,0.6); border-color: rgba(255,255,255,0.1); }
-    .thumb-item:hover { background: #eff6ff; border-color: #2979FF; }
-    html.dark .thumb-item:hover { background: rgba(41,121,255,0.15); }
-
-    /* Drop zone */
-    #drop-zone {
-      border: 3px dashed rgba(41,121,255,0.35);
-      border-radius: 14px; padding: 20px 12px;
-      text-align: center; cursor: pointer;
-      transition: all 0.2s; background: rgba(41,121,255,0.04);
-    }
-    #drop-zone.dragover { border-color: #2979FF; background: rgba(41,121,255,0.1); }
-    #drop-zone:hover { border-color: #2979FF; }
-
-  </style>
+  <!-- Deferred Runtime Scripts -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="../../../components/input-modal.js"></script>
+  <script defer src="../../../components/modal-toast.js"></script>
+  <script defer src="../../../components/sets-library.js"></script>
+  <script defer src="../../../components/bulk-import-modal.js"></script>
+  <script defer src="../../../components/media-input.js"></script>
+  <script defer src="./script.js?v=1"></script>
   <script defer src="/js/analytics.js"></script>
 </head>
-<body class="h-screen w-screen overflow-hidden">
+<body class="h-screen w-screen overflow-hidden flex flex-col font-body text-ink bg-canvas stage-grid-bg antialiased">
 
-<div class="console-frame w-full h-full relative flex z-10 rounded-none md:rounded-2xl">
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Focus overlay -->
-  <div id="focus-overlay" onclick="unfocusCard()"></div>
-
-  <!-- Toast container -->
-  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none"></div>
-
-  <!-- Loading overlay -->
-  <div id="loading-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] hidden flex items-center justify-center">
-    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-2xl flex flex-col items-center gap-3 animate-bounce">
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="fixed inset-0 bg-canvas/80 backdrop-blur-sm z-[200] hidden flex items-center justify-center">
+    <div class="bg-card border-2 border-line rounded-2xl p-6 shadow-hard flex flex-col items-center gap-3">
       <div class="w-10 h-10 border-4 border-blue/20 border-t-blue rounded-full animate-spin"></div>
-      <span id="loading-text" class="font-heading font-bold text-sm text-slate-500 dark:text-slate-300">Working...</span>
+      <span id="loading-text" class="font-heading font-bold text-sm text-ink-muted">Working...</span>
     </div>
   </div>
 
-  <!-- ============================================================ -->
-  <!-- LEFT PANEL: Controls -->
-  <!-- ============================================================ -->
-  <aside id="left-panel" class="panel-side glass-panel border-r-[1px] border-slate-300 dark:border-white/10 w-64 flex flex-col h-full shrink-0 z-30 relative">
+  <!-- Focus Overlay & Spotlight Controls -->
+  <div id="focus-overlay" onclick="unfocusCard()"></div>
+  <div id="spotlight-controls" class="items-center gap-2 px-3 py-2 bg-card border-2 border-line rounded-2xl shadow-hard">
+    <button id="spotlight-prev" onclick="stepFocusedCard(-1)" title="Previous card (Left Arrow)"
+      class="btn-chunky px-3 py-1.5 rounded-xl bg-surface-muted text-ink text-xs flex items-center gap-1.5">
+      <i data-lucide="chevron-left" class="w-4 h-4"></i> Prev
+    </button>
+    <button id="spotlight-flip" onclick="toggleFocusedCardHide()" title="Hide / Reveal card (Space)"
+      class="btn-chunky px-3 py-1.5 rounded-xl bg-pink text-on-pink text-xs flex items-center gap-1.5">
+      <i data-lucide="eye-off" class="w-4 h-4"></i> <span id="spotlight-flip-label">Hide</span>
+    </button>
+    <button id="spotlight-next" onclick="stepFocusedCard(1)" title="Next card (Right Arrow)"
+      class="btn-chunky px-3 py-1.5 rounded-xl bg-surface-muted text-ink text-xs flex items-center gap-1.5">
+      Next <i data-lucide="chevron-right" class="w-4 h-4"></i>
+    </button>
+    <div class="w-px h-6 bg-line/20 mx-0.5"></div>
+    <button onclick="unfocusCard()" title="Close spotlight (Esc)"
+      class="btn-chunky px-3 py-1.5 rounded-xl bg-blue text-on-blue text-xs flex items-center gap-1.5">
+      <i data-lucide="x" class="w-4 h-4"></i> Done
+    </button>
+  </div>
 
-    <!-- Header -->
-    <div class="px-4 py-3 border-b-[1px] border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/50 shrink-0 flex items-center justify-between">
-      <div class="flex items-center gap-3 flex-1 min-w-0">
-        <div class="flex-1 min-w-0">
-          <div class="font-heading font-bold text-dark dark:text-white text-base leading-tight truncate">Flashcard<span class="text-blue">Displayer</span></div>
-          <div id="active-indicator" class="flex items-center gap-1.5 mt-1 hidden">
+  <!-- ============================================================ -->
+  <!-- TOP NAVIGATION BAR (Host only; hidden in ?player=1) -->
+  <!-- ============================================================ -->
+  <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2 flex-none border-b-2 border-line">
+    <div class="w-full flex items-center justify-between gap-2">
+
+      <!-- Left: Brand + Active Set -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-xs flex items-center justify-center shrink-0 -rotate-2">
+          <i data-lucide="layout-grid" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-heading text-base sm:text-lg font-bold tracking-tight leading-none text-ink truncate">
+              Flashcard Displayer
+            </h1>
+            <span id="header-count-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-lg bg-surface-muted border border-line text-[11px] font-heading font-bold text-blue-ink">
+              0 cards
+            </span>
+          </div>
+          <div id="active-indicator" class="hidden flex items-center gap-1.5 mt-0.5">
             <span class="relative flex h-2 w-2">
               <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green opacity-75"></span>
               <span class="relative inline-flex rounded-full h-2 w-2 bg-green"></span>
             </span>
-            <span id="active-set-name" class="text-[10px] font-bold text-slate-400 truncate max-w-[120px] uppercase tracking-wider"></span>
+            <span id="active-set-name" class="text-[11px] font-bold text-ink-muted truncate max-w-[160px]"></span>
           </div>
-          <div id="default-subtitle" class="font-heading text-[10px] text-blue uppercase tracking-widest font-bold">Interactive Board</div>
+          <p id="default-subtitle" class="text-[11px] font-bold text-ink-muted truncate mt-0.5">
+            Interactive Classroom Board
+          </p>
         </div>
       </div>
-      <button onclick="toggleTheme()"
-        class="p-2 bg-white dark:bg-slate-700 border-[1px] border-slate-300 dark:border-white/10 rounded-lg text-slate-400 hover:text-blue transition-colors shadow-sm"
-        title="Toggle dark mode">
-        <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
-        <i data-lucide="sun" class="w-4 h-4 block dark:hidden"></i>
-      </button>
-    </div>
 
-    <!-- Student View CTA -->
-    <div class="px-3 pt-3 shrink-0">
-      <button id="btn-open-player" title="Open Student View"
-        class="btn-chunky w-full flex items-center justify-center gap-2 py-2.5 bg-green text-dark rounded-xl text-sm font-black uppercase tracking-widest">
-        <i data-lucide="monitor" class="w-4 h-4"></i> Open Student View
-      </button>
-    </div>
-
-    <!-- Scrollable body -->
-    <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-3">
-
-      <!-- SAVED SETS LIBRARY + BOARD RESET -->
-      <div id="sets-library-slot"></div>
-      <button onclick="clearAll()" class="btn-chunky w-full bg-white dark:bg-slate-800 py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest text-pink border-2 border-dark dark:border-slate-500">
-        <i data-lucide="trash-2" class="w-4 h-4"></i>
-        <span>Clear Board</span>
-      </button>
-
-      <!-- DISPLAY ACTIONS -->
-      <div class="panel-section space-y-2">
-        <div class="section-label border-b border-slate-200 dark:border-white/10 pb-2 mb-2">
-          <i data-lucide="zap" class="w-3.5 h-3.5 text-orange"></i> Quick Actions
-        </div>
-        <button onclick="shuffleCards()" class="btn-chunky w-full bg-orange text-dark rounded-xl py-2.5 text-sm flex items-center justify-center gap-2">
-          <i data-lucide="shuffle" class="w-4 h-4"></i> Shuffle
+      <!-- Center: Quick | Custom Mode Pill -->
+      <div id="fc-mode-pill" class="inline-flex items-center bg-surface-muted border-2 border-line rounded-xl p-0.5 shadow-hard-xs shrink-0" role="tablist" aria-label="Workspace mode">
+        <button id="btn-mode-quick" type="button" onclick="setAppMode('quick')"
+          class="px-3 py-1 rounded-lg font-heading font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i> Quick
         </button>
-        <button onclick="sortCards()" class="btn-chunky w-full bg-white dark:bg-slate-800 text-dark dark:text-slate-200 rounded-xl py-2.5 text-sm flex items-center justify-center gap-2">
-          <i data-lucide="arrow-up-a-z" class="w-4 h-4"></i> Sort A–Z
+        <button id="btn-mode-custom" type="button" onclick="setAppMode('custom')"
+          class="px-3 py-1 rounded-lg font-heading font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Custom
         </button>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="hideAllCards()" id="btn-hide-all" class="btn-chunky bg-pink text-white rounded-xl py-2 text-xs flex items-center justify-center gap-1.5">
-            <i data-lucide="eye-off" class="w-3.5 h-3.5"></i> Hide All
-          </button>
-          <button onclick="showAllCards()" id="btn-show-all" class="btn-chunky bg-green text-dark rounded-xl py-2 text-xs flex items-center justify-center gap-1.5">
-            <i data-lucide="eye" class="w-3.5 h-3.5"></i> Show All
-          </button>
-        </div>
       </div>
 
-      <!-- VIEW MODE -->
-      <div class="panel-section space-y-2">
-        <div class="section-label border-b border-slate-200 dark:border-white/10 pb-2 mb-2">
-          <i data-lucide="layout" class="w-3.5 h-3.5 text-blue"></i> View Mode
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="setViewMode('spread')" id="btn-spread"
-            class="btn-chunky active bg-white dark:bg-slate-800 rounded-xl py-2 text-xs flex items-center justify-center gap-1.5">
-            <i data-lucide="scatter-chart" class="w-3.5 h-3.5"></i> Spread
-          </button>
-          <button onclick="setViewMode('grid')" id="btn-grid"
-            class="btn-chunky bg-white dark:bg-slate-800 rounded-xl py-2 text-xs flex items-center justify-center gap-1.5">
-            <i data-lucide="grid-3x3" class="w-3.5 h-3.5"></i> Grid
-          </button>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="setCardLayout('portrait')" id="btn-portrait"
-            class="btn-chunky active bg-white dark:bg-slate-800 rounded-xl py-2 text-xs flex items-center justify-center gap-1.5">
-            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Portrait
-          </button>
-          <button onclick="setCardLayout('landscape')" id="btn-landscape"
-            class="btn-chunky bg-white dark:bg-slate-800 rounded-xl py-2 text-xs flex items-center justify-center gap-1.5">
-            <i data-lucide="smartphone" class="w-3.5 h-3.5 rotate-90"></i> Landscape
-          </button>
-        </div>
-      </div>
+      <!-- Right: Student View + Utility Buttons -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btn-open-player" type="button" title="Open Student View in a second window"
+          class="btn-chunky flex items-center gap-1.5 px-3 py-1.5 bg-green text-on-green rounded-xl text-xs">
+          <i data-lucide="monitor" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Student View</span>
+        </button>
 
-      <!-- CARD SIZE -->
-      <div class="panel-section space-y-2">
-        <div class="section-label border-b border-slate-200 dark:border-white/10 pb-2 mb-2">
-          <i data-lucide="move-diagonal" class="w-3.5 h-3.5 text-green"></i> Card Size
-        </div>
-        <input type="range" id="size-slider" min="80" max="260" value="140" class="w-full" oninput="updateCardSize(this.value)" />
-        <div class="flex justify-between text-[10px] font-bold text-slate-400">
-          <span>Tiny</span><span id="size-label" class="text-blue">140px</span><span>Large</span>
-        </div>
-      </div>
+        <button id="btn-sfx" type="button" onclick="toggleSfx()" title="Toggle sound effects"
+          class="p-2 bg-card border-2 border-line rounded-xl text-ink-muted hover:text-ink shadow-hard-xs transition-colors cursor-pointer">
+          <i data-lucide="volume-2" class="w-4 h-4" id="sfx-icon"></i>
+        </button>
 
-      <!-- DECK MANAGEMENT -->
-      <div class="panel-section space-y-2">
-        <div class="section-label border-b border-slate-200 dark:border-white/10 pb-2 mb-2">
-          <i data-lucide="layers" class="w-3.5 h-3.5 text-pink"></i> Deck
-        </div>
-        <div class="flex items-center justify-between px-1">
-          <span class="section-label">Total cards</span>
-          <span id="card-count" class="font-heading font-bold text-blue text-lg">0</span>
-        </div>
+        <button id="btn-theme" type="button" onclick="toggleTheme()" title="Toggle dark mode"
+          class="p-2 bg-card border-2 border-line rounded-xl text-ink-muted hover:text-ink shadow-hard-xs transition-colors cursor-pointer">
+          <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+          <i data-lucide="sun" class="w-4 h-4 block dark:hidden"></i>
+        </button>
+
+        <button id="btn-fullscreen" type="button" onclick="toggleFullscreen()" title="Toggle fullscreen"
+          class="hidden sm:flex p-2 bg-card border-2 border-line rounded-xl text-ink-muted hover:text-ink shadow-hard-xs transition-colors cursor-pointer">
+          <i data-lucide="maximize" class="w-4 h-4" id="fullscreen-icon"></i>
+        </button>
       </div>
 
     </div>
-
-    <!-- Footer -->
-    <div class="px-4 py-3 border-t-[1px] border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/50 shrink-0 flex items-center justify-between">
-      <span class="font-heading text-[10px] uppercase tracking-widest text-slate-400 font-bold">KlassKit</span>
-      <div class="font-heading font-black text-slate-400 text-[10px] uppercase tracking-wider">
-        TOTAL: <span id="footer-count" class="text-blue">0</span>
-      </div>
-    </div>
-  </aside>
+  </header>
 
   <!-- ============================================================ -->
-  <!-- MAIN BOARD -->
+  <!-- WORKSPACE CONTAINER -->
   <!-- ============================================================ -->
-  <main id="main-board" class="flex-1 relative h-full bg-slate-50/50 dark:bg-slate-900/50 flex flex-col overflow-hidden transition-colors duration-300">
+  <div class="flex-1 flex min-h-0 relative overflow-hidden">
 
-    <!-- Panel toggles -->
-    <button id="left-toggle-btn" onclick="toggleLeftPanel()" title="Toggle controls panel"
-      class="absolute top-4 left-4 z-30 p-2 glass-panel border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-neo-sm hover:translate-y-[-2px] transition-transform text-slate-500 hover:text-dark dark:hover:text-slate-200">
-      <i data-lucide="panel-left-close" class="w-5 h-5" id="left-toggle-icon"></i>
-    </button>
-    <button id="right-toggle-btn" onclick="toggleRightPanel()" title="Toggle add cards panel"
-      class="absolute top-4 right-4 z-30 p-2 glass-panel border-[1px] border-slate-300 dark:border-white/10 rounded-xl shadow-neo-sm hover:translate-y-[-2px] transition-transform text-slate-500 hover:text-dark dark:hover:text-slate-200">
-      <i data-lucide="panel-right-close" class="w-5 h-5" id="right-toggle-icon"></i>
-    </button>
+    <!-- LEFT PANEL: Classroom Controls (Custom Mode) -->
+    <aside id="left-panel" class="panel-side hidden bg-card border-r-2 border-line w-64 flex flex-col h-full shrink-0 z-30">
+      <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-3">
 
-    <!-- Cards container (spread mode) -->
-    <div id="board" class="flex-1 relative overflow-hidden"></div>
+        <!-- Saved Sets Library -->
+        <div id="sets-library-slot"></div>
 
-    <!-- Grid container (grid mode, hidden by default) -->
-    <div id="grid-board" class="hidden flex-1 overflow-y-auto overflow-x-hidden p-6 grid-mode">
-      <!-- JS injects grid here -->
-    </div>
+        <button onclick="clearAll()" class="btn-chunky w-full bg-surface-muted text-pink-ink py-2 px-3 rounded-xl flex items-center justify-center gap-2 text-xs">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span>Clear Board</span>
+        </button>
 
-    <!-- Empty state -->
-    <div id="empty-state" class="hidden absolute inset-0 flex flex-col items-center justify-center pointer-events-none gap-3">
-      <div class="w-24 h-24 rounded-full bg-slate-200 dark:bg-slate-700 border-2 border-dark dark:border-slate-500 shadow-neo flex items-center justify-center">
-        <i data-lucide="gallery-horizontal" class="w-12 h-12 text-slate-400"></i>
-      </div>
-      <p class="font-heading text-2xl font-bold text-slate-400">Board is empty</p>
-      <p class="font-body text-sm text-slate-400">Add words or images from the right panel →</p>
-    </div>
-
-  </main>
-
-  <!-- ============================================================ -->
-  <!-- RIGHT PANEL: Add Items -->
-  <!-- ============================================================ -->
-  <aside id="right-panel" class="panel-side glass-panel border-l-[1px] border-slate-300 dark:border-white/10 w-72 flex flex-col h-full shrink-0 z-30 relative">
-
-    <!-- Header -->
-    <div class="px-4 py-3 border-b-[1px] border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-slate-800/50 shrink-0 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-orange border-2 border-dark dark:border-slate-500 shadow-neo-sm flex items-center justify-center shrink-0">
-          <i data-lucide="plus-circle" class="w-5 h-5 text-white"></i>
-        </div>
-        <div>
-          <div class="font-heading font-bold text-dark dark:text-white text-base leading-tight">Add Cards</div>
-          <div class="font-heading text-[10px] text-orange uppercase tracking-widest font-bold">Words or Images</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-3">
-
-      <!-- ADD WORD -->
-      <div class="panel-section space-y-2">
-        <div class="section-label border-b border-slate-200 dark:border-white/10 pb-2 mb-2">
-          <i data-lucide="type" class="w-3.5 h-3.5 text-blue"></i> Add a Word
-        </div>
-        <div class="flex gap-2">
-          <input type="text" id="word-input"
-            placeholder="Type a word…"
-            class="flex-1 min-w-0 border-2 border-dark dark:border-slate-500 rounded-xl px-3 py-2 font-body font-bold text-dark dark:text-slate-200 text-sm bg-white/70 dark:bg-slate-900/60 focus:outline-none focus:border-blue"
-            onkeydown="if(event.key==='Enter') addWord()" />
-          <button onclick="addWord()" class="btn-chunky bg-blue text-white px-3 rounded-xl shrink-0">
-            <i data-lucide="plus" class="w-5 h-5"></i>
-          </button>
-        </div>
-        <!-- Batch input -->
-        <details class="group">
-          <summary class="text-[10px] font-bold text-blue uppercase tracking-widest cursor-pointer select-none list-none flex items-center gap-1 hover:underline">
-            <i data-lucide="list-plus" class="w-3 h-3"></i> Add many (one per line)
-          </summary>
-          <div class="mt-2 space-y-2">
-            <textarea id="batch-input" rows="4"
-              class="w-full p-2 bg-white/60 dark:bg-slate-900/50 text-dark dark:text-slate-200 font-body text-xs border-2 border-slate-300 dark:border-slate-600 rounded-xl resize-none focus:outline-none focus:border-blue"
-              placeholder="Apple&#10;Banana&#10;Cherry"></textarea>
-            <button onclick="addBatch()" class="btn-chunky w-full bg-dark text-white rounded-xl py-2 text-xs">
-              Add All Words
+        <!-- Classroom Actions -->
+        <div class="bg-surface-muted/60 border-2 border-line-muted rounded-xl p-3 space-y-2">
+          <div class="font-heading text-[11px] font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5 border-b border-line-muted pb-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i> Board Actions
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="shuffleCards()" class="btn-chunky bg-orange text-on-orange rounded-xl py-2 text-xs flex items-center justify-center gap-1.5">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Mix Up
+            </button>
+            <button onclick="sortCards()" class="btn-chunky bg-card text-ink rounded-xl py-2 text-xs flex items-center justify-center gap-1.5">
+              <i data-lucide="arrow-up-a-z" class="w-3.5 h-3.5"></i> Sort A–Z
             </button>
           </div>
-        </details>
+          <button onclick="pickRandomCard()" class="btn-chunky w-full bg-blue text-on-blue rounded-xl py-2 text-xs flex items-center justify-center gap-1.5">
+            <i data-lucide="dices" class="w-4 h-4"></i> Pick Random Card
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="hideAllCards()" id="btn-hide-all" class="btn-chunky bg-pink text-on-pink rounded-xl py-2 text-xs flex items-center justify-center gap-1.5">
+              <i data-lucide="eye-off" class="w-3.5 h-3.5"></i> Hide All
+            </button>
+            <button onclick="showAllCards()" id="btn-show-all" class="btn-chunky bg-green text-on-green rounded-xl py-2 text-xs flex items-center justify-center gap-1.5">
+              <i data-lucide="eye" class="w-3.5 h-3.5"></i> Show All
+            </button>
+          </div>
+        </div>
+
+        <!-- View & Orientation -->
+        <div class="bg-surface-muted/60 border-2 border-line-muted rounded-xl p-3 space-y-2">
+          <div class="font-heading text-[11px] font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5 border-b border-line-muted pb-1.5">
+            <i data-lucide="layout" class="w-3.5 h-3.5 text-blue-ink"></i> Board Layout
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setViewMode('spread')" id="btn-spread"
+              class="btn-chunky is-active bg-card text-ink rounded-xl py-2 text-xs flex items-center justify-center gap-1.5">
+              <i data-lucide="scatter-chart" class="w-3.5 h-3.5"></i> Spread
+            </button>
+            <button onclick="setViewMode('grid')" id="btn-grid"
+              class="btn-chunky bg-card text-ink rounded-xl py-2 text-xs flex items-center justify-center gap-1.5">
+              <i data-lucide="grid-3x3" class="w-3.5 h-3.5"></i> Grid
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setCardLayout('portrait')" id="btn-portrait"
+              class="btn-chunky is-active bg-card text-ink rounded-xl py-2 text-xs flex items-center justify-center gap-1.5">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Portrait
+            </button>
+            <button onclick="setCardLayout('landscape')" id="btn-landscape"
+              class="btn-chunky bg-card text-ink rounded-xl py-2 text-xs flex items-center justify-center gap-1.5">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5 rotate-90"></i> Landscape
+            </button>
+          </div>
+          <label class="flex items-center justify-between pt-1.5 cursor-pointer">
+            <span class="text-xs font-bold text-ink">Show Picture Captions</span>
+            <input type="checkbox" id="toggle-captions" checked onchange="toggleShowCaptions(this.checked)" class="w-4 h-4 accent-blue cursor-pointer" />
+          </label>
+        </div>
+
+        <!-- Card Size -->
+        <div class="bg-surface-muted/60 border-2 border-line-muted rounded-xl p-3 space-y-2">
+          <div class="font-heading text-[11px] font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5 border-b border-line-muted pb-1.5">
+            <i data-lucide="move-diagonal" class="w-3.5 h-3.5 text-green-ink"></i> Card Size
+          </div>
+          <input type="range" id="size-slider" min="80" max="260" value="140" class="w-full" oninput="updateCardSize(this.value)" />
+          <div class="flex justify-between text-[11px] font-bold text-ink-muted">
+            <span>Small</span>
+            <span id="size-label" class="text-blue-ink font-mono">140px</span>
+            <span>Large</span>
+          </div>
+        </div>
+
       </div>
 
-      <!-- ADD IMAGES -->
-      <div class="panel-section space-y-2">
-        <div class="section-label border-b border-slate-200 dark:border-white/10 pb-2 mb-2">
-          <i data-lucide="image" class="w-3.5 h-3.5 text-pink"></i> Add Images
+      <!-- Footer -->
+      <div class="px-4 py-2.5 border-t-2 border-line-muted bg-surface-muted/50 shrink-0 flex items-center justify-between">
+        <span class="font-heading text-[10px] uppercase tracking-widest text-ink-muted font-bold">Total Cards</span>
+        <span id="card-count" class="font-heading font-bold text-blue-ink text-sm">0</span>
+      </div>
+    </aside>
+
+    <!-- MAIN BOARD -->
+    <main id="main-board" class="flex-1 relative h-full flex flex-col overflow-hidden">
+
+      <!-- Sidebar Toggles (Custom Mode only) -->
+      <button id="left-toggle-btn" onclick="toggleLeftPanel()" title="Toggle controls sidebar"
+        class="hidden absolute top-3 left-3 z-30 p-2 bg-card border-2 border-line rounded-xl shadow-hard-xs hover:-translate-y-0.5 transition-transform text-ink cursor-pointer">
+        <i data-lucide="panel-left-close" class="w-4 h-4" id="left-toggle-icon"></i>
+      </button>
+      <button id="right-toggle-btn" onclick="toggleRightPanel()" title="Toggle add cards sidebar"
+        class="hidden absolute top-3 right-3 z-30 p-2 bg-card border-2 border-line rounded-xl shadow-hard-xs hover:-translate-y-0.5 transition-transform text-ink cursor-pointer">
+        <i data-lucide="panel-right-close" class="w-4 h-4" id="right-toggle-icon"></i>
+      </button>
+
+      <!-- Spread Board -->
+      <div id="board" class="flex-1 relative overflow-hidden"></div>
+
+      <!-- Grid Board -->
+      <div id="grid-board" class="hidden flex-1 overflow-y-auto overflow-x-hidden p-6 pb-24 grid-mode"></div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center pointer-events-none gap-3">
+        <div class="w-20 h-20 rounded-2xl bg-card border-2 border-line shadow-hard flex items-center justify-center rotate-3">
+          <i data-lucide="gallery-horizontal" class="w-10 h-10 text-blue-ink"></i>
         </div>
-        <div id="drop-zone" onclick="document.getElementById('img-upload').click()">
-          <i data-lucide="upload-cloud" class="w-8 h-8 text-blue mx-auto mb-2"></i>
-          <p class="font-heading font-bold text-sm text-slate-500 dark:text-slate-400">Click or drop images here</p>
-          <p class="font-body text-[11px] text-slate-400 mt-1">Supports JPG, PNG, GIF, WebP</p>
+        <h2 class="font-heading text-2xl font-bold text-ink">Your board is ready</h2>
+        <p class="font-body text-sm text-ink-muted max-w-md">
+          Type words below, drop picture files anywhere, or load a starter pack to begin.
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-2 mt-1 pointer-events-auto">
+          <button type="button" onclick="loadSampleDeck('animals')"
+            class="btn-chunky px-4 py-2 rounded-xl bg-orange text-on-orange text-xs flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> Try Sample: Animals
+          </button>
+          <button type="button" onclick="loadSampleDeck('classroom')"
+            class="btn-chunky px-4 py-2 rounded-xl bg-card text-ink text-xs flex items-center gap-1.5">
+            <i data-lucide="book-open" class="w-4 h-4"></i> Try Sample: Classroom
+          </button>
         </div>
-        <input type="file" id="img-upload" accept="image/*" multiple class="hidden" onchange="addImages(this)" />
-        <button type="button" onclick="pickFromMediaLibrary()" class="w-full py-2 px-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-slate-800/70 hover:bg-blue/10 text-xs font-heading font-bold text-blue flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
-          <i data-lucide="images" class="w-3.5 h-3.5"></i> Pick from Media Library
-        </button>
       </div>
 
-      <!-- CARD LIST -->
-      <div class="panel-section space-y-2">
-        <div class="section-label border-b border-slate-200 dark:border-white/10 pb-2 mb-2">
-          <i data-lucide="list" class="w-3.5 h-3.5 text-green"></i> All Cards
-          <span id="list-count" class="ml-auto text-blue font-heading font-bold text-sm">0</span>
+      <!-- QUICK MODE DOCK (Stage-first compact bar) -->
+      <div id="quick-dock" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-4xl bg-card/95 backdrop-blur-md border-2 border-line rounded-2xl shadow-hard p-2.5 flex flex-wrap items-center gap-2">
+        <div class="flex-1 min-w-[200px] flex items-center gap-1.5">
+          <input type="text" id="quick-word-input"
+            placeholder="Type a word or comma-separated list (e.g. Apple, Banana, Cat)…"
+            class="flex-1 min-w-0 bg-canvas border-2 border-line rounded-xl px-3 py-2 font-body font-bold text-ink text-sm focus:outline-none focus:border-blue placeholder:text-ink-muted/70"
+            onkeydown="if(event.key==='Enter') addQuickInput()" />
+          <button type="button" onclick="addQuickInput()" class="btn-chunky bg-blue text-on-blue px-3.5 py-2 rounded-xl text-xs shrink-0 flex items-center gap-1">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add
+          </button>
         </div>
-        <div id="card-list" class="space-y-1 max-h-56 overflow-y-auto custom-scrollbar pr-0.5">
-          <!-- populated by JS -->
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onclick="document.getElementById('img-upload').click()" title="Upload picture cards"
+            class="btn-chunky bg-surface-muted text-ink px-2.5 py-2 rounded-xl text-xs flex items-center gap-1">
+            <i data-lucide="image-plus" class="w-4 h-4 text-pink-ink"></i>
+            <span class="hidden sm:inline">Pictures</span>
+          </button>
+          <button type="button" onclick="shuffleCards()" title="Mix up cards"
+            class="btn-chunky bg-orange text-on-orange px-2.5 py-2 rounded-xl text-xs flex items-center gap-1">
+            <i data-lucide="shuffle" class="w-4 h-4"></i>
+          </button>
+          <button type="button" onclick="pickRandomCard()" title="Spotlight a random card"
+            class="btn-chunky bg-blue text-on-blue px-2.5 py-2 rounded-xl text-xs flex items-center gap-1">
+            <i data-lucide="dices" class="w-4 h-4"></i>
+          </button>
+          <button type="button" onclick="toggleAllVisibility()" id="btn-quick-hide-toggle" title="Hide or reveal all cards"
+            class="btn-chunky bg-pink text-on-pink px-2.5 py-2 rounded-xl text-xs flex items-center gap-1">
+            <i data-lucide="eye-off" class="w-4 h-4" id="quick-hide-icon"></i>
+          </button>
+          <button type="button" onclick="toggleQuickViewMode()" id="btn-quick-view" title="Switch Spread / Grid layout"
+            class="btn-chunky bg-card text-ink px-2.5 py-2 rounded-xl text-xs flex items-center gap-1">
+            <i data-lucide="grid-3x3" class="w-4 h-4" id="quick-view-icon"></i>
+          </button>
+          <div class="inline-flex items-center bg-canvas border-2 border-line rounded-xl overflow-hidden">
+            <button type="button" onclick="stepCardSize(-20)" title="Smaller cards" class="px-2 py-1.5 text-ink hover:bg-surface-muted font-heading font-bold text-xs cursor-pointer">−</button>
+            <button type="button" onclick="stepCardSize(20)" title="Larger cards" class="px-2 py-1.5 text-ink hover:bg-surface-muted font-heading font-bold text-xs border-l border-line cursor-pointer">+</button>
+          </div>
         </div>
       </div>
 
-    </div>
-  </aside>
+    </main>
 
-  <!-- Student Toolbar (shown only in student window) -->
-  <div id="player-toolbar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-white/95 dark:bg-slate-900/95 border-2 border-dark dark:border-white/20 rounded-2xl shadow-neo backdrop-blur-sm">
-    <span class="font-heading font-bold text-xs uppercase tracking-widest text-slate-400">Student View</span>
-    <div class="w-px h-5 bg-slate-300 dark:bg-white/20"></div>
-    <button id="player-tool-fit" onclick="playerFitToScreen()" title="Fit to screen"
-      class="p-2 rounded-xl border-[1px] border-slate-300 dark:border-white/15 bg-white dark:bg-slate-800 text-slate-500 hover:text-blue transition-colors">
+    <!-- RIGHT PANEL: Add & Manage Cards (Custom Mode) -->
+    <aside id="right-panel" class="panel-side hidden bg-card border-l-2 border-line w-72 flex flex-col h-full shrink-0 z-30">
+      <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-3">
+
+        <!-- Add Word(s) -->
+        <div class="bg-surface-muted/60 border-2 border-line-muted rounded-xl p-3 space-y-2">
+          <div class="font-heading text-[11px] font-bold uppercase tracking-wider text-ink-muted flex items-center justify-between border-b border-line-muted pb-1.5">
+            <span class="flex items-center gap-1.5"><i data-lucide="type" class="w-3.5 h-3.5 text-blue-ink"></i> Add Words</span>
+            <button type="button" onclick="openBulkImport()" class="text-[11px] font-heading font-bold text-blue-ink hover:underline cursor-pointer">
+              Bulk Import
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="word-input"
+              placeholder="Type a word…"
+              class="flex-1 min-w-0 border-2 border-line rounded-xl px-3 py-2 font-body font-bold text-ink text-sm bg-canvas focus:outline-none focus:border-blue placeholder:text-ink-muted/70"
+              onkeydown="if(event.key==='Enter') addWord()" />
+            <button onclick="addWord()" class="btn-chunky bg-blue text-on-blue px-3 rounded-xl shrink-0">
+              <i data-lucide="plus" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <details class="group">
+            <summary class="text-[11px] font-bold text-blue-ink cursor-pointer select-none list-none flex items-center gap-1 hover:underline">
+              <i data-lucide="list-plus" class="w-3.5 h-3.5"></i> Add many (one per line)
+            </summary>
+            <div class="mt-2 space-y-2">
+              <textarea id="batch-input" rows="4"
+                class="w-full p-2.5 bg-canvas text-ink font-body font-semibold text-xs border-2 border-line rounded-xl resize-none focus:outline-none focus:border-blue"
+                placeholder="Apple&#10;Banana&#10;Cherry"></textarea>
+              <button onclick="addBatch()" class="btn-chunky w-full bg-blue text-on-blue rounded-xl py-2 text-xs">
+                Add All Words
+              </button>
+            </div>
+          </details>
+        </div>
+
+        <!-- Add Pictures -->
+        <div class="bg-surface-muted/60 border-2 border-line-muted rounded-xl p-3 space-y-2">
+          <div class="font-heading text-[11px] font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5 border-b border-line-muted pb-1.5">
+            <i data-lucide="image" class="w-3.5 h-3.5 text-pink-ink"></i> Add Pictures
+          </div>
+          <div id="drop-zone" onclick="document.getElementById('img-upload').click()">
+            <i data-lucide="upload-cloud" class="w-7 h-7 text-blue-ink mx-auto mb-1.5"></i>
+            <p class="font-heading font-bold text-xs text-ink">Click or drop pictures here</p>
+            <p class="font-body text-[11px] text-ink-muted mt-0.5">JPG, PNG, GIF, or WebP</p>
+          </div>
+          <input type="file" id="img-upload" accept="image/*" multiple class="hidden" onchange="addImages(this)" />
+          <button type="button" onclick="pickFromMediaLibrary()" class="btn-chunky w-full py-2 px-3 rounded-xl bg-card text-blue-ink text-xs flex items-center justify-center gap-1.5">
+            <i data-lucide="images" class="w-3.5 h-3.5"></i> Pick from Media Library
+          </button>
+        </div>
+
+        <!-- All Cards List -->
+        <div class="bg-surface-muted/60 border-2 border-line-muted rounded-xl p-3 space-y-2">
+          <div class="font-heading text-[11px] font-bold uppercase tracking-wider text-ink-muted flex items-center justify-between border-b border-line-muted pb-1.5">
+            <span class="flex items-center gap-1.5"><i data-lucide="list" class="w-3.5 h-3.5 text-green-ink"></i> All Cards</span>
+            <span id="list-count" class="text-blue-ink font-heading font-bold text-xs">0</span>
+          </div>
+          <div id="card-list" class="space-y-1.5 max-h-60 overflow-y-auto custom-scrollbar pr-0.5"></div>
+        </div>
+
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- Student Toolbar (shown only in ?player=1 window) -->
+  <div id="player-toolbar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 bg-card border-2 border-line rounded-2xl shadow-hard">
+    <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink-muted">Student View</span>
+    <div class="w-px h-5 bg-line/20"></div>
+    <button id="player-tool-fit" onclick="playerFitToScreen()" title="Reset view"
+      class="btn-chunky p-2 rounded-xl bg-surface-muted text-ink text-xs flex items-center gap-1.5">
       <i data-lucide="maximize-2" class="w-4 h-4"></i>
     </button>
   </div>
 
-</div><!-- end root layout -->
-
-<script>
-// ============================================================
-// STATE
-// ============================================================
-const appState = {
-  data: {
-    name: '',
-    cards: [], // [{id, type:'word'|'img', label, src?, hidden, posX, posY, rot}]
-    viewMode: 'spread',
-    cardSize: 140,
-    cardLayout: 'portrait',
-    nextId: 1
-  },
-  activeId: null
-};
-// ============================================================
-// BROADCAST CHANNEL (Player View Sync)
-// ============================================================
-const BROADCAST_CHANNEL = 'fc-play-sync';
-const IS_PLAYER_WINDOW = new URLSearchParams(location.search).has('player');
-const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(BROADCAST_CHANNEL) : null;
-
-let _broadcastThrottle = null;
-let _lastBroadcastTime = 0;
-let _cardSrcCacheSent = new Set(); // Track which card image srcs have been sent
-let _playerSuppressBroadcast = false; // Prevents player window re-broadcasting received state
-
-// ============================================================
-// Backward-compatible aliases
-Object.defineProperty(window, 'cards', {
-  get() { return appState.data.cards; },
-  set(v) { appState.data.cards = v; }
-});
-Object.defineProperty(window, 'viewMode', {
-  get() { return appState.data.viewMode; },
-  set(v) { appState.data.viewMode = v; }
-});
-Object.defineProperty(window, 'cardSize', {
-  get() { return appState.data.cardSize; },
-  set(v) { appState.data.cardSize = v; }
-});
-Object.defineProperty(window, 'cardLayout', {
-  get() { return appState.data.cardLayout; },
-  set(v) { appState.data.cardLayout = v; }
-});
-Object.defineProperty(window, 'nextId', {
-  get() { return appState.data.nextId; },
-  set(v) { appState.data.nextId = v; }
-});
-
-let focusedId = null;
-let leftOpen = true, rightOpen = true;
-
-function showLoading(text = 'Working...') {
-  document.getElementById('loading-text').textContent = text;
-  document.getElementById('loading-overlay').classList.remove('hidden');
-}
-function hideLoading() {
-  document.getElementById('loading-overlay').classList.add('hidden');
-}
-
-const SESSION_KEY = 'flashcard_displayer_session';
-const ACTIVE_ID_KEY = 'flashcard_displayer_activeId';
-const LIBRARY_KEY = 'flashcard_displayer_library_v2';
-
-// IndexedDB store exclusively for offline base64 images (never persisted in LocalStorage)
-const FC_IMG_DB_NAME = 'KlassKitFcPlayImgDB';
-const FC_IMG_DB_VERSION = 1;
-const FC_IMG_STORE = 'local_images';
-const FC_IDB_PREFIX = 'kk_idb_img:';
-let _fcImgDBPromise = null;
-const _fcRefToData = new Map();
-const _fcDataToRef = new Map();
-let _fcSetsLib = null;
-let _fcIsHydrating = false;
-let _fcHydrateSeq = 0;
-
-function openFcImgDB() {
-  if (_fcImgDBPromise) return _fcImgDBPromise;
-  _fcImgDBPromise = new Promise((resolve) => {
-    if (typeof indexedDB === 'undefined') { resolve(null); return; }
-    try {
-      const req = indexedDB.open(FC_IMG_DB_NAME, FC_IMG_DB_VERSION);
-      req.onupgradeneeded = (e) => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains(FC_IMG_STORE)) {
-          db.createObjectStore(FC_IMG_STORE, { keyPath: 'id' });
-        }
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
-    } catch (e) {
-      resolve(null);
-    }
-  });
-  return _fcImgDBPromise;
-}
-
-function putFcImgRecord(id, dataUrl) {
-  openFcImgDB().then((db) => {
-    if (!db) return;
-    try {
-      const tx = db.transaction(FC_IMG_STORE, 'readwrite');
-      tx.objectStore(FC_IMG_STORE).put({ id, dataUrl, updatedAt: Date.now() });
-    } catch (e) {}
-  });
-}
-
-function getFcImgRecord(id) {
-  return openFcImgDB().then((db) => {
-    if (!db) return '';
-    return new Promise((resolve) => {
-      try {
-        const tx = db.transaction(FC_IMG_STORE, 'readonly');
-        const req = tx.objectStore(FC_IMG_STORE).get(id);
-        req.onsuccess = () => resolve((req.result && req.result.dataUrl) || '');
-        req.onerror = () => resolve('');
-      } catch (e) {
-        resolve('');
-      }
-    });
-  });
-}
-
-function externalizeFcImg(val) {
-  if (typeof val !== 'string' || !val) return val || '';
-  if (val.startsWith('data:')) {
-    const existing = _fcDataToRef.get(val);
-    if (existing) return existing;
-    const ref = FC_IDB_PREFIX + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
-    _fcDataToRef.set(val, ref);
-    _fcRefToData.set(ref, val);
-    putFcImgRecord(ref, val);
-    return ref;
-  }
-  return val;
-}
-
-async function hydrateFcImg(val) {
-  if (typeof val !== 'string' || !val) return '';
-  if (val.startsWith('data:')) {
-    externalizeFcImg(val);
-    return val;
-  }
-  if (!val.startsWith(FC_IDB_PREFIX)) return val;
-  const cached = _fcRefToData.get(val);
-  if (cached) return cached;
-  const fromDb = await getFcImgRecord(val);
-  if (fromDb) {
-    _fcRefToData.set(val, fromDb);
-    _fcDataToRef.set(fromDb, val);
-  }
-  return fromDb || '';
-}
-
-function externalizeFcCard(c) {
-  if (!c || typeof c !== 'object') return c;
-  let src = c.src;
-  if (typeof src === 'string' && src.startsWith('data:')) {
-    src = externalizeFcImg(src);
-  } else if (!src && c._idbRef) {
-    src = c._idbRef;
-  }
-  const clean = {
-    id: c.id,
-    type: c.type || 'word',
-    label: c.label || '',
-    src: src || null,
-    hidden: Boolean(c.hidden),
-    posX: Number(c.posX) || 0,
-    posY: Number(c.posY) || 0,
-    rot: Number(c.rot) || 0
-  };
-  return clean;
-}
-
-function externalizeFcCards(list) {
-  return Array.isArray(list) ? list.map(externalizeFcCard) : [];
-}
-
-async function hydrateFcCards(list) {
-  if (!Array.isArray(list)) return [];
-  return Promise.all(list.map(async (c) => {
-    if (!c || typeof c !== 'object') return c;
-    let src = c.src;
-    if (typeof src === 'string' && src.startsWith(FC_IDB_PREFIX)) {
-      const resolved = await hydrateFcImg(src);
-      src = resolved || '';
-    }
-    return {
-      id: c.id,
-      type: c.type || 'word',
-      label: c.label || '',
-      src: src || null,
-      hidden: Boolean(c.hidden),
-      posX: Number(c.posX) || 0,
-      posY: Number(c.posY) || 0,
-      rot: Number(c.rot) || 0
-    };
-  }));
-}
-
-function collectFcMediaUrls(obj) {
-  const urls = [];
-  const cardsList = Array.isArray(obj) ? obj : (obj && Array.isArray(obj.cards) ? obj.cards : []);
-  cardsList.forEach((c) => {
-    if (c && c.type === 'img' && typeof c.src === 'string' && c.src.includes('klasskit-media')) {
-      urls.push(c.src);
-    }
-  });
-  return urls;
-}
-
-function getAllReferencedFcMediaUrls(excludeSetId) {
-  const refs = new Set();
-  if (_fcSetsLib) {
-    _fcSetsLib.getSets().forEach((s) => {
-      if (!s || (excludeSetId != null && s.id === excludeSetId)) return;
-      collectFcMediaUrls(s).forEach((u) => refs.add(u));
-    });
-  }
-  collectFcMediaUrls(cards).forEach((u) => refs.add(u));
-  return refs;
-}
-
-function cleanupOrphanedFcMedia(candidateUrls, excludeSetId) {
-  if (!Array.isArray(candidateUrls) || candidateUrls.length === 0 || typeof deleteMediaFromUrl !== 'function') return;
-  const stillReferenced = getAllReferencedFcMediaUrls(excludeSetId);
-  const unique = Array.from(new Set(candidateUrls));
-  unique.forEach((url) => {
-    if (url && url.includes('klasskit-media') && !stillReferenced.has(url)) {
-      deleteMediaFromUrl(url).catch((e) => console.warn('Cloud media delete failed:', e));
-    }
-  });
-}
-
-// ============================================================
-// INIT
-// ============================================================
-window.onload = async function () {
-  loadTheme();
-  lucide.createIcons();
-
-  if (IS_PLAYER_WINDOW) {
-    // ── PLAYER WINDOW ──
-    document.documentElement.classList.add('player-mode');
-    document.title = 'Student View | Flashcard Displayer';
-    document.getElementById('left-panel').style.display  = 'none';
-    document.getElementById('right-panel').style.display = 'none';
-    document.getElementById('left-toggle-btn').style.display  = 'none';
-    document.getElementById('right-toggle-btn').style.display = 'none';
-    document.getElementById('player-toolbar').classList.remove('hidden');
-
-    // Seed slider elements so player receiver can write to them
-    document.getElementById('size-slider').value = appState.data.cardSize;
-    document.getElementById('size-label').textContent = appState.data.cardSize + 'px';
-
-    // Show loading overlay
-    const loadingEl = document.createElement('div');
-    loadingEl.id = 'player-loading';
-    loadingEl.className = 'fixed top-4 right-4 z-[9999] flex items-center gap-2 px-4 py-2.5 bg-white/95 dark:bg-slate-900/95 border-2 border-dark dark:border-white/20 rounded-full shadow-neo backdrop-blur-sm';
-    loadingEl.innerHTML = `
-      <svg class="w-4 h-4 text-blue animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/></svg>
-      <span class="font-heading font-bold text-xs text-slate-500 uppercase tracking-widest">Connecting to teacher...</span>`;
-    document.body.appendChild(loadingEl);
-    window._playerLoadingEl = loadingEl;
-
-    // Ping host with retries until first state-update arrives
-    const ping = () => bc?.postMessage({ type: 'player-ready' });
-    ping();
-    window._playerRetryInterval = setInterval(ping, 2000);
-
-  } else {
-    // ── HOST WINDOW ──
-    await requireAuth();
-    await initApp();
-    setupDragDrop();
-    render();
-
-    // Respond to player-ready pings with a full state broadcast
-    if (bc) {
-      bc.onmessage = (evt) => {
-        if (evt.data?.type === 'player-ready') broadcastFullState();
-      };
-    }
-
-    // Wire "Open Player View" button
-    document.getElementById('btn-open-player')?.addEventListener('click', () => {
-      window.open(
-        location.pathname + '?player=1',
-        'fc-play-student-view',
-        'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no'
-      );
-    });
-  }
-};
-
-function normalizeFcWorkspace(raw) {
-  const src = raw && typeof raw === 'object' ? raw : {};
-  const list = Array.isArray(src.cards) ? src.cards : (Array.isArray(raw) ? raw : []);
-  const extCards = externalizeFcCards(list);
-  const maxCardId = extCards.reduce((m, c) => Math.max(m, Number(c?.id) || 0), 0);
-  return {
-    name: typeof src.name === 'string' ? src.name : '',
-    cards: extCards,
-    viewMode: src.viewMode === 'grid' ? 'grid' : 'spread',
-    cardSize: Number(src.cardSize) || 140,
-    cardLayout: src.cardLayout === 'landscape' ? 'landscape' : 'portrait',
-    nextId: Math.max(Number(src.nextId) || 1, maxCardId + 1)
-  };
-}
-
-function applyFcWorkspaceSync(wsData, ctx) {
-  const norm = normalizeFcWorkspace(wsData);
-  const mySeq = ++_fcHydrateSeq;
-  _fcIsHydrating = true;
-  try {
-    unfocusCard();
-    focusedId = null;
-    appState.activeId = _fcSetsLib ? _fcSetsLib.getActiveId() : null;
-    appState.data = {
-      name: _fcSetsLib && _fcSetsLib.getActiveTitle() ? _fcSetsLib.getActiveTitle() : (norm.name || ''),
-      cards: norm.cards.map((c) => {
-        if (typeof c.src === 'string' && c.src.startsWith(FC_IDB_PREFIX)) {
-          return { ...c, src: _fcRefToData.get(c.src) || '', _idbRef: c.src };
-        }
-        return c;
-      }),
-      viewMode: norm.viewMode,
-      cardSize: norm.cardSize,
-      cardLayout: norm.cardLayout,
-      nextId: norm.nextId
-    };
-    const slider = document.getElementById('size-slider');
-    const sizeLabel = document.getElementById('size-label');
-    if (slider) slider.value = appState.data.cardSize;
-    if (sizeLabel) sizeLabel.textContent = appState.data.cardSize + 'px';
-    updateLayoutButtons();
-    updateActiveIndicator();
-    if (!ctx || ctx.source !== 'init') {
-      render();
-      broadcastFullState();
-    }
-  } finally {
-    _fcIsHydrating = false;
-  }
-
-  const hasIdbRefs = norm.cards.some((c) => typeof c.src === 'string' && c.src.startsWith(FC_IDB_PREFIX));
-  if (hasIdbRefs) {
-    hydrateFcCards(norm.cards).then((hydrated) => {
-      if (mySeq !== _fcHydrateSeq) return;
-      _fcIsHydrating = true;
-      try {
-        appState.data.cards = hydrated;
-        render();
-        broadcastFullState();
-      } finally {
-        _fcIsHydrating = false;
-      }
-    });
-  }
-}
-
-function createFcSetsLibrary() {
-  if (!window.KlassKitSets || IS_PLAYER_WINDOW) return null;
-  return window.KlassKitSets.create({
-    id: 'fc-play',
-    appId: 'fc-play',
-    title: 'Flashcard Library',
-    accentColor: 'blue',
-    unitLabel: 'card',
-    unitLabelPlural: 'cards',
-    untitledLabel: 'Untitled Set',
-    unsavedSessionLabel: 'Unsaved Flashcards',
-    mountBar: '#sets-library-slot',
-    enableCtrlS: true,
-    storageKey: 'kk_fc_play_workspace_v1',
-    libraryKey: 'kk_fc_play_sets_v1',
-    metaKey: 'kk_fc_play_meta_v1',
-    cloudToolKey: LIBRARY_KEY,
-    useToolSetsTable: true,
-    prepareCloudSet: (s) => ({
-      ...s,
-      cards: normalizeFcWorkspace(s).cards
-    }),
-    hydrateCloudSet: (s) => {
-      const norm = normalizeFcWorkspace(s);
-      return {
-        ...s,
-        cards: norm.cards,
-        viewMode: norm.viewMode,
-        cardSize: norm.cardSize,
-        cardLayout: norm.cardLayout,
-        nextId: norm.nextId
-      };
-    },
-    onToast: (msg, type) => showToast(msg, type === 'error' ? 'error' : type === 'success' ? 'success' : 'info'),
-    onStateChange: ({ currentId, currentTitle }) => {
-      appState.activeId = currentId || null;
-      appState.data.name = currentTitle || '';
-      updateActiveIndicator();
-    },
-    getWorkspace: () => ({
-      name: appState.data.name || '',
-      cards: externalizeFcCards(appState.data.cards),
-      viewMode: appState.data.viewMode || 'spread',
-      cardSize: appState.data.cardSize || 140,
-      cardLayout: appState.data.cardLayout || 'portrait',
-      nextId: appState.data.nextId || 1
-    }),
-    applyWorkspace: (wsData, ctx) => applyFcWorkspaceSync(wsData, ctx),
-    createBlankWorkspace: () => {
-      applyFcWorkspaceSync({
-        name: '',
-        cards: [],
-        viewMode: appState.data.viewMode || 'spread',
-        cardSize: appState.data.cardSize || 140,
-        cardLayout: appState.data.cardLayout || 'portrait',
-        nextId: 1
-      }, { source: 'blank' });
-    },
-    isWorkspacePristine: (ws) => {
-      const norm = normalizeFcWorkspace(ws);
-      return norm.cards.length === 0;
-    },
-    serializeSet: (payload, title) => {
-      const norm = normalizeFcWorkspace(payload);
-      return {
-        title,
-        cards: norm.cards,
-        viewMode: norm.viewMode,
-        cardSize: norm.cardSize,
-        cardLayout: norm.cardLayout,
-        nextId: norm.nextId
-      };
-    },
-    deserializeSet: (rec) => normalizeFcWorkspace(rec),
-    getSetMeta: (rec) => {
-      const len = Array.isArray(rec?.cards) ? rec.cards.length : 0;
-      return len === 1 ? '1 card' : `${len} cards`;
-    },
-    exportSetPayload: (rawOrWs, title) => {
-      const norm = normalizeFcWorkspace(rawOrWs);
-      const exportCards = norm.cards.map((c) => {
-        if (typeof c.src === 'string' && c.src.startsWith(FC_IDB_PREFIX) && _fcRefToData.has(c.src)) {
-          return { ...c, src: _fcRefToData.get(c.src) };
-        }
-        return c;
-      });
-      return {
-        app: 'klasskit-fc-play',
-        version: 2,
-        title,
-        viewMode: norm.viewMode,
-        cardSize: norm.cardSize,
-        cardLayout: norm.cardLayout,
-        nextId: norm.nextId,
-        cards: exportCards
-      };
-    },
-    importSetPayload: (parsed) => {
-      if (!parsed || typeof parsed !== 'object') {
-        showToast('This backup file is not valid', 'error');
-        return false;
-      }
-      const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.cards) ? parsed.cards : null);
-      if (!list) {
-        showToast('Invalid Flashcards backup file', 'error');
-        return false;
-      }
-      applyFcWorkspaceSync(normalizeFcWorkspace(parsed), { source: 'import-json' });
-      return {
-        title: String((!Array.isArray(parsed) && (parsed.title || parsed.name)) || 'Imported Flashcards').trim() || 'Imported Flashcards'
-      };
-    },
-    legacyImport: ({ currentSets, currentWorkspace, deletedIds }) => {
-      const delMap = deletedIds || {};
-      const existing = Array.isArray(currentSets) ? currentSets : [];
-      const imported = [];
-      let workspaceUpdate = null;
-
-      try {
-        const rawLib = localStorage.getItem(LIBRARY_KEY);
-        if (rawLib) {
-          const parsedLib = JSON.parse(rawLib);
-          if (Array.isArray(parsedLib)) {
-            parsedLib.forEach((item, idx) => {
-              if (!item || typeof item !== 'object') return;
-              const legId = 'legacy_fc_' + (item.id != null ? item.id : idx);
-              if (delMap[legId]) return;
-              if (existing.some((cs) => cs.id === legId)) return;
-              const norm = normalizeFcWorkspace(item);
-              imported.push({
-                id: legId,
-                title: String(item.name || item.title || 'Saved Set').trim() || 'Saved Set',
-                cards: norm.cards,
-                viewMode: norm.viewMode,
-                cardSize: norm.cardSize,
-                cardLayout: norm.cardLayout,
-                nextId: norm.nextId,
-                createdAt: Number(item.createdAt) || Date.now(),
-                updatedAt: Number(item.lastUsed || item.createdAt) || Date.now(),
-                lastUsed: Number(item.lastUsed) || 0,
-                usageCount: Number(item.usageCount) || 0
-              });
-            });
-          }
-        }
-      } catch (e) {}
-
-      const curNorm = normalizeFcWorkspace(currentWorkspace);
-      if (curNorm.cards.length === 0) {
-        try {
-          const rawSess = localStorage.getItem(SESSION_KEY) || localStorage.getItem('flashcard_displayer_v1');
-          if (rawSess) {
-            const parsedSess = JSON.parse(rawSess);
-            const sessNorm = normalizeFcWorkspace(parsedSess);
-            if (sessNorm.cards.length > 0) {
-              workspaceUpdate = sessNorm;
-            }
-          }
-        } catch (e) {}
-      }
-
-      if (imported.length === 0 && !workspaceUpdate) return null;
-      return { sets: imported, workspace: workspaceUpdate };
-    },
-    parseCloudPayload: (raw) => {
-      if (!raw) return null;
-      if (Array.isArray(raw)) {
-        const sets = raw.map((item, idx) => {
-          if (!item || typeof item !== 'object') return null;
-          const legId = item.id != null && String(item.id).startsWith('legacy_fc_') ? String(item.id) : 'legacy_fc_' + (item.id != null ? item.id : idx);
-          const norm = normalizeFcWorkspace(item);
-          return {
-            id: legId,
-            title: String(item.name || item.title || 'Saved Set').trim() || 'Saved Set',
-            cards: norm.cards,
-            viewMode: norm.viewMode,
-            cardSize: norm.cardSize,
-            cardLayout: norm.cardLayout,
-            nextId: norm.nextId,
-            createdAt: Number(item.createdAt) || Date.now(),
-            updatedAt: Number(item.lastUsed || item.createdAt) || Date.now()
-          };
-        }).filter(Boolean);
-        return { sets, deletedIds: {}, meta: null, workspace: null };
-      }
-      if (typeof raw !== 'object') return null;
-      const sets = Array.isArray(raw.sets)
-        ? raw.sets.map((s) => {
-            const norm = normalizeFcWorkspace(s);
-            return { ...s, cards: norm.cards, viewMode: norm.viewMode, cardSize: norm.cardSize, cardLayout: norm.cardLayout, nextId: norm.nextId };
-          })
-        : [];
-      return {
-        sets,
-        deletedIds: raw.deletedIds && typeof raw.deletedIds === 'object' ? raw.deletedIds : {},
-        meta: raw.meta || (raw.activeSetId ? { id: raw.activeSetId } : null),
-        workspace: raw.workspace ? normalizeFcWorkspace(raw.workspace) : null
-      };
-    },
-    buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
-      const ws = normalizeFcWorkspace(workspace);
-      if (useToolSetsTable) {
-        return {
-          workspace: ws,
-          meta: meta || null,
-          activeSetId: meta?.id || null,
-          deletedIds: deletedIds || {},
-          v: 2
-        };
-      }
-      const cleanSets = (Array.isArray(sets) ? sets : []).map((s) => {
-        const norm = normalizeFcWorkspace(s);
-        return { ...s, cards: norm.cards };
-      });
-      return {
-        sets: cleanSets,
-        workspace: ws,
-        meta: meta || null,
-        activeSetId: meta?.id || null,
-        deletedIds: deletedIds || {},
-        v: 2
-      };
-    },
-    cloudAdapter: {
-      deleteSet: async (id, rec) => {
-        cleanupOrphanedFcMedia(collectFcMediaUrls(rec), id);
-      }
-    }
-  });
-}
-
-async function initApp() {
-  await openFcImgDB();
-  _fcSetsLib = createFcSetsLibrary();
-  if (_fcSetsLib) {
-    _fcSetsLib.initLocal();
-    await _fcSetsLib.runLegacyImport();
-    _fcSetsLib.renderBar();
-    await _fcSetsLib.syncFromCloud();
-  }
-  const slider = document.getElementById('size-slider');
-  const sizeLabel = document.getElementById('size-label');
-  if (slider) slider.value = cardSize;
-  if (sizeLabel) sizeLabel.textContent = cardSize + 'px';
-  updateLayoutButtons();
-  updateActiveIndicator();
-}
-
-function saveState() {
-  if (!_fcIsHydrating && _fcSetsLib) {
-    _fcSetsLib.markDirty({ syncBar: true });
-  }
-  broadcastState();
-}
-
-// ============================================================
-// BROADCAST — Host side
-// ============================================================
-function broadcastState(options = {}) {
-  if (!bc || IS_PLAYER_WINDOW) return;
-  const now = performance.now();
-  const minInterval = options.immediate ? 0 : 16; // 60fps cap
-  if (_broadcastThrottle) clearTimeout(_broadcastThrottle);
-  const doBroadcast = () => { _lastBroadcastTime = performance.now(); _performBroadcast(); };
-  const elapsed = now - _lastBroadcastTime;
-  if (elapsed >= minInterval) { doBroadcast(); }
-  else { _broadcastThrottle = setTimeout(doBroadcast, minInterval - elapsed); }
-}
-
-function _performBroadcast() {
-  // Delta-optimize: only send src for cards the player hasn't seen yet
-  const cardPayload = appState.data.cards.map(c => {
-    const isNew = !_cardSrcCacheSent.has(c.id);
-    if (isNew && c.src) _cardSrcCacheSent.add(c.id);
-    return {
-      id: c.id, type: c.type, label: c.label,
-      hidden: c.hidden, posX: c.posX, posY: c.posY, rot: c.rot,
-      src: isNew ? c.src : undefined,
-    };
-  });
-
-  bc.postMessage({
-    type: 'state-update',
-    cards: cardPayload,
-    viewMode: appState.data.viewMode,
-    cardSize: appState.data.cardSize,
-    cardLayout: appState.data.cardLayout,
-    focusedId: focusedId,
-  });
-}
-
-function broadcastFullState() {
-  _cardSrcCacheSent.clear();
-  broadcastState({ immediate: true });
-}
-
-function updateActiveIndicator() {
-  const indicator = document.getElementById('active-indicator');
-  const nameEl = document.getElementById('active-set-name');
-  const subtitle = document.getElementById('default-subtitle');
-  if (!indicator || !nameEl || !subtitle) return;
-
-  if (appState.activeId && appState.data.name) {
-    indicator.classList.remove('hidden');
-    subtitle.classList.add('hidden');
-    nameEl.textContent = appState.data.name;
-  } else {
-    indicator.classList.add('hidden');
-    subtitle.classList.remove('hidden');
-  }
-}
-
-// ============================================================
-// ADDING CARDS
-// ============================================================
-function addWord() {
-  const input = document.getElementById('word-input');
-  const val = input.value.trim();
-  if (!val) return;
-  const card = makeCard('word', val, null);
-  cards.push(card);
-  input.value = '';
-  saveState();
-  renderCardEl(card);
-  renderCardList();
-  updateCount();
-  updateEmptyState();
-  showToast(`Added "${val}"`, 'success');
-}
-
-function addBatch() {
-  const ta = document.getElementById('batch-input');
-  const lines = ta.value.split('\n').map(l => l.trim()).filter(Boolean);
-  if (!lines.length) return;
-  lines.forEach(line => {
-    cards.push(makeCard('word', line, null));
-  });
-  ta.value = '';
-  saveState();
-  render();
-  showToast(`Added ${lines.length} card${lines.length > 1 ? 's' : ''}`, 'success');
-}
-
-async function addImages(input) {
-  const files = Array.from(input.files);
-  if (!files.length) return;
-  input.value = '';
-  const fileCardPairs = [];
-
-  // Phase 1: Fast local read + immediate render
-  for (const file of files) {
-    const label = file.name.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ');
-    try {
-      const dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = e => resolve(e.target.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-      const card = makeCard('img', label, dataUrl);
-      cards.push(card);
-      fileCardPairs.push({ file, cardId: card.id });
-    } catch (err) {
-      showToast(`Failed to read ${file.name}`, 'error');
-    }
-  }
-
-  saveState();
-  render();
-  if (fileCardPairs.length > 0) {
-    showToast(`Added ${fileCardPairs.length} image${fileCardPairs.length > 1 ? 's' : ''}`, 'success');
-  }
-
-  // Phase 2: Background cloud upload (fire-and-forget)
-  const user = await getUser();
-  if (!isSandbox() && user) {
-    for (const { file, cardId } of fileCardPairs) {
-      try {
-        const meta = (typeof uploadMediaWithMeta === 'function')
-          ? await uploadMediaWithMeta(file, 'fc-play')
-          : { url: await uploadMedia(file, 'fc-play'), ref: null, deduplicated: false };
-        const card = cards.find(c => c.id === cardId);
-        if (card) {
-          card.src = meta.ref || meta.url;
-          saveState();
-          // Update visible image if rendered
-          const img = document.querySelector(`[data-id="${cardId}"] img`);
-          if (img && meta.url) img.src = meta.url;
-        }
-      } catch (err) {
-        console.error('[Cloud] Upload failed for', file.name, err);
-        showToast(err?.message || `Cloud upload failed for ${file.name}`, 'error');
-      }
-    }
-  }
-}
-
-async function pickFromMediaLibrary() {
-  if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.pickFromLibrary !== 'function') return;
-  try {
-    const picked = await window.KlassKitMediaInput.pickFromLibrary({ title: 'Pick Flashcard Images', multiple: true });
-    const refs = Array.isArray(picked) ? picked : (picked ? [picked] : []);
-    if (refs.length === 0) return;
-    refs.forEach((ref) => cards.push(makeCard('img', 'Library Image', ref)));
-    saveState();
-    render();
-    showToast(`Added ${refs.length} image${refs.length > 1 ? 's' : ''} from Media Library`, 'success');
-  } catch (err) {
-    showToast(err?.message || 'Could not open Media Library', 'error');
-  }
-}
-
-function makeCard(type, label, src) {
-  const { x, y } = randomPos();
-  const rot = (Math.random() * 12 - 6).toFixed(2);
-  return { id: nextId++, type, label, src, hidden: false, posX: x, posY: y, rot: parseFloat(rot) };
-}
-
-function randomPos() {
-  const board = document.getElementById('board');
-  const bw = board.clientWidth  || window.innerWidth - 600;
-  const bh = board.clientHeight || window.innerHeight;
-  const pad = 20;
-  const { width: cw, height: ch } = getCardMaxDimensions();
-  const x = pad + Math.random() * (bw - cw - pad * 2);
-  const y = pad + Math.random() * (bh - ch - pad * 2);
-  return { x: Math.max(pad, x), y: Math.max(pad, y) };
-}
-
-// ============================================================
-// CARD ACTIONS
-// ============================================================
-async function removeCard(id) {
-  const card = cards.find(c => c.id === id);
-  const cloudUrl = card && card.type === 'img' && card.src && card.src.includes('klasskit-media') ? card.src : null;
-
-  // Immediate UI removal
-  const el = document.querySelector(`[data-id="${id}"]`);
-  if (el) {
-    el.classList.add('removing');
-    setTimeout(() => el.remove(), 370);
-  }
-  cards = cards.filter(c => c.id !== id);
-  saveState();
-  renderCardList();
-  updateCount();
-  updateEmptyState();
-
-  // Background orphan-safe cloud delete
-  if (cloudUrl) {
-    cleanupOrphanedFcMedia([cloudUrl], null);
-  }
-}
-
-function toggleHide(id) {
-  const card = cards.find(c => c.id === id);
-  if (!card) return;
-  card.hidden = !card.hidden;
-  const el = document.querySelector(`[data-id="${id}"]`);
-  if (el) {
-    el.classList.toggle('hidden-card', card.hidden);
-    // Sync hidden badge
-    el.querySelector('.hidden-badge')?.remove();
-    if (card.hidden) {
-      const badge = document.createElement('div');
-      badge.className = 'hidden-badge';
-      badge.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>Hidden`;
-      el.prepend(badge);
-    }
-  }
-  // update hide button icon
-  const btn = el?.querySelector('.btn-hide');
-  if (btn) btn.setAttribute('data-lucide', card.hidden ? 'eye' : 'eye-off');
-  saveState();
-  lucide.createIcons();
-}
-
-function hideAllCards() {
-  cards.forEach(c => c.hidden = true);
-  document.querySelectorAll('.fc-card').forEach(el => {
-    el.classList.add('hidden-card');
-    if (!el.querySelector('.hidden-badge')) {
-      const badge = document.createElement('div');
-      badge.className = 'hidden-badge';
-      badge.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>Hidden`;
-      el.prepend(badge);
-    }
-  });
-  document.querySelectorAll('.btn-hide').forEach(btn => btn.setAttribute('data-lucide', 'eye'));
-  saveState();
-  lucide.createIcons();
-  showToast('All cards hidden', 'info');
-}
-
-function showAllCards() {
-  cards.forEach(c => c.hidden = false);
-  document.querySelectorAll('.fc-card').forEach(el => {
-    el.classList.remove('hidden-card');
-    el.querySelector('.hidden-badge')?.remove();
-  });
-  document.querySelectorAll('.btn-hide').forEach(btn => btn.setAttribute('data-lucide', 'eye-off'));
-  saveState();
-  lucide.createIcons();
-  showToast('All cards revealed', 'success');
-}
-
-function shuffleCards() {
-  cards.forEach(card => {
-    const { x, y } = randomPos();
-    const rot = (Math.random() * 14 - 7).toFixed(2);
-    card.posX = x;
-    card.posY = y;
-    card.rot = parseFloat(rot);
-    const el = document.querySelector(`[data-id="${card.id}"]`);
-    if (el && viewMode === 'spread') {
-      el.style.left = card.posX + 'px';
-      el.style.top  = card.posY + 'px';
-      el.style.setProperty('--rot', card.rot + 'deg');
-      el.style.transform = `rotate(${card.rot}deg)`;
-    }
-  });
-  // also shuffle array order for grid
-  cards.sort(() => Math.random() - 0.5);
-  if (viewMode === 'grid') renderGrid();
-  saveState();
-  showToast('Shuffled!', 'info');
-}
-
-function sortCards() {
-  cards.sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }));
-  if (viewMode === 'grid') renderGrid();
-  else {
-    // rearrange spread positions in a loose grid
-    const board = document.getElementById('board');
-    const bw = board.clientWidth;
-    const { width: cw, height: ch } = getCardMaxDimensions();
-    const cols = Math.floor(bw / (cw + 30)) || 1;
-    const padX = 30, padY = 30, gapX = 20, gapY = 20;
-    cards.forEach((card, i) => {
-      const col = i % cols;
-      const row = Math.floor(i / cols);
-      card.posX = padX + col * (cw + gapX) + (Math.random() * 8 - 4);
-      card.posY = padY + row * (ch + gapY) + (Math.random() * 8 - 4);
-      card.rot  = (Math.random() * 4 - 2);
-      const el = document.querySelector(`[data-id="${card.id}"]`);
-      if (el) {
-        el.style.left = card.posX + 'px';
-        el.style.top  = card.posY + 'px';
-        el.style.setProperty('--rot', card.rot + 'deg');
-        el.style.transform = `rotate(${card.rot}deg)`;
-      }
-    });
-  }
-  saveState();
-  showToast('Sorted A–Z', 'info');
-}
-
-async function clearAll() {
-  const confirmed = await showConfirmModal('Clear all cards from the current set?', {
-    title: 'Clear Board?',
-    confirmText: 'Clear',
-    cancelText: 'Keep',
-    icon: 'rotate-ccw',
-    iconColor: 'orange'
-  });
-  if (!confirmed) return;
-  unfocusCard();
-
-  // Collect cloud URLs before clearing
-  const cloudUrls = cards
-    .filter(c => c.type === 'img' && c.src && c.src.includes('klasskit-media'))
-    .map(c => c.src);
-
-  // Immediate UI clear
-  cards = [];
-  saveState();
-  render();
-  showToast('Board cleared', 'info');
-
-  // Background orphan-safe cloud delete
-  cleanupOrphanedFcMedia(cloudUrls, null);
-}
-
-function updateCardSize(val) {
-  cardSize = parseInt(val);
-  document.getElementById('size-label').textContent = cardSize + 'px';
-  document.querySelectorAll('.fc-card').forEach(el => applyCardSize(el));
-  saveState();
-  if (viewMode === 'grid') renderGrid();
-}
-
-function applyCardSize(el) {
-  const isImg = el.dataset.type === 'img';
-  if (cardLayout === 'landscape') {
-    el.style.width  = isImg ? (cardSize * 1.2) + 'px' : (cardSize * 1.1) + 'px';
-    el.style.height = cardSize + 'px';
-  } else {
-    el.style.width  = cardSize + 'px';
-    el.style.height = isImg ? (cardSize * 1.2) + 'px' : (cardSize * 1.1) + 'px';
-  }
-  const label = el.querySelector('.card-label');
-  if (label) label.style.fontSize = Math.max(10, cardSize * 0.14) + 'px';
-}
-
-// ============================================================
-// FOCUS
-// ============================================================
-function focusCard(id) {
-  if (focusedId === id) { unfocusCard(); return; }
-  if (focusedId !== null) unfocusCard(false);
-  focusedId = id;
-  const el = document.querySelector(`[data-id="${id}"]`);
-  if (!el) return;
-  el.classList.add('focused');
-  const isImg = el.dataset.type === 'img';
-  let w, h;
-  if (cardLayout === 'landscape') {
-    h = Math.min(280, window.innerHeight * 0.6);
-    w = isImg ? h * 1.2 : h * 1.1;
-  } else {
-    w = Math.min(320, window.innerWidth * 0.8);
-    h = isImg ? w * 1.2 : w * 0.85;
-  }
-  el.style.width  = w + 'px';
-  el.style.height = h + 'px';
-  el.style.left   = ((window.innerWidth - w) / 2) + 'px';
-  el.style.top    = ((window.innerHeight - h) / 2) + 'px';
-  el.style.transform = 'rotate(0deg)';
-  const label = el.querySelector('.card-label');
-  if (label) label.style.fontSize = Math.max(14, Math.min(w, h) * 0.14) + 'px';
-  document.getElementById('focus-overlay').classList.add('active');
-  if (!_playerSuppressBroadcast) broadcastState({ immediate: true });
-}
-
-function unfocusCard(show = true) {
-  const el = focusedId !== null ? document.querySelector(`[data-id="${focusedId}"]`) : null;
-  if (el) {
-    el.classList.remove('focused');
-    const card = cards.find(c => c.id === focusedId);
-    if (card) {
-      applyCardSize(el);
-      if (viewMode === 'spread') {
-        el.style.left = card.posX + 'px';
-        el.style.top  = card.posY + 'px';
-        el.style.transform = `rotate(${card.rot}deg)`;
-      } else {
-        el.style.left = '';
-        el.style.top  = '';
-        el.style.transform = '';
-      }
-    }
-  }
-  focusedId = null;
-  if (show) document.getElementById('focus-overlay').classList.remove('active');
-  if (!_playerSuppressBroadcast) broadcastState({ immediate: true });
-}
-
-// ============================================================
-// RENDER
-// ============================================================
-function render() {
-  if (viewMode === 'spread') renderSpread();
-  else renderGrid();
-  renderCardList();
-  updateCount();
-  updateEmptyState();
-  updateViewButtons();
-}
-
-function renderSpread() {
-  const board = document.getElementById('board');
-  const gb = document.getElementById('grid-board');
-  // Clean up old document-level drag listeners before destroying cards
-  board.querySelectorAll('.fc-card').forEach(el => {
-    if (el._dragCleanup) el._dragCleanup();
-  });
-  gb.classList.add('hidden');
-  gb.style.display = 'none';
-  board.classList.remove('hidden');
-  board.style.display = '';
-  board.innerHTML = '';
-  cards.forEach(card => renderCardEl(card));
-}
-
-function renderGrid() {
-  const board = document.getElementById('board');
-  const gb = document.getElementById('grid-board');
-  board.classList.add('hidden');
-  board.style.display = 'none';
-  gb.classList.remove('hidden');
-  gb.style.display = 'grid';
-  gb.innerHTML = '';
-  const { width: cw } = getCardMaxDimensions();
-  const cols = Math.max(1, Math.floor(gb.clientWidth / (cw + 24)));
-  gb.style.gridTemplateColumns = `repeat(${cols}, ${cw}px)`;
-  gb.style.justifyContent = 'center';
-  gb.style.gap = '24px';
-  cards.forEach(card => {
-    const el = buildCardElement(card);
-    el.style.position = 'relative';
-    el.style.left = '';
-    el.style.top  = '';
-    el.style.transform = '';
-    gb.appendChild(el);
-    if (card.type === 'img' && card.src && card.src.includes('klasskit-media')) {
-      resolveMediaUrl(card.src).then(url => {
-        const img = el.querySelector('img');
-        if (img) img.src = url;
-      });
-    }
-  });
-  lucide.createIcons();
-}
-
-function renderCardEl(card) {
-  const el = buildCardElement(card);
-  document.getElementById('board').appendChild(el);
-  // Resolve cloud image URLs after insertion
-  if (card.type === 'img' && card.src && card.src.includes('klasskit-media')) {
-    resolveMediaUrl(card.src).then(url => {
-      const img = el.querySelector('img');
-      if (img) img.src = url;
-    });
-  }
-  // trigger spawn animation
-  requestAnimationFrame(() => el.classList.add('spawning'));
-  lucide.createIcons();
-}
-
-function buildCardElement(card) {
-  const isImg = card.type === 'img';
-  const el = document.createElement('div');
-  el.className = 'fc-card' + (card.hidden ? ' hidden-card' : '');
-  el.dataset.id   = card.id;
-  el.dataset.type = card.type;
-
-  if (viewMode === 'spread') {
-    el.style.left      = card.posX + 'px';
-    el.style.top       = card.posY + 'px';
-    el.style.setProperty('--rot', card.rot + 'deg');
-    el.style.transform = `rotate(${card.rot}deg)`;
-    el.style.zIndex    = Math.floor(Math.random() * 50 + 10);
-  }
-  applyCardSize(el);
-
-  // Color accent strip at top for word cards
-  const colors = ['#FF6B95','#FF8C42','#2979FF','#00E676','#7C4DFF','#FF6B95'];
-  const accentColor = colors[card.id % colors.length];
-
-  // Build inner HTML
-  const hiddenBadge = card.hidden ? `<div class="hidden-badge"><svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>Hidden</div>` : '';
-  if (isImg) {
-    el.innerHTML = `
-      ${hiddenBadge}
-      <div class="card-actions">
-        <button class="card-action-btn btn-hide" data-lucide="${card.hidden ? 'eye' : 'eye-off'}" onclick="event.stopPropagation();toggleHide(${card.id})"></button>
-        <button class="card-action-btn" data-lucide="x" style="color:#FF6B95" onclick="event.stopPropagation();removeCard(${card.id})"></button>
-      </div>
-      <div class="card-flipper">
-        <div class="card-face front w-full h-full flex flex-col">
-          <div class="flex-1 overflow-hidden">
-            <img src="${card.src}" alt="${card.label}" class="w-full h-full object-cover" draggable="false" />
-          </div>
-        </div>
-        <div class="card-face back"></div>
-      </div>`;
-  } else {
-    el.innerHTML = `
-      ${hiddenBadge}
-      <div class="card-actions">
-        <button class="card-action-btn btn-hide" data-lucide="${card.hidden ? 'eye' : 'eye-off'}" onclick="event.stopPropagation();toggleHide(${card.id})"></button>
-        <button class="card-action-btn" data-lucide="x" style="color:#FF6B95" onclick="event.stopPropagation();removeCard(${card.id})"></button>
-      </div>
-      <div class="card-flipper">
-        <div class="card-face front w-full h-full flex flex-col items-center justify-center px-3 py-3 gap-2">
-          <div class="w-full h-1.5 rounded-full" style="background:${accentColor}"></div>
-          <span class="card-label font-heading font-bold text-center text-dark dark:text-slate-100 leading-tight" style="font-size:${Math.max(11,cardSize*0.14)}px">${card.label}</span>
-          <div class="w-full h-1.5 rounded-full" style="background:${accentColor}"></div>
-        </div>
-        <div class="card-face back"></div>
-      </div>`;
-  }
-
-  el.addEventListener('click', () => {
-    if (!el.classList.contains('removing')) toggleHide(card.id);
-  });
-  el.addEventListener('dblclick', () => focusCard(card.id));
-
-  // Drag in spread mode
-  if (viewMode === 'spread') makeDraggable(el, card);
-
-  return el;
-}
-
-// ============================================================
-// DRAG
-// ============================================================
-function makeDraggable(el, card) {
-  let startX, startY, startLeft, startTop, dragging = false, hasDragged = false, pointerDown = false;
-  const onDown = e => {
-    if (e.target.closest('.card-action-btn')) return;
-    if (e.touches) e.preventDefault();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    startX = clientX; startY = clientY;
-    startLeft = card.posX; startTop = card.posY;
-    dragging = false; hasDragged = false; pointerDown = true;
-    el.style.zIndex = 500;
-    el.style.transition = 'none';
-  };
-  const onMove = e => {
-    if (!pointerDown) return;
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    const dx = clientX - startX, dy = clientY - startY;
-    if (!dragging && Math.abs(dx) + Math.abs(dy) > 5) { dragging = true; hasDragged = true; }
-    if (!dragging) return;
-    card.posX = startLeft + dx;
-    card.posY = startTop  + dy;
-    el.style.left = card.posX + 'px';
-    el.style.top  = card.posY + 'px';
-    e.preventDefault();
-  };
-  const onUp = () => {
-    pointerDown = false;
-    el.style.transition = '';
-    el.style.zIndex = Math.floor(Math.random() * 50 + 10);
-    if (dragging) saveState();
-    dragging = false;
-  };
-  const onClickBlock = e => {
-    if (hasDragged) { e.stopImmediatePropagation(); e.preventDefault(); hasDragged = false; }
-  };
-  el.addEventListener('mousedown', onDown);
-  document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup', onUp);
-  el.addEventListener('touchstart', onDown, { passive: false });
-  document.addEventListener('touchmove', onMove, { passive: false });
-  document.addEventListener('touchend', onUp);
-  el.addEventListener('click', onClickBlock, true);
-  // Store cleanup so renderSpread can remove stale document listeners
-  el._dragCleanup = () => {
-    document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup', onUp);
-    document.removeEventListener('touchmove', onMove);
-    document.removeEventListener('touchend', onUp);
-    el.removeEventListener('click', onClickBlock, true);
-  };
-}
-
-// ============================================================
-// CARD LIST (right panel)
-// ============================================================
-function renderCardList() {
-  const list = document.getElementById('card-list');
-  document.getElementById('list-count').textContent = cards.length;
-  if (cards.length === 0) {
-    list.innerHTML = '<p class="text-[10px] text-slate-400 text-center py-4 italic uppercase tracking-widest">No cards yet</p>';
-    return;
-  }
-  list.innerHTML = cards.map(card => `
-    <div class="thumb-item group" onclick="focusCard(${card.id})">
-      ${card.type === 'img'
-        ? `<img src="${card.src}" data-original="${card.src}" class="w-8 h-8 rounded-lg object-cover border-2 border-dark dark:border-slate-500 shrink-0" />`
-        : `<div class="w-8 h-8 rounded-lg border-2 border-dark dark:border-slate-500 shrink-0 flex items-center justify-center text-[10px] font-heading font-bold text-white" style="background:${['#FF6B95','#FF8C42','#2979FF','#00E676'][card.id%4]}">${card.label.charAt(0).toUpperCase()}</div>`
-      }
-      <span class="flex-1 font-body text-xs font-bold text-dark dark:text-slate-200 truncate">${card.label}</span>
-      <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-        <button onclick="event.stopPropagation();toggleHide(${card.id})" class="p-1 text-slate-400 hover:text-blue" title="${card.hidden?'Show':'Hide'}">
-          <i data-lucide="${card.hidden?'eye':'eye-off'}" class="w-3.5 h-3.5"></i>
-        </button>
-        <button onclick="event.stopPropagation();removeCard(${card.id})" class="p-1 text-slate-400 hover:text-pink" title="Remove">
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-        </button>
-      </div>
-    </div>`).join('');
-  lucide.createIcons();
-  // Resolve expired cloud URLs for thumbnails
-  list.querySelectorAll('img[data-original]').forEach(img => {
-    const original = img.dataset.original;
-    if (original && original.includes('klasskit-media')) {
-      resolveMediaUrl(original).then(url => { img.src = url; });
-    }
-  });
-}
-
-// ============================================================
-// UI HELPERS
-// ============================================================
-function updateCount() {
-  document.getElementById('card-count').textContent = cards.length;
-  const fc = document.getElementById('footer-count');
-  if (fc) fc.textContent = cards.length;
-}
-function updateEmptyState() {
-  const show = cards.length === 0;
-  document.getElementById('empty-state').classList.toggle('hidden', !show);
-}
-function updateViewButtons() {
-  document.getElementById('btn-spread').classList.toggle('active', viewMode === 'spread');
-  document.getElementById('btn-grid').classList.toggle('active', viewMode === 'grid');
-}
-function updateLayoutButtons() {
-  document.getElementById('btn-portrait').classList.toggle('active', cardLayout === 'portrait');
-  document.getElementById('btn-landscape').classList.toggle('active', cardLayout === 'landscape');
-}
-function setCardLayout(layout) {
-  appState.data.cardLayout = layout;
-  updateLayoutButtons();
-  document.querySelectorAll('.fc-card').forEach(el => applyCardSize(el));
-  if (viewMode === 'grid') renderGrid();
-  if (viewMode === 'spread') {
-    // re-layout to avoid cards going out of bounds
-    sortCards();
-  }
-  saveState();
-}
-function getCardMaxDimensions() {
-  if (cardLayout === 'landscape') {
-    return { width: cardSize * 1.2, height: cardSize };
-  }
-  return { width: cardSize, height: cardSize * 1.2 };
-}
-
-function setViewMode(mode) {
-  viewMode = mode;
-  unfocusCard();
-  saveState();
-  render();
-}
-
-// ============================================================
-// PANEL COLLAPSE
-// ============================================================
-function toggleLeftPanel() {
-  leftOpen = !leftOpen;
-  document.getElementById('left-panel').classList.toggle('collapsed', !leftOpen);
-  const icon = document.getElementById('left-toggle-icon');
-  icon.setAttribute('data-lucide', leftOpen ? 'panel-left-close' : 'panel-left-open');
-  lucide.createIcons();
-}
-function toggleRightPanel() {
-  rightOpen = !rightOpen;
-  document.getElementById('right-panel').classList.toggle('collapsed', !rightOpen);
-  const icon = document.getElementById('right-toggle-icon');
-  icon.setAttribute('data-lucide', rightOpen ? 'panel-right-close' : 'panel-right-open');
-  lucide.createIcons();
-}
-
-// ============================================================
-// DRAG-DROP IMAGES ONTO BOARD
-// ============================================================
-function setupDragDrop() {
-  const zone = document.getElementById('drop-zone');
-  ['dragenter','dragover'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.add('dragover'); }));
-  ['dragleave','drop'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.remove('dragover'); }));
-  zone.addEventListener('drop', ev => {
-    const files = Array.from(ev.dataTransfer.files).filter(f => f.type.startsWith('image/'));
-    if (!files.length) return;
-    const mockInput = { files };
-    addImages(mockInput);
-  });
-  // also allow drop anywhere on the board
-  const board = document.getElementById('main-board');
-  board.addEventListener('dragover', e => e.preventDefault());
-  board.addEventListener('drop', e => {
-    e.preventDefault();
-    const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
-    if (!files.length) return;
-    addImages({ files });
-  });
-}
-
-// ============================================================
-// THEME
-// ============================================================
-function loadTheme() {
-  const saved = localStorage.getItem('fcd_theme');
-  if (saved === 'dark' || (!saved && matchMedia('(prefers-color-scheme:dark)').matches)) {
-    document.documentElement.classList.add('dark');
-  }
-}
-function toggleTheme() {
-  const isDark = document.documentElement.classList.toggle('dark');
-  localStorage.setItem('fcd_theme', isDark ? 'dark' : 'light');
-  lucide.createIcons();
-}
-
-// ============================================================
-// TOAST
-// ============================================================
-function showToast(msg, type = 'info') {
-  const colors = {
-    success: 'bg-green text-dark border-green',
-    error:   'bg-pink text-white border-pink',
-    info:    'bg-blue text-white border-blue',
-    warning: 'bg-orange text-dark border-orange',
-  };
-  const icons = { success: 'check-circle', error: 'x-circle', info: 'info', warning: 'alert-triangle' };
-  const c = document.getElementById('toast-container');
-  const t = document.createElement('div');
-  t.className = `toast ${colors[type]} text-sm`;
-  t.innerHTML = `<i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0"></i>${msg}`;
-  c.appendChild(t);
-  lucide.createIcons();
-  requestAnimationFrame(() => t.classList.add('show'));
-  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2400);
-}
-
-// Close focus on Escape
-document.addEventListener('keydown', e => {
-  if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
-  if (e.target?.closest?.('.kk-sets-root, .kk-sets-modal-overlay, .kk-sets-confirm-overlay, .kk-sets-drawer-overlay')) return;
-  if (e.key === 'Escape') unfocusCard();
-  if (e.key === 'Enter' && document.activeElement.id !== 'word-input') {} // handled by input
-});
-
-// ============================================================
-// PLAYER WINDOW — fit to screen helper
-// ============================================================
-function playerFitToScreen() {
-  // In player view all cards are already rendered full-screen; just scroll to top
-  window.scrollTo(0, 0);
-  const board = document.getElementById('board');
-  if (board) board.scrollTo(0, 0);
-}
-
-// ============================================================
-// BROADCAST — Player receiver
-// ============================================================
-if (bc && IS_PLAYER_WINDOW) {
-  const _playerImgCache = new Map();
-
-  bc.onmessage = async ({ data }) => {
-    if (data.type !== 'state-update') return;
-
-    // Stop retry pings and remove loading overlay on first sync
-    if (window._playerRetryInterval) {
-      clearInterval(window._playerRetryInterval);
-      window._playerRetryInterval = null;
-    }
-    window._playerLoadingEl?.remove();
-    window._playerLoadingEl = null;
-
-    // Apply scalar state
-    appState.data.viewMode   = data.viewMode;
-    appState.data.cardSize   = data.cardSize;
-    appState.data.cardLayout = data.cardLayout;
-    document.getElementById('size-slider').value = data.cardSize;
-    document.getElementById('size-label').textContent = data.cardSize + 'px';
-    updateLayoutButtons();
-
-    // Merge incoming cards — preserve cached img srcs, load new ones
-    const existingMap = new Map(appState.data.cards.map(c => [c.id, c]));
-
-    appState.data.cards = await Promise.all(data.cards.map(async cd => {
-      const existing = existingMap.get(cd.id);
-      let src = cd.src !== undefined ? cd.src : (existing?.src ?? null);
-
-      // Pre-load image blob into cache if new src provided
-      if (cd.src && !_playerImgCache.has(cd.id)) {
-        await new Promise(res => {
-          const img = new Image();
-          img.onload = img.onerror = res;
-          img.src = cd.src;
-        });
-        _playerImgCache.set(cd.id, cd.src);
-      } else if (!cd.src && _playerImgCache.has(cd.id)) {
-        src = _playerImgCache.get(cd.id);
-      }
-
-      return { ...cd, src };
-    }));
-
-    // Re-render the board
-    render();
-
-    // Apply focused card from host
-    if (data.focusedId !== null && data.focusedId !== focusedId) {
-      focusedId = null; // reset so focusCard doesn't toggle off
-      // Suppress the re-broadcast from player side by skipping broadcastState inside focusCard
-      _playerSuppressBroadcast = true;
-      focusCard(data.focusedId);
-      _playerSuppressBroadcast = false;
-    } else if (data.focusedId === null && focusedId !== null) {
-      _playerSuppressBroadcast = true;
-      unfocusCard();
-      _playerSuppressBroadcast = false;
-    }
-  };
-}
-
-</script>
-
-</div><!-- end console-frame -->
 </body>
 </html>
