@@ -415,6 +415,7 @@ async function applyCmWorkspaceData(data, ctx = {}) {
             };
         }
 
+        trimTrailingEmptyPages();
         if (!state.id) state.id = 'cards_' + Date.now();
         syncImagePoolFromPages();
         if (inputCols) inputCols.value = state.gridCols || 3;
@@ -825,6 +826,22 @@ function changeGrid(cols, rows) {
     state.gridRows = rows;
     lastFocusedCard = null;
     renderAllPages();
+}
+
+function isPageEmpty(page) {
+    return !Array.isArray(page) || !page.some(card =>
+        card && ((card.text && card.text.trim()) || (card.label && card.label.trim()) || card.img)
+    );
+}
+
+function trimTrailingEmptyPages() {
+    if (!Array.isArray(state.pages) || state.pages.length === 0) {
+        state.pages = [[]];
+        return;
+    }
+    while (state.pages.length > 1 && isPageEmpty(state.pages[state.pages.length - 1])) {
+        state.pages.pop();
+    }
 }
 
 function hasCardContent() {
@@ -2150,10 +2167,9 @@ async function assignTrayImageToCard(imgSource) {
         }
     }
 
-    // All existing pages have images — add a new page and place on its first card
-    state.pages.push([{ text: '', img: imgSource, label: '' }]);
-    renderAllPages();
-    showToast('Added new page and placed picture', 'success');
+    // All existing pages have images — keep the workspace on its current pages
+    // and leave the picture in the Picture Bank for manual placement.
+    showToast('All picture slots are full. Add a page or use "Add Many Pictures" to place the rest.', 'info');
 }
 
 async function applyTrayImagesToCards() {
@@ -2177,17 +2193,14 @@ async function applyTrayImagesToCards() {
         }
     }
 
-    while (imgIdx < pool.length) {
-        const newPage = [];
-        for (let c = 0; c < cardsPerPage && imgIdx < pool.length; c++) {
-            newPage.push({ text: '', img: pool[imgIdx].src, label: '' });
-            imgIdx++;
-        }
-        state.pages.push(newPage);
-    }
-
+    // Remaining pictures stay in the Picture Bank — no extra pages are
+    // created automatically. The user can add a page or bulk-import instead.
     renderAllPages();
-    showToast(`Applied ${pool.length} picture${pool.length > 1 ? 's' : ''} to cards`, 'success');
+    if (imgIdx < pool.length) {
+        showToast(`Filled ${imgIdx} of ${pool.length} pictures. The rest stay in the Picture Bank — add a page or use "Add Many Pictures".`, 'info');
+    } else {
+        showToast(`Applied ${pool.length} picture${pool.length > 1 ? 's' : ''} to cards`, 'success');
+    }
 }
 
 function applyRightPanelUI() {
