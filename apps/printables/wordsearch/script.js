@@ -44,16 +44,30 @@ function updateSoundToggleUI() {
     if (offIcon) offIcon.classList.toggle('hidden', soundEnabled);
 }
 
+const PENTATONIC = [330, 392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+
+const RIBBON_PALETTE = [
+    { fill: '#0ea5e9', pastel: '#e0f2fe', stroke: '#0284c7' }, // Sky Blue
+    { fill: '#ec4899', pastel: '#fce7f3', stroke: '#db2777' }, // Pink
+    { fill: '#10b981', pastel: '#dcfce7', stroke: '#059669' }, // Green
+    { fill: '#f97316', pastel: '#ffedd5', stroke: '#ea580c' }, // Orange
+    { fill: '#8b5cf6', pastel: '#ede9fe', stroke: '#7c3aed' }, // Purple
+    { fill: '#14b8a6', pastel: '#ccfbf1', stroke: '#0d9488' }, // Teal
+    { fill: '#eab308', pastel: '#fef9c3', stroke: '#ca8a04' }  // Gold
+];
+
 const Sound = {
     tap: () => playTone(600, 'sine', 0.08),
+    step: (idx) => playTone(PENTATONIC[idx % PENTATONIC.length], 'sine', 0.09),
     click: () => playTone(420, 'triangle', 0.05),
-    back: () => playTone(520, 'sine', 0.05),
+    back: () => playTone(310, 'sine', 0.06),
     success: () => {
-        playTone(500, 'triangle', 0.1);
-        setTimeout(() => playTone(1000, 'triangle', 0.18), 100);
+        playTone(523.25, 'triangle', 0.1);
+        setTimeout(() => playTone(659.25, 'triangle', 0.11), 75);
+        setTimeout(() => playTone(783.99, 'triangle', 0.18), 150);
     },
-    error: () => playTone(150, 'sawtooth', 0.18),
-    win: () => [400, 500, 600, 800].forEach((f, i) => setTimeout(() => playTone(f, 'square', 0.18), i * 100)),
+    error: () => playTone(165, 'sawtooth', 0.16),
+    win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 'triangle', 0.18), i * 105)),
     toggleMute: () => {
         soundEnabled = !soundEnabled;
         try { localStorage.setItem(SOUND_KEY, soundEnabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
@@ -161,9 +175,12 @@ const WS_CLOUD_KEY = 'word_search';
 let dataBase = null;
 let GRID_SIZE = 10;
 let CELL_SIZE = 45;
+const CELL_GAP = 4;
+let manualZoomOffset = 0;
 let currentSavedPuzzleId = null;
 let wsSetsLib = null;
 let wsInitializing = true;
+let wsInlineEditMode = false;
 let activePrintTitle = '';
 
 function markWsDirty() {
@@ -266,35 +283,111 @@ const State = {
     grid: [],
     solutions: new Set(),
     placedWords: [],
+    unplacedWords: [],
     validWords: new Set(),
     foundWords: new Set(),
     selectionStart: null,
     isActive: false,
-    totalWords: 0
+    revealed: false,
+    totalWords: 0,
+    hintCounts: {}
 };
 
 const Settings = {
+    puzzleMode: 'classic', // 'classic' | 'snake'
     bankMode: 'full',
     letterCase: 'upper',
     gridSize: 10
 };
 
+const LassoState = {
+    isDragging: false,
+    pointerId: null,
+    dragMoved: false,
+    pointerLocal: null,
+    activePath: [],
+    tapMode: false
+};
+
+let gameSeconds = 0;
+let gameTimerHandle = null;
+
+function formatTimer(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+}
+
+function startTimer() {
+    stopTimer();
+    gameSeconds = 0;
+    const el = document.getElementById('game-timer');
+    if (el) el.textContent = '00:00';
+    if (IS_PLAYER_WINDOW) return;
+    gameTimerHandle = setInterval(() => {
+        if (!State.isActive) return;
+        gameSeconds++;
+        const timerEl = document.getElementById('game-timer');
+        if (timerEl) timerEl.textContent = formatTimer(gameSeconds);
+    }, 1000);
+}
+
+function stopTimer() {
+    if (gameTimerHandle) {
+        clearInterval(gameTimerHandle);
+        gameTimerHandle = null;
+    }
+}
+
+function getPlacedWordCells(pw) {
+    if (!pw) return [];
+    if (Array.isArray(pw.cells) && pw.cells.length > 0) return pw.cells;
+    if (typeof pw.r === 'number' && typeof pw.c === 'number' && typeof pw.dr === 'number' && typeof pw.dc === 'number' && pw.word) {
+        const cells = [];
+        for (let i = 0; i < pw.word.length; i++) {
+            cells.push({ r: pw.r + pw.dr * i, c: pw.c + pw.dc * i });
+        }
+        return cells;
+    }
+    return [];
+}
+
+function normalizePlacedWord(pw, idx) {
+    const cells = getPlacedWordCells(pw);
+    return {
+        ...pw,
+        cells,
+        colorIdx: Number.isInteger(pw?.colorIdx) ? pw.colorIdx : (idx % RIBBON_PALETTE.length)
+    };
+}
+
 function parseWsWordsList(raw = els.input?.value || '') {
-    return String(raw)
+    const seen = new Set();
+    const out = [];
+    String(raw)
         .split(/[,\n]+/)
-        .map(w => w.trim().toUpperCase().replace(/[^A-Z]/g, ''))
-        .filter(w => w.length > 0);
+        .forEach(token => {
+            const w = token.trim().toUpperCase().replace(/[^A-Z]/g, '');
+            if (w.length >= 2 && !seen.has(w)) {
+                seen.add(w);
+                out.push(w);
+            }
+        });
+    return out;
 }
 
 function getCurrentGameSnapshot() {
     return {
+        puzzleMode: Settings.puzzleMode,
         grid: State.grid,
         solutions: Array.from(State.solutions),
         placedWords: State.placedWords,
+        unplacedWords: State.unplacedWords,
         validWords: Array.from(State.validWords),
         foundWords: Array.from(State.foundWords),
         totalWords: State.totalWords,
         isActive: State.isActive,
+        revealed: Boolean(State.revealed),
         revealedCells: Array.from(document.querySelectorAll('.grid-cell.revealed'), (cell) => `${cell.dataset.r},${cell.dataset.c}`)
     };
 }
@@ -312,30 +405,35 @@ function restoreCurrentGame(game) {
     if (!Array.isArray(game?.grid) || game.grid.length === 0) return false;
     if (!game.grid.every(row => Array.isArray(row) && row.length === game.grid.length)) return false;
 
+    if (game.puzzleMode === 'snake' || game.puzzleMode === 'classic') {
+        Settings.puzzleMode = game.puzzleMode;
+    }
     State.grid = game.grid;
     State.solutions = new Set(game.solutions || []);
-    State.placedWords = Array.isArray(game.placedWords) ? game.placedWords : [];
+    State.placedWords = Array.isArray(game.placedWords)
+        ? game.placedWords.map((pw, idx) => normalizePlacedWord(pw, idx))
+        : [];
+    State.unplacedWords = Array.isArray(game.unplacedWords) ? game.unplacedWords : [];
     State.validWords = new Set(game.validWords || []);
     State.foundWords = new Set(game.foundWords || []);
     State.totalWords = Number.isFinite(game.totalWords) ? game.totalWords : State.validWords.size;
     State.isActive = game.isActive !== false;
+    State.revealed = Boolean(game.revealed || (game.revealedCells && game.revealedCells.length > 0));
     State.selectionStart = null;
+    State.hintCounts = {};
     GRID_SIZE = game.grid.length;
 
     els.emptyStateCta?.classList.add('hidden');
+    document.getElementById('board-stage')?.classList.remove('is-empty');
+    syncModeUI();
     renderGrid(GRID_SIZE);
     renderWordBank(Array.from(State.validWords));
     updateHUD();
-    State.placedWords.forEach(({ word, r, c, dr, dc }) => {
-        if (!State.foundWords.has(word)) return;
-        for (let i = 0; i < word.length; i++) {
-            getCell(r + dr * i, c + dc * i)?.classList.add('found');
-        }
-    });
     (game.revealedCells || []).forEach(key => {
         const [r, c] = key.split(',');
         getCell(r, c)?.classList.add('revealed');
     });
+    redrawAllRibbons();
     fitGridToDisplay();
     preparePrintVersion(WorksheetPreview.asKey);
     broadcastFullState();
@@ -347,6 +445,9 @@ function loadLocalPrefs() {
         const raw = localStorage.getItem(PREFS_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
+        if (parsed.puzzleMode && ['classic', 'snake'].includes(parsed.puzzleMode)) {
+            Settings.puzzleMode = parsed.puzzleMode;
+        }
         if (parsed.bankMode && ['full', 'hints', 'pictures', 'count'].includes(parsed.bankMode)) {
             Settings.bankMode = parsed.bankMode;
         }
@@ -376,6 +477,7 @@ function applyPrefsToControls() {
         if (els.sizeSlider) els.sizeSlider.value = String(sizeVal);
         if (els.sizeDisplay) els.sizeDisplay.innerText = `${sizeVal}x${sizeVal}`;
     }
+    syncModeUI();
 }
 
 function formatWordDisplay(word, mode, letterCase) {
@@ -408,6 +510,7 @@ function getActiveDirs() {
 
 function toggleDifficulty(mode) {
     if (mode === 'backwards') {
+        if (Settings.puzzleMode === 'snake') return;
         Difficulty.allowBackwards = !Difficulty.allowBackwards;
         document.getElementById('toggle-backwards')?.classList.toggle('active', Difficulty.allowBackwards);
     } else if (mode === 'diagonal') {
@@ -421,25 +524,113 @@ function toggleDifficulty(mode) {
 
 function updateDifficultyLabel() {
     const el = document.getElementById('difficulty-label');
+    const isSnake = Settings.puzzleMode === 'snake';
+    const backBtn = document.getElementById('toggle-backwards');
+    const diagLabel = document.getElementById('label-diagonal');
+    if (diagLabel) diagLabel.textContent = isSnake ? 'Diag Turns' : 'Diagonal';
+    if (backBtn) {
+        backBtn.disabled = isSnake;
+        backBtn.title = isSnake
+            ? 'Word Snakes already bend in any direction!'
+            : 'Allow words to be placed right-to-left or bottom-to-top';
+        if (isSnake) backBtn.classList.remove('active');
+        else backBtn.classList.toggle('active', Difficulty.allowBackwards);
+    }
     if (!el) return;
+    if (isSnake) {
+        const text = Difficulty.allowDiagonal ? '8-Way Snake Bends' : '90° Snake Turns';
+        el.className = 'text-center py-0.5 px-2 bg-pink/10 border border-pink/30 rounded-full text-pink-ink';
+        el.innerHTML = `<span class="text-[10px] font-bold uppercase tracking-widest">${text}</span>`;
+        return;
+    }
     const { allowBackwards, allowDiagonal } = Difficulty;
     let text, colorClass;
     if (!allowBackwards && !allowDiagonal) {
         text = 'Easy — Horizontal & Vertical';
-        colorClass = 'bg-green/10 border-green/30 text-green';
+        colorClass = 'bg-green/10 border-green/30 text-green-ink';
     } else if (allowBackwards && !allowDiagonal) {
         text = 'Medium — + Backwards';
-        colorClass = 'bg-orange/10 border-orange/30 text-orange';
+        colorClass = 'bg-orange/10 border-orange/30 text-orange-ink';
     } else if (!allowBackwards && allowDiagonal) {
         text = 'Medium — + Diagonal';
-        colorClass = 'bg-orange/10 border-orange/30 text-orange';
+        colorClass = 'bg-orange/10 border-orange/30 text-orange-ink';
     } else {
         text = 'Hard — All Directions';
-        colorClass = 'bg-pink/10 border-pink/30 text-pink';
+        colorClass = 'bg-pink/10 border-pink/30 text-pink-ink';
     }
-    el.className = `text-center py-1 px-2.5 border rounded-lg ${colorClass}`;
+    el.className = `text-center py-0.5 px-2 border rounded-full ${colorClass}`;
     el.innerHTML = `<span class="text-[10px] font-bold uppercase tracking-widest">${text}</span>`;
 }
+
+function syncModeUI() {
+    const isSnake = Settings.puzzleMode === 'snake';
+    const classicBtn = document.getElementById('mode-classic-btn');
+    const snakeBtn = document.getElementById('mode-snake-btn');
+    if (classicBtn) classicBtn.className = `ws-mode-btn ${!isSnake ? 'active' : ''} py-2 px-2.5 rounded-lg text-xs font-heading font-bold flex items-center justify-center gap-1.5 transition-all`;
+    if (snakeBtn) snakeBtn.className = `ws-mode-btn ${isSnake ? 'active-snake' : ''} py-2 px-2.5 rounded-lg text-xs font-heading font-bold flex items-center justify-center gap-1.5 transition-all`;
+
+    document.querySelectorAll('.ws-quick-mode-btn').forEach((btn) => {
+        const mode = btn.dataset.quickMode;
+        btn.classList.remove('active', 'active-snake');
+        if (mode === Settings.puzzleMode) {
+            btn.classList.add(isSnake ? 'active-snake' : 'active');
+        }
+    });
+
+    const modeHint = document.getElementById('puzzle-mode-hint');
+    if (modeHint) modeHint.textContent = isSnake ? 'Bending paths' : 'Straight lines';
+
+    const tipBadge = document.getElementById('mode-tip-badge');
+    if (tipBadge) {
+        tipBadge.textContent = isSnake
+            ? 'Lasso bends around corners · Drag backward to unwind'
+            : 'Drag straight across letters · Or tap start & end';
+    }
+
+    const statusBar = document.getElementById('status-bar');
+    if (statusBar && !wsInlineEditMode) {
+        statusBar.textContent = isSnake
+            ? 'Drag Bending Lasso · Tap Tag to Hint'
+            : 'Drag to Lasso · Tap Tag to Hint';
+    }
+
+    const dockMode = document.getElementById('ws-dock-mode');
+    if (dockMode) {
+        dockMode.classList.toggle('is-snake', isSnake);
+        dockMode.innerHTML = isSnake
+            ? '<i data-lucide="spline" class="w-3.5 h-3.5"></i><span>Snake</span>'
+            : '<i data-lucide="layout-grid" class="w-3.5 h-3.5"></i><span>Search</span>';
+        window.lucide?.createIcons?.({ root: dockMode });
+    }
+
+    updateDifficultyLabel();
+    if (!LassoState.activePath.length) {
+        updateLassoPill('');
+    }
+}
+
+window.setPuzzleMode = async function (mode, { rebuild = true } = {}) {
+    const next = mode === 'snake' ? 'snake' : 'classic';
+    if (Settings.puzzleMode === next) return;
+    Settings.puzzleMode = next;
+    saveLocalPrefs();
+    markWsDirty();
+    syncModeUI();
+    Sound.click();
+    if (rebuild && !wsInitializing) {
+        const words = parseWsWordsList();
+        if (words.length >= 1) {
+            await initGame(parseInt(els.sizeSlider?.value || Settings.gridSize || '10', 10) || 10, words, { silent: true });
+            showToast(next === 'snake' ? 'Switched to Word Snake!' : 'Switched to Word Search!', 'info');
+        } else {
+            preparePrintVersion(WorksheetPreview.asKey);
+        }
+    }
+};
+
+window.togglePuzzleModeFromDock = function () {
+    window.setPuzzleMode(Settings.puzzleMode === 'snake' ? 'classic' : 'snake');
+};
 
 // --- DOM ELEMENTS ---
 const els = {
@@ -492,6 +683,7 @@ function normalizeWordImagesMap(raw) {
 
 function getWsWorkspaceSnapshot() {
     return {
+        puzzleMode: Settings.puzzleMode,
         words: els.input?.value || '',
         wordImages: { ...wordImages },
         size: String(els.sizeSlider?.value || 10),
@@ -559,6 +751,9 @@ function applyWsWorkspaceData(data, ctx = {}) {
             Settings.gridSize = sizeVal;
             if (els.sizeSlider) els.sizeSlider.value = String(sizeVal);
             if (els.sizeDisplay) els.sizeDisplay.innerText = `${sizeVal}x${sizeVal}`;
+        }
+        if (src.puzzleMode === 'snake' || src.puzzleMode === 'classic') {
+            Settings.puzzleMode = src.puzzleMode;
         }
         if (src.allowBackwards !== undefined) {
             Difficulty.allowBackwards = Boolean(src.allowBackwards);
@@ -648,6 +843,7 @@ function initWsSetsLib() {
             const src = payload && payload.data && typeof payload.data === 'object' ? payload.data : (payload || {});
             const printTitle = (typeof src.printTitle === 'string' && src.printTitle.trim()) ? src.printTitle.trim() : title;
             return {
+                puzzleMode: src.puzzleMode === 'snake' ? 'snake' : 'classic',
                 words: typeof src.words === 'string' ? src.words : '',
                 wordImages: normalizeWordImagesMap(src.wordImages ?? wordImages),
                 size: String(src.size || '10'),
@@ -661,6 +857,7 @@ function initWsSetsLib() {
         deserializeSet: (record) => {
             const src = record && record.data && typeof record.data === 'object' ? record.data : (record || {});
             return {
+                puzzleMode: src.puzzleMode === 'snake' ? 'snake' : 'classic',
                 words: typeof src.words === 'string' ? src.words : '',
                 wordImages: normalizeWordImagesMap(src.wordImages),
                 size: String(src.size || '10'),
@@ -908,17 +1105,28 @@ async function deleteGeneratedPuzzle(id) {
 }
 
 function loadSavedPuzzleData(data) {
+    if (data.puzzleMode === 'snake' || data.puzzleMode === 'classic') {
+        Settings.puzzleMode = data.puzzleMode;
+    }
     State.grid = data.grid;
     State.solutions = new Set(data.solutions || []);
-    State.placedWords = Array.isArray(data.placedWords) ? data.placedWords : [];
+    State.placedWords = Array.isArray(data.placedWords)
+        ? data.placedWords.map((pw, idx) => normalizePlacedWord(pw, idx))
+        : [];
+    State.unplacedWords = Array.isArray(data.unplacedWords) ? data.unplacedWords : [];
     State.validWords = new Set(data.validWords || []);
     State.foundWords.clear();
     State.isActive = true;
+    State.revealed = false;
     State.selectionStart = null;
+    State.hintCounts = {};
     State.totalWords = data.totalWords;
     GRID_SIZE = State.grid.length || 10;
 
     els.emptyStateCta?.classList.add('hidden');
+    document.getElementById('board-stage')?.classList.remove('is-empty');
+    syncModeUI();
+    startTimer();
     renderGrid(data.size);
     renderWordBank(Array.from(State.validWords));
     updateHUD();
@@ -953,28 +1161,67 @@ function toggleSavedPuzzleControls() {
     }
 }
 
+function cellCenter(r, c) {
+    const stride = CELL_SIZE + CELL_GAP;
+    return {
+        x: c * stride + CELL_SIZE / 2,
+        y: r * stride + CELL_SIZE / 2
+    };
+}
+
 function updateGridSize() {
+    const size = State.grid.length || GRID_SIZE || 10;
+    const totalPx = size * CELL_SIZE + Math.max(0, size - 1) * CELL_GAP;
+    const fontPx = Math.max(13, Math.round(CELL_SIZE * 0.52));
+
+    const innerEl = document.getElementById('board-inner');
+    const lettersEl = document.getElementById('grid-letters');
+    const svgEl = document.getElementById('lasso-svg');
+
+    if (innerEl) {
+        innerEl.style.width = `${totalPx}px`;
+        innerEl.style.height = `${totalPx}px`;
+    }
+    const template = `repeat(${size}, ${CELL_SIZE}px)`;
+    if (els.grid) {
+        els.grid.style.gridTemplateColumns = template;
+        els.grid.style.gap = `${CELL_GAP}px`;
+    }
+    if (lettersEl) {
+        lettersEl.style.gridTemplateColumns = template;
+        lettersEl.style.gap = `${CELL_GAP}px`;
+    }
+    if (svgEl) {
+        svgEl.setAttribute('viewBox', `0 0 ${totalPx} ${totalPx}`);
+        svgEl.setAttribute('width', String(totalPx));
+        svgEl.setAttribute('height', String(totalPx));
+    }
+
     document.querySelectorAll('.grid-cell').forEach(el => {
         el.style.width = `${CELL_SIZE}px`;
         el.style.height = `${CELL_SIZE}px`;
-        const fontSize = Math.max(0.7, CELL_SIZE / 42);
-        el.style.fontSize = `${fontSize}rem`;
     });
+    document.querySelectorAll('#grid-letters .grid-letter').forEach(el => {
+        el.style.width = `${CELL_SIZE}px`;
+        el.style.height = `${CELL_SIZE}px`;
+        el.style.fontSize = `${fontPx}px`;
+    });
+
+    redrawAllRibbons();
 }
 
 function fitGridToDisplay() {
-    const container = els.grid?.parentElement?.parentElement;
+    const container = document.getElementById('word-search-container');
     const size = State.grid.length;
     if (!size || !container || container.clientWidth <= 0 || container.clientHeight <= 0) return;
 
-    const targetWidth = Math.max(120, container.clientWidth - 72);
-    const targetHeight = Math.max(120, container.clientHeight - 72);
-    const gapTotal = (size - 1) * 4;
-    const paddingTotal = 8;
+    const targetWidth = Math.max(160, container.clientWidth - 36);
+    const targetHeight = Math.max(160, container.clientHeight - 36);
+    const gapTotal = (size - 1) * CELL_GAP;
     const minDim = Math.min(targetWidth, targetHeight);
 
-    CELL_SIZE = Math.floor((minDim - gapTotal - paddingTotal) / size);
-    CELL_SIZE = Math.max(20, Math.min(CELL_SIZE, 80));
+    const base = Math.floor((minDim - gapTotal) / size);
+    CELL_SIZE = Math.max(25, Math.min(72, base + manualZoomOffset));
 
     updateGridSize();
 }
@@ -1016,14 +1263,17 @@ function clearBoardProgress() {
         return;
     }
     State.foundWords.clear();
+    State.revealed = false;
     State.selectionStart = null;
     State.isActive = true;
+    State.hintCounts = {};
+    cancelActiveSelection(true);
+    startTimer();
     document.querySelectorAll('.grid-cell').forEach(cell => {
-        cell.classList.remove('found', 'revealed', 'active-start', 'preview-line', 'error', 'hint-pulse');
+        cell.classList.remove('found', 'revealed', 'active-start', 'preview-line', 'error', 'hint-pulse', 'is-hint');
     });
-    document.querySelectorAll('.word-tag').forEach(tag => {
-        tag.classList.remove('found');
-    });
+    redrawAllRibbons();
+    renderWordBank(Array.from(State.validWords));
     updateHUD();
     Sound.back();
     broadcastFullState();
@@ -1031,50 +1281,91 @@ function clearBoardProgress() {
 }
 
 function clearCurrentGame() {
+    stopTimer();
     State.grid = [];
     State.solutions.clear();
     State.placedWords = [];
+    State.unplacedWords = [];
     State.validWords.clear();
     State.foundWords.clear();
     State.selectionStart = null;
     State.isActive = false;
+    State.revealed = false;
     State.totalWords = 0;
+    State.hintCounts = {};
     GRID_SIZE = 10;
+    cancelActiveSelection(true);
     els.grid.innerHTML = '';
-    els.grid.style.gridTemplateColumns = 'repeat(10, 1fr)';
+    const lettersEl = document.getElementById('grid-letters');
+    if (lettersEl) lettersEl.innerHTML = '';
+    const foundLayer = document.getElementById('lasso-found-layer');
+    const revealLayer = document.getElementById('lasso-reveal-layer');
+    const activeLayer = document.getElementById('lasso-active-layer');
+    if (foundLayer) foundLayer.innerHTML = '';
+    if (revealLayer) revealLayer.innerHTML = '';
+    if (activeLayer) activeLayer.innerHTML = '';
+    const innerEl = document.getElementById('board-inner');
+    if (innerEl) {
+        innerEl.style.width = '';
+        innerEl.style.height = '';
+    }
+    document.getElementById('board-stage')?.classList.add('is-empty');
     els.emptyStateCta?.classList.remove('hidden');
     renderWordBank([]);
     updateHUD();
 }
 
-// --- GAME LOGIC ---
+// --- GAME LOGIC (Word Search & Word Snake) ---
 async function initGame(size, words, { silent = false } = {}) {
     GRID_SIZE = size;
-    State.grid = Array(size).fill(null).map(() => Array(size).fill(''));
     State.solutions.clear();
     State.placedWords = [];
+    State.unplacedWords = [];
     State.validWords = new Set();
     State.foundWords.clear();
     State.selectionStart = null;
     State.isActive = true;
+    State.revealed = false;
+    State.hintCounts = {};
+    cancelActiveSelection(true);
 
     const cleanWords = [...words].sort((a, b) => b.length - a.length);
-    const placed = [];
-    cleanWords.forEach(word => {
-        if (placeWord(word, size)) {
-            placed.push(word);
-            State.validWords.add(word);
-        }
-    });
+    const isSnake = Settings.puzzleMode === 'snake';
+    const boardRetries = isSnake ? 14 : 6;
+    let bestResult = null;
 
-    const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    for (let attempt = 0; attempt < boardRetries; attempt++) {
+        const res = isSnake
+            ? generateSnakeBoard(size, cleanWords, Difficulty.allowDiagonal)
+            : generateClassicBoard(size, cleanWords, Difficulty.allowDiagonal, Difficulty.allowBackwards);
+
+        if (!bestResult || res.placed.length > bestResult.placed.length) {
+            bestResult = res;
+        }
+        if (bestResult.placed.length === cleanWords.length) break;
+    }
+
+    const fillerPool = 'EEEEAAAARRRIIIOOOTTTNNNSSSLLLCCCUUUDDDPPPMMMHHHGGBBFFYYWWKVXZJQ';
     for (let r = 0; r < size; r++) {
         for (let c = 0; c < size; c++) {
-            if (!State.grid[r][c]) State.grid[r][c] = alpha[Math.floor(Math.random() * 26)];
+            if (!bestResult.grid[r][c]) {
+                bestResult.grid[r][c] = fillerPool[Math.floor(Math.random() * fillerPool.length)];
+            }
         }
     }
 
-    State.totalWords = placed.length;
+    State.grid = bestResult.grid;
+    State.placedWords = bestResult.placed.map((item, idx) => normalizePlacedWord(item, idx));
+    State.placedWords.forEach((pw) => {
+        State.validWords.add(pw.word);
+        getPlacedWordCells(pw).forEach((cell) => State.solutions.add(`${cell.r},${cell.c}`));
+    });
+    const placedList = State.placedWords.map(p => p.word);
+    State.unplacedWords = cleanWords.filter(w => !State.validWords.has(w));
+    State.totalWords = placedList.length;
+
+    startTimer();
+
     try {
         await saveCurrentGameData({ ...getCurrentGameSnapshot(), revealedCells: [] });
         syncToCloud();
@@ -1083,86 +1374,508 @@ async function initGame(size, words, { silent = false } = {}) {
         showToast('Puzzle built, but could not be saved.', 'warning');
     }
     els.emptyStateCta?.classList.add('hidden');
+    document.getElementById('board-stage')?.classList.remove('is-empty');
     renderGrid(size);
-    renderWordBank(placed);
+    renderWordBank(placedList);
     updateHUD();
     fitGridToDisplay();
     preparePrintVersion(WorksheetPreview.asKey);
     if (!silent) {
         Sound.success();
-        if (typeof confetti === 'function') {
+        if (State.unplacedWords.length > 0) {
+            showToast(`${placedList.length} placed · ${State.unplacedWords.length} need a larger grid`, 'warning');
+        } else if (typeof confetti === 'function') {
             confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
         }
     }
     broadcastFullState();
 }
 
-function placeWord(word, size) {
-    const dirs = getActiveDirs();
-    for (let i = 0; i < 150; i++) {
-        const d = dirs[Math.floor(Math.random() * dirs.length)];
-        const r = Math.floor(Math.random() * size);
-        const c = Math.floor(Math.random() * size);
-        const er = r + d.r * (word.length - 1);
-        const ec = c + d.c * (word.length - 1);
-        if (er < 0 || er >= size || ec < 0 || ec >= size) continue;
+function generateSnakeBoard(size, words, allowDiagonal) {
+    const grid = Array.from({ length: size }, () => Array(size).fill(''));
+    const occupied = Array.from({ length: size }, () => Array(size).fill(false));
+    const placed = [];
 
-        let ok = true;
-        for (let j = 0; j < word.length; j++) {
-            const char = State.grid[r + d.r * j][c + d.c * j];
-            if (char && char !== word[j]) { ok = false; break; }
-        }
-        if (ok) {
-            for (let j = 0; j < word.length; j++) {
-                State.grid[r + d.r * j][c + d.c * j] = word[j];
-                State.solutions.add(`${r + d.r * j},${c + d.c * j}`);
+    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    if (allowDiagonal) dirs.push([-1, -1], [-1, 1], [1, -1], [1, 1]);
+
+    const countFreeNeighbors = (r, c, visitedSet) => {
+        let count = 0;
+        for (const [dr, dc] of dirs) {
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < size && nc >= 0 && nc < size && !occupied[nr][nc] && !visitedSet.has(`${nr},${nc}`)) {
+                count++;
             }
-            State.placedWords.push({ word, r, c, dr: d.r, dc: d.c });
-            return true;
+        }
+        return count;
+    };
+
+    const countSelfTouches = (r, c, path) => {
+        let touches = 0;
+        const ortho = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        for (let i = 0; i < path.length - 1; i++) {
+            const cell = path[i];
+            for (const [dr, dc] of ortho) {
+                if (cell.r + dr === r && cell.c + dc === c) touches++;
+            }
+        }
+        return touches;
+    };
+
+    const countTurns = (path) => {
+        if (path.length < 3) return 0;
+        let turns = 0;
+        for (let i = 2; i < path.length; i++) {
+            const dr1 = path[i - 1].r - path[i - 2].r;
+            const dc1 = path[i - 1].c - path[i - 2].c;
+            const dr2 = path[i].r - path[i - 1].r;
+            const dc2 = path[i].c - path[i - 1].c;
+            if (dr1 !== dr2 || dc1 !== dc2) turns++;
+        }
+        return turns;
+    };
+
+    for (const word of words) {
+        let foundPath = null;
+        let fallbackStraight = null;
+
+        const empties = [];
+        for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+                if (!occupied[r][c]) empties.push({ r, c });
+            }
+        }
+        for (let i = empties.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [empties[i], empties[j]] = [empties[j], empties[i]];
+        }
+
+        const startTries = Math.min(empties.length, 32);
+
+        for (let s = 0; s < startTries && !foundPath; s++) {
+            const start = empties[s];
+            const path = [start];
+            const visited = new Set([`${start.r},${start.c}`]);
+            let nodesExplored = 0;
+            const maxNodes = 260;
+
+            const dfs = (idx, prevDr, prevDc, runLen) => {
+                if (idx === word.length) return true;
+                if (++nodesExplored > maxNodes) return false;
+
+                const curr = path[path.length - 1];
+                const candidates = [];
+
+                for (const [dr, dc] of dirs) {
+                    const nr = curr.r + dr;
+                    const nc = curr.c + dc;
+                    if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
+                    const key = `${nr},${nc}`;
+                    if (occupied[nr][nc] || visited.has(key)) continue;
+
+                    const isSameDir = (dr === prevDr && dc === prevDc);
+                    const touches = countSelfTouches(nr, nc, path);
+                    const onward = countFreeNeighbors(nr, nc, visited);
+
+                    // Encourage authentic snake bends while avoiding dead ends & self-tangling
+                    let score = Math.random() * 2.2;
+                    if (idx > 1) {
+                        if (!isSameDir && runLen >= 2) score += 2.6;
+                        else if (isSameDir && runLen >= 3) score -= 2.2;
+                        else if (isSameDir && runLen === 1) score += 0.6;
+                    }
+                    score -= touches * 2.4;
+                    if (idx < word.length - 1 && onward === 0) score -= 10;
+                    else score += Math.min(onward, 3) * 0.45;
+
+                    candidates.push({ nr, nc, dr, dc, isSameDir, score });
+                }
+
+                candidates.sort((a, b) => b.score - a.score);
+
+                for (const cand of candidates) {
+                    const key = `${cand.nr},${cand.nc}`;
+                    path.push({ r: cand.nr, c: cand.nc });
+                    visited.add(key);
+                    if (dfs(idx + 1, cand.dr, cand.dc, cand.isSameDir ? runLen + 1 : 1)) {
+                        return true;
+                    }
+                    path.pop();
+                    visited.delete(key);
+                }
+                return false;
+            };
+
+            if (dfs(1, 0, 0, 0)) {
+                const turns = countTurns(path);
+                if (word.length >= 4 && turns === 0 && s < startTries - 6) {
+                    if (!fallbackStraight) fallbackStraight = [...path];
+                } else {
+                    foundPath = [...path];
+                }
+            }
+        }
+
+        const chosen = foundPath || fallbackStraight;
+        if (chosen) {
+            chosen.forEach((cell, i) => {
+                grid[cell.r][cell.c] = word[i];
+                occupied[cell.r][cell.c] = true;
+            });
+            placed.push({ word, cells: chosen, r: chosen[0].r, c: chosen[0].c });
         }
     }
-    return false;
+
+    return { grid, placed };
 }
 
+function generateClassicBoard(size, words, allowDiagonal, allowBackwards) {
+    const grid = Array.from({ length: size }, () => Array(size).fill(''));
+    const placed = [];
+
+    const dirs = [[0, 1], [1, 0]];
+    if (allowBackwards) dirs.push([0, -1], [-1, 0]);
+    if (allowDiagonal) {
+        dirs.push([1, 1], [-1, 1]);
+        if (allowBackwards) dirs.push([-1, -1], [1, -1]);
+    }
+
+    for (const word of words) {
+        for (let tries = 0; tries < 180; tries++) {
+            const [dr, dc] = dirs[Math.floor(Math.random() * dirs.length)];
+            const r = Math.floor(Math.random() * size);
+            const c = Math.floor(Math.random() * size);
+            const er = r + dr * (word.length - 1);
+            const ec = c + dc * (word.length - 1);
+            if (er < 0 || er >= size || ec < 0 || ec >= size) continue;
+
+            let ok = true;
+            for (let i = 0; i < word.length; i++) {
+                const existing = grid[r + dr * i][c + dc * i];
+                if (existing && existing !== word[i]) { ok = false; break; }
+            }
+            if (ok) {
+                const cells = [];
+                for (let i = 0; i < word.length; i++) {
+                    const nr = r + dr * i, nc = c + dc * i;
+                    grid[nr][nc] = word[i];
+                    cells.push({ r: nr, c: nc });
+                }
+                placed.push({ word, r, c, dr, dc, cells });
+                break;
+            }
+        }
+    }
+    return { grid, placed };
+}
+
+window.autoExpandAndRebuild = async function () {
+    const nextSize = Math.min(20, (parseInt(els.sizeSlider?.value || Settings.gridSize || '10', 10) || 10) + 2);
+    Settings.gridSize = nextSize;
+    if (els.sizeSlider) els.sizeSlider.value = String(nextSize);
+    if (els.sizeDisplay) els.sizeDisplay.innerText = `${nextSize}x${nextSize}`;
+    saveLocalPrefs();
+    markWsDirty();
+    syncQuickControlsUI();
+    const words = parseWsWordsList();
+    if (words.length >= 1) {
+        await initGame(nextSize, words);
+    }
+};
+
 function renderGrid(size) {
+    const lettersEl = document.getElementById('grid-letters');
     els.grid.innerHTML = '';
-    els.grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+    if (lettersEl) lettersEl.innerHTML = '';
+    document.getElementById('board-stage')?.classList.toggle('is-empty', !size);
     const lower = Settings.letterCase === 'lower';
 
     for (let r = 0; r < size; r++) {
         for (let c = 0; c < size; c++) {
             const cell = document.createElement('div');
             cell.className = 'grid-cell';
-            const rawCh = State.grid[r][c] || '';
-            cell.innerText = lower ? rawCh.toLowerCase() : rawCh.toUpperCase();
             cell.dataset.r = r;
             cell.dataset.c = c;
-            cell.onmousedown = () => handleInput(r, c, cell);
-            cell.ontouchstart = (e) => { e.preventDefault(); handleInput(r, c, cell); };
-            cell.onmouseenter = () => handleHover(r, c);
             els.grid.appendChild(cell);
+
+            if (lettersEl) {
+                const letter = document.createElement('div');
+                letter.className = 'grid-letter';
+                letter.dataset.r = r;
+                letter.dataset.c = c;
+                const rawCh = State.grid[r]?.[c] || '';
+                letter.textContent = lower ? rawCh.toLowerCase() : rawCh.toUpperCase();
+                lettersEl.appendChild(letter);
+            }
         }
     }
     updateGridSize();
 }
 
+function buildSvgPathD(cells) {
+    if (!cells.length) return '';
+    return cells.map((cell, i) => {
+        const pt = cellCenter(cell.r, cell.c);
+        return `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
+    }).join(' ');
+}
+
+function createRibbonGroup(cells, { fill, outlineColor = 'var(--border-primary)', opacity = 0.94, dashed = false }) {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const w = Math.round(CELL_SIZE * 0.78);
+
+    if (cells.length === 1) {
+        const pt = cellCenter(cells[0].r, cells[0].c);
+        const outer = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        outer.setAttribute('cx', pt.x);
+        outer.setAttribute('cy', pt.y);
+        outer.setAttribute('r', (w / 2) + 2.5);
+        outer.setAttribute('fill', outlineColor);
+        outer.setAttribute('opacity', opacity);
+        g.appendChild(outer);
+
+        const inner = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        inner.setAttribute('cx', pt.x);
+        inner.setAttribute('cy', pt.y);
+        inner.setAttribute('r', w / 2);
+        inner.setAttribute('fill', fill);
+        inner.setAttribute('opacity', opacity);
+        g.appendChild(inner);
+    } else {
+        const d = buildSvgPathD(cells);
+
+        const outer = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        outer.setAttribute('d', d);
+        outer.setAttribute('fill', 'none');
+        outer.setAttribute('stroke', outlineColor);
+        outer.setAttribute('stroke-width', w + 5);
+        outer.setAttribute('stroke-linecap', 'round');
+        outer.setAttribute('stroke-linejoin', 'round');
+        outer.setAttribute('opacity', opacity);
+        g.appendChild(outer);
+
+        const inner = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        inner.setAttribute('d', d);
+        inner.setAttribute('fill', 'none');
+        inner.setAttribute('stroke', fill);
+        inner.setAttribute('stroke-width', w);
+        inner.setAttribute('stroke-linecap', 'round');
+        inner.setAttribute('stroke-linejoin', 'round');
+        inner.setAttribute('opacity', opacity);
+        g.appendChild(inner);
+
+        if (dashed) {
+            const ants = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            ants.setAttribute('d', d);
+            ants.setAttribute('fill', 'none');
+            ants.setAttribute('stroke', '#ffffff');
+            ants.setAttribute('stroke-width', 2.8);
+            ants.setAttribute('stroke-linecap', 'round');
+            ants.setAttribute('stroke-linejoin', 'round');
+            ants.setAttribute('stroke-dasharray', '7 7');
+            ants.setAttribute('class', 'lasso-ants');
+            ants.setAttribute('opacity', '0.9');
+            g.appendChild(ants);
+        }
+    }
+    return g;
+}
+
+function redrawAllRibbons() {
+    const foundLayer = document.getElementById('lasso-found-layer');
+    const revealLayer = document.getElementById('lasso-reveal-layer');
+    if (!foundLayer || !revealLayer) return;
+
+    foundLayer.innerHTML = '';
+    revealLayer.innerHTML = '';
+
+    const foundCellKeys = new Set();
+    const revealedCellKeys = new Set();
+
+    State.placedWords.forEach((pw, idx) => {
+        const cells = getPlacedWordCells(pw);
+        if (!cells.length) return;
+        const pal = RIBBON_PALETTE[(Number.isInteger(pw.colorIdx) ? pw.colorIdx : idx) % RIBBON_PALETTE.length];
+        if (State.foundWords.has(pw.word)) {
+            const op = Settings.puzzleMode === 'classic' ? 0.84 : 0.96;
+            foundLayer.appendChild(createRibbonGroup(cells, { fill: pal.fill, opacity: op }));
+            cells.forEach(c => foundCellKeys.add(`${c.r},${c.c}`));
+        } else if (State.revealed) {
+            revealLayer.appendChild(createRibbonGroup(cells, { fill: 'var(--color-pink)', opacity: 0.72 }));
+            cells.forEach(c => revealedCellKeys.add(`${c.r},${c.c}`));
+        }
+    });
+
+    document.querySelectorAll('.grid-cell').forEach(el => {
+        const key = `${el.dataset.r},${el.dataset.c}`;
+        el.classList.toggle('found', foundCellKeys.has(key));
+        if (State.revealed) {
+            el.classList.toggle('revealed', revealedCellKeys.has(key));
+        }
+    });
+
+    document.querySelectorAll('#grid-letters .grid-letter').forEach(el => {
+        const key = `${el.dataset.r},${el.dataset.c}`;
+        el.classList.toggle('on-ribbon', foundCellKeys.has(key) || revealedCellKeys.has(key));
+    });
+
+    redrawActiveLasso();
+}
+
+function redrawActiveLasso(errorFlash = false) {
+    const activeLayer = document.getElementById('lasso-active-layer');
+    if (!activeLayer) return;
+    activeLayer.innerHTML = '';
+
+    const activeKeys = new Set(LassoState.activePath.map(c => `${c.r},${c.c}`));
+    document.querySelectorAll('#grid-letters .grid-letter').forEach(el => {
+        const key = `${el.dataset.r},${el.dataset.c}`;
+        el.classList.toggle('on-active', !errorFlash && activeKeys.has(key));
+        el.classList.toggle('on-error', errorFlash && activeKeys.has(key));
+    });
+
+    if (!LassoState.activePath.length) {
+        updateLassoPill('');
+        document.getElementById('tap-chain-bar')?.classList.add('hidden');
+        return;
+    }
+
+    const color = errorFlash ? '#f97316' : 'var(--color-blue)';
+    const ribbon = createRibbonGroup(LassoState.activePath, {
+        fill: color,
+        opacity: errorFlash ? 0.92 : 0.86,
+        dashed: !errorFlash
+    });
+    activeLayer.appendChild(ribbon);
+
+    if (LassoState.isDragging && LassoState.pointerLocal && !errorFlash) {
+        const tail = LassoState.activePath[LassoState.activePath.length - 1];
+        const tailPt = cellCenter(tail.r, tail.c);
+        const dx = LassoState.pointerLocal.x - tailPt.x;
+        const dy = LassoState.pointerLocal.y - tailPt.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > CELL_SIZE * 0.25) {
+            const cord = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            cord.setAttribute('x1', tailPt.x);
+            cord.setAttribute('y1', tailPt.y);
+            cord.setAttribute('x2', LassoState.pointerLocal.x);
+            cord.setAttribute('y2', LassoState.pointerLocal.y);
+            cord.setAttribute('stroke', 'var(--border-primary)');
+            cord.setAttribute('stroke-width', '3');
+            cord.setAttribute('stroke-dasharray', '5 5');
+            cord.setAttribute('stroke-linecap', 'round');
+            cord.setAttribute('class', 'lasso-ants');
+            activeLayer.appendChild(cord);
+
+            const tip = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            tip.setAttribute('cx', LassoState.pointerLocal.x);
+            tip.setAttribute('cy', LassoState.pointerLocal.y);
+            tip.setAttribute('r', '7');
+            tip.setAttribute('fill', 'var(--color-pink)');
+            tip.setAttribute('stroke', 'var(--border-primary)');
+            tip.setAttribute('stroke-width', '2.5');
+            activeLayer.appendChild(tip);
+        }
+    }
+
+    const spelled = LassoState.activePath.map(c => State.grid[c.r]?.[c.c] || '').join('');
+    updateLassoPill(spelled, errorFlash);
+
+    const tapBar = document.getElementById('tap-chain-bar');
+    if (tapBar) {
+        tapBar.classList.toggle('hidden', !(LassoState.tapMode && Settings.puzzleMode === 'snake' && LassoState.activePath.length >= 2));
+    }
+}
+
+function updateLassoPill(spelled, isError = false) {
+    const pill = document.getElementById('lasso-pill');
+    const text = document.getElementById('lasso-pill-text');
+    if (!pill || !text) return;
+
+    if (!spelled) {
+        pill.style.background = 'var(--surface-card)';
+        text.className = 'font-heading font-bold text-xs md:text-sm tracking-wide text-ink-muted';
+        text.textContent = Settings.puzzleMode === 'snake'
+            ? 'Drag to lasso a bending word snake!'
+            : 'Drag across letters to lasso a word!';
+        return;
+    }
+
+    const formatted = Settings.letterCase === 'lower' ? spelled.toLowerCase() : spelled.toUpperCase();
+    if (isError) {
+        pill.style.background = 'var(--color-orange)';
+        text.className = 'font-heading font-bold text-sm md:text-base tracking-[0.2em] text-on-orange';
+        text.textContent = `${formatted} ✕`;
+    } else {
+        pill.style.background = 'var(--color-blue)';
+        text.className = 'font-heading font-bold text-sm md:text-base tracking-[0.22em] text-on-blue';
+        text.textContent = formatted;
+    }
+}
+
 function renderWordBank(words) {
     els.bank.innerHTML = '';
+    const unplacedBanner = document.getElementById('unplaced-banner');
+    const unplacedMsg = document.getElementById('unplaced-msg');
+    if (unplacedBanner && unplacedMsg) {
+        if (State.unplacedWords && State.unplacedWords.length > 0 && words.length > 0) {
+            unplacedBanner.classList.remove('hidden');
+            unplacedMsg.textContent = `${State.unplacedWords.length} word${State.unplacedWords.length > 1 ? 's' : ''} couldn't fit (${State.unplacedWords.slice(0, 2).join(', ')}).`;
+        } else {
+            unplacedBanner.classList.add('hidden');
+        }
+    }
+
     if (!words.length) {
         els.emptyBankMsg?.classList.remove('hidden');
         return;
     }
     els.emptyBankMsg?.classList.add('hidden');
+
+    if (Settings.bankMode === 'count') {
+        const remaining = Math.max(0, words.length - State.foundWords.size);
+        const card = document.createElement('div');
+        card.className = 'w-full p-4 rounded-2xl border-2 border-dashed border-line bg-surface-muted text-center space-y-1';
+        card.innerHTML = `
+            <div class="font-heading text-2xl font-bold text-blue">${remaining}</div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-ink-muted">Hidden Words Left</div>
+            <p class="text-[11px] text-ink-muted">Challenge mode — no word list shown!</p>
+        `;
+        els.bank.appendChild(card);
+        return;
+    }
+
     const displayMode = (Settings.bankMode === 'hints' || Settings.bankMode === 'pictures') ? 'hints' : 'full';
 
     [...words].sort().forEach(w => {
+        const pwIndex = State.placedWords.findIndex(p => p.word === w);
+        const pw = pwIndex >= 0 ? State.placedWords[pwIndex] : null;
+        const pal = RIBBON_PALETTE[(pw && Number.isInteger(pw.colorIdx) ? pw.colorIdx : Math.max(0, pwIndex)) % RIBBON_PALETTE.length];
+        const isFound = State.foundWords.has(w);
+
         const li = document.createElement('li');
-        li.className = 'word-tag flex items-center gap-1.5' + (State.foundWords.has(w) ? ' found' : '');
+        li.className = 'word-tag flex items-center gap-1.5' + (isFound ? ' found' : '');
         li.dataset.word = w;
         li.id = `tag-${w}`;
-        li.title = 'Click to pulse first letter hint on board';
+        li.title = isFound ? 'Found!' : 'Click to pulse first letter hint on board';
 
         const imgUrl = wordImages[w] || '';
+        const isPictureOnly = Settings.bankMode === 'pictures' && Boolean(imgUrl);
+
+        if (!isPictureOnly) {
+            const swatch = document.createElement('b');
+            swatch.className = 'word-swatch';
+            swatch.style.background = isFound ? pal.fill : 'var(--bg-tertiary)';
+            li.appendChild(swatch);
+        }
+
+        if (isFound) {
+            li.style.background = pal.pastel;
+            li.style.color = '#0f172a';
+            li.style.borderColor = pal.stroke;
+        }
+
         if (imgUrl) {
             const img = document.createElement('img');
             img.alt = 'Clue visual';
@@ -1175,7 +1888,7 @@ function renderWordBank(words) {
             li.appendChild(img);
         }
 
-        if (!(Settings.bankMode === 'pictures' && imgUrl)) {
+        if (!isPictureOnly) {
             const span = document.createElement('span');
             span.textContent = formatWordDisplay(w, displayMode, Settings.letterCase);
             li.appendChild(span);
@@ -1190,13 +1903,39 @@ function hintWordFirstCell(word) {
     if (IS_PLAYER_WINDOW || State.foundWords.has(word)) return;
     const placed = State.placedWords.find(p => p.word === word);
     if (!placed) return;
-    const cell = getCell(placed.r, placed.c);
-    if (!cell || cell.classList.contains('found')) return;
-    cell.classList.remove('hint-pulse');
-    void cell.offsetWidth;
-    cell.classList.add('hint-pulse');
-    Sound.click();
-    setTimeout(() => cell.classList.remove('hint-pulse'), 1250);
+    const cells = getPlacedWordCells(placed);
+    if (!cells.length) return;
+
+    const times = (State.hintCounts[word] || 0) + 1;
+    State.hintCounts[word] = times;
+
+    const toPulse = times >= 2 && cells.length >= 2 ? cells.slice(0, 2) : [cells[0]];
+    toPulse.forEach((pos, idx) => {
+        setTimeout(() => {
+            const cell = getCell(pos.r, pos.c);
+            if (!cell || cell.classList.contains('found')) return;
+            cell.classList.remove('hint-pulse', 'is-hint');
+            void cell.offsetWidth;
+            cell.classList.add('hint-pulse', 'is-hint');
+            setTimeout(() => cell.classList.remove('hint-pulse', 'is-hint'), 1250);
+        }, idx * 140);
+    });
+
+    Sound.step(3);
+}
+
+function triggerRandomHint() {
+    if (IS_PLAYER_WINDOW || !State.grid.length) return;
+    const remaining = State.placedWords.filter(p => !State.foundWords.has(p.word));
+    if (!remaining.length) return;
+    const pick = remaining[Math.floor(Math.random() * remaining.length)];
+    hintWordFirstCell(pick.word);
+    showToast(
+        (State.hintCounts[pick.word] || 0) >= 2
+            ? `Direction hint shown for ${formatWordDisplay(pick.word, 'hints', Settings.letterCase)}!`
+            : 'First letter pulsed on the board!',
+        'info'
+    );
 }
 
 function updateHUD() {
@@ -1207,81 +1946,69 @@ function updateHUD() {
     }
 }
 
-function handleInput(r, c, el) {
-    if (!State.isActive) return;
-    if (!State.selectionStart) {
-        State.selectionStart = { r, c, el };
-        el.classList.add('active-start');
-        Sound.tap();
-    } else {
-        if (State.selectionStart.r === r && State.selectionStart.c === c) {
-            clearSelection();
-        } else {
-            checkMatch(State.selectionStart, { r, c, el });
-        }
-    }
+// --- POINTER LASSO & TAP-CHAIN INTERACTION ---
+function pointerToLocal(e) {
+    const inner = document.getElementById('board-inner');
+    if (!inner) return { x: 0, y: 0 };
+    const rect = inner.getBoundingClientRect();
+    return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+    };
 }
 
-let lastHovered = { r: -1, c: -1 };
+function localToCell(pt, strictCircle = false) {
+    const size = State.grid.length;
+    if (!size) return null;
+    const stride = CELL_SIZE + CELL_GAP;
+    const c = Math.floor(pt.x / stride);
+    const r = Math.floor(pt.y / stride);
+    if (r < 0 || r >= size || c < 0 || c >= size) return null;
 
-function handleHover(r, c) {
-    if (!State.selectionStart || !State.isActive) return;
-    if (r === lastHovered.r && c === lastHovered.c) return;
-    lastHovered = { r, c };
-
-    document.querySelectorAll('.preview-line').forEach(el => {
-        if (el.dataset.r != r || el.dataset.c != c) {
-            el.classList.remove('preview-line');
-        }
-    });
-
-    const path = getLine(State.selectionStart, { r, c });
-    if (path) {
-        path.forEach(p => {
-            const cell = getCell(p.r, p.c);
-            if (cell && !cell.classList.contains('found')) {
-                cell.classList.add('preview-line');
-            }
-        });
+    if (strictCircle) {
+        const center = cellCenter(r, c);
+        const dist = Math.hypot(pt.x - center.x, pt.y - center.y);
+        if (dist > CELL_SIZE * 0.46) return null;
     }
+    return { r, c };
 }
 
-function checkMatch(start, end) {
-    const path = getLine(start, end);
-    if (!path) {
-        Sound.error();
-        end.el.classList.add('error');
-        setTimeout(() => end.el.classList.remove('error'), 400);
-        clearSelection();
-        return;
-    }
+function isAdjacentCell(a, b) {
+    const dr = Math.abs(a.r - b.r);
+    const dc = Math.abs(a.c - b.c);
+    if (dr === 0 && dc === 0) return false;
+    if (Difficulty.allowDiagonal) return dr <= 1 && dc <= 1;
+    return (dr + dc) === 1;
+}
 
-    const word = path.map(p => State.grid[p.r][p.c]).join('');
-    const rev = word.split('').reverse().join('');
-    let match = null;
-    if (State.validWords.has(word) && !State.foundWords.has(word)) match = word;
-    else if (State.validWords.has(rev) && !State.foundWords.has(rev)) match = rev;
+function computeSnappedLine(start, pt) {
+    const size = State.grid.length;
+    const startPt = cellCenter(start.r, start.c);
+    const dx = pt.x - startPt.x;
+    const dy = pt.y - startPt.y;
+    const dist = Math.hypot(dx, dy);
+    const stride = CELL_SIZE + CELL_GAP;
 
-    if (match) {
-        Sound.success();
-        path.forEach(p => getCell(p.r, p.c)?.classList.add('found'));
-        const tag = document.getElementById(`tag-${match}`);
-        if (tag) tag.classList.add('found');
-        State.foundWords.add(match);
-        updateHUD();
-        broadcastState({ immediate: true });
-        saveCurrentGame().catch((error) => console.error('Failed to save word-search progress:', error));
-    } else {
-        Sound.error();
-        path.forEach(p => {
-            const c = getCell(p.r, p.c);
-            if (c) {
-                c.classList.add('error');
-                setTimeout(() => c.classList.remove('error'), 400);
-            }
-        });
+    if (dist < CELL_SIZE * 0.35) return [start];
+
+    const angle = Math.atan2(dy, dx);
+    const octant = Math.round(angle / (Math.PI / 4));
+    const dirs = {
+        0: [0, 1], 1: [1, 1], 2: [1, 0], 3: [1, -1],
+        4: [0, -1], '-4': [0, -1], '-3': [-1, -1], '-2': [-1, 0], '-1': [-1, 1]
+    };
+    const [dr, dc] = dirs[octant] || [0, 1];
+    const stepPx = (dr !== 0 && dc !== 0) ? stride * Math.SQRT2 : stride;
+    const rawSteps = Math.round(dist / stepPx);
+
+    const path = [];
+    for (let i = 0; i <= rawSteps; i++) {
+        const nr = start.r + dr * i;
+        const nc = start.c + dc * i;
+        if (nr < 0 || nr >= size || nc < 0 || nc >= size) break;
+        path.push({ r: nr, c: nc });
     }
-    clearSelection();
+    return path.length ? path : [start];
 }
 
 function getLine(s, e) {
@@ -1294,19 +2021,219 @@ function getLine(s, e) {
     return path;
 }
 
-function getCell(r, c) { return document.querySelector(`.grid-cell[data-r="${r}"][data-c="${c}"]`); }
-
-function clearSelection() {
-    if (State.selectionStart) State.selectionStart.el.classList.remove('active-start');
-    State.selectionStart = null;
-    document.querySelectorAll('.preview-line').forEach(el => el.classList.remove('preview-line'));
+function shouldAutoCompleteTapSnake(path) {
+    const str = path.map(c => State.grid[c.r][c.c]).join('');
+    const rev = str.split('').reverse().join('');
+    const unfound = Array.from(State.validWords).filter(w => !State.foundWords.has(w));
+    const isExact = unfound.includes(str) || unfound.includes(rev);
+    if (!isExact) return false;
+    const isPrefixOfLonger = unfound.some(w => w.length > str.length && (w.startsWith(str) || w.endsWith(str)));
+    return !isPrefixOfLonger;
 }
 
+window.submitTapChain = function () {
+    if (LassoState.activePath.length >= 2) evaluatePath(LassoState.activePath);
+};
+
+window.cancelActiveSelection = function (silent = false) {
+    LassoState.isDragging = false;
+    LassoState.dragMoved = false;
+    LassoState.tapMode = false;
+    LassoState.pointerLocal = null;
+    LassoState.activePath = [];
+    State.selectionStart = null;
+    if (!silent) redrawActiveLasso();
+};
+
+function evaluatePath(path) {
+    if (!path || path.length < 2) {
+        cancelActiveSelection();
+        return;
+    }
+    const word = path.map(p => State.grid[p.r]?.[p.c] || '').join('');
+    const rev = word.split('').reverse().join('');
+
+    let match = null;
+    if (State.validWords.has(word) && !State.foundWords.has(word)) match = word;
+    else if (State.validWords.has(rev) && !State.foundWords.has(rev)) match = rev;
+
+    if (match) {
+        const placedMatch = State.placedWords.find(p => p.word === match);
+        if (placedMatch) placedMatch.cells = [...path];
+        State.foundWords.add(match);
+        cancelActiveSelection(true);
+
+        Sound.success();
+        redrawAllRibbons();
+        renderWordBank(Array.from(State.validWords));
+        updateHUD();
+        broadcastState({ immediate: true });
+        saveCurrentGame().catch((error) => console.error('Failed to save word-search progress:', error));
+    } else {
+        Sound.error();
+        redrawActiveLasso(true);
+        const snapLen = path.length;
+        setTimeout(() => {
+            if (LassoState.activePath.length === snapLen) {
+                cancelActiveSelection();
+            }
+        }, 380);
+    }
+}
+
+let boardEventsBound = false;
+function bindBoardPointerEvents() {
+    if (boardEventsBound) return;
+    const stage = document.getElementById('board-stage');
+    if (!stage) return;
+    boardEventsBound = true;
+
+    stage.addEventListener('pointerdown', (e) => {
+        if (!State.isActive || !State.grid.length || e.button > 0) return;
+        const pt = pointerToLocal(e);
+        const cell = localToCell(pt, false);
+        if (!cell) return;
+
+        try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+        LassoState.pointerId = e.pointerId;
+        LassoState.pointerLocal = pt;
+
+        // Handle Tap-Chain / Tap-First-Last continuation
+        if (LassoState.tapMode && LassoState.activePath.length > 0) {
+            if (Settings.puzzleMode === 'classic') {
+                if (cell.r === LassoState.activePath[0].r && cell.c === LassoState.activePath[0].c) {
+                    cancelActiveSelection();
+                    Sound.back();
+                    return;
+                }
+                const line = getLine(LassoState.activePath[0], cell);
+                if (line && line.length >= 2) {
+                    LassoState.activePath = line;
+                    evaluatePath(LassoState.activePath);
+                    return;
+                }
+            } else {
+                const last = LassoState.activePath[LassoState.activePath.length - 1];
+                const prev = LassoState.activePath.length > 1 ? LassoState.activePath[LassoState.activePath.length - 2] : null;
+                if (prev && prev.r === cell.r && prev.c === cell.c) {
+                    LassoState.activePath.pop();
+                    Sound.back();
+                    redrawActiveLasso();
+                    return;
+                }
+                if (last.r === cell.r && last.c === cell.c) {
+                    if (LassoState.activePath.length >= 2) evaluatePath(LassoState.activePath);
+                    else cancelActiveSelection();
+                    return;
+                }
+                const alreadyIn = LassoState.activePath.some(c => c.r === cell.r && c.c === cell.c);
+                if (!alreadyIn && isAdjacentCell(last, cell)) {
+                    LassoState.activePath.push(cell);
+                    Sound.step(LassoState.activePath.length - 1);
+                    redrawActiveLasso();
+                    if (shouldAutoCompleteTapSnake(LassoState.activePath)) {
+                        evaluatePath(LassoState.activePath);
+                    }
+                    return;
+                }
+            }
+        }
+
+        // Fresh Lasso Drag Start
+        LassoState.isDragging = true;
+        LassoState.dragMoved = false;
+        LassoState.tapMode = false;
+        LassoState.activePath = [cell];
+        Sound.step(0);
+        redrawActiveLasso();
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+        if (!State.isActive || !State.grid.length) return;
+        const pt = pointerToLocal(e);
+
+        if (LassoState.isDragging && e.pointerId === LassoState.pointerId) {
+            LassoState.pointerLocal = pt;
+
+            if (Settings.puzzleMode === 'classic') {
+                const start = LassoState.activePath[0];
+                if (!start) return;
+                const nextPath = computeSnappedLine(start, pt);
+                if (nextPath.length > 1) LassoState.dragMoved = true;
+                const prevEnd = LassoState.activePath[LassoState.activePath.length - 1];
+                const nextEnd = nextPath[nextPath.length - 1];
+                if (nextPath.length !== LassoState.activePath.length || nextEnd.r !== prevEnd.r || nextEnd.c !== prevEnd.c) {
+                    const grew = nextPath.length > LassoState.activePath.length;
+                    LassoState.activePath = nextPath;
+                    if (grew) Sound.step(nextPath.length - 1);
+                }
+                redrawActiveLasso();
+            } else {
+                const cell = localToCell(pt, true);
+                if (cell && LassoState.activePath.length > 0) {
+                    const last = LassoState.activePath[LassoState.activePath.length - 1];
+                    if (cell.r !== last.r || cell.c !== last.c) {
+                        const prev = LassoState.activePath.length > 1 ? LassoState.activePath[LassoState.activePath.length - 2] : null;
+                        if (prev && prev.r === cell.r && prev.c === cell.c) {
+                            LassoState.activePath.pop();
+                            Sound.back();
+                        } else {
+                            const alreadyIdx = LassoState.activePath.findIndex(c => c.r === cell.r && c.c === cell.c);
+                            if (alreadyIdx === -1 && isAdjacentCell(last, cell)) {
+                                LassoState.activePath.push(cell);
+                                LassoState.dragMoved = true;
+                                Sound.step(LassoState.activePath.length - 1);
+                            }
+                        }
+                    }
+                }
+                redrawActiveLasso();
+            }
+            return;
+        }
+
+        if (LassoState.tapMode && Settings.puzzleMode === 'classic' && LassoState.activePath.length >= 1) {
+            const cell = localToCell(pt, false);
+            if (cell) {
+                const line = getLine(LassoState.activePath[0], cell);
+                if (line) {
+                    LassoState.activePath = line;
+                    redrawActiveLasso();
+                }
+            }
+        }
+    });
+
+    const finishPointer = (e) => {
+        if (!LassoState.isDragging || e.pointerId !== LassoState.pointerId) return;
+        LassoState.isDragging = false;
+        LassoState.pointerLocal = null;
+
+        if (LassoState.dragMoved && LassoState.activePath.length >= 2) {
+            evaluatePath(LassoState.activePath);
+        } else if (LassoState.activePath.length === 1) {
+            LassoState.tapMode = true;
+            redrawActiveLasso();
+        } else {
+            cancelActiveSelection();
+        }
+    };
+
+    stage.addEventListener('pointerup', finishPointer);
+    stage.addEventListener('pointercancel', finishPointer);
+}
+
+function getCell(r, c) { return document.querySelector(`.grid-cell[data-r="${r}"][data-c="${c}"]`); }
+
 function revealSolutions() {
+    State.revealed = true;
+    State.isActive = false;
+    stopTimer();
+    cancelActiveSelection(true);
     document.querySelectorAll('.grid-cell').forEach(cell => {
         if (State.solutions.has(`${cell.dataset.r},${cell.dataset.c}`)) cell.classList.add('revealed');
     });
-    State.isActive = false;
+    redrawAllRibbons();
     Sound.success();
     broadcastState({ immediate: true });
     saveCurrentGame().catch((error) => console.error('Failed to save word-search progress:', error));
@@ -1314,12 +2241,13 @@ function revealSolutions() {
 
 function endGame(success) {
     State.isActive = false;
+    stopTimer();
     if (success) {
         Sound.win();
         if (typeof confetti === 'function') {
             confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
         }
-        showToast('You found everything!', 'success');
+        showToast(`All ${State.totalWords} words lassoed in ${formatTimer(gameSeconds)}!`, 'success');
     }
     saveCurrentGame().catch((error) => console.error('Failed to save word-search progress:', error));
 }
@@ -1350,6 +2278,7 @@ function _performBroadcast() {
     });
     bc.postMessage({
         type: 'state-update',
+        puzzleMode: Settings.puzzleMode,
         grid: State.grid,
         placedWords: State.placedWords,
         validWords: [...State.validWords],
@@ -1357,6 +2286,7 @@ function _performBroadcast() {
         foundWords: [...State.foundWords],
         foundCells,
         revealedCells,
+        revealed: Boolean(State.revealed),
         isActive: State.isActive,
         totalWords: State.totalWords,
         letterCase: Settings.letterCase,
@@ -1373,25 +2303,40 @@ if (bc && IS_PLAYER_WINDOW) {
         if (window._playerRetryInterval) { clearInterval(window._playerRetryInterval); window._playerRetryInterval = null; }
         window._playerLoadingEl?.remove(); window._playerLoadingEl = null;
 
+        if (data.puzzleMode === 'snake' || data.puzzleMode === 'classic') {
+            Settings.puzzleMode = data.puzzleMode;
+        }
         State.grid = data.grid || [];
-        State.placedWords = data.placedWords || [];
+        State.placedWords = Array.isArray(data.placedWords)
+            ? data.placedWords.map((pw, idx) => normalizePlacedWord(pw, idx))
+            : [];
         State.validWords = new Set(data.validWords || []);
         wordImages = normalizeWordImagesMap(data.wordImages);
         State.foundWords = new Set(data.foundWords || []);
+        State.revealed = Boolean(data.revealed || (data.revealedCells && data.revealedCells.length > 0));
         State.isActive = Boolean(data.isActive);
         State.totalWords = data.totalWords || 0;
         if (data.letterCase) Settings.letterCase = data.letterCase;
         if (data.bankMode) Settings.bankMode = data.bankMode;
         CELL_SIZE = data.CELL_SIZE || CELL_SIZE;
 
+        syncModeUI();
         if (State.grid.length) {
             els.emptyStateCta?.classList.add('hidden');
+            document.getElementById('board-stage')?.classList.remove('is-empty');
             renderGrid(State.grid.length);
             renderWordBank([...State.validWords]);
             updateHUD();
             fitGridToDisplay();
         } else {
             els.grid.innerHTML = '';
+            document.getElementById('grid-letters')?.replaceChildren();
+            const innerEl = document.getElementById('board-inner');
+    if (innerEl) {
+        innerEl.style.width = '';
+        innerEl.style.height = '';
+    }
+    document.getElementById('board-stage')?.classList.add('is-empty');
             els.emptyStateCta?.classList.remove('hidden');
             renderWordBank([]);
             updateHUD();
@@ -1404,6 +2349,7 @@ if (bc && IS_PLAYER_WINDOW) {
             const [r, c] = key.split(',');
             getCell(r, c)?.classList.add('revealed');
         });
+        redrawAllRibbons();
         (data.foundWords || []).forEach(w => document.getElementById(`tag-${w}`)?.classList.add('found'));
 
         const sd = document.getElementById('student-round-display');
@@ -1507,9 +2453,11 @@ window.onload = async () => {
     });
 
     initQuickCustomAndWorksheetDock();
+    bindBoardPointerEvents();
 
-    if (els.zoomIn) els.zoomIn.onclick = () => { CELL_SIZE = Math.min(CELL_SIZE + 5, 80); updateGridSize(); };
-    if (els.zoomOut) els.zoomOut.onclick = () => { CELL_SIZE = Math.max(CELL_SIZE - 5, 25); updateGridSize(); };
+    if (els.zoomIn) els.zoomIn.onclick = () => { manualZoomOffset = Math.min(24, manualZoomOffset + 5); fitGridToDisplay(); Sound.click(); };
+    if (els.zoomOut) els.zoomOut.onclick = () => { manualZoomOffset = Math.max(-16, manualZoomOffset - 5); fitGridToDisplay(); Sound.click(); };
+    document.getElementById('btn-hint')?.addEventListener('click', triggerRandomHint);
 
     if (els.generateBtn) {
         els.generateBtn.onclick = async () => {
@@ -1910,30 +2858,25 @@ function buildPrintWordSearchSVG({ grid, placedWords, solutions, gridSizeMm, let
     const answerCapsules = [];
     if (asKey) {
         if (Array.isArray(placedWords) && placedWords.length > 0) {
-            const capsulePalettes = [
-                { fill: '#fce7f3', stroke: '#ec4899' },
-                { fill: '#e0f2fe', stroke: '#0284c7' },
-                { fill: '#dcfce7', stroke: '#16a34a' },
-                { fill: '#ffedd5', stroke: '#ea580c' }
-            ];
             const capStroke = Math.max(3.6, +(outerStroke * 0.72).toFixed(2));
-            const capH = 72;
-            const capRx = 36;
             placedWords.forEach((pw, idx) => {
                 if (!pw || !pw.word) return;
-                const pal = capsulePalettes[idx % capsulePalettes.length];
-                const sx = pw.c * U + 50;
-                const sy = pw.r * U + 50;
-                const ex = (pw.c + pw.dc * (pw.word.length - 1)) * U + 50;
-                const ey = (pw.r + pw.dr * (pw.word.length - 1)) * U + 50;
-                const mx = (sx + ex) / 2;
-                const my = (sy + ey) / 2;
-                const dist = Math.hypot(ex - sx, ey - sy);
-                const deg = +((Math.atan2(ey - sy, ex - sx) * 180) / Math.PI).toFixed(2);
-                const capW = +(dist + capH).toFixed(2);
-                answerCapsules.push(
-                    `<rect x="${(-capW / 2).toFixed(2)}" y="${(-capH / 2).toFixed(2)}" width="${capW}" height="${capH}" rx="${capRx}" ry="${capRx}" transform="translate(${mx.toFixed(2)} ${my.toFixed(2)}) rotate(${deg})" fill="${pal.fill}" fill-opacity="0.58" stroke="${pal.stroke}" stroke-width="${capStroke}"/>`
-                );
+                const cells = getPlacedWordCells(pw);
+                if (!cells.length) return;
+                const pal = RIBBON_PALETTE[(Number.isInteger(pw.colorIdx) ? pw.colorIdx : idx) % RIBBON_PALETTE.length];
+                if (cells.length === 1) {
+                    const cx = cells[0].c * U + 50;
+                    const cy = cells[0].r * U + 50;
+                    answerCapsules.push(
+                        `<circle cx="${cx}" cy="${cy}" r="38" fill="${pal.pastel}" fill-opacity="0.72" stroke="${pal.stroke}" stroke-width="${capStroke}"/>`
+                    );
+                } else {
+                    const d = cells.map((cell, i) => `${i === 0 ? 'M' : 'L'}${cell.c * U + 50} ${cell.r * U + 50}`).join(' ');
+                    answerCapsules.push(
+                        `<path d="${d}" fill="none" stroke="${pal.stroke}" stroke-width="76" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>` +
+                        `<path d="${d}" fill="none" stroke="${pal.pastel}" stroke-width="64" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/>`
+                    );
+                }
             });
         } else if (solutions && solutions.size > 0) {
             const capStroke = Math.max(3.6, +(outerStroke * 0.72).toFixed(2));
@@ -2012,12 +2955,19 @@ function preparePrintVersion(asKey = WorksheetPreview.asKey) {
     const validSaved = savedName && savedName.toLowerCase() !== 'new preset' && savedName.toLowerCase() !== 'untitled' ? savedName : '';
     const customTitle = document.getElementById('custom-title')?.value?.trim() || '';
     const customSubtitle = document.getElementById('custom-subtitle')?.value?.trim() || '';
-    const baseTitle = customTitle || validPreset || validSaved || 'Word Search';
+    const isSnake = Settings.puzzleMode === 'snake';
+    const modeLabel = isSnake ? 'Word Snake' : 'Word Search';
+    const baseTitle = customTitle || validPreset || validSaved || modeLabel;
 
-    const dirParts = ['Horizontal & Vertical'];
-    if (Difficulty.allowDiagonal) dirParts.push('Diagonal');
-    if (Difficulty.allowBackwards) dirParts.push('Backwards');
-    const dirSummary = dirParts.join(' + ');
+    let dirSummary;
+    if (isSnake) {
+        dirSummary = Difficulty.allowDiagonal ? '8-Way Snake Bends' : '90° Snake Turns';
+    } else {
+        const dirParts = ['Horizontal & Vertical'];
+        if (Difficulty.allowDiagonal) dirParts.push('Diagonal');
+        if (Difficulty.allowBackwards) dirParts.push('Backwards');
+        dirSummary = dirParts.join(' + ');
+    }
 
     const headingEl = document.getElementById('print-heading');
     const subEl = document.getElementById('print-subheading');
@@ -2030,16 +2980,19 @@ function preparePrintVersion(asKey = WorksheetPreview.asKey) {
     printArea.classList.toggle('print-answer-key', Boolean(asKey));
     if (headingEl) headingEl.textContent = baseTitle;
     if (subEl) {
+        const actionVerb = isSnake ? 'trace and loop' : 'find and circle';
         if (asKey) {
-            subEl.textContent = `Teacher Reference Sheet showing all hidden word paths (${dirSummary}).`;
+            subEl.textContent = `Teacher Reference Sheet showing all hidden ${modeLabel.toLowerCase()} paths (${dirSummary}).`;
         } else if (customSubtitle) {
             subEl.textContent = customSubtitle;
         } else if (Settings.bankMode === 'count') {
-            subEl.textContent = `Challenge Mode: Find and circle all hidden words without a word list (${dirSummary}).`;
+            subEl.textContent = `Challenge Mode: ${isSnake ? 'Trace and loop' : 'Find and circle'} all hidden words without a word list (${dirSummary}).`;
         } else if (Settings.bankMode === 'hints') {
-            subEl.textContent = `Use the first-letter hints below to find and circle each hidden word (${dirSummary}).`;
+            subEl.textContent = `Use the first-letter hints below to ${actionVerb} each hidden word (${dirSummary}).`;
         } else if (Settings.bankMode === 'pictures') {
-            subEl.textContent = `Use the picture clues below to find and circle each hidden word (${dirSummary}).`;
+            subEl.textContent = `Use the picture clues below to ${actionVerb} each hidden word (${dirSummary}).`;
+        } else if (isSnake) {
+            subEl.textContent = `Words snake and bend around corners (${dirSummary})! Trace and loop all hidden words.`;
         } else {
             subEl.textContent = `Find and circle all hidden words in the grid (${dirSummary}).`;
         }
@@ -2284,6 +3237,7 @@ function syncQuickControlsUI() {
     if (dockCase) dockCase.textContent = Settings.letterCase === 'lower' ? 'abc' : 'ABC';
     const dockBank = document.getElementById('ws-dock-bank-mode');
     if (dockBank) dockBank.value = Settings.bankMode || 'full';
+    syncModeUI();
 }
 
 window.setQuickSize = function (size) {
@@ -2471,7 +3425,6 @@ window.loadQuickExample = async function () {
     }
 };
 
-let wsInlineEditMode = false;
 window.toggleWsInlineEdit = function () {
     wsInlineEditMode = !wsInlineEditMode;
     const btn = document.getElementById('ws-inline-edit-btn');
@@ -2484,7 +3437,7 @@ window.toggleWsInlineEdit = function () {
     if (els.statusBar) {
         els.statusBar.textContent = wsInlineEditMode
             ? 'Edit Mode: Tap any word below to rename it on the board'
-            : 'Tap First & Last Letter · Tap Tag to Hint';
+            : (Settings.puzzleMode === 'snake' ? 'Drag Bending Lasso · Tap Tag to Hint' : 'Drag to Lasso · Tap Tag to Hint');
     }
     Sound.click();
 };

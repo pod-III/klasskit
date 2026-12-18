@@ -77,4 +77,91 @@ test.describe('Word Search Clue Image Support', () => {
     hostErrors.assertClean(expect);
     studentErrors.assertClean(expect);
   });
+
+  test('Word Snake mode, 3-layer SVG lasso drag, progressive hints, classic tap-to-select, and vector key ribbons', async ({ context }) => {
+    await setupTestEnv(context);
+    const hostPage = await context.newPage();
+    const studentPage = await context.newPage();
+    await hostPage.emulateMedia({ reducedMotion: 'reduce' });
+    await studentPage.emulateMedia({ reducedMotion: 'reduce' });
+    const hostErrors = trackErrors(hostPage);
+    const studentErrors = trackErrors(studentPage);
+
+    await hostPage.goto('/apps/printables/wordsearch/index.html', { waitUntil: 'domcontentloaded' });
+    await studentPage.goto('/apps/printables/wordsearch/index.html?player=1', { waitUntil: 'domcontentloaded' });
+
+    // Switch to Word Snake in Quick Dock and build
+    await hostPage.fill('#ws-quick-input', 'DOLPHIN, GIRAFFE, PENGUIN, ZEBRA');
+    await hostPage.click('[data-quick-mode="snake"]');
+    await expect(hostPage.locator('[data-quick-mode="snake"]')).toHaveClass(/active-snake/);
+    await expect(hostPage.locator('#ws-dock-mode')).toHaveClass(/is-snake/);
+
+    // Verify Answer Key renders SVG ribbon paths in Worksheet preview
+    await hostPage.click('#ws-dock-key');
+    await expect(hostPage.locator('#print-grid-container svg path').first()).toBeVisible();
+
+    // Switch to Game view and drag-lasso a placed Word Snake along its exact cells
+    await hostPage.click('#view-switch [data-view="game"]');
+    await expect(hostPage.locator('#lasso-svg')).toBeVisible();
+    await expect(hostPage.locator('#grid-letters .grid-letter').first()).toBeVisible();
+
+    const firstSnake = await hostPage.evaluate(() => {
+      return typeof State !== 'undefined' && State.placedWords ? State.placedWords[0] : null;
+    });
+    expect(firstSnake).toBeTruthy();
+    expect(firstSnake.cells.length).toBeGreaterThanOrEqual(4);
+
+    // Drag pointer along the snake cells on the 3-layer board
+    const startCell = hostPage.locator(`.grid-cell[data-r="${firstSnake.cells[0].r}"][data-c="${firstSnake.cells[0].c}"]`);
+    const startBox = await startCell.boundingBox();
+    await hostPage.mouse.move(startBox.x + startBox.width / 2, startBox.y + startBox.height / 2);
+    await hostPage.mouse.down();
+    for (let i = 1; i < firstSnake.cells.length; i++) {
+      const c = firstSnake.cells[i];
+      const box = await hostPage.locator(`.grid-cell[data-r="${c.r}"][data-c="${c.c}"]`).boundingBox();
+      await hostPage.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 3 });
+    }
+    await hostPage.mouse.up();
+
+    // Verify found ribbon rendered on both Host and Student View
+    await expect(hostPage.locator('#found-count')).toHaveText('1');
+    await expect(hostPage.locator(`#tag-${firstSnake.word}`)).toHaveClass(/found/);
+    expect(await hostPage.locator('#lasso-found-layer path').count()).toBeGreaterThanOrEqual(1);
+    await expect(studentPage.locator('#student-round-display')).toHaveText(/1 \//, { timeout: 10000 });
+    expect(await studentPage.locator('#lasso-found-layer path').count()).toBeGreaterThanOrEqual(1);
+
+    // Progressive hint button pulses a cell
+    await hostPage.click('#btn-hint');
+    await expect(hostPage.locator('.grid-cell.is-hint').first()).toBeVisible();
+
+    // Persist Word Snake mode across reload & verify Custom sidebar sync
+    await hostPage.waitForTimeout(200);
+    await hostPage.reload({ waitUntil: 'domcontentloaded' });
+    await expect(hostPage.locator('[data-quick-mode="snake"]')).toHaveClass(/active-snake/);
+    await hostPage.click('#btn-qc-custom');
+    await hostPage.click('[data-ws-tab="sheet"]');
+    await expect(hostPage.locator('#mode-snake-btn')).toHaveClass(/active-snake/);
+    await expect(hostPage.locator('#toggle-backwards')).toBeDisabled();
+
+    // Switch back to Classic Word Search and test Tap First & Last letter compatibility
+    await hostPage.click('#mode-classic-btn');
+    await expect(hostPage.locator('#mode-classic-btn')).toHaveClass(/active/);
+    await expect(hostPage.locator('#toggle-backwards')).toBeEnabled();
+    await hostPage.click('#view-switch [data-view="game"]');
+
+    const firstClassic = await hostPage.evaluate(() => (typeof State !== 'undefined' && State.placedWords ? State.placedWords[0] : null));
+    expect(firstClassic).toBeTruthy();
+    const cStart = firstClassic.cells[0];
+    const cEnd = firstClassic.cells[firstClassic.cells.length - 1];
+    const b1 = await hostPage.locator(`.grid-cell[data-r="${cStart.r}"][data-c="${cStart.c}"]`).boundingBox();
+    const b2 = await hostPage.locator(`.grid-cell[data-r="${cEnd.r}"][data-c="${cEnd.c}"]`).boundingBox();
+    await hostPage.mouse.click(b1.x + b1.width / 2, b1.y + b1.height / 2);
+    await hostPage.mouse.click(b2.x + b2.width / 2, b2.y + b2.height / 2);
+
+    await expect(hostPage.locator('#found-count')).toHaveText('1');
+    await expect(hostPage.locator(`#tag-${firstClassic.word}`)).toHaveClass(/found/);
+
+    hostErrors.assertClean(expect);
+    studentErrors.assertClean(expect);
+  });
 });

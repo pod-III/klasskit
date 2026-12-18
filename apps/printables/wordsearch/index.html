@@ -78,25 +78,40 @@
                             <textarea id="ws-quick-input" spellcheck="false" rows="6" class="kk-qp-input custom-scrollbar mt-1.5" placeholder="APPLE, BANANA, CHERRY, DRAGONFRUIT"></textarea>
                         </div>
                     </div>
-                    <div class="kk-qp-controls grid grid-cols-2 gap-2.5 pt-1">
+                    <div class="kk-qp-controls space-y-2 pt-1">
                         <div>
-                            <label class="text-[10px] font-extrabold text-ink-muted uppercase tracking-widest block mb-1">Grid Size</label>
-                            <div class="grid grid-cols-3 gap-1 p-1 bg-surface-muted rounded-xl border border-line">
-                                <button type="button" data-quick-size="8" onclick="setQuickSize(8)"
-                                    class="ws-quick-size-btn py-1.5 rounded-lg text-[11px] font-heading font-bold transition-all">8×8</button>
-                                <button type="button" data-quick-size="10" onclick="setQuickSize(10)"
-                                    class="ws-quick-size-btn py-1.5 rounded-lg text-[11px] font-heading font-bold transition-all">10×10</button>
-                                <button type="button" data-quick-size="14" onclick="setQuickSize(14)"
-                                    class="ws-quick-size-btn py-1.5 rounded-lg text-[11px] font-heading font-bold transition-all">14×14</button>
+                            <label class="text-[10px] font-extrabold text-ink-muted uppercase tracking-widest block mb-1">Puzzle Mode</label>
+                            <div class="grid grid-cols-2 gap-1 p-1 bg-surface-muted rounded-xl border border-line" role="group" aria-label="Puzzle Mode">
+                                <button type="button" data-quick-mode="classic" onclick="setPuzzleMode('classic')"
+                                    class="ws-quick-mode-btn py-1.5 px-2 rounded-lg text-[11px] font-heading font-bold transition-all flex items-center justify-center gap-1.5 active">
+                                    <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i><span>Word Search</span>
+                                </button>
+                                <button type="button" data-quick-mode="snake" onclick="setPuzzleMode('snake')"
+                                    class="ws-quick-mode-btn py-1.5 px-2 rounded-lg text-[11px] font-heading font-bold transition-all flex items-center justify-center gap-1.5">
+                                    <i data-lucide="spline" class="w-3.5 h-3.5"></i><span>Word Snake</span>
+                                </button>
                             </div>
                         </div>
-                        <div>
-                            <label class="text-[10px] font-extrabold text-ink-muted uppercase tracking-widest block mb-1">Letter Case</label>
-                            <div class="grid grid-cols-2 gap-1 p-1 bg-surface-muted rounded-xl border border-line">
-                                <button type="button" data-quick-case="upper" onclick="setQuickCase('upper')"
-                                    class="ws-quick-case-btn py-1.5 rounded-lg text-[11px] font-heading font-bold transition-all">ABC</button>
-                                <button type="button" data-quick-case="lower" onclick="setQuickCase('lower')"
-                                    class="ws-quick-case-btn py-1.5 rounded-lg text-[11px] font-heading font-bold transition-all">abc</button>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="text-[10px] font-extrabold text-ink-muted uppercase tracking-widest block mb-1">Grid Size</label>
+                                <div class="grid grid-cols-3 gap-1 p-1 bg-surface-muted rounded-xl border border-line">
+                                    <button type="button" data-quick-size="8" onclick="setQuickSize(8)"
+                                        class="ws-quick-size-btn py-1.5 rounded-lg text-[11px] font-heading font-bold transition-all">8×8</button>
+                                    <button type="button" data-quick-size="10" onclick="setQuickSize(10)"
+                                        class="ws-quick-size-btn py-1.5 rounded-lg text-[11px] font-heading font-bold transition-all">10×10</button>
+                                    <button type="button" data-quick-size="14" onclick="setQuickSize(14)"
+                                        class="ws-quick-size-btn py-1.5 rounded-lg text-[11px] font-heading font-bold transition-all">14×14</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-extrabold text-ink-muted uppercase tracking-widest block mb-1">Letter Case</label>
+                                <div class="grid grid-cols-2 gap-1 p-1 bg-surface-muted rounded-xl border border-line">
+                                    <button type="button" data-quick-case="upper" onclick="setQuickCase('upper')"
+                                        class="ws-quick-case-btn py-1.5 rounded-lg text-[11px] font-heading font-bold transition-all">ABC</button>
+                                    <button type="button" data-quick-case="lower" onclick="setQuickCase('lower')"
+                                        class="ws-quick-case-btn py-1.5 rounded-lg text-[11px] font-heading font-bold transition-all">abc</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -230,8 +245,28 @@
 
                 <!-- TAB 2: GRID & SHEET -->
                 <section id="ws-panel-sheet" class="hidden space-y-4">
-                    <!-- Grid Density -->
+                    <!-- Puzzle Mode (Word Search vs Word Snake) -->
                     <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="text-xs font-bold text-ink-muted uppercase tracking-widest">Puzzle Mode</label>
+                            <span id="puzzle-mode-hint" class="text-[10px] font-bold text-ink-muted">Straight lines</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5 p-1 bg-surface-muted rounded-xl border border-line" role="group" aria-label="Puzzle Mode">
+                            <button type="button" id="mode-classic-btn" onclick="setPuzzleMode('classic')"
+                                class="ws-mode-btn active py-2 px-2.5 rounded-lg text-xs font-heading font-bold flex items-center justify-center gap-1.5 transition-all">
+                                <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                                <span>Word Search</span>
+                            </button>
+                            <button type="button" id="mode-snake-btn" onclick="setPuzzleMode('snake')"
+                                class="ws-mode-btn py-2 px-2.5 rounded-lg text-xs font-heading font-bold flex items-center justify-center gap-1.5 transition-all">
+                                <i data-lucide="spline" class="w-3.5 h-3.5"></i>
+                                <span>Word Snake</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Grid Density -->
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
                         <div class="flex justify-between items-end">
                             <label for="size-slider" class="text-xs font-bold text-ink-muted uppercase tracking-widest">Grid Density</label>
                             <span id="size-display" class="font-heading text-lg text-blue">10x10</span>
@@ -261,7 +296,7 @@
                                 class="difficulty-toggle group flex items-center justify-center gap-1.5 p-2 bg-card/70 border border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] active:translate-y-[2px] active:shadow-none transition-all text-ink-muted"
                                 title="Allow words to be placed diagonally">
                                 <i data-lucide="move-diagonal" class="w-4 h-4"></i>
-                                <span class="text-[10px] font-bold uppercase tracking-wide leading-none">Diagonal</span>
+                                <span id="label-diagonal" class="text-[10px] font-bold uppercase tracking-wide leading-none">Diagonal</span>
                             </button>
                             <div class="grid grid-cols-2 gap-1">
                                 <label class="ws-seg" title="Uppercase grid & word bank">
@@ -364,22 +399,31 @@
                     <i data-lucide="volume-2" class="w-5 h-5" id="sound-icon-on"></i>
                     <i data-lucide="volume-x" class="w-5 h-5 hidden" id="sound-icon-off"></i>
                 </button>
-                <button type="button" id="give-up-btn"
-                    class="p-2 bg-card border-2 border-ink rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-orange-ink hover:text-ink"
-                    title="Reveal Solution" aria-label="Reveal Solution">
-                    <i data-lucide="eye" class="w-5 h-5"></i>
-                </button>
-                <button type="button" id="clear-board-btn"
-                    class="p-2 bg-card border-2 border-ink rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink-ink hover:text-ink"
-                    title="Clear Found Words on Board" aria-label="Clear Found Words on Board">
-                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
-                </button>
             </div>
 
             <!-- Puzzle Grid Area -->
-            <div class="flex-1 h-full relative flex items-center justify-center p-4 overflow-hidden">
-                <div id="word-search-container" class="relative z-10 max-w-full max-h-full">
-                    <div id="word-grid" class="grid gap-1 transform transition-transform duration-200">
+            <div class="flex-1 h-full relative flex flex-col items-center justify-center pt-14 pb-12 px-4 overflow-hidden">
+                <!-- Live Lasso Spelling Pill -->
+                <div class="mb-2 h-9 flex items-center justify-center z-20 shrink-0 no-print">
+                    <div id="lasso-pill" class="px-4 py-1.5 rounded-2xl border-2 border-ink bg-card shadow-hard-sm flex items-center gap-2 transition-all">
+                        <i data-lucide="lasso" class="w-4 h-4 text-pink" id="lasso-pill-icon"></i>
+                        <span id="lasso-pill-text" class="font-heading font-bold text-xs md:text-sm tracking-wide text-ink-muted">
+                            Drag across letters to lasso a word!
+                        </span>
+                    </div>
+                </div>
+
+                <div id="word-search-container" class="relative z-10 flex-1 w-full min-h-0 flex items-center justify-center">
+                    <div id="board-stage" class="relative inline-block">
+                        <div id="board-inner" class="relative">
+                            <div id="word-grid" class="grid gap-1 transform transition-transform duration-200"></div>
+                            <svg id="lasso-svg" xmlns="http://www.w3.org/2000/svg">
+                                <g id="lasso-found-layer"></g>
+                                <g id="lasso-reveal-layer"></g>
+                                <g id="lasso-active-layer"></g>
+                            </svg>
+                            <div id="grid-letters" class="grid gap-1"></div>
+                        </div>
                         <!-- Initial Empty State -->
                         <div id="empty-state-cta"
                             class="absolute inset-0 flex flex-col items-center justify-center text-ink-muted opacity-50 pointer-events-none text-center p-6">
@@ -390,8 +434,32 @@
                     </div>
                 </div>
 
-                <!-- Zoom Controls -->
-                <div class="absolute bottom-3 right-3 z-20 flex gap-2 no-print">
+                <!-- Bottom-Left Timer & Mode Tip HUD -->
+                <div class="absolute bottom-3 left-3 z-20 hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-card/90 border-2 border-ink shadow-hard-sm no-print">
+                    <i data-lucide="timer" class="w-3.5 h-3.5 text-blue"></i>
+                    <span id="game-timer" class="font-mono font-bold text-xs text-ink">00:00</span>
+                    <span class="hidden xl:inline text-line-muted">|</span>
+                    <span id="mode-tip-badge" class="hidden xl:inline text-[11px] font-bold text-ink-muted">Drag straight across letters · Or tap start &amp; end</span>
+                </div>
+
+                <!-- Bottom-Right Board Actions & Zoom Controls -->
+                <div class="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 no-print">
+                    <button type="button" id="btn-hint"
+                        class="p-2 bg-orange text-on-orange border-2 border-ink rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform"
+                        title="Pulse Hint on Board" aria-label="Pulse Hint on Board">
+                        <i data-lucide="lightbulb" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" id="give-up-btn"
+                        class="p-2 bg-card border-2 border-ink rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-orange-ink hover:text-ink"
+                        title="Reveal Solution" aria-label="Reveal Solution">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" id="clear-board-btn"
+                        class="p-2 bg-card border-2 border-ink rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink-ink hover:text-ink"
+                        title="Clear Found Words on Board" aria-label="Clear Found Words on Board">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                    <div class="w-px h-5 bg-line-muted mx-0.5"></div>
                     <button type="button" id="zoom-out" title="Zoom Out" aria-label="Zoom Out"
                         class="p-2 bg-card border-2 border-ink rounded-xl shadow-hard-sm hover:bg-surface-muted active:translate-y-1 active:shadow-none text-ink transition-all">
                         <i data-lucide="minus" class="w-4 h-4"></i>
@@ -418,7 +486,13 @@
                 <!-- Status Feedback -->
                 <div id="status-bar"
                     class="p-2 bg-surface-muted border-b border-line-muted text-[10px] font-bold text-center text-ink-muted uppercase tracking-widest">
-                    Tap First &amp; Last Letter · Tap Tag to Hint
+                    Drag to Lasso · Tap Tag to Hint
+                </div>
+
+                <!-- Unplaced Words Banner -->
+                <div id="unplaced-banner" class="hidden mx-3 mt-2 p-2 rounded-xl border-2 border-orange bg-orange/15 text-xs font-bold flex items-center justify-between gap-2 text-ink">
+                    <span id="unplaced-msg">Some words didn't fit.</span>
+                    <button type="button" onclick="autoExpandAndRebuild()" class="px-2 py-1 rounded-lg bg-orange text-on-orange border border-ink font-heading text-[10px] uppercase shrink-0 cursor-pointer">Auto-Fit</button>
                 </div>
 
                 <!-- Word Bank -->
@@ -426,6 +500,12 @@
                     class="flex-1 overflow-y-auto p-4 custom-scrollbar flex flex-wrap gap-2 content-start list-none">
                     <p id="empty-bank-msg" class="text-ink-muted text-sm text-center w-full mt-4">No words placed yet.</p>
                 </ul>
+
+                <!-- Tap-Chain Helper Bar (Word Snake Tap Mode) -->
+                <div id="tap-chain-bar" class="hidden shrink-0 px-3 py-2 border-t border-line-muted bg-surface-muted flex items-center gap-2">
+                    <button type="button" onclick="submitTapChain()" class="flex-1 btn-chunky bg-green text-on-green py-1.5 rounded-lg text-xs">Check Word</button>
+                    <button type="button" onclick="cancelActiveSelection()" class="btn-chunky bg-card text-ink px-3 py-1.5 rounded-lg text-xs">Cancel</button>
+                </div>
 
                 <!-- Saved Puzzles (Mini) -->
                 <div class="p-3 border-t border-line-muted bg-surface-muted">
@@ -499,6 +579,10 @@
                     <option value="count">Count Only</option>
                 </select>
                 <button type="button" id="ws-dock-case" onclick="toggleWorksheetLetterCase()" class="ws-dock-btn" title="Toggle Uppercase / Lowercase">ABC</button>
+                <button type="button" id="ws-dock-mode" onclick="togglePuzzleModeFromDock()" class="ws-dock-btn" title="Switch between Word Search and Word Snake">
+                    <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                    <span>Search</span>
+                </button>
                 <button type="button" onclick="openCustomPrintModal()" class="ws-dock-btn" title="Word Strips / Cut Cards / Large Print">
                     <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
                     <span class="hidden sm:inline">Strips</span>
