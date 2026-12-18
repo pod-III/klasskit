@@ -3,7 +3,7 @@ const { setupTestEnv, trackErrors } = require('../helpers/test-env');
 
 test.describe('Flashcard Displayer (fc-play)', () => {
   test('adds cards, toggles spread/grid & hide/show all, saves KlassKitSets, and syncs Student View', async ({ context }) => {
-    await setupTestEnv(context);
+    await setupTestEnv(context, { storage: { 'kk_fc-play_mode': 'custom' } });
     const page = await context.newPage();
     const playerPage = await context.newPage();
     await page.emulateMedia({ reducedMotion: 'reduce' });
