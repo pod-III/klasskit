@@ -1634,7 +1634,7 @@
     },
     {
       "id": "wordsearch",
-      "title": "Word Search",
+      "title": "Word Search and Snake",
       "category": "printable",
       "path": "./apps/printables/wordsearch/index.html",
       "icon": "grid",
@@ -2081,7 +2081,7 @@
     },
     {
       "id": "word-snake",
-      "title": "Word Snake",
+      "title": "Snake Puzzle",
       "category": "printable",
       "path": "./apps/printables/word-snake/index.html",
       "icon": "waypoints",

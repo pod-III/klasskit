@@ -173,7 +173,7 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 - On load, the student window pings `player-ready`; the host replies with `resource-ref` and 60fps-throttled (16ms) `state-update` messages.
 - Heavy assets stay in local `IndexedDB` instead of being re-sent every tick, and `.player-mode` CSS hides teacher answers/notes while keeping spatial card layout intact.
 - **Supported in 21 apps**:
-  - **Printables (6)**: `Crossword`, `Cryptogram`, `Line Connect`, `Roll & Read`, `Word Search`, `Word Snake`
+  - **Printables (6)**: `Crossword`, `Cryptogram`, `Line Connect`, `Roll & Read`, `Word Search and Snake`, `Snake Puzzle`
   - **Games (15)**: `RPG Hub` (Arcane VTT `dnd-map`), `Flashcard Displayer`, `Magic Cups`, `Fix-Em`, `Hangman`, `Mystery Tiles`, `Quiz Maker`, `Quiz Block`, `Reveal Pic`, `Spell It`, `Unscramble Word`, `Word Animator`, `Flashcards`, `Word Rush`, `Word Sort`
 
 ### 📴 PWA & Service Worker (`sw.js`, `manifest.json`)
@@ -231,8 +231,8 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Running Dictation** | `running-dictation` · [`apps/printables/running-dictation/`](./apps/printables/running-dictation/index.html) | Wall Reading & Fill-in-the-Blank Sheet Maker |
 | **Slides & Ladders** | `chutes-ladders` · [`apps/printables/chutes-ladders/`](./apps/printables/chutes-ladders/index.html) | Printable Slides & Ladders Board Maker |
 | **Tracing Maker** | `tracing-maker` · [`apps/printables/tracing-maker/`](./apps/printables/tracing-maker/index.html) | Handwriting & Fun Path Tracing Sheet Maker |
-| **Word Search** `?player` | `wordsearch` · [`apps/printables/wordsearch/`](./apps/printables/wordsearch/index.html) | The Hidden Word Quest |
-| **Word Snake** `?player` | `word-snake` · [`apps/printables/word-snake/`](./apps/printables/word-snake/index.html) | Printable Word Snake Puzzle Maker |
+| **Word Search and Snake** `?player` | `wordsearch` · [`apps/printables/wordsearch/`](./apps/printables/wordsearch/index.html) | The Hidden Word Quest |
+| **Snake Puzzle** `?player` | `word-snake` · [`apps/printables/word-snake/`](./apps/printables/word-snake/index.html) | Printable Word Snake Puzzle Maker |
 | **Worksheet Maker** | `worksheet-maker` · [`apps/printables/worksheet-maker/`](./apps/printables/worksheet-maker/index.html) | Printable Worksheet Maker |
 | **Fill in The Blank** | `fillit-printable` · [`apps/printables/fillit/`](./apps/printables/fillit/index.html) | Printable Cloze Worksheet Maker |
 | **Word Sort Worksheet** | `word-sort-printable` · [`apps/printables/word-sort/`](./apps/printables/word-sort/index.html) | Printable Category Sorting Worksheet Maker |
