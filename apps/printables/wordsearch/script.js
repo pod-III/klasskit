@@ -1957,7 +1957,7 @@ function pointerToLocal(e) {
     };
 }
 
-function localToCell(pt, strictCircle = false) {
+function localToCell(pt, strictCircle = false, isTouch = false) {
     const size = State.grid.length;
     if (!size) return null;
     const stride = CELL_SIZE + CELL_GAP;
@@ -1968,7 +1968,8 @@ function localToCell(pt, strictCircle = false) {
     if (strictCircle) {
         const center = cellCenter(r, c);
         const dist = Math.hypot(pt.x - center.x, pt.y - center.y);
-        if (dist > CELL_SIZE * 0.46) return null;
+        const hitRadius = CELL_SIZE * (isTouch ? 0.52 : 0.46);
+        if (dist > hitRadius) return null;
     }
     return { r, c };
 }
@@ -2039,6 +2040,7 @@ window.cancelActiveSelection = function (silent = false) {
     LassoState.isDragging = false;
     LassoState.dragMoved = false;
     LassoState.tapMode = false;
+    LassoState.pointerId = null;
     LassoState.pointerLocal = null;
     LassoState.activePath = [];
     State.selectionStart = null;
@@ -2089,11 +2091,14 @@ function bindBoardPointerEvents() {
     boardEventsBound = true;
 
     stage.addEventListener('pointerdown', (e) => {
-        if (!State.isActive || !State.grid.length || e.button > 0) return;
+        if (!State.isActive || !State.grid.length) return;
+        if (e.pointerType === 'mouse' && e.button > 0) return;
+        if (LassoState.isDragging && e.pointerId !== LassoState.pointerId) return;
         const pt = pointerToLocal(e);
         const cell = localToCell(pt, false);
         if (!cell) return;
 
+        e.preventDefault();
         try { stage.setPointerCapture(e.pointerId); } catch (_) {}
         LassoState.pointerId = e.pointerId;
         LassoState.pointerLocal = pt;
@@ -2153,6 +2158,7 @@ function bindBoardPointerEvents() {
         const pt = pointerToLocal(e);
 
         if (LassoState.isDragging && e.pointerId === LassoState.pointerId) {
+            e.preventDefault();
             LassoState.pointerLocal = pt;
 
             if (Settings.puzzleMode === 'classic') {
@@ -2169,7 +2175,7 @@ function bindBoardPointerEvents() {
                 }
                 redrawActiveLasso();
             } else {
-                const cell = localToCell(pt, true);
+                const cell = localToCell(pt, true, e.pointerType === 'touch');
                 if (cell && LassoState.activePath.length > 0) {
                     const last = LassoState.activePath[LassoState.activePath.length - 1];
                     if (cell.r !== last.r || cell.c !== last.c) {
@@ -2192,7 +2198,7 @@ function bindBoardPointerEvents() {
             return;
         }
 
-        if (LassoState.tapMode && Settings.puzzleMode === 'classic' && LassoState.activePath.length >= 1) {
+        if (e.pointerType !== 'touch' && LassoState.tapMode && Settings.puzzleMode === 'classic' && LassoState.activePath.length >= 1) {
             const cell = localToCell(pt, false);
             if (cell) {
                 const line = getLine(LassoState.activePath[0], cell);
@@ -2207,7 +2213,13 @@ function bindBoardPointerEvents() {
     const finishPointer = (e) => {
         if (!LassoState.isDragging || e.pointerId !== LassoState.pointerId) return;
         LassoState.isDragging = false;
+        LassoState.pointerId = null;
         LassoState.pointerLocal = null;
+        try {
+            if (stage.hasPointerCapture && stage.hasPointerCapture(e.pointerId)) {
+                stage.releasePointerCapture(e.pointerId);
+            }
+        } catch (_) {}
 
         if (LassoState.dragMoved && LassoState.activePath.length >= 2) {
             evaluatePath(LassoState.activePath);
@@ -2221,6 +2233,13 @@ function bindBoardPointerEvents() {
 
     stage.addEventListener('pointerup', finishPointer);
     stage.addEventListener('pointercancel', finishPointer);
+    stage.addEventListener('lostpointercapture', finishPointer);
+    stage.addEventListener('touchmove', (e) => {
+        if (LassoState.isDragging) e.preventDefault();
+    }, { passive: false });
+    stage.addEventListener('contextmenu', (e) => {
+        if (State.isActive && State.grid.length) e.preventDefault();
+    });
 }
 
 function getCell(r, c) { return document.querySelector(`.grid-cell[data-r="${r}"][data-c="${c}"]`); }

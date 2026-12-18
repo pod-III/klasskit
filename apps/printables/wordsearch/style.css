@@ -126,6 +126,9 @@ body {
     border-radius: 22px;
     box-shadow: var(--shadow-hard-md);
     touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
     cursor: crosshair;
 }
 
@@ -138,12 +141,17 @@ body {
 #board-inner {
     position: relative;
     display: block;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
 }
 
 #word-grid {
     display: grid;
     position: relative;
     z-index: 1;
+    touch-action: none;
 }
 
 #lasso-svg {
@@ -171,6 +179,8 @@ body {
     justify-content: center;
     transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
     user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
     border-radius: 10px;
     cursor: crosshair;
     touch-action: none;

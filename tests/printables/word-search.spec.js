@@ -164,4 +164,81 @@ test.describe('Word Search Clue Image Support', () => {
     hostErrors.assertClean(expect);
     studentErrors.assertClean(expect);
   });
+
+  test('touch screen lasso drag, multi-touch rejection, and tap-to-select', async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: true, viewport: { width: 1024, height: 768 } });
+    await setupTestEnv(context);
+    const page = await context.newPage();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = trackErrors(page);
+
+    await page.goto('/apps/printables/wordsearch/index.html', { waitUntil: 'domcontentloaded' });
+    await page.fill('#ws-quick-input', 'DOLPHIN, GIRAFFE, PENGUIN, ZEBRA');
+    await page.click('[data-quick-mode="snake"]');
+    await page.click('#view-switch [data-view="game"]');
+    await expect(page.locator('#grid-letters .grid-letter').first()).toBeVisible();
+
+    const touchAction = await page.locator('#board-stage').evaluate((el) => getComputedStyle(el).touchAction);
+    expect(touchAction).toBe('none');
+    const userSelect = await page.locator('#board-stage').evaluate((el) => getComputedStyle(el).userSelect);
+    expect(userSelect).toBe('none');
+
+    const snake = await page.evaluate(() => (typeof State !== 'undefined' && State.placedWords ? State.placedWords[0] : null));
+    expect(snake).toBeTruthy();
+
+    const centers = [];
+    for (const c of snake.cells) {
+      const box = await page.locator(`.grid-cell[data-r="${c.r}"][data-c="${c.c}"]`).boundingBox();
+      centers.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    }
+    const strayBox = await page.locator('.grid-cell[data-r="0"][data-c="0"]').boundingBox();
+    const strayPt = { x: strayBox.x + strayBox.width / 2, y: strayBox.y + strayBox.height / 2 };
+
+    // Touch drag across snake cells while a second finger/palm taps another cell
+    await page.locator('#board-stage').evaluate((el, { pts, stray }) => {
+      const send = (type, id, pt, isPrimary = true) => {
+        el.dispatchEvent(new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: id,
+          pointerType: 'touch',
+          isPrimary,
+          button: 0,
+          clientX: pt.x,
+          clientY: pt.y
+        }));
+      };
+      send('pointerdown', 1, pts[0], true);
+      for (let i = 1; i < pts.length; i++) {
+        if (i === 1) send('pointerdown', 99, stray, false);
+        send('pointermove', 1, pts[i], true);
+      }
+      send('pointerup', 1, pts[pts.length - 1], true);
+    }, { pts: centers, stray: strayPt });
+
+    await expect(page.locator('#found-count')).toHaveText('1');
+    await expect(page.locator(`#tag-${snake.word}`)).toHaveClass(/found/);
+
+    // Switch to Classic mode and verify real touch tap-start / tap-end
+    await page.click('#btn-qc-custom');
+    await page.click('[data-ws-tab="sheet"]');
+    await page.click('#mode-classic-btn');
+    await page.click('#view-switch [data-view="game"]');
+    await expect(page.locator('#grid-letters .grid-letter').first()).toBeVisible();
+
+    const classic = await page.evaluate(() => (typeof State !== 'undefined' && State.placedWords ? State.placedWords[0] : null));
+    expect(classic).toBeTruthy();
+    const b1 = await page.locator(`.grid-cell[data-r="${classic.cells[0].r}"][data-c="${classic.cells[0].c}"]`).boundingBox();
+    const lastCell = classic.cells[classic.cells.length - 1];
+    const b2 = await page.locator(`.grid-cell[data-r="${lastCell.r}"][data-c="${lastCell.c}"]`).boundingBox();
+
+    await page.touchscreen.tap(b1.x + b1.width / 2, b1.y + b1.height / 2);
+    await page.touchscreen.tap(b2.x + b2.width / 2, b2.y + b2.height / 2);
+
+    await expect(page.locator('#found-count')).toHaveText('1');
+    await expect(page.locator(`#tag-${classic.word}`)).toHaveClass(/found/);
+
+    errors.assertClean(expect);
+    await context.close();
+  });
 });
