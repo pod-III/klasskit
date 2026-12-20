@@ -1,0 +1,550 @@
+/* ============================================
+   SCOREBOARD — Soft Brutalism & 10-Theme Styles
+   Uses KlassKit semantic CSS tokens from css/base.css
+   ============================================ */
+
+body {
+    font-family: 'Nunito', sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    background-image:
+        linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+    background-size: var(--grid-size, 32px) var(--grid-size, 32px);
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Touch friendliness on rapid scoring taps */
+button,
+[role="button"] {
+    touch-action: manipulation;
+}
+
+/* Typography helpers */
+.score-display {
+    font-family: 'Fredoka', sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+.mono-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Semantic accent mapping per card */
+.score-card[data-color="blue"] {
+    --team-bg: var(--color-blue);
+    --team-on: var(--on-blue);
+    --team-ink: var(--blue-ink);
+    --team-rgb: var(--color-blue-rgb);
+}
+.score-card[data-color="pink"] {
+    --team-bg: var(--color-pink);
+    --team-on: var(--on-pink);
+    --team-ink: var(--pink-ink);
+    --team-rgb: var(--color-pink-rgb);
+}
+.score-card[data-color="green"] {
+    --team-bg: var(--color-green);
+    --team-on: var(--on-green);
+    --team-ink: var(--green-ink);
+    --team-rgb: var(--color-green-rgb);
+}
+.score-card[data-color="orange"] {
+    --team-bg: var(--color-orange);
+    --team-on: var(--on-orange);
+    --team-ink: var(--orange-ink);
+    --team-rgb: var(--color-orange-rgb);
+}
+
+/* Score Card (Soft Brutalism) */
+.score-card {
+    position: relative;
+    background: var(--bg-surface);
+    border: 2.5px solid var(--border-ink);
+    border-radius: 1.5rem;
+    box-shadow: 4px 4px 0 var(--shadow-ink);
+    transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
+                box-shadow 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
+                border-color 0.2s ease;
+    overflow: hidden;
+    contain: layout style;
+}
+
+.score-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    background: var(--team-bg, var(--color-blue));
+    border-bottom: 2px solid var(--border-ink);
+}
+
+.score-card:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--shadow-ink);
+}
+
+.score-card.is-leader {
+    box-shadow: 6px 6px 0 var(--team-bg, var(--color-green)), 6px 6px 0 2px var(--border-ink);
+    border-color: var(--border-ink);
+}
+
+.score-card.is-goal {
+    background: linear-gradient(
+        180deg,
+        rgb(var(--team-rgb, var(--color-blue-rgb)) / 0.1) 0%,
+        var(--bg-surface) 45%
+    );
+}
+
+/* Team card entrance */
+.card-enter {
+    animation: sb-card-in 0.26s cubic-bezier(0.175, 0.885, 0.32, 1.2) both;
+}
+
+@keyframes sb-card-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Score bump feedback */
+.score-bump-up {
+    animation: sb-bump-up 0.24s cubic-bezier(0.175, 0.885, 0.32, 1.35);
+}
+
+.score-bump-down {
+    animation: sb-bump-down 0.2s ease-out;
+}
+
+@keyframes sb-bump-up {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.22); }
+    100% { transform: scale(1); }
+}
+
+@keyframes sb-bump-down {
+    0% { transform: scale(1); }
+    45% { transform: scale(0.88); }
+    100% { transform: scale(1); }
+}
+
+/* Floating delta indicator (+5 / -5) */
+.score-delta {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    border: 2px solid var(--border-ink);
+    pointer-events: none;
+    animation: sb-delta-float 0.72s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    z-index: 10;
+}
+
+.score-delta.is-pos {
+    background: var(--team-bg, var(--color-green));
+    color: var(--team-on, var(--on-green));
+}
+
+.score-delta.is-neg {
+    background: var(--bg-tertiary);
+    color: var(--ink-primary);
+}
+
+@keyframes sb-delta-float {
+    0% { opacity: 0; transform: translateY(8px) scale(0.85); }
+    20% { opacity: 1; transform: translateY(0) scale(1.05); }
+    100% { opacity: 0; transform: translateY(-28px) scale(0.95); }
+}
+
+/* Leader & Goal badges */
+.leader-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 9999px;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border: 2px solid var(--border-ink);
+    background: var(--color-green);
+    color: var(--on-green);
+    box-shadow: 2px 2px 0 var(--shadow-ink);
+    animation: sb-badge-pop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.goal-badge {
+    background: var(--color-pink);
+    color: var(--on-pink);
+}
+
+@keyframes sb-badge-pop {
+    from { transform: scale(0.7); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+/* Editable team name */
+.team-name-input {
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 0.75rem;
+    color: var(--ink-primary);
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.team-name-input:hover {
+    background: var(--bg-tertiary);
+    border-color: var(--border-secondary);
+}
+
+.team-name-input:focus {
+    outline: none;
+    background: var(--bg-canvas);
+    border-color: var(--team-bg, var(--color-blue));
+    box-shadow: 2px 2px 0 var(--team-bg, var(--color-blue));
+}
+
+/* Editable score number tile */
+.score-tile {
+    background: rgb(var(--team-rgb, var(--color-blue-rgb)) / 0.1);
+    border: 2px solid rgb(var(--team-rgb, var(--color-blue-rgb)) / 0.28);
+    border-radius: 1.15rem;
+    color: var(--team-ink, var(--ink-primary));
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.score-tile:hover {
+    border-color: var(--team-bg, var(--color-blue));
+    transform: translateY(-1px);
+}
+
+.score-tile:focus-visible {
+    outline: 3px solid var(--team-bg, var(--color-blue));
+    outline-offset: 2px;
+}
+
+/* Icon picker */
+.icon-picker-btn {
+    border: 2px solid transparent;
+    border-radius: 0.9rem;
+    transition: transform 0.14s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.icon-picker-btn:hover {
+    transform: scale(1.12) rotate(-4deg);
+    background: var(--bg-tertiary);
+    border-color: var(--border-secondary);
+}
+
+.icon-picker-btn:active {
+    transform: scale(0.95);
+}
+
+/* Color dots */
+.color-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    border: 2px solid var(--border-ink);
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.color-dot[data-swatch="blue"] { background-color: var(--color-blue); }
+.color-dot[data-swatch="pink"] { background-color: var(--color-pink); }
+.color-dot[data-swatch="green"] { background-color: var(--color-green); }
+.color-dot[data-swatch="orange"] { background-color: var(--color-orange); }
+
+.color-dot:hover {
+    transform: scale(1.22);
+}
+
+.color-dot.active {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--border-ink);
+}
+
+/* Score buttons */
+.sb-btn-plus {
+    background: var(--team-bg, var(--color-blue));
+    color: var(--team-on, var(--on-blue));
+    border: 2.5px solid var(--border-ink);
+    box-shadow: 3px 3px 0 var(--shadow-ink);
+    border-radius: 0.95rem;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+
+.sb-btn-plus:hover {
+    transform: translate(-1px, -2px);
+    box-shadow: 4px 5px 0 var(--shadow-ink);
+    filter: brightness(1.04);
+}
+
+.sb-btn-plus:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--shadow-ink);
+}
+
+.sb-btn-minus {
+    background: var(--bg-tertiary);
+    color: var(--ink-primary);
+    border: 2.5px solid var(--border-ink);
+    box-shadow: 2px 2px 0 var(--shadow-ink);
+    border-radius: 0.95rem;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.sb-btn-minus:hover {
+    background: var(--bg-canvas);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--shadow-ink);
+}
+
+.sb-btn-minus:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 var(--shadow-ink);
+}
+
+.sb-btn-plus:focus-visible,
+.sb-btn-minus:focus-visible {
+    outline: 3px solid var(--team-bg, var(--color-blue));
+    outline-offset: 2px;
+}
+
+/* Segmented option pills */
+.sb-seg-btn {
+    border: 2px solid transparent;
+    border-radius: 0.6rem;
+    color: var(--ink-muted);
+    font-weight: 800;
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.sb-seg-btn:hover {
+    color: var(--ink-primary);
+    background: var(--bg-surface);
+}
+
+.sb-seg-btn.is-active {
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    border-color: var(--border-ink);
+    box-shadow: 2px 2px 0 var(--shadow-ink);
+}
+
+/* Stars */
+.kk-star {
+    width: 1.5rem;
+    height: 1.5rem;
+    transition: transform 0.15s ease;
+}
+
+.kk-star-filled {
+    color: var(--color-green);
+    fill: var(--color-green);
+    stroke: var(--border-ink);
+    stroke-width: 1.8;
+    filter: drop-shadow(1px 1px 0 var(--shadow-ink));
+}
+
+.kk-star-empty {
+    color: var(--bg-tertiary);
+    fill: var(--bg-tertiary);
+    stroke: var(--border-secondary);
+    stroke-width: 1.8;
+}
+
+/* Progress bar */
+.sb-bar-track {
+    background: var(--bg-tertiary);
+    border: 2.5px solid var(--border-ink);
+    border-radius: 0.9rem;
+    overflow: hidden;
+    box-shadow: inset 2px 2px 0 rgb(0 0 0 / 0.08);
+}
+
+.sb-bar-fill {
+    background: var(--team-bg, var(--color-blue));
+    color: var(--team-on, var(--on-blue));
+    transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    min-width: 0;
+}
+
+/* Toolbar & header icon buttons */
+.sb-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.75rem;
+    border: 2px solid var(--border-ink);
+    background: var(--bg-tertiary);
+    color: var(--ink-primary);
+    box-shadow: 2px 2px 0 var(--shadow-ink);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.sb-icon-btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--shadow-ink);
+    background: var(--bg-surface);
+}
+
+.sb-icon-btn:active:not(:disabled) {
+    transform: translate(1px, 1px);
+    box-shadow: 0 0 0 var(--shadow-ink);
+}
+
+.sb-icon-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.sb-icon-btn.is-muted {
+    background: var(--color-pink);
+    color: var(--on-pink);
+}
+
+/* Settings panel transition */
+#settingsPanel {
+    transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#settingsPanel.hidden {
+    display: none;
+}
+
+/* Remove button: visible on touch screens, hover-enhanced on desktop */
+.sb-remove-btn {
+    opacity: 0.72;
+    transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .sb-remove-btn {
+        opacity: 0;
+    }
+    .score-card:hover .sb-remove-btn,
+    .score-card:focus-within .sb-remove-btn {
+        opacity: 1;
+    }
+}
+
+/* Projector Focus Mode */
+body.is-focus-mode #appHeader,
+body.is-focus-mode #toolbarWrap {
+    display: none;
+}
+
+#focusExitBtn {
+    display: none;
+}
+
+body.is-focus-mode #focusExitBtn {
+    display: inline-flex;
+}
+
+body.is-focus-mode #mainStage {
+    padding-top: 1.25rem;
+}
+
+/* Custom thin scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--border-secondary);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: var(--border-ink);
+    background-clip: content-box;
+}
+
+/* Keycap badges */
+.sb-kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    padding: 0.1rem 0.4rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    border-radius: 0.4rem;
+    border: 1.5px solid var(--border-ink);
+    background: var(--bg-tertiary);
+    color: var(--ink-primary);
+    box-shadow: 0 2px 0 var(--shadow-ink);
+}
+
+/* Winner podium rows */
+.podium-row {
+    border: 2.5px solid var(--border-ink);
+    box-shadow: 3px 3px 0 var(--shadow-ink);
+    border-radius: 1rem;
+    background: var(--bg-canvas);
+}
+
+.podium-row.is-first {
+    background: rgb(var(--color-green-rgb) / 0.18);
+}
+
+/* Confetti canvas */
+#confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 120;
+}
+
+/* Compact adjustments for short projector viewports */
+@media (max-height: 780px) {
+    .score-card {
+        padding: 1rem;
+    }
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .card-enter,
+    .score-bump-up,
+    .score-bump-down,
+    .score-delta,
+    .leader-badge {
+        animation: none !important;
+    }
+    .score-card,
+    .sb-bar-fill,
+    .sb-btn-plus,
+    .sb-btn-minus {
+        transition: none !important;
+    }
+}
