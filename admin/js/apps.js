@@ -7,21 +7,6 @@ let appCharts = []
 let appChartData = null
 let lastLoadedAppDetail = null
 
-const APP_RECORD_TAB_MAP = {
-    lessonnotes: 'notes',
-    'lesson-note': 'notes',
-    schedule: 'schedule',
-    'admin-tracker': 'classes',
-    tasks: 'tasks',
-    'my-class': 'myclass',
-    spreadsheet: 'studio',
-    'card-maker': 'studio',
-    'puzzle-maker': 'studio',
-    'worksheet-maker': 'studio',
-    'lesson-parser': 'studio',
-    'dnd-hub': 'studio'
-}
-
 function getAllCatalogAndObservedApps() {
     const map = new Map()
 
@@ -160,6 +145,17 @@ function renderAppCharts() {
     if (!appChartData) return
 
     const colors = getAdminChartColors()
+    const tooltipBase = {
+        backgroundColor: colors.tooltipBg,
+        borderColor: colors.tooltipBorder,
+        borderWidth: 2,
+        titleFont: { family: 'Fredoka', size: 13, weight: '700' },
+        bodyFont: { family: 'Nunito', size: 12, weight: '700' },
+        titleColor: colors.tooltipTitle,
+        bodyColor: colors.tooltipBody,
+        padding: 10,
+        cornerRadius: 12
+    }
     const { activity, sources } = appChartData
 
     const activityCanvas = document.getElementById('app-activity-chart')
@@ -179,7 +175,7 @@ function renderAppCharts() {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { labels: { color: colors.tickColor } } },
+                plugins: { legend: { labels: { color: colors.tickColor } }, tooltip: tooltipBase },
                 scales: {
                     x: { stacked: true, ticks: { color: colors.tickColor }, grid: { display: false } },
                     y: { stacked: true, beginAtZero: true, ticks: { color: colors.tickColor, precision: 0 }, grid: { color: colors.gridColor } }
@@ -206,7 +202,7 @@ function renderAppCharts() {
                 indexAxis: 'y',
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
+                plugins: { legend: { display: false }, tooltip: tooltipBase },
                 scales: {
                     x: { beginAtZero: true, ticks: { color: colors.tickColor, precision: 0 }, grid: { color: colors.gridColor } },
                     y: { ticks: { color: colors.yLabelColor }, grid: { display: false } }
@@ -218,21 +214,7 @@ function renderAppCharts() {
 
 function jumpToAppLogs(appId) {
     if (!appId) return
-    const toolFilter = document.getElementById('toolFilter')
-    if (toolFilter) {
-        const canonical = resolveCanonicalToolId(appId)
-        const opts = Array.from(toolFilter.options)
-        const match = opts.find(o => o.value === appId) || opts.find(o => o.value && resolveCanonicalToolId(o.value) === canonical)
-        if (match) {
-            toolFilter.value = match.value
-        } else {
-            const opt = document.createElement('option')
-            opt.value = canonical
-            opt.textContent = `${getToolMeta(canonical).name} (${canonical})`
-            toolFilter.appendChild(opt)
-            toolFilter.value = canonical
-        }
-    }
+    resolveToolFilterOption(appId)
     if (typeof resetPagination === 'function') resetPagination()
     if (typeof setView === 'function') setView('logs')
 }
@@ -248,22 +230,27 @@ function exportLoadedAppJson() {
         exported_at: new Date().toISOString(),
         ...lastLoadedAppDetail
     }
-    let url
-    let link
-    try {
-        url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }))
-        link = document.createElement('a')
-        link.href = url
-        link.download = `klasskit-app-${lastLoadedAppDetail.app.id}-${new Date().toISOString().slice(0, 10)}.json`
-        document.body.appendChild(link)
-        link.click()
-    } catch (err) {
-        console.error('[Admin] Failed to export app JSON:', err)
-        showToast('Failed to export app JSON', 'error')
-    } finally {
-        if (link) link.remove()
-        if (url) setTimeout(() => URL.revokeObjectURL(url), 1000)
-    }
+    exportJsonFile(
+        `klasskit-app-${lastLoadedAppDetail.app.id}-${new Date().toISOString().slice(0, 10)}.json`,
+        payload,
+        'Failed to export app JSON'
+    )
+}
+
+function exportAppUsersCsv() {
+    const users = lastLoadedAppDetail?.top_users || []
+    const appId = lastLoadedAppDetail?.app?.id || 'app'
+    exportCsvRows(
+        `klasskit-app-${appId}-users-${new Date().toISOString().slice(0, 10)}.csv`,
+        ['Display Name', 'User ID', 'Sampled Events', 'Sampled Records', 'Last Seen'],
+        users.map(u => [
+            u.display_name || '',
+            u.user_id || '',
+            u.events || 0,
+            u.records || 0,
+            u.latestMs ? new Date(u.latestMs).toISOString() : ''
+        ])
+    )
 }
 
 async function viewApp(appId) {
@@ -313,25 +300,17 @@ async function viewApp(appId) {
     })()
 
     const excludedIds = getValidExcludedUserIds()
-    const recordTab = APP_RECORD_TAB_MAP[canonicalId] || 'progress'
+    const recordTab = TOOL_TAB_MAP[canonicalId] || 'progress'
 
     // Fetch recent audit events & saved records for this app in parallel
-    const auditParams = {
+    const auditPromise = callAuditEventsRpc({
         p_excluded_ids: excludedIds,
         p_search: '',
         p_tool_filter: canonicalId,
+        p_source_filter: 'all',
         p_limit: 100,
         p_offset: 0
-    }
-    const auditPromise = adminRpcCapabilities.auditSourceFilter
-        ? callAdminRpc('admin_list_audit_events', { ...auditParams, p_source_filter: 'all' }, { silent: true }).then(res => {
-            if (res.error?.code === 'PGRST202') {
-                adminRpcCapabilities.auditSourceFilter = false
-                return callAdminRpc('admin_list_audit_events', auditParams, { silent: true })
-            }
-            return res
-        })
-        : callAdminRpc('admin_list_audit_events', auditParams, { silent: true })
+    }, { silent: true })
 
     const recordsPromise = callAdminRpc('admin_list_records', {
         p_tab: recordTab,
@@ -450,6 +429,10 @@ async function viewApp(appId) {
                         class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">
                         <i data-lucide="download" class="w-3.5 h-3.5 text-green-ink"></i> Export JSON
                     </button>
+                    <button type="button" onclick="exportAppUsersCsv()"
+                        class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">
+                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-blue-ink"></i> Users CSV
+                    </button>
                     ${launchHref ? `
                     <a href="${escapeHtml(launchHref)}" target="_blank" rel="noopener noreferrer"
                         class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">
@@ -490,23 +473,23 @@ async function viewApp(appId) {
 
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                 <div class="neo bg-card p-3 text-center border-2 border-line-muted">
-                    <div class="text-xl font-heading text-blue mb-0.5">${appInfo.savesAllTime.toLocaleString()}</div>
+                    <div class="text-xl font-heading text-blue-ink tabular-nums mb-0.5">${appInfo.savesAllTime.toLocaleString()}</div>
                     <div class="text-[9px] uppercase font-bold text-ink-muted">All-Time Saves</div>
                 </div>
                 <div class="neo bg-card p-3 text-center border-2 border-line-muted">
-                    <div class="text-xl font-heading text-orange mb-0.5">${appInfo.saves7d.toLocaleString()}</div>
+                    <div class="text-xl font-heading text-orange-ink tabular-nums mb-0.5">${appInfo.saves7d.toLocaleString()}</div>
                     <div class="text-[9px] uppercase font-bold text-ink-muted">7D Saves</div>
                 </div>
                 <div class="neo bg-card p-3 text-center border-2 border-line-muted">
-                    <div class="text-xl font-heading text-green mb-0.5">${appInfo.usersAllTime.toLocaleString()}</div>
+                    <div class="text-xl font-heading text-green-ink tabular-nums mb-0.5">${appInfo.usersAllTime.toLocaleString()}</div>
                     <div class="text-[9px] uppercase font-bold text-ink-muted">Unique Teachers (${appInfo.users7d} 7D)</div>
                 </div>
                 <div class="neo bg-card p-3 text-center border-2 border-line-muted">
-                    <div class="text-xl font-heading text-ink mb-0.5">${recordsTotal.toLocaleString()}</div>
+                    <div class="text-xl font-heading text-ink tabular-nums mb-0.5">${recordsTotal.toLocaleString()}</div>
                     <div class="text-[9px] uppercase font-bold text-ink-muted">Saved Records (${escapeHtml(recordTab)})</div>
                 </div>
                 <div class="neo bg-card p-3 text-center border-2 border-line-muted">
-                    <div class="text-xl font-heading text-pink mb-0.5">${auditTotal.toLocaleString()}</div>
+                    <div class="text-xl font-heading text-pink-ink tabular-nums mb-0.5">${auditTotal.toLocaleString()}</div>
                     <div class="text-[9px] uppercase font-bold text-ink-muted">Audit Events</div>
                 </div>
             </div>
@@ -565,7 +548,7 @@ async function viewApp(appId) {
                     <div class="space-y-1.5 max-h-72 overflow-y-auto scrollbar pr-1">
                         ${auditItems.length ? auditItems.slice(0, 15).map(ev => {
                             const srcKey = String(ev.source || 'saves').toLowerCase()
-                            const srcStyle = (typeof AUDIT_SOURCE_STYLES !== 'undefined' && AUDIT_SOURCE_STYLES[srcKey]) || { label: srcKey.replace(/_/g, ' '), cls: 'bg-blue/10 text-blue border-blue/30' }
+                            const srcStyle = (typeof AUDIT_SOURCE_STYLES !== 'undefined' && AUDIT_SOURCE_STYLES[srcKey]) || { label: srcKey.replace(/_/g, ' '), cls: 'bg-blue/10 text-blue-ink border-blue/30' }
                             const name = ev.display_name || String(ev.user_id || '').slice(0, 8)
                             const ms = parseTimestampMs(ev.event_ts)
                             return `

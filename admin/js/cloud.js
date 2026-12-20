@@ -1,14 +1,5 @@
 // KlassKit Admin — Cloud Storage (Server-Paginated + SQL Reconciliation)
 
-const DEFAULT_STORAGE_QUOTA = 2621440 // 2.5 MB standard tier default
-const PRO_STORAGE_QUOTA = 26214400 // 25 MB pro/admin tier default
-function getDefaultStorageQuota(role) {
-    return (role === 'pro' || role === 'admin') ? PRO_STORAGE_QUOTA : DEFAULT_STORAGE_QUOTA
-}
-function formatQuotaMb(bytes) {
-    const mb = bytes / (1024 * 1024)
-    return Number.isInteger(mb) ? String(mb) : mb.toFixed(1)
-}
 let cloudSearchTimeout = null
 
 function debouncedCloudSearch() {
@@ -80,7 +71,7 @@ async function renderCloudTable() {
 
         if (seq !== reqSeq.cloud) return
         if (error || !data) {
-            body.innerHTML = '<tr><td colspan="4" class="px-8 py-12 text-center text-pink font-bold">Failed to load cloud storage breakdown</td></tr>'
+            body.innerHTML = renderErrorRow(4, 'Failed to load cloud storage breakdown', 'renderCloudTable()', 'px-8 py-12')
             return
         }
 
@@ -106,20 +97,26 @@ async function renderCloudTable() {
         })
         lastLoadedCloudItems = filteredProfiles
 
+        const pageFilterNote = cloudQuotaFilter !== 'all'
+            ? `${filteredProfiles.length} of ${pagedProfiles.length} on this page match filter`
+            : ''
         if (typeof updatePaginationBar === 'function') {
-            updatePaginationBar('cloud', total, pagination.cloud, PAGE_SIZE)
+            updatePaginationBar('cloud', total, pagination.cloud, PAGE_SIZE, pageFilterNote)
         } else {
             pagination.lastFilteredCounts.cloud = total
             const cloudPageInfo = document.getElementById('cloud-page-info')
             if (cloudPageInfo) {
-                cloudPageInfo.textContent = total > 0
+                const base = total > 0
                     ? `Page ${pagination.cloud} of ${cloudPages} (${total} users)`
                     : 'Page 1 of 1 (0 users)'
+                cloudPageInfo.textContent = pageFilterNote ? `${pageFilterNote} · ${base}` : base
             }
         }
 
         if (!filteredProfiles.length) {
-            body.innerHTML = '<tr><td colspan="4" class="px-8 py-12 text-center text-ink-muted font-bold">No cloud storage nodes match your filter</td></tr>'
+            body.innerHTML = `<tr><td colspan="4" class="px-8 py-12 text-center text-ink-muted font-bold">
+                ${cloudQuotaFilter !== 'all' ? 'No users on this page match the quota filter. Try Next or switch back to All.' : 'No cloud storage users match your filter'}
+            </td></tr>`
         } else {
             body.innerHTML = filteredProfiles.map(p => {
                 const used = Number(p.storage_usage) || 0
@@ -138,7 +135,7 @@ async function renderCloudTable() {
                                 <div class="w-10 h-10 rounded-xl bg-surface-muted border-3 border-line flex items-center justify-center font-heading text-ink-muted group-hover/node:border-blue group-hover/node:text-blue-ink transition-colors text-xs flex-shrink-0">${escapeHtml(initial)}</div>
                                 <div>
                                     <div class="font-bold text-ink text-sm tracking-tight group-hover/node:text-blue-ink transition-colors">${escapeHtml(name)}</div>
-                                    <div class="text-[9px] text-ink-muted font-mono">NODE_ID: ${escapeHtml(p.id.slice(0, 8))} · ${escapeHtml((p.role || 'user').toUpperCase())}</div>
+                                    <div class="text-[9px] text-ink-muted font-mono">ID: ${escapeHtml(p.id.slice(0, 8))} · ${escapeHtml((p.role || 'user').toUpperCase())}</div>
                                 </div>
                             </button>
                         </td>
@@ -190,9 +187,8 @@ async function renderCloudTable() {
 
         if (globalStorageBar) {
             globalStorageBar.style.width = `${globalPercent}%`
-            const colorClass = globalPercent > 90 ? 'bg-pink' : (globalPercent > 70 ? 'bg-orange' : 'bg-blue')
-            const shadowClass = globalPercent > 90 ? 'shadow-[0_0_20px_rgba(255,71,133,0.3)]' : (globalPercent > 70 ? 'shadow-[0_0_20px_rgba(255,126,51,0.3)]' : 'shadow-[0_0_20px_rgba(30,167,253,0.3)]')
-            globalStorageBar.className = `h-full rounded-full transition-all duration-1000 ${colorClass} ${shadowClass}`
+            const colorClass = globalPercent > 90 ? 'bg-pink storage-bar-pink' : (globalPercent > 70 ? 'bg-orange storage-bar-orange' : 'bg-blue storage-bar-blue')
+            globalStorageBar.className = `h-full rounded-full transition-all duration-1000 ${colorClass}`
         }
 
         const globalActiveUsers = document.getElementById('globalActiveUsers')
@@ -247,7 +243,7 @@ function updateSortIcons(targetView = null) {
         const el = document.getElementById(`sort-${view}-${conf.col}`)
         if (el) {
             const icon = conf.dir === 'asc' ? 'chevron-up' : 'chevron-down'
-            el.innerHTML = `<i data-lucide="${icon}" class="w-3 h-3 text-blue"></i>`
+            el.innerHTML = `<i data-lucide="${icon}" class="w-3 h-3 text-blue-ink"></i>`
             lucide.createIcons({ root: el })
         }
     })
@@ -359,19 +355,8 @@ document.addEventListener('keydown', e => {
         return
     }
 
-    const viewKeys = {
-        '1': 'dashboard',
-        '2': 'users',
-        '3': 'profile',
-        '4': 'data-details',
-        '5': 'cloud',
-        '6': 'logs',
-        '7': 'announcements',
-        '8': 'settings',
-        '9': 'app'
-    }
-    if (viewKeys[e.key] && typeof setView === 'function') {
-        setView(viewKeys[e.key])
+    if (VIEW_KEYS_MAP[e.key] && typeof setView === 'function') {
+        setView(VIEW_KEYS_MAP[e.key])
     }
 })
 

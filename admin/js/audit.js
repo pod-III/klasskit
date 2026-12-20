@@ -1,21 +1,21 @@
 // KlassKit Admin — Audit Logs & Announcements (RPC / Bounded Queries)
 
 const AUDIT_SOURCE_STYLES = {
-    session:  { label: 'Session',   cls: 'bg-pink/10 text-pink border-pink/30' },
-    tab_open: { label: 'Tab Open',  cls: 'bg-orange/10 text-orange border-orange/30' },
-    progress: { label: 'Progress',  cls: 'bg-blue/10 text-blue border-blue/30' },
-    tool_set: { label: 'Saved Set', cls: 'bg-blue/10 text-blue border-blue/30' },
-    note:     { label: 'Note',      cls: 'bg-green/10 text-green border-green/30' },
-    notes:    { label: 'Note',      cls: 'bg-green/10 text-green border-green/30' },
-    studio:   { label: 'Studio',    cls: 'bg-green/10 text-green border-green/30' }
+    session:  { label: 'Session',   cls: 'bg-pink/10 text-pink-ink border-pink/30' },
+    tab_open: { label: 'Tab Open',  cls: 'bg-orange/10 text-orange-ink border-orange/30' },
+    progress: { label: 'Progress',  cls: 'bg-blue/10 text-blue-ink border-blue/30' },
+    tool_set: { label: 'Saved Set', cls: 'bg-blue/10 text-blue-ink border-blue/30' },
+    note:     { label: 'Note',      cls: 'bg-green/10 text-green-ink border-green/30' },
+    notes:    { label: 'Note',      cls: 'bg-green/10 text-green-ink border-green/30' },
+    studio:   { label: 'Studio',    cls: 'bg-green/10 text-green-ink border-green/30' }
 }
 
 const ANNOUNCEMENT_TYPE_STYLES = {
-    info:    { icon: 'info',           rowHover: 'hover:border-blue',   box: 'bg-blue/10 border-blue/20',     text: 'text-blue',   badge: 'bg-blue/10 text-blue border-blue/20' },
-    update:  { icon: 'zap',            rowHover: 'hover:border-green',  box: 'bg-green/10 border-green/20',   text: 'text-green',  badge: 'bg-green/10 text-green border-green/20' },
-    feature: { icon: 'sparkles',       rowHover: 'hover:border-green',  box: 'bg-green/10 border-green/20',   text: 'text-green',  badge: 'bg-green/10 text-green border-green/20' },
-    alert:   { icon: 'alert-triangle', rowHover: 'hover:border-pink',   box: 'bg-pink/10 border-pink/20',     text: 'text-pink',   badge: 'bg-pink/10 text-pink border-pink/20' },
-    warning: { icon: 'alert-triangle', rowHover: 'hover:border-orange', box: 'bg-orange/10 border-orange/20', text: 'text-orange', badge: 'bg-orange/10 text-orange border-orange/20' }
+    info:    { icon: 'info',           rowHover: 'hover:border-blue',   box: 'bg-blue/10 border-blue/20',     text: 'text-blue-ink',   badge: 'bg-blue/10 text-blue-ink border-blue/20' },
+    update:  { icon: 'zap',            rowHover: 'hover:border-green',  box: 'bg-green/10 border-green/20',   text: 'text-green-ink',  badge: 'bg-green/10 text-green-ink border-green/20' },
+    feature: { icon: 'sparkles',       rowHover: 'hover:border-green',  box: 'bg-green/10 border-green/20',   text: 'text-green-ink',  badge: 'bg-green/10 text-green-ink border-green/20' },
+    alert:   { icon: 'alert-triangle', rowHover: 'hover:border-pink',   box: 'bg-pink/10 border-pink/20',     text: 'text-pink-ink',   badge: 'bg-pink/10 text-pink-ink border-pink/20' },
+    warning: { icon: 'alert-triangle', rowHover: 'hover:border-orange', box: 'bg-orange/10 border-orange/20', text: 'text-orange-ink', badge: 'bg-orange/10 text-orange-ink border-orange/20' }
 }
 
 function setAuditSourceFilter(source) {
@@ -48,35 +48,18 @@ async function renderLogsTable() {
         const page = pagination.logs || 1
         const offset = (page - 1) * LOGS_PAGE_SIZE
 
-        const baseParams = {
+        const { data, error } = await callAuditEventsRpc({
             p_excluded_ids: excludedIds,
             p_search: search,
             p_tool_filter: tool,
+            p_source_filter: auditSourceFilter || 'all',
             p_limit: LOGS_PAGE_SIZE,
             p_offset: offset
-        }
-        let data = null
-        let error = null
-
-        if (adminRpcCapabilities.auditSourceFilter) {
-            ;({ data, error } = await callAdminRpc('admin_list_audit_events', {
-                ...baseParams,
-                p_source_filter: auditSourceFilter || 'all'
-            }, { silent: true }))
-
-            if (error?.code === 'PGRST202') {
-                adminRpcCapabilities.auditSourceFilter = false
-                ;({ data, error } = await callAdminRpc('admin_list_audit_events', baseParams))
-            } else if (error) {
-                console.error('[AdminRPC] admin_list_audit_events failed:', error)
-            }
-        } else {
-            ;({ data, error } = await callAdminRpc('admin_list_audit_events', baseParams))
-        }
+        })
 
         if (seq !== reqSeq.logs) return
         if (error || !data) {
-            body.innerHTML = '<tr><td colspan="4" class="px-6 py-12 text-center text-pink font-bold">Failed to load audit events</td></tr>'
+            body.innerHTML = renderErrorRow(4, 'Failed to load audit events', 'renderLogsTable()', 'px-6 py-12')
             return
         }
 
@@ -119,13 +102,13 @@ async function renderLogsTable() {
             const initial = name[0]?.toUpperCase() || '?'
             const meta = getToolMeta(entry.canonical_tool || entry.tool_key)
             const srcKey = String(entry.source || 'saves').toLowerCase()
-            const srcStyle = AUDIT_SOURCE_STYLES[srcKey] || { label: srcKey.replace(/_/g, ' '), cls: 'bg-blue/10 text-blue border-blue/30' }
+            const srcStyle = AUDIT_SOURCE_STYLES[srcKey] || { label: srcKey.replace(/_/g, ' '), cls: 'bg-blue/10 text-blue-ink border-blue/30' }
 
             return `<tr class="group transition-all hover:bg-surface-muted/60 border-l-4 border-transparent hover:border-blue">
                 <td class="px-6 py-4" title="${escapeHtml(tsDate.toLocaleString())}">
-                    <div class="flex flex-col">
-                        <span class="text-ink font-mono text-xs font-bold">${time}</span>
-                        <span class="text-[9px] text-ink-muted font-mono">${rel} · ${date}</span>
+                    <div class="flex flex-col tabular-nums">
+                        <span class="text-ink font-mono text-xs font-bold">${escapeHtml(time)}</span>
+                        <span class="text-[9px] text-ink-muted font-mono">${escapeHtml(rel)} · ${escapeHtml(date)}</span>
                     </div>
                 </td>
                 <td class="px-6 py-4">
@@ -133,15 +116,15 @@ async function renderLogsTable() {
                     <div class="w-8 h-8 rounded-lg bg-surface-muted border-2 border-line-muted flex items-center justify-center text-[10px] font-black text-ink-muted group-hover:border-blue group-hover:text-blue-ink transition-colors">${escapeHtml(initial)}</div>
                     <div class="flex flex-col">
                         <span class="text-ink font-bold text-xs tracking-tight group-hover:text-blue-ink transition-colors">${escapeHtml(name)}</span>
-                        <span class="text-[9px] text-ink-muted font-mono">UID: ${escapeHtml(String(entry.user_id || '').slice(0, 8))}</span>
+                        <span class="text-[9px] text-ink-muted font-mono">ID: ${escapeHtml(String(entry.user_id || '').slice(0, 8))}</span>
                     </div>
                   </button>
                 </td>
                 <td class="px-6 py-4">
                   <div class="flex flex-col gap-1">
                     <div class="flex items-center gap-2 flex-wrap">
-                      <div class="w-2 h-2 rounded-full shrink-0" style="background:${meta.color}"></div>
-                      <span class="text-ink font-black text-[10px] uppercase tracking-widest">${escapeHtml(entry.action_type || 'Save_Log_Entry')}</span>
+                      <div class="w-2 h-2 rounded-full shrink-0" style="background:${escapeHtml(meta.color)}"></div>
+                      <span class="text-ink font-black text-[10px] uppercase tracking-widest">${escapeHtml(String(entry.action_type || 'Saved record').replace(/_/g, ' '))}</span>
                       <span class="chip !text-[9px] !py-0 !px-2 ${srcStyle.cls}">${escapeHtml(srcStyle.label)}</span>
                     </div>
                     ${entry.label ? `<span class="text-[10px] text-ink-muted font-mono pl-4 truncate max-w-[280px]">${escapeHtml(String(entry.label))}</span>` : ''}
@@ -150,7 +133,7 @@ async function renderLogsTable() {
                 <td class="px-6 py-4">
                   <div class="flex flex-col gap-0.5 items-start">
                     <button type="button" onclick="jumpToToolData('${escapeJsAttr(meta.id)}')" title="Inspect ${escapeHtml(meta.name)} records"
-                        class="chip bg-surface-muted border-line-muted hover:border-blue w-fit cursor-pointer transition-colors" style="color:${meta.color}">${escapeHtml(meta.name)}</button>
+                        class="chip bg-surface-muted border-line-muted hover:border-blue w-fit cursor-pointer transition-colors" style="color:${escapeHtml(meta.color)}">${escapeHtml(meta.name)}</button>
                     <span class="text-[9px] font-mono text-ink-muted">${escapeHtml(entry.tool_key)}</span>
                   </div>
                 </td>
@@ -191,6 +174,7 @@ async function loadAnnouncements() {
     if (seq !== reqSeq.announcements) return
     if (error) {
         console.warn('[Admin] Failed to load announcements:', error.message)
+        showToast('Failed to load announcements', 'error')
         return
     }
     allAnnouncements = data || []

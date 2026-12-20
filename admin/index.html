@@ -28,6 +28,7 @@
     <script defer src="https://unpkg.com/lucide@1.16.0"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
     <script defer src="../components/input-modal.js"></script>
+    <script defer src="../components/theme-picker.js"></script>
 </head>
 
 <body class="text-ink overflow-hidden h-screen flex">
@@ -108,28 +109,28 @@
             </button>
             <button type="button" onclick="setView('app')" id="nav-app" class="sidebar-link w-full text-ink-muted">
                 <i data-lucide="blocks" class="w-4 h-4 flex-shrink-0"></i> Apps
-                <span class="hidden xl:inline text-[10px] font-mono opacity-40 ml-auto">9</span>
+                <span class="hidden xl:inline text-[10px] font-mono opacity-40 ml-auto">4</span>
             </button>
             <button type="button" onclick="setView('data-details')" id="nav-data-details" class="sidebar-link w-full text-ink-muted">
                 <i data-lucide="database" class="w-4 h-4 flex-shrink-0"></i> Data Details
-                <span class="hidden xl:inline text-[10px] font-mono opacity-40 ml-auto">4</span>
+                <span class="hidden xl:inline text-[10px] font-mono opacity-40 ml-auto">5</span>
             </button>
             <button type="button" onclick="setView('cloud')" id="nav-cloud" class="sidebar-link w-full text-ink-muted">
                 <i data-lucide="hard-drive" class="w-4 h-4 flex-shrink-0"></i> Cloud Usage
-                <span class="hidden xl:inline text-[10px] font-mono opacity-40 ml-auto">5</span>
+                <span class="hidden xl:inline text-[10px] font-mono opacity-40 ml-auto">6</span>
             </button>
             <button type="button" onclick="setView('logs')" id="nav-logs" class="sidebar-link w-full text-ink-muted">
                 <i data-lucide="scroll-text" class="w-4 h-4 flex-shrink-0"></i> System Logs
-                <span class="hidden xl:inline text-[10px] font-mono opacity-40 ml-auto">6</span>
+                <span class="hidden xl:inline text-[10px] font-mono opacity-40 ml-auto">7</span>
             </button>
             <button type="button" onclick="setView('announcements')" id="nav-announcements"
                 class="sidebar-link w-full text-ink-muted">
                 <i data-lucide="megaphone" class="w-4 h-4 flex-shrink-0"></i> Announcements
-                <span class="hidden xl:inline text-[10px] font-mono opacity-40 ml-auto">7</span>
+                <span class="hidden xl:inline text-[10px] font-mono opacity-40 ml-auto">8</span>
             </button>
             <button type="button" onclick="setView('settings')" id="nav-settings" class="sidebar-link w-full text-ink-muted">
                 <i data-lucide="settings" class="w-4 h-4 flex-shrink-0"></i> Settings
-                <span class="hidden xl:inline text-[10px] font-mono opacity-40 ml-auto">8</span>
+                <span class="hidden xl:inline text-[10px] font-mono opacity-40 ml-auto">9</span>
             </button>
         </nav>
 
@@ -192,6 +193,7 @@
                     <option value="30">Auto: 30s</option>
                     <option value="60">Auto: 60s</option>
                 </select>
+                <div data-kk-theme-picker data-align="right" data-close-on-select="true"></div>
                 <button type="button" id="theme-toggle" onclick="toggleAdminTheme()" title="Toggle Light/Dark theme" aria-label="Toggle theme"
                     class="neo-btn px-2.5 py-1.5 bg-card text-ink rounded-xl text-sm flex items-center gap-1.5">
                     <span class="hidden dark:inline-flex items-center"><i data-lucide="sun" class="w-4 h-4 text-orange-ink"></i></span>
@@ -250,7 +252,7 @@
                             </div>
                             <div class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mb-1">Total Unique Teachers</div>
                             <div class="flex items-baseline gap-3 mb-3">
-                                <div class="font-heading text-5xl text-ink" id="statUsers">—</div>
+                                <div class="font-heading text-5xl text-ink tabular-nums" id="statUsers">—</div>
                                 <div class="text-xs font-bold text-green-ink font-mono" id="statStickiness" title="Stickiness (DAU / MAU)">—</div>
                             </div>
                             <!-- Active Cohort Pills (DAU / WAU / MAU) -->
@@ -292,7 +294,7 @@
                             </div>
                             <div class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mb-1">Total Saved Interactions</div>
                             <div class="flex items-baseline gap-3 mb-3">
-                                <div class="font-heading text-5xl text-ink" id="statRows">—</div>
+                                <div class="font-heading text-5xl text-ink tabular-nums" id="statRows">—</div>
                                 <div class="text-xs font-bold text-pink-ink font-mono" id="statAvgPerTeacher">— / teacher</div>
                             </div>
                             <div class="grid grid-cols-2 gap-1.5 mb-4">
@@ -333,7 +335,7 @@
                             </div>
                             <div class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mb-1">Global Storage Used</div>
                             <div class="flex items-baseline gap-2 mb-3">
-                                <div class="font-heading text-3xl text-ink" id="statStorage">—</div>
+                                <div class="font-heading text-3xl text-ink tabular-nums" id="statStorage">—</div>
                                 <div class="text-xs font-bold text-ink-muted font-mono" id="statStorageQuotaInfo">/ — MB</div>
                             </div>
                             <div class="w-full h-2 bg-surface-muted border border-line-muted rounded-full overflow-hidden p-[1px] mb-3">
@@ -732,40 +734,40 @@
             <div id="view-data-details" class="hidden animate-pop-in">
                 <!-- Tabs -->
                 <div class="flex flex-wrap gap-2 mb-6">
-                    <button type="button" onclick="setDataTab('progress')" id="datatab-progress"
+                    <button type="button" onclick="setDataTab('progress')" id="datatab-progress" role="tab" aria-selected="true"
                         class="neo-btn px-4 py-2 bg-blue text-on-blue rounded-xl text-sm font-bold">
                         <i data-lucide="bar-chart-2" class="w-4 h-4"></i> Progress
-                        <span id="datatab-count-progress" class="px-1.5 py-0.5 rounded-md bg-black/15 dark:bg-black/30 text-[10px] font-mono">0</span>
+                        <span id="datatab-count-progress" class="px-1.5 py-0.5 rounded-md bg-ink/15 text-[10px] font-mono tabular-nums">0</span>
                     </button>
-                    <button type="button" onclick="setDataTab('notes')" id="datatab-notes"
+                    <button type="button" onclick="setDataTab('notes')" id="datatab-notes" role="tab" aria-selected="false"
                         class="neo-btn px-4 py-2 bg-surface-muted text-ink rounded-xl text-sm">
                         <i data-lucide="book-open" class="w-4 h-4"></i> Notes
-                        <span id="datatab-count-notes" class="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-black/30 text-[10px] font-mono">0</span>
+                        <span id="datatab-count-notes" class="px-1.5 py-0.5 rounded-md bg-ink/10 text-[10px] font-mono tabular-nums">0</span>
                     </button>
-                    <button type="button" onclick="setDataTab('schedule')" id="datatab-schedule"
+                    <button type="button" onclick="setDataTab('schedule')" id="datatab-schedule" role="tab" aria-selected="false"
                         class="neo-btn px-4 py-2 bg-surface-muted text-ink rounded-xl text-sm">
                         <i data-lucide="calendar" class="w-4 h-4"></i> Schedules
-                        <span id="datatab-count-schedule" class="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-black/30 text-[10px] font-mono">0</span>
+                        <span id="datatab-count-schedule" class="px-1.5 py-0.5 rounded-md bg-ink/10 text-[10px] font-mono tabular-nums">0</span>
                     </button>
-                    <button type="button" onclick="setDataTab('classes')" id="datatab-classes"
+                    <button type="button" onclick="setDataTab('classes')" id="datatab-classes" role="tab" aria-selected="false"
                         class="neo-btn px-4 py-2 bg-surface-muted text-ink rounded-xl text-sm">
                         <i data-lucide="clipboard-check" class="w-4 h-4"></i> Tracker
-                        <span id="datatab-count-classes" class="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-black/30 text-[10px] font-mono">0</span>
+                        <span id="datatab-count-classes" class="px-1.5 py-0.5 rounded-md bg-ink/10 text-[10px] font-mono tabular-nums">0</span>
                     </button>
-                    <button type="button" onclick="setDataTab('tasks')" id="datatab-tasks"
+                    <button type="button" onclick="setDataTab('tasks')" id="datatab-tasks" role="tab" aria-selected="false"
                         class="neo-btn px-4 py-2 bg-surface-muted text-ink rounded-xl text-sm">
                         <i data-lucide="check-square" class="w-4 h-4"></i> Tasks
-                        <span id="datatab-count-tasks" class="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-black/30 text-[10px] font-mono">0</span>
+                        <span id="datatab-count-tasks" class="px-1.5 py-0.5 rounded-md bg-ink/10 text-[10px] font-mono tabular-nums">0</span>
                     </button>
-                    <button type="button" onclick="setDataTab('myclass')" id="datatab-myclass"
+                    <button type="button" onclick="setDataTab('myclass')" id="datatab-myclass" role="tab" aria-selected="false"
                         class="neo-btn px-4 py-2 bg-surface-muted text-ink rounded-xl text-sm">
                         <i data-lucide="users" class="w-4 h-4"></i> My Class
-                        <span id="datatab-count-myclass" class="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-black/30 text-[10px] font-mono">0</span>
+                        <span id="datatab-count-myclass" class="px-1.5 py-0.5 rounded-md bg-ink/10 text-[10px] font-mono tabular-nums">0</span>
                     </button>
-                    <button type="button" onclick="setDataTab('studio')" id="datatab-studio"
+                    <button type="button" onclick="setDataTab('studio')" id="datatab-studio" role="tab" aria-selected="false"
                         class="neo-btn px-4 py-2 bg-surface-muted text-ink rounded-xl text-sm">
                         <i data-lucide="layers" class="w-4 h-4"></i> Studio & Makers
-                        <span id="datatab-count-studio" class="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-black/30 text-[10px] font-mono">0</span>
+                        <span id="datatab-count-studio" class="px-1.5 py-0.5 rounded-md bg-ink/10 text-[10px] font-mono tabular-nums">0</span>
                     </button>
                 </div>
 
@@ -946,15 +948,15 @@
                 <div id="dataview-classes" class="hidden">
                     <!-- Tracker Tabs -->
                     <div class="flex gap-2 mb-4">
-                        <button type="button" onclick="setClassTab('admin')" id="classtab-admin"
+                        <button type="button" onclick="setClassTab('admin')" id="classtab-admin" role="tab" aria-selected="true"
                             class="neo-btn px-4 py-2 bg-orange text-on-orange rounded-xl text-sm font-bold">
                             <i data-lucide="layout-list" class="w-4 h-4"></i> Admin Tasks
-                            <span id="classtab-count-admin" class="px-1.5 py-0.5 rounded-md bg-black/15 dark:bg-black/30 text-[10px] font-mono">0</span>
+                            <span id="classtab-count-admin" class="px-1.5 py-0.5 rounded-md bg-ink/15 text-[10px] font-mono tabular-nums">0</span>
                         </button>
-                        <button type="button" onclick="setClassTab('units')" id="classtab-units"
+                        <button type="button" onclick="setClassTab('units')" id="classtab-units" role="tab" aria-selected="false"
                             class="neo-btn px-4 py-2 bg-surface-muted text-ink rounded-xl text-sm">
                             <i data-lucide="book" class="w-4 h-4"></i> Unit Planning
-                            <span id="classtab-count-units" class="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-black/30 text-[10px] font-mono">0</span>
+                            <span id="classtab-count-units" class="px-1.5 py-0.5 rounded-md bg-ink/10 text-[10px] font-mono tabular-nums">0</span>
                         </button>
                     </div>
 
@@ -1063,7 +1065,7 @@
                     <div class="neo bg-card rounded-[20px] overflow-hidden">
                         <div class="p-5 border-b-[3px] border-line-muted flex items-center justify-between flex-wrap gap-3">
                             <div class="flex items-center gap-3 flex-wrap">
-                                <h2 class="font-heading text-lg text-ink">User Tasks (myspace_tasks)</h2>
+                                <h2 class="font-heading text-lg text-ink">User Tasks</h2>
                                 <div id="tasksCount" class="chip bg-blue/10 text-blue border-blue/40">0 tasks</div>
                             </div>
                             <div class="flex items-center gap-1.5" role="group" aria-label="Filter tasks by status">
@@ -1118,7 +1120,7 @@
                 <div id="dataview-myclass" class="hidden">
                     <div class="neo bg-card rounded-[20px] overflow-hidden">
                         <div class="p-5 border-b-[3px] border-line-muted flex items-center justify-between flex-wrap gap-3">
-                            <h2 class="font-heading text-lg text-ink">Student Management (myspace_my_class)</h2>
+                            <h2 class="font-heading text-lg text-ink">Student Management</h2>
                             <div id="myclassCount" class="chip bg-orange/10 text-orange border-orange/40">0 classes
                             </div>
                         </div>
@@ -1234,9 +1236,8 @@
                         <div class="lg:col-span-2 neo bg-card p-8 flex flex-col justify-between">
                             <div class="flex items-center justify-between gap-4 mb-8 flex-wrap">
                                 <div>
-                                    <h2 class="font-heading text-2xl text-ink">Global Cloud Infrastructure</h2>
-                                    <p class="text-ink-muted text-sm mt-1">Real-time storage orchestration across all
-                                        active nodes</p>
+                                    <h2 class="font-heading text-2xl text-ink">Global Cloud Storage</h2>
+                                    <p class="text-ink-muted text-sm mt-1">Storage usage and quotas across all user accounts</p>
                                 </div>
                                 <button type="button" onclick="syncAllStorage()" id="syncAllBtn" class="neo-btn px-4 py-2 bg-blue text-on-blue rounded-xl text-sm">
                                     <i data-lucide="refresh-cw" class="w-4 h-4"></i> Synchronize All
@@ -1247,8 +1248,8 @@
                                 <div class="flex items-end justify-between">
                                     <div class="flex flex-col">
                                         <span
-                                            class="text-[10px] font-black text-blue uppercase tracking-[0.2em] mb-1">Total
-                                            Payload Delivery</span>
+                                            class="text-[10px] font-black text-blue-ink uppercase tracking-[0.2em] mb-1">Total
+                                            Storage Used</span>
                                         <span id="globalStorageUsed"
                                             class="font-heading text-4xl text-ink tracking-tight">0.0 MB / 0 MB</span>
                                     </div>
@@ -1258,7 +1259,7 @@
                                 <div
                                     class="relative h-6 bg-surface-muted border-4 border-line-muted rounded-full overflow-hidden p-1">
                                     <div id="globalStorageBar"
-                                        class="h-full bg-blue rounded-full transition-all duration-1000 shadow-[0_0_20px_rgba(30,167,253,0.3)]"
+                                        class="h-full bg-blue storage-bar-blue rounded-full transition-all duration-1000"
                                         style="width: 0%"></div>
                                 </div>
 
@@ -1324,17 +1325,17 @@
                             </div>
                         </div>
                         <div class="overflow-x-auto">
-                            <table class="w-full text-sm">
+                            <table class="w-full text-sm admin-table-sticky">
                                 <thead>
                                     <tr class="border-b-2 border-line-muted bg-surface-muted/70">
                                         <th onclick="toggleSort('cloud', 'user')"
-                                            class="text-left px-8 py-5 text-[10px] font-black text-ink-muted uppercase tracking-[0.2em] cursor-pointer hover:text-blue transition-colors">
-                                            <div class="flex items-center gap-2">Entity <span
+                                            class="text-left px-8 py-5 text-[10px] font-black text-ink-muted uppercase tracking-[0.2em] cursor-pointer hover:text-blue-ink transition-colors">
+                                            <div class="flex items-center gap-2">User <span
                                                     id="sort-cloud-user"></span></div>
                                         </th>
                                         <th onclick="toggleSort('cloud', 'usage')"
-                                            class="text-left px-8 py-5 text-[10px] font-black text-ink-muted uppercase tracking-[0.2em] cursor-pointer hover:text-blue transition-colors">
-                                            <div class="flex items-center gap-2">Data Weight <span
+                                            class="text-left px-8 py-5 text-[10px] font-black text-ink-muted uppercase tracking-[0.2em] cursor-pointer hover:text-blue-ink transition-colors">
+                                            <div class="flex items-center gap-2">Storage Used <span
                                                     id="sort-cloud-usage"></span></div>
                                         </th>
                                         <th onclick="toggleSort('cloud', 'percent')"
@@ -1353,12 +1354,12 @@
                         <!-- Pagination -->
                         <div class="p-6 border-t-[3px] border-line-muted flex items-center justify-between bg-surface-muted/40">
                             <div class="text-[10px] text-ink-muted font-black uppercase tracking-widest"
-                                id="cloud-page-info">NODE_PAGINATION_ACTIVE</div>
+                                id="cloud-page-info">Loading pagination…</div>
                             <div class="flex gap-3">
                                 <button type="button" id="cloud-prev-btn" onclick="changePage('cloud', -1)"
                                     class="neo-btn py-2 px-4 text-xs bg-surface-muted text-ink rounded-xl">Previous</button>
                                 <button type="button" id="cloud-next-btn" onclick="changePage('cloud', 1)"
-                                    class="neo-btn py-2 px-4 text-xs bg-surface-muted text-ink rounded-xl">Next Node</button>
+                                    class="neo-btn py-2 px-4 text-xs bg-surface-muted text-ink rounded-xl">Next</button>
                             </div>
                         </div>
                     </div>
@@ -1394,13 +1395,13 @@
                         </div>
                     </div>
                     <div class="flex-1 overflow-auto scrollbar bg-canvas/70 p-2 md:p-3">
-                        <table class="w-full text-sm border-separate border-spacing-y-2">
+                        <table class="w-full text-sm border-separate border-spacing-y-2 admin-table-sticky">
                             <thead>
                                 <tr class="text-[10px] font-black text-ink-muted uppercase tracking-[0.2em]">
                                     <th class="px-6 py-2 text-left">Timestamp</th>
-                                    <th class="px-6 py-2 text-left">Origin</th>
-                                    <th class="px-6 py-2 text-left">Action_Event</th>
-                                    <th class="px-6 py-2 text-left">Module_ID</th>
+                                    <th class="px-6 py-2 text-left">User</th>
+                                    <th class="px-6 py-2 text-left">Event &amp; Details</th>
+                                    <th class="px-6 py-2 text-left">App / Tool</th>
                                 </tr>
                             </thead>
                             <tbody id="logsTableBody">
@@ -1459,8 +1460,7 @@
                                 </div>
                                 <div>
                                     <label for="annContent"
-                                        class="block text-[10px] font-black text-ink-muted uppercase tracking-widest mb-2">Message
-                                        Payload</label>
+                                        class="block text-[10px] font-black text-ink-muted uppercase tracking-widest mb-2">Message</label>
                                     <textarea id="annContent" required placeholder="Describe the changes..." oninput="updateAnnouncementPreview()"
                                         class="w-full p-3.5 text-sm h-28 bg-surface-muted/70 border-2 border-line-muted rounded-xl text-ink placeholder-ink-muted outline-none focus:border-blue transition-colors"></textarea>
                                 </div>
@@ -1678,7 +1678,7 @@
                             <div class="pt-4 border-t border-line-muted flex flex-wrap items-center gap-3 text-xs text-ink-muted">
                                 <span class="font-heading text-ink">Shortcuts:</span>
                                 <span class="px-2 py-0.5 rounded-lg bg-surface-muted border border-line-muted font-mono text-[11px]">/ Search</span>
-                                <span class="px-2 py-0.5 rounded-lg bg-surface-muted border border-line-muted font-mono text-[11px]">1–8 Switch Views</span>
+                                <span class="px-2 py-0.5 rounded-lg bg-surface-muted border border-line-muted font-mono text-[11px]">1–9 Switch Views</span>
                                 <span class="px-2 py-0.5 rounded-lg bg-surface-muted border border-line-muted font-mono text-[11px]">R Refresh Data</span>
                                 <span class="px-2 py-0.5 rounded-lg bg-surface-muted border border-line-muted font-mono text-[11px]">Esc Close Modals</span>
                             </div>
@@ -1706,7 +1706,7 @@
                         class="hidden neo-btn px-3 py-1.5 bg-surface-muted text-blue-ink rounded-xl text-xs">
                         <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
                     </button>
-                    <button type="button" onclick="closeViewModal()"
+                    <button type="button" onclick="closeViewModal()" aria-label="Close modal"
                         class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-sm">✕ Close</button>
                 </div>
             </div>
@@ -1725,7 +1725,7 @@
                 Delete</h3>
             <p class="text-ink-muted text-sm text-center mb-6" id="deleteModalMsg"></p>
             <div class="flex gap-3">
-                <button type="button" onclick="closeDeleteModal()"
+                <button type="button" data-modal-cancel onclick="closeDeleteModal()"
                     class="neo-btn flex-1 justify-center px-4 py-2.5 bg-surface-muted text-ink rounded-xl">Cancel</button>
                 <button type="button" onclick="executeDelete()"
                     class="neo-btn flex-1 justify-center px-4 py-2.5 bg-pink text-on-pink rounded-xl">Delete</button>
@@ -1736,6 +1736,9 @@
     <script src="js/core.js" defer></script>
     <script src="js/stats.js" defer></script>
     <script src="js/users.js" defer></script>
+    <script src="js/data-details.js" defer></script>
+    <script src="js/profile.js" defer></script>
+    <script src="js/modals.js" defer></script>
     <script src="js/audit.js" defer></script>
     <script src="js/settings.js" defer></script>
     <script src="js/apps.js" defer></script>

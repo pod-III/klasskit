@@ -70,9 +70,145 @@ let pagination = {
 }
 const PAGE_SIZE = 25
 const LOGS_PAGE_SIZE = 50
+const DEFAULT_STORAGE_QUOTA = 2621440 // 2.5 MB standard tier default
+const PRO_STORAGE_QUOTA = 26214400 // 25 MB pro/admin tier default
+const ADMIN_VIEWS = [
+    { id: 'dashboard', title: 'Dashboard', key: '1' },
+    { id: 'users', title: 'User Management', key: '2' },
+    { id: 'profile', title: 'User Profile', key: '3' },
+    { id: 'app', title: 'App Inspector', key: '4' },
+    { id: 'data-details', title: 'Data Details', key: '5' },
+    { id: 'cloud', title: 'Cloud Storage', key: '6' },
+    { id: 'logs', title: 'Audit Logs', key: '7' },
+    { id: 'announcements', title: 'Announcements', key: '8' },
+    { id: 'settings', title: 'Settings', key: '9' }
+]
+const VALID_ADMIN_VIEWS = new Set(ADMIN_VIEWS.map(v => v.id))
+const VIEW_KEYS_MAP = Object.fromEntries(ADMIN_VIEWS.map(v => [v.key, v.id]))
+const TOOL_TAB_MAP = {
+    lessonnotes: 'notes',
+    'lesson-note': 'notes',
+    schedule: 'schedule',
+    'admin-tracker': 'classes',
+    tasks: 'tasks',
+    'my-class': 'myclass',
+    spreadsheet: 'studio',
+    'card-maker': 'studio',
+    'puzzle-maker': 'studio',
+    'worksheet-maker': 'studio',
+    'lesson-parser': 'studio',
+    'dnd-hub': 'studio'
+}
+const HTML_ESCAPE_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+const HTML_ESCAPE_RE = /[&<>"']/g
+
 let settingsTimeout = null
 let searchTimeout = null
 let _missingRpcWarned = false
+let _refreshIconEls = null
+
+function escapeHtml(value) {
+    if (value == null) return ''
+    return String(value).replace(HTML_ESCAPE_RE, ch => HTML_ESCAPE_MAP[ch])
+}
+
+function escapeJsAttr(val) {
+    const jsEscaped = String(val == null ? '' : val)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/\r/g, '\\r')
+        .replace(/\n/g, '\\n')
+    return escapeHtml(jsEscaped)
+}
+
+function getDefaultStorageQuota(role) {
+    return (role === 'pro' || role === 'admin') ? PRO_STORAGE_QUOTA : DEFAULT_STORAGE_QUOTA
+}
+
+function formatQuotaMb(bytes) {
+    const mb = bytes / (1024 * 1024)
+    return Number.isInteger(mb) ? String(mb) : mb.toFixed(1)
+}
+
+function readStoredAdminSettings() {
+    try {
+        const saved = localStorage.getItem('kk_admin_settings')
+        return saved ? JSON.parse(saved) : {}
+    } catch (e) {
+        console.error('[Admin] Failed to parse saved settings:', e)
+        return {}
+    }
+}
+
+function updateStoredAdminSettings(patch = {}) {
+    const prev = readStoredAdminSettings()
+    const next = {
+        defaultChartDays: chartDaysWindow || prev.defaultChartDays || 14,
+        autoRefreshSeconds: autoRefreshSeconds ?? prev.autoRefreshSeconds ?? 0,
+        excluded_ids: prev.excluded_ids || '',
+        ...patch
+    }
+    localStorage.setItem('kk_admin_settings', JSON.stringify(next))
+    return next
+}
+
+function downloadBlobFile(filename, content, mimeType = 'application/octet-stream') {
+    let url
+    let link
+    try {
+        url = URL.createObjectURL(new Blob([content], { type: mimeType }))
+        link = document.createElement('a')
+        link.href = url
+        link.download = filename
+        document.body.appendChild(link)
+        link.click()
+        return true
+    } finally {
+        if (link) link.remove()
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
+}
+
+function exportJsonFile(filename, payload, errorMsg = 'Failed to export JSON') {
+    try {
+        downloadBlobFile(filename, JSON.stringify(payload, null, 2), 'application/json')
+        return true
+    } catch (error) {
+        console.error('[Admin] JSON export failed:', error)
+        showToast(errorMsg, 'error')
+        return false
+    }
+}
+
+function renderErrorRow(colspan, message, retryExpr = '', cellClass = 'px-5 py-12') {
+    const retryBtn = retryExpr
+        ? `<button type="button" onclick="${escapeHtml(retryExpr)}" class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">Retry</button>`
+        : ''
+    return `<tr><td colspan="${colspan}" class="${cellClass} text-center">
+        <div class="space-y-3">
+            <div class="text-pink-ink font-bold text-sm">${escapeHtml(message)}</div>
+            ${retryBtn}
+        </div>
+    </td></tr>`
+}
+
+function resolveToolFilterOption(toolId) {
+    const toolFilter = document.getElementById('toolFilter')
+    if (!toolFilter || !toolId) return resolveCanonicalToolId(toolId)
+    const canonical = resolveCanonicalToolId(toolId)
+    const opts = Array.from(toolFilter.options)
+    const match = opts.find(o => o.value === toolId) || opts.find(o => o.value && resolveCanonicalToolId(o.value) === canonical)
+    if (match) {
+        toolFilter.value = match.value
+    } else {
+        const opt = document.createElement('option')
+        opt.value = canonical
+        opt.textContent = `${getToolMeta(canonical).name} (${canonical})`
+        toolFilter.appendChild(opt)
+        toolFilter.value = canonical
+    }
+    return canonical
+}
 
 const adminRpcCapabilities = {
     dashboardTz: true,
@@ -325,7 +461,11 @@ function getThemeRgbString(rgbVarName, fallback = '30 167 253') {
 
 function rgbTripletToColor(triplet, alpha = null) {
     const parts = String(triplet || '').trim().split(/\s+/).filter(Boolean)
-    if (parts.length < 3) return alpha == null ? 'rgb(30, 167, 253)' : `rgba(30, 167, 253, ${alpha})`
+    if (parts.length < 3) {
+        const fallback = getThemeCssVar('--color-blue-rgb', '38 70 143').replace(/,/g, ' ').trim().split(/\s+/)
+        const [fr = '38', fg = '70', fb = '143'] = fallback
+        return alpha == null ? `rgb(${fr}, ${fg}, ${fb})` : `rgba(${fr}, ${fg}, ${fb}, ${alpha})`
+    }
     const [r, g, b] = parts
     return alpha == null ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
@@ -415,6 +555,13 @@ function setAutoRefresh(seconds) {
     syncAutoRefreshUI()
 }
 
+window.addEventListener('beforeunload', () => {
+    if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer)
+        autoRefreshTimer = null
+    }
+})
+
 function syncAutoRefreshUI() {
     ;[0, 30, 60].forEach(sec => {
         const settingBtn = document.getElementById(`setting-autorefresh-${sec}`)
@@ -451,8 +598,7 @@ function getInitialRouteFromHash() {
         const aid = decodeURIComponent(raw.slice('app/'.length))
         return { view: 'app', profileId: null, appId: aid || null }
     }
-    const validViews = new Set(['dashboard', 'users', 'profile', 'app', 'data-details', 'logs', 'announcements', 'cloud', 'settings'])
-    return { view: validViews.has(raw) ? raw : 'dashboard', profileId: null, appId: null }
+    return { view: VALID_ADMIN_VIEWS.has(raw) ? raw : 'dashboard', profileId: null, appId: null }
 }
 
 // ── INIT ──
@@ -517,6 +663,26 @@ async function callAdminRpc(fnName, params = {}, { silent = false } = {}) {
     return { data, error: null }
 }
 
+async function callAuditEventsRpc(baseParams, { silent = false } = {}) {
+    if (adminRpcCapabilities.auditSourceFilter) {
+        const res = await callAdminRpc('admin_list_audit_events', {
+            ...baseParams,
+            p_source_filter: baseParams.p_source_filter || 'all'
+        }, { silent: true })
+        if (res.error?.code === 'PGRST202') {
+            adminRpcCapabilities.auditSourceFilter = false
+            const { p_source_filter: _ignored, ...legacyParams } = baseParams
+            return callAdminRpc('admin_list_audit_events', legacyParams, { silent })
+        }
+        if (res.error && !silent) {
+            console.error('[AdminRPC] admin_list_audit_events failed:', res.error)
+        }
+        return res
+    }
+    const { p_source_filter: _ignored, ...legacyParams } = baseParams
+    return callAdminRpc('admin_list_audit_events', legacyParams, { silent })
+}
+
 function loadGamesCatalog() {
     if (catalogLoaded) return Promise.resolve()
     if (_catalogLoadPromise) return _catalogLoadPromise
@@ -547,6 +713,9 @@ function loadGamesCatalog() {
             window.toolTitleMap = toolTitleMap
             window.toolIconMap = toolIconMap
             catalogLoaded = true
+            if (dashboardSummary && typeof updateStats === 'function' && currentView === 'dashboard') {
+                updateStats({ force: true })
+            }
         } catch (e) {
             console.warn('[Admin] Failed to load games.json:', e)
             _catalogLoadPromise = null
@@ -639,22 +808,11 @@ function exportDashboardSummary() {
         context: dashboardSummaryContext,
         summary: dashboardSummary
     }
-    let url
-    let link
-    try {
-        url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }))
-        link = document.createElement('a')
-        link.href = url
-        link.download = `klasskit-dashboard-${exportedAt.toISOString().slice(0, 10)}.json`
-        document.body.appendChild(link)
-        link.click()
-    } catch (error) {
-        console.error('[Admin] Failed to export dashboard:', error)
-        showToast('Failed to export dashboard data', 'error')
-    } finally {
-        if (link) link.remove()
-        if (url) setTimeout(() => URL.revokeObjectURL(url), 1000)
-    }
+    exportJsonFile(
+        `klasskit-dashboard-${exportedAt.toISOString().slice(0, 10)}.json`,
+        payload,
+        'Failed to export dashboard data'
+    )
 }
 
 async function refreshCurrentView() {
@@ -682,7 +840,8 @@ async function refreshCurrentView() {
 
 // ── FETCH ──
 async function fetchData({ silent = false } = {}) {
-    document.querySelectorAll('.refreshIcon').forEach(i => i.classList.add('animate-spin'))
+    if (!_refreshIconEls) _refreshIconEls = document.querySelectorAll('.refreshIcon')
+    _refreshIconEls.forEach(i => i.classList.add('animate-spin'))
     try {
         loadGamesCatalog()
         const ok = await loadDashboardSummary()
@@ -692,7 +851,7 @@ async function fetchData({ silent = false } = {}) {
         if (lastRefreshed) lastRefreshed.textContent = 'Updated ' + new Date().toLocaleTimeString()
         if (ok && !silent) showToast('Data refreshed')
     } finally {
-        document.querySelectorAll('.refreshIcon').forEach(i => i.classList.remove('animate-spin'))
+        _refreshIconEls.forEach(i => i.classList.remove('animate-spin'))
     }
 }
 
@@ -709,60 +868,21 @@ function exportCsvRows(filename, headers, rows) {
         headers.map(escapeCell).join(','),
         ...rows.map(r => r.map(escapeCell).join(','))
     ]
-    let url
-    let link
     try {
-        url = URL.createObjectURL(new Blob([csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' }))
-        link = document.createElement('a')
-        link.href = url
-        link.download = filename
-        document.body.appendChild(link)
-        link.click()
+        downloadBlobFile(filename, csvLines.join('\r\n'), 'text/csv;charset=utf-8;')
         showToast(`Exported ${rows.length} rows to CSV`)
     } catch (err) {
         console.error('[Admin] Failed to export CSV:', err)
         showToast('Failed to export CSV', 'error')
-    } finally {
-        if (link) link.remove()
-        if (url) setTimeout(() => URL.revokeObjectURL(url), 1000)
     }
 }
 
 function jumpToToolData(toolId) {
     if (!toolId) return
-    const toolFilter = document.getElementById('toolFilter')
-    if (toolFilter) {
-        const canonical = resolveCanonicalToolId(toolId)
-        const opts = Array.from(toolFilter.options)
-        const match = opts.find(o => o.value === toolId) || opts.find(o => o.value && resolveCanonicalToolId(o.value) === canonical)
-        if (match) {
-            toolFilter.value = match.value
-        } else {
-            const opt = document.createElement('option')
-            opt.value = canonical
-            opt.textContent = `${getToolMeta(canonical).name} (${canonical})`
-            toolFilter.appendChild(opt)
-            toolFilter.value = canonical
-        }
-    }
-    const toolTabMap = {
-        lessonnotes: 'notes',
-        'lesson-note': 'notes',
-        schedule: 'schedule',
-        'admin-tracker': 'classes',
-        tasks: 'tasks',
-        'my-class': 'myclass',
-        spreadsheet: 'studio',
-        'card-maker': 'studio',
-        'puzzle-maker': 'studio',
-        'worksheet-maker': 'studio',
-        'lesson-parser': 'studio',
-        'dnd-hub': 'studio'
-    }
-    const canonicalId = resolveCanonicalToolId(toolId)
+    const canonicalId = resolveToolFilterOption(toolId)
     if (typeof resetPagination === 'function') resetPagination()
     if (typeof setDataTab === 'function') {
-        setDataTab(toolTabMap[canonicalId] || 'progress', { load: false })
+        setDataTab(TOOL_TAB_MAP[canonicalId] || 'progress', { load: false })
     }
     if (typeof setView === 'function') setView('data-details')
 }
@@ -804,21 +924,36 @@ function resolveCanonicalToolId(rawKey) {
 }
 
 // ── TOAST SYSTEM ──
+const TOAST_STYLES = {
+    success: { border: 'border-green text-green-ink', icon: 'check-circle' },
+    error:   { border: 'border-pink text-pink-ink',   icon: 'alert-circle' },
+    warning: { border: 'border-orange text-orange-ink', icon: 'alert-triangle' },
+    info:    { border: 'border-blue text-blue-ink',   icon: 'info' }
+}
+
 function showToast(msg, type = 'success') {
     const container = document.getElementById('toast-container')
     if (!container) return
+    const style = TOAST_STYLES[type] || TOAST_STYLES.success
     const toast = document.createElement('div')
-    toast.className = `neo p-4 min-w-[240px] flex items-center gap-3 animate-slide-in pointer-events-auto bg-card border-2 ${type === 'success' ? 'border-green text-green' : 'border-pink text-pink'}`
+    toast.setAttribute('role', 'status')
+    toast.className = `neo px-4 py-3 min-w-[240px] max-w-sm flex items-center gap-3 animate-slide-in pointer-events-auto cursor-pointer bg-card border-2 ${style.border}`
     toast.innerHTML = `
-        <i data-lucide="${type === 'success' ? 'check-circle' : 'alert-circle'}" class="w-5 h-5 shrink-0"></i>
+        <i data-lucide="${style.icon}" class="w-5 h-5 shrink-0"></i>
         <span class="text-sm font-bold text-ink">${escapeHtml(msg)}</span>
     `
+    let dismissed = false
+    const dismiss = () => {
+        if (dismissed) return
+        dismissed = true
+        toast.classList.remove('animate-slide-in')
+        toast.classList.add('animate-slide-out')
+        setTimeout(() => toast.remove(), 320)
+    }
+    toast.addEventListener('click', dismiss)
     container.appendChild(toast)
     lucide.createIcons({ root: toast })
-    setTimeout(() => {
-        toast.classList.add('animate-slide-out')
-        setTimeout(() => toast.remove(), 500)
-    }, 3000)
+    setTimeout(dismiss, 3200)
 }
 
 // ── SEARCH DEBOUNCE ──
@@ -833,16 +968,8 @@ function debouncedSearch() {
 
 // ── STATS HELPERS ──
 function getExcludedUserIds() {
-    const saved = localStorage.getItem('kk_admin_settings')
-    if (saved) {
-        try {
-            const settings = JSON.parse(saved)
-            return (settings.excluded_ids || '').split(',').map(id => id.trim()).filter(id => id)
-        } catch (e) {
-            console.error('[Admin] Failed to parse excluded IDs:', e)
-        }
-    }
-    return []
+    const settings = readStoredAdminSettings()
+    return (settings.excluded_ids || '').split(',').map(id => id.trim()).filter(Boolean)
 }
 
 function getToolMeta(toolKey) {

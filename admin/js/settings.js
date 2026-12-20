@@ -3,13 +3,7 @@
 let exclusionSearchTimeout = null
 
 function getStoredAdminSettings() {
-    try {
-        const saved = localStorage.getItem('kk_admin_settings')
-        return saved ? JSON.parse(saved) : {}
-    } catch (e) {
-        console.error('[Admin] Failed to parse saved settings:', e)
-        return {}
-    }
+    return readStoredAdminSettings()
 }
 
 function syncDefaultChartDaysUI(days) {
@@ -31,12 +25,10 @@ function setDefaultChartDays(days) {
 function setDefaultAutoRefresh(seconds) {
     const valid = [0, 30, 60].includes(Number(seconds)) ? Number(seconds) : 0
     if (typeof setAutoRefresh === 'function') setAutoRefresh(valid)
-    const prev = getStoredAdminSettings()
-    localStorage.setItem('kk_admin_settings', JSON.stringify({
-        ...prev,
-        defaultChartDays: chartDaysWindow || prev.defaultChartDays || 14,
+    updateStoredAdminSettings({
+        defaultChartDays: chartDaysWindow || readStoredAdminSettings().defaultChartDays || 14,
         autoRefreshSeconds: valid
-    }))
+    })
 }
 
 function selectAdminColorTheme(themeId) {
@@ -78,7 +70,7 @@ function renderSystemDiagnostics() {
     const catalogCount = Array.isArray(allGamesCatalog) ? allGamesCatalog.length : 0
     const tablesOk = `${healthyTablesCount}/${totalQueriedTables}`
     const tzMode = adminRpcCapabilities.dashboardTz ? 'Local TZ RPC' : 'Legacy RPC'
-    const auditMode = adminRpcCapabilities.auditSourceFilter ? 'Source Filter v2' : 'Legacy Audit'
+    const auditMode = adminRpcCapabilities.auditSourceFilter ? 'Filtered Audit' : 'Basic Audit'
 
     const cards = [
         { label: 'Database Sync', value: `${tablesOk} tables`, ok: healthyTablesCount > 0, accent: 'green-ink' },
@@ -105,14 +97,13 @@ function debouncedSaveSettings() {
 }
 
 async function saveSettings({ refreshExclusions = false } = {}) {
-    const prev = getStoredAdminSettings()
+    const prev = readStoredAdminSettings()
     const exclEl = document.getElementById('setting-excluded-ids')
-    const settings = {
+    updateStoredAdminSettings({
         defaultChartDays: chartDaysWindow || prev.defaultChartDays || 14,
         autoRefreshSeconds: autoRefreshSeconds ?? prev.autoRefreshSeconds ?? 0,
         excluded_ids: exclEl ? exclEl.value : (prev.excluded_ids || '')
-    }
-    localStorage.setItem('kk_admin_settings', JSON.stringify(settings))
+    })
     _lastRenderedSummaryRef = null
     await loadDashboardSummary()
     if (currentView !== 'settings' || refreshExclusions) {
@@ -164,7 +155,7 @@ async function renderExcludedUserPicker() {
 
     if (seq !== reqSeq.exclusions) return
     if (error || !data) {
-        list.innerHTML = '<div class="text-xs text-pink italic p-3 text-center">Failed to search users</div>'
+        list.innerHTML = '<div class="text-xs text-pink-ink font-bold italic p-3 text-center">Failed to search users</div>'
         return
     }
 
@@ -183,9 +174,9 @@ async function renderExcludedUserPicker() {
         chips.innerHTML = rawExcluded.map(id => {
             const p = selectedMap[id] || allProfiles[id]
             const name = p?.display_name || id.slice(0, 8)
-            return `<div class="inline-flex items-center gap-2 px-3 py-1 bg-pink/10 border border-pink/30 rounded-full text-xs text-pink font-bold animate-pop-in">
+            return `<div class="inline-flex items-center gap-2 px-3 py-1 bg-pink/10 border border-pink/30 rounded-full text-xs text-pink-ink font-bold animate-pop-in">
                 ${escapeHtml(name)}
-                <button onclick="removeExcludedUser('${escapeJsAttr(id)}')" class="hover:text-ink transition-colors" title="Remove"><i data-lucide="x" class="w-3 h-3"></i></button>
+                <button type="button" onclick="removeExcludedUser('${escapeJsAttr(id)}')" class="hover:text-ink transition-colors" title="Remove" aria-label="Remove excluded user"><i data-lucide="x" class="w-3 h-3"></i></button>
             </div>`
         }).join('')
         lucide.createIcons({ root: chips })
@@ -203,7 +194,7 @@ async function renderExcludedUserPicker() {
         const isExcluded = excludedSet.has(profile.id)
         return `<label class="exclusion-item flex items-center gap-3 p-2 hover:bg-surface-muted rounded-xl cursor-pointer transition-colors ${isExcluded ? 'bg-pink/5' : ''}">
             <input type="checkbox" value="${escapeHtml(profile.id)}" ${isExcluded ? 'checked' : ''} onchange="updateExcludedUsers()" class="w-4 h-4 rounded cursor-pointer exclusion-checkbox">
-            <div class="w-7 h-7 rounded-lg bg-blue/20 border-2 border-blue/30 flex items-center justify-center text-blue text-xs font-heading flex-shrink-0">${escapeHtml(initial)}</div>
+            <div class="w-7 h-7 rounded-lg bg-blue/20 border-2 border-blue/30 flex items-center justify-center text-blue-ink text-xs font-heading flex-shrink-0">${escapeHtml(initial)}</div>
             <span class="text-sm text-ink font-bold">${escapeHtml(name)}</span>
             <span class="text-[10px] text-ink-muted font-mono ml-auto">${escapeHtml(profile.id.slice(0, 8))}...</span>
         </label>`
@@ -238,13 +229,12 @@ async function toggleProfileExclusion(userId) {
     const next = exists ? current.filter(id => id !== userId) : [...current, userId]
     const textarea = document.getElementById('setting-excluded-ids')
     if (textarea) textarea.value = next.join(', ')
-    const prev = getStoredAdminSettings()
-    localStorage.setItem('kk_admin_settings', JSON.stringify({
-        ...prev,
+    const prev = readStoredAdminSettings()
+    updateStoredAdminSettings({
         defaultChartDays: chartDaysWindow || prev.defaultChartDays || 14,
         autoRefreshSeconds: autoRefreshSeconds ?? prev.autoRefreshSeconds ?? 0,
         excluded_ids: next.join(', ')
-    }))
+    })
     _lastRenderedSummaryRef = null
     showToast(exists ? 'User included in analytics' : 'User excluded from analytics')
     await loadDashboardSummary()
@@ -258,12 +248,6 @@ function filterExclusionList() {
     exclusionSearchTimeout = setTimeout(() => {
         renderExcludedUserPicker()
     }, 250)
-}
-
-function escapeHtml(text) {
-    const div = document.createElement('div')
-    div.textContent = text == null ? '' : String(text)
-    return div.innerHTML
 }
 
 // ── USER MANAGEMENT ──
@@ -318,31 +302,24 @@ function setView(view, { skipHash = false } = {}) {
         toggleSidebar()
     }
 
-    ['dashboard', 'users', 'profile', 'app', 'data-details', 'logs', 'announcements', 'cloud', 'settings'].forEach(v => {
+    ADMIN_VIEWS.forEach(entry => {
+        const v = entry.id
+        const active = v === view
         const viewEl = document.getElementById('view-' + v)
-        if (viewEl) viewEl.classList.toggle('hidden', v !== view)
+        if (viewEl) viewEl.classList.toggle('hidden', !active)
 
-        if (v === view) {
-            const titles = {
-                dashboard: 'Dashboard',
-                users: 'User Management',
-                profile: 'User Profile',
-                app: 'App Inspector',
-                'data-details': 'Data Details',
-                logs: 'Audit Logs',
-                announcements: 'Announcements',
-                cloud: 'Cloud Storage',
-                settings: 'Settings'
-            }
+        if (active) {
             const viewTitle = document.getElementById('view-title')
-            if (viewTitle) viewTitle.textContent = titles[v] || v
+            if (viewTitle) viewTitle.textContent = entry.title
         }
 
         const btn = document.getElementById('nav-' + v)
         if (btn) {
-            btn.classList.toggle('active', v === view)
-            btn.classList.toggle('text-ink-muted', v !== view)
-            btn.classList.toggle('text-ink', v === view)
+            btn.classList.toggle('active', active)
+            btn.classList.toggle('text-ink-muted', !active)
+            btn.classList.toggle('text-ink', active)
+            if (active) btn.setAttribute('aria-current', 'page')
+            else btn.removeAttribute('aria-current')
         }
     })
     currentView = view

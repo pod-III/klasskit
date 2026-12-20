@@ -27,10 +27,10 @@ function renderTopToolsCard(summary) {
             <button type="button" onclick="jumpToToolData('${escapeJsAttr(meta.id)}')" title="Inspect ${escapeHtml(meta.name)} records"
                 class="w-full flex items-center justify-between p-2 bg-surface-muted/70 hover:bg-surface-muted rounded-xl border border-line-muted hover:border-blue transition-colors text-left cursor-pointer">
                 <span class="text-xs text-ink font-bold flex items-center gap-2 truncate pr-2">
-                    <i data-lucide="${meta.icon}" class="w-3.5 h-3.5 flex-shrink-0" style="color: ${meta.color}"></i>
+                    <i data-lucide="${escapeHtml(meta.icon)}" class="w-3.5 h-3.5 flex-shrink-0" style="color: ${escapeHtml(meta.color)}"></i>
                     <span class="truncate">${escapeHtml(meta.name)}</span>
                 </span>
-                <div class="flex items-center gap-2 flex-shrink-0">
+                <div class="flex items-center gap-2 flex-shrink-0 tabular-nums">
                     <span class="text-[10px] text-ink-muted font-mono">${Number(info.users) || 0}u</span>
                     <span class="text-xs font-bold text-ink font-mono bg-card px-2 py-0.5 rounded-lg border border-line-muted">${Number(info.saves) || 0}</span>
                 </div>
@@ -110,7 +110,7 @@ function updateStats({ force = false } = {}) {
     const allToolStats = Array.isArray(summary.tool_stats) ? summary.tool_stats : []
     const adoptedCanonicalTools = new Set(allToolStats.map(t => resolveCanonicalToolId(t.canonical_tool)))
     const activeCatalogGames = allGamesCatalog.filter(g => g.category !== 'under-construction' && g.id !== 'myspace-home')
-    const catalogTotalCount = activeCatalogGames.length || 71
+    const catalogTotalCount = activeCatalogGames.length
 
     setElText('statRows', totalInteractions.toLocaleString())
     setElText('statAvgPerTeacher', `~${avgSavesPerTeacher} / active user`)
@@ -118,7 +118,7 @@ function updateStats({ force = false } = {}) {
     setElText('statDbRecordsCount', dbRecordsCount.toLocaleString())
     setElText('statTabOpensCount', engagement.tab_opens !== undefined ? Number(engagement.tab_opens).toLocaleString() : '—')
     setElText('statSessionsCount', engagement.session_logs !== undefined ? Number(engagement.session_logs).toLocaleString() : '—')
-    setElText('statTools', `${adoptedCanonicalTools.size} / ${catalogTotalCount} tools`)
+    setElText('statTools', catalogTotalCount > 0 ? `${adoptedCanonicalTools.size} / ${catalogTotalCount} tools` : `${adoptedCanonicalTools.size} tools`)
 
     // 3. Cloud Sync & Storage Health
     const totalUsed = Number(storage.total_used_bytes) || 0
@@ -179,17 +179,30 @@ function updateStats({ force = false } = {}) {
     _chartsThemeDirty = false
 }
 
+function upsertDashboardChart(key, ctx, config, animate) {
+    const existing = charts[key]
+    if (existing && typeof existing.update === 'function' && existing.config?.type === config.type && existing.canvas === ctx.canvas) {
+        existing.data = config.data
+        existing.options = config.options
+        existing.update(animate ? undefined : 'none')
+        return existing
+    }
+    if (existing && typeof existing.destroy === 'function') existing.destroy()
+    charts[key] = new Chart(ctx, config)
+    return charts[key]
+}
+
 function getAdminChartColors() {
     const isDark = document.documentElement.classList.contains('dark')
-    const blueRgb = getThemeRgbString('--color-blue-rgb', '30 167 253')
-    const orangeRgb = getThemeRgbString('--color-orange-rgb', '255 126 51')
-    const greenRgb = getThemeRgbString('--color-green-rgb', '0 208 99')
-    const pinkRgb = getThemeRgbString('--color-pink-rgb', '255 71 133')
+    const blueRgb = getThemeRgbString('--color-blue-rgb', '38 70 143')
+    const orangeRgb = getThemeRgbString('--color-orange-rgb', '168 92 34')
+    const greenRgb = getThemeRgbString('--color-green-rgb', '229 162 41')
+    const pinkRgb = getThemeRgbString('--color-pink-rgb', '194 81 44')
 
-    const textPrimary = getThemeCssVar('--text-primary', isDark ? '#f8fafc' : '#0f172a')
-    const textSecondary = getThemeCssVar('--text-secondary', isDark ? '#94a3b8' : '#475569')
-    const surfaceCard = getThemeCssVar('--surface-card', isDark ? '#0f172a' : '#ffffff')
-    const borderPrimary = getThemeCssVar('--border-primary', isDark ? '#475569' : '#334155')
+    const textPrimary = getThemeCssVar('--text-primary', 'currentColor')
+    const textSecondary = getThemeCssVar('--text-secondary', 'currentColor')
+    const surfaceCard = getThemeCssVar('--surface-card', 'transparent')
+    const borderPrimary = getThemeCssVar('--border-primary', textPrimary)
     const borderSecondaryRgb = getThemeRgbString('--border-secondary-rgb', isDark ? '51 65 85' : '226 232 240')
 
     return {
@@ -382,8 +395,7 @@ function updateCharts(summary, { animate = true, skipBreakdown = false } = {}) {
             pointHoverBorderWidth: 3
         }]
 
-    if (charts.activity) charts.activity.destroy()
-    charts.activity = new Chart(ctxActivity, {
+    upsertDashboardChart('activity', ctxActivity, {
         type: 'line',
         data: {
             labels: activityLabels,
@@ -408,7 +420,7 @@ function updateCharts(summary, { animate = true, skipBreakdown = false } = {}) {
                 },
                 tooltip: {
                     backgroundColor: c.tooltipBg,
-                    borderColor: 'rgba(30, 167, 253, 0.6)',
+                    borderColor: rgbTripletToColor(c.blueRgb, 0.6),
                     borderWidth: 2,
                     titleFont: { family: 'Fredoka', size: 14, weight: '700' },
                     bodyFont: { family: 'Nunito', size: 12, weight: '700' },
@@ -434,10 +446,9 @@ function updateCharts(summary, { animate = true, skipBreakdown = false } = {}) {
                 }
             }
         }
-    })
+    }, animate)
 
-    if (charts.activeUsers) charts.activeUsers.destroy()
-    charts.activeUsers = new Chart(ctxActiveUsers, {
+    upsertDashboardChart('activeUsers', ctxActiveUsers, {
         type: 'bar',
         data: {
             labels: activityLabels,
@@ -458,7 +469,7 @@ function updateCharts(summary, { animate = true, skipBreakdown = false } = {}) {
                 legend: { display: false },
                 tooltip: {
                     backgroundColor: c.tooltipBg,
-                    borderColor: 'rgba(0, 208, 99, 0.6)',
+                    borderColor: rgbTripletToColor(c.greenRgb, 0.6),
                     borderWidth: 2,
                     titleFont: { family: 'Fredoka', size: 14, weight: '700' },
                     bodyFont: { family: 'Nunito', size: 12, weight: '700' },
@@ -489,14 +500,13 @@ function updateCharts(summary, { animate = true, skipBreakdown = false } = {}) {
                 }
             }
         }
-    })
+    }, animate)
 
     // 2. Canonical Tool Aggregation & Category Distribution
     const precomputed = computeCanonicalToolStats(summary)
     const { categories } = precomputed
 
-    if (charts.category) charts.category.destroy()
-    charts.category = new Chart(ctxCategory, {
+    upsertDashboardChart('category', ctxCategory, {
         type: 'doughnut',
         data: {
             labels: Object.keys(categories),
@@ -561,7 +571,7 @@ function updateCharts(summary, { animate = true, skipBreakdown = false } = {}) {
                 ctx.restore()
             }
         }]
-    })
+    }, animate)
 
     renderToolsPerformanceSection(summary, { animate, skipBreakdown, chartColors: c, precomputed })
 }
@@ -575,8 +585,7 @@ function renderToolsPerformanceSection(summary, { animate = true, skipBreakdown 
     const { allToolsStats } = precomputed || computeCanonicalToolStats(summary)
     const top10Tools = allToolsStats.slice(0, 10)
 
-    if (charts.tools) charts.tools.destroy()
-    charts.tools = new Chart(ctxTools, {
+    upsertDashboardChart('tools', ctxTools, {
         type: 'bar',
         data: {
             labels: top10Tools.map(t => t.meta.name),
@@ -599,7 +608,7 @@ function renderToolsPerformanceSection(summary, { animate = true, skipBreakdown 
                 legend: { display: false },
                 tooltip: {
                     backgroundColor: c.tooltipBg,
-                    borderColor: 'rgba(255, 126, 51, 0.6)',
+                    borderColor: rgbTripletToColor(c.orangeRgb, 0.6),
                     borderWidth: 2,
                     titleFont: { family: 'Fredoka', size: 14, weight: '700' },
                     bodyFont: { family: 'Nunito', size: 12, weight: '700' },
@@ -631,7 +640,7 @@ function renderToolsPerformanceSection(summary, { animate = true, skipBreakdown 
                 }
             }
         }
-    })
+    }, animate)
 
     if (skipBreakdown) return
 
@@ -665,13 +674,13 @@ function renderToolsPerformanceSection(summary, { animate = true, skipBreakdown 
                             class="w-full text-left group p-2.5 bg-surface-muted/70 hover:bg-surface-muted border border-line-muted hover:border-blue rounded-xl transition-colors cursor-pointer">
                             <div class="flex items-center justify-between text-xs mb-1.5 gap-2">
                                 <div class="flex items-center gap-2 min-w-0">
-                                    <i data-lucide="${item.meta.icon}" class="w-3.5 h-3.5 flex-shrink-0" style="color: ${item.meta.color}"></i>
+                                    <i data-lucide="${escapeHtml(item.meta.icon)}" class="w-3.5 h-3.5 flex-shrink-0" style="color: ${escapeHtml(item.meta.color)}"></i>
                                     <span class="font-bold text-ink truncate group-hover:text-blue-ink transition-colors">${escapeHtml(item.meta.name)}</span>
                                 </div>
-                                <span class="text-ink-muted font-mono font-bold text-[10px] flex-shrink-0">${item.saves} saves · ${item.users}u</span>
+                                <span class="text-ink-muted font-mono font-bold text-[10px] flex-shrink-0 tabular-nums">${item.saves} saves · ${item.users}u</span>
                             </div>
                             <div class="h-2 bg-canvas border border-line-muted rounded-full overflow-hidden p-[1px]">
-                                <div class="h-full rounded-full transition-all duration-700" style="width: ${percent}%; background: ${item.meta.color}"></div>
+                                <div class="h-full rounded-full transition-all duration-700" style="width: ${percent}%; background: ${escapeHtml(item.meta.color)}"></div>
                             </div>
                         </button>`
                 }).join('')
@@ -699,14 +708,14 @@ function renderDashboardInsights(summary, adoptedCanonicalTools) {
                 const logsCount = Number(u.total_logs) || 0
                 const activeDays = Number(u.active_days) || 0
                 const roleBadge = role === 'admin'
-                    ? '<span class="px-1.5 py-0.5 rounded bg-pink/15 text-pink text-[9px] font-black uppercase">Admin</span>'
+                    ? '<span class="px-1.5 py-0.5 rounded bg-pink/15 text-pink-ink text-[9px] font-black uppercase">Admin</span>'
                     : role === 'pro'
-                        ? '<span class="px-1.5 py-0.5 rounded bg-orange/15 text-orange text-[9px] font-black uppercase">⭐ Pro</span>'
+                        ? '<span class="px-1.5 py-0.5 rounded bg-orange/15 text-orange-ink text-[9px] font-black uppercase">⭐ Pro</span>'
                         : ''
                 return `
                     <div onclick="viewUser('${escapeJsAttr(u.user_id)}')" class="flex items-center justify-between p-2.5 bg-surface-muted/70 hover:bg-surface-muted border border-line-muted hover:border-blue rounded-xl cursor-pointer transition-all">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-7 h-7 rounded-lg bg-blue/15 border border-blue/40 flex items-center justify-center font-heading text-xs text-blue flex-shrink-0">#${idx + 1}</div>
+                            <div class="w-7 h-7 rounded-lg bg-blue/15 border border-blue/40 flex items-center justify-center font-heading text-xs text-blue-ink flex-shrink-0 tabular-nums">#${idx + 1}</div>
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1.5">
                                     <span class="font-bold text-ink text-xs truncate">${escapeHtml(name)}</span>
@@ -739,11 +748,11 @@ function renderDashboardInsights(summary, adoptedCanonicalTools) {
                 return `
                     <div onclick="viewUser('${escapeJsAttr(ev.user_id)}')" class="flex items-center justify-between p-2.5 bg-surface-muted/70 hover:bg-surface-muted border border-line-muted hover:border-green rounded-xl cursor-pointer transition-all gap-2">
                         <div class="flex items-center gap-2.5 min-w-0">
-                            <div class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style="background:${meta.color}20; border:1px solid ${meta.color}50">
-                                <i data-lucide="${meta.icon}" class="w-3.5 h-3.5" style="color:${meta.color}"></i>
+                            <div class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style="background:${escapeHtml(meta.color)}20; border:1px solid ${escapeHtml(meta.color)}50">
+                                <i data-lucide="${escapeHtml(meta.icon)}" class="w-3.5 h-3.5" style="color:${escapeHtml(meta.color)}"></i>
                             </div>
                             <div class="min-w-0">
-                                <div class="text-xs font-bold text-ink truncate">${escapeHtml(name)} <span class="text-ink-muted font-normal">→</span> <span style="color:${meta.color}">${escapeHtml(meta.name)}</span></div>
+                                <div class="text-xs font-bold text-ink truncate">${escapeHtml(name)} <span class="text-ink-muted font-normal">→</span> <span style="color:${escapeHtml(meta.color)}">${escapeHtml(meta.name)}</span></div>
                                 <div class="text-[10px] text-ink-muted truncate font-mono">${escapeHtml(String(ev.action_type || 'Save').replace(/_/g, ' '))}: ${escapeHtml(String(ev.label || '').slice(0, 32))}</div>
                             </div>
                         </div>
