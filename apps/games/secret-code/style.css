@@ -1,13 +1,12 @@
-/* ============================================
-   SECRET CODE — STYLES
-   Token-aligned with KlassKit Hub (10 Themes + Dark Mode)
-   ============================================ */
+/* ==========================================================================
+   SECRET CODE — Soft Brutalism, 10-Theme Semantic Tokens & A4 Print Layout
+   Mirrors Fill It & Fix-Em Quick/Custom dual-mode console ergonomics
+   ========================================================================== */
 
 html,
 body {
   height: 100%;
   overflow: hidden;
-  user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -15,25 +14,36 @@ body {
   display: none !important;
 }
 
-/* --- Glassmorphic Surfaces --- */
-.glass-topbar {
-  background: var(--bg-secondary);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 3px solid var(--border-primary);
+/* --- Main Console & Glass Surfaces --- */
+.game-console {
+  background: var(--bg-canvas);
+  border: 0;
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .game-console {
+    border: 3px solid var(--border-primary);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+.glass-panel {
+  background: var(--surface-card);
 }
 
 .glass-surface {
   background: var(--bg-secondary);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 3px solid var(--border-primary);
   box-shadow: var(--shadow-md);
   border-radius: var(--radius-xl);
 }
 
 .dark .glass-surface {
-  background: rgb(var(--surface-card-rgb) / 0.88);
+  background: rgb(var(--surface-card-rgb) / 0.9);
 }
 
 /* Subtle grid backdrop */
@@ -44,19 +54,252 @@ body {
   background-size: 36px 36px;
 }
 
-/* Collapsible Setup Drawer */
-.setup-drawer {
-  width: min(26rem, 92vw);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+/* --- Desktop Sidebar Slide-Out Offsets --- */
+@media (min-width: 768px) {
+  .hidden-panel-desktop {
+    margin-left: -380px !important;
+    pointer-events: none;
+  }
+  .game-console > #ws-quick-panel {
+    width: 380px;
+  }
 }
 
-.setup-drawer.is-collapsed {
-  transform: translateX(-105%);
-  opacity: 0;
-  pointer-events: none;
+@media (min-width: 1024px) {
+  .hidden-panel-desktop {
+    margin-left: -400px !important;
+  }
+  .game-console > #ws-quick-panel {
+    width: 400px;
+  }
 }
 
-/* Decoder Strip Collapse */
+/* Quick Dock textarea uppercase helper */
+#ws-quick-input::placeholder {
+  text-transform: none;
+  opacity: 0.72;
+}
+
+/* --- Studio Tabs --- */
+.sc-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.75rem;
+  border: 2px solid var(--border-muted);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.sc-tab:hover {
+  color: var(--text-primary);
+  border-color: var(--border-primary);
+}
+
+.sc-tab.active {
+  background: var(--color-orange);
+  color: var(--on-orange);
+  border-color: var(--border-primary);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+.team-count-pill {
+  min-width: 2rem;
+  height: 1.8rem;
+  padding: 0 0.5rem;
+  border-radius: 0.6rem;
+  border: 2px solid var(--border-muted);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.team-count-pill.is-active {
+  background: var(--color-orange);
+  color: var(--on-orange);
+  border-color: var(--border-primary);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+/* --- Top-Right Stage View Switch (Play Game | Worksheet) --- */
+#stage-view-switch {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  background: rgb(var(--surface-card-rgb) / 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 2px solid var(--border-primary);
+  box-shadow: 4px 4px 0 var(--shadow-color);
+}
+
+#stage-view-switch .vs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.375rem 0.85rem;
+  border-radius: 0.75rem;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+#stage-view-switch .vs-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+#stage-view-switch .vs-btn:hover:not(.is-active) {
+  color: var(--text-primary);
+  background: rgb(var(--bg-tertiary-rgb) / 0.7);
+}
+
+#stage-view-switch .vs-btn.is-active {
+  background: var(--color-orange);
+  color: var(--on-orange);
+  border-color: var(--border-primary);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+@media (max-width: 1180px) {
+  #stage-view-switch .vs-btn span {
+    display: none;
+  }
+  #stage-view-switch .vs-btn {
+    padding: 6px 8px;
+  }
+}
+
+/* --- Override floating toolbar positioning inside stage --- */
+#kk-ws-toolbar {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Keep QC pill crisp on narrower screens */
+@media (max-width: 640px) {
+  #ws-qc-pill .ws-qc-btn span {
+    font-size: 0.68rem;
+  }
+}
+
+/* --- Floating Game Control Dock (mirrors #ws-sheet-dock) --- */
+.kk-floating-dock {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 1rem;
+  background: rgb(var(--surface-card-rgb) / 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 2px solid var(--border-primary);
+  box-shadow: 4px 4px 0 var(--shadow-color);
+  max-width: 100%;
+}
+
+.kk-floating-dock .ws-dock-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* --- Play Game Arena Layout --- */
+#game-stage-view {
+  flex: 1 1 0%;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Quick-dock visibility helper for #game-dock */
+.kk-qc-custom #game-dock-edit-quick {
+  display: none !important;
+}
+.kk-qc-quick.kk-quick-collapsed #game-dock-edit-quick {
+  display: inline-flex !important;
+}
+
+/* --- Mission Editor Cards in Custom Sidebar --- */
+.sc-mission-card {
+  background: var(--surface-card);
+  border: 2px solid var(--border-primary);
+  border-radius: 1rem;
+  padding: 0.7rem;
+  box-shadow: 3px 3px 0 var(--shadow-color);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.sc-mission-card.is-active-mission {
+  border-color: var(--color-orange);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--color-orange) 45%, var(--shadow-color));
+}
+
+.sc-mini-icon-btn {
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 0.5rem;
+  border: 1.5px solid var(--border-muted);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
+}
+
+.sc-mini-icon-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+  border-color: var(--border-primary);
+  transform: translateY(-1px);
+}
+
+.sc-mini-icon-btn.is-danger:hover {
+  color: var(--pink-ink);
+  border-color: var(--color-pink);
+}
+
+.sc-mini-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* --- Decoder Key Collapse & Interactive Highlight --- */
 .decoder-panel {
   transition: max-height 0.28s ease, opacity 0.22s ease, margin 0.22s ease;
   overflow: hidden;
@@ -69,26 +312,107 @@ body {
   pointer-events: none;
 }
 
-/* Interactive Decode Slot */
+.decoder-card {
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, outline-color 0.12s ease;
+}
+
+.decoder-card:hover {
+  transform: translateY(-2px);
+}
+
+.decoder-card.is-highlighted {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 1px;
+  transform: translateY(-3px) scale(1.06);
+  z-index: 2;
+}
+
+/* --- Interactive Cipher Tiles & Decode Slots --- */
+.cipher-tile {
+  min-width: 2.65rem;
+  height: 3rem;
+  padding: 0 0.25rem;
+  border-radius: 0.75rem;
+  border: 2.5px solid var(--border-primary);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  box-shadow: 3px 3px 0 var(--shadow-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 1.35rem;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+@media (min-width: 640px) {
+  .cipher-tile {
+    min-width: 3.35rem;
+    height: 3.7rem;
+    font-size: 1.65rem;
+  }
+}
+
+.cipher-tile.is-number {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.1rem;
+}
+
+@media (min-width: 640px) {
+  .cipher-tile.is-number {
+    font-size: 1.35rem;
+  }
+}
+
+.cipher-tile.is-highlighted {
+  background: color-mix(in srgb, var(--color-blue) 22%, var(--surface-card));
+  border-color: var(--color-blue);
+  transform: translateY(-3px);
+}
+
+.static-punct-tile {
+  min-width: 1.4rem;
+  height: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 1.6rem;
+  color: var(--text-primary);
+  align-self: flex-start;
+}
+
+@media (min-width: 640px) {
+  .static-punct-tile {
+    height: 3.7rem;
+    font-size: 2rem;
+  }
+}
+
 .decode-input {
-  width: 2.75rem;
+  width: 2.65rem;
   height: 2.5rem;
   text-align: center;
-  font-family: "Fredoka", sans-serif;
+  font-family: 'Fredoka', sans-serif;
   font-weight: 700;
   font-size: 1.25rem;
   text-transform: uppercase;
   border-radius: 0.75rem;
-  border: 2.5px dashed var(--border-ink);
+  border: 2.5px dashed var(--border-secondary);
   background: var(--surface-card);
   color: var(--text-primary);
   outline: none;
-  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.12s ease;
 }
 
 @media (min-width: 640px) {
   .decode-input {
-    width: 3.5rem;
+    width: 3.35rem;
     height: 3rem;
     font-size: 1.5rem;
   }
@@ -98,22 +422,403 @@ body {
   border-style: solid;
   border-color: var(--color-blue);
   transform: translateY(-2px);
+  box-shadow: 0 0 0 3px rgb(var(--color-blue-rgb) / 0.18);
+}
+
+.decode-input.is-highlighted {
+  border-style: solid;
+  border-color: var(--color-blue);
+  background: color-mix(in srgb, var(--color-blue) 12%, var(--surface-card));
 }
 
 .decode-input.is-correct {
   border-style: solid;
   border-color: var(--color-green);
-  background: color-mix(in srgb, var(--color-green) 18%, var(--surface-card));
+  background: color-mix(in srgb, var(--color-green) 20%, var(--surface-card));
 }
 
 .decode-input.is-wrong {
   border-style: solid;
   border-color: var(--color-pink);
-  background: color-mix(in srgb, var(--color-pink) 16%, var(--surface-card));
+  background: color-mix(in srgb, var(--color-pink) 18%, var(--surface-card));
   animation: shake 0.35s ease;
 }
 
-/* Scrollbar */
+/* --- A4 Worksheet Screen & Print Styles --- */
+#worksheet-view {
+  flex: 1 1 0%;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg-canvas) 82%, var(--bg-tertiary));
+}
+
+#worksheet-view.hidden,
+#game-stage-view.hidden {
+  display: none !important;
+}
+
+#kk-ws-toolbar > button {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#kk-ws-toolbar > button.hidden {
+  display: none !important;
+}
+
+/* Keep the 3 Quick Dock action buttons on one clean row */
+#ws-quick-panel .kk-qp-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  width: 100%;
+  gap: 0.35rem;
+}
+
+#ws-quick-panel .kk-qp-action-btn {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+#worksheet-view #sheet-viewport {
+  flex: 1 1 0%;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4.5rem 1rem 5.25rem;
+}
+
+#worksheet-view #sheet-scaled {
+  transform-origin: center center;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22);
+  border-radius: 4px;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+#print-area {
+  background: #ffffff;
+  color: #1e293b;
+  width: 794px;
+  min-height: 1123px;
+  padding: 34px 38px 26px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+@media screen {
+  body > #print-area.hidden {
+    display: none !important;
+  }
+}
+
+.sc-print-sheet {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 100%;
+  gap: 14px;
+}
+
+/* Printable Decoder Key Strip */
+.sc-print-decoder {
+  border: 2px solid #1e293b;
+  border-radius: 12px;
+  padding: 8px 10px 10px;
+  background: #f8fafc;
+  break-inside: avoid;
+}
+
+.sc-print-decoder-title {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #334155;
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sc-print-decoder-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sc-print-decoder-row {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 3px;
+}
+
+.sc-print-key-cell {
+  border: 1.5px solid #334155;
+  border-radius: 5px;
+  overflow: hidden;
+  text-align: center;
+  background: #ffffff;
+}
+
+.sc-print-key-cipher {
+  background: #e2e8f0;
+  border-bottom: 1.5px solid #334155;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #0f172a;
+}
+
+.sc-print-key-plain {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #1e293b;
+}
+
+/* Printable Missions List */
+.sc-print-missions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1 1 auto;
+}
+
+.sc-print-missions.size-compact {
+  gap: 9px;
+}
+
+.sc-print-missions.size-large {
+  gap: 18px;
+}
+
+.sc-print-mission {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 11px 14px 13px;
+  background: #ffffff;
+  break-inside: avoid;
+}
+
+.sc-print-mission-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+  flex-wrap: wrap;
+}
+
+.sc-print-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 2px solid #1e293b;
+  background: #ffedd5;
+  color: #1e293b;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+
+.sc-print-clue {
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px dashed #94a3b8;
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.sc-print-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: flex-start;
+}
+
+.sc-print-word {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.sc-print-pair {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.sc-print-cipher {
+  width: 28px;
+  height: 26px;
+  border: 1.5px solid #334155;
+  border-radius: 5px;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.sc-print-missions.size-compact .sc-print-cipher {
+  width: 23px;
+  height: 22px;
+  font-size: 0.72rem;
+}
+
+.sc-print-missions.size-large .sc-print-cipher {
+  width: 34px;
+  height: 31px;
+  font-size: 0.96rem;
+}
+
+.sc-print-answer {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.sc-print-missions.size-compact .sc-print-answer {
+  width: 23px;
+  height: 23px;
+  font-size: 0.82rem;
+}
+
+.sc-print-missions.size-large .sc-print-answer {
+  width: 34px;
+  height: 34px;
+  font-size: 1.15rem;
+}
+
+.sc-print-answer.style-box {
+  border: 1.5px solid #475569;
+  border-radius: 5px;
+  background: #ffffff;
+}
+
+.sc-print-answer.style-line {
+  border-bottom: 2px solid #1e293b;
+  border-radius: 0;
+}
+
+.sc-print-answer.is-key {
+  color: #c2410c;
+  background: #fff7ed;
+  border-color: #ea580c;
+}
+
+.sc-print-answer.is-hint {
+  color: #475569;
+  background: #f8fafc;
+}
+
+.sc-print-punct {
+  width: 14px;
+  height: 58px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #1e293b;
+  padding-bottom: 4px;
+}
+
+.sc-print-missions.size-compact .sc-print-punct {
+  height: 49px;
+  font-size: 1rem;
+}
+
+.sc-print-missions.size-large .sc-print-punct {
+  height: 69px;
+  font-size: 1.4rem;
+}
+
+/* --- Print Media Rules --- */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    width: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  #game-console,
+  .no-print {
+    display: none !important;
+  }
+
+  body > #print-area {
+    display: flex !important;
+    width: 210mm !important;
+    min-height: 297mm !important;
+    padding: 10mm 11mm 8mm !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .sc-print-decoder,
+  .sc-print-key-cipher,
+  .sc-print-num,
+  .sc-print-cipher,
+  .sc-print-answer.is-key,
+  .sc-print-answer.is-hint,
+  .sc-print-clue {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* --- Scrollbars & Animations --- */
 .custom-scrollbar::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -135,7 +840,7 @@ body {
 }
 
 @keyframes popIn {
-  0% { opacity: 0; transform: scale(0.94) translateY(6px); }
+  0% { opacity: 0; transform: scale(0.95) translateY(6px); }
   100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 

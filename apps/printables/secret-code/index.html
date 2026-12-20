@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Secret Code Worksheet — Free Printable ESL Worksheet Maker | KlassKit</title>
+    <meta name="description" content="Create printable A4 Caesar shift, number (A=1), and mirror code worksheets with decoder keys, clues, and teacher answer keys — sharing your Secret Code sets.">
+    <link rel="canonical" href="https://klasskit.fun/apps/printables/secret-code/index.html">
+    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync (shared with Secret Code game) -->
+    <script src="../../../js/theme-init.js" data-theme-key="theme_secret-code"></script>
+
+    <!-- Core Typography: Fredoka + Nunito + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+    <!-- Stylesheets (reuses Secret Code styles for zero drift) -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=3" />
+    <link rel="stylesheet" href="../../../css/base.css?v=3" />
+    <link rel="stylesheet" href="../../../css/components.css?v=3" />
+    <link rel="stylesheet" href="../../../css/klasskit-print.css?v=3" />
+    <link rel="stylesheet" href="../../games/secret-code/style.css?v=5" />
+
+    <!-- Deferred Runtime Scripts (shared Secret Code engine & set library) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/modal-toast.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="../../games/secret-code/script.js?v=5"></script>
+    <script defer src="/js/analytics.js"></script>
+</head>
+
+<body data-default-view="worksheet" class="h-screen w-screen flex flex-col items-center justify-center p-0 md:p-3 bg-canvas text-ink overflow-hidden font-body antialiased">
+
+    <input type="file" id="importFile" accept=".json" class="is-hidden" onchange="App.importJSON(event)" />
+
+    <!-- MAIN CONSOLE (mirrors fillit & fixem Quick/Custom dual-mode layout) -->
+    <div id="game-console" class="game-console kk-has-qc kk-has-dock w-full h-full relative flex flex-col md:flex-row">
+
+        <!-- QUICK DOCK (Side-by-side with live A4 worksheet) -->
+        <aside id="ws-quick-panel" class="no-print" aria-label="Quick Setup">
+            <div class="kk-qp-wrap">
+                <div class="kk-qp-head">
+                    <div class="kk-qp-head-row">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-8 h-8 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 rotate-2">
+                                <i data-lucide="lock-keyhole" class="w-4 h-4"></i>
+                            </div>
+                            <h2 class="kk-qp-title truncate">Secret Code</h2>
+                        </div>
+                        <button type="button" id="ws-quick-collapse-btn" onclick="App.collapseQuickDock()" class="kk-qp-collapse-btn" title="Hide Quick Dock" aria-label="Hide Quick Dock">
+                            <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p class="kk-qp-hint">Printable Worksheet · Type one secret message per line. Add <code>| clue</code> for an optional hint.</p>
+                </div>
+
+                <div class="kk-qp-card">
+                    <div class="kk-qp-bar">
+                        <div class="kk-qp-actions">
+                            <button type="button" id="ws-quick-library-btn" onclick="App.openQuickSetsLibrary()" class="kk-qp-action-btn" title="Open Saved Sets">
+                                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>My Sets</span>
+                            </button>
+                            <button type="button" id="ws-quick-example-btn" onclick="App.loadQuickExample()" class="kk-qp-action-btn" title="Load a starter pack">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
+                            </button>
+                            <button type="button" onclick="App.openBulkImportModal()" class="kk-qp-action-btn" title="Paste List or Copy AI Template">
+                                <i data-lucide="file-up" class="w-3.5 h-3.5 text-pink-ink"></i><span>Paste List</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Quick Cipher Picker -->
+                    <div class="kk-qp-controls flex items-center gap-2">
+                        <div class="flex-1 min-w-0">
+                            <select id="quickCipherMode" onchange="App.setCipherMode(this.value)" aria-label="Code type"
+                                class="w-full px-2.5 py-1.5 rounded-xl bg-surface-muted border-2 border-line text-xs font-heading font-bold text-ink focus:border-blue outline-none">
+                                <option value="caesar">Caesar Shift (A→D)</option>
+                                <option value="number">Number Code (A=1)</option>
+                                <option value="atbash">Mirror Code (A↔Z)</option>
+                            </select>
+                        </div>
+                        <div id="quickShiftControl" class="flex items-center bg-surface-muted border-2 border-line rounded-xl px-1 py-0.5 shrink-0">
+                            <button type="button" onclick="changeShift(-1)" aria-label="Decrease shift"
+                                class="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-pink/15 text-ink">
+                                <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <span id="shiftValueQuick" class="text-xs font-heading font-bold text-orange-ink min-w-[26px] text-center">+3</span>
+                            <button type="button" onclick="changeShift(1)" aria-label="Increase shift"
+                                class="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-green/15 text-ink">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="ws-quick-body">
+                        <label for="ws-quick-input" class="kk-qp-label shrink-0">
+                            Secret Messages
+                            <span id="ws-quick-count" class="kk-qp-count">0 missions</span>
+                        </label>
+                        <textarea id="ws-quick-input" spellcheck="false" rows="7" class="kk-qp-input custom-scrollbar mt-1.5 uppercase"
+                            placeholder="HELLO WORLD | A friendly greeting&#10;OPEN YOUR BOOK | Classroom instruction&#10;GOOD MORNING | Start of the day"></textarea>
+                    </div>
+                </div>
+
+                <button type="button" id="ws-quick-build-btn" onclick="App.buildFromQuickInput()" class="btn-chunky kk-qp-cta" title="Build Worksheet (Ctrl+Enter)">
+                    <i data-lucide="file-check-2" class="w-5 h-5"></i> <span>Build Worksheet</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- CUSTOM STUDIO SIDEBAR -->
+        <aside id="sidebar" class="no-print w-full md:w-[380px] lg:w-[400px] glass-panel border-b-2 md:border-b-0 md:border-r-2 border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[52%] md:h-full relative shrink-0 hidden">
+
+            <!-- Sidebar Header -->
+            <div class="p-4 border-b-2 border-line bg-surface-muted flex justify-between items-center transition-colors shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 rotate-2">
+                        <i data-lucide="lock-keyhole" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-xl font-heading font-bold text-ink tracking-wide leading-none truncate">
+                            Secret Code
+                        </h1>
+                        <p class="text-[10px] text-ink-muted font-extrabold uppercase tracking-widest mt-1">Printable Worksheet · KlassKit</p>
+                    </div>
+                </div>
+                <button type="button" onclick="App.toggleControlPanel(true)" aria-label="Hide setup panel"
+                    class="md:hidden p-2 bg-pink/20 text-pink-ink border-2 border-line rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Sets Library & Primary Actions -->
+            <div class="px-4 pt-3 pb-2 space-y-2.5 shrink-0">
+                <div id="sets-library-slot" class="shrink-0"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="bulkImportBtn" onclick="App.openBulkImportModal()"
+                        class="btn-chunky bg-orange text-on-orange py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5">
+                        <i data-lucide="file-up" class="w-4 h-4"></i> PASTE LIST
+                    </button>
+                    <button type="button" id="generate-btn" onclick="App.applyEditorChanges()"
+                        class="btn-chunky bg-green text-on-green py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5">
+                        <i data-lucide="check" class="w-4 h-4"></i> APPLY &amp; BUILD
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2-Tab Studio Switcher -->
+            <div class="px-4 pb-2 border-b-2 border-line grid grid-cols-2 gap-1.5 shrink-0" role="tablist" aria-label="Studio Sections">
+                <button type="button" data-sc-tab="missions" onclick="App.setStudioTab('missions')" role="tab" aria-selected="true" class="sc-tab active">
+                    <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                    <span>Missions</span>
+                </button>
+                <button type="button" data-sc-tab="options" onclick="App.setStudioTab('options')" role="tab" aria-selected="false" class="sc-tab">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                    <span>Cipher &amp; Sheet</span>
+                </button>
+            </div>
+
+            <!-- Scrollable Studio Body -->
+            <div class="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 space-y-4">
+
+                <!-- TAB 1: MISSIONS -->
+                <section id="sc-panel-missions" class="space-y-3">
+                    <!-- Starter Packs -->
+                    <div class="p-2.5 rounded-xl bg-surface-muted border-2 border-line-muted space-y-2">
+                        <span class="text-[10px] font-heading font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i>
+                            Starter Packs
+                        </span>
+                        <div id="starter-packs-pills" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+
+                    <!-- Structured Mission Editor Cards -->
+                    <div id="editorList" class="space-y-2.5"></div>
+
+                    <!-- Editor Footer Actions -->
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <button type="button" onclick="App.addMissionCard()"
+                            class="btn-chunky bg-orange text-on-orange rounded-xl px-3 py-2 text-xs flex items-center gap-1.5 flex-1 justify-center">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Add Mission</span>
+                        </button>
+                        <button type="button" onclick="App.exportJSON()" title="Save Backup (.json)" aria-label="Save Backup"
+                            class="btn-chunky bg-blue text-on-blue rounded-xl px-2.5 py-2 text-xs flex items-center gap-1">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" onclick="document.getElementById('importFile').click()" title="Load Backup (.json)" aria-label="Load Backup"
+                            class="btn-chunky bg-card text-ink rounded-xl px-2.5 py-2 text-xs flex items-center gap-1">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" onclick="App.promptClearAll()" title="Clear All Missions" aria-label="Clear All Missions"
+                            class="btn-chunky bg-pink text-on-pink rounded-xl px-2.5 py-2 text-xs flex items-center gap-1">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- TAB 2: CIPHER & SHEET OPTIONS -->
+                <section id="sc-panel-options" class="hidden space-y-4">
+                    <!-- Worksheet Print Options Card -->
+                    <div class="p-3.5 rounded-2xl bg-card border-2 border-line shadow-hard-sm space-y-3">
+                        <h3 class="font-heading text-xs font-bold uppercase tracking-widest text-blue-ink flex items-center gap-1.5">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Worksheet Print Options
+                        </h3>
+                        <div class="space-y-1">
+                            <label for="sheetTitleInput" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Worksheet Title</label>
+                            <input type="text" id="sheetTitleInput" value="Secret Code"
+                                oninput="App.updateSheetPref('title', this.value)"
+                                class="w-full px-3 py-2 rounded-xl bg-canvas border-2 border-line-muted text-sm font-bold text-ink focus:border-blue outline-none" />
+                        </div>
+                        <div class="space-y-1">
+                            <label for="sheetSubtitleInput" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Instructions</label>
+                            <input type="text" id="sheetSubtitleInput" value="Use the Decoder Key to crack each secret message and write the answer below."
+                                oninput="App.updateSheetPref('subtitle', this.value)"
+                                class="w-full px-3 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="space-y-1">
+                                <label for="sheetBlankStyle" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Blank Style</label>
+                                <select id="sheetBlankStyle" onchange="App.updateSheetPref('blankStyle', this.value)"
+                                    class="w-full px-2.5 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none">
+                                    <option value="box" selected>Write-in Box</option>
+                                    <option value="line">Underline</option>
+                                    <option value="first-letter">First Letter Hint</option>
+                                </select>
+                            </div>
+                            <div class="space-y-1">
+                                <label for="sheetTextSize" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Tile Size</label>
+                                <select id="sheetTextSize" onchange="App.updateSheetPref('textSize', this.value)"
+                                    class="w-full px-2.5 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none">
+                                    <option value="compact">Compact</option>
+                                    <option value="standard" selected>Standard</option>
+                                    <option value="large">Large</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="space-y-2 pt-1">
+                            <label class="flex items-center justify-between text-xs font-bold text-ink cursor-pointer">
+                                <span>Show Decoder Key on Sheet</span>
+                                <input type="checkbox" id="sheetDecoderToggle" checked onchange="App.updateSheetPref('showDecoder', this.checked)" class="w-4 h-4 accent-blue rounded" />
+                            </label>
+                            <label class="flex items-center justify-between text-xs font-bold text-ink cursor-pointer">
+                                <span>Show Mission Clues</span>
+                                <input type="checkbox" id="sheetCluesToggle" checked onchange="App.updateSheetPref('showClues', this.checked)" class="w-4 h-4 accent-blue rounded" />
+                            </label>
+                            <label class="flex items-center justify-between text-xs font-bold text-ink cursor-pointer">
+                                <span>Teacher Answer Key</span>
+                                <input type="checkbox" id="sheetAnswerKeyToggle" onchange="App.updateSheetPref('answerKey', this.checked)" class="w-4 h-4 accent-orange rounded" />
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Cipher Setup Card -->
+                    <div class="p-3.5 rounded-2xl bg-card border-2 border-line shadow-hard-sm space-y-3">
+                        <h3 class="font-heading text-xs font-bold uppercase tracking-widest text-orange-ink flex items-center gap-1.5">
+                            <i data-lucide="key-round" class="w-4 h-4"></i> Code Settings
+                        </h3>
+
+                        <div class="space-y-1">
+                            <label for="studioCipherMode" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Code Type</label>
+                            <select id="studioCipherMode" onchange="App.setCipherMode(this.value)"
+                                class="w-full px-2.5 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none">
+                                <option value="caesar">Caesar Shift (A→D)</option>
+                                <option value="number">Number Code (A=1, B=2…)</option>
+                                <option value="atbash">Mirror Code (A↔Z)</option>
+                            </select>
+                        </div>
+
+                        <div id="studioShiftBlock" class="p-3 bg-surface-muted border-2 border-line-muted rounded-xl space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Caesar Shift</span>
+                                <button type="button" onclick="randomizeShift()" class="text-[11px] font-extrabold text-blue-ink hover:underline flex items-center gap-1">
+                                    <i data-lucide="shuffle" class="w-3 h-3"></i> Mix Up
+                                </button>
+                            </div>
+                            <div class="flex items-center justify-between bg-card rounded-xl border-2 border-line p-1">
+                                <button type="button" onclick="changeShift(-1)" aria-label="Decrease shift"
+                                    class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-pink/15 text-ink">
+                                    <i data-lucide="minus" class="w-4 h-4"></i>
+                                </button>
+                                <span id="shiftValue" class="text-xl font-heading font-bold text-orange-ink">+3</span>
+                                <button type="button" onclick="changeShift(1)" aria-label="Increase shift"
+                                    class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-green/15 text-ink">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2.5 pt-1">
+                            <label class="flex items-center justify-between text-xs font-bold text-ink cursor-pointer">
+                                <span>Instant Letter Check</span>
+                                <input type="checkbox" id="optAutoCheck" checked onchange="App.updateGamePref('autoCheck', this.checked)" class="w-4 h-4 accent-green rounded" />
+                            </label>
+                            <label class="flex items-center justify-between text-xs font-bold text-ink cursor-pointer">
+                                <span>Highlight Matching Codes</span>
+                                <input type="checkbox" id="optMatchHighlight" checked onchange="App.updateGamePref('matchHighlight', this.checked)" class="w-4 h-4 accent-blue rounded" />
+                            </label>
+                            <label class="flex items-center justify-between text-xs font-bold text-ink cursor-pointer">
+                                <span>Show Team Scoreboard</span>
+                                <input type="checkbox" id="optTeamBar" onchange="App.updateGamePref('showTeams', this.checked)" class="w-4 h-4 accent-orange rounded" />
+                            </label>
+                            <div id="teamCountWrap" class="hidden flex items-center justify-between pt-1">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Teams</span>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="App.setTeamCount(2)" data-team-count="2" class="team-count-pill">2</button>
+                                    <button type="button" onclick="App.setTeamCount(3)" data-team-count="3" class="team-count-pill">3</button>
+                                    <button type="button" onclick="App.setTeamCount(4)" data-team-count="4" class="team-count-pill">4</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line shadow-hard-sm space-y-2">
+                        <p class="text-xs font-bold text-ink-muted leading-relaxed">
+                            Your saved message sets are shared with the interactive <strong>Secret Code</strong> classroom game.
+                        </p>
+                        <a href="../../games/secret-code/index.html"
+                            class="btn-chunky bg-green text-on-green rounded-xl px-3 py-2 text-xs flex items-center justify-center gap-1.5 w-full">
+                            <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+                            <span>Open in Secret Code Game</span>
+                        </a>
+                    </div>
+                </section>
+            </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE -->
+        <main id="stageMain" class="flex-1 relative min-h-0 h-full bg-canvas stage-grid-bg flex flex-col overflow-hidden transition-colors kk-worksheet-mode">
+
+            <!-- Top-Left Floating Chrome -->
+            <div id="kk-ws-toolbar" class="no-print">
+                <button type="button" id="toggle-sidebar-btn" onclick="App.toggleControlPanel()"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink-muted hover:text-ink"
+                    title="Toggle Setup Panel" aria-label="Toggle setup panel">
+                    <i data-lucide="panel-left" class="w-4 h-4"></i>
+                </button>
+                <button type="button" id="sfxToggleBtn" onclick="toggleSfx()"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink-muted hover:text-ink"
+                    title="Toggle Sound Effects" aria-label="Toggle sound effects">
+                    <span id="sfxIconSlot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i></span>
+                </button>
+                <button type="button" id="fullscreenBtn" onclick="toggleFullscreen()"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink-muted hover:text-ink"
+                    title="Fullscreen Stage (F)" aria-label="Toggle fullscreen stage">
+                    <span id="fullscreenIconSlot" class="inline-flex items-center justify-center"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
+                </button>
+                <button type="button" id="theme-toggle" onclick="toggleDarkMode()"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink-muted hover:text-ink"
+                    title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+                    <span id="themeToggleIconSlot" class="inline-flex items-center justify-center"><i data-lucide="moon" class="w-4 h-4"></i></span>
+                </button>
+            </div>
+
+            <!-- TOP-CENTER QUICK / CUSTOM MODE PILL -->
+            <div id="ws-qc-pill" class="no-print" role="group" aria-label="Quick or Custom mode">
+                <button type="button" id="btn-qc-quick" onclick="App.setUiMode('quick')" class="ws-qc-btn active"><i data-lucide="zap"></i><span>Quick</span></button>
+                <button type="button" id="btn-qc-custom" onclick="App.setUiMode('custom')" class="ws-qc-btn"><i data-lucide="sliders-horizontal"></i><span>Custom</span></button>
+            </div>
+
+            <!-- TOP-RIGHT STAGE VIEW SWITCH (Play Preview | Worksheet) -->
+            <div id="stage-view-switch" class="no-print" role="tablist" aria-label="Play Game or Worksheet view">
+                <button type="button" role="tab" data-stage-view="game" onclick="App.setStageView('game')" class="vs-btn" aria-pressed="false">
+                    <i data-lucide="gamepad-2"></i><span>Play Preview</span>
+                </button>
+                <button type="button" role="tab" data-stage-view="worksheet" onclick="App.setStageView('worksheet')" class="vs-btn is-active" aria-pressed="true">
+                    <i data-lucide="printer"></i><span>Worksheet</span>
+                </button>
+            </div>
+
+            <!-- VIEW A: LIVE INTERACTIVE PLAY STAGE -->
+            <div id="game-stage-view" class="no-print hidden flex-1 min-h-0 flex flex-col pt-16 pb-3 px-3 sm:px-5 gap-3 overflow-hidden">
+
+                <!-- Optional Team Scoreboard Bar -->
+                <div id="teamScoreboardBar" class="hidden shrink-0 max-w-5xl mx-auto w-full flex flex-wrap items-center justify-center gap-2"></div>
+
+                <!-- Master Decoder Key Strip -->
+                <div id="decoderContent" class="decoder-panel shrink-0 max-w-5xl mx-auto w-full" style="max-height: 240px;">
+                    <div class="glass-surface overflow-hidden">
+                        <div class="bg-surface-muted border-b-2 border-line px-3.5 py-1.5 flex justify-between items-center gap-2">
+                            <div class="flex items-center gap-2 font-heading text-xs font-bold uppercase tracking-widest text-ink min-w-0">
+                                <i data-lucide="key-round" class="w-3.5 h-3.5 text-orange-ink shrink-0"></i>
+                                <span class="truncate">Decoder Key</span>
+                                <span id="decoderLegend" class="hidden sm:inline text-[10px] font-semibold text-ink-muted normal-case tracking-normal">(Top = Code, Bottom = Letter)</span>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span id="cipherBadgeModal" class="px-2 py-0.5 rounded-lg bg-orange text-on-orange border border-line font-heading font-bold text-[10px] uppercase tracking-wider">Shift +3</span>
+                                <button type="button" onclick="randomizeShift()" id="quickMixBtn" title="Mix Up Shift"
+                                    class="p-1 rounded-lg bg-card border border-line hover:bg-blue hover:text-on-blue transition-colors text-ink-muted">
+                                    <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="decoderStrip" class="flex flex-col p-2 gap-1.5 bg-canvas w-full"></div>
+                    </div>
+                </div>
+
+                <!-- Center Puzzle Arena -->
+                <div class="flex-1 min-h-0 relative flex flex-col items-center justify-center overflow-y-auto custom-scrollbar px-2 py-2">
+                    <div id="missionMetaBar" class="hidden flex flex-wrap items-center justify-center gap-2 mb-4 animate-pop-in">
+                        <span id="round-counter" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-card border-2 border-line shadow-hard-xs font-heading font-bold text-xs uppercase text-ink-muted">
+                            Mission <span id="roundIndicator" class="text-blue-ink">1 / 3</span>
+                        </span>
+                        <span id="missionCluePill" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-orange/15 border-2 border-orange/45 text-ink font-bold text-xs">
+                            <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-orange-ink shrink-0"></i>
+                            <span id="missionClueText"></span>
+                        </span>
+                        <span id="solvedProgressPill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-surface-muted border-2 border-line-muted font-mono font-bold text-xs text-ink-muted">
+                            0 / 0
+                        </span>
+                    </div>
+
+                    <div id="emptyState" class="glass-surface max-w-lg w-full p-6 sm:p-8 text-center space-y-5 animate-pop-in">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center -rotate-3">
+                            <i data-lucide="lock" class="w-8 h-8"></i>
+                        </div>
+                        <div class="space-y-1.5">
+                            <h2 class="font-heading text-2xl font-bold uppercase text-ink">No Missions Yet</h2>
+                            <p class="text-sm font-semibold text-ink-muted">
+                                Pick a starter pack below, type messages in the Quick Dock, or switch to <strong>Custom</strong> for full editing!
+                            </p>
+                        </div>
+                        <div id="empty-starter-pills" class="flex flex-wrap justify-center gap-2"></div>
+                    </div>
+
+                    <div id="puzzleContainer" class="flex flex-wrap justify-center gap-x-5 sm:gap-x-8 gap-y-6 w-full max-w-5xl transition-opacity duration-200 pb-4"></div>
+
+                    <div id="answerContainer" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 transition-all duration-300 opacity-0 scale-90 z-30 w-[92%] max-w-2xl pointer-events-none">
+                        <div class="relative bg-orange text-on-orange border-4 border-line px-6 py-8 sm:py-10 rounded-3xl shadow-hard-lg text-center break-words rotate-1">
+                            <span class="absolute -top-4 left-1/2 -translate-x-1/2 bg-card text-ink border-2 border-line text-xs font-heading font-bold px-4 py-1 rounded-xl uppercase tracking-widest shadow-hard-xs">
+                                Decoded Message
+                            </span>
+                            <span id="revealedText" class="text-3xl sm:text-5xl font-heading font-bold tracking-widest leading-tight"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Game Bottom Control Dock -->
+                <div class="shrink-0 flex justify-center">
+                    <div id="game-dock" class="kk-floating-dock" role="toolbar" aria-label="Game controls">
+                        <button type="button" id="game-dock-edit-quick" onclick="App.openQuickEditor()" class="ws-dock-btn hidden" title="Show Quick Dock">
+                            <i data-lucide="zap" class="w-3.5 h-3.5 text-blue-ink"></i>
+                            <span class="hidden sm:inline">Quick</span>
+                        </button>
+                        <button type="button" id="game-dock-settings" onclick="App.toggleDockQuickCustom()" class="ws-dock-btn" title="Open Custom Settings">
+                            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                            <span class="hidden md:inline">Settings</span>
+                        </button>
+
+                        <div class="ws-dock-sep"></div>
+
+                        <button type="button" id="prevWordBtn" onclick="changeRound(-1)" disabled title="Previous Mission (←)" class="ws-dock-btn">
+                            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" id="nextWordBtn" onclick="nextWord()" disabled title="Next Mission (→)" class="ws-dock-btn">
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </button>
+
+                        <div class="ws-dock-sep"></div>
+
+                        <button type="button" id="toggleDecoderBtn" onclick="toggleDecoder()" title="Show/Hide Decoder Key (K)"
+                            class="ws-dock-btn is-active" aria-pressed="true">
+                            <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Key</span>
+                        </button>
+                        <button type="button" id="speakBtn" onclick="speakSolution()" disabled title="Read Aloud (S)" class="ws-dock-btn">
+                            <i data-lucide="volume-2" class="w-3.5 h-3.5 text-orange-ink"></i>
+                            <span class="hidden md:inline">Speak</span>
+                        </button>
+                        <button type="button" id="resetMissionBtn" onclick="App.resetCurrentInputs()" disabled title="Clear Typed Letters" class="ws-dock-btn">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        </button>
+
+                        <div class="ws-dock-sep"></div>
+
+                        <button type="button" id="hintBtn" onclick="revealHintLetter()" disabled title="Reveal One Letter (H)"
+                            class="btn-chunky bg-blue text-on-blue px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+                            <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
+                            <span>Hint</span>
+                        </button>
+                        <button type="button" id="checkBtn" onclick="App.checkCurrentMission()" disabled title="Check Answers"
+                            class="hidden btn-chunky bg-green text-on-green px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+                            <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                            <span>Check</span>
+                        </button>
+                        <button type="button" id="revealBtn" onclick="toggleReveal()" disabled title="Reveal / Hide Answer (R)"
+                            class="btn-chunky bg-pink text-on-pink px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                            <span id="revealText">Reveal</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW B: A4 WORKSHEET PREVIEW (Default view for Printable app) -->
+            <div id="worksheet-view" class="kk-sheet-screen">
+                <div id="sheet-viewport"><div id="sheet-scaled"></div></div>
+
+                <!-- LIVE WORKSHEET CONTROL DOCK -->
+                <div id="ws-sheet-dock" class="no-print" role="toolbar" aria-label="Worksheet layout and print controls">
+                    <button type="button" id="ws-dock-edit-quick" onclick="App.openQuickEditor()" class="ws-dock-btn hidden" title="Show Quick Dock">
+                        <i data-lucide="zap" class="w-3.5 h-3.5 text-blue-ink"></i>
+                        <span>Quick</span>
+                    </button>
+                    <button type="button" id="ws-dock-custom" onclick="App.toggleDockQuickCustom()" class="ws-dock-btn" title="Open Custom Settings">
+                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                        <span>Settings</span>
+                    </button>
+                    <button type="button" id="ws-dock-decoder" onclick="App.toggleSheetDecoder()" class="ws-dock-btn is-active" aria-pressed="true" title="Toggle Decoder Key on Worksheet">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Decoder</span>
+                    </button>
+                    <button type="button" id="ws-dock-clues" onclick="App.toggleSheetClues()" class="ws-dock-btn is-active" aria-pressed="true" title="Toggle Mission Clues on Worksheet">
+                        <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Clues</span>
+                    </button>
+                    <button type="button" id="ws-dock-key" onclick="App.toggleWorksheetAnswerKey()" class="ws-dock-btn ws-dock-key-btn" aria-pressed="false" title="Toggle Teacher Answer Key Preview">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                        <span>Key</span>
+                    </button>
+                    <a href="../../games/secret-code/index.html" class="ws-dock-btn" title="Open saved sets in Secret Code Game">
+                        <i data-lucide="gamepad-2" class="w-3.5 h-3.5 text-green-ink"></i>
+                        <span class="hidden sm:inline">Secret Code</span>
+                    </a>
+                    <div class="ws-dock-sep"></div>
+                    <button type="button" id="ws-dock-print" onclick="window.print()" class="btn-chunky bg-blue text-on-blue px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        <span>Print</span>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- PRINT LAYOUT (Moved into #sheet-scaled on screen, restored to <body> for print) -->
+    <div id="print-area" class="hidden">
+        <div class="sc-print-sheet">
+            <div class="kk-print-header">
+                <div class="kk-print-title">
+                    <h1 id="print-heading">Secret Code</h1>
+                    <p id="print-subheading">Use the Decoder Key to crack each secret message and write the answer below.</p>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span id="print-cipher-badge" class="kk-print-badge kk-badge-blue">Caesar Shift +3</span>
+                        <span id="print-mode-badge" hidden class="kk-print-badge kk-badge-orange hidden">Teacher Answer Key</span>
+                    </div>
+                </div>
+                <div class="kk-print-meta">
+                    <div class="kk-meta-line"><span>Name:</span><span class="kk-line"></span></div>
+                    <div class="kk-meta-line"><span>Date:</span><span class="kk-line"></span></div>
+                </div>
+            </div>
+
+            <div id="print-decoder-box" class="sc-print-decoder"></div>
+            <div id="print-missions" class="sc-print-missions"></div>
+
+            <div class="kk-print-brand-footer">
+                <span id="print-footer-note" class="kk-print-footer-note">Secret Code · Cipher Lab</span>
+                <span class="kk-print-brand-mark">
+                    <span>Made with <strong>KlassKit</strong></span>
+                </span>
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>
