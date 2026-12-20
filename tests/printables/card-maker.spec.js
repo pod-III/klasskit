@@ -15,6 +15,7 @@ test.beforeEach(async ({ page }) => {
   await setupTestEnv(page);
   await page.goto('/apps/printables/card-maker/index.html', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.brutalist-card')).toHaveCount(9);
+  await page.locator('#qc-btn-custom').click();
 });
 
 test.afterEach(() => {
@@ -160,4 +161,35 @@ test('font, card style, line, and label controls apply and persist', async ({ pa
   await expect(page.locator('.brutalist-card .text-container [contenteditable]').first()).toHaveCSS('text-transform', 'lowercase');
   await expect(page.locator('.crop-mark')).toHaveCount(4);
   await expect(page.locator('.card-label-input').nth(0)).toHaveText('1');
+});
+
+test('quick mode supports orientation, example deck, library trigger, and hands off to custom', async ({ page }) => {
+  await page.locator('#qc-btn-quick').click();
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'quick');
+  await expect(page.locator('#ws-quick-panel')).toBeVisible();
+
+  // Portrait / Landscape toggle in Quick mode
+  await page.locator('#qBtnLandscape').click();
+  await expect(page.locator('.a4-page').first()).toHaveClass(/a4-landscape/);
+
+  // Example set trigger loads cards into preview and Quick textarea
+  await page.locator('#btnQuickExample').click();
+  await expect(page.locator('#quickCardCount')).toHaveText(/9 Cards/);
+  await expect(page.locator('.brutalist-card .text-container [contenteditable]').first()).toHaveText('Happy');
+
+  // Grid size toggle in Quick mode
+  await page.locator('#qgrid-2x2').click();
+  await expect(page.locator('.page-wrapper')).toHaveCount(3);
+
+  // Library set trigger opens sets drawer
+  await page.locator('#btnQuickLibrary').click();
+  await expect(page.locator('.kk-sets-drawer-overlay.open')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // Switch Quick -> Custom preserves cards, orientation, and grid
+  await page.locator('#qc-btn-custom').click();
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'custom');
+  await expect(page.locator('.a4-page').first()).toHaveClass(/a4-landscape/);
+  await expect(page.locator('#gridSelect')).toHaveValue('2,2');
+  await expect(page.locator('.brutalist-card .text-container [contenteditable]').first()).toHaveText('Happy');
 });

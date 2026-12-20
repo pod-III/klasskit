@@ -5,35 +5,54 @@ const inputCols = document.getElementById("inputCols");
 const inputRows = document.getElementById("inputRows");
 const printStyle = document.getElementById("printOrientationStyle");
 
-let state = {
-    activeId: null,
-    sortMode: 'recent',
-    orientation: "portrait",
-    gridCols: 3,
-    gridRows: 3,
-    imgHeight: 50,
-    fontSize: 2,
-    fontFamily: "fredoka",
-    fontCase: "uppercase",
-    fontBold: true,
-    fontItalic: false,
-    lineHeight: 1.1,
-    autoFit: false,
-    textAlign: "center",
-    pictureOutline: "none",
-    cardPreset: "classic",
-    textPosition: "bottom",
-    guideStyle: "dashed",
-    textDivider: "none",
-    writingLines: "none",
-    showLabels: true,
-    pages: [[]], // Array of pages, each containing array of card objects
-    imagePool: [], // Per-set Picture Bank entries: { id, src, name, createdAt }
-};
+const CM_MODE_KEY = "kk_card-maker_mode";
+const DEFAULT_GRID_PRESETS = ["3,3", "2,4", "2,2", "4,4", "1,2"];
+
+function cloneData(obj) {
+    if (typeof structuredClone === "function") {
+        try {
+            return structuredClone(obj);
+        } catch (_) {}
+    }
+    return JSON.parse(JSON.stringify(obj));
+}
+
+function createDefaultState(overrides = {}) {
+    return {
+        id: 'cards_' + Date.now(),
+        activeId: null,
+        sortMode: 'recent',
+        orientation: "portrait",
+        gridCols: 3,
+        gridRows: 3,
+        imgHeight: 50,
+        fontSize: 2,
+        fontFamily: "fredoka",
+        fontCase: "uppercase",
+        fontBold: true,
+        fontItalic: false,
+        lineHeight: 1.1,
+        autoFit: false,
+        textAlign: "center",
+        pictureOutline: "none",
+        cardPreset: "classic",
+        textPosition: "bottom",
+        guideStyle: "dashed",
+        textDivider: "none",
+        writingLines: "none",
+        showLabels: true,
+        pages: [[]], // Array of pages, each containing array of card objects
+        imagePool: [], // Per-set Picture Bank entries: { id, src, name, createdAt }
+        ...overrides,
+    };
+}
+
+let state = createDefaultState();
 
 // --- UI Feedback ---
 function showToast(message, type = "info") {
     const container = document.getElementById("toast-container");
+    if (!container) return;
     const toast = document.createElement("div");
 
     const colors = {
@@ -42,12 +61,18 @@ function showToast(message, type = "info") {
         info: "bg-blue text-on-blue border-ink",
         warning: "bg-orange text-on-orange border-ink",
     };
+    const iconName = type === "success" ? "check-circle" : type === "error" ? "alert-circle" : "info";
 
-    toast.className = `${colors[type]} px-6 py-3 rounded-2xl shadow-neo border-2 border-ink font-bold text-sm flex items-center gap-2 pointer-events-auto animate-pop-in`;
-    toast.innerHTML = `<i data-lucide="${type === "success" ? "check-circle" : type === "error" ? "alert-circle" : "info"}" class="w-4 h-4"></i> ${message}`;
+    toast.className = `${colors[type] || colors.info} px-6 py-3 rounded-2xl shadow-neo border-2 border-ink font-bold text-sm flex items-center gap-2 pointer-events-auto animate-pop-in`;
+    const iconEl = document.createElement("i");
+    iconEl.setAttribute("data-lucide", iconName);
+    iconEl.className = "w-4 h-4 shrink-0";
+    const textEl = document.createElement("span");
+    textEl.textContent = String(message ?? "");
+    toast.append(iconEl, textEl);
 
     container.appendChild(toast);
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons({ root: toast });
 
     setTimeout(() => {
         toast.style.opacity = "0";
@@ -243,7 +268,7 @@ function readLegacyCardSetsFromIDB() {
 }
 
 function stripLargeDataUrlsForLS(obj) {
-    const clone = JSON.parse(JSON.stringify(obj || {}));
+    const clone = cloneData(obj || {});
     delete clone.activeId;
     delete clone.sortMode;
     if (Array.isArray(clone.pages)) {
@@ -337,7 +362,7 @@ function harvestCardsFromDOM() {
 
 function deserializeCmSet(record) {
     const src = record && record.stateData && typeof record.stateData === 'object' ? record.stateData : (record || {});
-    const clean = JSON.parse(JSON.stringify(src));
+    const clean = cloneData(src);
     delete clean.activeId;
     delete clean.sortMode;
     return clean;
@@ -351,7 +376,7 @@ function normalizeCmLegacySet(raw, fallbackPrefix = 'cm_idb') {
     const sd = (raw.stateData && typeof raw.stateData === 'object')
         ? raw.stateData
         : (raw.state_data && typeof raw.state_data === 'object' ? raw.state_data : {});
-    const clean = JSON.parse(JSON.stringify(sd));
+    const clean = cloneData(sd);
     delete clean.activeId;
     delete clean.sortMode;
     const setName = (typeof raw.name === 'string' && raw.name.trim()) || (typeof raw.title === 'string' && raw.title.trim()) || 'Untitled Set';
@@ -423,6 +448,7 @@ async function applyCmWorkspaceData(data, ctx = {}) {
 
         syncAllDesignUI();
         renderAllPages(false);
+        syncQuickInputFromState();
         await renderImageTray();
         if (ctx.source === 'library' || ctx.source === 'import-json') {
             await dbPut('cardMakerState', state);
@@ -497,31 +523,11 @@ function initCardSetsLib() {
             const prevInit = cmInitializing;
             cmInitializing = true;
             lastFocusedCard = null;
-            state = {
-                id: 'cards_' + Date.now(),
-                activeId: null,
-                sortMode: state.sortMode || 'recent',
-                orientation: 'portrait',
-                gridCols: 3,
-                gridRows: 3,
-                imgHeight: 50,
-                fontSize: 2,
-                autoFit: false,
-                textAlign: 'center',
-                pictureOutline: 'none',
-                pages: [[]],
-                imagePool: [],
-            };
+            state = createDefaultState({ sortMode: state.sortMode || 'recent' });
             await dbPut('cardMakerState', state);
-            if (inputCols) inputCols.value = state.gridCols;
-            if (inputRows) inputRows.value = state.gridRows;
-            setOrientation(state.orientation, false);
-            setImageSize(state.imgHeight, false);
-            setFontSize(state.fontSize, false);
-            setTextAlign(state.textAlign, false);
-            setPictureOutline(state.pictureOutline, false);
-            updateToggleUI();
+            syncAllDesignUI();
             renderAllPages(false);
+            syncQuickInputFromState();
             await renderImageTray();
             cmInitializing = prevInit;
         },
@@ -693,7 +699,7 @@ function initCardSetsLib() {
             },
             saveWorkspace: async (ws) => {
                 if (typeof saveProgress !== 'function') return;
-                const cloudState = JSON.parse(JSON.stringify(ws || state));
+                const cloudState = cloneData(ws || state);
                 cloudState.pages = (Array.isArray(cloudState.pages) ? cloudState.pages : []).map(page =>
                     (Array.isArray(page) ? page : []).map(card => ({
                         ...card,
@@ -785,6 +791,7 @@ async function loadState() {
         syncAllDesignUI();
         if (!state.pages || state.pages.length === 0) state.pages = [[]];
         renderAllPages(false);
+        syncQuickInputFromState();
         cmInitializing = false;
         await renderImageTray();
     }
@@ -811,17 +818,26 @@ function saveState() {
 
 // --- Page Manipulation ---
 
+function isCardEmpty(card) {
+    return !card || (!(card.text && card.text.trim()) && !(card.label && card.label.trim()) && !card.img);
+}
+
 function changeGrid(cols, rows) {
     harvestCardsFromDOM();
     const capacity = cols * rows;
     state.pages = state.pages.flatMap(page => {
-        if (!page.length) return [[]];
+        const trimmed = Array.isArray(page) ? page.slice() : [];
+        while (trimmed.length > 0 && isCardEmpty(trimmed[trimmed.length - 1])) {
+            trimmed.pop();
+        }
+        if (!trimmed.length) return [[]];
         const chunks = [];
-        for (let i = 0; i < page.length; i += capacity) {
-            chunks.push(page.slice(i, i + capacity));
+        for (let i = 0; i < trimmed.length; i += capacity) {
+            chunks.push(trimmed.slice(i, i + capacity));
         }
         return chunks;
     });
+    trimTrailingEmptyPages();
     state.gridCols = cols;
     state.gridRows = rows;
     lastFocusedCard = null;
@@ -829,9 +845,7 @@ function changeGrid(cols, rows) {
 }
 
 function isPageEmpty(page) {
-    return !Array.isArray(page) || !page.some(card =>
-        card && ((card.text && card.text.trim()) || (card.label && card.label.trim()) || card.img)
-    );
+    return !Array.isArray(page) || page.every(isCardEmpty);
 }
 
 function trimTrailingEmptyPages() {
@@ -909,6 +923,210 @@ function applyCardBatchToPages(cardObjects, replaceAll = false) {
     if (typeof applyPreviewZoom === "function") applyPreviewZoom();
 }
 
+function parseCardListText(rawText) {
+    const lines = String(rawText || "").replace(/\r\n?/g, "\n").split("\n");
+    const items = [];
+    for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("#")) continue;
+        if (trimmed.includes("|")) {
+            const pipeIdx = trimmed.indexOf("|");
+            const text = trimmed.slice(0, pipeIdx).trim()
+                .replace(/^[-*•]\s+/, "")
+                .replace(/^\d+[\).\]]\s+/, "");
+            const label = trimmed.slice(pipeIdx + 1).trim();
+            if (text) items.push({ text, label });
+        } else {
+            const parts = trimmed.split(",");
+            for (let part of parts) {
+                part = part.trim()
+                    .replace(/^[-*•]\s+/, "")
+                    .replace(/^\d+[\).\]]\s+/, "");
+                if (part) items.push({ text: part, label: "" });
+            }
+        }
+    }
+    return items;
+}
+
+// --- Quick / Custom Dual-Mode ---
+let currentMode = localStorage.getItem(CM_MODE_KEY) === "custom" ? "custom" : "quick";
+let quickSyncTimer = null;
+let cachedPresets = null;
+let quickPresetIndex = 0;
+
+function setMode(mode, shouldSave = true) {
+    currentMode = mode === "custom" ? "custom" : "quick";
+    document.body.dataset.mode = currentMode;
+
+    const btnQuick = document.getElementById("qc-btn-quick");
+    const btnCustom = document.getElementById("qc-btn-custom");
+    if (btnQuick) {
+        const active = currentMode === "quick";
+        btnQuick.classList.toggle("active", active);
+        btnQuick.setAttribute("aria-selected", String(active));
+    }
+    if (btnCustom) {
+        const active = currentMode === "custom";
+        btnCustom.classList.toggle("active", active);
+        btnCustom.setAttribute("aria-selected", String(active));
+    }
+
+    if (shouldSave) {
+        localStorage.setItem(CM_MODE_KEY, currentMode);
+    }
+
+    if (currentMode === "quick") {
+        harvestCardsFromDOM();
+        syncQuickInputFromState();
+    } else {
+        syncAllDesignUI();
+    }
+
+    if (currentZoomMode === "fit" && typeof applyPreviewZoom === "function") {
+        requestAnimationFrame(applyPreviewZoom);
+    }
+}
+
+function syncQuickInputFromState() {
+    const input = document.getElementById("quickCardInput");
+    if (!input) return;
+    const lines = [];
+    const pages = Array.isArray(state.pages) ? state.pages : [];
+    for (const page of pages) {
+        if (!Array.isArray(page)) continue;
+        for (const card of page) {
+            if (!card) continue;
+            const text = String(card.text || "").trim();
+            const label = String(card.label || "").trim();
+            if (!text) continue;
+            lines.push(label ? `${text} | ${label}` : text);
+        }
+    }
+    input.value = lines.join("\n");
+    const countEl = document.getElementById("quickCardCount");
+    if (countEl) {
+        countEl.textContent = `${lines.length} ${lines.length === 1 ? "Card" : "Cards"}`;
+    }
+}
+
+function applyQuickCardInput() {
+    const input = document.getElementById("quickCardInput");
+    if (!input) return;
+    const items = parseCardListText(input.value);
+    const cardsPerPage = Math.max(1, (state.gridCols || 3) * (state.gridRows || 3));
+
+    // Preserve any existing images in matching slot order
+    const flatPrevImgs = [];
+    (Array.isArray(state.pages) ? state.pages : []).forEach((page) => {
+        (Array.isArray(page) ? page : []).forEach((card) => {
+            flatPrevImgs.push(card?.img || "");
+        });
+    });
+
+    const newCards = items.map((item, idx) => ({
+        text: item.text,
+        label: item.label,
+        img: flatPrevImgs[idx] || "",
+    }));
+
+    const nextPages = [];
+    if (newCards.length === 0) {
+        nextPages.push([]);
+    } else {
+        for (let i = 0; i < newCards.length; i += cardsPerPage) {
+            nextPages.push(newCards.slice(i, i + cardsPerPage));
+        }
+    }
+    state.pages = nextPages;
+
+    const countEl = document.getElementById("quickCardCount");
+    if (countEl) {
+        countEl.textContent = `${newCards.length} ${newCards.length === 1 ? "Card" : "Cards"}`;
+    }
+    renderAllPages(true);
+}
+
+function scheduleQuickCardSync() {
+    clearTimeout(quickSyncTimer);
+    quickSyncTimer = setTimeout(applyQuickCardInput, 220);
+}
+
+async function loadQuickExampleSet() {
+    try {
+        if (!cachedPresets) {
+            const res = await fetch("presets.json");
+            if (!res.ok) throw new Error("Failed to load presets");
+            cachedPresets = await res.json();
+        }
+        if (!Array.isArray(cachedPresets) || !cachedPresets.length) {
+            showToast("No example decks found", "warning");
+            return;
+        }
+        const preset = cachedPresets[quickPresetIndex % cachedPresets.length];
+        quickPresetIndex++;
+        const cards = (preset.cards || []).map((c) => ({
+            text: c.text || "",
+            img: "",
+            label: c.label || "",
+        }));
+        if (!cards.length) return;
+        applyCardBatchToPages(cards, true);
+        syncQuickInputFromState();
+        showToast(`Loaded "${preset.title}" (${preset.level})`, "success");
+    } catch (err) {
+        console.error("Failed to load example set:", err);
+        showToast("Could not load example deck", "error");
+    }
+}
+
+function openQuickLibrary() {
+    if (!cmSetsLib) initCardSetsLib();
+    if (cmSetsLib && typeof cmSetsLib.openLibrary === "function") {
+        cmSetsLib.openLibrary();
+    } else {
+        showToast("Library is not ready yet", "warning");
+    }
+}
+
+async function clearQuickCards() {
+    const input = document.getElementById("quickCardInput");
+    if (!hasCardContent()) {
+        if (input) input.value = "";
+        return;
+    }
+    const confirmed = await showConfirm("Clear Cards", "Clear all cards from the workspace?");
+    if (!confirmed) return;
+    if (input) input.value = "";
+    state.pages = [[]];
+    lastFocusedCard = null;
+    renderAllPages(true);
+    syncQuickInputFromState();
+    showToast("Cards cleared", "info");
+}
+
+function setQuickGrid(cols, rows) {
+    state.gridCols = cols;
+    state.gridRows = rows;
+    syncGridControls();
+    changeGrid(cols, rows);
+}
+
+function syncGridControls() {
+    const cols = Number(state.gridCols) || 3;
+    const rows = Number(state.gridRows) || 3;
+    if (inputCols) inputCols.value = cols;
+    if (inputRows) inputRows.value = rows;
+    const key = `${cols},${rows}`;
+    if (gridSelect) {
+        gridSelect.value = DEFAULT_GRID_PRESETS.includes(key) ? key : "";
+    }
+    ["2,2", "2,4", "3,3", "4,4"].forEach((k) => {
+        const qBtn = document.getElementById(`qgrid-${k.replace(",", "x")}`);
+        if (qBtn) qBtn.classList.toggle("active", k === key);
+    });
+}
+
 function ensureCardBulkImportModal() {
     if (!window.KlassKitBulkImport) return null;
     if (!cardBulkImportModal) {
@@ -955,29 +1173,8 @@ Creative | Trait`,
             ],
             onCopyTemplate: () => showToast("Template copied — paste into any AI or editor!", "success"),
             parse(rawText, optionValues) {
-                const lines = String(rawText || "").replace(/\r\n?/g, "\n").split("\n");
-                const items = [];
+                const items = parseCardListText(rawText);
                 const autoNumber = Boolean(optionValues && optionValues.autoNumber);
-                for (const line of lines) {
-                    const trimmed = line.trim();
-                    if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("#")) continue;
-                    if (trimmed.includes("|")) {
-                        const pipeIdx = trimmed.indexOf("|");
-                        const text = trimmed.slice(0, pipeIdx).trim()
-                            .replace(/^[-*•]\s+/, "")
-                            .replace(/^\d+[\).\]]\s+/, "");
-                        const label = trimmed.slice(pipeIdx + 1).trim();
-                        if (text) items.push({ text, label });
-                    } else {
-                        const parts = trimmed.split(",");
-                        for (let part of parts) {
-                            part = part.trim()
-                                .replace(/^[-*•]\s+/, "")
-                                .replace(/^\d+[\).\]]\s+/, "");
-                            if (part) items.push({ text: part, label: "" });
-                        }
-                    }
-                }
                 return {
                     items,
                     warnings: [],
@@ -1002,6 +1199,7 @@ Creative | Trait`,
                     label: item.label || (autoNumber ? String(idx + 1) : "")
                 }));
                 applyCardBatchToPages(cards, replaceAll);
+                syncQuickInputFromState();
                 showToast(`Imported ${cards.length} items into cards`, "success");
                 return true;
             }
@@ -1118,7 +1316,7 @@ async function deletePage(index) {
 
 function duplicatePage(index) {
     saveState();
-    const copy = JSON.parse(JSON.stringify(state.pages[index] || []));
+    const copy = cloneData(state.pages[index] || []);
     state.pages.splice(index + 1, 0, copy);
     renderAllPages();
     showToast(`Duplicated Page ${index + 1}`, "success");
@@ -1139,39 +1337,59 @@ function shufflePage(index) {
     showToast(`Shuffled Page ${index + 1}`, "info");
 }
 
-async function savePageAsImage(pageIndex, wrapperElement) {
-    const a4Page = wrapperElement.querySelector(".a4-page");
+async function exportPageElementToPng(a4Page, wrapperElement, filename) {
     if (!a4Page) return;
+    const prevZoom = wrapperElement ? wrapperElement.style.zoom : "";
+    if (wrapperElement) wrapperElement.style.zoom = "1";
 
-    const prevZoom = wrapperElement.style.zoom;
-    wrapperElement.style.zoom = "1";
+    const hiddenEls = [];
+    a4Page.querySelectorAll(".no-print").forEach((el) => {
+        if (el.id && el.id.startsWith("del-")) {
+            hiddenEls.push([el, el.style.display]);
+            el.style.display = "none";
+        }
+    });
 
-    // Temporarily hide UI elements we don't want in the screenshot
-    const hideElements = a4Page.querySelectorAll(".no-print");
-    hideElements.forEach((el) => (el.style.display = "none"));
+    const hiddenPlaceholders = [];
+    a4Page.querySelectorAll("[contenteditable]").forEach((el) => {
+        if (el.innerText.trim() === "") {
+            hiddenPlaceholders.push([el, el.style.color, el.style.display]);
+            el.style.color = "transparent";
+            if (el.classList.contains("card-label-input")) {
+                el.style.display = "none";
+            }
+        }
+    });
 
     try {
-        // Generate the canvas using html2canvas
         const canvas = await html2canvas(a4Page, {
-            scale: 2, // High resolution for sharper text/images
+            scale: 2,
             useCORS: true,
             backgroundColor: "#ffffff",
         });
-
-        // Convert to PNG and download
-        const dataUrl = canvas.toDataURL("image/png");
         const link = document.createElement("a");
-        link.download = `Flashcards_Page_${pageIndex + 1}.png`;
-        link.href = dataUrl;
+        link.download = filename;
+        link.href = canvas.toDataURL("image/png");
         link.click();
         link.remove();
+    } finally {
+        if (wrapperElement) wrapperElement.style.zoom = prevZoom;
+        hiddenEls.forEach(([el, prev]) => { el.style.display = prev; });
+        hiddenPlaceholders.forEach(([el, prevColor, prevDisplay]) => {
+            el.style.color = prevColor;
+            el.style.display = prevDisplay;
+        });
+    }
+}
+
+async function savePageAsImage(pageIndex, wrapperElement) {
+    const a4Page = wrapperElement.querySelector(".a4-page");
+    if (!a4Page) return;
+    try {
+        await exportPageElementToPng(a4Page, wrapperElement, `Flashcards_Page_${pageIndex + 1}.png`);
     } catch (error) {
         console.error("Error generating image:", error);
         showToast("Oops! Something went wrong while saving.", "error");
-    } finally {
-        // Restore hidden UI elements and preview zoom
-        wrapperElement.style.zoom = prevZoom;
-        hideElements.forEach((el) => (el.style.display = ""));
     }
 }
 
@@ -1217,10 +1435,11 @@ function setRightPanelTab(tab) {
     if (mediaBtn) mediaBtn.classList.toggle('active', isMedia);
     if (styleBtn) styleBtn.classList.toggle('active', !isMedia);
     if (titleEl) titleEl.innerText = isMedia ? 'Images & Saves' : 'Style & Lines';
-    if (subEl) subEl.innerText = isMedia ? 'Saved on Device' : 'Card & Print Presets';
+    if (subEl) subEl.innerText = isMedia ? 'Saved on Device' : 'Card & Print Styles';
 }
 
 function syncAllDesignUI() {
+    syncGridControls();
     setOrientation(state.orientation || 'portrait', false);
     setImageSize(state.imgHeight ?? 50, false);
     setFontFamily(state.fontFamily || 'fredoka', false);
@@ -1249,6 +1468,7 @@ function setImageSize(size, shouldSave = true) {
 function setFontSize(size, shouldSave = true) {
     state.fontSize = parseFloat(size);
     setActiveGroup('font', [0.8, 1.2, 2, 3.5, 5, 7], state.fontSize);
+    setActiveGroup('qfont', [1.2, 2, 3.5, 5], state.fontSize);
     updateCardDisplay();
     if (shouldSave) saveState();
 }
@@ -1363,8 +1583,12 @@ function toggleAutoFit() {
 }
 
 function updateToggleUI() {
+    const autoFitOn = Boolean(state.autoFit);
     const autoFitEl = document.getElementById("toggleAutoFit");
-    if (autoFitEl) autoFitEl.classList.toggle("active", Boolean(state.autoFit));
+    if (autoFitEl) autoFitEl.classList.toggle("active", autoFitOn);
+
+    const qAutoFitBtn = document.getElementById("qBtnAutoFit");
+    if (qAutoFitBtn) qAutoFitBtn.classList.toggle("active", autoFitOn);
 
     const showLabelsEl = document.getElementById("toggleShowLabels");
     if (showLabelsEl) showLabelsEl.classList.toggle("active", state.showLabels !== false);
@@ -1394,35 +1618,33 @@ function updateWorkspaceStats() {
 }
 
 function autoFitText(element) {
-    if (
-        !state.autoFit ||
-        element.classList.contains("card-label-input")
-    )
-        return;
+    if (!state.autoFit || element.classList.contains("card-label-input")) return;
     const container = element.parentElement;
-    if (!container || container.clientHeight === 0) return;
+    if (!container) return;
+    const maxH = container.clientHeight;
+    const maxW = container.clientWidth;
+    if (maxH === 0 || maxW === 0) return;
 
-    // Binary search for best fit font size
-    const minSize = 0.5;
-    const maxSize = 15; // Max REM
-    let optimal = state.fontSize;
+    // True binary search (0.2rem precision) — ~6 reflows instead of ~37
+    let lo = 0.5;
+    let hi = 15;
+    let best = lo;
 
-    let current = maxSize;
-    while (current > minSize) {
-        element.style.fontSize = current + "rem";
-        if (
-            element.scrollHeight <= container.clientHeight &&
-            element.scrollWidth <= container.clientWidth
-        ) {
-            optimal = current;
-            break;
+    while (hi - lo > 0.2) {
+        const mid = (lo + hi) * 0.5;
+        element.style.fontSize = `${mid.toFixed(2)}rem`;
+        if (element.scrollHeight <= maxH && element.scrollWidth <= maxW) {
+            best = mid;
+            lo = mid;
+        } else {
+            hi = mid;
         }
-        current -= 0.4;
     }
-    element.style.fontSize = optimal + "rem";
+    element.style.fontSize = `${best.toFixed(2)}rem`;
 }
 
 function updateCardDisplay() {
+    const root = pagesContainer || document;
     const isFullImg = state.imgHeight === 100;
     const isNoImg = state.imgHeight === 0;
     const isTextTop = state.textPosition === 'top';
@@ -1440,17 +1662,17 @@ function updateCardDisplay() {
     const divider = state.textDivider || 'none';
     const writingLines = state.writingLines || 'none';
 
-    document.querySelectorAll(".a4-page").forEach((page) => {
+    root.querySelectorAll(".a4-page").forEach((page) => {
         page.style.gap = gapMm > 0 ? `${gapMm}mm` : '0px';
         page.style.padding = gapMm > 0 ? `${gapMm}mm` : '0px';
     });
 
-    document.querySelectorAll(".image-container").forEach((c) => {
+    root.querySelectorAll(".image-container").forEach((c) => {
         c.style.height = `${state.imgHeight}%`;
         c.style.display = isNoImg ? "none" : "flex";
     });
 
-    document.querySelectorAll(".text-container").forEach((c) => {
+    root.querySelectorAll(".text-container").forEach((c) => {
         c.style.height = `${100 - state.imgHeight}%`;
         c.style.display = isFullImg ? "none" : "flex";
         c.classList.remove("wlines-single", "wlines-ruled");
@@ -1469,29 +1691,24 @@ function updateCardDisplay() {
         }
     });
 
-    document.querySelectorAll(".card-label-input").forEach((lbl) => {
+    root.querySelectorAll(".card-label-input").forEach((lbl) => {
         lbl.style.display = showLabels ? "" : "none";
     });
 
-    document
-        .querySelectorAll(
-            "[contenteditable]:not(.card-label-input)",
-        )
-        .forEach((t) => {
-            t.style.textAlign = state.textAlign || "center";
-            t.style.fontFamily = fontFamilyCss;
-            t.style.textTransform = fontCase;
-            t.style.fontWeight = fontWeight;
-            t.style.fontStyle = fontStyle;
-            t.style.lineHeight = lineHeight;
-            if (state.autoFit) {
-                autoFitText(t);
-            } else {
-                t.style.fontSize = `${state.fontSize}rem`;
-            }
-        });
+    const textEls = root.querySelectorAll("[contenteditable]:not(.card-label-input)");
+    textEls.forEach((t) => {
+        t.style.textAlign = state.textAlign || "center";
+        t.style.fontFamily = fontFamilyCss;
+        t.style.textTransform = fontCase;
+        t.style.fontWeight = fontWeight;
+        t.style.fontStyle = fontStyle;
+        t.style.lineHeight = lineHeight;
+        if (!state.autoFit) {
+            t.style.fontSize = `${state.fontSize}rem`;
+        }
+    });
 
-    document.querySelectorAll(".brutalist-card").forEach((card, idx) => {
+    root.querySelectorAll(".brutalist-card").forEach((card, idx) => {
         card.classList.remove("card-style-minimal", "card-style-outlined", "card-style-brutalist", "card-style-dashed");
         card.classList.add(`card-style-${cardStyle}`);
         card.style.flexDirection = isTextTop ? "column-reverse" : "column";
@@ -1499,28 +1716,32 @@ function updateCardDisplay() {
         card.style.backgroundColor = cardTheme === 'rainbow'
             ? RAINBOW_CARD_COLORS[idx % RAINBOW_CARD_COLORS.length]
             : cardTheme;
-        if (isFullImg || isNoImg) {
-            card.style.padding = cardStyle === 'minimal' ? "0" : "6px";
-        } else {
-            card.style.padding = "10px";
-        }
+        card.style.padding = (isFullImg || isNoImg)
+            ? (cardStyle === 'minimal' ? "0" : "6px")
+            : "10px";
     });
 
-    document.querySelectorAll(".image-preview").forEach((img) => {
+    // Printable paper outline — always dark ink even when UI is in dark mode
+    root.querySelectorAll(".image-preview").forEach((img) => {
         img.classList.remove("cover");
         img.classList.add("contain");
         img.style.padding = isFullImg ? "0" : "4px";
         if (state.pictureOutline === 'thick') {
-            img.style.border = "4px solid var(--border-primary)";
+            img.style.border = "4px solid #1e293b";
             img.style.borderRadius = "8px";
         } else if (state.pictureOutline === 'thin') {
-            img.style.border = "2px solid var(--border-primary)";
+            img.style.border = "2px solid #1e293b";
             img.style.borderRadius = "8px";
         } else {
             img.style.border = "none";
             img.style.borderRadius = "0";
         }
     });
+
+    // Run auto-fit in a separate pass after all style writes to avoid layout thrashing
+    if (state.autoFit && !isFullImg) {
+        textEls.forEach(autoFitText);
+    }
 
     updateWorkspaceStats();
 }
@@ -1542,14 +1763,16 @@ function setPictureOutline(style, shouldSave = true) {
 function setOrientation(type, shouldSave = true) {
     state.orientation = type;
     const isP = type === "portrait";
-    document
-        .getElementById("btnPortrait")
-        .classList.toggle("active", isP);
-    document
-        .getElementById("btnLandscape")
-        .classList.toggle("active", !isP);
+    const btnP = document.getElementById("btnPortrait");
+    const btnL = document.getElementById("btnLandscape");
+    const qBtnP = document.getElementById("qBtnPortrait");
+    const qBtnL = document.getElementById("qBtnLandscape");
+    if (btnP) btnP.classList.toggle("active", isP);
+    if (btnL) btnL.classList.toggle("active", !isP);
+    if (qBtnP) qBtnP.classList.toggle("active", isP);
+    if (qBtnL) qBtnL.classList.toggle("active", !isP);
 
-    document.querySelectorAll(".a4-page").forEach((page) => {
+    (pagesContainer || document).querySelectorAll(".a4-page").forEach((page) => {
         page.classList.remove("a4-portrait", "a4-landscape");
         page.classList.add(`a4-${type}`);
     });
@@ -1559,27 +1782,21 @@ function setOrientation(type, shouldSave = true) {
     if (shouldSave) saveState();
 }
 
-
 function handleCustomGrid() {
-    const cols = Math.max(
-        1,
-        Math.min(10, parseInt(inputCols.value) || 1),
-    );
-    const rows = Math.max(
-        1,
-        Math.min(10, parseInt(inputRows.value) || 1),
-    );
-    inputCols.value = cols;
-    inputRows.value = rows;
-    gridSelect.value = ""; // clear preset selection
+    const cols = Math.max(1, Math.min(10, parseInt(inputCols.value) || 1));
+    const rows = Math.max(1, Math.min(10, parseInt(inputRows.value) || 1));
+    state.gridCols = cols;
+    state.gridRows = rows;
+    syncGridControls();
     changeGrid(cols, rows);
 }
 
 function syncFromPreset() {
     if (!gridSelect.value) return;
     const [cols, rows] = gridSelect.value.split(",").map(Number);
-    inputCols.value = cols;
-    inputRows.value = rows;
+    state.gridCols = cols;
+    state.gridRows = rows;
+    syncGridControls();
     changeGrid(cols, rows);
 }
 
@@ -1602,19 +1819,27 @@ function removeImage(pageIndex, cardIndex) {
 
 // --- Rendering ---
 
+function createPageControlBtn(colorClasses, iconName, label, onClick) {
+    const btn = document.createElement("button");
+    btn.className = `${colorClasses} border-2 border-ink px-3 py-1.5 rounded-lg font-heading font-bold text-[11px] shadow-neo-sm hover:scale-105 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center gap-1.5`;
+    btn.innerHTML = `<i data-lucide="${iconName}" class="w-3.5 h-3.5"></i> ${label}`;
+    btn.onclick = onClick;
+    return btn;
+}
+
 function renderAllPages(shouldSave = true) {
     isRenderingPages = true;
     try {
-        pagesContainer.innerHTML = "";
-
+        const frag = document.createDocumentFragment();
         state.pages.forEach((pageData, pageIndex) => {
-            renderSinglePage(pageIndex, pageData);
+            frag.appendChild(renderSinglePage(pageIndex, pageData));
         });
+        pagesContainer.replaceChildren(frag);
 
         setOrientation(state.orientation, false);
         updateCardDisplay(); // Applies fonts, sizes, visibility
         if (typeof applyPreviewZoom === "function") applyPreviewZoom();
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons({ root: pagesContainer });
     } finally {
         isRenderingPages = false;
     }
@@ -1642,39 +1867,11 @@ function renderSinglePage(pageIndex, pageData) {
 
     const controlsDiv = document.createElement("div");
     controlsDiv.className = "flex gap-2";
-
-    // Save PNG Btn
-    const saveImgBtn = document.createElement("button");
-    saveImgBtn.className =
-        "bg-blue text-on-blue border-2 border-ink px-3 py-1.5 rounded-lg font-heading font-bold text-[11px] shadow-neo-sm hover:scale-105 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center gap-1.5";
-    saveImgBtn.innerHTML = `<i data-lucide="image" class="w-3.5 h-3.5"></i> SAVE PNG`;
-    saveImgBtn.onclick = () => savePageAsImage(pageIndex, wrapper);
-    controlsDiv.appendChild(saveImgBtn);
-
-    // Duplicate Page Btn
-    const dupBtn = document.createElement("button");
-    dupBtn.className =
-        "bg-green text-on-green border-2 border-ink px-3 py-1.5 rounded-lg font-heading font-bold text-[11px] shadow-neo-sm hover:scale-105 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center gap-1.5";
-    dupBtn.innerHTML = `<i data-lucide="copy" class="w-3.5 h-3.5"></i> DUPLICATE`;
-    dupBtn.onclick = () => duplicatePage(pageIndex);
-    controlsDiv.appendChild(dupBtn);
-
-    // Shuffle Page Btn
-    const shufBtn = document.createElement("button");
-    shufBtn.className =
-        "bg-orange text-on-orange border-2 border-ink px-3 py-1.5 rounded-lg font-heading font-bold text-[11px] shadow-neo-sm hover:scale-105 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center gap-1.5";
-    shufBtn.innerHTML = `<i data-lucide="shuffle" class="w-3.5 h-3.5"></i> SHUFFLE`;
-    shufBtn.onclick = () => shufflePage(pageIndex);
-    controlsDiv.appendChild(shufBtn);
-
-    // Delete Btn
+    controlsDiv.appendChild(createPageControlBtn("bg-blue text-on-blue", "image", "SAVE PNG", () => savePageAsImage(pageIndex, wrapper)));
+    controlsDiv.appendChild(createPageControlBtn("bg-green text-on-green", "copy", "DUPLICATE", () => duplicatePage(pageIndex)));
+    controlsDiv.appendChild(createPageControlBtn("bg-orange text-on-orange", "shuffle", "SHUFFLE", () => shufflePage(pageIndex)));
     if (state.pages.length > 1) {
-        const delBtn = document.createElement("button");
-        delBtn.className =
-            "bg-pink text-on-pink border-2 border-ink px-3 py-1.5 rounded-lg font-heading font-bold text-[11px] shadow-neo-sm hover:scale-105 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center gap-1.5";
-        delBtn.innerHTML = `<i data-lucide="trash-2" class="w-3.5 h-3.5"></i> DELETE PAGE`;
-        delBtn.onclick = () => deletePage(pageIndex);
-        controlsDiv.appendChild(delBtn);
+        controlsDiv.appendChild(createPageControlBtn("bg-pink text-on-pink", "trash-2", "DELETE PAGE", () => deletePage(pageIndex)));
     }
 
     headerDiv.appendChild(controlsDiv);
@@ -1831,7 +2028,7 @@ function renderSinglePage(pageIndex, pageData) {
     renderPageGuides(a4Page, cols, rows);
 
     wrapper.appendChild(a4Page);
-    pagesContainer.appendChild(wrapper);
+    return wrapper;
 }
 
 function renderPageGuides(a4Page, cols, rows) {
@@ -1840,6 +2037,7 @@ function renderPageGuides(a4Page, cols, rows) {
     const guideStyle = state.guideStyle || 'dashed';
     if (guideStyle === 'none') return;
 
+    const frag = document.createDocumentFragment();
     if (guideStyle === 'crops') {
         for (let c = 1; c < cols; c++) {
             for (let r = 1; r < rows; r++) {
@@ -1848,9 +2046,10 @@ function renderPageGuides(a4Page, cols, rows) {
                 mark.style.left = `${(c / cols) * 100}%`;
                 mark.style.top = `${(r / rows) * 100}%`;
                 mark.style.color = 'rgba(30, 41, 59, 0.55)';
-                a4Page.appendChild(mark);
+                frag.appendChild(mark);
             }
         }
+        a4Page.appendChild(frag);
         return;
     }
 
@@ -1861,7 +2060,7 @@ function renderPageGuides(a4Page, cols, rows) {
         line.style.borderRightWidth = '0.75pt';
         line.style.borderRightStyle = guideStyle;
         line.style.borderRightColor = 'rgba(30, 41, 59, 0.38)';
-        a4Page.appendChild(line);
+        frag.appendChild(line);
     }
     for (let i = 1; i < rows; i++) {
         const line = document.createElement("div");
@@ -1870,8 +2069,9 @@ function renderPageGuides(a4Page, cols, rows) {
         line.style.borderBottomWidth = '0.75pt';
         line.style.borderBottomStyle = guideStyle;
         line.style.borderBottomColor = 'rgba(30, 41, 59, 0.38)';
-        a4Page.appendChild(line);
+        frag.appendChild(line);
     }
+    a4Page.appendChild(frag);
 }
 
 function refreshAllPageGuides() {
@@ -1947,42 +2147,16 @@ async function resetTool() {
     if (confirmed) {
         lastFocusedCard = null;
         cmSetsLib?.detachActiveSet();
-        // Reset state to defaults
-        state = {
-            id: state.id || ('cards_' + Date.now()),
-            activeId: null,
-            sortMode: state.sortMode || 'recent',
-            orientation: "portrait",
-            gridCols: 3,
-            gridRows: 3,
-            imgHeight: 50,
-            fontSize: 2,
-            fontFamily: "fredoka",
-            fontCase: "uppercase",
-            fontBold: true,
-            fontItalic: false,
-            lineHeight: 1.1,
-            autoFit: false,
-            textAlign: "center",
-            pictureOutline: "none",
-            cardPreset: "classic",
-            textPosition: "bottom",
-            guideStyle: "dashed",
-            textDivider: "none",
-            writingLines: "none",
-            showLabels: true,
-            pages: [[]],
-            imagePool: [],
-        };
+        // Reset state to defaults with a fresh ID
+        state = createDefaultState({ sortMode: state.sortMode || 'recent' });
 
         // Update IndexedDB
         await dbPut('cardMakerState', state);
 
         // Update UI
-        inputCols.value = state.gridCols;
-        inputRows.value = state.gridRows;
         syncAllDesignUI();
         renderAllPages(false);
+        syncQuickInputFromState();
         await renderImageTray();
 
         cmSetsLib?.markDirty();
@@ -1995,65 +2169,24 @@ async function resetTool() {
 }
 
 async function exportToPNG() {
-    const pages = document.querySelectorAll(".a4-page");
-    if (pages.length === 0) {
+    const wrappers = document.querySelectorAll(".page-wrapper");
+    if (wrappers.length === 0) {
         showToast("No pages to export!", "warning");
         return;
     }
 
-    // Temporarily hide delete buttons & other UI clutter for pure export
-    document.querySelectorAll('.no-print').forEach(el => {
-        // Ensure del buttons within cards are completely hidden
-        if (el.id && el.id.startsWith('del-')) {
-            el.style.display = 'none';
-        }
-    });
-
-    // Prevent text placeholders
-    document.querySelectorAll('[contenteditable]').forEach(el => {
-        if (el.innerText.trim() === '') {
-            el.style.color = 'transparent';
-            if (el.classList.contains('card-label-input')) {
-                el.style.display = 'none';
-            }
-        }
-    });
-
-    // Reset zoom to 100% for crisp full-res PNG export
-    document.querySelectorAll('.page-wrapper').forEach(w => { w.style.zoom = '1'; });
-
     try {
-        for (let i = 0; i < pages.length; i++) {
-            const page = pages[i];
-
-            // Slightly scale up for better resolution pngs
-            const canvas = await html2canvas(page, {
-                scale: 2,
-                useCORS: true,
-                backgroundColor: '#ffffff'
-            });
-
-            const link = document.createElement("a");
-            link.download = `card_maker_page_${i + 1}.png`;
-            link.href = canvas.toDataURL("image/png");
-            link.click();
+        for (let i = 0; i < wrappers.length; i++) {
+            const wrapper = wrappers[i];
+            const page = wrapper.querySelector(".a4-page");
+            if (!page) continue;
+            await exportPageElementToPng(page, wrapper, `card_maker_page_${i + 1}.png`);
         }
+    } catch (error) {
+        console.error("Error exporting PNG:", error);
+        showToast("Oops! Something went wrong while saving.", "error");
     } finally {
-        // Restore UI & preview zoom
         applyPreviewZoom();
-        document.querySelectorAll('.no-print').forEach(el => {
-            if (el.id && el.id.startsWith('del-')) {
-                el.style.display = '';
-            }
-        });
-        document.querySelectorAll('[contenteditable]').forEach(el => {
-            if (el.innerText.trim() === '') {
-                el.style.color = '';
-                if (el.classList.contains('card-label-input')) {
-                    el.style.display = state.showLabels !== false ? '' : 'none';
-                }
-            }
-        });
     }
 }
 
@@ -2274,23 +2407,35 @@ function initImageTrayEvents() {
 }
 
 // --- Init ---
+let resizeRafId = 0;
+
 window.onload = async () => {
     await requireAuth();
     initTheme();
     if (window.innerWidth <= 1024) rightPanelOpen = false;
     applyRightPanelUI();
     initImageTrayEvents();
+
+    const quickInput = document.getElementById("quickCardInput");
+    if (quickInput) {
+        quickInput.addEventListener("input", scheduleQuickCardSync);
+    }
+
     await loadState();
+    setMode(currentMode, false);
     applyPreviewZoom();
     initCardBulkImport();
 };
 window.onresize = () => {
-    applyRightPanelUI();
-    if (currentZoomMode === "fit") applyPreviewZoom();
-    if (state.autoFit)
-        document
-            .querySelectorAll(
-                "[contenteditable]:not(.card-label-input)",
-            )
-            .forEach(autoFitText);
+    if (resizeRafId) return;
+    resizeRafId = requestAnimationFrame(() => {
+        resizeRafId = 0;
+        applyRightPanelUI();
+        if (currentZoomMode === "fit") applyPreviewZoom();
+        if (state.autoFit && pagesContainer) {
+            pagesContainer
+                .querySelectorAll("[contenteditable]:not(.card-label-input)")
+                .forEach(autoFitText);
+        }
+    });
 };

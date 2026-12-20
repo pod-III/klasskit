@@ -9,7 +9,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Cards Maker — Free Printable ESL Worksheet Maker | KlassKit</title>
-    <meta name="description" content="Create clear, ready-to-print flashcards with customizable page layouts. Free printable A4 ESL worksheet maker for English teachers — no sign-in required.">
+    <meta name="description" content="Create ready-to-print A4 flashcards fast in Quick mode or customize every detail. Free printable ESL worksheet on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/printables/card-maker/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -35,6 +35,7 @@
 
     <link rel="stylesheet" href="../../../css/base.css" />
     <link rel="stylesheet" href="../../../css/components.css" />
+    <link rel="stylesheet" href="../../../css/klasskit-print.css" />
     <link rel="stylesheet" href="style.css" />
 
     <style id="printOrientationStyle">
@@ -112,7 +113,129 @@
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="flex min-h-screen bg-canvas text-ink transition-colors duration-300">
+<body data-mode="quick" class="flex min-h-screen bg-canvas text-ink transition-colors duration-300">
+    <!-- QUICK MODE PANEL -->
+    <aside id="ws-quick-panel" class="quick-sidebar glass-panel no-print flex flex-col p-4 sm:p-5">
+        <div class="mb-3 border-b-2 border-line-muted pb-3 flex items-center justify-between shrink-0">
+            <div>
+                <h1 class="text-2xl font-heading text-ink tracking-tight leading-none">
+                    CARDS<span class="text-blue">MAKER</span>
+                </h1>
+                <div class="flex items-center gap-2 mt-1.5">
+                    <span class="px-2 py-0.5 rounded bg-ink text-card text-[10px] font-bold uppercase tracking-widest">Quick</span>
+                    <span id="quickCardCount" class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">0 Cards</span>
+                </div>
+            </div>
+            <button onclick="toggleTheme()" aria-label="Toggle dark mode"
+                class="bg-card text-ink p-2 rounded-full border-2 border-ink shadow-neo-sm hover:-translate-y-1 transition-all group focus:outline-none">
+                <i data-lucide="moon" class="w-4 h-4 dark:hidden group-hover:rotate-12 transition-transform"></i>
+                <i data-lucide="sun" class="w-4 h-4 hidden dark:block group-hover:rotate-90 transition-transform"></i>
+            </button>
+        </div>
+
+        <div class="space-y-4 flex-1 overflow-y-auto pr-1 custom-scrollbar">
+            <!-- Example & Library Triggers -->
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="btnQuickExample" onclick="loadQuickExampleSet()"
+                    class="btn-chunky bg-card py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1.5"
+                    title="Load a sample flashcard deck">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Example Set
+                </button>
+                <button type="button" id="btnQuickLibrary" onclick="openQuickLibrary()"
+                    class="btn-chunky bg-card py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1.5"
+                    title="Open your saved card sets">
+                    <i data-lucide="folder-heart" class="w-3.5 h-3.5"></i> Library Set
+                </button>
+            </div>
+
+            <!-- Bulk Image Import -->
+            <button type="button" id="btnQuickBulkImages" onclick="document.getElementById('bulkImageInput').click()"
+                class="btn-chunky w-full bg-card py-2 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5"
+                title="Select multiple pictures to create cards">
+                <i data-lucide="images" class="w-3.5 h-3.5"></i> Add Pictures
+            </button>
+
+            <!-- Forgiving Card List Input -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="quickCardInput" class="section-label mb-0">Card List</label>
+                    <button type="button" onclick="clearQuickCards()"
+                        class="text-[10px] font-bold uppercase tracking-wider text-ink-muted hover:text-ink transition-colors">
+                        Clear
+                    </button>
+                </div>
+                <textarea id="quickCardInput" rows="7"
+                    class="input-chunky font-sans font-bold text-sm leading-snug resize-none custom-scrollbar"
+                    placeholder="One card per line (or comma-separated):&#10;Happy | Mood&#10;Excited | Mood&#10;Curious, Brave, Patient"></textarea>
+                <p class="mt-1.5 text-[11px] font-semibold text-ink-muted">
+                    Add <code class="px-1 py-0.5 rounded bg-surface-muted border border-line-muted text-[10px]">| Label</code> for a corner tag.
+                </p>
+            </div>
+
+            <!-- Orientation -->
+            <div>
+                <span class="section-label">Orientation</span>
+                <div class="flex gap-2">
+                    <button type="button" id="qBtnPortrait" onclick="setOrientation('portrait')"
+                        class="btn-chunky flex-1 bg-card py-2 rounded-xl text-xs">
+                        Portrait
+                    </button>
+                    <button type="button" id="qBtnLandscape" onclick="setOrientation('landscape')"
+                        class="btn-chunky flex-1 bg-card py-2 rounded-xl text-xs">
+                        Landscape
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grid Layout -->
+            <div>
+                <span class="section-label">Grid Size</span>
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" id="qgrid-2x2" onclick="setQuickGrid(2, 2)"
+                        class="btn-chunky bg-card py-2 rounded-lg text-[11px]">2×2</button>
+                    <button type="button" id="qgrid-2x4" onclick="setQuickGrid(2, 4)"
+                        class="btn-chunky bg-card py-2 rounded-lg text-[11px]">2×4</button>
+                    <button type="button" id="qgrid-3x3" onclick="setQuickGrid(3, 3)"
+                        class="btn-chunky bg-card py-2 rounded-lg text-[11px]">3×3</button>
+                    <button type="button" id="qgrid-4x4" onclick="setQuickGrid(4, 4)"
+                        class="btn-chunky bg-card py-2 rounded-lg text-[11px]">4×4</button>
+                </div>
+            </div>
+
+            <!-- Font Size -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="section-label mb-0">Font Size</span>
+                    <button type="button" id="qBtnAutoFit" onclick="toggleAutoFit()"
+                        class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border-2 border-ink bg-card text-ink-muted transition-colors">
+                        Auto-Fit
+                    </button>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" id="qfont-1.2" onclick="setFontSize(1.2)"
+                        class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">SM</button>
+                    <button type="button" id="qfont-2" onclick="setFontSize(2)"
+                        class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">MD</button>
+                    <button type="button" id="qfont-3.5" onclick="setFontSize(3.5)"
+                        class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">LG</button>
+                    <button type="button" id="qfont-5" onclick="setFontSize(5)"
+                        class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">XL</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t-2 border-line space-y-2 shrink-0">
+            <button type="button" onclick="window.print()"
+                class="btn-chunky w-full bg-green text-on-green py-3 rounded-xl text-sm flex items-center justify-center gap-2">
+                <i data-lucide="printer" class="w-4 h-4"></i> PRINT CARDS
+            </button>
+            <button type="button" onclick="setMode('custom')"
+                class="btn-chunky w-full bg-card text-ink py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Customize Design &amp; Pictures
+            </button>
+        </div>
+    </aside>
+
     <!-- SIDEBAR CONTROLS -->
     <aside class="sidebar glass-panel no-print flex flex-col p-4 sm:p-5">
         <!-- Header -->
@@ -166,7 +289,7 @@
                     <button onclick="document.getElementById('bulkImageInput').click()"
                         class="btn-chunky bg-card py-2 rounded-xl text-xs flex items-center justify-center gap-1 "
                         title="Select multiple pictures to create cards">
-                        <i data-lucide="images" class="w-3 h-3"></i> Add Many Pictures
+                        <i data-lucide="images" class="w-3 h-3"></i> Add Pictures
                     </button>
                 </div>
                 <input type="file" id="bulkImageInput" multiple accept="image/*" class="hidden"
@@ -178,7 +301,7 @@
             <section class="border-t-2 border-line-muted pt-4">
                 <label class="section-label">Page Layout</label>
                 <div class="mb-3">
-                    <span class="text-xs font-bold text-ink block mb-1.5">Preset Grid</span>
+                    <span class="text-xs font-bold text-ink block mb-1.5">Grid Layout</span>
                     <select id="gridSelect" onchange="syncFromPreset()" class="input-chunky py-2 text-xs">
                         <option value="3,3">3x3 Grid (Standard)</option>
                         <option value="2,4">2x4 Grid (Large)</option>
@@ -287,7 +410,7 @@
                         <button id="case-capitalize" onclick="setFontCase('capitalize')" title="Title Case"
                             class="btn-chunky bg-card py-1.5 px-2 rounded-lg text-[10px] normal-case ">Title Case</button>
                         <button id="case-none" onclick="setFontCase('none')" title="As Typed"
-                            class="btn-chunky bg-card py-1.5 px-2 rounded-lg text-[10px] normal-case ">Raw</button>
+                            class="btn-chunky bg-card py-1.5 px-2 rounded-lg text-[10px] normal-case ">As Typed</button>
                     </div>
                 </div>
 
@@ -340,6 +463,16 @@
 
     <!-- CENTER PREVIEW WORKSPACE -->
     <div class="main-workspace flex-1 relative flex flex-col min-w-0 h-screen overflow-hidden">
+        <!-- Quick / Custom Mode Pill -->
+        <div id="ws-qc-pill" class="no-print" role="tablist" aria-label="Editor mode">
+            <button type="button" id="qc-btn-quick" class="ws-qc-btn active" role="tab" aria-selected="true" onclick="setMode('quick')">
+                <i data-lucide="zap"></i> Quick
+            </button>
+            <button type="button" id="qc-btn-custom" class="ws-qc-btn" role="tab" aria-selected="false" onclick="setMode('custom')">
+                <i data-lucide="sliders-horizontal"></i> Custom
+            </button>
+        </div>
+
         <!-- Toggle Right Panel Button -->
         <button id="right-toggle-btn" onclick="toggleRightPanel()"
             class="no-print absolute top-4 right-4 z-[60] p-2.5 bg-card/90 backdrop-blur-md border-[3px] border-ink rounded-2xl shadow-neo hover:-translate-y-0.5 transition-all text-ink"
@@ -408,7 +541,7 @@
         <div id="rtab-style" class="hidden flex-1 overflow-y-auto pr-1 custom-scrollbar space-y-5">
             <!-- Curated Card Style Set -->
             <section class="space-y-2.5">
-                <label class="section-label mb-0">Card Style Set</label>
+                <label class="section-label mb-0">Card Styles</label>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" id="preset-classic" onclick="setCardPreset('classic')"
                         class="card-preset-btn btn-chunky bg-card px-3 py-2 rounded-xl flex flex-col items-start justify-center gap-0.5 text-left normal-case ">

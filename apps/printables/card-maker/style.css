@@ -54,13 +54,14 @@ select:focus-visible {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 40px 28px;
-    /* Increased top padding for the page controls */
+    padding: 76px 28px 40px;
+    /* Top padding clears floating Quick/Custom pill & page controls */
     overflow-y: auto;
-    gap: 44px;
-    /* Increased gap for controls */
+    gap: 52px;
+    /* Gap between pages clears page controls */
 }
 
+.quick-sidebar,
 .sidebar {
     width: 320px;
     background: var(--bg-secondary);
@@ -75,7 +76,28 @@ select:focus-visible {
     flex-shrink: 0;
 }
 
+/* Quick / Custom Mode Visibility */
+body[data-mode="quick"] #ws-quick-panel {
+    display: flex !important;
+}
+
+body[data-mode="quick"] .sidebar,
+body[data-mode="quick"] #right-panel,
+body[data-mode="quick"] #right-toggle-btn {
+    display: none !important;
+}
+
+body[data-mode="custom"] #ws-quick-panel {
+    display: none !important;
+}
+
+#qBtnAutoFit.active {
+    background-color: var(--color-green);
+    color: var(--on-green);
+}
+
 @media (min-width: 1440px) {
+    .quick-sidebar,
     .sidebar {
         width: 350px;
     }
