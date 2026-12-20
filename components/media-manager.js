@@ -76,6 +76,13 @@ const MediaManager = {
         };
     },
 
+    // Picked blob: URLs are handed to the caller, so keep them alive when the modal closes.
+    retainObjectUrls(val) {
+        if (!Array.isArray(this._objectUrls) || this._objectUrls.length === 0) return;
+        const keep = new Set((Array.isArray(val) ? val : [val]).filter(v => typeof v === 'string' && v.startsWith('blob:')));
+        if (keep.size) this._objectUrls = this._objectUrls.filter(url => !keep.has(url));
+    },
+
     revokeObjectUrls() {
         if (!Array.isArray(this._objectUrls) || this._objectUrls.length === 0) return;
         for (const url of this._objectUrls) {
@@ -395,7 +402,11 @@ const MediaManager = {
         if (!this.modal) return;
         this.pickerMode = Boolean(options.picker);
         this.pickerMultiple = Boolean(options.picker && options.multiple);
-        this._pickerOnSelect = typeof options.onSelect === 'function' ? options.onSelect : null;
+        const userOnSelect = typeof options.onSelect === 'function' ? options.onSelect : null;
+        this._pickerOnSelect = userOnSelect ? (val) => {
+            this.retainObjectUrls(val);
+            userOnSelect(val);
+        } : null;
 
         const titleEl = document.getElementById('media-manager-title');
         if (titleEl) {
