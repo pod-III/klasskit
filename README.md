@@ -275,7 +275,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | Game | ID & Path | Description |
 | :--- | :--- | :--- |
 | **Tracer Whiteboard** | `tracer-whiteboard` · [`apps/games/tracer-whiteboard/`](./apps/games/tracer-whiteboard/index.html) | Interactive Handwriting & Shape Tracing Studio |
-| **Fill It** | `fillit` · [`apps/games/fillit/`](./apps/games/fillit/index.html) | Fill-in-the-Blank Grammar Game |
+| **Fill It** | `fillit` · [`apps/games/fillit/`](./apps/games/fillit/index.html) | Interactive fill-in-the-blank grammar game with typing, tap/drag Word Bank, read-aloud, clues toggle, and team scoring. |
 | **Card Match** | `cardmatch` · [`apps/games/cardmatch/`](./apps/games/cardmatch/index.html) | Visual Memory Challenge |
 | **Detective Game** `PRO` | `dg` · [`apps/games/dg/`](./apps/games/dg/index.html) | Narrative Deduction Game |
 | **Fix-Em** `?player` | `fixem` · [`apps/games/fixem/`](./apps/games/fixem/index.html) | Grammar Error Detective |

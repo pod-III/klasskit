@@ -449,21 +449,23 @@
       "path": "./apps/games/fillit/index.html",
       "icon": "edit-3",
       "color": "text-green",
-      "description": "Fill-in-the-Blank Grammar Game",
+      "description": "Interactive fill-in-the-blank grammar game with typing, tap/drag Word Bank, read-aloud, clues toggle, and team scoring.",
       "tags": [
         "vocabulary",
-        "grammar"
+        "grammar",
+        "reading",
+        "teams"
       ],
       "difficulty": "easy",
       "ageRange": "6+",
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Create custom fill-in-the-blank challenges to reinforce sentence structure.",
+        "short": "Create custom fill-in-the-blank challenges to reinforce grammar, vocabulary, and sentence structure.",
         "steps": [
-          "Paste your sentences and click which words to hide in Setup.",
-          "Save your set and start playing interactively with the class.",
-          "Challenge students to complete the blanks and practice grammar rules."
+          "Play immediately with starter passages or open Setup to pick a Starter Pack, paste a list, or click words to hide.",
+          "Choose Type or Tap-to-Fill mode, toggle the Word Bank or clues, and optionally turn on Team scoring.",
+          "Use Hear Passage, Hint Letter, text-size controls, or fullscreen mode to run whole-class grammar practice."
         ]
       },
       "iconImage": "./media/app-icons/fillit.webp"
